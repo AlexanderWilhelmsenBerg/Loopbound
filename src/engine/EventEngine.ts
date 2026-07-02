@@ -1,0 +1,178 @@
+import type { ContentIndex, Effect, StoryEvent, Trigger, XpSourceType } from "../model/content";
+import type { GameState, LoopEndCause, SchoolId } from "../model/types";
+import { allConditionsMet } from "./conditions";
+import { D } from "./num";
+
+// ---------------------------------------------------------------------------
+// EventEngine (spec §9.2) — a generic rules evaluator, never per-event code.
+// New story beats are new JSON entries. Effects that need engine services
+// (dialogue UI, ending the loop, XP with level-ups) are injected via
+// EffectContext so this module stays pure and testable.
+// ---------------------------------------------------------------------------
+
+export interface EffectContext {
+  state: GameState;
+  content: ContentIndex;
+  showDialogue: (dialogueId: string) => void;
+  endLoop: (cause: LoopEndCause, headline: string) => void;
+  grantAptitudeXp: (school: SchoolId, amount: number, sourceType: XpSourceType) => void;
+  toast: (text: string) => void;
+  playMusicCue: (cueId: string) => void;
+}
+
+export type TriggerPayload =
+  | { kind: "loopStart" }
+  | { kind: "location"; regionId: string }
+  | { kind: "actionPerformed"; actionId: string }
+  | { kind: "flagSet"; flag: string }
+  | { kind: "tick" } // evaluates inLoopTimeAtLeast + resourceThreshold + aptitudeAtLeast
+  ;
+
+function triggerMatches(state: GameState, trigger: Trigger, payload: TriggerPayload): boolean {
+  switch (payload.kind) {
+    case "loopStart":
+      return trigger.type === "loopStart";
+    case "location":
+      return trigger.type === "location" && trigger.regionId === payload.regionId;
+    case "actionPerformed":
+      return trigger.type === "actionPerformed" && trigger.actionId === payload.actionId;
+    case "flagSet":
+      return trigger.type === "flagSet" && trigger.flag === payload.flag;
+    case "tick":
+      if (trigger.type === "inLoopTimeAtLeast") return state.loop.inLoopClockSec >= trigger.sec;
+      if (trigger.type === "resourceThreshold") {
+        const r = state.loop.resources[trigger.resourceId];
+        return !!r && r.gte(trigger.amount);
+      }
+      if (trigger.type === "aptitudeAtLeast") {
+        return state.persistent.aptitude[trigger.school].level >= trigger.level;
+      }
+      return false;
+    default:
+      return false;
+  }
+}
+
+/** Evaluate all story events against a trigger payload. Returns fired event ids. */
+export function evaluateEvents(ctx: EffectContext, payload: TriggerPayload): string[] {
+  const { state, content } = ctx;
+  if (state.loop.ended) return [];
+  const fired: string[] = [];
+
+  const candidates = content.storyEvents
+    .filter((e) => triggerMatches(state, e.trigger, payload))
+    .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
+
+  for (const evt of candidates) {
+    if (state.loop.ended) break; // an endLoop effect stops the cascade
+    if (!evt.repeatable && state.loop.firedEvents.includes(evt.id)) continue;
+    if (!allConditionsMet(state, evt.conditions)) continue;
+
+    state.loop.firedEvents.push(evt.id);
+    applyEffects(ctx, evt.effects, evt.id);
+    fired.push(evt.id);
+  }
+  return fired;
+}
+
+export function applyEffects(ctx: EffectContext, effects: Effect[], sourceEventId: string): void {
+  for (const eff of effects) {
+    applyEffect(ctx, eff, sourceEventId);
+    if (ctx.state.loop.ended && eff.type === "endLoop") break;
+  }
+}
+
+function log(state: GameState, text: string) {
+  state.loop.log.push({ atLoopSec: state.loop.inLoopClockSec, text });
+  if (state.loop.log.length > 120) state.loop.log.splice(0, state.loop.log.length - 120);
+}
+
+function applyEffect(ctx: EffectContext, eff: Effect, sourceEventId: string): void {
+  const { state, content } = ctx;
+  switch (eff.type) {
+    case "setFlag":
+      state.flags[eff.flag] = eff.value;
+      // Flag changes can themselves trigger events (chained beats).
+      evaluateEvents(ctx, { kind: "flagSet", flag: eff.flag });
+      break;
+    case "setLoopFlag":
+      state.loop.worldState[eff.flag] = eff.value;
+      break;
+    case "showDialogue":
+      ctx.showDialogue(eff.dialogueId);
+      break;
+    case "grantLore": {
+      if (!state.persistent.lore.includes(eff.loreId)) {
+        state.persistent.lore.push(eff.loreId);
+        state.loop.loreGainedThisLoop.push(eff.loreId);
+        const frag = content.loreFragments[eff.loreId];
+        ctx.toast(`Lore: ${frag?.title ?? eff.loreId}`);
+      }
+      break;
+    }
+    case "grantJournal": {
+      const j = state.persistent.journal;
+      if (!j.topics.includes(eff.topicId)) {
+        j.topics.push(eff.topicId);
+        j.discoveredVia[eff.topicId] = sourceEventId;
+        j.discoveredIn[eff.topicId] = state.loop.currentRegionId;
+        state.loop.journalGainedThisLoop.push(eff.topicId);
+        const t = content.journalTopics[eff.topicId];
+        ctx.toast(`Journal updated: ${t?.title ?? eff.topicId}`);
+        log(state, `Journal — ${t?.title ?? eff.topicId}`);
+      }
+      break;
+    }
+    case "unlockAction":
+      if (!state.loop.unlockedActions.includes(eff.actionId)) {
+        state.loop.unlockedActions.push(eff.actionId);
+      }
+      break;
+    case "unlockRegion":
+      if (!state.persistent.unlockedRegions.includes(eff.regionId)) {
+        state.persistent.unlockedRegions.push(eff.regionId);
+        const r = content.regions[eff.regionId];
+        ctx.toast(`Route discovered: ${r?.displayName ?? eff.regionId}`);
+      }
+      break;
+    case "grantResource": {
+      const cur = state.loop.resources[eff.resourceId] ?? D(0);
+      state.loop.resources[eff.resourceId] = cur.add(eff.amount);
+      break;
+    }
+    case "grantAptitudeXp":
+      ctx.grantAptitudeXp(eff.school, eff.amount, eff.sourceType);
+      break;
+    case "grantMuscleMemory":
+      state.persistent.muscleMemory.points = state.persistent.muscleMemory.points.add(eff.points);
+      ctx.toast(`+${eff.points} Muscle Memory`);
+      break;
+    case "grantRecipe":
+      if (!state.persistent.knownRecipes.includes(eff.recipeId)) {
+        state.persistent.knownRecipes.push(eff.recipeId);
+      }
+      break;
+    case "endLoop":
+      ctx.endLoop(eff.cause, eff.headline);
+      break;
+    case "log":
+      log(state, eff.text);
+      break;
+    case "notable":
+      state.loop.notable.push(eff.text);
+      log(state, eff.text);
+      break;
+    case "playMusicCue":
+      ctx.playMusicCue(eff.cueId);
+      break;
+    case "achievement":
+      if (!state.persistent.achievements.includes(eff.id)) {
+        state.persistent.achievements.push(eff.id);
+        ctx.toast(`Achievement: ${eff.id.replace(/_/g, " ")}`);
+      }
+      break;
+    default:
+      // Unknown effect types fail soft (forward-compat with newer packs).
+      break;
+  }
+}

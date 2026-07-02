@@ -1,0 +1,4 @@
+{
+  "comment": "Active content packs, in load order. To add an Act: drop a new pack JSON in this folder, list it here, and add the matching import line in index.ts. No engine changes.",
+  "packs": ["core", "act1_kidnapping"]
+}

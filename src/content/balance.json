@@ -1,0 +1,22 @@
+{
+  "timeScale": 60,
+  "doomClockTotalSec": 172800,
+  "offlineCapRealSec": 43200,
+  "autosaveIntervalRealSec": 30,
+  "xpSourceMultipliers": {
+    "instruction": 2.5,
+    "dedicatedStudy": 1.5,
+    "appliedUse": 1,
+    "passiveExposure": 0.25
+  },
+  "aptitude": {
+    "xpBase": 100,
+    "xpGrowth": 3,
+    "timeCompressionPerLevel": 0.88
+  },
+  "muscleMemory": {
+    "repPointBase": 2,
+    "lifetimeSoftCap": 60
+  },
+  "loopHistoryCap": 60
+}

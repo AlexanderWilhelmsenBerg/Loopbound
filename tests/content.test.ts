@@ -1,0 +1,104 @@
+import { describe, expect, it } from "vitest";
+import { loadContent } from "../src/content";
+import { ALL_SCHOOLS } from "../src/model/types";
+
+/** Referential-integrity pass over the merged content index — the in-engine
+ *  counterpart of content-schema/validate.mjs (which checks raw pack files). */
+describe("content pack integrity", () => {
+  const content = loadContent();
+
+  it("loads all manifest packs", () => {
+    expect(content.packs).toEqual(["core", "act1_kidnapping"]);
+  });
+
+  it("defines all seven schools", () => {
+    for (const s of ALL_SCHOOLS) expect(content.schools[s], s).toBeDefined();
+  });
+
+  it("actions reference existing regions and resources", () => {
+    for (const action of Object.values(content.actions)) {
+      expect(content.regions[action.regionId], `${action.id} region`).toBeDefined();
+      for (const m of action.methods) {
+        for (const c of m.costs ?? []) {
+          expect(content.resources[c.resourceId], `${action.id} cost`).toBeDefined();
+        }
+        for (const grant of m.grants ?? []) {
+          if (grant.type === "resource") {
+            expect(content.resources[grant.resourceId], `${action.id} grant`).toBeDefined();
+          }
+          if (grant.type === "aptitudeXp") {
+            expect(content.schools[grant.school], `${action.id} school`).toBeDefined();
+          }
+        }
+      }
+    }
+  });
+
+  it("travel edges point at existing regions", () => {
+    for (const region of Object.values(content.regions)) {
+      for (const edge of region.travelEdges) {
+        expect(content.regions[edge.toRegionId], `${region.id} -> ${edge.toRegionId}`).toBeDefined();
+      }
+      for (const genId of region.generatorsAvailable) {
+        expect(content.generators[genId], `${region.id} generator ${genId}`).toBeDefined();
+      }
+    }
+  });
+
+  it("story-event effects reference existing content", () => {
+    for (const evt of content.storyEvents) {
+      for (const eff of evt.effects) {
+        if (eff.type === "showDialogue") {
+          expect(content.dialogues[eff.dialogueId], `${evt.id} dialogue`).toBeDefined();
+        }
+        if (eff.type === "grantJournal") {
+          expect(content.journalTopics[eff.topicId], `${evt.id} topic`).toBeDefined();
+        }
+        if (eff.type === "grantLore") {
+          expect(content.loreFragments[eff.loreId], `${evt.id} lore`).toBeDefined();
+        }
+        if (eff.type === "unlockAction") {
+          expect(content.actions[eff.actionId], `${evt.id} action`).toBeDefined();
+        }
+        if (eff.type === "unlockRegion") {
+          expect(content.regions[eff.regionId], `${evt.id} region`).toBeDefined();
+        }
+      }
+    }
+  });
+
+  it("dialogue choice effects reference existing content", () => {
+    for (const dlg of Object.values(content.dialogues)) {
+      for (const line of dlg.lines) {
+        for (const choice of line.choices ?? []) {
+          for (const eff of choice.effects ?? []) {
+            if (eff.type === "unlockAction") {
+              expect(content.actions[eff.actionId], `${dlg.id} unlock`).toBeDefined();
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it("school tier unlocks reference existing actions/generators", () => {
+    for (const school of Object.values(content.schools)) {
+      for (const tier of school.tiers) {
+        for (const a of tier.unlocksActions ?? []) {
+          expect(content.actions[a], `${school.id} tier ${tier.tier} action ${a}`).toBeDefined();
+        }
+        for (const gen of tier.unlocksGenerators ?? []) {
+          expect(content.generators[gen], `${school.id} tier ${tier.tier} gen ${gen}`).toBeDefined();
+        }
+      }
+    }
+  });
+
+  it("muscle-memory upgrade requirements reference existing upgrades", () => {
+    for (const up of Object.values(content.muscleMemoryUpgrades)) {
+      for (const req of up.requires ?? []) {
+        expect(content.muscleMemoryUpgrades[req.upgradeId], `${up.id} requires`).toBeDefined();
+      }
+    }
+  });
+});
