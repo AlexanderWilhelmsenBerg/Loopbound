@@ -32,6 +32,16 @@ export function SettingsView() {
           </label>
         </div>
         <div className="action-row">
+          <label style={{ display: "flex", gap: 10, alignItems: "center" }}>
+            <input
+              type="checkbox"
+              checked={s.colorblindSafe}
+              onChange={(e) => setSetting("colorblindSafe", e.target.checked)}
+            />
+            Colorblind-safe palette (status colors become blue/orange)
+          </label>
+        </div>
+        <div className="action-row">
           <label>
             Text size{" "}
             <select

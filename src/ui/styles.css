@@ -20,6 +20,14 @@
   --text-scale: 1;
 }
 
+/* Colorblind-safe palette toggle (spec §11.2.8): status colors move to a
+   blue/orange pair readable under red-green color vision deficiency. */
+.cb-safe {
+  --ok: #56b4e9;
+  --danger: #e69f00;
+  --doom: #e69f00;
+}
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 html, body, #root { height: 100%; }

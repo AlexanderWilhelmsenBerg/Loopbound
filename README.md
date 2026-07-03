@@ -14,39 +14,127 @@ and you wake at the exact moment you first put it on. Every death is data.
 
 ---
 
-## Quick start
+## Quick start (all platforms start here)
+
+Prerequisite for everything: **Node.js ≥ 20** and npm.
 
 ```bash
+git clone <this repo> && cd Loopbound
 npm install
-npm run dev        # http://localhost:5173
+npm run dev        # play at http://localhost:5173 (hot reload)
 npm test           # engine + story + content-integrity tests (vitest)
 npm run validate:content   # structural lint of the JSON content packs
-npm run build      # production web build -> dist/
 ```
 
-### Desktop (.exe)
-
-Requires [Rust](https://rustup.rs) plus Tauri's [platform prerequisites](https://tauri.app/start/prerequisites/).
+Every platform below wraps the same web build — build once, ship everywhere:
 
 ```bash
-npm run desktop:dev     # dev window
-npm run desktop:build   # installers/binaries in src-tauri/target/release/bundle/
+npm run build      # typecheck + production build -> dist/
 ```
 
-Building **on Windows** produces the `.exe` (NSIS installer + portable binary). Icons are already
-generated (`src-tauri/icons/`); to regenerate from the pixel-art source: `npm run icon:gen && npm run desktop:icons`.
+---
 
-### Mobile
+## Platform setup & build
 
-Requires Android Studio (Android) / Xcode (iOS).
+### 1. Desktop — web (browser)
+
+No extra tooling. `npm run build` produces a fully static `dist/` folder.
+
+- **Local preview:** `npm run preview` → http://localhost:4173
+- **Deploy:** upload `dist/` to any static host (GitHub Pages, Netlify, Cloudflare Pages, itch.io,
+  an nginx folder — anything). No server code, no environment variables. The build uses relative
+  asset paths (`base: "./"`), so it works from a subdirectory too.
+- **Saves** live in the browser's IndexedDB (per-origin). Players can move between machines with
+  Settings → Export/Import save.
+
+### 2. Desktop — native `.exe` / `.app` / `.deb` (Tauri 2)
+
+One-time setup, per the [Tauri prerequisites](https://tauri.app/start/prerequisites/):
+
+1. Install **Rust** (stable) via [rustup](https://rustup.rs).
+2. Platform toolchain:
+   - **Windows:** Microsoft Visual Studio C++ Build Tools ("Desktop development with C++")
+     and the WebView2 runtime (preinstalled on Windows 10/11).
+   - **macOS:** `xcode-select --install`.
+   - **Linux:** `webkit2gtk` + build essentials, e.g. on Debian/Ubuntu:
+     `sudo apt install libwebkit2gtk-4.1-dev build-essential libssl-dev libayatana-appindicator3-dev librsvg2-dev`.
+
+Then:
 
 ```bash
-npm run mobile:add:android   # once — creates android/
-npm run mobile:sync          # web build + copy into the native project
-npm run mobile:open:android  # open in Android Studio, then run/archive
+npm run desktop:dev     # development window with hot reload
+npm run desktop:build   # release build + installers
 ```
 
-Same for iOS with `mobile:add:ios` / `mobile:open:ios`.
+Output lands in `src-tauri/target/release/bundle/`:
+
+| Built on | You get |
+|---|---|
+| Windows | **`.exe` NSIS installer** + `.msi`, plus the bare `loopbound.exe` in `src-tauri/target/release/` |
+| macOS | `.app` bundle + `.dmg` |
+| Linux | `.deb`, `.rpm`, `.AppImage` |
+
+Tauri builds for the OS you run it on (cross-compiling is not supported out of the box) — build
+the `.exe` on a Windows machine or a Windows CI runner.
+
+App icons are already committed (`src-tauri/icons/`, including `icon.ico`). To regenerate from the
+pixel-art source: `npm run icon:gen && npm run desktop:icons`.
+
+### 3. Mobile — Android (Capacitor)
+
+One-time setup:
+
+1. Install **Android Studio** (includes the Android SDK; install an SDK Platform ≥ 33 and
+   command-line tools via its SDK Manager).
+2. Create the native project (once, generates `android/`):
+
+```bash
+npm run mobile:add:android
+```
+
+Build & run:
+
+```bash
+npm run mobile:sync           # npm run build + copy dist/ + sync plugins into android/
+npm run mobile:open:android   # opens the project in Android Studio
+```
+
+In Android Studio: pick an emulator or a USB-debugging device and press **Run** for a debug build,
+or **Build → Generate Signed App Bundle/APK** for a release APK/AAB (create a signing keystore the
+first time; Play Store uploads want the `.aab`).
+
+CLI alternative without opening the IDE: `npx cap run android`.
+
+Re-run `npm run mobile:sync` after every web-code change — the native project embeds a copy of `dist/`.
+
+### 4. Mobile — iOS (Capacitor)
+
+Requires a **Mac** with:
+
+1. **Xcode** (App Store) + `xcode-select --install`.
+2. **CocoaPods**: `sudo gem install cocoapods` (or `brew install cocoapods`).
+3. Create the native project (once, generates `ios/`):
+
+```bash
+npm run mobile:add:ios
+```
+
+Build & run:
+
+```bash
+npm run mobile:sync        # npm run build + copy dist/ + pod install
+npm run mobile:open:ios    # opens ios/App/App.xcworkspace in Xcode
+```
+
+In Xcode: select the `App` target → *Signing & Capabilities* → pick your Apple developer team
+(a free account works for running on your own device), choose a simulator or plugged-in iPhone,
+press **Run**. For TestFlight/App Store: **Product → Archive** and distribute from the Organizer.
+
+CLI alternative: `npx cap run ios`.
+
+On both mobile platforms, saves use the **Capacitor Preferences** native store (survives webview
+data clears; see `src/platform/saveAdapter.ts`), and the game autosaves on backgrounding because
+mobile OSes may kill the app at any time.
 
 ---
 

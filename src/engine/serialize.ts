@@ -58,6 +58,14 @@ function repair(state: GameState): void {
     if (!state.persistent.aptitude[s as SchoolId]) {
       state.persistent.aptitude[s as SchoolId] = { level: 0, xp: D(0), studyTimeInvestedSec: 0 };
     }
+    // Mid-loop saves from before a school existed need the loop-side ledger
+    // too, or the first XP grant for that school throws in the tick loop.
+    if (state.loop && !state.loop.xpGainedThisLoop[s as SchoolId]) {
+      state.loop.xpGainedThisLoop[s as SchoolId] = D(0);
+    }
+  }
+  if (state.loop && state.loop.pendingDialogue === undefined) {
+    state.loop.pendingDialogue = null;
   }
   state.flags = state.flags ?? {};
   const defaults = {
@@ -65,6 +73,7 @@ function repair(state: GameState): void {
     sfxVolume: 0.8,
     reduceMotion: false,
     reduceAudio: false,
+    colorblindSafe: false,
     textScale: 1,
   };
   state.settings = { ...defaults, ...(state.settings ?? {}) };

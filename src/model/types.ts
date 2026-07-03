@@ -103,6 +103,9 @@ export interface LoopState {
   unlockedActions: string[]; // actions revealed by events this loop
   firedEvents: string[]; // non-repeatable events already fired this loop
   activeTask: ActiveTask | null;
+  /** Serialized mirror of the open dialogue, so choice-gated effects survive
+   *  the OS killing a backgrounded webview mid-conversation. */
+  pendingDialogue: { id: string; lineIndex: number; queue: string[] } | null;
   notable: string[];
   log: { atLoopSec: number; text: string }[];
   ended: null | { cause: LoopEndCause; headline: string };
@@ -113,6 +116,7 @@ export interface GameSettings {
   sfxVolume: number;
   reduceMotion: boolean;
   reduceAudio: boolean;
+  colorblindSafe: boolean; // swaps status greens/reds for a blue/orange pair
   textScale: number; // 1 = default
 }
 

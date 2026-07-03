@@ -75,14 +75,7 @@ export class Game {
     const raw = await adapter.load(SAVE_KEY).catch(() => null);
     if (raw) {
       try {
-        this.state = deserializeGameState(raw);
-        // Saved mid-summary (loop ended, next not begun): rewards were already
-        // banked by settleLoop, so start the next loop rather than softlock.
-        if (this.state.loop.ended) {
-          this.state.loop = createLoopState(this.state, this.content, this.state.loop.loopNumber + 1);
-          evaluateEvents(this.ctx(), { kind: "loopStart" });
-        }
-        this.applyOfflineProgress();
+        this.adoptState(deserializeGameState(raw), { offline: true });
       } catch (err) {
         console.error("[save] corrupt save, starting fresh", err);
         this.state = this.freshState();
@@ -91,6 +84,38 @@ export class Game {
       this.state = this.freshState();
     }
     this.notify();
+  }
+
+  /** Install a loaded/imported state, resolving edge states a raw save can be
+   *  in. Shared by init() and importSave() so both handle: (a) saved on the
+   *  summary screen (loop ended, rewards already banked by settleLoop — start
+   *  the next loop, and do NOT charge away-time against a loop the player
+   *  never saw), and (b) a dialogue open at save time (restore it, so
+   *  choice-gated effects like unlockAction/endLoop are never lost). */
+  private adoptState(state: GameState, opts: { offline: boolean }): void {
+    this.state = state;
+    this.summary = null;
+    this.activeDialogue = null;
+    this.dialogueQueue = [];
+
+    if (state.loop.ended) {
+      state.loop = createLoopState(state, this.content, state.loop.loopNumber + 1);
+      evaluateEvents(this.ctx(), { kind: "loopStart" });
+      state.meta.lastSeenAt = Date.now(); // fresh loop starts now — no offline charge
+    } else if (opts.offline) {
+      this.applyOfflineProgress();
+    }
+
+    const pending = state.loop.pendingDialogue;
+    if (pending && !this.activeDialogue) {
+      const def = this.content.dialogues[pending.id];
+      if (def) {
+        this.activeDialogue = { def, lineIndex: Math.min(pending.lineIndex, def.lines.length - 1) };
+        this.dialogueQueue = pending.queue.filter((id) => this.content.dialogues[id]);
+      } else {
+        state.loop.pendingDialogue = null;
+      }
+    }
   }
 
   freshState(): GameState {
@@ -112,6 +137,7 @@ export class Game {
         sfxVolume: 0.8,
         reduceMotion: false,
         reduceAudio: false,
+        colorblindSafe: false,
         textScale: 1,
       },
     };
@@ -172,9 +198,13 @@ export class Game {
 
   // ---- game clock -----------------------------------------------------------
 
+  private lastTickError = "";
+
   private onInterval(): void {
     const now = Date.now();
-    const realDt = Math.min(2, (now - this.lastTickReal) / 1000); // clamp hiccups
+    // Clamp both directions: >2s hiccups don't fast-forward, and a backwards
+    // system-clock step (NTP/timezone) must never rewind the simulation.
+    const realDt = Math.min(2, Math.max(0, (now - this.lastTickReal) / 1000));
     this.lastTickReal = now;
     this.state.meta.lastSeenAt = now;
 
@@ -185,7 +215,17 @@ export class Game {
 
     this.state.meta.totalPlaytimeSec += realDt;
     const loopDt = realDt * this.content.balance.timeScale;
-    this.advanceLoop(loopDt);
+    try {
+      this.advanceLoop(loopDt);
+    } catch (err) {
+      // Fail soft (spec §4): a bad content condition/effect must not kill the
+      // clock, freeze the UI, or stop autosaving. Log once per distinct error.
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg !== this.lastTickError) {
+        this.lastTickError = msg;
+        console.error("[tick] simulation error (continuing):", err);
+      }
+    }
     this.autosaveTick(realDt, true);
     this.notify();
   }
@@ -506,6 +546,8 @@ export class Game {
   buyGenerator(genId: string): boolean {
     const def = this.content.generators[genId];
     if (!def || this.state.loop.ended) return false;
+    const region = this.content.regions[this.state.loop.currentRegionId];
+    if (!region?.generatorsAvailable.includes(genId)) return false;
     if (!allConditionsMet(this.state, def.unlock)) return false;
     if (!this.canBuyGenerator(genId)) return false;
     for (const c of this.generatorCost(genId)) {
@@ -564,6 +606,7 @@ export class Game {
   private enqueueDialogue(dialogueId: string): void {
     if (this.activeDialogue) {
       this.dialogueQueue.push(dialogueId);
+      this.syncPendingDialogue();
       return;
     }
     const def = this.content.dialogues[dialogueId];
@@ -573,7 +616,19 @@ export class Game {
     }
     this.activeDialogue = { def, lineIndex: 0 };
     if (def.musicCue) this.currentMusicCue = def.musicCue;
+    this.syncPendingDialogue();
     this.notify();
+  }
+
+  /** Mirror runtime dialogue state into LoopState so saves can restore it. */
+  private syncPendingDialogue(): void {
+    this.state.loop.pendingDialogue = this.activeDialogue
+      ? {
+          id: this.activeDialogue.def.id,
+          lineIndex: this.activeDialogue.lineIndex,
+          queue: [...this.dialogueQueue],
+        }
+      : null;
   }
 
   /** Text of the current line with loopVariants (§9.3) + name templating applied. */
@@ -621,8 +676,10 @@ export class Game {
     }
     if (ad.lineIndex + 1 < ad.def.lines.length && !this.state.loop.ended) {
       ad.lineIndex += 1;
+      this.syncPendingDialogue();
     } else {
       this.activeDialogue = null;
+      this.syncPendingDialogue();
       const next = this.dialogueQueue.shift();
       if (next) this.enqueueDialogue(next);
     }
@@ -636,6 +693,7 @@ export class Game {
     this.state.loop.activeTask = null;
     this.activeDialogue = null;
     this.dialogueQueue = [];
+    this.state.loop.pendingDialogue = null;
     this.summary = settleLoop(this.state, this.content, cause, headline);
     this.currentMusicCue = `stinger_${cause}`;
     void this.save();
@@ -692,7 +750,9 @@ export class Game {
   importSave(blob: string): boolean {
     try {
       const json = decodeURIComponent(escape(atob(blob.trim())));
-      this.state = deserializeGameState(json);
+      // adoptState resolves summary-screen exports (loop.ended) and restores
+      // any open dialogue — without it, an ended-loop import soft-locks.
+      this.adoptState(deserializeGameState(json), { offline: false });
       void this.save();
       this.notify();
       return true;
@@ -720,6 +780,13 @@ export class Game {
     const awayRealSec = Math.max(0, (now - this.state.meta.lastSeenAt) / 1000);
     if (awayRealSec < 10) return;
     if (!this.state.meta.protagonistGender || this.state.loop.ended || this.summary) return;
+    // A sim-pausing dialogue was open when the player left — live play would
+    // not have advanced the clock, so offline must not either.
+    const pending = this.state.loop.pendingDialogue;
+    if (pending && this.content.dialogues[pending.id]?.pausesSim) {
+      this.state.meta.lastSeenAt = now;
+      return;
+    }
 
     const capped = Math.min(awayRealSec, this.content.balance.offlineCapRealSec);
     let loopDt = capped * this.content.balance.timeScale;

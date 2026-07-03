@@ -138,7 +138,7 @@ function MethodButton({ action, method, busy }: { action: ActionDef; method: Act
       title={affordable ? "" : "Can't afford the cost"}
     >
       <div>
-        {multi ? method.label : method.label}{" "}
+        {method.label}{" "}
         <span className="time-cost">
           {compressed && <span className="base">{fmtLoopTime(baseSec)}</span>}
           <span className={compressed ? "eff" : ""}>{fmtLoopTime(effSec)}</span>

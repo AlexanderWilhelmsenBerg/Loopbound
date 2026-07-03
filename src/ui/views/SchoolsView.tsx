@@ -1,6 +1,7 @@
 import { game, useGameRev } from "../gameInstance";
-import { fmt } from "../../engine/num";
+import { fmt, fmtLoopTime } from "../../engine/num";
 import { xpForNextLevel } from "../../engine/LoopManager";
+import { xpMultiplier } from "../../engine/modifiers";
 import { ALL_SCHOOLS } from "../../model/types";
 
 /** The seven-school Aptitude view (spec §11.2.3). Aptitude persists across
@@ -54,6 +55,16 @@ export function SchoolsView() {
               <div style={{ marginTop: 8 }}>
                 <div className="dim" style={{ fontSize: "0.82em", marginBottom: 3 }}>
                   {fmt(apt.xp)} / {fmt(next)} XP to tier {apt.level + 1}
+                  {studying && (() => {
+                    // ETA to next tier at the current dedicated-study rate (§11.3).
+                    const xpPerLoopSec =
+                      def.studyXpPerLoopSec *
+                      (g.content.balance.xpSourceMultipliers.dedicatedStudy ?? 1) *
+                      xpMultiplier(g.state, g.content, schoolId);
+                    const etaRealSec =
+                      next.sub(apt.xp).toNumber() / (xpPerLoopSec * g.content.balance.timeScale);
+                    return <> — tier {apt.level + 1} in ≈{fmtLoopTime(etaRealSec)} of study</>;
+                  })()}
                 </div>
                 <div className="xp-bar">
                   <div className="fill" style={{ width: `${pct}%`, background: def.color }} />

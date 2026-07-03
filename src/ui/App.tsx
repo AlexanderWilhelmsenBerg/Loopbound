@@ -32,7 +32,7 @@ export function App() {
 
   return (
     <div
-      className={`app ${g.state.settings.reduceMotion ? "reduce-motion" : ""}`}
+      className={`app ${g.state.settings.reduceMotion ? "reduce-motion" : ""} ${g.state.settings.colorblindSafe ? "cb-safe" : ""}`}
       style={{ ["--text-scale" as string]: g.state.settings.textScale }}
     >
       <TopBar />

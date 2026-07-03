@@ -68,7 +68,7 @@ export function evaluateEvents(ctx: EffectContext, payload: TriggerPayload): str
     if (!evt.repeatable && state.loop.firedEvents.includes(evt.id)) continue;
     if (!allConditionsMet(state, evt.conditions)) continue;
 
-    state.loop.firedEvents.push(evt.id);
+    if (!evt.repeatable) state.loop.firedEvents.push(evt.id);
     applyEffects(ctx, evt.effects, evt.id);
     fired.push(evt.id);
   }
@@ -78,7 +78,10 @@ export function evaluateEvents(ctx: EffectContext, payload: TriggerPayload): str
 export function applyEffects(ctx: EffectContext, effects: Effect[], sourceEventId: string): void {
   for (const eff of effects) {
     applyEffect(ctx, eff, sourceEventId);
-    if (ctx.state.loop.ended && eff.type === "endLoop") break;
+    // Stop if the loop ended for ANY reason — including transitively via a
+    // setFlag -> nested evaluateEvents -> endLoop chain — so later effects
+    // never run against (or open dialogue over) an already-ended loop.
+    if (ctx.state.loop.ended) break;
   }
 }
 

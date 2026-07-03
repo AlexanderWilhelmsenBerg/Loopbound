@@ -10,9 +10,9 @@ export function conditionMet(state: GameState, c: Condition): boolean {
     case "loopFlag":
       return (state.loop.worldState[c.flag] ?? false) === c.equals;
     case "aptitudeAtLeast":
-      return state.persistent.aptitude[c.school].level >= c.level;
+      return (state.persistent.aptitude[c.school]?.level ?? 0) >= c.level;
     case "aptitudeBelow":
-      return state.persistent.aptitude[c.school].level < c.level;
+      return (state.persistent.aptitude[c.school]?.level ?? 0) < c.level;
     case "journalTopic":
       return state.persistent.journal.topics.includes(c.topicId);
     case "loopNumberAtLeast":

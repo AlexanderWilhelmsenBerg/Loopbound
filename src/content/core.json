@@ -138,7 +138,7 @@
         { "tier": 1, "title": "Apprentice", "unlockText": "Resource collectors.", "unlocksGenerators": ["gen_magitek_collector"] },
         { "tier": 2, "title": "Journeyman", "unlockText": "Detection instruments — the kind that could measure a ritual's mana flow." },
         { "tier": 3, "title": "Artificer", "unlockText": "Analysis instruments precise enough to chart the anchor bindings." },
-        { "tier": 4, "title": "Engineer", "unlockText": "Self-tuning devices; your generators idle 25% hotter." },
+        { "tier": 4, "title": "Engineer", "unlockText": "Self-tuning devices of your own design. The tower's instruments no longer intimidate you." },
         { "tier": 5, "title": "Wright", "unlockText": "You can build anything the tower can. Smaller, and honest." }
       ]
     },
@@ -157,7 +157,7 @@
         { "tier": 1, "title": "Breath", "unlockText": "You can overchannel without dying. This is not a metaphor." },
         { "tier": 2, "title": "Current", "unlockText": "You can trace mana flows through someone else's working." },
         { "tier": 3, "title": "Reservoir", "unlockText": "Deep reserves. Long castings stop being a gamble." },
-        { "tier": 4, "title": "Stillwater", "unlockText": "Near-perfect efficiency; all school actions run faster." },
+        { "tier": 4, "title": "Stillwater", "unlockText": "Near-perfect efficiency. Channeling costs you almost nothing now." },
         { "tier": 5, "title": "Sea", "unlockText": "You could sustain a ritual-disruption sequence alone. You may have to." }
       ]
     },
