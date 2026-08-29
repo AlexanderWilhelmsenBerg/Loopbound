@@ -45,7 +45,7 @@ function triggerMatches(state: GameState, trigger: Trigger, payload: TriggerPayl
         return !!r && r.gte(trigger.amount);
       }
       if (trigger.type === "aptitudeAtLeast") {
-        return state.persistent.aptitude[trigger.school].level >= trigger.level;
+        return (state.persistent.aptitude[trigger.school]?.level ?? 0) >= trigger.level;
       }
       return false;
     default:
@@ -53,24 +53,40 @@ function triggerMatches(state: GameState, trigger: Trigger, payload: TriggerPayl
   }
 }
 
+/** Effects can re-enter evaluateEvents (setFlag, and grantAptitudeXp on a
+ *  level-up). Non-repeatable events are self-limiting because firedEvents is
+ *  written before their effects run, but a repeatable event that grants XP for
+ *  the school its own aptitudeAtLeast trigger watches would recurse forever. */
+const MAX_EVENT_DEPTH = 8;
+let eventDepth = 0;
+
 /** Evaluate all story events against a trigger payload. Returns fired event ids. */
 export function evaluateEvents(ctx: EffectContext, payload: TriggerPayload): string[] {
   const { state, content } = ctx;
   if (state.loop.ended) return [];
+  if (eventDepth >= MAX_EVENT_DEPTH) {
+    console.warn("[events] max cascade depth reached; dropping nested evaluation", payload);
+    return [];
+  }
   const fired: string[] = [];
 
   const candidates = content.storyEvents
     .filter((e) => triggerMatches(state, e.trigger, payload))
     .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
 
-  for (const evt of candidates) {
-    if (state.loop.ended) break; // an endLoop effect stops the cascade
-    if (!evt.repeatable && state.loop.firedEvents.includes(evt.id)) continue;
-    if (!allConditionsMet(state, evt.conditions)) continue;
+  eventDepth += 1;
+  try {
+    for (const evt of candidates) {
+      if (state.loop.ended) break; // an endLoop effect stops the cascade
+      if (!evt.repeatable && state.loop.firedEvents.includes(evt.id)) continue;
+      if (!allConditionsMet(state, evt.conditions)) continue;
 
-    if (!evt.repeatable) state.loop.firedEvents.push(evt.id);
-    applyEffects(ctx, evt.effects, evt.id);
-    fired.push(evt.id);
+      if (!evt.repeatable) state.loop.firedEvents.push(evt.id);
+      applyEffects(ctx, evt.effects, evt.id);
+      fired.push(evt.id);
+    }
+  } finally {
+    eventDepth -= 1;
   }
   return fired;
 }

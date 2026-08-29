@@ -204,6 +204,31 @@ button.small { min-height: 34px; padding: 4px 10px; font-size: 0.86em; }
 .time-cost { font-size: 0.82em; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .time-cost .base { text-decoration: line-through; opacity: 0.6; margin-right: 4px; }
 .time-cost .eff { color: var(--ok); }
+/* A repeat search costs more than the last one — show that on the button,
+   before the player spends the daylight. */
+.time-cost .dearer { color: var(--accent); }
+
+.action-group {
+  margin: 10px 0 4px;
+  font-size: 0.78em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.action-group:first-child { margin-top: 0; }
+
+.deposit-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.deposit-chip {
+  display: inline-flex;
+  gap: 4px;
+  align-items: baseline;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.82em;
+  font-variant-numeric: tabular-nums;
+}
+.deposit-chip.spent { opacity: 0.55; border-style: dashed; }
 .cost-tag { font-size: 0.82em; color: var(--accent); }
 .done-tag { color: var(--ok); font-size: 0.85em; }
 

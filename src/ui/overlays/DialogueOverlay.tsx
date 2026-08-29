@@ -10,7 +10,13 @@ export function DialogueOverlay() {
   if (!ad) return null;
 
   const line = ad.def.lines[ad.lineIndex];
-  if (!line) return null;
+  if (!line) {
+    // Rendering null here left an invisible modal open: activeDialogue stayed
+    // set, so a pausesSim dialogue froze the simulation with no button to
+    // dismiss it. Close it out instead.
+    queueMicrotask(() => g.advanceDialogue());
+    return null;
+  }
   const speaker = g.speakerName(line.speaker);
   const visibleChoices = (line.choices ?? []).filter((c) => allConditionsMet(g.state, c.conditions));
 

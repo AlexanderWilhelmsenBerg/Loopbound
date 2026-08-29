@@ -1,7 +1,13 @@
 import { game, useGameRev } from "../gameInstance";
 import { fmt, fmtLoopTime, D } from "../../engine/num";
 import { Sprite } from "../Sprite";
-import { effectiveMethodTimeSec } from "../../engine/modifiers";
+import {
+  depositCap,
+  depositRemaining,
+  effectiveActionTimeSec,
+  searchesThisLoop,
+  takenThisLoop,
+} from "../../engine/modifiers";
 import { allConditionsMet } from "../../engine/conditions";
 import type { ActionDef, ActionMethod, GeneratorDef } from "../../model/content";
 
@@ -33,6 +39,7 @@ export function WorldView() {
             <div className="dim">{g.template(region?.description ?? "")}</div>
           </div>
         </div>
+        <DepositChips />
         {task && (
           <div style={{ marginTop: 12, display: "flex", gap: 8, alignItems: "center" }}>
             <div className="task-bar" style={{ flex: 1 }}>
@@ -80,18 +87,70 @@ export function WorldView() {
   );
 }
 
+const GROUP_ORDER = ["Search", "Gather", "Other"] as const;
+
+function actionGroup(action: ActionDef): string {
+  if (action.actionKind === "search") return "Search";
+  if (action.actionKind === "gather") return "Gather";
+  return "Other";
+}
+
 function ActionList() {
   const g = game();
   const actions = g.visibleActions();
   if (actions.length === 0) {
     return <div className="dim">Nothing to do here right now. Check the Routes screen — or the story overlay.</div>;
   }
+
+  const grouped = new Map<string, ActionDef[]>();
+  for (const a of actions) {
+    const key = actionGroup(a);
+    if (!grouped.has(key)) grouped.set(key, []);
+    grouped.get(key)!.push(a);
+  }
+  // Only bother labelling groups when there is more than one to tell apart.
+  const showHeadings = grouped.size > 1;
+
   return (
     <>
-      {actions.map((a) => (
-        <ActionRow key={a.id} action={a} />
+      {GROUP_ORDER.filter((k) => grouped.has(k)).map((key) => (
+        <div key={key}>
+          {showHeadings && <div className="action-group">{key}</div>}
+          {grouped.get(key)!.map((a) => (
+            <ActionRow key={a.id} action={a} />
+          ))}
+        </div>
       ))}
     </>
+  );
+}
+
+/** What this region will still give up this loop, and what raising that costs.
+ *  Without it the cap is invisible until a gather quietly stops paying. */
+function DepositChips() {
+  const g = game();
+  const regionId = g.state.loop.currentRegionId;
+  const deposits = Object.values(g.content.deposits).filter(
+    (d) => d.regionId === regionId && g.state.flags[d.discoveredFlag] === true
+  );
+  if (deposits.length === 0) return null;
+
+  return (
+    <div className="deposit-chips">
+      {deposits.map((d) => {
+        const cap = depositCap(g.state, g.content, d.id);
+        const taken = takenThisLoop(g.state, d.id);
+        const left = depositRemaining(g.state, g.content, d.id);
+        const searches = searchesThisLoop(g.state, d.id);
+        return (
+          <span key={d.id} className={left > 0 ? "deposit-chip" : "deposit-chip spent"}>
+            {d.displayName} — {Math.round(taken)}/{Math.round(cap)} taken
+            {searches > 0 && <span className="dim"> · {searches} searched</span>}
+            {left <= 0 && <span className="dim"> · picked over</span>}
+          </span>
+        );
+      })}
+    </div>
   );
 }
 
@@ -101,6 +160,7 @@ function ActionRow({ action }: { action: ActionDef }) {
   const busy = g.state.loop.activeTask !== null;
   const methods = action.methods.filter((m) => g.methodAvailable(m));
   const lockedMethods = action.methods.filter((m) => !g.methodAvailable(m));
+  const blocked = g.actionBlockedReason(action);
 
   return (
     <div className="action-row">
@@ -112,36 +172,47 @@ function ActionRow({ action }: { action: ActionDef }) {
       {!done && (
         <div className="method-btns">
           {methods.map((m) => (
-            <MethodButton key={m.id} action={action} method={m} busy={busy} />
+            <MethodButton key={m.id} action={action} method={m} busy={busy} blocked={blocked} />
           ))}
           {methods.length === 0 && lockedMethods.length > 0 && (
             <span className="hint">No available approach yet — check requirements in Schools/Memory.</span>
           )}
         </div>
       )}
+      {!done && blocked && <span className="hint">{blocked}</span>}
     </div>
   );
 }
 
-function MethodButton({ action, method, busy }: { action: ActionDef; method: ActionMethod; busy: boolean }) {
+function MethodButton({
+  action,
+  method,
+  busy,
+  blocked,
+}: {
+  action: ActionDef;
+  method: ActionMethod;
+  busy: boolean;
+  blocked: string | null;
+}) {
   const g = game();
-  const effSec = effectiveMethodTimeSec(g.state, g.content, method);
+  const effSec = effectiveActionTimeSec(g.state, g.content, action, method);
   const baseSec = method.baseTimeCostSec;
   const compressed = effSec < baseSec * 0.99;
+  const dearer = effSec > baseSec * 1.01; // a repeat search costs more each time
   const affordable = g.canAffordMethod(method);
-  const multi = action.methods.length > 1;
 
   return (
     <button
-      disabled={busy || !affordable}
+      disabled={busy || !affordable || blocked !== null}
       onClick={() => g.performAction(action.id, method.id)}
-      title={affordable ? "" : "Can't afford the cost"}
+      title={blocked ?? (affordable ? "" : "Can't afford the cost")}
     >
       <div>
         {method.label}{" "}
         <span className="time-cost">
-          {compressed && <span className="base">{fmtLoopTime(baseSec)}</span>}
-          <span className={compressed ? "eff" : ""}>{fmtLoopTime(effSec)}</span>
+          {(compressed || dearer) && <span className="base">{fmtLoopTime(baseSec)}</span>}
+          <span className={compressed ? "eff" : dearer ? "dearer" : ""}>{fmtLoopTime(effSec)}</span>
         </span>
       </div>
       {(method.costs ?? []).length > 0 && (

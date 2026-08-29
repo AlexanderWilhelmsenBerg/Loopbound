@@ -18,7 +18,10 @@ import { allConditionsMet } from "./conditions";
 import { applyEffects, evaluateEvents, type EffectContext } from "./EventEngine";
 import { createLoopState, regionUnlocked, settleLoop, xpForNextLevel } from "./LoopManager";
 import {
-  effectiveMethodTimeSec,
+  canSearchAgain,
+  depositCap,
+  depositRemaining,
+  effectiveActionTimeSec,
   effectiveTravelTimeSec,
   xpMultiplier,
   yieldMultiplier,
@@ -44,6 +47,20 @@ export interface OfflineReport {
   loopSecAdvanced: number;
 }
 
+/** Throw unless `state` is shaped well enough to run the simulation. Any JSON
+ *  parses; only this decides whether we are willing to install it as the live
+ *  state. repair() has already had its chance to fill gaps by the time we run. */
+function assertUsableState(state: GameState | null | undefined): asserts state is GameState {
+  if (!state || typeof state !== "object") throw new Error("save is not an object");
+  if (!state.meta || typeof state.meta !== "object") throw new Error("save has no meta");
+  if (!Number.isFinite(state.meta.lastSeenAt)) throw new Error("save has no usable meta.lastSeenAt");
+  if (!state.loop || typeof state.loop !== "object") throw new Error("save has no loop state");
+  if (!state.loop.doomClock || !Number.isFinite(state.loop.doomClock.elapsedSec)) {
+    throw new Error("save has no usable doom clock");
+  }
+  if (!state.persistent || !state.persistent.muscleMemory) throw new Error("save has no persistent progress");
+}
+
 /** The single game engine instance. Mutates `state` in place on the game
  *  clock; UI subscribes via `subscribe` + `rev` (useSyncExternalStore). */
 export class Game {
@@ -63,6 +80,7 @@ export class Game {
   private sinceAutosaveSec = 0;
   private toastSeq = 0;
   private listeners = new Set<() => void>();
+  private saveChain: Promise<void> = Promise.resolve();
 
   constructor(content: ContentIndex) {
     this.content = content;
@@ -93,15 +111,26 @@ export class Game {
    *  never saw), and (b) a dialogue open at save time (restore it, so
    *  choice-gated effects like unlockAction/endLoop are never lost). */
   private adoptState(state: GameState, opts: { offline: boolean }): void {
+    // Validate BEFORE committing. Assigning first and throwing later left the
+    // engine holding an unusable object, and onInterval() touches this.state
+    // outside its try/catch — that meant a bad import froze the game until reload.
+    assertUsableState(state);
     this.state = state;
     this.summary = null;
     this.activeDialogue = null;
     this.dialogueQueue = [];
 
     if (state.loop.ended) {
+      // The rewards were banked by settleLoop before the save, so the next loop
+      // starts here — but restore the summary the player never got to read.
+      const unseen = state.pendingSummary ?? null;
       state.loop = createLoopState(state, this.content, state.loop.loopNumber + 1);
       evaluateEvents(this.ctx(), { kind: "loopStart" });
       state.meta.lastSeenAt = Date.now(); // fresh loop starts now — no offline charge
+      if (unseen) {
+        this.summary = { ...unseen, nextLoopNumber: state.loop.loopNumber };
+        state.pendingSummary = this.summary;
+      }
     } else if (opts.offline) {
       this.applyOfflineProgress();
     }
@@ -130,6 +159,7 @@ export class Game {
         protagonistGender: null,
       },
       persistent: emptyPersistent(),
+      pendingSummary: null,
       flags: {},
       loop: null as never,
       settings: {
@@ -204,9 +234,14 @@ export class Game {
     const now = Date.now();
     // Clamp both directions: >2s hiccups don't fast-forward, and a backwards
     // system-clock step (NTP/timezone) must never rewind the simulation.
-    const realDt = Math.min(2, Math.max(0, (now - this.lastTickReal) / 1000));
+    const rawDt = Math.max(0, (now - this.lastTickReal) / 1000);
+    const realDt = Math.min(2, rawDt);
     this.lastTickReal = now;
-    this.state.meta.lastSeenAt = now;
+    // Only bank `lastSeenAt` for time we actually simulated. A throttled
+    // background tab fires this at ~1Hz (then ~1/min), and advancing lastSeenAt
+    // for the discarded remainder told applyOfflineProgress the player had been
+    // present the whole time — so the unsimulated minutes were lost outright.
+    this.state.meta.lastSeenAt = rawDt > realDt ? this.state.meta.lastSeenAt + realDt * 1000 : now;
 
     if (this.simPaused()) {
       this.autosaveTick(realDt, false);
@@ -247,6 +282,10 @@ export class Game {
     loop.inLoopClockSec += loopDt;
     if (loop.doomClock.elapsedSec >= loop.doomClock.totalDurationSec) {
       loop.doomClock.elapsedSec = loop.doomClock.totalDurationSec;
+      // Clamp the in-loop clock too — it feeds the summary duration, log
+      // timestamps and inLoopTimeAtLeast triggers, and a frame hitch at 60x
+      // could otherwise report a loop as lasting longer than the fixed deadline.
+      loop.inLoopClockSec = Math.min(loop.inLoopClockSec, loop.doomClock.totalDurationSec);
       this.endLoop("doom_clock_expired", "Dusk, day 2. Far away, the ritual completes.");
       return;
     }
@@ -310,10 +349,22 @@ export class Game {
   private accrueStudy(school: SchoolId, loopDt: number): void {
     const def = this.content.schools[school];
     if (!def) return;
-    const apt = this.state.persistent.aptitude[school];
+    const apt = this.aptitudeFor(school);
     apt.studyTimeInvestedSec += loopDt;
     const amount = def.studyXpPerLoopSec * loopDt;
     this.grantAptitudeXp(school, amount, "dedicatedStudy", true);
+  }
+
+  /** Aptitude ledger for a school, created on demand. A content pack that adds
+   *  a school the save predates must not throw here: the tick guard would
+   *  swallow it and silently stop generators and timed events for good. */
+  private aptitudeFor(school: SchoolId) {
+    let apt = this.state.persistent.aptitude[school];
+    if (!apt) {
+      apt = { level: 0, xp: D(0), studyTimeInvestedSec: 0 };
+      this.state.persistent.aptitude[school] = apt;
+    }
+    return apt;
   }
 
   /** All aptitude XP flows through here: sourceType multipliers (§7.7) and
@@ -323,10 +374,11 @@ export class Game {
       (this.content.balance.xpSourceMultipliers[sourceType] ?? 1) *
       xpMultiplier(this.state, this.content, school);
     const gained = D(amount).mul(mult);
-    const apt = this.state.persistent.aptitude[school];
+    const apt = this.aptitudeFor(school);
     apt.xp = apt.xp.add(gained);
-    this.state.loop.xpGainedThisLoop[school] =
-      this.state.loop.xpGainedThisLoop[school].add(gained);
+    this.state.loop.xpGainedThisLoop[school] = (
+      this.state.loop.xpGainedThisLoop[school] ?? D(0)
+    ).add(gained);
 
     let leveled = false;
     let next = xpForNextLevel(apt.level, this.content);
@@ -358,10 +410,26 @@ export class Game {
     const loop = this.state.loop;
     return Object.values(this.content.actions).filter((a) => {
       if (a.regionId !== loop.currentRegionId) return false;
-      if (a.hidden && !loop.unlockedActions.includes(a.id)) return false;
+      if (a.hidden && !loop.unlockedActions.includes(a.id) && !this.tierUnlocksAction(a.id)) {
+        return false;
+      }
       if (!allConditionsMet(this.state, a.visibleIf)) return false;
       return true;
     });
+  }
+
+  /** School tiers advertise `unlocksActions`, and nothing used to read it — an
+   *  author adding a tier unlock got a green test suite and a dead unlock.
+   *  Current content double-authors every one of these as an aptitude
+   *  condition, so honoring them here changes nothing that ships today. */
+  tierUnlocksAction(actionId: string): boolean {
+    for (const school of Object.values(this.content.schools)) {
+      const level = this.state.persistent.aptitude[school.id]?.level ?? 0;
+      for (const tier of school.tiers) {
+        if (tier.tier <= level && tier.unlocksActions?.includes(actionId)) return true;
+      }
+    }
+    return false;
   }
 
   actionDoneThisLoop(actionId: string): boolean {
@@ -370,6 +438,28 @@ export class Game {
 
   methodAvailable(method: ActionMethod): boolean {
     return allConditionsMet(this.state, method.requirements);
+  }
+
+  /** Deposit-aware readiness: a picked-over patch yields nothing until you
+   *  search it again, and the ground only rewards so many sweeps per loop.
+   *  Returns a reason string when blocked, so the UI can say why. */
+  actionBlockedReason(action: ActionDef): string | null {
+    if (!action.depositId || !this.content.deposits[action.depositId]) return null;
+    if (action.actionKind === "gather") {
+      return depositRemaining(this.state, this.content, action.depositId) > 0
+        ? null
+        : "Picked over for this loop — search again to find more.";
+    }
+    if (action.actionKind === "search") {
+      return canSearchAgain(this.state, this.content, action.depositId)
+        ? null
+        : "You've combed this ground as thoroughly as one loop allows.";
+    }
+    return null;
+  }
+
+  actionReady(action: ActionDef): boolean {
+    return this.actionBlockedReason(action) === null;
   }
 
   canAffordMethod(method: ActionMethod): boolean {
@@ -389,6 +479,8 @@ export class Game {
     if (action.hidden && !loop.unlockedActions.includes(actionId)) return false;
     if (!allConditionsMet(this.state, action.visibleIf)) return false;
 
+    if (!this.actionReady(action)) return false;
+
     const methods = action.methods.filter((m) => this.methodAvailable(m));
     const method = methodId ? methods.find((m) => m.id === methodId) : methods[0];
     if (!method || !this.canAffordMethod(method)) return false;
@@ -397,7 +489,7 @@ export class Game {
       loop.resources[cost.resourceId] = (loop.resources[cost.resourceId] ?? D(0)).sub(cost.amount);
     }
 
-    const durationSec = effectiveMethodTimeSec(this.state, this.content, method);
+    const durationSec = effectiveActionTimeSec(this.state, this.content, action, method);
     loop.activeTask = {
       kind: "action",
       id: actionId,
@@ -438,13 +530,34 @@ export class Game {
       this.state.flags[method.onceSolvedFlag] = true;
       this.toast("Solved — this will be trivial in every future loop.");
     }
+
+    // A completed search raises this loop's cap and — the first time — records
+    // the discovery permanently, so later loops follow the clue instead of
+    // starting from scratch.
+    const deposit = action.depositId ? this.content.deposits[action.depositId] : undefined;
+    if (deposit && action.actionKind === "search") {
+      this.state.loop.searchesThisLoop[deposit.id] =
+        (this.state.loop.searchesThisLoop[deposit.id] ?? 0) + 1;
+      if (this.state.flags[deposit.discoveredFlag] !== true) {
+        this.state.flags[deposit.discoveredFlag] = true;
+        this.toast(`Found: ${deposit.displayName}`);
+        this.state.loop.notable.push(`Found ${deposit.displayName} in ${this.content.regions[deposit.regionId]?.displayName ?? deposit.regionId}`);
+      }
+      this.log(
+        `${deposit.displayName}: you can take up to ${depositCap(this.state, this.content, deposit.id)} here this loop.`
+      );
+    }
+
     for (const grant of method.grants ?? []) {
-      this.applyGrant(grant);
+      this.applyGrant(grant, action.actionKind === "gather" ? action.depositId : undefined);
+    }
+    if (deposit && action.actionKind === "search") {
+      evaluateEvents(this.ctx(), { kind: "flagSet", flag: deposit.discoveredFlag });
     }
     evaluateEvents(this.ctx(), { kind: "actionPerformed", actionId: id });
   }
 
-  private applyGrant(grant: Grant): void {
+  private applyGrant(grant: Grant, depositId?: string): void {
     const loop = this.state.loop;
     switch (grant.type) {
       case "muscleMemoryReps": {
@@ -458,7 +571,19 @@ export class Game {
         this.grantAptitudeXp(grant.school, grant.amount, grant.sourceType);
         break;
       case "resource": {
-        const amount = grant.amount * yieldMultiplier(this.state, this.content, grant.resourceId);
+        let amount = grant.amount * yieldMultiplier(this.state, this.content, grant.resourceId);
+        // Clamp AFTER the yield multiplier: sharper eyes let you clear a patch
+        // in fewer trips, they don't make the patch deeper. The cap describes
+        // the ground, not the gatherer.
+        if (depositId && this.content.deposits[depositId]) {
+          const room = depositRemaining(this.state, this.content, depositId);
+          amount = Math.min(amount, room);
+          loop.takenThisLoop[depositId] = (loop.takenThisLoop[depositId] ?? 0) + amount;
+          if (amount <= 0) {
+            this.log("Picked over — nothing left to find here this loop.");
+            break;
+          }
+        }
         loop.resources[grant.resourceId] = (loop.resources[grant.resourceId] ?? D(0)).add(amount);
         break;
       }
@@ -551,9 +676,9 @@ export class Game {
     if (!allConditionsMet(this.state, def.unlock)) return false;
     if (!this.canBuyGenerator(genId)) return false;
     for (const c of this.generatorCost(genId)) {
-      this.state.loop.resources[c.resourceId] = this.state.loop.resources[c.resourceId].sub(
-        c.amount
-      );
+      this.state.loop.resources[c.resourceId] = (
+        this.state.loop.resources[c.resourceId] ?? D(0)
+      ).sub(c.amount);
     }
     const inst = this.state.loop.generators[genId] ?? { owned: 0, boostUntilLoopSec: 0 };
     inst.owned += 1;
@@ -562,10 +687,18 @@ export class Game {
     return true;
   }
 
+  generatorBoosted(genId: string): boolean {
+    const inst = this.state.loop.generators[genId];
+    return !!inst && inst.boostUntilLoopSec > this.state.loop.inLoopClockSec;
+  }
+
   boostGenerator(genId: string): void {
     const def = this.content.generators[genId];
     const inst = this.state.loop.generators[genId];
     if (!def?.boost || !inst || inst.owned <= 0) return;
+    // Enforced here, not only in the UI: re-stamping an active window was a
+    // free permanent multiplier for anyone clicking at the right moment.
+    if (this.generatorBoosted(genId)) return;
     inst.boostUntilLoopSec = this.state.loop.inLoopClockSec + def.boost.durationLoopSec;
     this.notify();
   }
@@ -695,6 +828,7 @@ export class Game {
     this.dialogueQueue = [];
     this.state.loop.pendingDialogue = null;
     this.summary = settleLoop(this.state, this.content, cause, headline);
+    this.state.pendingSummary = this.summary;
     this.currentMusicCue = `stinger_${cause}`;
     void this.save();
     this.notify();
@@ -709,6 +843,7 @@ export class Game {
     if (!this.summary) return;
     const next = this.summary.nextLoopNumber;
     this.summary = null;
+    this.state.pendingSummary = null;
     this.state.loop = createLoopState(this.state, this.content, next);
     evaluateEvents(this.ctx(), { kind: "loopStart" });
     void this.save();
@@ -733,14 +868,23 @@ export class Game {
     }
   }
 
-  async save(): Promise<void> {
-    if (!this.adapter || !this.state) return;
+  /** Saves are serialized through one chain. Callers all use `void save()`, and
+   *  two overlapping IndexedDB transactions are not guaranteed to commit in the
+   *  order they were opened — an autosave racing a pagehide save could persist
+   *  the older snapshot and lose a settled loop. */
+  save(): Promise<void> {
+    if (!this.adapter || !this.state) return Promise.resolve();
     this.state.meta.lastSeenAt = Date.now();
-    try {
-      await this.adapter.save(SAVE_KEY, serializeGameState(this.state));
-    } catch (err) {
-      console.error("[save] failed", err);
-    }
+    const payload = serializeGameState(this.state);
+    this.saveChain = this.saveChain
+      .then(() => this.adapter?.save(SAVE_KEY, payload))
+      .then(
+        () => undefined,
+        (err) => {
+          console.error("[save] failed", err);
+        }
+      );
+    return this.saveChain;
   }
 
   exportSave(): string {
@@ -778,6 +922,12 @@ export class Game {
   applyOfflineProgress(): void {
     const now = Date.now();
     const awayRealSec = Math.max(0, (now - this.state.meta.lastSeenAt) / 1000);
+    // A non-finite lastSeenAt (hand-edited or clipped save) used to slip past
+    // this guard as NaN and poison the doom clock, which then never expired.
+    if (!Number.isFinite(awayRealSec)) {
+      this.state.meta.lastSeenAt = now;
+      return;
+    }
     if (awayRealSec < 10) return;
     if (!this.state.meta.protagonistGender || this.state.loop.ended || this.summary) return;
     // A sim-pausing dialogue was open when the player left — live play would

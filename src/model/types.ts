@@ -100,6 +100,11 @@ export interface LoopState {
   loreGainedThisLoop: string[];
   journalGainedThisLoop: string[];
   worldState: Record<string, FlagValue>; // loop-scoped flags, e.g. "bandits_alerted"
+  /** depositId -> searches completed this loop. Drives both the find-cap and
+   *  the rising cost of each further search (§ search-before-gather). */
+  searchesThisLoop: Record<string, number>;
+  /** depositId -> units already taken this loop, drawn against that cap. */
+  takenThisLoop: Record<string, number>;
   unlockedActions: string[]; // actions revealed by events this loop
   firedEvents: string[]; // non-repeatable events already fired this loop
   activeTask: ActiveTask | null;
@@ -130,6 +135,10 @@ export interface GameState {
     protagonistGender: "boy" | "girl" | null; // null until character select
   };
   persistent: PersistentProgress;
+  /** The Loop Summary the player has not acknowledged yet. Persisted so that
+   *  closing the app on the summary screen doesn't consume it — for a first
+   *  death that screen carries the game's only tutorial. */
+  pendingSummary: LoopSummary | null;
   flags: Record<string, FlagValue>; // persistent story/world/puzzle flags — NEVER wiped by reset
   loop: LoopState;
   settings: GameSettings;

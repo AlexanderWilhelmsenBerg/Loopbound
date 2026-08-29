@@ -61,9 +61,18 @@ export function SchoolsView() {
                       def.studyXpPerLoopSec *
                       (g.content.balance.xpSourceMultipliers.dedicatedStudy ?? 1) *
                       xpMultiplier(g.state, g.content, schoolId);
-                    const etaRealSec =
-                      next.sub(apt.xp).toNumber() / (xpPerLoopSec * g.content.balance.timeScale);
-                    return <> — tier {apt.level + 1} in ≈{fmtLoopTime(etaRealSec)} of study</>;
+                    // In-loop seconds: every other duration on screen (doom
+                    // clock, action costs, travel) is in-loop, and fmtLoopTime
+                    // formats in-loop time — dividing by timeScale here made the
+                    // ETA read 60x cheaper than the clock beside it.
+                    const etaLoopSec = next.sub(apt.xp).toNumber() / xpPerLoopSec;
+                    const doom = g.state.loop.doomClock;
+                    const loopLeft = doom.totalDurationSec - doom.elapsedSec;
+                    return etaLoopSec > loopLeft ? (
+                      <> — not reachable this loop</>
+                    ) : (
+                      <> — tier {apt.level + 1} in ≈{fmtLoopTime(etaLoopSec)} of study</>
+                    );
                   })()}
                 </div>
                 <div className="xp-bar">
