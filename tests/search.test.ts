@@ -132,8 +132,25 @@ describe("search before gather", () => {
     );
   });
 
+  it("makes a player who was taught in the prologue search the Hollow themselves", () => {
+    // Fresh playthrough: the prologue happened, so the lesson has landed and
+    // the Hollow is new ground. No free discovery.
+    const g = veteranTestGame();
+    g.state.flags["prologue_played"] = true;
+
+    g.endLoop("voluntary_reset");
+    g.beginNextLoop();
+    skipDialogue(g);
+
+    expect(g.state.flags["found_hollow_herbs"]).toBeFalsy();
+    const ids = g.visibleActions().map((a) => a.id);
+    expect(ids).toContain("act_search_hollow_herbs");
+    expect(ids).not.toContain("act_forage_herbs");
+  });
+
   it("grandfathers players who already knew the Hollow before deposits existed", () => {
-    // A save from before this mechanic: veteran looper, no discovery flags.
+    // A save from before this mechanic: veteran looper, no discovery flags,
+    // and no record of ever having played the prologue.
     const g = veteranTestGame();
     expect(g.state.flags["found_hollow_herbs"]).toBeUndefined();
 

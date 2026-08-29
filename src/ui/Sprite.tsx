@@ -242,6 +242,9 @@ const CATEGORY_FRAMES: Record<string, Frame[]> = {
   spellcast_fusion: [CAST1, CAST2],
   spellcast_transmutation: [CAST1, CAST2],
   gather: [CROUCH1, CROUCH2],
+  // Searching reads as scanning, not harvesting: crouch, then straighten up
+  // and look — visibly different from the gather it precedes.
+  search: [CROUCH1, STAND],
   stealth: [CROUCH1, CROUCH2],
   study_solo: [SIT1, SIT1],
   study_lecture: [SIT1, SIT1],

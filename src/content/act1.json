@@ -1852,6 +1852,11 @@
       "priority": 80,
       "effects": [
         {
+          "type": "setFlag",
+          "flag": "prologue_played",
+          "value": true
+        },
+        {
           "type": "playMusicCue",
           "cueId": "stealth_theme"
         },
@@ -1913,6 +1918,11 @@
           "type": "flag",
           "flag": "wore_amulet_once",
           "equals": true
+        },
+        {
+          "type": "flag",
+          "flag": "prologue_played",
+          "equals": false
         },
         {
           "type": "flag",

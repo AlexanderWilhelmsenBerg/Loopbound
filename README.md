@@ -182,15 +182,26 @@ tests/           vitest: loop/reset model, Act 1 story flow, content integrity
   (instruction 2.5× > dedicated study 1.5× > applied use 1× > exposure 0.25×).
 - **Route graph (§6.6):** regions with travel-time edges drawn from the doom-clock budget;
   different loops take different routes; the **Journal** keeps whatever any route taught, forever.
+- **Search before gather:** a region only yields what you have found in it. Searching is slow and
+  raises how much that ground will give up *this loop*; gathering is fast and draws that down.
+  Each further search in the same loop costs more than the last, so "one more sweep?" is a real
+  question against the doom clock. Discovery is permanent — later loops follow the clue straight
+  to the patch, and only search when they want more than the base yield. Authored as `deposits`
+  in a content pack, plus a `search`/`gather` action pair per deposit.
 - **Offline progress (§7.6):** analytic fast-forward for generators/study, capped at 12h.
 - **Saves (§12):** versioned JSON with Decimal-safe serialization, migration registry, autosave
   (30s + backgrounding + loop end), manual export/import in Settings.
 
 ### Content authoring
 
-See `src/content/act1.json` for the full working example (the kidnapping → amulet → bandit wall →
-wizard-ritual climax with two endings). Run `npm run validate:content` after editing; deeper
-referential checks run in `npm test` (tests/content.test.ts).
+See `src/content/act1.json` for the full working example (the orchard prologue → kidnapping →
+amulet → bandit wall → wizard-ritual climax with two endings). Run `npm run validate:content`
+after editing — it checks structure *and* resolves cross-pack references (travel edges, dialogue
+and journal targets, deposit/action pairings, tier unlocks); further engine-level checks run in
+`npm test` (tests/content.test.ts).
+
+Two region flags decide where a loop starts: `startingRegion` is where every loop after the first
+resets to, and `prologueStartingRegion` is where loop 1 opens, before the amulet is ever worn.
 
 ### Deliberately post-MVP
 
