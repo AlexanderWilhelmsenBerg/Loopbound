@@ -1,0 +1,245 @@
+{
+  "packId": "prologue_expansion",
+  "version": 1,
+  "minEngineVersion": 1,
+  "actions": [
+    {
+      "id": "act_read_creek_trail",
+      "displayName": "Read the creek bank",
+      "description": "The hoofprints vanish in the water. Slow down. Look first, the way {friend} taught you.",
+      "regionId": "creek_ford",
+      "hidden": true,
+      "repeatable": false,
+      "methods": [
+        {
+          "id": "m_read_creek",
+          "label": "Search for the trail",
+          "primaryStat": "muscleMemory:foraging",
+          "animationCategory": "search",
+          "baseTimeCostSec": 480,
+          "grants": [
+            { "type": "muscleMemoryReps", "repId": "rep_foraging", "amount": 1 },
+            { "type": "setLoopFlag", "flag": "trail_found", "value": true }
+          ]
+        }
+      ]
+    }
+  ],
+  "regions": [
+    {
+      "id": "orchard_gate",
+      "displayName": "The Old Stile",
+      "description": "The orchard fence is broken where the riders forced through. Torchlight bobs beyond the hedges.",
+      "unlockCondition": [
+        { "type": "flag", "flag": "wore_amulet_once", "equals": false },
+        { "type": "loopFlag", "flag": "chase_started", "equals": true }
+      ],
+      "unlockHint": "Follow the bandits before the trail goes cold.",
+      "musicCue": "stealth_theme",
+      "travelEdges": [
+        { "toRegionId": "orchard_row", "baseTimeCostSec": 300 },
+        { "toRegionId": "briar_lane", "baseTimeCostSec": 420 }
+      ],
+      "generatorsAvailable": []
+    },
+    {
+      "id": "briar_lane",
+      "displayName": "Briar Lane",
+      "description": "A narrow cart track under blackthorn. The riders are close enough that you can hear tack creak between hoofbeats.",
+      "unlockCondition": [
+        { "type": "flag", "flag": "wore_amulet_once", "equals": false },
+        { "type": "loopFlag", "flag": "left_orchard", "equals": true }
+      ],
+      "unlockHint": "Reach the old stile and keep moving.",
+      "musicCue": "stealth_theme",
+      "travelEdges": [
+        { "toRegionId": "orchard_gate", "baseTimeCostSec": 420 },
+        { "toRegionId": "creek_ford", "baseTimeCostSec": 540 }
+      ],
+      "generatorsAvailable": []
+    },
+    {
+      "id": "creek_ford",
+      "displayName": "Creek Ford",
+      "description": "Cold water, churned mud and too many overlapping tracks. The torchlight has disappeared beyond the opposite bank.",
+      "unlockCondition": [
+        { "type": "flag", "flag": "wore_amulet_once", "equals": false },
+        { "type": "loopFlag", "flag": "left_orchard", "equals": true }
+      ],
+      "unlockHint": "The chase runs through Briar Lane.",
+      "musicCue": "stealth_theme",
+      "travelEdges": [
+        { "toRegionId": "briar_lane", "baseTimeCostSec": 540 },
+        { "toRegionId": "fallen_oak", "baseTimeCostSec": 420 }
+      ],
+      "generatorsAvailable": []
+    },
+    {
+      "id": "fallen_oak",
+      "displayName": "The Fallen Oak",
+      "description": "A lightning-split oak blocks the old game trail. Beyond it lies the mossy hollow where the riders finally slow.",
+      "unlockCondition": [
+        { "type": "flag", "flag": "wore_amulet_once", "equals": false },
+        { "type": "loopFlag", "flag": "trail_found", "equals": true }
+      ],
+      "unlockHint": "Find where the bandits left the creek.",
+      "musicCue": "stealth_theme",
+      "travelEdges": [
+        { "toRegionId": "creek_ford", "baseTimeCostSec": 420 },
+        { "toRegionId": "amulet_hollow", "baseTimeCostSec": 360 }
+      ],
+      "generatorsAvailable": []
+    }
+  ],
+  "storyEvents": [
+    {
+      "id": "evt_chase_started",
+      "trigger": { "type": "actionPerformed", "actionId": "act_follow_bandits" },
+      "conditions": [
+        { "type": "flag", "flag": "wore_amulet_once", "equals": false }
+      ],
+      "priority": 90,
+      "effects": [
+        { "type": "setLoopFlag", "flag": "chase_started", "value": true },
+        { "type": "log", "text": "You keep the torchlight in sight. The route beyond the orchard opens." }
+      ]
+    },
+    {
+      "id": "evt_old_stile",
+      "trigger": { "type": "location", "regionId": "orchard_gate" },
+      "conditions": [
+        { "type": "flag", "flag": "wore_amulet_once", "equals": false }
+      ],
+      "priority": 70,
+      "effects": [
+        { "type": "setLoopFlag", "flag": "left_orchard", "value": true },
+        { "type": "showDialogue", "dialogueId": "dlg_old_stile" }
+      ]
+    },
+    {
+      "id": "evt_briar_lane",
+      "trigger": { "type": "location", "regionId": "briar_lane" },
+      "conditions": [
+        { "type": "flag", "flag": "wore_amulet_once", "equals": false }
+      ],
+      "priority": 60,
+      "effects": [
+        { "type": "showDialogue", "dialogueId": "dlg_briar_lane" }
+      ]
+    },
+    {
+      "id": "evt_creek_ford",
+      "trigger": { "type": "location", "regionId": "creek_ford" },
+      "conditions": [
+        { "type": "flag", "flag": "wore_amulet_once", "equals": false }
+      ],
+      "priority": 60,
+      "effects": [
+        { "type": "showDialogue", "dialogueId": "dlg_creek_ford" },
+        { "type": "unlockAction", "actionId": "act_read_creek_trail" }
+      ]
+    },
+    {
+      "id": "evt_creek_trail_found",
+      "trigger": { "type": "actionPerformed", "actionId": "act_read_creek_trail" },
+      "priority": 60,
+      "effects": [
+        { "type": "showDialogue", "dialogueId": "dlg_creek_trail_found" },
+        { "type": "log", "text": "Broken reeds on the north bank. One rider left the water early. You have the trail again." }
+      ]
+    },
+    {
+      "id": "evt_fallen_oak",
+      "trigger": { "type": "location", "regionId": "fallen_oak" },
+      "conditions": [
+        { "type": "flag", "flag": "wore_amulet_once", "equals": false }
+      ],
+      "priority": 80,
+      "effects": [
+        { "type": "setLoopFlag", "flag": "amulet_drop_seen", "value": true },
+        { "type": "showDialogue", "dialogueId": "dlg_bandit_drops_amulet" }
+      ]
+    },
+    {
+      "id": "evt_chase_stranded",
+      "trigger": { "type": "inLoopTimeAtLeast", "sec": 14400 },
+      "conditions": [
+        { "type": "flag", "flag": "wore_amulet_once", "equals": false },
+        { "type": "loopFlag", "flag": "raid_happened", "equals": true },
+        { "type": "loopFlag", "flag": "left_orchard", "equals": true },
+        { "type": "loopFlag", "flag": "amulet_drop_seen", "equals": false }
+      ],
+      "priority": 75,
+      "effects": [
+        { "type": "showDialogue", "dialogueId": "dlg_chase_lost" }
+      ]
+    }
+  ],
+  "dialogues": [
+    {
+      "id": "dlg_old_stile",
+      "pausesSim": true,
+      "lines": [
+        { "speaker": "narration", "text": "The old stile is splintered flat. One rider has gone through the hedge instead of taking the lane, but the others are already disappearing under the trees." },
+        { "speaker": "best_friend", "text": "(faint, somewhere ahead) Don't follow—" },
+        { "speaker": "narration", "text": "You follow." }
+      ]
+    },
+    {
+      "id": "dlg_briar_lane",
+      "pausesSim": true,
+      "lines": [
+        { "speaker": "narration", "text": "Blackthorn claws your sleeves as you run. For a few breaths you are close enough to see {friend}'s boot against the saddle." },
+        { "speaker": "narration", "text": "Then the riders cut downhill toward the creek and the trees swallow the torchlight." }
+      ]
+    },
+    {
+      "id": "dlg_creek_ford",
+      "pausesSim": true,
+      "lines": [
+        { "speaker": "narration", "text": "The creek has erased everything obvious. Hoofprints enter the water in a dozen places and none leave where you expect." },
+        { "speaker": "narration", "text": "You nearly charge downstream. Then you hear {friend}'s voice from the orchard in your head: don't grab first. Look first." }
+      ]
+    },
+    {
+      "id": "dlg_creek_trail_found",
+      "pausesSim": true,
+      "lines": [
+        { "speaker": "narration", "text": "A snapped reed points upstream. Mud on its broken end is still sliding downward." },
+        { "speaker": "narration", "text": "Across the creek, one fresh hoofprint sits beneath an alder root. Once you see it, the rest of the trail appears all at once." },
+        { "speaker": "player", "text": "There." }
+      ]
+    },
+    {
+      "id": "dlg_bandit_drops_amulet",
+      "pausesSim": true,
+      "lines": [
+        { "speaker": "narration", "text": "At the fallen oak the rear rider has to duck low. A silver chain at his belt catches on a dead branch." },
+        { "speaker": "narration", "text": "It snaps. Something small arcs into the moss below the roots with the softest possible sound." },
+        { "speaker": "bandit", "text": "Keep moving." },
+        { "speaker": "narration", "text": "He never looks back. You do. For half a heartbeat, something in the moss catches the torchlight." }
+      ]
+    },
+    {
+      "id": "dlg_chase_lost",
+      "pausesSim": true,
+      "musicCue": "stinger_death",
+      "lines": [
+        { "speaker": "narration", "text": "You search until the broken branches stop being fresh and every hoofprint could be yesterday's." },
+        { "speaker": "narration", "text": "The woods have swallowed the riders. Somewhere beyond them, {friend} is getting farther away." },
+        {
+          "speaker": "player",
+          "text": "...",
+          "choices": [
+            {
+              "text": "Start again.",
+              "effects": [
+                { "type": "endLoop", "cause": "death", "headline": "You lost the trail in the woods. Next time, remember where it turns." }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
