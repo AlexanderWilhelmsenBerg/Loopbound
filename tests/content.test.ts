@@ -34,6 +34,49 @@ describe("content pack integrity", () => {
     }
   });
 
+  it("deposits and the actions that work them line up", () => {
+    for (const dep of Object.values(content.deposits)) {
+      expect(content.regions[dep.regionId], `${dep.id} region`).toBeDefined();
+      expect(content.resources[dep.resourceId], `${dep.id} resource`).toBeDefined();
+      expect(dep.discoveredFlag, `${dep.id} discoveredFlag`).toBeTruthy();
+    }
+
+    for (const action of Object.values(content.actions)) {
+      if (!action.depositId && !action.actionKind) continue;
+      // The two fields only mean anything together.
+      expect(action.depositId, `${action.id} depositId`).toBeDefined();
+      expect(action.actionKind, `${action.id} actionKind`).toBeDefined();
+
+      const dep = content.deposits[action.depositId!];
+      expect(dep, `${action.id} -> ${action.depositId}`).toBeDefined();
+      // Working a deposit from another region would be unreachable.
+      expect(dep.regionId, `${action.id} region`).toBe(action.regionId);
+
+      if (action.actionKind === "gather") {
+        // A gather must actually pay out the deposit's resource, or the cap
+        // would clamp something the player never receives.
+        const pays = action.methods.some((m) =>
+          (m.grants ?? []).some((gr) => gr.type === "resource" && gr.resourceId === dep.resourceId)
+        );
+        expect(pays, `${action.id} grants ${dep.resourceId}`).toBe(true);
+      }
+    }
+  });
+
+  it("every deposit can be discovered and then worked", () => {
+    for (const dep of Object.values(content.deposits)) {
+      const forDep = Object.values(content.actions).filter((a) => a.depositId === dep.id);
+      expect(
+        forDep.some((a) => a.actionKind === "search"),
+        `${dep.id} has no search action`
+      ).toBe(true);
+      expect(
+        forDep.some((a) => a.actionKind === "gather"),
+        `${dep.id} has no gather action`
+      ).toBe(true);
+    }
+  });
+
   it("travel edges point at existing regions", () => {
     for (const region of Object.values(content.regions)) {
       for (const edge of region.travelEdges) {

@@ -79,10 +79,14 @@ describe("save-state edge recovery (code-review findings)", () => {
     // act_wear_amulet) is open; the triggering event is already marked fired.
     const g = newTestGame();
     g.selectGender("boy");
-    skipDialogue(g); // opening
+    skipDialogue(g); // orchard evening
+    g.advanceLoop(2700); // the raid
+    skipDialogue(g);
     g.performAction("act_follow_bandits");
     g.advanceLoop(4000);
-    skipDialogue(g); // shadowing
+    g.travelTo("amulet_hollow");
+    g.advanceLoop(4000);
+    skipDialogue(g); // shadowing, on arrival
     g.performAction("act_search_hollow");
     g.advanceLoop(700);
     expect(g.activeDialogue?.def.id).toBe("dlg_find_amulet");

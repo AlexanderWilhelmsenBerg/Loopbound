@@ -1,21 +1,48 @@
 import { describe, expect, it } from "vitest";
-import { newTestGame, skipDialogue } from "./helpers";
+import { newTestGame, skipDialogue, veteranTestGame } from "./helpers";
 import { effectiveMethodTimeSec } from "../src/engine/modifiers";
 
 describe("Act 1 story flow through the generic event engine (spec §9/§10)", () => {
-  it("plays the scripted opening: kidnapping → amulet → death → loop 2", () => {
+  it("plays the prologue: an evening with the friend → kidnapping → amulet → death → loop 2", () => {
     const g = newTestGame();
     g.selectGender("girl");
 
-    // Opening dialogue fired by loopStart trigger.
-    expect(g.activeDialogue?.def.id).toBe("dlg_opening");
+    // Loop 1 begins in the orchard, with the friend still alive and present.
+    expect(g.state.loop.currentRegionId).toBe("orchard_row");
+    expect(g.activeDialogue?.def.id).toBe("dlg_orchard_evening");
     expect(g.friendName()).toBe("Kestrel");
     skipDialogue(g);
 
-    // Rail: follow the bandits.
+    // The friend teaches search-before-gather: nothing is gatherable until
+    // you have looked for it.
+    const before = g.visibleActions().map((a) => a.id);
+    expect(before).toContain("act_search_hedgerow");
+    expect(before).not.toContain("act_gather_hedgerow_herbs");
+
+    expect(g.performAction("act_search_hedgerow")).toBe(true);
+    g.advanceLoop(500);
+    expect(g.activeDialogue?.def.id).toBe("dlg_wren_teaches");
+    skipDialogue(g);
+
+    expect(g.state.flags["found_orchard_herbs"]).toBe(true);
+    expect(g.visibleActions().map((a) => a.id)).toContain("act_gather_hedgerow_herbs");
+    expect(g.performAction("act_gather_hedgerow_herbs")).toBe(true);
+    g.advanceLoop(200);
+    expect(g.state.loop.resources["herbs"].gt(0)).toBe(true);
+
+    // The raid takes the friend and opens the chase.
+    g.advanceLoop(2700);
+    expect(g.activeDialogue?.def.id).toBe("dlg_opening");
+    skipDialogue(g);
+
     expect(g.visibleActions().map((a) => a.id)).toContain("act_follow_bandits");
     expect(g.performAction("act_follow_bandits")).toBe(true);
     g.advanceLoop(4000);
+
+    // Arriving in the Hollow — not the follow action itself — reveals the amulet.
+    expect(g.travelTo("amulet_hollow")).toBe(true);
+    g.advanceLoop(4000);
+    expect(g.state.loop.currentRegionId).toBe("amulet_hollow");
     expect(g.activeDialogue?.def.id).toBe("dlg_shadowing");
     skipDialogue(g);
 
@@ -38,13 +65,14 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
 
     g.beginNextLoop();
     expect(g.state.loop.loopNumber).toBe(2);
+    // Loop 2 resets to the amulet moment in the Hollow — never back to the
+    // orchard, which only ever existed before the loop began.
+    expect(g.state.loop.currentRegionId).toBe("amulet_hollow");
     expect(g.activeDialogue?.def.id).toBe("dlg_wake"); // loop 2 wake variant
   });
 
   it("kills the player via the nested bandit deadline unless hidden or sentry down", () => {
-    const g = newTestGame();
-    g.state.meta.protagonistGender = "boy";
-    g.state.flags["wore_amulet_once"] = true;
+    const g = veteranTestGame();
     g.advanceLoop(10801);
     expect(g.activeDialogue?.def.id).toBe("dlg_ambush");
     skipDialogue(g);
@@ -52,9 +80,7 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
   });
 
   it("spares the player who hid before the sweep", () => {
-    const g = newTestGame();
-    g.state.meta.protagonistGender = "boy";
-    g.state.flags["wore_amulet_once"] = true;
+    const g = veteranTestGame();
     g.state.loop.loopNumber = 2;
     expect(g.performAction("act_hide_in_hollow")).toBe(true);
     g.advanceLoop(1300); // completes hide (~20 min compressed none)
@@ -64,9 +90,7 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
   });
 
   it("clears the bandit wall: sword sentry kill opens the path, camp reveals the wizard", () => {
-    const g = newTestGame();
-    g.state.meta.protagonistGender = "boy";
-    g.state.flags["wore_amulet_once"] = true;
+    const g = veteranTestGame();
     g.state.loop.loopNumber = 3;
     g.state.persistent.muscleMemory.upgrades["mm_swordplay_basics"] = 1;
 
@@ -100,9 +124,7 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
   });
 
   it("journal topics are route-independent: gossip teaches what scouting also teaches", () => {
-    const g = newTestGame();
-    g.state.meta.protagonistGender = "boy";
-    g.state.flags["wore_amulet_once"] = true;
+    const g = veteranTestGame();
     g.state.flags["bandit_wall_cleared"] = true;
 
     // Route A: village gossip.
@@ -135,9 +157,7 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
   });
 
   it("the climax argue ending requires the evidence case and completes the campaign", () => {
-    const g = newTestGame();
-    g.state.meta.protagonistGender = "girl";
-    g.state.flags["wore_amulet_once"] = true;
+    const g = veteranTestGame("girl");
     g.state.flags["bandit_wall_cleared"] = true;
     g.state.flags["ritual_seen"] = true;
     g.state.loop.currentRegionId = "wizard_tower_inner";
@@ -169,9 +189,7 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
   });
 
   it("magical backfire is a real death vector without Mana Control", () => {
-    const g = newTestGame();
-    g.state.meta.protagonistGender = "boy";
-    g.state.flags["wore_amulet_once"] = true;
+    const g = veteranTestGame();
     g.state.flags["bandit_wall_cleared"] = true;
     g.state.persistent.aptitude.evocation.level = 1;
 
