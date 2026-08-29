@@ -40,7 +40,14 @@ describe("save-state edge recovery (code-review findings)", () => {
     expect(g2.state.loop.ended).toBeNull();
     // The unseen next loop must start with a full doom clock — no offline burn.
     expect(g2.state.loop.doomClock.elapsedSec).toBe(0);
+
+    // ...and the summary the player never got to read is restored rather than
+    // consumed: on a first death that screen carries the only tutorial there is.
+    expect(g2.summary).not.toBeNull();
+    expect(g2.summary!.nextLoopNumber).toBe(g2.state.loop.loopNumber);
+    g2.beginNextLoop();
     expect(g2.summary).toBeNull();
+    expect(g2.state.pendingSummary).toBeNull();
   });
 
   it("importing a save exported from the summary screen does not softlock", () => {
@@ -55,8 +62,12 @@ describe("save-state edge recovery (code-review findings)", () => {
     expect(g2.importSave(blob)).toBe(true);
     skipDialogue(g2);
 
-    // Playable, not frozen: loop rolled forward, sim unpaused.
+    // Playable, not frozen: loop rolled forward, and the pending summary is
+    // shown once (it pauses the sim) rather than being silently swallowed.
     expect(g2.state.loop.ended).toBeNull();
+    expect(g2.summary).not.toBeNull();
+    g2.beginNextLoop();
+    skipDialogue(g2);
     expect(g2.summary).toBeNull();
     expect(g2.simPaused()).toBe(false);
     g2.advanceLoop(100);

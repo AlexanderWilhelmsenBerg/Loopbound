@@ -1,4 +1,4 @@
-import type { ActionMethod, ContentIndex } from "../model/content";
+import type { ActionDef, ActionMethod, ContentIndex } from "../model/content";
 import type { GameState, SchoolId } from "../model/types";
 
 // ---------------------------------------------------------------------------
@@ -58,6 +58,62 @@ export function effectiveMethodTimeSec(
       ? (method.onceSolvedTimeCostSec ?? method.baseTimeCostSec)
       : method.baseTimeCostSec;
   return Math.max(1, base * methodTimeMultiplier(state, content, method));
+}
+
+// ---------------------------------------------------------------------------
+// Search-before-gather: a region only yields what you have found in it. Each
+// search this loop raises the cap; each one costs more than the last, so the
+// question is always "is one more sweep worth the daylight?"
+// ---------------------------------------------------------------------------
+
+export function searchesThisLoop(state: GameState, depositId: string): number {
+  return state.loop.searchesThisLoop[depositId] ?? 0;
+}
+
+export function takenThisLoop(state: GameState, depositId: string): number {
+  return state.loop.takenThisLoop[depositId] ?? 0;
+}
+
+export function depositDiscovered(state: GameState, content: ContentIndex, depositId: string): boolean {
+  const dep = content.deposits[depositId];
+  return !!dep && state.flags[dep.discoveredFlag] === true;
+}
+
+/** How much of this deposit the ground will give up this loop. */
+export function depositCap(state: GameState, content: ContentIndex, depositId: string): number {
+  const dep = content.deposits[depositId];
+  if (!dep) return Infinity;
+  return dep.baseCapPerLoop + dep.capPerSearch * searchesThisLoop(state, depositId);
+}
+
+export function depositRemaining(state: GameState, content: ContentIndex, depositId: string): number {
+  const cap = depositCap(state, content, depositId);
+  if (!Number.isFinite(cap)) return Infinity;
+  return Math.max(0, cap - takenThisLoop(state, depositId));
+}
+
+export function maxSearchesFor(content: ContentIndex, depositId: string): number {
+  const dep = content.deposits[depositId];
+  return dep?.maxSearchesPerLoop ?? content.balance.search?.defaultMaxSearchesPerLoop ?? 4;
+}
+
+export function canSearchAgain(state: GameState, content: ContentIndex, depositId: string): boolean {
+  return searchesThisLoop(state, depositId) < maxSearchesFor(content, depositId);
+}
+
+/** Time cost of an action, including the rising price of repeat searches.
+ *  Use this (not effectiveMethodTimeSec) wherever an ActionDef is in hand, so
+ *  the button shows the real price before the player commits to it. */
+export function effectiveActionTimeSec(
+  state: GameState,
+  content: ContentIndex,
+  action: ActionDef,
+  method: ActionMethod
+): number {
+  const base = effectiveMethodTimeSec(state, content, method);
+  if (action.actionKind !== "search" || !action.depositId) return base;
+  const growth = content.balance.search?.timeGrowth ?? 1.6;
+  return Math.max(1, base * Math.pow(growth, searchesThisLoop(state, action.depositId)));
 }
 
 /** Travel-edge multiplier (Muscle Memory "travel" lines). */

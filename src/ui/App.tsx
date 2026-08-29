@@ -68,7 +68,9 @@ function TopBar() {
   const g = game();
   const loop = g.state.loop;
   const remaining = loop.doomClock.totalDurationSec - loop.doomClock.elapsedSec;
-  const pct = remaining / loop.doomClock.totalDurationSec;
+  // A zero/absent totalDurationSec would make pct NaN, and every comparison
+  // against NaN is false — the clock would render permanently "critical".
+  const pct = loop.doomClock.totalDurationSec > 0 ? remaining / loop.doomClock.totalDurationSec : 1;
   const doomClass = pct > 0.25 ? "calm" : pct > 0.1 ? "warn" : "critical";
 
   return (

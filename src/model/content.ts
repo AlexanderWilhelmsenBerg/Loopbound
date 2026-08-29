@@ -124,7 +124,31 @@ export interface ActionDef {
   hidden?: boolean;
   visibleIf?: Condition[];
   repeatable?: boolean; // default true; false => once per loop
+  /** Ties this action to a deposit: a "search" raises what the ground will
+   *  yield this loop, a "gather" draws that down. Absent => an ordinary action. */
+  depositId?: string;
+  actionKind?: "search" | "gather";
   methods: ActionMethod[];
+}
+
+// ---- deposits: what a region holds, and how much of it you can find ---------
+
+/** A findable resource in a region. You must search before you can gather, and
+ *  each further search this loop raises the cap — for a steeper price. */
+export interface DepositDef {
+  id: string;
+  regionId: string;
+  resourceId: string;
+  displayName: string;
+  /** Findable with no searching this loop, once permanently discovered. */
+  baseCapPerLoop: number;
+  /** Added to this loop's cap by each completed search. */
+  capPerSearch: number;
+  /** Ceiling on searches per loop; the rising time cost does the rest. */
+  maxSearchesPerLoop?: number;
+  /** Permanent flag set the first time this deposit is found — the "clue"
+   *  that lets later loops skip straight to gathering. */
+  discoveredFlag: string;
 }
 
 // ---- regions / route graph (§6.6, §9.5) -------------------------------------
@@ -139,6 +163,8 @@ export interface RegionDef {
   displayName: string;
   description: string;
   startingRegion?: boolean;
+  /** Where loop 1 begins, before the amulet is ever worn (the prologue). */
+  prologueStartingRegion?: boolean;
   unlockCondition?: Condition[]; // OR'd with PersistentProgress.unlockedRegions
   unlockHint?: string; // shown greyed-out on the map
   travelEdges: TravelEdge[];
@@ -254,6 +280,12 @@ export interface BalanceConfig {
     repPointBase: number; // per-action points ~ base * sqrt(repsThisLoop)
     lifetimeSoftCap: number; // diminishing: /(1 + lifetimeReps/softCap)
   };
+  /** Search-before-gather tuning. */
+  search: {
+    /** Each further search this loop costs baseTime * growth^searchesSoFar. */
+    timeGrowth: number;
+    defaultMaxSearchesPerLoop: number;
+  };
   loopHistoryCap: number;
 }
 
@@ -274,6 +306,7 @@ export interface ContentPack {
   dialogues?: Dialogue[];
   loreFragments?: LoreFragment[];
   journalTopics?: JournalTopicDef[];
+  deposits?: DepositDef[];
   flagsDefined?: string[];
 }
 
@@ -291,4 +324,5 @@ export interface ContentIndex {
   dialogues: Record<string, Dialogue>;
   loreFragments: Record<string, LoreFragment>;
   journalTopics: Record<string, JournalTopicDef>;
+  deposits: Record<string, DepositDef>;
 }

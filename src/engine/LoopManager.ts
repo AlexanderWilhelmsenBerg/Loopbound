@@ -20,7 +20,14 @@ import { allConditionsMet } from "./conditions";
  *  This is the ONLY place a LoopState is constructed — never partially mutate
  *  an old one back to life (spec §5 "key rule"). */
 export function createLoopState(state: Pick<GameState, "persistent" | "flags">, content: ContentIndex, loopNumber: number): LoopState {
+  // Before the amulet is ever worn there is no loop to reset to, so loop 1
+  // begins where the story begins — with Wren, in Orchard Row. Every loop
+  // after that resets to the moment the clasp closed, in the Hollow.
+  const prologueRegion = !state.flags["wore_amulet_once"]
+    ? Object.values(content.regions).find((r) => r.prologueStartingRegion)?.id
+    : undefined;
   const startRegion =
+    prologueRegion ??
     Object.values(content.regions).find((r) => r.startingRegion)?.id ??
     Object.keys(content.regions)[0];
 
@@ -44,6 +51,8 @@ export function createLoopState(state: Pick<GameState, "persistent" | "flags">, 
     loreGainedThisLoop: [],
     journalGainedThisLoop: [],
     worldState: {},
+    searchesThisLoop: {},
+    takenThisLoop: {},
     unlockedActions: [],
     firedEvents: [],
     activeTask: null,
@@ -66,7 +75,10 @@ export function mmPointsForAction(
   const { repPointBase, lifetimeSoftCap } = content.balance.muscleMemory;
   const raw = repPointBase * Math.sqrt(reps);
   const diminished = raw / (1 + lifetimeRepsBefore / lifetimeSoftCap);
-  return D(Math.max(0.1, Math.round(diminished * 10) / 10));
+  // Round to 2dp with a token floor. A 0.1 floor flattened the whole lifetime
+  // curve once an action passed ~1200 reps — every veteran action paid the same
+  // as every other, which is exactly what the divisor exists to prevent.
+  return D(Math.max(0.01, Math.round(diminished * 100) / 100));
 }
 
 const CAUSE_HEADLINES: Record<LoopEndCause, string> = {
@@ -133,8 +145,11 @@ export function settleLoop(
     endedAtReal: state.meta.lastSeenAt,
   };
   p.loopHistory.push(record);
-  if (p.loopHistory.length > content.balance.loopHistoryCap) {
-    p.loopHistory.splice(0, p.loopHistory.length - content.balance.loopHistoryCap);
+  // loopHistoryCap is not in the validator's required-key list; without a
+  // fallback, `length > undefined` is false and the "capped" buffer grows forever.
+  const historyCap = content.balance.loopHistoryCap ?? 60;
+  if (p.loopHistory.length > historyCap) {
+    p.loopHistory.splice(0, p.loopHistory.length - historyCap);
   }
 
   state.meta.totalLoops += 1;

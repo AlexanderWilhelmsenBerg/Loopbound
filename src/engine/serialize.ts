@@ -35,14 +35,17 @@ export function deserializeGameState(json: string): GameState {
 const migrations: Record<number, (s: GameState) => void> = {};
 
 function migrate(state: GameState): GameState {
-  let v = state.version ?? 1;
+  let v = Number.isFinite(state.version) ? state.version : 1;
+  // A save from a NEWER build can't be migrated backwards; clamp so it is at
+  // least repaired and loaded against the current shape rather than trusted as-is.
+  if (v > SAVE_VERSION) v = SAVE_VERSION;
   while (v < SAVE_VERSION) {
     const step = migrations[v];
     if (!step) break;
     step(state);
     v += 1;
-    state.version = v;
   }
+  state.version = v;
   repair(state);
   return state;
 }
@@ -50,6 +53,17 @@ function migrate(state: GameState): GameState {
 /** Defensive fill-in so a save from a slightly different content set never
  *  crashes the engine ("fail soft" rule, spec §4). */
 function repair(state: GameState): void {
+  // meta feeds the offline-progress arithmetic. A missing/garbled lastSeenAt
+  // produced NaN there, which slipped past the `< 10` guard and poisoned the
+  // doom clock — after which the loop could never end.
+  const now = Date.now();
+  state.meta = { ...state.meta } as GameState["meta"];
+  if (!Number.isFinite(state.meta.lastSeenAt)) state.meta.lastSeenAt = now;
+  if (!Number.isFinite(state.meta.createdAt)) state.meta.createdAt = now;
+  if (!Number.isFinite(state.meta.totalLoops)) state.meta.totalLoops = 0;
+  if (!Number.isFinite(state.meta.totalPlaytimeSec)) state.meta.totalPlaytimeSec = 0;
+  if (state.meta.protagonistGender === undefined) state.meta.protagonistGender = null;
+
   const blank = emptyPersistent();
   state.persistent = { ...blank, ...state.persistent };
   state.persistent.muscleMemory = { ...blank.muscleMemory, ...state.persistent.muscleMemory };
@@ -67,7 +81,11 @@ function repair(state: GameState): void {
   if (state.loop && state.loop.pendingDialogue === undefined) {
     state.loop.pendingDialogue = null;
   }
+  if (state.loop && !state.loop.searchesThisLoop) state.loop.searchesThisLoop = {};
+  if (state.loop && !state.loop.takenThisLoop) state.loop.takenThisLoop = {};
+  if (state.loop && !Number.isFinite(state.loop.inLoopClockSec)) state.loop.inLoopClockSec = 0;
   state.flags = state.flags ?? {};
+  if (state.pendingSummary === undefined) state.pendingSummary = null;
   const defaults = {
     musicVolume: 0.7,
     sfxVolume: 0.8,
@@ -77,4 +95,8 @@ function repair(state: GameState): void {
     textScale: 1,
   };
   state.settings = { ...defaults, ...(state.settings ?? {}) };
+  // textScale is written straight into a CSS custom property; an imported 999
+  // or -1 would leave no in-app way back except wiping the save.
+  const scale = Number(state.settings.textScale);
+  state.settings.textScale = Number.isFinite(scale) ? Math.min(2, Math.max(0.7, scale)) : 1;
 }

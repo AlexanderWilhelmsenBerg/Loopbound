@@ -18,5 +18,9 @@
     "repPointBase": 2,
     "lifetimeSoftCap": 60
   },
+  "search": {
+    "timeGrowth": 1.6,
+    "defaultMaxSearchesPerLoop": 4
+  },
   "loopHistoryCap": 60
 }
