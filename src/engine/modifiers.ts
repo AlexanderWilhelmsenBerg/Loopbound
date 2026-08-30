@@ -173,20 +173,28 @@ export function travelPracticeRepId(originRegionId: string): string {
   return `rep_travel_${originRegionId}`;
 }
 
-export function travelSpeedMultiplier(state: GameState): number {
-  return masterySpeedMultiplier(state, travelPracticeRepId(state.loop.currentRegionId));
+export function travelSpeedMultiplier(
+  state: GameState,
+  originRegionId = state.loop.currentRegionId
+): number {
+  return masterySpeedMultiplier(state, travelPracticeRepId(originRegionId));
 }
 
-export function travelTimeMultiplier(state: GameState, _content: ContentIndex): number {
-  return 1 / travelSpeedMultiplier(state);
+export function travelTimeMultiplier(
+  state: GameState,
+  _content: ContentIndex,
+  originRegionId = state.loop.currentRegionId
+): number {
+  return 1 / travelSpeedMultiplier(state, originRegionId);
 }
 
 export function effectiveTravelTimeSec(
   state: GameState,
   content: ContentIndex,
-  baseTimeCostSec: number
+  baseTimeCostSec: number,
+  originRegionId = state.loop.currentRegionId
 ): number {
-  return Math.max(1, baseTimeCostSec * travelTimeMultiplier(state, content));
+  return Math.max(1, baseTimeCostSec * travelTimeMultiplier(state, content, originRegionId));
 }
 
 // The old Memory tree modified XP and yields. Those spendable upgrades are no
