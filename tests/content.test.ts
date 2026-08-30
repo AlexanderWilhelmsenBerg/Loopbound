@@ -3,12 +3,12 @@ import { loadContent } from "../src/content";
 import { ALL_SCHOOLS } from "../src/model/types";
 
 /** Referential-integrity pass over the merged content index — the in-engine
- *  counterpart of content-schema/validate.mjs (which checks raw pack files). */
+ * counterpart of content-schema/validate.mjs (which checks raw pack files). */
 describe("content pack integrity", () => {
   const content = loadContent();
 
-  it("loads all manifest packs", () => {
-    expect(content.packs).toEqual(["core", "act1_kidnapping"]);
+  it("loads the manifest packs plus the prologue extension", () => {
+    expect(content.packs).toEqual(["core", "act1_kidnapping", "prologue_expansion"]);
   });
 
   it("defines all seven schools", () => {
@@ -34,7 +34,7 @@ describe("content pack integrity", () => {
     }
   });
 
-  it("deposits and the actions that work them line up", () => {
+  it("deposit-backed actions line up with their deposits", () => {
     for (const dep of Object.values(content.deposits)) {
       expect(content.regions[dep.regionId], `${dep.id} region`).toBeDefined();
       expect(content.resources[dep.resourceId], `${dep.id} resource`).toBeDefined();
@@ -42,19 +42,16 @@ describe("content pack integrity", () => {
     }
 
     for (const action of Object.values(content.actions)) {
-      if (!action.depositId && !action.actionKind) continue;
-      // The two fields only mean anything together.
-      expect(action.depositId, `${action.id} depositId`).toBeDefined();
-      expect(action.actionKind, `${action.id} actionKind`).toBeDefined();
+      // Search is also used for investigation now: searching a tent for a clue
+      // need not pretend there is a harvestable resource deposit underneath it.
+      if (!action.depositId) continue;
 
-      const dep = content.deposits[action.depositId!];
+      expect(action.actionKind, `${action.id} deposit actionKind`).toBeDefined();
+      const dep = content.deposits[action.depositId];
       expect(dep, `${action.id} -> ${action.depositId}`).toBeDefined();
-      // Working a deposit from another region would be unreachable.
       expect(dep.regionId, `${action.id} region`).toBe(action.regionId);
 
       if (action.actionKind === "gather") {
-        // A gather must actually pay out the deposit's resource, or the cap
-        // would clamp something the player never receives.
         const pays = action.methods.some((m) =>
           (m.grants ?? []).some((gr) => gr.type === "resource" && gr.resourceId === dep.resourceId)
         );
@@ -63,7 +60,7 @@ describe("content pack integrity", () => {
     }
   });
 
-  it("every deposit can be discovered and then worked", () => {
+  it("every resource deposit can be discovered and then worked", () => {
     for (const dep of Object.values(content.deposits)) {
       const forDep = Object.values(content.actions).filter((a) => a.depositId === dep.id);
       expect(
@@ -137,11 +134,29 @@ describe("content pack integrity", () => {
     }
   });
 
-  it("muscle-memory upgrade requirements reference existing upgrades", () => {
+  it("keeps legacy Memory definitions referentially valid for old saves", () => {
     for (const up of Object.values(content.muscleMemoryUpgrades)) {
       for (const req of up.requires ?? []) {
         expect(content.muscleMemoryUpgrades[req.upgradeId], `${up.id} requires`).toBeDefined();
       }
+    }
+  });
+
+  it("does not gate current gameplay behind the removed spendable Memory tree", () => {
+    for (const action of Object.values(content.actions)) {
+      for (const method of action.methods) {
+        expect(
+          (method.requirements ?? []).some((condition) => condition.type === "muscleMemoryUpgrade"),
+          `${action.id}/${method.id} still requires a Memory purchase`
+        ).toBe(false);
+      }
+    }
+
+    for (const generator of Object.values(content.generators)) {
+      expect(
+        (generator.unlock ?? []).some((condition) => condition.type === "muscleMemoryUpgrade"),
+        `${generator.id} still requires a Memory purchase`
+      ).toBe(false);
     }
   });
 });
