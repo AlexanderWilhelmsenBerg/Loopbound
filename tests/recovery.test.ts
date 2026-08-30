@@ -82,11 +82,30 @@ describe("save-state edge recovery (code-review findings)", () => {
     skipDialogue(g); // orchard evening
     g.advanceLoop(2700); // the raid
     skipDialogue(g);
+
     g.performAction("act_follow_bandits");
-    g.advanceLoop(4000);
+    g.advanceLoop(2000);
+    skipDialogue(g); // Routes handoff
+
+    g.travelTo("orchard_gate");
+    g.advanceLoop(400);
+    skipDialogue(g);
+    g.travelTo("briar_lane");
+    g.advanceLoop(500);
+    skipDialogue(g);
+    g.travelTo("creek_ford");
+    g.advanceLoop(600);
+    skipDialogue(g);
+    g.performAction("act_read_creek_trail");
+    g.advanceLoop(500);
+    skipDialogue(g);
+    g.travelTo("fallen_oak");
+    g.advanceLoop(500);
+    skipDialogue(g);
     g.travelTo("amulet_hollow");
-    g.advanceLoop(4000);
+    g.advanceLoop(500);
     skipDialogue(g); // shadowing, on arrival
+
     g.performAction("act_search_hollow");
     g.advanceLoop(700);
     expect(g.activeDialogue?.def.id).toBe("dlg_find_amulet");

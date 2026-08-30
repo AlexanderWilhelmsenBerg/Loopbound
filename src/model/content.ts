@@ -165,8 +165,10 @@ export interface RegionDef {
   startingRegion?: boolean;
   /** Where loop 1 begins, before the amulet is ever worn (the prologue). */
   prologueStartingRegion?: boolean;
+  /** The protagonist already knows this place exists before learning any route intel. */
+  mapKnownFromStart?: boolean;
   unlockCondition?: Condition[]; // OR'd with PersistentProgress.unlockedRegions
-  unlockHint?: string; // shown greyed-out on the map
+  unlockHint?: string; // shown when a known route is not currently passable
   travelEdges: TravelEdge[];
   generatorsAvailable: string[];
   musicCue?: string;
@@ -199,7 +201,7 @@ export interface ResourceDef {
   showFromStart?: boolean;
 }
 
-// ---- schools (§8) -----------------------------------------------------------
+// ---- schools ---------------------------------------------------------------
 
 export interface SchoolTier {
   tier: number;

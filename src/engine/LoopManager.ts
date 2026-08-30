@@ -8,7 +8,7 @@ import type {
   LoopSummary,
   SchoolId,
 } from "../model/types";
-import { ALL_SCHOOLS } from "../model/types";
+import { ALL_SCHOOLS, emptyPersistent } from "../model/types";
 import { allConditionsMet } from "./conditions";
 
 // ---------------------------------------------------------------------------
@@ -106,6 +106,30 @@ export function settleLoop(
   headline?: string
 ): LoopSummary {
   const loop = state.loop;
+
+  // The time loop does not exist until the amulet is worn. A failed prologue is
+  // therefore not Loop 2: it is another attempt at Loop 1, and absolutely
+  // nothing learned/found before the amulet may become persistent progression.
+  if (state.flags["wore_amulet_once"] !== true) {
+    state.persistent = emptyPersistent();
+    state.flags = {};
+    state.meta.totalLoops = 0;
+    loop.ended = { cause, headline: headline ?? CAUSE_HEADLINES[cause] };
+
+    return {
+      loopNumber: 1,
+      cause,
+      headline: headline ?? CAUSE_HEADLINES[cause],
+      flavor: "The evening starts over. Without the amulet, nothing follows you back.",
+      inLoopDurationSec: loop.inLoopClockSec,
+      muscleMemory: { total: D(0), perAction: [] },
+      aptitude: [],
+      lore: [],
+      journal: [],
+      nextLoopNumber: 1,
+    };
+  }
+
   const p = state.persistent;
 
   const levelsBefore = {} as Record<SchoolId, number>;
@@ -182,12 +206,34 @@ export function xpForNextLevel(level: number, content: ContentIndex): Decimal {
   return D(xpBase).mul(D(xpGrowth).pow(level));
 }
 
-/** Whether a region is currently reachable on the map (spec §6.6). */
+/** Whether a region is currently reachable on the route graph (spec §6.6). */
 export function regionUnlocked(state: GameState, content: ContentIndex, regionId: string): boolean {
   const def = content.regions[regionId];
   if (!def) return false;
   if (def.startingRegion) return true;
   if (state.persistent.unlockedRegions.includes(regionId)) return true;
   if (def.unlockCondition && allConditionsMet(state, def.unlockCondition)) return true;
+  return false;
+}
+
+/** Persistent flag used when dialogue, scouting, a map, a book, etc. teaches
+ *  the protagonist that a region exists. It deliberately does not grant access. */
+export function mapKnowledgeFlag(regionId: string): string {
+  return `map_known_${regionId}`;
+}
+
+/** Whether the protagonist knows enough for a region to exist on the Routes
+ *  screen. Knowledge is deliberately separate from access: a known road can
+ *  still be blocked by its travel unlock conditions. */
+export function regionKnown(state: GameState, content: ContentIndex, regionId: string): boolean {
+  const def = content.regions[regionId];
+  if (!def) return false;
+  if (state.loop.currentRegionId === regionId) return true;
+  if (def.mapKnownFromStart) return true;
+  if (state.flags[mapKnowledgeFlag(regionId)] === true) return true;
+  // Backward compatibility: old content that truly unlocked a route necessarily
+  // taught the player where it was too.
+  if (state.persistent.unlockedRegions.includes(regionId)) return true;
+  if (def.startingRegion && state.flags["wore_amulet_once"] === true) return true;
   return false;
 }

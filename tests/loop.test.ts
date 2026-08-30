@@ -7,6 +7,7 @@ describe("LoopManager reset model (spec §5/§6)", () => {
   it("rebuilds LoopState entirely from persistent progress on reset", () => {
     const g = newTestGame();
     g.state.meta.protagonistGender = "boy";
+    g.state.flags["wore_amulet_once"] = true; // this test covers real post-amulet loops
     const loop = g.state.loop;
 
     // Dirty the loop state thoroughly.
