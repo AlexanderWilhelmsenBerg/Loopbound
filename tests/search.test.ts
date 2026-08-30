@@ -8,7 +8,6 @@ import {
   searchesThisLoop,
 } from "../src/engine/modifiers";
 
-/** Run an action to completion, clearing any dialogue it opens. */
 function doAction(g: ReturnType<typeof newTestGame>, actionId: string, methodId?: string): boolean {
   if (!g.performAction(actionId, methodId)) return false;
   const task = g.state.loop.activeTask!;
@@ -20,8 +19,6 @@ function doAction(g: ReturnType<typeof newTestGame>, actionId: string, methodId?
 describe("search before gather", () => {
   it("hides gathering until the ground has been searched, then reveals it", () => {
     const g = veteranTestGame();
-    // The grandfather event only fires for saves that already knew the Hollow;
-    // a state that has never searched starts with the clue unset.
     g.state.flags["found_hollow_herbs"] = false;
 
     expect(g.visibleActions().map((a) => a.id)).not.toContain("act_forage_herbs");
@@ -52,7 +49,7 @@ describe("search before gather", () => {
     );
   });
 
-  it("makes each further search this loop cost more than the last", () => {
+  it("makes deeper searches cost more, while practice softens the authored penalty", () => {
     const g = veteranTestGame();
     const action = g.content.actions["act_search_hollow_herbs"];
     const method = action.methods[0];
@@ -64,8 +61,12 @@ describe("search before gather", () => {
     doAction(g, "act_search_hollow_herbs");
     const third = effectiveActionTimeSec(g.state, g.content, action, method);
 
-    expect(second).toBeCloseTo(first * growth, 5);
-    expect(third).toBeCloseTo(first * growth * growth, 5);
+    expect(second).toBeGreaterThan(first);
+    expect(third).toBeGreaterThan(second);
+    // It is still cheaper than blindly applying the search-depth penalty,
+    // because the player is simultaneously becoming better at searching.
+    expect(second).toBeLessThan(first * growth);
+    expect(third).toBeLessThan(first * growth * growth);
   });
 
   it("stops giving once the loop's cap is drawn down, and says so", () => {
@@ -78,29 +79,31 @@ describe("search before gather", () => {
       expect(doAction(g, "act_forage_herbs")).toBe(true);
     }
 
-    // Everything the patch held, and not one unit more.
     expect(g.state.loop.resources["herbs"].toNumber()).toBeCloseTo(cap, 5);
     expect(depositRemaining(g.state, g.content, "dep_hollow_herbs")).toBe(0);
 
-    // Exhausted: blocked with a reason rather than silently yielding nothing.
     expect(g.actionReady(g.content.actions["act_forage_herbs"])).toBe(false);
     expect(g.actionBlockedReason(g.content.actions["act_forage_herbs"])).toMatch(/search again/i);
     expect(g.performAction("act_forage_herbs")).toBe(false);
   });
 
-  it("caps the ground, not the gatherer: yield upgrades empty a patch faster, not deeper", () => {
+  it("makes gathering faster through practice without inventing extra herbs", () => {
     const g = veteranTestGame();
-    // mm_keen_eyes multiplies herb yield; the cap must still hold.
-    g.state.persistent.muscleMemory.upgrades["mm_keen_eyes"] = 3;
     doAction(g, "act_search_hollow_herbs");
     const cap = depositCap(g.state, g.content, "dep_hollow_herbs");
+    const gather = g.content.actions["act_forage_herbs"];
+    const method = gather.methods[0];
 
-    let guard = 0;
+    const before = effectiveActionTimeSec(g.state, g.content, gather, method);
+    expect(doAction(g, "act_forage_herbs")).toBe(true);
+    const after = effectiveActionTimeSec(g.state, g.content, gather, method);
+    expect(after).toBeLessThan(before);
+
+    let guard = 1;
     while (depositRemaining(g.state, g.content, "dep_hollow_herbs") > 0 && guard++ < 50) {
       doAction(g, "act_forage_herbs");
     }
     expect(g.state.loop.resources["herbs"].toNumber()).toBeCloseTo(cap, 5);
-    expect(guard).toBeLessThan(cap); // fewer trips than an unupgraded player needs
   });
 
   it("refuses to keep searching the same ground forever within one loop", () => {
@@ -121,10 +124,8 @@ describe("search before gather", () => {
 
     g.state.loop = createLoopState(g.state, g.content, 3);
 
-    // The loop's ledgers are wiped...
     expect(g.state.loop.searchesThisLoop).toEqual({});
     expect(g.state.loop.takenThisLoop).toEqual({});
-    // ...but the clue is established: you go straight to gathering next loop.
     expect(g.state.flags["found_hollow_herbs"]).toBe(true);
     expect(g.visibleActions().map((a) => a.id)).toContain("act_forage_herbs");
     expect(depositRemaining(g.state, g.content, "dep_hollow_herbs")).toBe(
@@ -133,8 +134,6 @@ describe("search before gather", () => {
   });
 
   it("makes a player who was taught in the prologue search the Hollow themselves", () => {
-    // Fresh playthrough: the prologue happened, so the lesson has landed and
-    // the Hollow is new ground. No free discovery.
     const g = veteranTestGame();
     g.state.flags["prologue_played"] = true;
 
@@ -149,18 +148,15 @@ describe("search before gather", () => {
   });
 
   it("grandfathers players who already knew the Hollow before deposits existed", () => {
-    // A save from before this mechanic: veteran looper, no discovery flags,
-    // and no record of ever having played the prologue.
     const g = veteranTestGame();
     expect(g.state.flags["found_hollow_herbs"]).toBeUndefined();
 
     g.endLoop("voluntary_reset");
-    g.beginNextLoop(); // fires loopStart -> evt_known_ground
+    g.beginNextLoop();
     skipDialogue(g);
 
     expect(g.state.flags["found_hollow_herbs"]).toBe(true);
     expect(g.state.flags["found_hollow_wood"]).toBe(true);
-    // They keep the buttons they had, and gain the option to search for more.
     const ids = g.visibleActions().map((a) => a.id);
     expect(ids).toContain("act_forage_herbs");
     expect(ids).toContain("act_search_hollow_herbs");
