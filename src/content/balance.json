@@ -18,6 +18,69 @@
     "repPointBase": 2,
     "lifetimeSoftCap": 60
   },
+  "mastery": {
+    "task": {
+      "maxSpeed": 4,
+      "softCapReps": 8
+    },
+    "group": {
+      "maxSpeed": 2,
+      "softCapReps": 30
+    },
+    "totalMaxSpeed": 6,
+    "defaultTaskRepGain": 1,
+    "defaultGroupRepGain": 0.2,
+    "groups": {
+      "gathering": {
+        "displayName": "Gathering",
+        "maxSpeed": 2,
+        "softCapReps": 35,
+        "repGain": 0.18
+      },
+      "woodcraft": {
+        "displayName": "Woodcraft",
+        "maxSpeed": 2,
+        "softCapReps": 35,
+        "repGain": 0.18
+      },
+      "searching": {
+        "displayName": "Searching",
+        "maxSpeed": 1.8,
+        "softCapReps": 40,
+        "repGain": 0.15
+      },
+      "combat": {
+        "displayName": "Combat",
+        "maxSpeed": 2,
+        "softCapReps": 45,
+        "repGain": 0.12
+      },
+      "stealth": {
+        "displayName": "Stealth",
+        "maxSpeed": 1.8,
+        "softCapReps": 40,
+        "repGain": 0.15
+      },
+      "social": {
+        "displayName": "Social",
+        "maxSpeed": 1.6,
+        "softCapReps": 45,
+        "repGain": 0.12
+      },
+      "study": {
+        "displayName": "Study",
+        "maxSpeed": 1.6,
+        "softCapReps": 50,
+        "repGain": 0.1
+      },
+      "travel": {
+        "displayName": "Travel",
+        "maxSpeed": 2.5,
+        "softCapReps": 20,
+        "repGain": 0.25
+      }
+    }
+  },
   "search": {
     "timeGrowth": 1.6,
     "defaultMaxSearchesPerLoop": 4
