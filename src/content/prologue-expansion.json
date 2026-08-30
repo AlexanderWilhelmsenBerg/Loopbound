@@ -4,6 +4,50 @@
   "minEngineVersion": 1,
   "actions": [
     {
+      "id": "act_run_for_help",
+      "displayName": "Run for help",
+      "description": "Bellhollow. Someone older. Someone armed. Run.",
+      "regionId": "orchard_row",
+      "repeatable": false,
+      "visibleIf": [
+        { "type": "loopFlag", "flag": "raid_happened", "equals": true },
+        { "type": "loopFlag", "flag": "chase_started", "equals": false }
+      ],
+      "methods": [
+        {
+          "id": "m_run_for_help",
+          "label": "Run",
+          "primaryStat": "muscleMemory:resolve",
+          "animationCategory": "travel_walk",
+          "baseTimeCostSec": 1800,
+          "grants": [
+            { "type": "muscleMemoryReps", "repId": "rep_resolve", "amount": 1 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act_give_up_chase",
+      "displayName": "Give up",
+      "description": "Stay in the orchard. Let the torchlight disappear.",
+      "regionId": "orchard_row",
+      "repeatable": false,
+      "visibleIf": [
+        { "type": "loopFlag", "flag": "raid_happened", "equals": true },
+        { "type": "loopFlag", "flag": "chase_started", "equals": false }
+      ],
+      "methods": [
+        {
+          "id": "m_give_up",
+          "label": "Give up",
+          "primaryStat": "muscleMemory:resolve",
+          "animationCategory": "idle",
+          "baseTimeCostSec": 120,
+          "grants": []
+        }
+      ]
+    },
+    {
       "id": "act_read_creek_trail",
       "displayName": "Read the creek bank",
       "description": "The hoofprints vanish in the water. Slow down. Look first, the way {friend} taught you.",
@@ -93,6 +137,28 @@
   ],
   "storyEvents": [
     {
+      "id": "evt_run_for_help",
+      "trigger": { "type": "actionPerformed", "actionId": "act_run_for_help" },
+      "conditions": [
+        { "type": "flag", "flag": "wore_amulet_once", "equals": false }
+      ],
+      "priority": 95,
+      "effects": [
+        { "type": "showDialogue", "dialogueId": "dlg_ran_for_help" }
+      ]
+    },
+    {
+      "id": "evt_give_up_chase",
+      "trigger": { "type": "actionPerformed", "actionId": "act_give_up_chase" },
+      "conditions": [
+        { "type": "flag", "flag": "wore_amulet_once", "equals": false }
+      ],
+      "priority": 95,
+      "effects": [
+        { "type": "showDialogue", "dialogueId": "dlg_gave_up_chase" }
+      ]
+    },
+    {
       "id": "evt_chase_started",
       "trigger": { "type": "actionPerformed", "actionId": "act_follow_bandits" },
       "conditions": [
@@ -101,7 +167,8 @@
       "priority": 90,
       "effects": [
         { "type": "setLoopFlag", "flag": "chase_started", "value": true },
-        { "type": "log", "text": "You keep the torchlight in sight. The route beyond the orchard opens." }
+        { "type": "showDialogue", "dialogueId": "dlg_routes_handoff" },
+        { "type": "log", "text": "You keep the torchlight in sight. Open Routes and travel to The Old Stile." }
       ]
     },
     {
@@ -176,6 +243,56 @@
     }
   ],
   "dialogues": [
+    {
+      "id": "dlg_ran_for_help",
+      "pausesSim": true,
+      "musicCue": "stinger_death",
+      "lines": [
+        { "speaker": "narration", "text": "You run. Down the orchard track, over the stile, toward Bellhollow. You run until your lungs burn and then you keep running." },
+        { "speaker": "narration", "text": "You find lanterns. Adults. People with horses and weapons and questions. Too many questions." },
+        {
+          "speaker": "narration",
+          "text": "You missed the way the bandits took your friend. You will never find them.",
+          "choices": [
+            {
+              "text": "Start again.",
+              "effects": [
+                { "type": "endLoop", "cause": "voluntary_reset", "headline": "You ran for help and lost the only trail." }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dlg_gave_up_chase",
+      "pausesSim": true,
+      "musicCue": "stinger_death",
+      "lines": [
+        { "speaker": "narration", "text": "You stop. The torchlight slips between the trees and disappears." },
+        {
+          "speaker": "narration",
+          "text": "You are not the hero of the story.",
+          "choices": [
+            {
+              "text": "Start again.",
+              "effects": [
+                { "type": "endLoop", "cause": "voluntary_reset", "headline": "You chose not to follow." }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dlg_routes_handoff",
+      "pausesSim": true,
+      "lines": [
+        { "speaker": "narration", "text": "You keep far enough back that they never see you, close enough that the torchlight never quite disappears." },
+        { "speaker": "narration", "text": "The riders leave Orchard Row through the broken old stile. The chase has moved beyond this area." },
+        { "speaker": "narration", "text": "Open Routes and travel to The Old Stile to keep following them." }
+      ]
+    },
     {
       "id": "dlg_old_stile",
       "pausesSim": true,
