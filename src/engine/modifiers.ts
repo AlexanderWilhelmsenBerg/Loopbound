@@ -207,6 +207,29 @@ export function effectiveTravelTimeSec(
   return Math.max(1, baseTimeCostSec * travelTimeMultiplier(state, content, originRegionId));
 }
 
+// ---------------------------------------------------------------------------
+// Construction knowledge
+// ---------------------------------------------------------------------------
+
+/** Building is knowledge, not menu discovery. A work/generator is usable only
+ * after a school tier explicitly teaches it or a story action sets the matching
+ * generator_known_* flag. */
+export function generatorLearned(
+  state: GameState,
+  content: ContentIndex,
+  generatorId: string
+): boolean {
+  if (state.flags[`generator_known_${generatorId}`] === true) return true;
+
+  for (const school of Object.values(content.schools)) {
+    const level = state.persistent.aptitude[school.id]?.level ?? 0;
+    for (const tier of school.tiers) {
+      if (tier.tier <= level && tier.unlocksGenerators?.includes(generatorId)) return true;
+    }
+  }
+  return false;
+}
+
 // The old Memory tree modified XP and yields. Those spendable upgrades are no
 // longer part of progression; repetition changes time, while authored actions
 // and magic aptitude control yields/XP.
