@@ -3,14 +3,19 @@ import type { ContentIndex } from "../model/content";
 import {
   masterySpeedMultiplier,
   methodPracticeRepId,
-  TRAVEL_PRACTICE_REP,
+  travelPracticeRepId,
 } from "./modifiers";
 
 /** Game-specific progression rules layered over the generic engine.
  *
- * The core Game remains content-agnostic. Loopbound itself adds:
- *  - repeated journeys teach routes/shortcuts;
- *  - ordinary practical work teaches itself even if content omitted an explicit rep grant;
+ * Loopbound advances *lived* time, not wall-clock waiting time. The doom clock,
+ * generators and (later) hunger/thirst all move only while the player has
+ * deliberately committed to an activity: an action, journey or study session.
+ * This keeps survival pressure attached to choices instead of menu idling.
+ *
+ * This layer also adds:
+ *  - repeated journeys teach the terrain around their origin region;
+ *  - ordinary practical work teaches itself even if content omitted a rep grant;
  *  - dangerous practice can kill before completion while still teaching the next loop.
  */
 export class LoopboundGame extends Game {
@@ -19,17 +24,24 @@ export class LoopboundGame extends Game {
   }
 
   override advanceLoop(loopDt: number): void {
+    if (!Number.isFinite(loopDt) || loopDt <= 0) return;
+
     let remaining = loopDt;
 
     while (remaining > 0) {
       const task = this.state.loop.activeTask;
+
+      // No chosen activity = no in-world time. This is the central hook future
+      // food/water drains should share: survival costs active lived seconds.
+      if (!task) return;
+
       const method =
-        task?.kind === "action"
+        task.kind === "action"
           ? this.content.actions[task.id]?.methods.find((candidate) => candidate.id === task.methodId) ??
             this.content.actions[task.id]?.methods[0]
           : undefined;
 
-      if (task?.kind === "action" && method) {
+      if (task.kind === "action" && method) {
         const authoredRepGrant = (method.grants ?? []).some(
           (grant) => grant.type === "muscleMemoryReps"
         );
@@ -75,23 +87,43 @@ export class LoopboundGame extends Game {
         }
       }
 
-      const beforeTravel = task?.kind === "travel" ? task.id : null;
-      super.advanceLoop(remaining);
+      // Study is open-ended. Finite actions/travel are clamped to their actual
+      // remaining duration so an oversized tick cannot burn idle time *after*
+      // the activity has completed.
+      const step = task.kind === "study"
+        ? remaining
+        : Math.min(remaining, Math.max(0.001, task.remainingLoopSec));
+
+      const travelOrigin = task.kind === "travel" ? this.state.loop.currentRegionId : null;
+      const travelDestination = task.kind === "travel" ? task.id : null;
+
+      super.advanceLoop(step);
+      remaining -= step;
+
       if (
-        beforeTravel &&
+        travelOrigin &&
+        travelDestination &&
         !this.state.loop.ended &&
-        this.state.loop.currentRegionId === beforeTravel
+        this.state.loop.currentRegionId === travelDestination
       ) {
-        this.addPractice(TRAVEL_PRACTICE_REP, 1);
+        this.addPractice(travelPracticeRepId(travelOrigin), 1);
       }
-      return;
+
+      if (this.state.loop.ended) return;
     }
   }
 
-  /** Dangerous committed combat cannot be bypassed by backgrounding the app. */
+  /** Offline time only counts if the player deliberately left an activity in
+   * progress. Simply closing the app while idle cannot burn the doom clock or,
+   * later, food/water. Dangerous committed combat still waits for live play. */
   override applyOfflineProgress(): void {
     const task = this.state.loop.activeTask;
-    if (task?.kind === "action") {
+    if (!task) {
+      this.state.meta.lastSeenAt = Date.now();
+      return;
+    }
+
+    if (task.kind === "action") {
       const action = this.content.actions[task.id];
       const method =
         action?.methods.find((candidate) => candidate.id === task.methodId) ?? action?.methods[0];
