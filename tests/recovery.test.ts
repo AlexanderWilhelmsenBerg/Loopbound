@@ -42,8 +42,6 @@ describe("save-state edge recovery (code-review findings)", () => {
     const adapter = new MemoryAdapter();
     adapter.store.set("loopbound-save-v1", serializeGameState(g.state));
 
-    // Generic engine recovery is still tested here; LoopboundGame adds the
-    // stricter action-driven idle policy on top of this serialization path.
     const g2 = new Game(loadContent());
     await g2.init(adapter);
     skipDialogue(g2);
@@ -78,8 +76,6 @@ describe("save-state edge recovery (code-review findings)", () => {
     expect(g2.summary).toBeNull();
     expect(g2.simPaused()).toBe(false);
 
-    // Playable does not mean idle time advances anymore. Prove idle is frozen,
-    // then prove an explicit activity advances normally.
     g2.advanceLoop(100);
     expect(g2.state.loop.doomClock.elapsedSec).toBe(0);
     keepTimeMoving(g2);
@@ -92,10 +88,10 @@ describe("save-state edge recovery (code-review findings)", () => {
     g.selectGender("boy");
     skipDialogue(g);
 
-    // The raid is a timed story beat, but time only passes through actual
-    // activity now. Walk with the friend until harvest evening runs out.
+    // Walking becomes faster as it is practiced, so wait on the actual story
+    // beat rather than assuming a fixed number of walks equals 45 minutes.
     let guard = 0;
-    while (!g.activeDialogue && guard++ < 30) {
+    while (!g.activeDialogue && guard++ < 80) {
       expect(g.performAction("act_walk_with_wren")).toBe(true);
       const duration = g.state.loop.activeTask!.remainingLoopSec;
       g.advanceLoop(duration + 1);
