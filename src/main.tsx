@@ -3,12 +3,13 @@ import { createRoot } from "react-dom/client";
 import { App } from "./ui/App";
 import { LoopboundGame } from "./engine/LoopboundGame";
 import { loadContent } from "./content";
+import { prepareEditableContent } from "./content/editableContent";
 import { detectSaveAdapter } from "./platform/saveAdapter";
 import { setGame } from "./ui/gameInstance";
 import "./ui/styles.css";
 
 async function boot() {
-  const content = loadContent();
+  const content = prepareEditableContent(loadContent());
   const game = new LoopboundGame(content);
   setGame(game);
 
