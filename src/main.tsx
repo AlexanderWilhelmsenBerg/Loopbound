@@ -7,6 +7,7 @@ import { prepareEditableContent } from "./content/editableContent";
 import { detectSaveAdapter } from "./platform/saveAdapter";
 import { setGame } from "./ui/gameInstance";
 import "./ui/styles.css";
+import "./ui/admin.css";
 
 async function boot() {
   const content = prepareEditableContent(loadContent());
