@@ -5,8 +5,19 @@ import { newTestGame, skipDialogue, veteranTestGame } from "./helpers";
 import { deserializeGameState, serializeGameState } from "../src/engine/serialize";
 import { masterySpeedFromReps } from "../src/engine/modifiers";
 
+function keepTimeMoving(g: ReturnType<typeof newTestGame>): void {
+  g.state.loop.activeTask = {
+    kind: "study",
+    id: "__test_active_time__",
+    label: "Test activity",
+    totalLoopSec: -1,
+    remainingLoopSec: -1,
+    animationCategory: "study_solo",
+  };
+}
+
 /** Regression cover for the correctness audit. Each case reproduces the
- *  original failure, not just the shape of the fix. */
+ * original failure, not just the shape of the fix. */
 describe("audit regressions", () => {
   it("a malformed import is rejected without wedging the live engine", () => {
     const g = veteranTestGame();
@@ -15,7 +26,13 @@ describe("audit regressions", () => {
 
     expect(g.importSave(junk)).toBe(false);
     expect(g.state).toBe(good);
+
+    // Idle is intentionally frozen now, so prove both that idle remains safe
+    // and that the engine still advances once the player chooses an activity.
     expect(() => g.advanceLoop(100)).not.toThrow();
+    expect(g.state.loop.doomClock.elapsedSec).toBe(0);
+    keepTimeMoving(g);
+    g.advanceLoop(100);
     expect(g.state.loop.doomClock.elapsedSec).toBeGreaterThan(0);
   });
 
@@ -27,6 +44,8 @@ describe("audit regressions", () => {
     const restored = deserializeGameState(JSON.stringify(raw));
     expect(Number.isFinite(restored.meta.lastSeenAt)).toBe(true);
 
+    // This regression deliberately exercises the generic engine repair path,
+    // not Loopbound's action-driven time wrapper.
     const g2 = new Game(loadContent());
     g2.state = restored;
     g2.applyOfflineProgress();
@@ -63,6 +82,7 @@ describe("audit regressions", () => {
     expect(() => g.grantAptitudeXp("evocation", 10, "appliedUse")).not.toThrow();
     expect(g.state.persistent.aptitude["evocation"].xp.gt(0)).toBe(true);
 
+    keepTimeMoving(g);
     g.advanceLoop(100);
     expect(g.state.loop.inLoopClockSec).toBeGreaterThan(0);
   });
@@ -70,6 +90,7 @@ describe("audit regressions", () => {
   it("the in-loop clock never overshoots the doom deadline", () => {
     const g = veteranTestGame();
     const total = g.state.loop.doomClock.totalDurationSec;
+    keepTimeMoving(g);
     g.advanceLoop(total + 5000);
     expect(g.state.loop.inLoopClockSec).toBeLessThanOrEqual(total);
     expect(g.state.loop.doomClock.elapsedSec).toBe(total);
@@ -79,6 +100,7 @@ describe("audit regressions", () => {
     const g = veteranTestGame();
     const genId = "gen_mana_well";
     g.state.loop.generators[genId] = { owned: 1, boostUntilLoopSec: 0 };
+    keepTimeMoving(g);
 
     g.boostGenerator(genId);
     const until = g.state.loop.generators[genId].boostUntilLoopSec;
