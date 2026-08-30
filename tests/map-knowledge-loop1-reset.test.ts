@@ -39,7 +39,7 @@ describe("knowledge-driven Routes map", () => {
     }
   });
 
-  it("reveals later Act 1 locations when the story actually teaches them", () => {
+  it("reveals later Act 1 locations only when the protagonist actually learns them", () => {
     const sentry = content.storyEvents.find((event) => event.id === "evt_sentry_down");
     expect(sentry?.effects).toContainEqual({
       type: "setFlag",
@@ -54,8 +54,18 @@ describe("knowledge-driven Routes map", () => {
       value: true,
     });
 
-    const tower = content.storyEvents.find((event) => event.id === "evt_eavesdropped");
-    expect(tower?.effects).toContainEqual({
+    // Camp arrival/eavesdropping no longer reveals where the friend went. The
+    // actual delivery order in the command tent is what puts the tower on the
+    // protagonist's map.
+    const eavesdrop = content.storyEvents.find((event) => event.id === "evt_eavesdropped");
+    expect(eavesdrop?.effects).not.toContainEqual({
+      type: "setFlag",
+      flag: mapKnowledgeFlag("wizard_tower_outer"),
+      value: true,
+    });
+
+    const towerClue = content.storyEvents.find((event) => event.id === "evt_command_tent_clue");
+    expect(towerClue?.effects).toContainEqual({
       type: "setFlag",
       flag: mapKnowledgeFlag("wizard_tower_outer"),
       value: true,
@@ -97,8 +107,6 @@ describe("the amulet binds persistence but death creates Loop 2", () => {
     g.state.meta.protagonistGender = "boy";
     g.state.flags.wore_amulet_once = true;
 
-    // Binding is not a reset, and voluntary reset cannot be used to fake the
-    // first rewind.
     g.voluntaryReset();
     expect(g.state.loop.loopNumber).toBe(1);
     expect(g.state.loop.ended).toBeNull();
