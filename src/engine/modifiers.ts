@@ -2,84 +2,96 @@ import type { ActionDef, ActionMethod, ContentIndex } from "../model/content";
 import type { GameState, SchoolId } from "../model/types";
 
 // ---------------------------------------------------------------------------
-// Skill-driven time compression (spec §6.7): both persistent axes (Muscle
-// Memory upgrades and school Aptitude) multiply DOWN the time cost of actions
-// and travel. The doom clock is fixed, so every second shaved is a second
-// gained elsewhere in the loop.
+// Automatic mastery
 // ---------------------------------------------------------------------------
+// Doing a thing is what makes the protagonist better at that thing. There is
+// no spendable prestige tree in the time-cost path anymore. Practice from the
+// current loop counts immediately; settlement only makes those repetitions
+// survive the rewind.
 
-function upgradeTimeFactor(state: GameState, content: ContentIndex, tags: string[]): number {
-  let factor = 1;
-  for (const [upgradeId, level] of Object.entries(state.persistent.muscleMemory.upgrades)) {
-    if (level <= 0) continue;
-    const def = content.muscleMemoryUpgrades[upgradeId];
-    if (!def) continue;
-    for (const eff of def.effects) {
-      if (eff.kind === "timeMult" && (eff.appliesTo === "all" || tags.includes(eff.appliesTo))) {
-        factor *= Math.pow(eff.perLevel, level);
-      }
-    }
-  }
-  return factor;
-}
+const MASTERY_MAX_SPEED = 6;
+const MASTERY_SOFT_CAP_REPS = 8;
 
-/** Combat Aptitude is learned by surviving exchanges, not bought from the
- *  prestige tree. The existing lifetime-rep ledger is ideal for it: each
- *  completed combat attempt survives the rewind only after the amulet exists. */
-export function combatPracticeReps(state: GameState, skill = "swordplay", includeThisLoop = true): number {
-  const repId = `rep_${skill}`;
+export function practiceReps(
+  state: GameState,
+  repId: string,
+  includeThisLoop = true
+): number {
   return (
     (state.persistent.muscleMemory.lifetimeReps[repId] ?? 0) +
     (includeThisLoop ? (state.loop.repsThisLoop[repId] ?? 0) : 0)
   );
 }
 
-/** Early combat growth is deliberately legible: the first handful of deaths
- *  each move the displayed aptitude by a full rank. */
+/** Smooth capped growth with strong early gains and diminishing returns. */
+export function masterySpeedFromReps(reps: number): number {
+  const safe = Math.max(0, reps);
+  return 1 + (MASTERY_MAX_SPEED - 1) * (1 - Math.exp(-safe / MASTERY_SOFT_CAP_REPS));
+}
+
+export function masterySpeedMultiplier(state: GameState, repId: string): number {
+  return masterySpeedFromReps(practiceReps(state, repId));
+}
+
+/** Prefer the authored rep id when older content supplies one; otherwise the
+ * primaryStat itself defines the practiced area. */
+export function methodPracticeRepId(method: ActionMethod): string | null {
+  const authored = (method.grants ?? []).find((grant) => grant.type === "muscleMemoryReps");
+  if (authored?.type === "muscleMemoryReps") return authored.repId;
+  if (method.primaryStat.startsWith("muscleMemory:")) {
+    return `rep_${method.primaryStat.slice("muscleMemory:".length)}`;
+  }
+  if (method.primaryStat.startsWith("combatAptitude:")) {
+    return `rep_${method.primaryStat.slice("combatAptitude:".length)}`;
+  }
+  return null;
+}
+
+export function methodMasterySpeedMultiplier(state: GameState, method: ActionMethod): number {
+  const repId = method.practice?.repId ?? methodPracticeRepId(method);
+  return repId ? masterySpeedMultiplier(state, repId) : 1;
+}
+
+/** Combat aptitude is just visible combat experience now, not a purchased rank. */
+export function combatPracticeReps(state: GameState, skill = "swordplay", includeThisLoop = true): number {
+  return practiceReps(state, `rep_${skill}`, includeThisLoop);
+}
+
 export function combatAptitudeLevel(state: GameState, skill = "swordplay"): number {
-  return Math.min(12, Math.floor(combatPracticeReps(state, skill)));
+  return Math.floor(combatPracticeReps(state, skill));
 }
 
-/** Increlution-style compression: every remembered exchange makes the same
- *  fight meaningfully faster, with a floor so it never becomes literally free. */
 export function combatAptitudeTimeFactor(state: GameState, skill = "swordplay"): number {
-  const reps = Math.min(8, combatPracticeReps(state, skill));
-  return Math.max(0.22, Math.pow(0.78, reps));
+  return 1 / masterySpeedMultiplier(state, `rep_${skill}`);
 }
 
-/** Effective multiplier applied to a method's base time cost. */
+/** Effective multiplier applied to a method's base time cost. Values below 1
+ * mean the action is faster than its authored first-attempt duration. */
 export function methodTimeMultiplier(
   state: GameState,
-  content: ContentIndex,
+  _content: ContentIndex,
   method: ActionMethod
 ): number {
-  const tags = [
-    `category:${method.animationCategory}`,
-    `stat:${method.primaryStat}`,
-  ];
-  let factor = upgradeTimeFactor(state, content, tags);
+  let factor = 1 / methodMasterySpeedMultiplier(state, method);
 
-  // Aptitude compression: school actions get faster as that school's tier
-  // rises (this is also the "first-cast ramp shortens" rule of §6.5).
+  // Magic retains its own aptitude compression. Knowledge gates decide whether
+  // the tier exists; repeated ordinary actions are handled by mastery above.
   if (method.primaryStat.startsWith("aptitude:")) {
     const school = method.primaryStat.slice("aptitude:".length) as SchoolId;
     const apt = state.persistent.aptitude[school];
     if (apt) {
+      // Keep the existing 12%-ish style compression authored in balance.
+      // _content is named below through a local alias to keep the signature
+      // compatible with existing call sites.
+      const content = _content;
       factor *= Math.pow(content.balance.aptitude.timeCompressionPerLevel, apt.level);
     }
   }
 
-  // Combat is intentionally a separate aptitude from magic. It comes from
-  // remembered exchanges and therefore rises when the player actually fights.
-  if (method.primaryStat.startsWith("combatAptitude:")) {
-    const skill = method.primaryStat.slice("combatAptitude:".length) || "swordplay";
-    factor *= combatAptitudeTimeFactor(state, skill);
-  }
-
-  return Math.max(0.05, factor);
+  return Math.max(0.02, factor);
 }
 
-/** Effective time cost of a method right now, honoring solved-puzzle flags (§7.7). */
+/** Effective time cost of a method right now, honoring solved-puzzle flags. */
 export function effectiveMethodTimeSec(
   state: GameState,
   content: ContentIndex,
@@ -93,9 +105,7 @@ export function effectiveMethodTimeSec(
 }
 
 // ---------------------------------------------------------------------------
-// Search-before-gather: a region only yields what it has found in it. Each
-// search this loop raises the cap; each one costs more than the last, so the
-// question is always "is one more sweep worth the daylight?"
+// Search-before-gather
 // ---------------------------------------------------------------------------
 
 export function searchesThisLoop(state: GameState, depositId: string): number {
@@ -111,7 +121,6 @@ export function depositDiscovered(state: GameState, content: ContentIndex, depos
   return !!dep && state.flags[dep.discoveredFlag] === true;
 }
 
-/** How much of this deposit the ground will give up this loop. */
 export function depositCap(state: GameState, content: ContentIndex, depositId: string): number {
   const dep = content.deposits[depositId];
   if (!dep) return Infinity;
@@ -133,9 +142,6 @@ export function canSearchAgain(state: GameState, content: ContentIndex, depositI
   return searchesThisLoop(state, depositId) < maxSearchesFor(content, depositId);
 }
 
-/** Time cost of an action, including the rising price of repeat searches.
- *  Use this (not effectiveMethodTimeSec) wherever an ActionDef is in hand, so
- *  the button shows the real price before the player commits to it. */
 export function effectiveActionTimeSec(
   state: GameState,
   content: ContentIndex,
@@ -148,9 +154,29 @@ export function effectiveActionTimeSec(
   return Math.max(1, base * Math.pow(growth, searchesThisLoop(state, action.depositId)));
 }
 
-/** Travel-edge multiplier (Muscle Memory "travel" lines). */
-export function travelTimeMultiplier(state: GameState, content: ContentIndex): number {
-  return Math.max(0.05, upgradeTimeFactor(state, content, ["travel", "category:travel_walk"]));
+/** What the button should display as the total speed modifier from the authored
+ * duration to the duration the player will actually pay right now. */
+export function actionSpeedMultiplier(
+  state: GameState,
+  content: ContentIndex,
+  action: ActionDef,
+  method: ActionMethod
+): number {
+  return Math.max(0.01, method.baseTimeCostSec / effectiveActionTimeSec(state, content, action, method));
+}
+
+// ---------------------------------------------------------------------------
+// Travel familiarity
+// ---------------------------------------------------------------------------
+
+export const TRAVEL_PRACTICE_REP = "rep_travel";
+
+export function travelSpeedMultiplier(state: GameState): number {
+  return masterySpeedMultiplier(state, TRAVEL_PRACTICE_REP);
+}
+
+export function travelTimeMultiplier(state: GameState, _content: ContentIndex): number {
+  return 1 / travelSpeedMultiplier(state);
 }
 
 export function effectiveTravelTimeSec(
@@ -161,34 +187,13 @@ export function effectiveTravelTimeSec(
   return Math.max(1, baseTimeCostSec * travelTimeMultiplier(state, content));
 }
 
-/** Aptitude-XP multiplier from Muscle Memory upgrades (study focus lines). */
-export function xpMultiplier(state: GameState, content: ContentIndex, school: SchoolId): number {
-  let factor = 1;
-  for (const [upgradeId, level] of Object.entries(state.persistent.muscleMemory.upgrades)) {
-    if (level <= 0) continue;
-    const def = content.muscleMemoryUpgrades[upgradeId];
-    if (!def) continue;
-    for (const eff of def.effects) {
-      if (eff.kind === "xpMult" && (eff.school === "all" || eff.school === school)) {
-        factor *= Math.pow(eff.perLevel, level);
-      }
-    }
-  }
-  return factor;
+// The old Memory tree modified XP and yields. Those spendable upgrades are no
+// longer part of progression; repetition changes time, while authored actions
+// and magic aptitude control yields/XP.
+export function xpMultiplier(_state: GameState, _content: ContentIndex, _school: SchoolId): number {
+  return 1;
 }
 
-/** Resource-yield multiplier from Muscle Memory upgrades. */
-export function yieldMultiplier(state: GameState, content: ContentIndex, resourceId: string): number {
-  let factor = 1;
-  for (const [upgradeId, level] of Object.entries(state.persistent.muscleMemory.upgrades)) {
-    if (level <= 0) continue;
-    const def = content.muscleMemoryUpgrades[upgradeId];
-    if (!def) continue;
-    for (const eff of def.effects) {
-      if (eff.kind === "yieldMult" && eff.resourceId === resourceId) {
-        factor *= Math.pow(eff.perLevel, level);
-      }
-    }
-  }
-  return factor;
+export function yieldMultiplier(_state: GameState, _content: ContentIndex, _resourceId: string): number {
+  return 1;
 }
