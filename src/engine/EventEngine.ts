@@ -180,17 +180,27 @@ function applyEffect(ctx: EffectContext, eff: Effect, sourceEventId: string): vo
 
       const school = content.schools[eff.school];
       const tier = school?.tiers.find((candidate) => candidate.tier === eff.tier);
-      const noticeKey = `knowledge_gate_${eff.school}_${eff.tier}`;
+      const maxTier = school ? Math.max(...school.tiers.map((candidate) => candidate.tier)) : eff.tier - 1;
+      const isMasteryCap = !tier && eff.tier > maxTier;
+      const noticeKey = isMasteryCap
+        ? `mastery_cap_${eff.school}`
+        : `knowledge_gate_${eff.school}_${eff.tier}`;
       if (state.loop.worldState[noticeKey] !== true) {
         state.loop.worldState[noticeKey] = true;
-        const hint = tier?.knowledgeHint ?? `Find instruction for ${school?.displayName ?? eff.school} tier ${eff.tier}.`;
-        ctx.toast(`Knowledge required: ${hint}`);
-        log(state, `Practice has reached its limit. ${hint}`);
+        if (isMasteryCap) {
+          const message = `${school?.displayName ?? eff.school} is already at its highest known tier.`;
+          ctx.toast(message);
+          log(state, message);
+        } else {
+          const hint = tier?.knowledgeHint ?? `Find instruction for ${school?.displayName ?? eff.school} tier ${eff.tier}.`;
+          ctx.toast(`Knowledge required: ${hint}`);
+          log(state, `Practice has reached its limit. ${hint}`);
+        }
       }
 
       // Game.grantAptitudeXp announces a level before the event cascade runs.
       // Remove that provisional milestone from the loop record: the tier did
-      // not actually stick without the missing knowledge.
+      // not actually stick without the missing knowledge (or beyond mastery).
       const prefix = `${school?.displayName ?? eff.school} tier `;
       state.loop.notable = state.loop.notable.filter((entry) => {
         if (!entry.startsWith(prefix)) return true;
