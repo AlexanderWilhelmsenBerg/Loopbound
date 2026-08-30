@@ -216,15 +216,23 @@ export function regionUnlocked(state: GameState, content: ContentIndex, regionId
   return false;
 }
 
+/** Persistent flag used when dialogue, scouting, a map, a book, etc. teaches
+ *  the protagonist that a region exists. It deliberately does not grant access. */
+export function mapKnowledgeFlag(regionId: string): string {
+  return `map_known_${regionId}`;
+}
+
 /** Whether the protagonist knows enough for a region to exist on the Routes
- *  screen. Knowledge is deliberately separate from access: books, dialogue,
- *  maps and scouting reveal regions through unlockRegion, while a known road
- *  can still be blocked by its travel unlock conditions. */
+ *  screen. Knowledge is deliberately separate from access: a known road can
+ *  still be blocked by its travel unlock conditions. */
 export function regionKnown(state: GameState, content: ContentIndex, regionId: string): boolean {
   const def = content.regions[regionId];
   if (!def) return false;
   if (state.loop.currentRegionId === regionId) return true;
   if (def.mapKnownFromStart) return true;
+  if (state.flags[mapKnowledgeFlag(regionId)] === true) return true;
+  // Backward compatibility: old content that truly unlocked a route necessarily
+  // taught the player where it was too.
   if (state.persistent.unlockedRegions.includes(regionId)) return true;
   if (def.startingRegion && state.flags["wore_amulet_once"] === true) return true;
   return false;
