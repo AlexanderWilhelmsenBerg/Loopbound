@@ -1,7 +1,8 @@
-import type { ContentIndex, Effect, StoryEvent, Trigger, XpSourceType } from "../model/content";
+import type { ContentIndex, Effect, Trigger, XpSourceType } from "../model/content";
 import type { GameState, LoopEndCause, SchoolId } from "../model/types";
 import { allConditionsMet } from "./conditions";
 import { D } from "./num";
+import { appendActivityLog, humanizeId } from "./activityLog";
 
 // ---------------------------------------------------------------------------
 // EventEngine (spec §9.2) — a generic rules evaluator, never per-event code.
@@ -25,8 +26,7 @@ export type TriggerPayload =
   | { kind: "location"; regionId: string }
   | { kind: "actionPerformed"; actionId: string }
   | { kind: "flagSet"; flag: string }
-  | { kind: "tick" } // evaluates inLoopTimeAtLeast + resourceThreshold + aptitudeAtLeast
-  ;
+  | { kind: "tick" };
 
 function triggerMatches(state: GameState, trigger: Trigger, payload: TriggerPayload): boolean {
   switch (payload.kind) {
@@ -53,9 +53,6 @@ function triggerMatches(state: GameState, trigger: Trigger, payload: TriggerPayl
   }
 }
 
-/** XP is an implementation detail, not permission to create tiers content does
- * not define. Field-use XP can arrive in huge bursts, so enforce the authored
- * ceiling before event candidates are gathered whenever level-up evaluation runs. */
 function enforceAuthoredAptitudeCaps(ctx: EffectContext): void {
   for (const school of Object.values(ctx.content.schools)) {
     const aptitude = ctx.state.persistent.aptitude[school.id];
@@ -72,7 +69,7 @@ function enforceAuthoredAptitudeCaps(ctx: EffectContext): void {
       ctx.state.loop.worldState[noticeKey] = true;
       const message = `${school.displayName} is already at its highest authored tier.`;
       ctx.toast(message);
-      log(ctx.state, message);
+      appendActivityLog(ctx.state, { kind: "skill", title: school.displayName, text: message });
     }
 
     const prefix = `${school.displayName} tier `;
@@ -84,10 +81,6 @@ function enforceAuthoredAptitudeCaps(ctx: EffectContext): void {
   }
 }
 
-/** Effects can re-enter evaluateEvents (setFlag, and grantAptitudeXp on a
- *  level-up). Non-repeatable events are self-limiting because firedEvents is
- *  written before their effects run, but a repeatable event that grants XP for
- *  the school its own aptitudeAtLeast trigger watches would recurse forever. */
 const MAX_EVENT_DEPTH = 8;
 let eventDepth = 0;
 
@@ -110,11 +103,16 @@ export function evaluateEvents(ctx: EffectContext, payload: TriggerPayload): str
   eventDepth += 1;
   try {
     for (const evt of candidates) {
-      if (state.loop.ended) break; // an endLoop effect stops the cascade
+      if (state.loop.ended) break;
       if (!evt.repeatable && state.loop.firedEvents.includes(evt.id)) continue;
       if (!allConditionsMet(state, evt.conditions)) continue;
 
       if (!evt.repeatable) state.loop.firedEvents.push(evt.id);
+      appendActivityLog(state, {
+        kind: "event",
+        title: evt.displayName ?? humanizeId(evt.id),
+        text: `Event triggered: ${evt.displayName ?? humanizeId(evt.id)}`,
+      });
       applyEffects(ctx, evt.effects, evt.id);
       fired.push(evt.id);
     }
@@ -127,16 +125,8 @@ export function evaluateEvents(ctx: EffectContext, payload: TriggerPayload): str
 export function applyEffects(ctx: EffectContext, effects: Effect[], sourceEventId: string): void {
   for (const eff of effects) {
     applyEffect(ctx, eff, sourceEventId);
-    // Stop if the loop ended for ANY reason — including transitively via a
-    // setFlag -> nested evaluateEvents -> endLoop chain — so later effects
-    // never run against (or open dialogue over) an already-ended loop.
     if (ctx.state.loop.ended) break;
   }
-}
-
-function log(state: GameState, text: string) {
-  state.loop.log.push({ atLoopSec: state.loop.inLoopClockSec, text });
-  if (state.loop.log.length > 120) state.loop.log.splice(0, state.loop.log.length - 120);
 }
 
 function applyEffect(ctx: EffectContext, eff: Effect, sourceEventId: string): void {
@@ -144,7 +134,6 @@ function applyEffect(ctx: EffectContext, eff: Effect, sourceEventId: string): vo
   switch (eff.type) {
     case "setFlag":
       state.flags[eff.flag] = eff.value;
-      // Flag changes can themselves trigger events (chained beats).
       evaluateEvents(ctx, { kind: "flagSet", flag: eff.flag });
       break;
     case "setLoopFlag":
@@ -159,6 +148,11 @@ function applyEffect(ctx: EffectContext, eff: Effect, sourceEventId: string): vo
         state.loop.loreGainedThisLoop.push(eff.loreId);
         const frag = content.loreFragments[eff.loreId];
         ctx.toast(`Lore: ${frag?.title ?? eff.loreId}`);
+        appendActivityLog(state, {
+          kind: "lore",
+          title: frag?.title ?? humanizeId(eff.loreId),
+          text: frag?.text ?? eff.loreId,
+        });
       }
       break;
     }
@@ -171,7 +165,11 @@ function applyEffect(ctx: EffectContext, eff: Effect, sourceEventId: string): vo
         state.loop.journalGainedThisLoop.push(eff.topicId);
         const t = content.journalTopics[eff.topicId];
         ctx.toast(`Journal updated: ${t?.title ?? eff.topicId}`);
-        log(state, `Journal — ${t?.title ?? eff.topicId}`);
+        appendActivityLog(state, {
+          kind: "journal",
+          title: t?.title ?? humanizeId(eff.topicId),
+          text: t?.entryText ?? eff.topicId,
+        });
       }
       break;
     }
@@ -185,6 +183,11 @@ function applyEffect(ctx: EffectContext, eff: Effect, sourceEventId: string): vo
         state.persistent.unlockedRegions.push(eff.regionId);
         const r = content.regions[eff.regionId];
         ctx.toast(`Route discovered: ${r?.displayName ?? eff.regionId}`);
+        appendActivityLog(state, {
+          kind: "event",
+          title: "Route discovered",
+          text: r?.displayName ?? eff.regionId,
+        });
       }
       break;
     case "grantResource": {
@@ -199,9 +202,6 @@ function applyEffect(ctx: EffectContext, eff: Effect, sourceEventId: string): vo
       const aptitude = state.persistent.aptitude[eff.school];
       if (!aptitude || aptitude.level < eff.tier) break;
 
-      // Practice is allowed to fill the bar, but the actual tier is knowledge:
-      // when the engine tries to cross without the lesson/spell, put the player
-      // immediately back at the boundary and stop an open study session.
       aptitude.level = Math.max(0, eff.tier - 1);
       const { xpBase, xpGrowth } = content.balance.aptitude;
       const boundaryXp = D(xpBase).mul(D(xpGrowth).pow(aptitude.level));
@@ -218,12 +218,13 @@ function applyEffect(ctx: EffectContext, eff: Effect, sourceEventId: string): vo
         state.loop.worldState[noticeKey] = true;
         const hint = tier?.knowledgeHint ?? `Find instruction for ${school?.displayName ?? eff.school} tier ${eff.tier}.`;
         ctx.toast(`Knowledge required: ${hint}`);
-        log(state, `Practice has reached its limit. ${hint}`);
+        appendActivityLog(state, {
+          kind: "skill",
+          title: "Knowledge required",
+          text: `Practice has reached its limit. ${hint}`,
+        });
       }
 
-      // Game.grantAptitudeXp announces a level before the event cascade runs.
-      // Remove that provisional milestone from the loop record: the tier did
-      // not actually stick without the missing knowledge.
       const prefix = `${school?.displayName ?? eff.school} tier `;
       state.loop.notable = state.loop.notable.filter((entry) => {
         if (!entry.startsWith(prefix)) return true;
@@ -245,11 +246,11 @@ function applyEffect(ctx: EffectContext, eff: Effect, sourceEventId: string): vo
       ctx.endLoop(eff.cause, eff.headline);
       break;
     case "log":
-      log(state, eff.text);
+      appendActivityLog(state, { kind: "story", text: eff.text });
       break;
     case "notable":
       state.loop.notable.push(eff.text);
-      log(state, eff.text);
+      appendActivityLog(state, { kind: "story", text: eff.text });
       break;
     case "playMusicCue":
       ctx.playMusicCue(eff.cueId);
@@ -257,11 +258,12 @@ function applyEffect(ctx: EffectContext, eff: Effect, sourceEventId: string): vo
     case "achievement":
       if (!state.persistent.achievements.includes(eff.id)) {
         state.persistent.achievements.push(eff.id);
-        ctx.toast(`Achievement: ${eff.id.replace(/_/g, " ")}`);
+        const title = humanizeId(eff.id);
+        ctx.toast(`Achievement: ${title}`);
+        appendActivityLog(state, { kind: "event", title: "Achievement", text: title });
       }
       break;
     default:
-      // Unknown effect types fail soft (forward-compat with newer packs).
       break;
   }
 }
