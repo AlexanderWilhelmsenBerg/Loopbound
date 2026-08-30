@@ -63,7 +63,7 @@ describe("knowledge-driven Routes map", () => {
   });
 });
 
-describe("the amulet creates Loop 2", () => {
+describe("the amulet binds persistence but death creates Loop 2", () => {
   it("turns any pre-amulet failure into a clean Loop 1 retry with no gains", () => {
     const g = newTestGame();
     g.state.meta.protagonistGender = "boy";
@@ -92,10 +92,17 @@ describe("the amulet creates Loop 2", () => {
     expect(g.state.loop.currentRegionId).toBe("orchard_row");
   });
 
-  it("allows Loop 2 only once the amulet has been worn", () => {
+  it("keeps the first bound life on Loop 1 until a real death", () => {
     const g = newTestGame();
     g.state.meta.protagonistGender = "boy";
     g.state.flags.wore_amulet_once = true;
+
+    // Binding is not a reset, and voluntary reset cannot be used to fake the
+    // first rewind.
+    g.voluntaryReset();
+    expect(g.state.loop.loopNumber).toBe(1);
+    expect(g.state.loop.ended).toBeNull();
+    expect(g.summary).toBeNull();
 
     g.endLoop("death", "The amulet pulls you back.");
     expect(g.summary?.nextLoopNumber).toBe(2);
