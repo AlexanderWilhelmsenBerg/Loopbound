@@ -3,14 +3,11 @@ import { game, useGameRev } from "../gameInstance";
 import { fmtLoopTime } from "../../engine/num";
 import { allConditionsMet } from "../../engine/conditions";
 import { regionKnown, regionUnlocked } from "../../engine/LoopManager";
-import { effectiveTravelTimeSec } from "../../engine/modifiers";
+import { effectiveTravelTimeSec, travelSpeedMultiplier } from "../../engine/modifiers";
 import type { ActionDef } from "../../model/content";
 
 interface Point { x: number; y: number }
 
-// Canonical screen-space geography. This is deliberately a 2D map rather than
-// a progression line: roads bend north/south and later branches occupy their
-// own part of the grid. Distances still roughly track the authored travel time.
 const MAP_POSITIONS: Record<string, Point> = {
   orchard_row: { x: 335, y: 405 },
   orchard_gate: { x: 425, y: 350 },
@@ -72,17 +69,13 @@ function actionTypes(action: ActionDef): string[] {
   return [...types];
 }
 
-/** Spatial route map. Unknown regions do not exist on the screen until story
- * knowledge reveals them; known-but-blocked places may be inspected without
- * becoming magically reachable. */
 export function MapView() {
   useGameRev();
   const g = game();
   const loop = g.state.loop;
   const busy = loop.activeTask !== null;
+  const localTravelSpeed = travelSpeedMultiplier(g.state, loop.currentRegionId);
 
-  // Do not memoize this: flags are mutated in place by the event engine, and a
-  // newly learned location should pop onto the map on the very next render.
   const regions = Object.values(g.content.regions).filter((region) =>
     regionKnown(g.state, g.content, region.id)
   );
@@ -97,7 +90,9 @@ export function MapView() {
   const selected = regions.find((region) => region.id === selectedId) ?? current;
   const selectedUnlocked = selected ? regionUnlocked(g.state, g.content, selected.id) : false;
   const selectedEdge = selected && current?.travelEdges.find((edge) => edge.toRegionId === selected.id);
-  const selectedEff = selectedEdge ? effectiveTravelTimeSec(g.state, g.content, selectedEdge.baseTimeCostSec) : 0;
+  const selectedEff = selectedEdge
+    ? effectiveTravelTimeSec(g.state, g.content, selectedEdge.baseTimeCostSec, loop.currentRegionId)
+    : 0;
 
   const edges: { from: string; to: string; baseTimeCostSec: number }[] = [];
   const seen = new Set<string>();
@@ -140,7 +135,8 @@ export function MapView() {
     <div className="view">
       <h2 className="screen-title">Routes</h2>
       <p className="dim">
-        Your map only contains places you actually know about. Talk to people, find maps, read, scout and follow clues to reveal more of the world.
+        Your map only contains places you actually know about. Journeys teach the terrain you actually
+        travel; leaving {current?.displayName ?? "this area"} is currently <strong>{localTravelSpeed.toFixed(2)}×</strong> faster from remembered paths and shortcuts.
       </p>
 
       <div style={{ position: "relative", overflow: "hidden", border: "1px solid var(--border)", borderRadius: 14, background: "linear-gradient(155deg, var(--bg-raise), var(--bg))" }}>
@@ -158,6 +154,8 @@ export function MapView() {
             const b = positions[edge.to];
             const c = curveControl(a, b);
             const mid = pointOnQuadratic(a, c, b, 0.5);
+            const edgeSpeed = travelSpeedMultiplier(g.state, edge.from);
+            const effective = effectiveTravelTimeSec(g.state, g.content, edge.baseTimeCostSec, edge.from);
             return (
               <g key={`${edge.from}-${edge.to}`}>
                 <path
@@ -176,7 +174,7 @@ export function MapView() {
                   opacity="0.75"
                 />
                 <text x={mid.x} y={mid.y - 8} textAnchor="middle" fill="var(--text-dim)" fontSize="13">
-                  {fmtLoopTime(edge.baseTimeCostSec)}
+                  {fmtLoopTime(effective)} · {edgeSpeed.toFixed(2)}×
                 </text>
               </g>
             );
@@ -247,7 +245,7 @@ export function MapView() {
           )}
           {selected.id !== loop.currentRegionId && selectedUnlocked && selectedEdge && (
             <button style={{ marginTop: 10 }} disabled={busy} onClick={() => g.travelTo(selected.id)}>
-              Travel · {fmtLoopTime(selectedEff)}
+              Travel · {fmtLoopTime(selectedEff)} · {localTravelSpeed.toFixed(2)}×
             </button>
           )}
           {selected.id !== loop.currentRegionId && selectedUnlocked && !selectedEdge && (

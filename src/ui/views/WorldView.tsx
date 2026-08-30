@@ -1,10 +1,11 @@
 import { game, useGameRev } from "../gameInstance";
 import { fmt, fmtLoopTime, D } from "../../engine/num";
-import { Sprite } from "../Sprite";
 import {
+  actionSpeedMultiplier,
   depositCap,
   depositRemaining,
   effectiveActionTimeSec,
+  generatorLearned,
   searchesThisLoop,
   takenThisLoop,
 } from "../../engine/modifiers";
@@ -14,58 +15,12 @@ import type { ActionDef, ActionMethod, GeneratorDef } from "../../model/content"
 export function WorldView() {
   useGameRev();
   const g = game();
-  const region = g.content.regions[g.state.loop.currentRegionId];
-  const task = g.state.loop.activeTask;
 
   return (
     <div className="view">
-      {g.offlineReport && (
-        <div className="offline-banner">
-          <span>
-            While you were away ({fmtLoopTime(g.offlineReport.awayRealSec)} real), the loop advanced{" "}
-            {fmtLoopTime(g.offlineReport.loopSecAdvanced)} — generators and studies kept running.
-          </span>
-          <button className="small" onClick={() => g.dismissOfflineReport()}>
-            OK
-          </button>
-        </div>
-      )}
-
-      <div className="card">
-        <div className="region-head">
-          <Sprite />
-          <div>
-            <div className="region-title">{region?.displayName}</div>
-            <div className="dim">{g.template(region?.description ?? "")}</div>
-          </div>
-        </div>
-        <DepositChips />
-        {task && (
-          <div style={{ marginTop: 12, display: "flex", gap: 8, alignItems: "center" }}>
-            <div className="task-bar" style={{ flex: 1 }}>
-              <div
-                className="fill"
-                style={{
-                  width:
-                    task.totalLoopSec > 0
-                      ? `${Math.min(100, (1 - task.remainingLoopSec / task.totalLoopSec) * 100)}%`
-                      : "100%",
-                }}
-              />
-              <div className="label">
-                {task.label}
-                {task.totalLoopSec > 0 ? ` — ${fmtLoopTime(task.remainingLoopSec)} left` : " (ongoing)"}
-              </div>
-            </div>
-            <button className="small" onClick={() => (task.kind === "study" ? g.stopStudy() : g.cancelTask())}>
-              Stop
-            </button>
-          </div>
-        )}
-      </div>
-
       <div className="card">
         <h3>Actions</h3>
+        <DepositChips />
         <ActionList />
       </div>
 
@@ -99,7 +54,7 @@ function ActionList() {
   const g = game();
   const actions = g.visibleActions();
   if (actions.length === 0) {
-    return <div className="dim">Nothing to do here right now. Check the Routes screen — or the story overlay.</div>;
+    return <div className="dim">Nothing to do here right now. Check Routes, or use what you have learned elsewhere.</div>;
   }
 
   const grouped = new Map<string, ActionDef[]>();
@@ -108,7 +63,6 @@ function ActionList() {
     if (!grouped.has(key)) grouped.set(key, []);
     grouped.get(key)!.push(a);
   }
-  // Only bother labelling groups when there is more than one to tell apart.
   const showHeadings = grouped.size > 1;
 
   return (
@@ -125,8 +79,6 @@ function ActionList() {
   );
 }
 
-/** What this region will still give up this loop, and what raising that costs.
- *  Without it the cap is invisible until a gather quietly stops paying. */
 function DepositChips() {
   const g = game();
   const regionId = g.state.loop.currentRegionId;
@@ -136,7 +88,7 @@ function DepositChips() {
   if (deposits.length === 0) return null;
 
   return (
-    <div className="deposit-chips">
+    <div className="deposit-chips" style={{ marginBottom: 8 }}>
       {deposits.map((d) => {
         const cap = depositCap(g.state, g.content, d.id);
         const taken = takenThisLoop(g.state, d.id);
@@ -175,7 +127,7 @@ function ActionRow({ action }: { action: ActionDef }) {
             <MethodButton key={m.id} action={action} method={m} busy={busy} blocked={blocked} />
           ))}
           {methods.length === 0 && lockedMethods.length > 0 && (
-            <span className="hint">No available approach yet — check requirements in Schools/Memory.</span>
+            <span className="hint">No available approach yet — check what you have learned.</span>
           )}
         </div>
       )}
@@ -197,9 +149,7 @@ function MethodButton({
 }) {
   const g = game();
   const effSec = effectiveActionTimeSec(g.state, g.content, action, method);
-  const baseSec = method.baseTimeCostSec;
-  const compressed = effSec < baseSec * 0.99;
-  const dearer = effSec > baseSec * 1.01; // a repeat search costs more each time
+  const speed = actionSpeedMultiplier(g.state, g.content, action, method);
   const affordable = g.canAffordMethod(method);
 
   return (
@@ -210,10 +160,7 @@ function MethodButton({
     >
       <div>
         {method.label}{" "}
-        <span className="time-cost">
-          {(compressed || dearer) && <span className="base">{fmtLoopTime(baseSec)}</span>}
-          <span className={compressed ? "eff" : dearer ? "dearer" : ""}>{fmtLoopTime(effSec)}</span>
-        </span>
+        <span className="time-cost">{fmtLoopTime(effSec)} · {speed.toFixed(2)}×</span>
       </div>
       {(method.costs ?? []).length > 0 && (
         <div className="cost-tag">
@@ -231,14 +178,18 @@ function Generators() {
   const region = g.content.regions[g.state.loop.currentRegionId];
   const defs = (region?.generatorsAvailable ?? [])
     .map((id) => g.content.generators[id])
-    .filter((d): d is GeneratorDef => !!d);
+    .filter((d): d is GeneratorDef => !!d)
+    .filter((d) => generatorLearned(g.state, g.content, d.id) && allConditionsMet(g.state, d.unlock));
+
+  // Unknown construction is not a teaser list. Until the character learns how
+  // to make something here, the whole system stays out of sight.
   if (defs.length === 0) return null;
 
   return (
     <div className="card">
       <h3>Works & Generators</h3>
       <div className="dim" style={{ marginBottom: 6 }}>
-        Built here, runs all loop long — even while you act elsewhere.
+        Things you know how to build here. They run while in-world time is moving.
       </div>
       {defs.map((def) => (
         <GeneratorRow key={def.id} def={def} />
@@ -249,21 +200,10 @@ function Generators() {
 
 function GeneratorRow({ def }: { def: GeneratorDef }) {
   const g = game();
-  const unlocked = allConditionsMet(g.state, def.unlock);
   const inst = g.state.loop.generators[def.id];
   const owned = inst?.owned ?? 0;
   const costs = g.generatorCost(def.id);
   const boosted = !!def.boost && !!inst && inst.boostUntilLoopSec > g.state.loop.inLoopClockSec;
-
-  if (!unlocked) {
-    const schoolName = def.school ? g.content.schools[def.school]?.displayName : null;
-    return (
-      <div className="action-row">
-        <div className="action-name dim">🔒 {def.displayName}</div>
-        <div className="hint">{schoolName ? `Requires ${schoolName} aptitude.` : "Locked."}</div>
-      </div>
-    );
-  }
 
   return (
     <div className="action-row">

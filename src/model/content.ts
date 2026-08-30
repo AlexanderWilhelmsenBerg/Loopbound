@@ -2,20 +2,11 @@ import type { FlagValue, LoopEndCause, SchoolId } from "./types";
 
 // ---------------------------------------------------------------------------
 // Content-pack schema (spec §9).
-//
-// Everything narrative and most mechanics are authored as data validated by
-// these types. Adding an Act, region, NPC, spell, generator or story event is
-// a content edit, never an engine change. The trigger/condition/effect
-// vocabulary below is the deliberately generous primitive set of §9.2; if a
-// new primitive is ever needed it is a single registry addition in
-// EventEngine.ts, not a rewrite.
 // ---------------------------------------------------------------------------
 
-// ---- requirements & conditions --------------------------------------------
-
 export type Condition =
-  | { type: "flag"; flag: string; equals: FlagValue } // persistent GameState.flags
-  | { type: "loopFlag"; flag: string; equals: FlagValue } // LoopState.worldState
+  | { type: "flag"; flag: string; equals: FlagValue }
+  | { type: "loopFlag"; flag: string; equals: FlagValue }
   | { type: "aptitudeAtLeast"; school: SchoolId; level: number }
   | { type: "aptitudeBelow"; school: SchoolId; level: number }
   | { type: "journalTopic"; topicId: string }
@@ -24,32 +15,28 @@ export type Condition =
   | { type: "muscleMemoryUpgrade"; upgradeId: string; level: number }
   | { type: "journalTopicCountAtLeast"; prefix: string; count: number };
 
-// ---- story events (§9.2) ---------------------------------------------------
-
 export type Trigger =
   | { type: "loopStart" }
   | { type: "location"; regionId: string }
   | { type: "actionPerformed"; actionId: string }
   | { type: "flagSet"; flag: string }
-  | { type: "inLoopTimeAtLeast"; sec: number } // nested deadlines, e.g. "bandits catch up"
+  | { type: "inLoopTimeAtLeast"; sec: number }
   | { type: "resourceThreshold"; resourceId: string; amount: number }
   | { type: "aptitudeAtLeast"; school: SchoolId; level: number };
 
 export type Effect =
-  | { type: "setFlag"; flag: string; value: FlagValue } // persistent
-  | { type: "setLoopFlag"; flag: string; value: FlagValue } // wiped on reset
+  | { type: "setFlag"; flag: string; value: FlagValue }
+  | { type: "setLoopFlag"; flag: string; value: FlagValue }
   | { type: "showDialogue"; dialogueId: string }
   | { type: "grantLore"; loreId: string }
   | { type: "grantJournal"; topicId: string }
-  | { type: "unlockAction"; actionId: string } // this loop
-  | { type: "unlockRegion"; regionId: string } // permanent
+  | { type: "unlockAction"; actionId: string }
+  | { type: "unlockRegion"; regionId: string }
   | { type: "grantResource"; resourceId: string; amount: number }
   | { type: "grantAptitudeXp"; school: SchoolId; amount: number; sourceType: XpSourceType }
-  /** Clamp an attempted level-up at a knowledge boundary. Raw practice can fill
-   *  the bar, but a tutor/book/spell must be known before the tier can stick. */
-  | { type: "gateAptitudeTier"; school: SchoolId; tier: number }
   | { type: "grantMuscleMemory"; points: number }
   | { type: "grantRecipe"; recipeId: string }
+  | { type: "gateAptitudeTier"; school: SchoolId; tier: number }
   | { type: "endLoop"; cause: LoopEndCause; headline: string }
   | { type: "log"; text: string }
   | { type: "notable"; text: string }
@@ -61,28 +48,25 @@ export interface StoryEvent {
   trigger: Trigger;
   conditions?: Condition[];
   effects: Effect[];
-  /** false (default): fires at most once per loop. Gate with persistent flags for once-ever. */
   repeatable?: boolean;
-  priority?: number; // higher first when several fire on the same evaluation
+  priority?: number;
 }
-
-// ---- dialogue (§9.3) --------------------------------------------------------
 
 export interface DialogueChoice {
   text: string;
   effects?: Effect[];
-  conditions?: Condition[]; // hidden unless met (climax "argument" options)
+  conditions?: Condition[];
 }
 
 export interface DialogueLine {
-  speaker: string; // "narration" | "player" | npcId
+  speaker: string;
   text: string;
   choices?: DialogueChoice[];
 }
 
 export interface Dialogue {
   id: string;
-  pausesSim?: boolean; // scripted beats pause the clock; most dialogue doesn't
+  pausesSim?: boolean;
   musicCue?: string;
   lines: DialogueLine[];
   loopVariants?: {
@@ -91,8 +75,6 @@ export interface Dialogue {
     text: string;
   }[];
 }
-
-// ---- actions (§7.7) ---------------------------------------------------------
 
 export type XpSourceType = "instruction" | "dedicatedStudy" | "appliedUse" | "passiveExposure";
 
@@ -103,18 +85,29 @@ export type Grant =
   | { type: "setLoopFlag"; flag: string; value: FlagValue }
   | { type: "setFlag"; flag: string; value: FlagValue };
 
+export interface ContinuousPracticeDef {
+  repId: string;
+  repsPerLoopSec: number;
+  failure?: {
+    baseSurvivalSec: number;
+    masteryExponent: number;
+    headline: string;
+  };
+}
+
 export interface ActionMethod {
   id: string;
   label: string;
   requirements?: Condition[];
-  /** "muscleMemory:<repId>", "combatAptitude:<skill>" or "aptitude:<school>"
-   *  drives growth/time compression and sprite animation (§7.7). */
   primaryStat: string;
   animationCategory: string;
   baseTimeCostSec: number;
   costs?: { resourceId: string; amount: number }[];
   grants?: Grant[];
-  /** Solved-puzzle support (§7.7): binary, permanent, cross-loop shortcut. */
+  /** Long actions can teach continuously even when the player dies before finishing. */
+  practice?: ContinuousPracticeDef;
+  /** Once committed, the action cannot be safely cancelled. */
+  committed?: boolean;
   onceSolvedFlag?: string;
   onceSolvedTimeCostSec?: number;
 }
@@ -124,38 +117,24 @@ export interface ActionDef {
   displayName: string;
   description?: string;
   regionId: string;
-  /** Hidden until an event applies unlockAction (loop-scoped reveal). */
   hidden?: boolean;
   visibleIf?: Condition[];
-  repeatable?: boolean; // default true; false => once per loop
-  /** Ties this action to a deposit: a "search" raises what the ground will
-   *  yield this loop, a "gather" draws that down. Absent => an ordinary action. */
+  repeatable?: boolean;
   depositId?: string;
   actionKind?: "search" | "gather";
   methods: ActionMethod[];
 }
 
-// ---- deposits: what a region holds, and how much of it you can find ---------
-
-/** A findable resource in a region. You must search before you can gather, and
- *  each further search this loop raises the cap — for a steeper price. */
 export interface DepositDef {
   id: string;
   regionId: string;
   resourceId: string;
   displayName: string;
-  /** Findable with no searching this loop, once permanently discovered. */
   baseCapPerLoop: number;
-  /** Added to this loop's cap by each completed search. */
   capPerSearch: number;
-  /** Ceiling on searches per loop; the rising time cost does the rest. */
   maxSearchesPerLoop?: number;
-  /** Permanent flag set the first time this deposit is found — the "clue"
-   *  that lets later loops skip straight to gathering. */
   discoveredFlag: string;
 }
-
-// ---- regions / route graph (§6.6, §9.5) -------------------------------------
 
 export interface TravelEdge {
   toRegionId: string;
@@ -167,18 +146,14 @@ export interface RegionDef {
   displayName: string;
   description: string;
   startingRegion?: boolean;
-  /** Where loop 1 begins, before the amulet is ever worn (the prologue). */
   prologueStartingRegion?: boolean;
-  /** The protagonist already knows this place exists before learning any route intel. */
   mapKnownFromStart?: boolean;
-  unlockCondition?: Condition[]; // OR'd with PersistentProgress.unlockedRegions
-  unlockHint?: string; // shown when a known route is not currently passable
+  unlockCondition?: Condition[];
+  unlockHint?: string;
   travelEdges: TravelEdge[];
   generatorsAvailable: string[];
   musicCue?: string;
 }
-
-// ---- generators (§7.2) ------------------------------------------------------
 
 export interface GeneratorDef {
   id: string;
@@ -187,33 +162,25 @@ export interface GeneratorDef {
   school?: SchoolId;
   unlock?: Condition[];
   baseCost: { resourceId: string; amount: number }[];
-  costGrowth: number; // cost = base * growth^owned
-  /** Output per in-loop second per owned unit. */
+  costGrowth: number;
   outputs: { resourceId: string; ratePerSec: number }[];
-  /** Converter inputs per in-loop second per owned unit; production idles when unpaid. */
   inputs?: { resourceId: string; ratePerSec: number }[];
   boost?: { multiplier: number; durationLoopSec: number; label: string };
 }
 
-// ---- resources --------------------------------------------------------------
-
 export interface ResourceDef {
   id: string;
   displayName: string;
-  icon: string; // emoji/glyph accent
+  icon: string;
   startAmount?: number;
   showFromStart?: boolean;
 }
-
-// ---- schools ---------------------------------------------------------------
 
 export interface SchoolTier {
   tier: number;
   title: string;
   unlockText: string;
-  /** Information required to cross into this tier. Practice alone stops at the boundary. */
   knowledgeFlag?: string;
-  /** Human-readable source/lesson shown when the XP bar is knowledge-capped. */
   knowledgeHint?: string;
   unlocksActions?: string[];
   unlocksGenerators?: string[];
@@ -225,20 +192,18 @@ export interface SchoolDef {
   color: string;
   verb: string;
   description: string;
-  /** Study locked until met — schools must be discovered in the world first. */
   unlockCondition?: Condition[];
   unlockHint?: string;
   studyActionLabel: string;
-  studyXpPerLoopSec: number; // before sourceType/upgrade multipliers
-  /** Design/tuning reference only, never shown as a promise (spec §8). */
+  studyXpPerLoopSec: number;
   estimatedLoopsToMaxTier: number;
   tiers: SchoolTier[];
 }
 
-// ---- muscle-memory tree (§6.4) ----------------------------------------------
-
+// Legacy upgrade definitions stay loadable for old saves/content, but automatic
+// practice is now the player-facing progression model.
 export type UpgradeEffect =
-  | { kind: "timeMult"; appliesTo: string; perLevel: number } // appliesTo: "category:<anim>" | "stat:<primaryStat>" | "travel" | "all"
+  | { kind: "timeMult"; appliesTo: string; perLevel: number }
   | { kind: "yieldMult"; resourceId: string; perLevel: number }
   | { kind: "xpMult"; school: SchoolId | "all"; perLevel: number };
 
@@ -251,10 +216,8 @@ export interface MuscleMemoryUpgrade {
   costGrowth: number;
   effects: UpgradeEffect[];
   requires?: { upgradeId: string; level: number }[];
-  group: string; // visual grouping in the tree screen
+  group: string;
 }
-
-// ---- misc content ------------------------------------------------------------
 
 export interface NpcDef {
   id: string;
@@ -276,10 +239,7 @@ export interface JournalTopicDef {
   entryText: string;
 }
 
-// ---- balance ------------------------------------------------------------------
-
 export interface BalanceConfig {
-  /** 1 real second = timeScale in-loop seconds. */
   timeScale: number;
   doomClockTotalSec: number;
   offlineCapRealSec: number;
@@ -287,19 +247,15 @@ export interface BalanceConfig {
   xpSourceMultipliers: Record<XpSourceType, number>;
   aptitude: { xpBase: number; xpGrowth: number; timeCompressionPerLevel: number };
   muscleMemory: {
-    repPointBase: number; // per-action points ~ base * sqrt(repsThisLoop)
-    lifetimeSoftCap: number; // diminishing: /(1 + lifetimeReps/softCap)
+    repPointBase: number;
+    lifetimeSoftCap: number;
   };
-  /** Search-before-gather tuning. */
   search: {
-    /** Each further search this loop costs baseTime * growth^searchesSoFar. */
     timeGrowth: number;
     defaultMaxSearchesPerLoop: number;
   };
   loopHistoryCap: number;
 }
-
-// ---- pack & index ---------------------------------------------------------------
 
 export interface ContentPack {
   packId: string;

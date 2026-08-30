@@ -3,23 +3,36 @@ import { Game } from "../src/engine/Game";
 import { loadContent } from "../src/content";
 import { newTestGame, skipDialogue, veteranTestGame } from "./helpers";
 import { deserializeGameState, serializeGameState } from "../src/engine/serialize";
-import { mmPointsForAction } from "../src/engine/LoopManager";
-import { D } from "../src/engine/num";
+import { masterySpeedFromReps } from "../src/engine/modifiers";
+
+function keepTimeMoving(g: ReturnType<typeof newTestGame>): void {
+  g.state.loop.activeTask = {
+    kind: "study",
+    id: "__test_active_time__",
+    label: "Test activity",
+    totalLoopSec: -1,
+    remainingLoopSec: -1,
+    animationCategory: "study_solo",
+  };
+}
 
 /** Regression cover for the correctness audit. Each case reproduces the
- *  original failure, not just the shape of the fix. */
+ * original failure, not just the shape of the fix. */
 describe("audit regressions", () => {
   it("a malformed import is rejected without wedging the live engine", () => {
     const g = veteranTestGame();
     const good = g.state;
-    // Valid JSON, wrong shape — the exact class of blob that used to be
-    // installed as this.state and then throw, leaving the tick loop broken.
     const junk = btoa(unescape(encodeURIComponent(JSON.stringify({ version: 1 }))));
 
     expect(g.importSave(junk)).toBe(false);
-    // The engine still holds the state it had, and still runs.
     expect(g.state).toBe(good);
+
+    // Idle is intentionally frozen now, so prove both that idle remains safe
+    // and that the engine still advances once the player chooses an activity.
     expect(() => g.advanceLoop(100)).not.toThrow();
+    expect(g.state.loop.doomClock.elapsedSec).toBe(0);
+    keepTimeMoving(g);
+    g.advanceLoop(100);
     expect(g.state.loop.doomClock.elapsedSec).toBeGreaterThan(0);
   });
 
@@ -31,12 +44,13 @@ describe("audit regressions", () => {
     const restored = deserializeGameState(JSON.stringify(raw));
     expect(Number.isFinite(restored.meta.lastSeenAt)).toBe(true);
 
+    // This regression deliberately exercises the generic engine repair path,
+    // not Loopbound's action-driven time wrapper.
     const g2 = new Game(loadContent());
     g2.state = restored;
     g2.applyOfflineProgress();
     expect(Number.isFinite(g2.state.loop.doomClock.elapsedSec)).toBe(true);
 
-    // The loop must still be able to end.
     g2.advanceLoop(g2.state.loop.doomClock.totalDurationSec + 10);
     expect(g2.state.loop.ended?.cause).toBe("doom_clock_expired");
   });
@@ -62,15 +76,13 @@ describe("audit regressions", () => {
 
   it("aptitude XP for a school the save predates does not stall the simulation", () => {
     const g = veteranTestGame();
-    // Simulate a save written before this school existed.
     delete (g.state.persistent.aptitude as Record<string, unknown>)["evocation"];
     delete (g.state.loop.xpGainedThisLoop as Record<string, unknown>)["evocation"];
 
     expect(() => g.grantAptitudeXp("evocation", 10, "appliedUse")).not.toThrow();
     expect(g.state.persistent.aptitude["evocation"].xp.gt(0)).toBe(true);
 
-    // The tick keeps running afterwards — the original bug stopped generators
-    // and timed events silently from this point on.
+    keepTimeMoving(g);
     g.advanceLoop(100);
     expect(g.state.loop.inLoopClockSec).toBeGreaterThan(0);
   });
@@ -78,7 +90,8 @@ describe("audit regressions", () => {
   it("the in-loop clock never overshoots the doom deadline", () => {
     const g = veteranTestGame();
     const total = g.state.loop.doomClock.totalDurationSec;
-    g.advanceLoop(total + 5000); // a frame hitch at 60x
+    keepTimeMoving(g);
+    g.advanceLoop(total + 5000);
     expect(g.state.loop.inLoopClockSec).toBeLessThanOrEqual(total);
     expect(g.state.loop.doomClock.elapsedSec).toBe(total);
   });
@@ -87,39 +100,34 @@ describe("audit regressions", () => {
     const g = veteranTestGame();
     const genId = "gen_mana_well";
     g.state.loop.generators[genId] = { owned: 1, boostUntilLoopSec: 0 };
+    keepTimeMoving(g);
 
     g.boostGenerator(genId);
     const until = g.state.loop.generators[genId].boostUntilLoopSec;
     expect(until).toBeGreaterThan(0);
 
-    // Clicking again inside the window must not extend it.
     g.advanceLoop(10);
     g.boostGenerator(genId);
     expect(g.state.loop.generators[genId].boostUntilLoopSec).toBe(until);
 
-    // Once it lapses, it can be used again.
     g.advanceLoop(until + 10);
     g.boostGenerator(genId);
     expect(g.state.loop.generators[genId].boostUntilLoopSec).toBeGreaterThan(until);
   });
 
-  it("muscle-memory lifetime diminishing returns keep biting at high rep counts", () => {
-    const content = loadContent();
-    const rookie = mmPointsForAction(4, 0, content);
-    const veteran = mmPointsForAction(4, 6_000, content);
-    const ancient = mmPointsForAction(4, 60_000, content);
+  it("automatic mastery continues to diminish instead of becoming linear at high practice", () => {
+    const earlyGain = masterySpeedFromReps(4) - masterySpeedFromReps(0);
+    const veteranGain = masterySpeedFromReps(24) - masterySpeedFromReps(20);
+    const ancientGain = masterySpeedFromReps(44) - masterySpeedFromReps(40);
 
-    expect(rookie.gt(veteran)).toBe(true);
-    // Deep into the lifetime curve the old 0.1 floor paid these two the same,
-    // which is exactly the "camping one action" case the divisor exists for.
-    expect(veteran.gt(ancient)).toBe(true);
-    expect(ancient.gt(D(0))).toBe(true);
+    expect(earlyGain).toBeGreaterThan(veteranGain);
+    expect(veteranGain).toBeGreaterThan(ancientGain);
+    expect(ancientGain).toBeGreaterThan(0);
+    expect(masterySpeedFromReps(10_000)).toBeLessThanOrEqual(6);
   });
 
   it("a repeatable event that feeds its own trigger cannot recurse without bound", () => {
     const g = veteranTestGame();
-    // Synthesize the dangerous authoring shape: repeatable, triggered by the
-    // very aptitude level its own effect pushes upward.
     g.content.storyEvents.push({
       id: "evt_test_runaway",
       repeatable: true,
@@ -136,7 +144,6 @@ describe("audit regressions", () => {
     g.selectGender("boy");
     expect(g.activeDialogue).not.toBeNull();
 
-    // The state a clipped save could restore: index past the end of the script.
     g.activeDialogue!.lineIndex = 99;
     g.advanceDialogue();
 

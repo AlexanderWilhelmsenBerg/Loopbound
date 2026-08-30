@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { game, useGameRev } from "./gameInstance";
 import { fmt, fmtLoopTime } from "../engine/num";
+import { Sprite } from "./Sprite";
 import { WorldView } from "./views/WorldView";
 import { MapView } from "./views/MapView";
 import { SchoolsView } from "./views/SchoolsView";
@@ -16,7 +17,7 @@ const TABS: { id: Tab; glyph: string; label: string }[] = [
   { id: "world", glyph: "🌲", label: "World" },
   { id: "map", glyph: "🗺", label: "Routes" },
   { id: "schools", glyph: "✦", label: "Schools" },
-  { id: "memory", glyph: "✋", label: "Memory" },
+  { id: "memory", glyph: "⚔", label: "Skills" },
   { id: "journal", glyph: "📖", label: "Journal" },
   { id: "settings", glyph: "⚙", label: "Settings" },
 ];
@@ -33,10 +34,47 @@ export function App() {
   return (
     <div
       className={`app ${g.state.settings.reduceMotion ? "reduce-motion" : ""} ${g.state.settings.colorblindSafe ? "cb-safe" : ""}`}
-      style={{ ["--text-scale" as string]: g.state.settings.textScale }}
+      style={{
+        ["--text-scale" as string]: g.state.settings.textScale,
+        display: "flex",
+        flexDirection: "column",
+      }}
     >
       <TopBar />
-      <main className="main">
+      <main className="main" style={{ flex: 1 }}>
+        <div className="view" style={{ marginBottom: 14 }}>
+          <CharacterPanel />
+          <nav
+            aria-label="Game screens"
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 6,
+              padding: 6,
+              background: "var(--bg-raise)",
+              border: "1px solid var(--border)",
+              borderRadius: 12,
+            }}
+          >
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                className={tab === t.id ? "active" : ""}
+                style={{
+                  flex: "1 1 105px",
+                  color: tab === t.id ? "var(--accent)" : "var(--text-dim)",
+                  borderColor: tab === t.id ? "var(--accent-soft)" : "transparent",
+                  background: tab === t.id ? "var(--bg-raise2)" : "transparent",
+                }}
+                onClick={() => setTab(t.id)}
+              >
+                <span style={{ marginRight: 6 }}>{t.glyph}</span>
+                <span>{t.label}</span>
+              </button>
+            ))}
+          </nav>
+        </div>
+
         {tab === "world" && <WorldView />}
         {tab === "map" && <MapView />}
         {tab === "schools" && <SchoolsView />}
@@ -44,21 +82,74 @@ export function App() {
         {tab === "journal" && <JournalView />}
         {tab === "settings" && <SettingsView />}
       </main>
-      <nav className="tabs">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            className={tab === t.id ? "active" : ""}
-            onClick={() => setTab(t.id)}
-          >
-            <span className="glyph">{t.glyph}</span>
-            <span>{t.label}</span>
-          </button>
-        ))}
-      </nav>
       <DialogueOverlay />
       <SummaryModal />
       <Toasts />
+    </div>
+  );
+}
+
+function CharacterPanel() {
+  useGameRev();
+  const g = game();
+  const loop = g.state.loop;
+  const region = g.content.regions[loop.currentRegionId];
+  const task = loop.activeTask;
+  const taskMethod = task?.kind === "action"
+    ? g.content.actions[task.id]?.methods.find((m) => m.id === task.methodId) ?? g.content.actions[task.id]?.methods[0]
+    : null;
+  const canStopTask = task?.kind === "study" || task?.kind === "travel" || !taskMethod?.committed;
+
+  return (
+    <div className="card">
+      <div className="region-head">
+        <Sprite />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div className="region-title">{region?.displayName}</div>
+          <div className="dim">{g.template(region?.description ?? "")}</div>
+
+          {task ? (
+            <div style={{ marginTop: 12, display: "flex", gap: 8, alignItems: "center" }}>
+              <div className="task-bar" style={{ flex: 1 }}>
+                <div
+                  className="fill"
+                  style={{
+                    width:
+                      task.totalLoopSec > 0
+                        ? `${Math.min(100, (1 - task.remainingLoopSec / task.totalLoopSec) * 100)}%`
+                        : "100%",
+                  }}
+                />
+                <div className="label">
+                  {task.label}
+                  {task.totalLoopSec > 0 ? ` — ${fmtLoopTime(task.remainingLoopSec)} left` : " (ongoing)"}
+                </div>
+              </div>
+              {canStopTask ? (
+                <button className="small" onClick={() => (task.kind === "study" ? g.stopStudy() : g.cancelTask())}>
+                  Stop
+                </button>
+              ) : (
+                <span className="hint">Committed</span>
+              )}
+            </div>
+          ) : (
+            <div className="hint" style={{ marginTop: 10 }}>
+              ⏸ Time is waiting. The loop clock only moves while you act, travel or study.
+            </div>
+          )}
+        </div>
+      </div>
+
+      {g.offlineReport && (
+        <div className="offline-banner" style={{ marginTop: 10 }}>
+          <span>
+            While you were away ({fmtLoopTime(g.offlineReport.awayRealSec)} real), your active task advanced{" "}
+            {fmtLoopTime(g.offlineReport.loopSecAdvanced)}.
+          </span>
+          <button className="small" onClick={() => g.dismissOfflineReport()}>OK</button>
+        </div>
+      )}
     </div>
   );
 }
@@ -68,10 +159,9 @@ function TopBar() {
   const g = game();
   const loop = g.state.loop;
   const remaining = loop.doomClock.totalDurationSec - loop.doomClock.elapsedSec;
-  // A zero/absent totalDurationSec would make pct NaN, and every comparison
-  // against NaN is false — the clock would render permanently "critical".
   const pct = loop.doomClock.totalDurationSec > 0 ? remaining / loop.doomClock.totalDurationSec : 1;
   const doomClass = pct > 0.25 ? "calm" : pct > 0.1 ? "warn" : "critical";
+  const firstBoundLoop = loop.loopNumber === 1 && g.state.flags["wore_amulet_once"] === true;
 
   return (
     <header className="topbar">
@@ -83,20 +173,22 @@ function TopBar() {
             <span>{fmt(loop.resources[r.id] ?? 0)}</span>
           </span>
         ))}
-      <span className="res-chip" title="Muscle Memory (spend in the Memory tree)">
-        <span className="icon">✋</span>
-        <span>{fmt(g.state.persistent.muscleMemory.points)}</span>
-      </span>
       <div className="loop-widget">
         <span className="loopnum">Loop {loop.loopNumber}</span>
-        <span className={`doom ${doomClass}`} title="Doom clock — the ritual completes when this reaches zero. Fixed length, every loop.">
+        <span
+          className={`doom ${doomClass}`}
+          title="Doom clock — advances while you act, travel or study; idle menu time does not count."
+        >
           ⏳ {fmtLoopTime(remaining)}
         </span>
         <button
           className="small danger"
-          title="Voluntary reset — bank your Muscle Memory and start the loop over"
+          disabled={firstBoundLoop}
+          title={firstBoundLoop
+            ? "The first bound loop must end in death before voluntary resets make sense."
+            : "Voluntary reset — keep retained experience, magic aptitude and knowledge"}
           onClick={() => {
-            if (window.confirm("Let go of this loop? You keep Muscle Memory, Aptitude and Journal knowledge — everything else resets.")) {
+            if (window.confirm("Let go of this loop? Retained experience, magic aptitude and learned knowledge survive; resources and position reset.")) {
               g.voluntaryReset();
             }
           }}

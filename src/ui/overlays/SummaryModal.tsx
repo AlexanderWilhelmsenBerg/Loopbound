@@ -1,9 +1,8 @@
 import { game, useGameRev } from "../gameInstance";
 import { fmt, fmtLoopTime } from "../../engine/num";
+import { masterySpeedFromReps } from "../../engine/modifiers";
 import { Sprite } from "../Sprite";
 
-/** Loop Summary — the prestige screen (spec §11.4). Emotionally the most
- *  important screen in the game: "you died, but here's what you kept." */
 export function SummaryModal() {
   useGameRev();
   const g = game();
@@ -22,39 +21,41 @@ export function SummaryModal() {
           </div>
         </div>
 
-        {s.loopNumber === 1 && (
+        {s.loopNumber === 1 && s.nextLoopNumber === 2 && (
           <div className="summary-section">
-            <h4>How this works</h4>
+            <h4>The amulet remembers practice</h4>
             <div className="dim">
-              Your <strong>body</strong> resets every loop — resources, buildings, position, all of it.
-              Two things never reset: <strong>Muscle Memory</strong> (reps of actions become permanent
-              points — spend them in the Memory tree to act faster forever) and{" "}
-              <strong>Aptitude</strong> (magic studied stays studied, and higher tiers make every
-              future loop's casting faster). The <strong>Journal</strong> keeps everything you learn,
-              whichever route taught it. Death is progress. Go again.
+              Your body resets. Experience does not. Repeating the same work makes that work faster
+              automatically, with diminishing returns; there are no points to spend. Travel teaches
+              routes and shortcuts. Combat teaches timing even when the lesson ends in death. Magic
+              is different: practice persists, but new schools and tier boundaries still require
+              actual tutors, books or spells.
             </div>
           </div>
         )}
 
         <div className="summary-section">
-          <h4>Muscle Memory — +{fmt(s.muscleMemory.total)} points</h4>
+          <h4>Experience retained</h4>
           {s.muscleMemory.perAction.length === 0 && (
-            <div className="dim">No actions repeated this loop. Reps become points — do things with your hands.</div>
+            <div className="dim">No practical experience survived this loop.</div>
           )}
-          {s.muscleMemory.perAction.map((row) => (
-            <div key={row.repId} className="summary-row">
-              <span>
-                {row.label} <span className="dim">×{row.reps}</span>
-              </span>
-              <span className="val">+{fmt(row.points)}</span>
-            </div>
-          ))}
+          {s.muscleMemory.perAction.map((row) => {
+            const retained = g.state.persistent.muscleMemory.lifetimeReps[row.repId] ?? 0;
+            return (
+              <div key={row.repId} className="summary-row">
+                <span>
+                  {row.label} <span className="dim">+{fmt(row.reps)} practice</span>
+                </span>
+                <span className="val">{masterySpeedFromReps(retained).toFixed(2)}× speed</span>
+              </div>
+            );
+          })}
         </div>
 
         <div className="summary-section">
-          <h4>Aptitude</h4>
+          <h4>Magic aptitude</h4>
           {s.aptitude.length === 0 && (
-            <div className="dim">No school progressed this loop. Study, attend lectures, or use magic in the field.</div>
+            <div className="dim">No school progressed this loop.</div>
           )}
           {s.aptitude.map((row) => (
             <div key={row.school} className="summary-row">
