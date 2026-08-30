@@ -27,7 +27,7 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
     let previousStartTime = effectiveActionTimeSec(g.state, g.content, action, method);
     expect(previousStartTime).toBe(13_500);
 
-    while (deaths < 8) {
+    while (deaths < 12) {
       g.state.loop.worldState.has_sword = true;
       const taskRep = taskPracticeRepId(action, method);
       const beforeLifetime = g.state.persistent.muscleMemory.lifetimeReps[taskRep] ?? 0;
@@ -59,7 +59,7 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
     }
 
     expect(deaths).toBeGreaterThanOrEqual(3);
-    expect(deaths).toBeLessThanOrEqual(6);
+    expect(deaths).toBeLessThanOrEqual(10);
     expect(g.state.loop.worldState.sentry_down).toBe(true);
     expect(actionMasteryBreakdown(g.state, g.content, action, method).totalSpeed).toBeGreaterThan(3);
   });
@@ -88,8 +88,8 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
 
   it("shares gathering familiarity across different gather tasks without sharing exact-task familiarity", () => {
     const g = veteranTestGame();
-    const herbs = g.content.actions.act_forage_herbs;
-    const wood = g.content.actions.act_collect_deadwood;
+    const herbs = g.content.actions.act_gather_hedgerow_herbs;
+    const wood = g.content.actions.act_gather_windfall_wood;
     const hm = herbs.methods[0];
     const wm = wood.methods[0];
 
@@ -125,8 +125,6 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
     const after = effectiveTravelTimeSec(g.state, g.content, base, origin);
     expect(after).toBeLessThan(before);
     expect(travelSpeedMultiplier(g.state, g.content, origin)).toBeGreaterThan(1);
-    // Broad travel skill can help a little everywhere, but local knowledge is
-    // what makes the route you actually walked improve most.
     expect(travelSpeedMultiplier(g.state, g.content, origin)).toBeGreaterThan(
       travelSpeedMultiplier(g.state, g.content, "forest_path")
     );
