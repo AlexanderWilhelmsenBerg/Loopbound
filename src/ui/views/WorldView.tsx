@@ -5,6 +5,7 @@ import {
   depositCap,
   depositRemaining,
   effectiveActionTimeSec,
+  generatorLearned,
   searchesThisLoop,
   takenThisLoop,
 } from "../../engine/modifiers";
@@ -172,29 +173,13 @@ function MethodButton({
   );
 }
 
-/** A generator does not exist in the player's UI until its construction has
- * actually been learned. School tiers explicitly author generator unlocks;
- * non-school works use a persistent generator_known_* knowledge flag. */
-function generatorKnown(def: GeneratorDef): boolean {
-  const g = game();
-  if (g.state.flags[`generator_known_${def.id}`] === true) return true;
-
-  for (const school of Object.values(g.content.schools)) {
-    const level = g.state.persistent.aptitude[school.id]?.level ?? 0;
-    for (const tier of school.tiers) {
-      if (tier.tier <= level && tier.unlocksGenerators?.includes(def.id)) return true;
-    }
-  }
-  return false;
-}
-
 function Generators() {
   const g = game();
   const region = g.content.regions[g.state.loop.currentRegionId];
   const defs = (region?.generatorsAvailable ?? [])
     .map((id) => g.content.generators[id])
     .filter((d): d is GeneratorDef => !!d)
-    .filter((d) => generatorKnown(d) && allConditionsMet(g.state, d.unlock));
+    .filter((d) => generatorLearned(g.state, g.content, d.id) && allConditionsMet(g.state, d.unlock));
 
   // Unknown construction is not a teaser list. Until the character learns how
   // to make something here, the whole system stays out of sight.
