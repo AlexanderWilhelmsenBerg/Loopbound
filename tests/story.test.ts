@@ -2,6 +2,17 @@ import { describe, expect, it } from "vitest";
 import { newTestGame, skipDialogue, veteranTestGame } from "./helpers";
 import { effectiveMethodTimeSec } from "../src/engine/modifiers";
 
+function keepTimeMoving(g: ReturnType<typeof newTestGame>): void {
+  g.state.loop.activeTask = {
+    kind: "study",
+    id: "__test_active_time__",
+    label: "Test activity",
+    totalLoopSec: -1,
+    remainingLoopSec: -1,
+    animationCategory: "study_solo",
+  };
+}
+
 describe("Act 1 story flow through the generic event engine (spec §9/§10)", () => {
   it("plays the prologue: chase → bind amulet → continue loop 1 → first death → loop 2", () => {
     const g = newTestGame();
@@ -27,7 +38,14 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
     g.advanceLoop(200);
     expect(g.state.loop.resources["herbs"].gt(0)).toBe(true);
 
-    g.advanceLoop(2700);
+    // Idle menu time no longer advances the story. Spend the remaining harvest
+    // evening actually walking with the friend until the timed raid beat fires.
+    let guard = 0;
+    while (!g.activeDialogue && guard++ < 30) {
+      expect(g.performAction("act_walk_with_wren")).toBe(true);
+      const duration = g.state.loop.activeTask!.remainingLoopSec;
+      g.advanceLoop(duration + 1);
+    }
     expect(g.activeDialogue?.def.id).toBe("dlg_opening");
     skipDialogue(g);
 
@@ -77,8 +95,6 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
     expect(g.activeDialogue?.def.id).toBe("dlg_find_amulet");
     skipDialogue(g);
 
-    // Binding the amulet does NOT start Loop 2. It merely makes future death
-    // retain experience and turns on the Hollow's real gameplay.
     expect(g.performAction("act_wear_amulet")).toBe(true);
     g.advanceLoop(200);
     expect(g.activeDialogue?.def.id).toBe("dlg_amulet_bound");
@@ -90,7 +106,6 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
     expect(g.summary).toBeNull();
     expect(g.visibleActions().map((a) => a.id)).toContain("act_scavenge_sword");
 
-    // Only an actual death ends the first bound loop.
     g.endLoop("death", "Your first death with the amulet bound.");
     expect(g.state.loop.ended?.cause).toBe("death");
     expect(g.summary?.nextLoopNumber).toBe(2);
@@ -102,29 +117,35 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
     expect(g.activeDialogue?.def.id).toBe("dlg_wake");
   });
 
-  it("kills the player via the nested bandit deadline unless hidden or sentry down", () => {
+  it("kills the player via the nested bandit deadline only while lived time is passing", () => {
     const g = veteranTestGame();
+
+    g.advanceLoop(50_000);
+    expect(g.state.loop.doomClock.elapsedSec).toBe(0);
+    expect(g.activeDialogue).toBeNull();
+
+    keepTimeMoving(g);
     g.advanceLoop(10801);
     expect(g.activeDialogue?.def.id).toBe("dlg_ambush");
     skipDialogue(g);
     expect(g.state.loop.ended?.cause).toBe("death");
   });
 
-  it("spares the player who hid before the sweep", () => {
+  it("spares the player who hid before the sweep while later active time passes", () => {
     const g = veteranTestGame();
     g.state.loop.loopNumber = 2;
     expect(g.performAction("act_hide_in_hollow")).toBe(true);
     g.advanceLoop(1300);
     expect(g.state.loop.worldState["hidden"]).toBe(true);
+
+    keepTimeMoving(g);
     g.advanceLoop(20000);
     expect(g.state.loop.ended).toBeNull();
   });
 
-  it("clears the bandit wall once remembered combat makes the sentry fight short enough", () => {
+  it("clears the sentry wall, then requires a camp search before revealing where the friend went", () => {
     const g = veteranTestGame();
     g.state.loop.loopNumber = 6;
-    // A heavily practiced save should finish the authored 3h45 fight well
-    // inside the survival threshold. Victory itself is not attempt-number gated.
     g.state.persistent.muscleMemory.lifetimeReps["rep_swordplay"] = 100;
 
     expect(g.performAction("act_scavenge_sword")).toBe(true);
@@ -147,7 +168,15 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
     g.advanceLoop(2000);
 
     expect(g.state.flags["bandit_wall_cleared"]).toBe(true);
+    expect(g.state.persistent.journal.topics).not.toContain("topic_wizard_trail");
+    expect(g.activeDialogue?.def.id).toBe("dlg_camp_needs_search");
+    skipDialogue(g);
+
+    expect(g.performAction("act_search_command_tent")).toBe(true);
+    g.advanceLoop(2000);
     expect(g.state.persistent.journal.topics).toContain("topic_wizard_trail");
+    expect(g.state.flags["map_known_wizard_tower_outer"]).toBe(true);
+    expect(g.activeDialogue?.def.id).toBe("dlg_camp_trail_found");
     skipDialogue(g);
 
     g.endLoop("voluntary_reset");
