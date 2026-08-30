@@ -1,6 +1,6 @@
 import { game, useGameRev } from "../gameInstance";
 import { fmt, fmtLoopTime } from "../../engine/num";
-import { masterySpeedMultiplier } from "../../engine/modifiers";
+import { masterySpeedFromReps } from "../../engine/modifiers";
 import { Sprite } from "../Sprite";
 
 export function SummaryModal() {
@@ -39,14 +39,17 @@ export function SummaryModal() {
           {s.muscleMemory.perAction.length === 0 && (
             <div className="dim">No practical experience survived this loop.</div>
           )}
-          {s.muscleMemory.perAction.map((row) => (
-            <div key={row.repId} className="summary-row">
-              <span>
-                {row.label} <span className="dim">+{fmt(row.reps)} practice</span>
-              </span>
-              <span className="val">{masterySpeedMultiplier(g.state, row.repId).toFixed(2)}× speed</span>
-            </div>
-          ))}
+          {s.muscleMemory.perAction.map((row) => {
+            const retained = g.state.persistent.muscleMemory.lifetimeReps[row.repId] ?? 0;
+            return (
+              <div key={row.repId} className="summary-row">
+                <span>
+                  {row.label} <span className="dim">+{fmt(row.reps)} practice</span>
+                </span>
+                <span className="val">{masterySpeedFromReps(retained).toFixed(2)}× speed</span>
+              </div>
+            );
+          })}
         </div>
 
         <div className="summary-section">
