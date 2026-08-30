@@ -2,6 +2,7 @@ import { game, useGameRev } from "../gameInstance";
 import { fmt, fmtLoopTime, D } from "../../engine/num";
 import { Sprite } from "../Sprite";
 import {
+  actionSpeedMultiplier,
   depositCap,
   depositRemaining,
   effectiveActionTimeSec,
@@ -16,6 +17,10 @@ export function WorldView() {
   const g = game();
   const region = g.content.regions[g.state.loop.currentRegionId];
   const task = g.state.loop.activeTask;
+  const taskMethod = task?.kind === "action"
+    ? g.content.actions[task.id]?.methods.find((m) => m.id === task.methodId) ?? g.content.actions[task.id]?.methods[0]
+    : null;
+  const canStopTask = task?.kind === "study" || task?.kind === "travel" || !taskMethod?.committed;
 
   return (
     <div className="view">
@@ -57,9 +62,12 @@ export function WorldView() {
                 {task.totalLoopSec > 0 ? ` — ${fmtLoopTime(task.remainingLoopSec)} left` : " (ongoing)"}
               </div>
             </div>
-            <button className="small" onClick={() => (task.kind === "study" ? g.stopStudy() : g.cancelTask())}>
-              Stop
-            </button>
+            {canStopTask && (
+              <button className="small" onClick={() => (task.kind === "study" ? g.stopStudy() : g.cancelTask())}>
+                Stop
+              </button>
+            )}
+            {!canStopTask && <span className="hint">Committed</span>}
           </div>
         )}
       </div>
@@ -108,7 +116,6 @@ function ActionList() {
     if (!grouped.has(key)) grouped.set(key, []);
     grouped.get(key)!.push(a);
   }
-  // Only bother labelling groups when there is more than one to tell apart.
   const showHeadings = grouped.size > 1;
 
   return (
@@ -125,8 +132,6 @@ function ActionList() {
   );
 }
 
-/** What this region will still give up this loop, and what raising that costs.
- *  Without it the cap is invisible until a gather quietly stops paying. */
 function DepositChips() {
   const g = game();
   const regionId = g.state.loop.currentRegionId;
@@ -175,7 +180,7 @@ function ActionRow({ action }: { action: ActionDef }) {
             <MethodButton key={m.id} action={action} method={m} busy={busy} blocked={blocked} />
           ))}
           {methods.length === 0 && lockedMethods.length > 0 && (
-            <span className="hint">No available approach yet — check requirements in Schools/Memory.</span>
+            <span className="hint">No available approach yet — check requirements in Schools/Skills.</span>
           )}
         </div>
       )}
@@ -197,9 +202,7 @@ function MethodButton({
 }) {
   const g = game();
   const effSec = effectiveActionTimeSec(g.state, g.content, action, method);
-  const baseSec = method.baseTimeCostSec;
-  const compressed = effSec < baseSec * 0.99;
-  const dearer = effSec > baseSec * 1.01; // a repeat search costs more each time
+  const speed = actionSpeedMultiplier(g.state, g.content, action, method);
   const affordable = g.canAffordMethod(method);
 
   return (
@@ -210,10 +213,7 @@ function MethodButton({
     >
       <div>
         {method.label}{" "}
-        <span className="time-cost">
-          {(compressed || dearer) && <span className="base">{fmtLoopTime(baseSec)}</span>}
-          <span className={compressed ? "eff" : dearer ? "dearer" : ""}>{fmtLoopTime(effSec)}</span>
-        </span>
+        <span className="time-cost">{fmtLoopTime(effSec)} · {speed.toFixed(2)}×</span>
       </div>
       {(method.costs ?? []).length > 0 && (
         <div className="cost-tag">
