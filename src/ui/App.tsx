@@ -70,6 +70,7 @@ function TopBar() {
   const remaining = loop.doomClock.totalDurationSec - loop.doomClock.elapsedSec;
   const pct = loop.doomClock.totalDurationSec > 0 ? remaining / loop.doomClock.totalDurationSec : 1;
   const doomClass = pct > 0.25 ? "calm" : pct > 0.1 ? "warn" : "critical";
+  const firstBoundLoop = loop.loopNumber === 1 && g.state.flags["wore_amulet_once"] === true;
 
   return (
     <header className="topbar">
@@ -88,7 +89,10 @@ function TopBar() {
         </span>
         <button
           className="small danger"
-          title="Voluntary reset — keep retained experience, magic aptitude and knowledge"
+          disabled={firstBoundLoop}
+          title={firstBoundLoop
+            ? "The first bound loop must end in death before voluntary resets make sense."
+            : "Voluntary reset — keep retained experience, magic aptitude and knowledge"}
           onClick={() => {
             if (window.confirm("Let go of this loop? Retained experience, magic aptitude and learned knowledge survive; resources and position reset.")) {
               g.voluntaryReset();
