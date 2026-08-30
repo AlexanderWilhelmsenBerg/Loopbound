@@ -16,7 +16,7 @@ const TABS: { id: Tab; glyph: string; label: string }[] = [
   { id: "world", glyph: "🌲", label: "World" },
   { id: "map", glyph: "🗺", label: "Routes" },
   { id: "schools", glyph: "✦", label: "Schools" },
-  { id: "memory", glyph: "✋", label: "Memory" },
+  { id: "memory", glyph: "⚔", label: "Skills" },
   { id: "journal", glyph: "📖", label: "Journal" },
   { id: "settings", glyph: "⚙", label: "Settings" },
 ];
@@ -68,8 +68,6 @@ function TopBar() {
   const g = game();
   const loop = g.state.loop;
   const remaining = loop.doomClock.totalDurationSec - loop.doomClock.elapsedSec;
-  // A zero/absent totalDurationSec would make pct NaN, and every comparison
-  // against NaN is false — the clock would render permanently "critical".
   const pct = loop.doomClock.totalDurationSec > 0 ? remaining / loop.doomClock.totalDurationSec : 1;
   const doomClass = pct > 0.25 ? "calm" : pct > 0.1 ? "warn" : "critical";
 
@@ -83,10 +81,6 @@ function TopBar() {
             <span>{fmt(loop.resources[r.id] ?? 0)}</span>
           </span>
         ))}
-      <span className="res-chip" title="Muscle Memory (spend in the Memory tree)">
-        <span className="icon">✋</span>
-        <span>{fmt(g.state.persistent.muscleMemory.points)}</span>
-      </span>
       <div className="loop-widget">
         <span className="loopnum">Loop {loop.loopNumber}</span>
         <span className={`doom ${doomClass}`} title="Doom clock — the ritual completes when this reaches zero. Fixed length, every loop.">
@@ -94,9 +88,9 @@ function TopBar() {
         </span>
         <button
           className="small danger"
-          title="Voluntary reset — bank your Muscle Memory and start the loop over"
+          title="Voluntary reset — keep retained experience, magic aptitude and knowledge"
           onClick={() => {
-            if (window.confirm("Let go of this loop? You keep Muscle Memory, Aptitude and Journal knowledge — everything else resets.")) {
+            if (window.confirm("Let go of this loop? Retained experience, magic aptitude and learned knowledge survive; resources and position reset.")) {
               g.voluntaryReset();
             }
           }}
