@@ -61,11 +61,12 @@ describe("LoopManager reset model (spec §5/§6)", () => {
     expect(g.summary?.cause).toBe("doom_clock_expired");
   });
 
-  it("aptitude XP persists across resets and levels up with study", () => {
+  it("aptitude XP persists across resets and levels up with study after the school is learned", () => {
     const g = newTestGame();
     g.state.meta.protagonistGender = "boy";
     g.state.flags["wore_amulet_once"] = true;
     g.state.flags["bandit_wall_cleared"] = true;
+    g.state.flags["school_evocation_known"] = true;
 
     expect(g.startStudy("evocation")).toBe(true);
     g.advanceLoop(3000); // 3000 loop-sec of dedicated study
