@@ -4,6 +4,17 @@ import { createLoopState, settleLoop } from "../src/engine/LoopManager";
 import { masterySpeedFromReps } from "../src/engine/modifiers";
 import { newTestGame } from "./helpers";
 
+function keepTimeMoving(g: ReturnType<typeof newTestGame>): void {
+  g.state.loop.activeTask = {
+    kind: "study",
+    id: "__test_active_time__",
+    label: "Test activity",
+    totalLoopSec: -1,
+    remainingLoopSec: -1,
+    animationCategory: "study_solo",
+  };
+}
+
 describe("LoopManager reset model (spec §5/§6)", () => {
   it("rebuilds LoopState entirely while retaining practiced experience", () => {
     const g = newTestGame();
@@ -32,7 +43,6 @@ describe("LoopManager reset model (spec §5/§6)", () => {
     expect(fresh.doomClock.elapsedSec).toBe(0);
     expect(fresh.doomClock.totalDurationSec).toBe(g.content.balance.doomClockTotalSec);
 
-    // Practice itself carried over. No spendable point conversion is involved.
     expect(g.state.persistent.muscleMemory.points.eq(0)).toBe(true);
     expect(g.state.persistent.muscleMemory.lifetimeReps["rep_swordplay"]).toBe(12);
     expect(g.state.persistent.loopHistory).toHaveLength(1);
@@ -52,17 +62,31 @@ describe("LoopManager reset model (spec §5/§6)", () => {
     expect(ten).toBeGreaterThan(five);
     expect(fifty).toBeGreaterThan(ten);
     expect(fifty).toBeLessThanOrEqual(6);
-
-    // Five later repetitions add less speed than the first five.
     expect(ten - five).toBeLessThan(five - novice);
   });
 
-  it("ends the loop when the doom clock expires — fixed deadline, §6.3", () => {
+  it("does not advance world time while the player is idle", () => {
+    const g = newTestGame();
+    g.state.meta.protagonistGender = "boy";
+    const beforeLoop = g.state.loop.inLoopClockSec;
+    const beforeDoom = g.state.loop.doomClock.elapsedSec;
+
+    g.advanceLoop(60_000);
+
+    expect(g.state.loop.inLoopClockSec).toBe(beforeLoop);
+    expect(g.state.loop.doomClock.elapsedSec).toBe(beforeDoom);
+    expect(g.state.loop.ended).toBeNull();
+  });
+
+  it("ends the loop when enough active lived time reaches the doom deadline", () => {
     const g = newTestGame();
     g.state.meta.protagonistGender = "boy";
     g.state.flags["wore_amulet_once"] = true;
     g.state.flags["bandit_wall_cleared"] = true;
+    keepTimeMoving(g);
+
     g.advanceLoop(g.content.balance.doomClockTotalSec + 1);
+
     expect(g.state.loop.ended?.cause).toBe("doom_clock_expired");
     expect(g.summary?.cause).toBe("doom_clock_expired");
   });
@@ -86,7 +110,7 @@ describe("LoopManager reset model (spec §5/§6)", () => {
     expect(g.state.loop.loopNumber).toBe(2);
   });
 
-  it("offline progress advances generators, capped, never past doom clock", () => {
+  it("does not burn offline time or run generators when the player left the game idle", () => {
     const g = newTestGame();
     g.state.meta.protagonistGender = "boy";
     g.state.flags["wore_amulet_once"] = true;
@@ -95,8 +119,24 @@ describe("LoopManager reset model (spec §5/§6)", () => {
     g.state.meta.lastSeenAt = Date.now() - 1000 * 60 * 60;
     g.applyOfflineProgress();
 
+    expect(g.state.loop.resources.mana.eq(0)).toBe(true);
+    expect(g.state.loop.doomClock.elapsedSec).toBe(0);
+    expect(g.offlineReport).toBeNull();
+  });
+
+  it("allows offline progress only when an explicit activity was left running", () => {
+    const g = newTestGame();
+    g.state.meta.protagonistGender = "boy";
+    g.state.flags["wore_amulet_once"] = true;
+    g.state.loop.generators["gen_mana_well"] = { owned: 2, boostUntilLoopSec: 0 };
+    keepTimeMoving(g);
+
+    g.state.meta.lastSeenAt = Date.now() - 1000 * 60 * 60;
+    g.applyOfflineProgress();
+
     expect(g.state.loop.resources.mana.gt(0)).toBe(true);
     expect(g.offlineReport).not.toBeNull();
+    expect(g.state.loop.doomClock.elapsedSec).toBeGreaterThan(0);
     expect(g.state.loop.doomClock.elapsedSec).toBeLessThanOrEqual(
       g.state.loop.doomClock.totalDurationSec
     );
