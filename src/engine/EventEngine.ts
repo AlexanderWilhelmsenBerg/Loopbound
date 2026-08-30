@@ -53,6 +53,37 @@ function triggerMatches(state: GameState, trigger: Trigger, payload: TriggerPayl
   }
 }
 
+/** XP is an implementation detail, not permission to create tiers content does
+ * not define. Field-use XP can arrive in huge bursts, so enforce the authored
+ * ceiling before event candidates are gathered whenever level-up evaluation runs. */
+function enforceAuthoredAptitudeCaps(ctx: EffectContext): void {
+  for (const school of Object.values(ctx.content.schools)) {
+    const aptitude = ctx.state.persistent.aptitude[school.id];
+    if (!aptitude || school.tiers.length === 0) continue;
+    const maxTier = Math.max(...school.tiers.map((tier) => tier.tier));
+    if (aptitude.level <= maxTier) continue;
+
+    aptitude.level = maxTier;
+    const { xpBase, xpGrowth } = ctx.content.balance.aptitude;
+    aptitude.xp = D(xpBase).mul(D(xpGrowth).pow(maxTier)).mul(0.999);
+
+    const noticeKey = `mastery_cap_${school.id}`;
+    if (ctx.state.loop.worldState[noticeKey] !== true) {
+      ctx.state.loop.worldState[noticeKey] = true;
+      const message = `${school.displayName} is already at its highest authored tier.`;
+      ctx.toast(message);
+      log(ctx.state, message);
+    }
+
+    const prefix = `${school.displayName} tier `;
+    ctx.state.loop.notable = ctx.state.loop.notable.filter((entry) => {
+      if (!entry.startsWith(prefix)) return true;
+      const level = Number(entry.slice(prefix.length));
+      return !Number.isFinite(level) || level <= maxTier;
+    });
+  }
+}
+
 /** Effects can re-enter evaluateEvents (setFlag, and grantAptitudeXp on a
  *  level-up). Non-repeatable events are self-limiting because firedEvents is
  *  written before their effects run, but a repeatable event that grants XP for
@@ -68,8 +99,10 @@ export function evaluateEvents(ctx: EffectContext, payload: TriggerPayload): str
     console.warn("[events] max cascade depth reached; dropping nested evaluation", payload);
     return [];
   }
-  const fired: string[] = [];
 
+  if (payload.kind === "tick") enforceAuthoredAptitudeCaps(ctx);
+
+  const fired: string[] = [];
   const candidates = content.storyEvents
     .filter((e) => triggerMatches(state, e.trigger, payload))
     .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
@@ -180,27 +213,17 @@ function applyEffect(ctx: EffectContext, eff: Effect, sourceEventId: string): vo
 
       const school = content.schools[eff.school];
       const tier = school?.tiers.find((candidate) => candidate.tier === eff.tier);
-      const maxTier = school ? Math.max(...school.tiers.map((candidate) => candidate.tier)) : eff.tier - 1;
-      const isMasteryCap = !tier && eff.tier > maxTier;
-      const noticeKey = isMasteryCap
-        ? `mastery_cap_${eff.school}`
-        : `knowledge_gate_${eff.school}_${eff.tier}`;
+      const noticeKey = `knowledge_gate_${eff.school}_${eff.tier}`;
       if (state.loop.worldState[noticeKey] !== true) {
         state.loop.worldState[noticeKey] = true;
-        if (isMasteryCap) {
-          const message = `${school?.displayName ?? eff.school} is already at its highest known tier.`;
-          ctx.toast(message);
-          log(state, message);
-        } else {
-          const hint = tier?.knowledgeHint ?? `Find instruction for ${school?.displayName ?? eff.school} tier ${eff.tier}.`;
-          ctx.toast(`Knowledge required: ${hint}`);
-          log(state, `Practice has reached its limit. ${hint}`);
-        }
+        const hint = tier?.knowledgeHint ?? `Find instruction for ${school?.displayName ?? eff.school} tier ${eff.tier}.`;
+        ctx.toast(`Knowledge required: ${hint}`);
+        log(state, `Practice has reached its limit. ${hint}`);
       }
 
       // Game.grantAptitudeXp announces a level before the event cascade runs.
       // Remove that provisional milestone from the loop record: the tier did
-      // not actually stick without the missing knowledge (or beyond mastery).
+      // not actually stick without the missing knowledge.
       const prefix = `${school?.displayName ?? eff.school} tier `;
       state.loop.notable = state.loop.notable.filter((entry) => {
         if (!entry.startsWith(prefix)) return true;
