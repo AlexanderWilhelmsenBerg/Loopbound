@@ -2,16 +2,16 @@ import { Game } from "./Game";
 import type { ContentIndex } from "../model/content";
 import {
   masterySpeedMultiplier,
+  methodPracticeRepId,
   TRAVEL_PRACTICE_REP,
 } from "./modifiers";
 
 /** Game-specific progression rules layered over the generic engine.
  *
- * The core Game remains content-agnostic. Loopbound itself adds two authored
- * rules here:
- *  - travelling repeatedly teaches routes/shortcuts;
- *  - dangerous continuous practice can kill before an action completes while
- *    still banking experience for the next loop.
+ * The core Game remains content-agnostic. Loopbound itself adds:
+ *  - repeated journeys teach routes/shortcuts;
+ *  - ordinary practical work teaches itself even if content omitted an explicit rep grant;
+ *  - dangerous practice can kill before completion while still teaching the next loop.
  */
 export class LoopboundGame extends Game {
   constructor(content: ContentIndex) {
@@ -21,8 +21,6 @@ export class LoopboundGame extends Game {
   override advanceLoop(loopDt: number): void {
     let remaining = loopDt;
 
-    // Dangerous practice needs small simulation slices so a test-sized advance
-    // cannot jump from "just started" straight through the failure wall.
     while (remaining > 0) {
       const task = this.state.loop.activeTask;
       const method =
@@ -31,59 +29,70 @@ export class LoopboundGame extends Game {
             this.content.actions[task.id]?.methods[0]
           : undefined;
 
-      if (!task || task.kind !== "action" || !method?.practice) {
-        const beforeTravel = task?.kind === "travel" ? task.id : null;
-        super.advanceLoop(remaining);
-        if (
-          beforeTravel &&
-          !this.state.loop.ended &&
-          this.state.loop.currentRegionId === beforeTravel
-        ) {
-          this.addPractice(TRAVEL_PRACTICE_REP, 1);
+      if (task?.kind === "action" && method) {
+        const authoredRepGrant = (method.grants ?? []).some(
+          (grant) => grant.type === "muscleMemoryReps"
+        );
+        const inferredRep = !authoredRepGrant && !method.practice
+          ? methodPracticeRepId(method)
+          : null;
+
+        if (method.practice || inferredRep) {
+          // Never credit time beyond the instant the task actually completes.
+          const step = Math.min(30, remaining, Math.max(0.001, task.remainingLoopSec));
+
+          if (method.practice) {
+            const practice = method.practice;
+            this.addPractice(practice.repId, practice.repsPerLoopSec * step);
+
+            if (practice.failure) {
+              const elapsedKey = `practice_elapsed:${task.id}:${method.id}`;
+              const elapsed = Number(this.state.loop.worldState[elapsedKey] ?? 0) + step;
+              this.state.loop.worldState[elapsedKey] = elapsed;
+
+              const speed = masterySpeedMultiplier(this.state, practice.repId);
+              const survival =
+                practice.failure.baseSurvivalSec *
+                Math.pow(speed, practice.failure.masteryExponent);
+
+              if (elapsed >= survival && task.remainingLoopSec > step) {
+                this.state.loop.activeTask = null;
+                this.log(
+                  `You lasted ${Math.round(elapsed / 60)} minutes. ` +
+                    `Swordplay familiarity is now ${speed.toFixed(2)}×.`
+                );
+                this.endLoop("death", practice.failure.headline);
+                return;
+              }
+            }
+          } else if (inferredRep && task.totalLoopSec > 0) {
+            // A full action is one practice repetition; partial work earns the
+            // matching fraction. This applies to future authored physical work
+            // even when no explicit legacy rep grant was supplied.
+            this.addPractice(inferredRep, step / task.totalLoopSec);
+          }
+
+          super.advanceLoop(step);
+          remaining -= step;
+          if (this.state.loop.ended) return;
+          continue;
         }
-        return;
       }
 
-      const step = Math.min(30, remaining);
-      const practice = method.practice;
-      this.addPractice(practice.repId, practice.repsPerLoopSec * step);
-
-      if (practice.failure) {
-        const elapsedKey = `practice_elapsed:${task.id}:${method.id}`;
-        const elapsed = Number(this.state.loop.worldState[elapsedKey] ?? 0) + step;
-        this.state.loop.worldState[elapsedKey] = elapsed;
-
-        const speed = masterySpeedMultiplier(this.state, practice.repId);
-        const survival =
-          practice.failure.baseSurvivalSec *
-          Math.pow(speed, practice.failure.masteryExponent);
-
-        // If the action still has more work than this slice, the failure wall
-        // gets first say. When mastery eventually makes total action time shorter
-        // than survival, super.advanceLoop completes it normally and victory
-        // story events fire.
-        if (elapsed >= survival && task.remainingLoopSec > step) {
-          this.state.loop.activeTask = null;
-          this.log(
-            `You lasted ${Math.round(elapsed / 60)} minutes. ` +
-              `Swordplay familiarity is now ${speed.toFixed(2)}×.`
-          );
-          this.endLoop("death", practice.failure.headline);
-          return;
-        }
+      const beforeTravel = task?.kind === "travel" ? task.id : null;
+      super.advanceLoop(remaining);
+      if (
+        beforeTravel &&
+        !this.state.loop.ended &&
+        this.state.loop.currentRegionId === beforeTravel
+      ) {
+        this.addPractice(TRAVEL_PRACTICE_REP, 1);
       }
-
-      super.advanceLoop(step);
-      remaining -= step;
-      if (this.state.loop.ended) return;
+      return;
     }
   }
 
-  /** A dangerous committed fight is intentionally learned in visible play.
-   * Base offline fast-forward only subtracts task time and would therefore let
-   * a backgrounded app skip straight through the sentry's death wall. Freeze
-   * that one class of task while away; ordinary travel/study/generators keep
-   * their normal offline behavior. */
+  /** Dangerous committed combat cannot be bypassed by backgrounding the app. */
   override applyOfflineProgress(): void {
     const task = this.state.loop.activeTask;
     if (task?.kind === "action") {
