@@ -4,8 +4,9 @@ import { xpForNextLevel } from "../../engine/LoopManager";
 import { xpMultiplier } from "../../engine/modifiers";
 import { ALL_SCHOOLS } from "../../model/types";
 
-/** The seven-school Aptitude view (spec §11.2.3). Aptitude persists across
- *  loops; studying spends this loop's clock to buy every future loop speed. */
+/** Magic Aptitude is practice; tiers are knowledge. A player may train all the
+ * way to a boundary, but only a discovered tutor/book/spell lets that boundary
+ * be crossed. */
 export function SchoolsView() {
   useGameRev();
   const g = game();
@@ -15,56 +16,72 @@ export function SchoolsView() {
     <div className="view">
       <h2 className="screen-title">Seven Schools</h2>
       <p className="dim">
-        Aptitude carries across every loop — but learning still takes in-loop time. Lectures
-        (Bellhollow, the tower) teach ~2.5× faster than solo study; using magic in the field is the
-        slow-but-never-wasted lane.
+        Practice builds Aptitude, but practice cannot invent magic. A school first has to be
+        discovered from a tutor, book or other real source of instruction, and every tier boundary
+        requires the spell, form or lesson that explains what comes next.
       </p>
       {ALL_SCHOOLS.map((schoolId) => {
         const def = g.content.schools[schoolId];
         if (!def) return null;
         const apt = g.state.persistent.aptitude[schoolId];
-        const next = xpForNextLevel(apt.level, g.content);
-        const pct = Math.min(100, apt.xp.div(next).toNumber() * 100);
+        const maxTier = Math.max(...def.tiers.map((tier) => tier.tier));
+        const maxed = apt.level >= maxTier;
+        const next = maxed ? null : xpForNextLevel(apt.level, g.content);
+        const pct = next ? Math.min(100, apt.xp.div(next).toNumber() * 100) : 100;
         const unlocked = g.schoolUnlocked(schoolId);
         const studying = task?.kind === "study" && task.id === schoolId;
+        const nextTier = def.tiers.find((tier) => tier.tier === apt.level + 1);
+        const knowledgeReady =
+          !nextTier?.knowledgeFlag || g.state.flags[nextTier.knowledgeFlag] === true;
+        const knowledgeCapped = unlocked && !knowledgeReady && pct >= 99.8;
 
         return (
-          <div key={schoolId} className="card school-card" style={{ borderLeftColor: def.color }}>
+          <div key={schoolId} className="card school-card" style={{ borderLeftColor: unlocked ? def.color : "var(--border)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
               <div>
-                <h3 style={{ color: def.color }}>
-                  {def.displayName} <span className="dim">— tier {apt.level}</span>
+                <h3 style={{ color: unlocked ? def.color : "var(--text-dim)" }}>
+                  {unlocked ? (
+                    <>{def.displayName} <span className="dim">— tier {apt.level}</span></>
+                  ) : (
+                    <>Undiscovered School</>
+                  )}
                 </h3>
-                <div className="dim">{def.description}</div>
+                <div className="dim">
+                  {unlocked
+                    ? def.description
+                    : "You know there are branches of magic you have never been taught. Knowing that is not the same as knowing their names."}
+                </div>
               </div>
               <div>
                 {unlocked ? (
-                  studying ? (
+                  maxed ? (
+                    <span className="done-tag">Mastered</span>
+                  ) : studying ? (
                     <button onClick={() => g.stopStudy()}>Stop studying</button>
                   ) : (
-                    <button disabled={g.state.loop.activeTask !== null} onClick={() => g.startStudy(schoolId)}>
+                    <button
+                      disabled={g.state.loop.activeTask !== null || knowledgeCapped}
+                      onClick={() => g.startStudy(schoolId)}
+                      title={knowledgeCapped ? (nextTier?.knowledgeHint ?? "Find the missing lesson first.") : ""}
+                    >
                       {def.studyActionLabel}
                     </button>
                   )
                 ) : (
-                  <span className="hint">🔒 {def.unlockHint ?? "Undiscovered."}</span>
+                  <span className="hint">🔒 {def.unlockHint ?? "Find a tutor or book that teaches this school."}</span>
                 )}
               </div>
             </div>
-            {unlocked && (
+
+            {unlocked && !maxed && next && (
               <div style={{ marginTop: 8 }}>
                 <div className="dim" style={{ fontSize: "0.82em", marginBottom: 3 }}>
-                  {fmt(apt.xp)} / {fmt(next)} XP to tier {apt.level + 1}
-                  {studying && (() => {
-                    // ETA to next tier at the current dedicated-study rate (§11.3).
+                  {fmt(apt.xp)} / {fmt(next)} XP toward tier {apt.level + 1}
+                  {studying && knowledgeReady && (() => {
                     const xpPerLoopSec =
                       def.studyXpPerLoopSec *
                       (g.content.balance.xpSourceMultipliers.dedicatedStudy ?? 1) *
                       xpMultiplier(g.state, g.content, schoolId);
-                    // In-loop seconds: every other duration on screen (doom
-                    // clock, action costs, travel) is in-loop, and fmtLoopTime
-                    // formats in-loop time — dividing by timeScale here made the
-                    // ETA read 60x cheaper than the clock beside it.
                     const etaLoopSec = next.sub(apt.xp).toNumber() / xpPerLoopSec;
                     const doom = g.state.loop.doomClock;
                     const loopLeft = doom.totalDurationSec - doom.elapsedSec;
@@ -78,19 +95,36 @@ export function SchoolsView() {
                 <div className="xp-bar">
                   <div className="fill" style={{ width: `${pct}%`, background: def.color }} />
                 </div>
+                {!knowledgeReady && nextTier && (
+                  <div className="hint" style={{ marginTop: 5 }}>
+                    📖 {knowledgeCapped ? "Practice cap reached. " : "Tier boundary: "}
+                    {nextTier.knowledgeHint ?? "Find the missing spell or lesson before this tier can be crossed."}
+                  </div>
+                )}
               </div>
             )}
-            <div className="school-tiers">
-              {def.tiers.map((tier) => (
-                <div key={tier.tier} className={`tier-row ${apt.level >= tier.tier ? "reached" : "locked"}`}>
-                  <span className="tier-num">{tier.tier}</span>
-                  <span>
-                    <strong>{tier.title}.</strong>{" "}
-                    {apt.level >= tier.tier || apt.level >= tier.tier - 1 ? tier.unlockText : "…"}
-                  </span>
-                </div>
-              ))}
-            </div>
+
+            {unlocked && (
+              <div className="school-tiers">
+                {def.tiers.map((tier) => {
+                  const reached = apt.level >= tier.tier;
+                  const isNext = apt.level === tier.tier - 1;
+                  const tierKnowledgeKnown = !tier.knowledgeFlag || g.state.flags[tier.knowledgeFlag] === true;
+                  return (
+                    <div key={tier.tier} className={`tier-row ${reached ? "reached" : "locked"}`}>
+                      <span className="tier-num">{tier.tier}</span>
+                      <span>
+                        <strong>{tier.title}.</strong>{" "}
+                        {reached || isNext ? tier.unlockText : "…"}
+                        {isNext && !tierKnowledgeKnown && (
+                          <span className="hint"> — requires knowledge: {tier.knowledgeHint ?? "unknown lesson"}</span>
+                        )}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         );
       })}

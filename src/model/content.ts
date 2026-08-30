@@ -45,6 +45,9 @@ export type Effect =
   | { type: "unlockRegion"; regionId: string } // permanent
   | { type: "grantResource"; resourceId: string; amount: number }
   | { type: "grantAptitudeXp"; school: SchoolId; amount: number; sourceType: XpSourceType }
+  /** Clamp an attempted level-up at a knowledge boundary. Raw practice can fill
+   *  the bar, but a tutor/book/spell must be known before the tier can stick. */
+  | { type: "gateAptitudeTier"; school: SchoolId; tier: number }
   | { type: "grantMuscleMemory"; points: number }
   | { type: "grantRecipe"; recipeId: string }
   | { type: "endLoop"; cause: LoopEndCause; headline: string }
@@ -104,7 +107,8 @@ export interface ActionMethod {
   id: string;
   label: string;
   requirements?: Condition[];
-  /** "muscleMemory:<repId>" or "aptitude:<school>" — drives growth curve AND sprite animation (§7.7). */
+  /** "muscleMemory:<repId>", "combatAptitude:<skill>" or "aptitude:<school>"
+   *  drives growth/time compression and sprite animation (§7.7). */
   primaryStat: string;
   animationCategory: string;
   baseTimeCostSec: number;
@@ -207,6 +211,10 @@ export interface SchoolTier {
   tier: number;
   title: string;
   unlockText: string;
+  /** Information required to cross into this tier. Practice alone stops at the boundary. */
+  knowledgeFlag?: string;
+  /** Human-readable source/lesson shown when the XP bar is knowledge-capped. */
+  knowledgeHint?: string;
   unlocksActions?: string[];
   unlocksGenerators?: string[];
 }

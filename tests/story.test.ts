@@ -121,18 +121,24 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
     expect(g.state.loop.ended).toBeNull();
   });
 
-  it("clears the bandit wall: sword sentry kill opens the path, camp reveals the wizard", () => {
+  it("clears the bandit wall after enough remembered sentry fights, then reveals the wizard", () => {
     const g = veteranTestGame();
-    g.state.loop.loopNumber = 3;
-    g.state.persistent.muscleMemory.upgrades["mm_swordplay_basics"] = 1;
+    g.state.loop.loopNumber = 6;
+
+    // Four previous deaths have taught the player the sentry's pattern. The
+    // fifth attempt is the first one the progression model permits to succeed.
+    g.state.persistent.muscleMemory.lifetimeReps["rep_swordplay"] = 4;
+    for (let attempt = 1; attempt <= 4; attempt += 1) {
+      g.state.flags[`sentry_attempt_${attempt}`] = true;
+    }
 
     expect(g.performAction("act_scavenge_sword")).toBe(true);
     g.advanceLoop(1000);
     expect(g.state.loop.worldState["has_sword"]).toBe(true);
 
     expect(g.performAction("act_fight_bandit_sentry", "method_sword")).toBe(true);
-    g.advanceLoop(300);
-    skipDialogue(g); // first-victory dialogue
+    g.advanceLoop(700);
+    skipDialogue(g); // first-victory dialogue and any queued beat
     expect(g.state.loop.worldState["sentry_down"]).toBe(true);
     expect(g.state.loop.worldState["path_open"]).toBe(true);
 

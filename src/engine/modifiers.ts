@@ -23,6 +23,30 @@ function upgradeTimeFactor(state: GameState, content: ContentIndex, tags: string
   return factor;
 }
 
+/** Combat Aptitude is learned by surviving exchanges, not bought from the
+ *  prestige tree. The existing lifetime-rep ledger is ideal for it: each
+ *  completed combat attempt survives the rewind only after the amulet exists. */
+export function combatPracticeReps(state: GameState, skill = "swordplay", includeThisLoop = true): number {
+  const repId = `rep_${skill}`;
+  return (
+    (state.persistent.muscleMemory.lifetimeReps[repId] ?? 0) +
+    (includeThisLoop ? (state.loop.repsThisLoop[repId] ?? 0) : 0)
+  );
+}
+
+/** Early combat growth is deliberately legible: the first handful of deaths
+ *  each move the displayed aptitude by a full rank. */
+export function combatAptitudeLevel(state: GameState, skill = "swordplay"): number {
+  return Math.min(12, Math.floor(combatPracticeReps(state, skill)));
+}
+
+/** Increlution-style compression: every remembered exchange makes the same
+ *  fight meaningfully faster, with a floor so it never becomes literally free. */
+export function combatAptitudeTimeFactor(state: GameState, skill = "swordplay"): number {
+  const reps = Math.min(8, combatPracticeReps(state, skill));
+  return Math.max(0.22, Math.pow(0.78, reps));
+}
+
 /** Effective multiplier applied to a method's base time cost. */
 export function methodTimeMultiplier(
   state: GameState,
@@ -44,6 +68,14 @@ export function methodTimeMultiplier(
       factor *= Math.pow(content.balance.aptitude.timeCompressionPerLevel, apt.level);
     }
   }
+
+  // Combat is intentionally a separate aptitude from magic. It comes from
+  // remembered exchanges and therefore rises when the player actually fights.
+  if (method.primaryStat.startsWith("combatAptitude:")) {
+    const skill = method.primaryStat.slice("combatAptitude:".length) || "swordplay";
+    factor *= combatAptitudeTimeFactor(state, skill);
+  }
+
   return Math.max(0.05, factor);
 }
 
@@ -61,7 +93,7 @@ export function effectiveMethodTimeSec(
 }
 
 // ---------------------------------------------------------------------------
-// Search-before-gather: a region only yields what you have found in it. Each
+// Search-before-gather: a region only yields what it has found in it. Each
 // search this loop raises the cap; each one costs more than the last, so the
 // question is always "is one more sweep worth the daylight?"
 // ---------------------------------------------------------------------------
