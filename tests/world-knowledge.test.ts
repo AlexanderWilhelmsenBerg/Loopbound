@@ -41,6 +41,13 @@ describe("world knowledge becomes practical on later loops", () => {
 
     expect(g.state.persistent.journal.topics).not.toContain("topic_wizard_trail");
 
+    // Listening can teach how the bandits operate, but it cannot answer where
+    // the captive went. That remains a physical clue in the command tent.
+    expect(g.performAction("act_eavesdrop_camp")).toBe(true);
+    g.advanceLoop(5000);
+    skipDialogue(g);
+    expect(g.state.persistent.journal.topics).not.toContain("topic_wizard_trail");
+
     expect(g.performAction("act_search_command_tent")).toBe(true);
     g.advanceLoop(1900);
     expect(g.state.persistent.journal.topics).toContain("topic_wizard_trail");
@@ -91,13 +98,11 @@ describe("world knowledge becomes practical on later loops", () => {
     expect(generatorLearned(g.state, g.content, "gen_village_market")).toBe(false);
     expect(g.canBuyGenerator("gen_village_market")).toBe(false);
 
-    // Manually trading once teaches the mundane market-stall work.
     expect(g.performAction("act_sell_herbs")).toBe(true);
     g.advanceLoop(400);
     expect(g.state.flags.generator_known_gen_village_market).toBe(true);
     expect(generatorLearned(g.state, g.content, "gen_village_market")).toBe(true);
 
-    // Magical works are knowledge authored by their school tiers.
     expect(generatorLearned(g.state, g.content, "gen_mana_well")).toBe(false);
     g.state.persistent.aptitude.evocation.level = 1;
     expect(generatorLearned(g.state, g.content, "gen_mana_well")).toBe(true);
