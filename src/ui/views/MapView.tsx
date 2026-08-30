@@ -74,7 +74,7 @@ export function MapView() {
   const g = game();
   const loop = g.state.loop;
   const busy = loop.activeTask !== null;
-  const travelSpeed = travelSpeedMultiplier(g.state);
+  const localTravelSpeed = travelSpeedMultiplier(g.state, loop.currentRegionId);
 
   const regions = Object.values(g.content.regions).filter((region) =>
     regionKnown(g.state, g.content, region.id)
@@ -90,7 +90,9 @@ export function MapView() {
   const selected = regions.find((region) => region.id === selectedId) ?? current;
   const selectedUnlocked = selected ? regionUnlocked(g.state, g.content, selected.id) : false;
   const selectedEdge = selected && current?.travelEdges.find((edge) => edge.toRegionId === selected.id);
-  const selectedEff = selectedEdge ? effectiveTravelTimeSec(g.state, g.content, selectedEdge.baseTimeCostSec) : 0;
+  const selectedEff = selectedEdge
+    ? effectiveTravelTimeSec(g.state, g.content, selectedEdge.baseTimeCostSec, loop.currentRegionId)
+    : 0;
 
   const edges: { from: string; to: string; baseTimeCostSec: number }[] = [];
   const seen = new Set<string>();
@@ -133,8 +135,8 @@ export function MapView() {
     <div className="view">
       <h2 className="screen-title">Routes</h2>
       <p className="dim">
-        Your map only contains places you actually know about. Repeating journeys teaches footing,
-        landmarks and shortcuts; current travel familiarity is <strong>{travelSpeed.toFixed(2)}×</strong>.
+        Your map only contains places you actually know about. Journeys teach the terrain you actually
+        travel; leaving {current?.displayName ?? "this area"} is currently <strong>{localTravelSpeed.toFixed(2)}×</strong> faster from remembered paths and shortcuts.
       </p>
 
       <div style={{ position: "relative", overflow: "hidden", border: "1px solid var(--border)", borderRadius: 14, background: "linear-gradient(155deg, var(--bg-raise), var(--bg))" }}>
@@ -152,7 +154,8 @@ export function MapView() {
             const b = positions[edge.to];
             const c = curveControl(a, b);
             const mid = pointOnQuadratic(a, c, b, 0.5);
-            const effective = effectiveTravelTimeSec(g.state, g.content, edge.baseTimeCostSec);
+            const edgeSpeed = travelSpeedMultiplier(g.state, edge.from);
+            const effective = effectiveTravelTimeSec(g.state, g.content, edge.baseTimeCostSec, edge.from);
             return (
               <g key={`${edge.from}-${edge.to}`}>
                 <path
@@ -171,7 +174,7 @@ export function MapView() {
                   opacity="0.75"
                 />
                 <text x={mid.x} y={mid.y - 8} textAnchor="middle" fill="var(--text-dim)" fontSize="13">
-                  {fmtLoopTime(effective)} · {travelSpeed.toFixed(2)}×
+                  {fmtLoopTime(effective)} · {edgeSpeed.toFixed(2)}×
                 </text>
               </g>
             );
@@ -242,7 +245,7 @@ export function MapView() {
           )}
           {selected.id !== loop.currentRegionId && selectedUnlocked && selectedEdge && (
             <button style={{ marginTop: 10 }} disabled={busy} onClick={() => g.travelTo(selected.id)}>
-              Travel · {fmtLoopTime(selectedEff)} · {travelSpeed.toFixed(2)}×
+              Travel · {fmtLoopTime(selectedEff)} · {localTravelSpeed.toFixed(2)}×
             </button>
           )}
           {selected.id !== loop.currentRegionId && selectedUnlocked && !selectedEdge && (
