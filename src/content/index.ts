@@ -245,6 +245,11 @@ function patchedAct1Pack(): ContentPack {
       { type: "flag", flag: "sentry_attempt_4", equals: true },
       { type: "loopFlag", flag: "sentry_attempt_resolved", equals: false },
     ];
+    if (!sentryDown.effects.some(
+      (effect) => effect.type === "setLoopFlag" && effect.flag === "sentry_down"
+    )) {
+      sentryDown.effects.unshift({ type: "setLoopFlag", flag: "sentry_down", value: true });
+    }
   }
   const firstVictory = pack.storyEvents.find((event) => event.id === "evt_first_victory");
   if (firstVictory) {
