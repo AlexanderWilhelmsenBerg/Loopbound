@@ -38,7 +38,6 @@ export class LoopboundGame extends Game {
           : null;
 
         if (method.practice || inferredRep) {
-          // Never credit time beyond the instant the task actually completes.
           const step = Math.min(30, remaining, Math.max(0.001, task.remainingLoopSec));
 
           if (method.practice) {
@@ -66,9 +65,6 @@ export class LoopboundGame extends Game {
               }
             }
           } else if (inferredRep && task.totalLoopSec > 0) {
-            // A full action is one practice repetition; partial work earns the
-            // matching fraction. This applies to future authored physical work
-            // even when no explicit legacy rep grant was supplied.
             this.addPractice(inferredRep, step / task.totalLoopSec);
           }
 
@@ -118,6 +114,20 @@ export class LoopboundGame extends Game {
       }
     }
     super.cancelTask();
+  }
+
+  /** Wearing the amulet binds persistence; it does not itself finish Loop 1.
+   * The first bound loop must end in a real death before Loop 2 can exist. */
+  override voluntaryReset(): void {
+    if (
+      this.state.loop.loopNumber === 1 &&
+      this.state.flags["wore_amulet_once"] === true &&
+      !this.state.loop.ended
+    ) {
+      this.toast("The first loop is bound. You do not yet know how to let go voluntarily.");
+      return;
+    }
+    super.voluntaryReset();
   }
 
   private addPractice(repId: string, amount: number): void {
