@@ -29,5 +29,8 @@
     "act_hide_in_hollow": "stealth",
     "act_read_creek_trail": "searching",
     "act_sell_herbs": "social"
+  },
+  "practiceRatesPerSecond": {
+    "act_fight_bandit_sentry.method_sword": 0.0016666666666666668
   }
 }
