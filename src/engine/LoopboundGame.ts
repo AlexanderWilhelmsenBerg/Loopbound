@@ -1,6 +1,7 @@
 import { Game } from "./Game";
 import type { ContentIndex } from "../model/content";
 import {
+  generatorLearned,
   masterySpeedMultiplier,
   methodPracticeRepId,
   travelPracticeRepId,
@@ -16,7 +17,8 @@ import {
  * This layer also adds:
  *  - repeated journeys teach the terrain around their origin region;
  *  - ordinary practical work teaches itself even if content omitted a rep grant;
- *  - dangerous practice can kill before completion while still teaching the next loop.
+ *  - dangerous practice can kill before completion while still teaching the next loop;
+ *  - construction is impossible until the character has actually learned it.
  */
 export class LoopboundGame extends Game {
   constructor(content: ContentIndex) {
@@ -133,6 +135,15 @@ export class LoopboundGame extends Game {
       }
     }
     super.applyOfflineProgress();
+  }
+
+  override canBuyGenerator(genId: string): boolean {
+    return generatorLearned(this.state, this.content, genId) && super.canBuyGenerator(genId);
+  }
+
+  override buyGenerator(genId: string): boolean {
+    if (!generatorLearned(this.state, this.content, genId)) return false;
+    return super.buyGenerator(genId);
   }
 
   override cancelTask(): void {
