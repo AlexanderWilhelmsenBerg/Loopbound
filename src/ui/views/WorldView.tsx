@@ -1,6 +1,5 @@
 import { game, useGameRev } from "../gameInstance";
 import { fmt, fmtLoopTime, D } from "../../engine/num";
-import { Sprite } from "../Sprite";
 import {
   actionSpeedMultiplier,
   depositCap,
@@ -15,65 +14,12 @@ import type { ActionDef, ActionMethod, GeneratorDef } from "../../model/content"
 export function WorldView() {
   useGameRev();
   const g = game();
-  const region = g.content.regions[g.state.loop.currentRegionId];
-  const task = g.state.loop.activeTask;
-  const taskMethod = task?.kind === "action"
-    ? g.content.actions[task.id]?.methods.find((m) => m.id === task.methodId) ?? g.content.actions[task.id]?.methods[0]
-    : null;
-  const canStopTask = task?.kind === "study" || task?.kind === "travel" || !taskMethod?.committed;
 
   return (
     <div className="view">
-      {g.offlineReport && (
-        <div className="offline-banner">
-          <span>
-            While you were away ({fmtLoopTime(g.offlineReport.awayRealSec)} real), the loop advanced{" "}
-            {fmtLoopTime(g.offlineReport.loopSecAdvanced)} — generators and studies kept running.
-          </span>
-          <button className="small" onClick={() => g.dismissOfflineReport()}>
-            OK
-          </button>
-        </div>
-      )}
-
-      <div className="card">
-        <div className="region-head">
-          <Sprite />
-          <div>
-            <div className="region-title">{region?.displayName}</div>
-            <div className="dim">{g.template(region?.description ?? "")}</div>
-          </div>
-        </div>
-        <DepositChips />
-        {task && (
-          <div style={{ marginTop: 12, display: "flex", gap: 8, alignItems: "center" }}>
-            <div className="task-bar" style={{ flex: 1 }}>
-              <div
-                className="fill"
-                style={{
-                  width:
-                    task.totalLoopSec > 0
-                      ? `${Math.min(100, (1 - task.remainingLoopSec / task.totalLoopSec) * 100)}%`
-                      : "100%",
-                }}
-              />
-              <div className="label">
-                {task.label}
-                {task.totalLoopSec > 0 ? ` — ${fmtLoopTime(task.remainingLoopSec)} left` : " (ongoing)"}
-              </div>
-            </div>
-            {canStopTask && (
-              <button className="small" onClick={() => (task.kind === "study" ? g.stopStudy() : g.cancelTask())}>
-                Stop
-              </button>
-            )}
-            {!canStopTask && <span className="hint">Committed</span>}
-          </div>
-        )}
-      </div>
-
       <div className="card">
         <h3>Actions</h3>
+        <DepositChips />
         <ActionList />
       </div>
 
@@ -107,7 +53,7 @@ function ActionList() {
   const g = game();
   const actions = g.visibleActions();
   if (actions.length === 0) {
-    return <div className="dim">Nothing to do here right now. Check the Routes screen — or the story overlay.</div>;
+    return <div className="dim">Nothing to do here right now. Check Routes, or use what you have learned elsewhere.</div>;
   }
 
   const grouped = new Map<string, ActionDef[]>();
@@ -141,7 +87,7 @@ function DepositChips() {
   if (deposits.length === 0) return null;
 
   return (
-    <div className="deposit-chips">
+    <div className="deposit-chips" style={{ marginBottom: 8 }}>
       {deposits.map((d) => {
         const cap = depositCap(g.state, g.content, d.id);
         const taken = takenThisLoop(g.state, d.id);
@@ -180,7 +126,7 @@ function ActionRow({ action }: { action: ActionDef }) {
             <MethodButton key={m.id} action={action} method={m} busy={busy} blocked={blocked} />
           ))}
           {methods.length === 0 && lockedMethods.length > 0 && (
-            <span className="hint">No available approach yet — check requirements in Schools/Skills.</span>
+            <span className="hint">No available approach yet — check what you have learned.</span>
           )}
         </div>
       )}
@@ -226,19 +172,39 @@ function MethodButton({
   );
 }
 
+/** A generator does not exist in the player's UI until its construction has
+ * actually been learned. School tiers explicitly author generator unlocks;
+ * non-school works use a persistent generator_known_* knowledge flag. */
+function generatorKnown(def: GeneratorDef): boolean {
+  const g = game();
+  if (g.state.flags[`generator_known_${def.id}`] === true) return true;
+
+  for (const school of Object.values(g.content.schools)) {
+    const level = g.state.persistent.aptitude[school.id]?.level ?? 0;
+    for (const tier of school.tiers) {
+      if (tier.tier <= level && tier.unlocksGenerators?.includes(def.id)) return true;
+    }
+  }
+  return false;
+}
+
 function Generators() {
   const g = game();
   const region = g.content.regions[g.state.loop.currentRegionId];
   const defs = (region?.generatorsAvailable ?? [])
     .map((id) => g.content.generators[id])
-    .filter((d): d is GeneratorDef => !!d);
+    .filter((d): d is GeneratorDef => !!d)
+    .filter((d) => generatorKnown(d) && allConditionsMet(g.state, d.unlock));
+
+  // Unknown construction is not a teaser list. Until the character learns how
+  // to make something here, the whole system stays out of sight.
   if (defs.length === 0) return null;
 
   return (
     <div className="card">
       <h3>Works & Generators</h3>
       <div className="dim" style={{ marginBottom: 6 }}>
-        Built here, runs all loop long — even while you act elsewhere.
+        Things you know how to build here. They run while in-world time is moving.
       </div>
       {defs.map((def) => (
         <GeneratorRow key={def.id} def={def} />
@@ -249,21 +215,10 @@ function Generators() {
 
 function GeneratorRow({ def }: { def: GeneratorDef }) {
   const g = game();
-  const unlocked = allConditionsMet(g.state, def.unlock);
   const inst = g.state.loop.generators[def.id];
   const owned = inst?.owned ?? 0;
   const costs = g.generatorCost(def.id);
   const boosted = !!def.boost && !!inst && inst.boostUntilLoopSec > g.state.loop.inLoopClockSec;
-
-  if (!unlocked) {
-    const schoolName = def.school ? g.content.schools[def.school]?.displayName : null;
-    return (
-      <div className="action-row">
-        <div className="action-name dim">🔒 {def.displayName}</div>
-        <div className="hint">{schoolName ? `Requires ${schoolName} aptitude.` : "Locked."}</div>
-      </div>
-    );
-  }
 
   return (
     <div className="action-row">
