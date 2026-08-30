@@ -143,6 +143,12 @@ function patchedCorePack(): ContentPack {
   const bellhollow = pack.regions?.find((region) => region.id === "village_bellhollow");
   if (bellhollow) bellhollow.mapKnownFromStart = true;
 
+  const banditCamp = pack.regions?.find((region) => region.id === "bandit_camp");
+  if (banditCamp) {
+    banditCamp.description =
+      "Tents, a fire pit and stolen crates. If {friend} passed through here, the camp itself will have to tell you where they went next.";
+  }
+
   pack.storyEvents = pack.storyEvents ?? [];
   for (const school of pack.schools ?? []) {
     const discoveryFlag = SCHOOL_DISCOVERY_FLAGS[school.id];
@@ -169,6 +175,24 @@ function patchedCorePack(): ContentPack {
       });
     }
   }
+
+  // The mundane market generator is learned by actually trading first. Magic
+  // generators are revealed by the school tiers that explicitly teach them.
+  if (!pack.storyEvents.some((event) => event.id === "evt_learn_market_stall")) {
+    pack.storyEvents.push({
+      id: "evt_learn_market_stall",
+      trigger: { type: "actionPerformed", actionId: "act_sell_herbs" },
+      conditions: [{ type: "flag", flag: "generator_known_gen_village_market", equals: false }],
+      effects: [
+        { type: "setFlag", flag: "generator_known_gen_village_market", value: true },
+        { type: "log", text: "After trading in Bellhollow, you understand how to rent and run a market stall yourself." },
+      ],
+      priority: 20,
+    });
+  }
+  pack.flagsDefined = [
+    ...new Set([...(pack.flagsDefined ?? []), "generator_known_gen_village_market"]),
+  ];
 
   return pack;
 }
@@ -205,6 +229,7 @@ function patchedAct1Pack(): ContentPack {
 
   pack.storyEvents = pack.storyEvents ?? [];
   pack.dialogues = pack.dialogues ?? [];
+  pack.loreFragments = pack.loreFragments ?? [];
 
   // Wearing the amulet binds the loop, but does not itself kill the player or
   // advance the loop number. Loop 1 continues until the first actual death.
@@ -242,6 +267,44 @@ function patchedAct1Pack(): ContentPack {
       { type: "flag", flag: "wore_amulet_once", equals: true },
     ];
   }
+
+  // First discovery is a real scavenging job. After that, the character knows
+  // exactly which roots the abandoned sword is under and simply retrieves it.
+  const scavengeSword = pack.actions?.find((action) => action.id === "act_scavenge_sword");
+  const scavengeMethod = scavengeSword?.methods.find((method) => method.id === "m_scavenge");
+  if (scavengeSword && scavengeMethod) {
+    scavengeSword.visibleIf = [
+      { type: "flag", flag: "wore_amulet_once", equals: true },
+      { type: "flag", flag: "known_old_campsite_sword", equals: false },
+      { type: "loopFlag", flag: "has_sword", equals: false },
+    ];
+    scavengeMethod.grants = [
+      ...(scavengeMethod.grants ?? []),
+      { type: "setFlag", flag: "known_old_campsite_sword", value: true },
+    ];
+  }
+  addKnowledgeAction(pack, {
+    id: "act_get_known_sword",
+    displayName: "Get sword",
+    description: "You know exactly where the abandoned hunter's sword lies. No searching this time.",
+    regionId: "amulet_hollow",
+    repeatable: false,
+    visibleIf: [
+      { type: "flag", flag: "wore_amulet_once", equals: true },
+      { type: "flag", flag: "known_old_campsite_sword", equals: true },
+      { type: "loopFlag", flag: "has_sword", equals: false },
+    ],
+    methods: [
+      {
+        id: "m_get_known_sword",
+        label: "Get sword",
+        primaryStat: "muscleMemory:foraging",
+        animationCategory: "gather",
+        baseTimeCostSec: 60,
+        grants: [{ type: "setLoopFlag", flag: "has_sword", value: true }],
+      },
+    ],
+  });
 
   // The sentry is intentionally enormous on the first attempt: 3h45m of work.
   // The player dies well before completion, but every minute spent fighting is
@@ -308,6 +371,211 @@ function patchedAct1Pack(): ContentPack {
     );
   }
 
+  // Reaching the camp proves only that the bandits used it. The player has to
+  // investigate the tents to learn where the captive went next.
+  const campReveal = pack.storyEvents.find((event) => event.id === "evt_camp_reveal");
+  if (campReveal) {
+    campReveal.effects = campReveal.effects.filter(
+      (effect) =>
+        !(effect.type === "grantJournal" && effect.topicId === "topic_wizard_trail") &&
+        !(effect.type === "notable") &&
+        !(effect.type === "showDialogue" && effect.dialogueId === "dlg_camp_reveal")
+    );
+    campReveal.effects.push(
+      { type: "notable", text: "You reached the bandit camp. {friend}'s trail is somewhere in these tents." },
+      { type: "showDialogue", dialogueId: "dlg_camp_needs_search" }
+    );
+  }
+
+  // Listening at the fire can teach patrol habits and context, but not the
+  // captive's destination. That clue must be physically found in the camp.
+  const eavesdropped = pack.storyEvents.find((event) => event.id === "evt_eavesdropped");
+  if (eavesdropped) {
+    eavesdropped.effects = eavesdropped.effects.filter(
+      (effect) => !(effect.type === "grantJournal" && effect.topicId === "topic_wizard_trail")
+    );
+    if (!eavesdropped.effects.some(
+      (effect) => effect.type === "grantJournal" && effect.topicId === "topic_bandit_movements"
+    )) {
+      eavesdropped.effects.unshift({ type: "grantJournal", topicId: "topic_bandit_movements" });
+    }
+  }
+
+  // Gossip can tell you a wizard has a tower; it cannot tell you that your
+  // friend was delivered there. Knowing a place exists is not the same clue.
+  const gossipWizard = pack.storyEvents.find((event) => event.id === "evt_gossip_wizard");
+  if (gossipWizard) {
+    gossipWizard.effects = gossipWizard.effects.filter(
+      (effect) => !(effect.type === "grantJournal" && effect.topicId === "topic_wizard_trail")
+    );
+  }
+
+  addKnowledgeAction(pack, {
+    id: "act_search_command_tent",
+    displayName: "Search the command tent",
+    description: "Maps, payment notes, orders. If anyone wrote down where the captive went, it will be here.",
+    regionId: "bandit_camp",
+    actionKind: "search",
+    repeatable: false,
+    visibleIf: [{ type: "flag", flag: "camp_command_tent_searched", equals: false }],
+    methods: [
+      {
+        id: "m_search_command_tent",
+        label: "Search the command tent",
+        primaryStat: "muscleMemory:investigation",
+        animationCategory: "search",
+        baseTimeCostSec: 1800,
+        grants: [
+          { type: "setFlag", flag: "camp_command_tent_searched", value: true },
+          { type: "setFlag", flag: "camp_grimoires_found", value: true },
+        ],
+      },
+    ],
+  });
+
+  addKnowledgeAction(pack, {
+    id: "act_search_reliquary_tent",
+    displayName: "Search the stolen-goods tent",
+    description: "Cheap charms, old jewellery, things taken from people who probably wanted them back.",
+    regionId: "bandit_camp",
+    actionKind: "search",
+    repeatable: false,
+    visibleIf: [{ type: "flag", flag: "camp_amulet_tent_searched", equals: false }],
+    methods: [
+      {
+        id: "m_search_reliquary_tent",
+        label: "Search the stolen goods",
+        primaryStat: "muscleMemory:investigation",
+        animationCategory: "search",
+        baseTimeCostSec: 1500,
+        grants: [{ type: "setFlag", flag: "camp_amulet_tent_searched", value: true }],
+      },
+    ],
+  });
+
+  addKnowledgeAction(pack, {
+    id: "act_search_quartermaster_tent",
+    displayName: "Search the quartermaster's tent",
+    description: "Weapon racks, spare boots, whetstones. Better equipment than anything left in the Hollow.",
+    regionId: "bandit_camp",
+    actionKind: "search",
+    repeatable: false,
+    visibleIf: [{ type: "flag", flag: "camp_better_sword_known", equals: false }],
+    methods: [
+      {
+        id: "m_search_quartermaster_tent",
+        label: "Search the weapon racks",
+        primaryStat: "muscleMemory:investigation",
+        animationCategory: "search",
+        baseTimeCostSec: 1200,
+        grants: [
+          { type: "setFlag", flag: "camp_better_sword_known", value: true },
+          { type: "setLoopFlag", flag: "has_better_sword", value: true },
+          { type: "setLoopFlag", flag: "has_sword", value: true },
+        ],
+      },
+    ],
+  });
+
+  addKnowledgeAction(pack, {
+    id: "act_get_better_sword",
+    displayName: "Get the better sword",
+    description: "You remember the quartermaster's rack and the balance of the best blade on it.",
+    regionId: "bandit_camp",
+    repeatable: false,
+    visibleIf: [
+      { type: "flag", flag: "camp_better_sword_known", equals: true },
+      { type: "loopFlag", flag: "has_better_sword", equals: false },
+    ],
+    methods: [
+      {
+        id: "m_get_better_sword",
+        label: "Get better sword",
+        primaryStat: "muscleMemory:foraging",
+        animationCategory: "gather",
+        baseTimeCostSec: 45,
+        grants: [
+          { type: "setLoopFlag", flag: "has_better_sword", value: true },
+          { type: "setLoopFlag", flag: "has_sword", value: true },
+        ],
+      },
+    ],
+  });
+
+  if (!pack.loreFragments.some((fragment) => fragment.id === "lore_bandit_amulet_note")) {
+    pack.loreFragments.push({
+      id: "lore_bandit_amulet_note",
+      title: "A Note About the Patient Stone",
+      text: "A stolen antiquarian's note describes a grey stone that 'retains the lesson when flesh forgets.' The margin calls the old accounts superstition. The bandits filed it with trinkets.",
+    });
+  }
+
+  pack.storyEvents.push(
+    {
+      id: "evt_command_tent_clue",
+      trigger: { type: "actionPerformed", actionId: "act_search_command_tent" },
+      effects: [
+        { type: "grantJournal", topicId: "topic_wizard_trail" },
+        { type: "grantLore", loreId: "lore_bandit_ledger" },
+        { type: "setFlag", flag: mapKnowledgeFlag("wizard_tower_outer"), value: true },
+        { type: "showDialogue", dialogueId: "dlg_camp_trail_found" },
+      ],
+      priority: 100,
+    },
+    {
+      id: "evt_camp_amulet_lore",
+      trigger: { type: "actionPerformed", actionId: "act_search_reliquary_tent" },
+      effects: [
+        { type: "grantJournal", topicId: "topic_amulet_lore" },
+        { type: "grantLore", loreId: "lore_bandit_amulet_note" },
+        { type: "showDialogue", dialogueId: "dlg_camp_amulet_note" },
+      ],
+      priority: 90,
+    },
+    {
+      id: "evt_camp_better_sword",
+      trigger: { type: "actionPerformed", actionId: "act_search_quartermaster_tent" },
+      effects: [{ type: "showDialogue", dialogueId: "dlg_camp_better_sword" }],
+      priority: 90,
+    }
+  );
+
+  pack.dialogues.push(
+    {
+      id: "dlg_camp_needs_search",
+      pausesSim: true,
+      lines: [
+        { speaker: "narration", text: "The camp is real. So are the hoofprints that brought {friend} here. But the tracks dissolve into churned mud between the tents." },
+        { speaker: "narration", text: "No tower. No obvious prisoner. No convenient arrow painted on the ground. If you want the next step, you are going to have to search." },
+      ],
+    },
+    {
+      id: "dlg_camp_trail_found",
+      pausesSim: true,
+      lines: [
+        { speaker: "narration", text: "Under a stack of payment chits you find the delivery order: one living captive, undamaged, to the basalt tower beyond the ridge." },
+        { speaker: "player", text: "{friend}." },
+        { speaker: "narration", text: "Now you know where they went. The tower is no longer a rumour on someone else's map." },
+      ],
+    },
+    {
+      id: "dlg_camp_amulet_note",
+      pausesSim: true,
+      lines: [
+        { speaker: "narration", text: "Most of the stolen papers are worthless. One brittle note is not. It describes a patient stone that remembers lessons when flesh cannot." },
+        { speaker: "narration", text: "You read the line twice. Then you touch the cold weight at your chest." },
+      ],
+    },
+    {
+      id: "dlg_camp_better_sword",
+      pausesSim: true,
+      lines: [
+        { speaker: "narration", text: "Most of the rack is chipped iron. One sword is different: straight, balanced, properly sharpened. A professional blade among bandit scrap." },
+        { speaker: "narration", text: "You take it. If the world rewinds, at least you will remember exactly which rack to come back to." },
+      ],
+    }
+  );
+
   addKnowledgeAction(pack, {
     id: "act_rare_magic_shelf",
     displayName: "Consult the locked magic shelf",
@@ -330,6 +598,7 @@ function patchedAct1Pack(): ContentPack {
       "Most are account books and cheap charms. A few volumes were stolen from people who knew what they were writing.",
     regionId: "bandit_camp",
     repeatable: true,
+    visibleIf: [{ type: "flag", flag: "camp_grimoires_found", equals: true }],
     methods: [
       lessonMethod("manaFusion", 1, 2700, [
         { type: "aptitudeAtLeast", school: "evocation", level: 1 },
@@ -362,12 +631,16 @@ function patchedAct1Pack(): ContentPack {
   const generatedFlags = [
     ...Object.values(SCHOOL_DISCOVERY_FLAGS),
     ...ALL_SCHOOLS.flatMap((school) => [2, 3, 4, 5].map((tier) => tierKnowledgeFlag(school, tier))),
+    "known_old_campsite_sword",
+    "camp_command_tent_searched",
+    "camp_amulet_tent_searched",
+    "camp_better_sword_known",
+    "camp_grimoires_found",
   ];
   pack.flagsDefined = [...new Set([...(pack.flagsDefined ?? []), ...generatedFlags])];
 
   addRegionReveal(pack, "evt_sentry_down", "forest_path");
-  addRegionReveal(pack, "evt_camp_reveal", "wizard_tower_outer");
-  addRegionReveal(pack, "evt_eavesdropped", "wizard_tower_outer");
+  // Reaching the camp no longer reveals the tower. The command-tent clue does.
   addRegionReveal(pack, "evt_gossip_wizard", "wizard_tower_outer");
 
   if (!pack.storyEvents.some((event) => event.id === "evt_map_spot_bandit_camp")) {
