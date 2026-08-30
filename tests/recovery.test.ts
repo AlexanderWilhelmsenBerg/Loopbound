@@ -19,30 +19,39 @@ class MemoryAdapter implements SaveAdapter {
   }
 }
 
+function keepTimeMoving(g: ReturnType<typeof newTestGame>): void {
+  g.state.loop.activeTask = {
+    kind: "study",
+    id: "__test_active_time__",
+    label: "Test activity",
+    totalLoopSec: -1,
+    remainingLoopSec: -1,
+    animationCategory: "study_solo",
+  };
+}
+
 describe("save-state edge recovery (code-review findings)", () => {
   it("does not charge away-time against the fresh loop when the save was on the summary screen", async () => {
-    // Reproduce: die -> app closed on summary -> reopen hours later.
     const g = newTestGame();
     g.state.meta.protagonistGender = "boy";
     g.state.flags["wore_amulet_once"] = true;
     g.endLoop("death");
     expect(g.state.loop.ended).not.toBeNull();
-    g.state.meta.lastSeenAt = Date.now() - 3 * 60 * 60 * 1000; // away 3h real
+    g.state.meta.lastSeenAt = Date.now() - 3 * 60 * 60 * 1000;
 
     const adapter = new MemoryAdapter();
     adapter.store.set("loopbound-save-v1", serializeGameState(g.state));
 
+    // Generic engine recovery is still tested here; LoopboundGame adds the
+    // stricter action-driven idle policy on top of this serialization path.
     const g2 = new Game(loadContent());
     await g2.init(adapter);
-    skipDialogue(g2); // wake dialogue from the auto-started next loop
+    skipDialogue(g2);
 
     expect(g2.state.loop.loopNumber).toBe(g.state.loop.loopNumber + 1);
     expect(g2.state.loop.ended).toBeNull();
-    // The unseen next loop must start with a full doom clock — no offline burn.
     expect(g2.state.loop.doomClock.elapsedSec).toBe(0);
 
-    // ...and the summary the player never got to read is restored rather than
-    // consumed: on a first death that screen carries the only tutorial there is.
     expect(g2.summary).not.toBeNull();
     expect(g2.summary!.nextLoopNumber).toBe(g2.state.loop.loopNumber);
     g2.beginNextLoop();
@@ -55,37 +64,48 @@ describe("save-state edge recovery (code-review findings)", () => {
     g.state.meta.protagonistGender = "girl";
     g.state.flags["wore_amulet_once"] = true;
     g.endLoop("voluntary_reset");
-    const blob = g.exportSave(); // exported while loop.ended is set
+    const blob = g.exportSave();
 
     const g2 = newTestGame();
     g2.state.meta.protagonistGender = "girl";
     expect(g2.importSave(blob)).toBe(true);
     skipDialogue(g2);
 
-    // Playable, not frozen: loop rolled forward, and the pending summary is
-    // shown once (it pauses the sim) rather than being silently swallowed.
     expect(g2.state.loop.ended).toBeNull();
     expect(g2.summary).not.toBeNull();
     g2.beginNextLoop();
     skipDialogue(g2);
     expect(g2.summary).toBeNull();
     expect(g2.simPaused()).toBe(false);
+
+    // Playable does not mean idle time advances anymore. Prove idle is frozen,
+    // then prove an explicit activity advances normally.
+    g2.advanceLoop(100);
+    expect(g2.state.loop.doomClock.elapsedSec).toBe(0);
+    keepTimeMoving(g2);
     g2.advanceLoop(100);
     expect(g2.state.loop.doomClock.elapsedSec).toBeGreaterThan(0);
   });
 
   it("an open dialogue survives save/restore, keeping its choice-gated effects", () => {
-    // Reproduce: OS kills the app while dlg_find_amulet (which alone unlocks
-    // act_wear_amulet) is open; the triggering event is already marked fired.
     const g = newTestGame();
     g.selectGender("boy");
-    skipDialogue(g); // orchard evening
-    g.advanceLoop(2700); // the raid
+    skipDialogue(g);
+
+    // The raid is a timed story beat, but time only passes through actual
+    // activity now. Walk with the friend until harvest evening runs out.
+    let guard = 0;
+    while (!g.activeDialogue && guard++ < 30) {
+      expect(g.performAction("act_walk_with_wren")).toBe(true);
+      const duration = g.state.loop.activeTask!.remainingLoopSec;
+      g.advanceLoop(duration + 1);
+    }
+    expect(g.activeDialogue?.def.id).toBe("dlg_opening");
     skipDialogue(g);
 
     g.performAction("act_follow_bandits");
     g.advanceLoop(2000);
-    skipDialogue(g); // Routes handoff
+    skipDialogue(g);
 
     g.travelTo("orchard_gate");
     g.advanceLoop(400);
@@ -104,30 +124,28 @@ describe("save-state edge recovery (code-review findings)", () => {
     skipDialogue(g);
     g.travelTo("amulet_hollow");
     g.advanceLoop(500);
-    skipDialogue(g); // shadowing, on arrival
+    skipDialogue(g);
 
     g.performAction("act_search_hollow");
     g.advanceLoop(700);
     expect(g.activeDialogue?.def.id).toBe("dlg_find_amulet");
     expect(g.state.loop.firedEvents).toContain("evt_find_amulet");
 
-    const blob = g.exportSave(); // dialogue open at "save" (background kill)
+    const blob = g.exportSave();
 
     const g2 = newTestGame();
     g2.state.meta.protagonistGender = "boy";
     expect(g2.importSave(blob)).toBe(true);
-    // Dialogue restored at the same line — not lost.
     expect(g2.activeDialogue?.def.id).toBe("dlg_find_amulet");
-    skipDialogue(g2); // choose "Put it on."
-    // The choice effect still ran: the rail continues instead of dead-ending.
+    skipDialogue(g2);
     expect(g2.state.loop.unlockedActions).toContain("act_wear_amulet");
   });
 
   it("offline time does not pass while a sim-pausing dialogue was open", () => {
     const g = newTestGame();
-    g.selectGender("boy"); // dlg_opening (pausesSim) is now open
+    g.selectGender("boy");
     expect(g.activeDialogue?.def.pausesSim).toBe(true);
-    g.state.meta.lastSeenAt = Date.now() - 60 * 60 * 1000; // away 1h
+    g.state.meta.lastSeenAt = Date.now() - 60 * 60 * 1000;
 
     const doomBefore = g.state.loop.doomClock.elapsedSec;
     g.applyOfflineProgress();
@@ -135,14 +153,15 @@ describe("save-state edge recovery (code-review findings)", () => {
     expect(g.offlineReport).toBeNull();
   });
 
-  it("a backwards clock step never rewinds the simulation", () => {
+  it("a backwards clock step never rewinds active simulation", () => {
     const g = newTestGame();
     g.state.meta.protagonistGender = "boy";
     g.state.flags["wore_amulet_once"] = true;
     g.state.flags["bandit_wall_cleared"] = true;
+    keepTimeMoving(g);
     g.advanceLoop(600);
     const doom = g.state.loop.doomClock.elapsedSec;
-    // onInterval clamps realDt to >= 0; simulate by advancing 0.
+
     g.advanceLoop(0);
     expect(g.state.loop.doomClock.elapsedSec).toBeGreaterThanOrEqual(doom);
   });
