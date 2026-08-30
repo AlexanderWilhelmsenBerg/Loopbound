@@ -74,6 +74,16 @@ export function methodTimeMultiplier(
 ): number {
   let factor = 1 / methodMasterySpeedMultiplier(state, method);
 
+  // A good blade does not teach technique, but it makes learned technique more
+  // effective. The quartermaster sword therefore improves later sword actions
+  // without granting permanent mastery by itself.
+  if (
+    method.primaryStat === "combatAptitude:swordplay" &&
+    state.loop.worldState["has_better_sword"] === true
+  ) {
+    factor *= 0.8;
+  }
+
   // Magic retains its own aptitude compression. Knowledge gates decide whether
   // the tier exists; repeated ordinary actions are handled by mastery above.
   if (method.primaryStat.startsWith("aptitude:")) {
