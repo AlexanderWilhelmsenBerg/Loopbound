@@ -45,6 +45,8 @@ export type Effect =
 
 export interface StoryEvent {
   id: string;
+  /** Optional human-readable name used by the activity log/admin UI. */
+  displayName?: string;
   trigger: Trigger;
   conditions?: Condition[];
   effects: Effect[];
@@ -95,6 +97,18 @@ export interface ContinuousPracticeDef {
   };
 }
 
+/** Optional per-method override for the automatic mastery framework. */
+export interface MethodMasteryDef {
+  /** Stable id for the exact task. Defaults to the action id. */
+  taskId?: string;
+  /** Broad family such as gathering, woodcraft, combat or stealth. */
+  groupId?: string;
+  /** Repetitions awarded to exact-task familiarity on completion. */
+  taskRepGain?: number;
+  /** Repetitions awarded to broad familiarity on completion. Keep this lower. */
+  groupRepGain?: number;
+}
+
 export interface ActionMethod {
   id: string;
   label: string;
@@ -106,6 +120,8 @@ export interface ActionMethod {
   grants?: Grant[];
   /** Long actions can teach continuously even when the player dies before finishing. */
   practice?: ContinuousPracticeDef;
+  /** Optional override of the action's mastery family/rates. */
+  mastery?: MethodMasteryDef;
   /** Once committed, the action cannot be safely cancelled. */
   committed?: boolean;
   onceSolvedFlag?: string;
@@ -122,6 +138,13 @@ export interface ActionDef {
   repeatable?: boolean;
   depositId?: string;
   actionKind?: "search" | "gather";
+  /** Broad skill family. The exact task still learns independently. */
+  masteryGroup?: string;
+  /** Stable exact-task id. Defaults to this action id. */
+  taskMasteryId?: string;
+  /** Optional completion gains; balance defaults are used when omitted. */
+  taskRepGain?: number;
+  groupRepGain?: number;
   methods: ActionMethod[];
 }
 
@@ -148,6 +171,8 @@ export interface RegionDef {
   startingRegion?: boolean;
   prologueStartingRegion?: boolean;
   mapKnownFromStart?: boolean;
+  /** Editable world-map coordinates in the 1200x700 logical map canvas. */
+  mapPosition?: { x: number; y: number };
   unlockCondition?: Condition[];
   unlockHint?: string;
   travelEdges: TravelEdge[];
@@ -239,6 +264,29 @@ export interface JournalTopicDef {
   entryText: string;
 }
 
+export interface MasteryCurveConfig {
+  maxSpeed: number;
+  softCapReps: number;
+}
+
+export interface MasteryGroupConfig {
+  displayName: string;
+  maxSpeed?: number;
+  softCapReps?: number;
+  /** Default broad-group repetitions awarded when a task completes. */
+  repGain?: number;
+}
+
+export interface MasteryConfig {
+  task: MasteryCurveConfig;
+  group: MasteryCurveConfig;
+  /** Hard cap after exact-task and broad-group speed are combined. */
+  totalMaxSpeed: number;
+  defaultTaskRepGain: number;
+  defaultGroupRepGain: number;
+  groups: Record<string, MasteryGroupConfig>;
+}
+
 export interface BalanceConfig {
   timeScale: number;
   doomClockTotalSec: number;
@@ -246,10 +294,12 @@ export interface BalanceConfig {
   autosaveIntervalRealSec: number;
   xpSourceMultipliers: Record<XpSourceType, number>;
   aptitude: { xpBase: number; xpGrowth: number; timeCompressionPerLevel: number };
+  /** Legacy values kept for save/content compatibility. */
   muscleMemory: {
     repPointBase: number;
     lifetimeSoftCap: number;
   };
+  mastery: MasteryConfig;
   search: {
     timeGrowth: number;
     defaultMaxSearchesPerLoop: number;
@@ -276,6 +326,10 @@ export interface ContentPack {
   flagsDefined?: string[];
 }
 
+/**
+ * Runtime-resolved content. This is intentionally plain JSON-compatible data so
+ * the Admin Content Studio can export/import it directly.
+ */
 export interface ContentIndex {
   packs: string[];
   balance: BalanceConfig;
