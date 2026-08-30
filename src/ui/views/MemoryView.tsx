@@ -2,11 +2,15 @@ import { game, useGameRev } from "../gameInstance";
 import {
   masterySpeedMultiplier,
   practiceReps,
-  TRAVEL_PRACTICE_REP,
 } from "../../engine/modifiers";
 
 function labelFor(repId: string): string {
-  if (repId === TRAVEL_PRACTICE_REP) return "Travel familiarity";
+  const g = game();
+  if (repId.startsWith("rep_travel_")) {
+    const regionId = repId.slice("rep_travel_".length);
+    const region = g.content.regions[regionId];
+    return `Travel — ${region?.displayName ?? regionId.replace(/_/g, " ")}`;
+  }
   return repId
     .replace(/^rep_/, "")
     .replace(/_/g, " ")
@@ -72,9 +76,10 @@ export function MemoryView() {
       <div className="card">
         <h3>How mastery works</h3>
         <div className="dim">
-          Repeating an action reduces its time automatically. Travel familiarity represents remembered
-          paths, footing and shortcuts. Combat practice can accumulate even during a fight you do not
-          survive — death is still time spent learning the opponent.
+          Repeating an action reduces its time automatically. Travel familiarity is tied to the area
+          you actually learned — remembered paths, footing and shortcuts around the Hollow do not
+          teach you an unseen road elsewhere. Combat practice can accumulate even during a fight you
+          do not survive: death is still time spent learning the opponent.
         </div>
       </div>
     </div>
