@@ -1,51 +1,113 @@
 import { describe, expect, it } from "vitest";
 import {
-  combatAptitudeLevel,
+  actionSpeedMultiplier,
+  effectiveActionTimeSec,
   effectiveMethodTimeSec,
+  effectiveTravelTimeSec,
+  masterySpeedMultiplier,
+  travelSpeedMultiplier,
 } from "../src/engine/modifiers";
 import { skipDialogue, veteranTestGame } from "./helpers";
 
-describe("combat wall and knowledge-gated magic progression", () => {
-  it("makes the Hollow sentry kill the first four attempts while combat aptitude speeds each retry", () => {
+describe("automatic mastery, combat wall and knowledge-gated magic progression", () => {
+  it("makes the sentry a 3h45m wall where deaths continuously teach swordplay until mastery wins", () => {
     const g = veteranTestGame();
-    const method = g.content.actions.act_fight_bandit_sentry.methods.find((m) => m.id === "method_sword")!;
+    const action = g.content.actions.act_fight_bandit_sentry;
+    const method = action.methods.find((m) => m.id === "method_sword")!;
 
+    expect(method.baseTimeCostSec).toBe(13_500);
     expect(method.primaryStat).toBe("combatAptitude:swordplay");
+    expect(method.practice?.repId).toBe("rep_swordplay");
+    expect(method.committed).toBe(true);
     expect(method.requirements?.some((c) => c.type === "muscleMemoryUpgrade")).toBe(false);
 
-    let previousTime = effectiveMethodTimeSec(g.state, g.content, method);
-    expect(previousTime).toBeGreaterThan(1000);
+    let deaths = 0;
+    let previousStartTime = effectiveMethodTimeSec(g.state, g.content, method);
+    expect(previousStartTime).toBe(13_500);
 
-    for (let attempt = 1; attempt <= 4; attempt += 1) {
+    while (deaths < 8) {
       g.state.loop.worldState.has_sword = true;
-      expect(g.performAction("act_fight_bandit_sentry", "method_sword")).toBe(true);
-      g.advanceLoop(previousTime + 10);
+      const beforeLifetime = g.state.persistent.muscleMemory.lifetimeReps.rep_swordplay ?? 0;
+      const startTime = effectiveMethodTimeSec(g.state, g.content, method);
+      expect(startTime).toBeLessThanOrEqual(previousStartTime);
 
-      expect(g.activeDialogue?.def.id).toBe(`dlg_sentry_defeat_${attempt}`);
-      skipDialogue(g);
-      expect(g.state.loop.ended?.cause).toBe("death");
-      expect(g.state.flags[`sentry_attempt_${attempt}`]).toBe(true);
-      expect(g.state.persistent.muscleMemory.lifetimeReps.rep_swordplay).toBe(attempt);
+      expect(g.performAction(action.id, method.id)).toBe(true);
+      // Committed combat cannot be cancelled to dodge its consequence.
+      g.cancelTask();
+      expect(g.state.loop.activeTask?.id).toBe(action.id);
 
-      g.beginNextLoop();
-      skipDialogue(g);
-      expect(combatAptitudeLevel(g.state)).toBe(attempt);
+      g.advanceLoop(startTime + 60);
 
-      const nextTime = effectiveMethodTimeSec(g.state, g.content, method);
-      expect(nextTime).toBeLessThan(previousTime);
-      previousTime = nextTime;
+      if (g.state.loop.ended) {
+        deaths += 1;
+        expect(g.state.loop.ended.cause).toBe("death");
+        const afterLifetime = g.state.persistent.muscleMemory.lifetimeReps.rep_swordplay ?? 0;
+        expect(afterLifetime).toBeGreaterThan(beforeLifetime);
+        expect(g.summary?.muscleMemory.perAction.some((row) => row.repId === "rep_swordplay")).toBe(true);
+
+        previousStartTime = startTime;
+        g.beginNextLoop();
+        skipDialogue(g);
+        continue;
+      }
+
+      expect(g.state.loop.worldState.sentry_down).toBe(true);
+      expect(g.state.loop.worldState.path_open).toBe(true);
+      break;
     }
 
-    // Fifth attempt: the player finally knows enough of the pattern to win.
+    // The current tuning happens to produce four learning deaths, but victory
+    // comes from the time-vs-survival threshold rather than a hardcoded attempt id.
+    expect(deaths).toBeGreaterThanOrEqual(3);
+    expect(deaths).toBeLessThanOrEqual(6);
+    expect(g.state.loop.worldState.sentry_down).toBe(true);
+    expect(masterySpeedMultiplier(g.state, "rep_swordplay")).toBeGreaterThan(3);
+  });
+
+  it("automatically makes repeated ordinary actions faster without spending points", () => {
+    const g = veteranTestGame();
+    const action = g.content.actions.act_search_hollow_herbs;
+    const method = action.methods[0];
+    const noviceTime = effectiveActionTimeSec(g.state, g.content, action, method);
+    const noviceSpeed = actionSpeedMultiplier(g.state, g.content, action, method);
+
+    g.state.loop.repsThisLoop.rep_foraging = 5;
+    const practicedTime = effectiveActionTimeSec(g.state, g.content, action, method);
+    const practicedSpeed = actionSpeedMultiplier(g.state, g.content, action, method);
+
+    expect(noviceSpeed).toBeCloseTo(1, 5);
+    expect(practicedTime).toBeLessThan(noviceTime);
+    expect(practicedSpeed).toBeGreaterThan(noviceSpeed);
+    expect(g.state.persistent.muscleMemory.points.eq(0)).toBe(true);
+  });
+
+  it("learns travel familiarity automatically and uses it to shorten later journeys", () => {
+    const g = veteranTestGame();
+    g.state.loop.worldState.path_open = true;
+    const base = 900;
+    const before = effectiveTravelTimeSec(g.state, g.content, base);
+
+    expect(g.travelTo("forest_path")).toBe(true);
+    g.advanceLoop(before + 1);
+    expect(g.state.loop.currentRegionId).toBe("forest_path");
+    expect(g.state.loop.repsThisLoop.rep_travel).toBe(1);
+
+    const after = effectiveTravelTimeSec(g.state, g.content, base);
+    expect(after).toBeLessThan(before);
+    expect(travelSpeedMultiplier(g.state)).toBeGreaterThan(1);
+  });
+
+  it("does not let offline progress skip through dangerous committed combat", () => {
+    const g = veteranTestGame();
     g.state.loop.worldState.has_sword = true;
     expect(g.performAction("act_fight_bandit_sentry", "method_sword")).toBe(true);
-    g.advanceLoop(previousTime + 10);
-    skipDialogue(g);
+    const remaining = g.state.loop.activeTask!.remainingLoopSec;
 
-    expect(g.state.loop.ended).toBeNull();
-    expect(g.state.loop.worldState.sentry_down).toBe(true);
-    expect(g.state.loop.worldState.path_open).toBe(true);
-    expect(combatAptitudeLevel(g.state)).toBe(5);
+    g.state.meta.lastSeenAt = Date.now() - 1000 * 60 * 60;
+    g.applyOfflineProgress();
+
+    expect(g.state.loop.activeTask?.id).toBe("act_fight_bandit_sentry");
+    expect(g.state.loop.activeTask?.remainingLoopSec).toBe(remaining);
   });
 
   it("does not unlock Evocation merely because the player wore the amulet", () => {
@@ -76,20 +138,17 @@ describe("combat wall and knowledge-gated magic progression", () => {
 
   it("lets practice fill a magic boundary but refuses to cross without the next spell or lesson", () => {
     const g = veteranTestGame();
-    g.state.flags.school_evocation_known = true; // Spark formula / tier-1 knowledge
+    g.state.flags.school_evocation_known = true;
 
-    // A ridiculous amount of raw XP still cannot invent Sustained Flame.
     g.grantAptitudeXp("evocation", 100_000, "instruction");
     expect(g.state.persistent.aptitude.evocation.level).toBe(1);
     expect(g.state.flags.magic_evocation_tier_2_known).not.toBe(true);
 
-    // The cap is real during study too: the engine stops the study session at it.
     expect(g.startStudy("evocation")).toBe(true);
     g.advanceLoop(200);
     expect(g.state.persistent.aptitude.evocation.level).toBe(1);
     expect(g.state.loop.activeTask).toBeNull();
 
-    // Reading the actual next form makes the boundary crossable.
     g.state.loop.currentRegionId = "village_bellhollow";
     expect(g.performAction("act_rare_magic_shelf", "m_learn_evocation_tier_2")).toBe(true);
     g.advanceLoop(2500);
@@ -97,7 +156,6 @@ describe("combat wall and knowledge-gated magic progression", () => {
 
     g.grantAptitudeXp("evocation", 1_000, "instruction");
     expect(g.state.persistent.aptitude.evocation.level).toBe(2);
-    // Tier 3 is a different piece of knowledge, so grinding stops again there.
     g.grantAptitudeXp("evocation", 100_000, "instruction");
     expect(g.state.persistent.aptitude.evocation.level).toBe(2);
   });
