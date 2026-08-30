@@ -16,6 +16,21 @@ function patchedAct1Pack(): ContentPack {
     orchard.travelEdges = [{ toRegionId: "orchard_gate", baseTimeCostSec: 300 }];
   }
 
+  // The kidnapping is a hard phase boundary. Once the raid happens, ordinary
+  // orchard chores disappear; the player must choose how to respond.
+  for (const action of pack.actions ?? []) {
+    if (action.regionId !== "orchard_row" || action.id === "act_follow_bandits") continue;
+    action.visibleIf = [
+      ...(action.visibleIf ?? []),
+      { type: "loopFlag", flag: "raid_happened", equals: false },
+    ];
+  }
+  const shadow = pack.actions?.find((action) => action.id === "act_follow_bandits");
+  if (shadow) {
+    shadow.displayName = "Shadow the bandits";
+    shadow.description = "Torchlight, moving fast toward the treeline. Stay low. Stay quiet. Do not lose them.";
+  }
+
   // The legacy timeout dialogue explicitly says the player stayed in the
   // orchard. Once the chase has left the orchard, the expansion pack owns the
   // equivalent generic "lost the trail" deadline instead.
