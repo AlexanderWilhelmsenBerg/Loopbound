@@ -203,7 +203,7 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
     // Without evidence, only pleading is available — and it kills you.
     const confront = g.content.actions["act_confront_wizard"];
     const available = confront.methods.filter((m) => g.methodAvailable(m));
-    expect(available.map((m) => m.id).toEqual(["m_plead"]));
+    expect(available.map((m) => m.id)).toEqual(["m_plead"]);
 
     // Build the full evidence case.
     for (const t of [
