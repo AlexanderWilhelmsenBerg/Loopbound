@@ -14,6 +14,44 @@ describe("expanded prologue chase", () => {
     expect(content.regions.fallen_oak.travelEdges.some((e) => e.toRegionId === "amulet_hollow")).toBe(true);
   });
 
+  it("turns the kidnapping into a hard choice between shadowing, help, and giving up", () => {
+    const orchardActions = Object.values(content.actions).filter((a) => a.regionId === "orchard_row");
+    const ordinary = orchardActions.filter((a) => !["act_follow_bandits", "act_run_for_help", "act_give_up_chase"].includes(a.id));
+
+    for (const action of ordinary) {
+      expect(action.visibleIf).toContainEqual({ type: "loopFlag", flag: "raid_happened", equals: false });
+    }
+
+    expect(content.actions.act_follow_bandits.displayName).toBe("Shadow the bandits");
+    expect(content.actions.act_run_for_help.visibleIf).toContainEqual({ type: "loopFlag", flag: "raid_happened", equals: true });
+    expect(content.actions.act_run_for_help.visibleIf).toContainEqual({ type: "loopFlag", flag: "chase_started", equals: false });
+    expect(content.actions.act_give_up_chase.visibleIf).toContainEqual({ type: "loopFlag", flag: "raid_happened", equals: true });
+    expect(content.actions.act_give_up_chase.visibleIf).toContainEqual({ type: "loopFlag", flag: "chase_started", equals: false });
+  });
+
+  it("makes the two non-chase choices explicit prologue failures", () => {
+    const helpText = content.dialogues.dlg_ran_for_help.lines.map((line) => line.text).join(" ");
+    const giveUpText = content.dialogues.dlg_gave_up_chase.lines.map((line) => line.text).join(" ");
+
+    expect(helpText).toMatch(/missed the way the bandits took your friend/i);
+    expect(helpText).toMatch(/never find them/i);
+    expect(giveUpText).toMatch(/You are not the hero of the story/i);
+
+    const helpEffects = content.dialogues.dlg_ran_for_help.lines.flatMap((line) => line.choices ?? []).flatMap((choice) => choice.effects ?? []);
+    const giveUpEffects = content.dialogues.dlg_gave_up_chase.lines.flatMap((line) => line.choices ?? []).flatMap((choice) => choice.effects ?? []);
+    expect(helpEffects.some((effect) => effect.type === "endLoop")).toBe(true);
+    expect(giveUpEffects.some((effect) => effect.type === "endLoop")).toBe(true);
+  });
+
+  it("explicitly directs the player to Routes after shadowing the bandits", () => {
+    const event = content.storyEvents.find((e) => e.id === "evt_chase_started");
+    expect(event?.effects).toContainEqual({ type: "showDialogue", dialogueId: "dlg_routes_handoff" });
+
+    const handoff = content.dialogues.dlg_routes_handoff.lines.map((line) => line.text).join(" ");
+    expect(handoff).toMatch(/Open Routes/i);
+    expect(handoff).toMatch(/Old Stile/i);
+  });
+
   it("requires the creek search before the fallen oak opens", () => {
     const fallenOak = content.regions.fallen_oak;
     expect(fallenOak.unlockCondition).toContainEqual({ type: "loopFlag", flag: "trail_found", equals: true });
