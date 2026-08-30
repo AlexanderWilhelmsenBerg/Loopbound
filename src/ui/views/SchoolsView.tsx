@@ -36,13 +36,21 @@ export function SchoolsView() {
         const knowledgeCapped = unlocked && !knowledgeReady && pct >= 99.8;
 
         return (
-          <div key={schoolId} className="card school-card" style={{ borderLeftColor: def.color }}>
+          <div key={schoolId} className="card school-card" style={{ borderLeftColor: unlocked ? def.color : "var(--border)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
               <div>
-                <h3 style={{ color: def.color }}>
-                  {def.displayName} <span className="dim">— tier {apt.level}</span>
+                <h3 style={{ color: unlocked ? def.color : "var(--text-dim)" }}>
+                  {unlocked ? (
+                    <>{def.displayName} <span className="dim">— tier {apt.level}</span></>
+                  ) : (
+                    <>Undiscovered School</>
+                  )}
                 </h3>
-                <div className="dim">{def.description}</div>
+                <div className="dim">
+                  {unlocked
+                    ? def.description
+                    : "You know there are branches of magic you have never been taught. Knowing that is not the same as knowing their names."}
+                </div>
               </div>
               <div>
                 {unlocked ? (
@@ -96,25 +104,27 @@ export function SchoolsView() {
               </div>
             )}
 
-            <div className="school-tiers">
-              {def.tiers.map((tier) => {
-                const reached = apt.level >= tier.tier;
-                const isNext = apt.level === tier.tier - 1;
-                const tierKnowledgeKnown = !tier.knowledgeFlag || g.state.flags[tier.knowledgeFlag] === true;
-                return (
-                  <div key={tier.tier} className={`tier-row ${reached ? "reached" : "locked"}`}>
-                    <span className="tier-num">{tier.tier}</span>
-                    <span>
-                      <strong>{tier.title}.</strong>{" "}
-                      {reached || isNext ? tier.unlockText : "…"}
-                      {isNext && !tierKnowledgeKnown && (
-                        <span className="hint"> — requires knowledge: {tier.knowledgeHint ?? "unknown lesson"}</span>
-                      )}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
+            {unlocked && (
+              <div className="school-tiers">
+                {def.tiers.map((tier) => {
+                  const reached = apt.level >= tier.tier;
+                  const isNext = apt.level === tier.tier - 1;
+                  const tierKnowledgeKnown = !tier.knowledgeFlag || g.state.flags[tier.knowledgeFlag] === true;
+                  return (
+                    <div key={tier.tier} className={`tier-row ${reached ? "reached" : "locked"}`}>
+                      <span className="tier-num">{tier.tier}</span>
+                      <span>
+                        <strong>{tier.title}.</strong>{" "}
+                        {reached || isNext ? tier.unlockText : "…"}
+                        {isNext && !tierKnowledgeKnown && (
+                          <span className="hint"> — requires knowledge: {tier.knowledgeHint ?? "unknown lesson"}</span>
+                        )}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         );
       })}
