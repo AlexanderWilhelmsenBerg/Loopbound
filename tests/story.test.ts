@@ -3,7 +3,7 @@ import { newTestGame, skipDialogue, veteranTestGame } from "./helpers";
 import { effectiveMethodTimeSec } from "../src/engine/modifiers";
 
 describe("Act 1 story flow through the generic event engine (spec §9/§10)", () => {
-  it("plays the prologue: an evening with the friend → kidnapping → amulet → death → loop 2", () => {
+  it("plays the prologue: an evening with the friend → kidnapping → chase → amulet → death → loop 2", () => {
     const g = newTestGame();
     g.selectGender("girl");
 
@@ -30,18 +30,50 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
     g.advanceLoop(200);
     expect(g.state.loop.resources["herbs"].gt(0)).toBe(true);
 
-    // The raid takes the friend and opens the chase.
+    // The raid takes the friend and reduces the orchard to the three chase choices.
     g.advanceLoop(2700);
     expect(g.activeDialogue?.def.id).toBe("dlg_opening");
     skipDialogue(g);
 
     expect(g.visibleActions().map((a) => a.id)).toContain("act_follow_bandits");
     expect(g.performAction("act_follow_bandits")).toBe(true);
-    g.advanceLoop(4000);
+    g.advanceLoop(2000);
+    expect(g.activeDialogue?.def.id).toBe("dlg_routes_handoff");
+    skipDialogue(g);
 
-    // Arriving in the Hollow — not the follow action itself — reveals the amulet.
+    // Follow the discovered route one location at a time.
+    expect(g.travelTo("orchard_gate")).toBe(true);
+    g.advanceLoop(400);
+    expect(g.state.loop.currentRegionId).toBe("orchard_gate");
+    expect(g.activeDialogue?.def.id).toBe("dlg_old_stile");
+    skipDialogue(g);
+
+    expect(g.travelTo("briar_lane")).toBe(true);
+    g.advanceLoop(500);
+    expect(g.state.loop.currentRegionId).toBe("briar_lane");
+    expect(g.activeDialogue?.def.id).toBe("dlg_briar_lane");
+    skipDialogue(g);
+
+    expect(g.travelTo("creek_ford")).toBe(true);
+    g.advanceLoop(600);
+    expect(g.state.loop.currentRegionId).toBe("creek_ford");
+    expect(g.activeDialogue?.def.id).toBe("dlg_creek_ford");
+    skipDialogue(g);
+
+    expect(g.performAction("act_read_creek_trail")).toBe(true);
+    g.advanceLoop(500);
+    expect(g.activeDialogue?.def.id).toBe("dlg_creek_trail_found");
+    skipDialogue(g);
+
+    expect(g.travelTo("fallen_oak")).toBe(true);
+    g.advanceLoop(500);
+    expect(g.state.loop.currentRegionId).toBe("fallen_oak");
+    expect(g.activeDialogue?.def.id).toBe("dlg_bandit_drops_amulet");
+    skipDialogue(g);
+
+    // Arriving in the Hollow reveals the object that fell from the bandit.
     expect(g.travelTo("amulet_hollow")).toBe(true);
-    g.advanceLoop(4000);
+    g.advanceLoop(500);
     expect(g.state.loop.currentRegionId).toBe("amulet_hollow");
     expect(g.activeDialogue?.def.id).toBe("dlg_shadowing");
     skipDialogue(g);
@@ -61,7 +93,7 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
     expect(g.state.loop.ended?.cause).toBe("death");
     expect(g.state.flags["wore_amulet_once"]).toBe(true);
     expect(g.summary).not.toBeNull();
-    expect(g.summary!.muscleMemory.total.gt(0)).toBe(true); // death still pays
+    expect(g.summary!.muscleMemory.total.gt(0)).toBe(true); // first real loop settlement pays
 
     g.beginNextLoop();
     expect(g.state.loop.loopNumber).toBe(2);
