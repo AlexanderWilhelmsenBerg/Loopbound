@@ -162,6 +162,43 @@ function applyEffect(ctx: EffectContext, eff: Effect, sourceEventId: string): vo
     case "grantAptitudeXp":
       ctx.grantAptitudeXp(eff.school, eff.amount, eff.sourceType);
       break;
+    case "gateAptitudeTier": {
+      const aptitude = state.persistent.aptitude[eff.school];
+      if (!aptitude || aptitude.level < eff.tier) break;
+
+      // Practice is allowed to fill the bar, but the actual tier is knowledge:
+      // when the engine tries to cross without the lesson/spell, put the player
+      // immediately back at the boundary and stop an open study session.
+      aptitude.level = Math.max(0, eff.tier - 1);
+      const { xpBase, xpGrowth } = content.balance.aptitude;
+      const boundaryXp = D(xpBase).mul(D(xpGrowth).pow(aptitude.level));
+      aptitude.xp = boundaryXp.mul(0.999);
+
+      if (state.loop.activeTask?.kind === "study" && state.loop.activeTask.id === eff.school) {
+        state.loop.activeTask = null;
+      }
+
+      const school = content.schools[eff.school];
+      const tier = school?.tiers.find((candidate) => candidate.tier === eff.tier);
+      const noticeKey = `knowledge_gate_${eff.school}_${eff.tier}`;
+      if (state.loop.worldState[noticeKey] !== true) {
+        state.loop.worldState[noticeKey] = true;
+        const hint = tier?.knowledgeHint ?? `Find instruction for ${school?.displayName ?? eff.school} tier ${eff.tier}.`;
+        ctx.toast(`Knowledge required: ${hint}`);
+        log(state, `Practice has reached its limit. ${hint}`);
+      }
+
+      // Game.grantAptitudeXp announces a level before the event cascade runs.
+      // Remove that provisional milestone from the loop record: the tier did
+      // not actually stick without the missing knowledge.
+      const prefix = `${school?.displayName ?? eff.school} tier `;
+      state.loop.notable = state.loop.notable.filter((entry) => {
+        if (!entry.startsWith(prefix)) return true;
+        const level = Number(entry.slice(prefix.length));
+        return !Number.isFinite(level) || level < eff.tier;
+      });
+      break;
+    }
     case "grantMuscleMemory":
       state.persistent.muscleMemory.points = state.persistent.muscleMemory.points.add(eff.points);
       ctx.toast(`+${eff.points} Muscle Memory`);
