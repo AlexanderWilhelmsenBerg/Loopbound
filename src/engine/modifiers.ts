@@ -80,9 +80,6 @@ export function methodTimeMultiplier(
     const school = method.primaryStat.slice("aptitude:".length) as SchoolId;
     const apt = state.persistent.aptitude[school];
     if (apt) {
-      // Keep the existing 12%-ish style compression authored in balance.
-      // _content is named below through a local alias to keep the signature
-      // compatible with existing call sites.
       const content = _content;
       factor *= Math.pow(content.balance.aptitude.timeCompressionPerLevel, apt.level);
     }
@@ -135,7 +132,8 @@ export function depositRemaining(state: GameState, content: ContentIndex, deposi
 
 export function maxSearchesFor(content: ContentIndex, depositId: string): number {
   const dep = content.deposits[depositId];
-  return dep?.maxSearchesPerLoop ?? content.balance.search?.defaultMaxSearchesPerLoop ?? 4;
+  if (!dep) return 0;
+  return dep.maxSearchesPerLoop ?? content.balance.search?.defaultMaxSearchesPerLoop ?? 4;
 }
 
 export function canSearchAgain(state: GameState, content: ContentIndex, depositId: string): boolean {
@@ -169,10 +167,14 @@ export function actionSpeedMultiplier(
 // Travel familiarity
 // ---------------------------------------------------------------------------
 
-export const TRAVEL_PRACTICE_REP = "rep_travel";
+/** Route knowledge is local. Repeatedly leaving the Hollow teaches Hollow paths
+ * and shortcuts; it does not make an unseen mountain road mysteriously faster. */
+export function travelPracticeRepId(originRegionId: string): string {
+  return `rep_travel_${originRegionId}`;
+}
 
 export function travelSpeedMultiplier(state: GameState): number {
-  return masterySpeedMultiplier(state, TRAVEL_PRACTICE_REP);
+  return masterySpeedMultiplier(state, travelPracticeRepId(state.loop.currentRegionId));
 }
 
 export function travelTimeMultiplier(state: GameState, _content: ContentIndex): number {
