@@ -140,15 +140,9 @@ function addKnowledgeAction(pack: ContentPack, action: ActionDef): void {
 
 function patchedCorePack(): ContentPack {
   const pack = clonePack(coreJson);
-  // Bellhollow is home, not a mystery. Knowing a place exists no longer means
-  // the route to it is currently passable.
   const bellhollow = pack.regions?.find((region) => region.id === "village_bellhollow");
   if (bellhollow) bellhollow.mapKnownFromStart = true;
 
-  // Magic progression has two axes now: Aptitude is practice, while each tier
-  // is information. The player may fill the XP bar but cannot invent a missing
-  // spell/form by grinding. Every school also requires an actual source before
-  // solo study is available at all.
   pack.storyEvents = pack.storyEvents ?? [];
   for (const school of pack.schools ?? []) {
     const discoveryFlag = SCHOOL_DISCOVERY_FLAGS[school.id];
@@ -182,16 +176,12 @@ function patchedCorePack(): ContentPack {
 function patchedAct1Pack(): ContentPack {
   const pack = clonePack(act1Json);
 
-  // Loop 1 now follows the bandits through several grounded locations instead
-  // of jumping directly from Orchard Row to the Hollow.
   const orchard = pack.regions?.find((region) => region.id === "orchard_row");
   if (orchard) {
     orchard.travelEdges = [{ toRegionId: "orchard_gate", baseTimeCostSec: 300 }];
     orchard.mapKnownFromStart = true;
   }
 
-  // The kidnapping is a hard phase boundary. Once the raid happens, ordinary
-  // orchard chores disappear; the player must choose how to respond.
   for (const action of pack.actions ?? []) {
     if (action.regionId !== "orchard_row" || action.id === "act_follow_bandits") continue;
     action.visibleIf = [
@@ -205,9 +195,6 @@ function patchedAct1Pack(): ContentPack {
     shadow.description = "Torchlight, moving fast toward the treeline. Stay low. Stay quiet. Do not lose them.";
   }
 
-  // The legacy timeout dialogue explicitly says the player stayed in the
-  // orchard. Once the chase has left the orchard, the expansion pack owns the
-  // equivalent generic "lost the trail" deadline instead.
   const orchardStranded = pack.storyEvents?.find((event) => event.id === "evt_orchard_stranded");
   if (orchardStranded) {
     orchardStranded.conditions = [
@@ -216,35 +203,87 @@ function patchedAct1Pack(): ContentPack {
     ];
   }
 
-  // ---- Hollow sentry: the first real loop wall -----------------------------
-  // The old action was a four-minute guaranteed victory once a prestige node
-  // was bought. Now the player can attack immediately after finding the sword,
-  // loses the first four real attempts, and learns the sentry's timing each
-  // death. Combat Aptitude compresses the same fight on every retry.
+  pack.storyEvents = pack.storyEvents ?? [];
+  pack.dialogues = pack.dialogues ?? [];
+
+  // Wearing the amulet binds the loop, but does not itself kill the player or
+  // advance the loop number. Loop 1 continues until the first actual death.
+  const bindingEvent = pack.storyEvents.find((event) => event.id === "evt_first_death");
+  if (bindingEvent) {
+    bindingEvent.effects = bindingEvent.effects.filter(
+      (effect) => !(effect.type === "showDialogue" && effect.dialogueId === "dlg_first_death")
+    );
+    bindingEvent.effects.push({ type: "showDialogue", dialogueId: "dlg_amulet_bound" });
+  }
+  if (!pack.dialogues.some((dialogue) => dialogue.id === "dlg_amulet_bound")) {
+    pack.dialogues.push({
+      id: "dlg_amulet_bound",
+      pausesSim: true,
+      lines: [
+        {
+          speaker: "narration",
+          text: "The clasp clicks shut. The stone goes colder than the night — then still. Nothing rewinds. You are still here.",
+        },
+        {
+          speaker: "narration",
+          text: "Boots move somewhere beyond the trees. Whatever the amulet just did, you have not survived long enough to understand it yet.",
+        },
+      ],
+    });
+  }
+
+  // Once the amulet is bound, the Hollow gameplay starts immediately even
+  // though the counter still says Loop 1.
+  for (const id of ["act_hide_in_hollow", "act_scavenge_sword", "act_fight_bandit_sentry"]) {
+    const action = pack.actions?.find((candidate) => candidate.id === id);
+    if (!action) continue;
+    action.visibleIf = [
+      ...(action.visibleIf ?? []).filter((condition) => condition.type !== "loopNumberAtLeast"),
+      { type: "flag", flag: "wore_amulet_once", equals: true },
+    ];
+  }
+
+  // The sentry is intentionally enormous on the first attempt: 3h45m of work.
+  // The player dies well before completion, but every minute spent fighting is
+  // continuous swordplay practice. Diminishing mastery eventually makes the
+  // total fight shorter than the time the player can survive it.
   const sentryAction = pack.actions?.find((action) => action.id === "act_fight_bandit_sentry");
   const swordMethod = sentryAction?.methods.find((method) => method.id === "method_sword");
   if (sentryAction && swordMethod) {
     sentryAction.displayName = "Attack the Hollow sentry";
     sentryAction.description =
-      "He is better than you. At first, much better. The amulet remembers every exchange even when your body does not.";
+      "He is much better than you. The fight is measured in hours, but each death leaves the timing in your hands.";
     swordMethod.requirements = (swordMethod.requirements ?? []).filter(
       (condition) => condition.type !== "muscleMemoryUpgrade"
     );
     swordMethod.primaryStat = "combatAptitude:swordplay";
-    swordMethod.baseTimeCostSec = 1200;
+    swordMethod.baseTimeCostSec = 13_500;
+    swordMethod.committed = true;
+    swordMethod.practice = {
+      repId: "rep_swordplay",
+      repsPerLoopSec: 1 / 1800,
+      failure: {
+        baseSurvivalSec: 700,
+        masteryExponent: 1.4,
+        headline: "The Hollow sentry kills you — but not before teaching you more of the fight.",
+      },
+    };
     swordMethod.grants = (swordMethod.grants ?? []).filter(
-      (grant) => !(grant.type === "setLoopFlag" && grant.flag === "sentry_down")
+      (grant) =>
+        grant.type !== "muscleMemoryReps" &&
+        !(grant.type === "setLoopFlag" && grant.flag === "sentry_down")
     );
   }
 
-  pack.storyEvents = pack.storyEvents ?? [];
+  // Victory is no longer tied to a fixed attempt number. If the long action
+  // actually completes, the old victory events are allowed to fire normally.
   const sentryDown = pack.storyEvents.find((event) => event.id === "evt_sentry_down");
   if (sentryDown) {
-    sentryDown.conditions = [
-      ...(sentryDown.conditions ?? []),
-      { type: "flag", flag: "sentry_attempt_4", equals: true },
-      { type: "loopFlag", flag: "sentry_attempt_resolved", equals: false },
-    ];
+    sentryDown.conditions = (sentryDown.conditions ?? []).filter(
+      (condition) =>
+        !(condition.type === "flag" && condition.flag.startsWith("sentry_attempt_")) &&
+        !(condition.type === "loopFlag" && condition.flag === "sentry_attempt_resolved")
+    );
     if (!sentryDown.effects.some(
       (effect) => effect.type === "setLoopFlag" && effect.flag === "sentry_down"
     )) {
@@ -253,64 +292,13 @@ function patchedAct1Pack(): ContentPack {
   }
   const firstVictory = pack.storyEvents.find((event) => event.id === "evt_first_victory");
   if (firstVictory) {
-    firstVictory.conditions = [
-      ...(firstVictory.conditions ?? []),
-      { type: "flag", flag: "sentry_attempt_4", equals: true },
-      { type: "loopFlag", flag: "sentry_attempt_resolved", equals: false },
-    ];
+    firstVictory.conditions = (firstVictory.conditions ?? []).filter(
+      (condition) =>
+        !(condition.type === "flag" && condition.flag.startsWith("sentry_attempt_")) &&
+        !(condition.type === "loopFlag" && condition.flag === "sentry_attempt_resolved")
+    );
   }
 
-  pack.dialogues = pack.dialogues ?? [];
-  const defeatLines = [
-    "He moves before you understand the fight has started. Your sword is in the wrong place. His knife isn't.",
-    "This time you see the first feint. You even turn it. The second opens your guard. You die knowing exactly which mistake came next.",
-    "You make him give ground. One step, then two. For a moment his expression changes. Then he adapts before you do.",
-    "You nearly have him. He is breathing hard when the blade finds your ribs. Next time, you know where the opening is.",
-  ];
-  for (let attempt = 1; attempt <= 4; attempt += 1) {
-    const dialogueId = `dlg_sentry_defeat_${attempt}`;
-    pack.dialogues.push({
-      id: dialogueId,
-      pausesSim: true,
-      musicCue: "stinger_death",
-      lines: [
-        { speaker: "narration", text: defeatLines[attempt - 1] },
-        {
-          speaker: "narration",
-          text: "The amulet goes cold. The Hollow rushes backward around you.",
-          choices: [
-            {
-              text: "Again.",
-              effects: [
-                { type: "endLoop", cause: "death", headline: "The Hollow sentry kills you." },
-              ],
-            },
-          ],
-        },
-      ],
-    });
-
-    const previousFlag = attempt > 1 ? `sentry_attempt_${attempt - 1}` : null;
-    const currentFlag = `sentry_attempt_${attempt}`;
-    pack.storyEvents.push({
-      id: `evt_sentry_defeat_${attempt}`,
-      trigger: { type: "actionPerformed", actionId: "act_fight_bandit_sentry" },
-      conditions: [
-        ...(previousFlag ? [{ type: "flag", flag: previousFlag, equals: true } as Condition] : []),
-        { type: "flag", flag: currentFlag, equals: false },
-        { type: "loopFlag", flag: "sentry_attempt_resolved", equals: false },
-      ],
-      effects: [
-        { type: "setFlag", flag: currentFlag, value: true },
-        { type: "setLoopFlag", flag: "sentry_attempt_resolved", value: true },
-        { type: "showDialogue", dialogueId },
-      ],
-      priority: 500 - attempt,
-    });
-  }
-
-  // Sitting with the amulet can reveal lore, but it is no longer a magical
-  // correspondence course. Mana Control needs a real source of instruction.
   const examinedAmulet = pack.storyEvents.find((event) => event.id === "evt_examined_amulet");
   if (examinedAmulet) {
     examinedAmulet.effects = examinedAmulet.effects.filter(
@@ -320,8 +308,6 @@ function patchedAct1Pack(): ContentPack {
     );
   }
 
-  // ---- Rare knowledge sources ----------------------------------------------
-  // Books/tutors teach *what* comes next. Practice still supplies the XP.
   addKnowledgeAction(pack, {
     id: "act_rare_magic_shelf",
     displayName: "Consult the locked magic shelf",
@@ -373,20 +359,12 @@ function patchedAct1Pack(): ContentPack {
     methods: ALL_SCHOOLS.map((school) => lessonMethod(school, 5, 4800)),
   });
 
-  // Make the generated flags visible to authoring/debug tooling that consults
-  // flagsDefined, even though runtime flags remain intentionally schema-light.
   const generatedFlags = [
     ...Object.values(SCHOOL_DISCOVERY_FLAGS),
     ...ALL_SCHOOLS.flatMap((school) => [2, 3, 4, 5].map((tier) => tierKnowledgeFlag(school, tier))),
-    "sentry_attempt_1",
-    "sentry_attempt_2",
-    "sentry_attempt_3",
-    "sentry_attempt_4",
   ];
   pack.flagsDefined = [...new Set([...(pack.flagsDefined ?? []), ...generatedFlags])];
 
-  // Map knowledge is earned by story information, not by dumping every region
-  // on-screen up front. Existing Act 1 beats now reveal the places they teach.
   addRegionReveal(pack, "evt_sentry_down", "forest_path");
   addRegionReveal(pack, "evt_camp_reveal", "wizard_tower_outer");
   addRegionReveal(pack, "evt_eavesdropped", "wizard_tower_outer");
@@ -423,9 +401,6 @@ function patchedProloguePack(): ContentPack {
   return pack;
 }
 
-// Static import registry (bundlers need static paths). Main act packs are
-// manifest-driven. The prologue expansion is deliberately applied after Act 1
-// because it extends that act's opening route graph without duplicating ids.
 const PACK_REGISTRY: Record<string, ContentPack> = {
   core: patchedCorePack(),
   act1_kidnapping: patchedAct1Pack(),
