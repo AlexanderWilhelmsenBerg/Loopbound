@@ -1,5 +1,10 @@
 import { game, useGameRev } from "../gameInstance";
 import { fmt } from "../../engine/num";
+import {
+  combatAptitudeLevel,
+  combatAptitudeTimeFactor,
+  combatPracticeReps,
+} from "../../engine/modifiers";
 import type { MuscleMemoryUpgrade } from "../../model/content";
 
 /** Muscle Memory tree (spec §11.2.4) — the permanent prestige tree. Points
@@ -8,6 +13,9 @@ export function MemoryView() {
   useGameRev();
   const g = game();
   const mm = g.state.persistent.muscleMemory;
+  const combatRank = combatAptitudeLevel(g.state);
+  const combatReps = combatPracticeReps(g.state);
+  const combatFaster = Math.round((1 - combatAptitudeTimeFactor(g.state)) * 100);
 
   const groups = new Map<string, MuscleMemoryUpgrade[]>();
   for (const up of Object.values(g.content.muscleMemoryUpgrades)) {
@@ -31,6 +39,25 @@ export function MemoryView() {
           {g.state.meta.totalLoops === 1 ? "" : "s"}. Early reps of a new action are worth the most.
         </div>
       </div>
+
+      <div className="card">
+        <h3>Combat Aptitude — rank {combatRank}</h3>
+        <div className="dim">
+          Combat knowledge is earned the unpleasant way: by actually fighting. You remember timing,
+          distance and mistakes even when your body rewinds.
+        </div>
+        <div style={{ marginTop: 8 }}>
+          {combatReps > 0 ? (
+            <>
+              <strong>{combatReps}</strong> remembered sword exchange{combatReps === 1 ? "" : "s"}. Melee
+              actions are currently about <strong>{combatFaster}% faster</strong> from Combat Aptitude alone.
+            </>
+          ) : (
+            <span className="hint">No real combat experience yet.</span>
+          )}
+        </div>
+      </div>
+
       <div className="mm-groups">
         {[...groups.entries()].map(([group, upgrades]) => (
           <div key={group} className="card">
