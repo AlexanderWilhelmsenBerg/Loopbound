@@ -21,8 +21,8 @@ export class LoopboundGame extends Game {
   override advanceLoop(loopDt: number): void {
     let remaining = loopDt;
 
-    // Dangerous practice needs small simulation slices so a test/offline-sized
-    // advance cannot jump from "just started" straight through the failure wall.
+    // Dangerous practice needs small simulation slices so a test-sized advance
+    // cannot jump from "just started" straight through the failure wall.
     while (remaining > 0) {
       const task = this.state.loop.activeTask;
       const method =
@@ -73,18 +73,29 @@ export class LoopboundGame extends Game {
         }
       }
 
-      const beforeTravel = task.kind === "travel" ? task.id : null;
       super.advanceLoop(step);
-      if (
-        beforeTravel &&
-        !this.state.loop.ended &&
-        this.state.loop.currentRegionId === beforeTravel
-      ) {
-        this.addPractice(TRAVEL_PRACTICE_REP, 1);
-      }
       remaining -= step;
       if (this.state.loop.ended) return;
     }
+  }
+
+  /** A dangerous committed fight is intentionally learned in visible play.
+   * Base offline fast-forward only subtracts task time and would therefore let
+   * a backgrounded app skip straight through the sentry's death wall. Freeze
+   * that one class of task while away; ordinary travel/study/generators keep
+   * their normal offline behavior. */
+  override applyOfflineProgress(): void {
+    const task = this.state.loop.activeTask;
+    if (task?.kind === "action") {
+      const action = this.content.actions[task.id];
+      const method =
+        action?.methods.find((candidate) => candidate.id === task.methodId) ?? action?.methods[0];
+      if (method?.practice?.failure) {
+        this.state.meta.lastSeenAt = Date.now();
+        return;
+      }
+    }
+    super.applyOfflineProgress();
   }
 
   override cancelTask(): void {
