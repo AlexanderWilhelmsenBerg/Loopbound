@@ -1,5 +1,6 @@
 import { Game } from "./Game";
 import type { ContentIndex } from "../model/content";
+import type { SchoolId } from "../model/types";
 import {
   actionMasteryBreakdown,
   generatorLearned,
@@ -17,6 +18,11 @@ import { appendActivityLog } from "./activityLog";
 export class LoopboundGame extends Game {
   constructor(content: ContentIndex) {
     super(content);
+  }
+
+  /** Base-engine breadcrumbs also belong in the rich transcript. */
+  override log(text: string): void {
+    appendActivityLog(this.state, { kind: "system", text });
   }
 
   override performAction(actionId: string, methodId?: string): boolean {
@@ -49,7 +55,7 @@ export class LoopboundGame extends Game {
     return ok;
   }
 
-  override startStudy(school: Parameters<Game["startStudy"]>[0]): boolean {
+  override startStudy(school: SchoolId): boolean {
     const ok = super.startStudy(school);
     if (ok) {
       const def = this.content.schools[school];
@@ -94,7 +100,8 @@ export class LoopboundGame extends Game {
               : this.content.balance.mastery.defaultGroupRepGain;
             this.addPractice(mastery.groupRepId, taskGain * Math.max(0, ratio));
           }
-          // Keep legacy rep ledgers alive so old saves retain their combat history.
+          // Keep the old combat ledger populated for save/export compatibility,
+          // but the authored task/group system is what controls speed now.
           if (method.practice.repId !== mastery.taskRepId) {
             this.addPractice(method.practice.repId, taskGain);
           }
@@ -139,11 +146,10 @@ export class LoopboundGame extends Game {
         super.advanceLoop(step);
         remaining -= step;
 
-        if (
-          !this.state.loop.ended &&
-          this.state.loop.activeTask?.id !== actionId &&
-          this.state.loop.worldState[`done_${actionId}`] === true
-        ) {
+        // Completion is detected by the task leaving the active slot. This also
+        // catches repeatable harvesting/search actions, not only one-off actions
+        // that write done_<id>.
+        if (!this.state.loop.ended && this.state.loop.activeTask?.id !== actionId) {
           const now = actionMasteryBreakdown(this.state, this.content, action, method);
           appendActivityLog(this.state, {
             kind: "action",
