@@ -1,5 +1,6 @@
 import type { BalanceConfig, ContentIndex, ContentPack } from "../model/content";
 import { buildContentIndex } from "../engine/contentLoader";
+import { mapKnowledgeFlag } from "../engine/LoopManager";
 import balanceJson from "./balance.json";
 import manifestJson from "./manifest.json";
 import coreJson from "./core.json";
@@ -13,8 +14,9 @@ function clonePack(json: unknown): ContentPack {
 function addRegionReveal(pack: ContentPack, eventId: string, regionId: string): void {
   const event = pack.storyEvents?.find((candidate) => candidate.id === eventId);
   if (!event) return;
-  if (event.effects.some((effect) => effect.type === "unlockRegion" && effect.regionId === regionId)) return;
-  event.effects.push({ type: "unlockRegion", regionId });
+  const flag = mapKnowledgeFlag(regionId);
+  if (event.effects.some((effect) => effect.type === "setFlag" && effect.flag === flag)) return;
+  event.effects.push({ type: "setFlag", flag, value: true });
 }
 
 function patchedCorePack(): ContentPack {
@@ -77,7 +79,7 @@ function patchedAct1Pack(): ContentPack {
       trigger: { type: "location", regionId: "forest_path" },
       conditions: [{ type: "flag", flag: "wore_amulet_once", equals: true }],
       priority: 20,
-      effects: [{ type: "unlockRegion", regionId: "bandit_camp" }],
+      effects: [{ type: "setFlag", flag: mapKnowledgeFlag("bandit_camp"), value: true }],
     });
   }
   if (!pack.storyEvents.some((event) => event.id === "evt_map_reveal_ritual_chamber")) {
@@ -85,7 +87,7 @@ function patchedAct1Pack(): ContentPack {
       id: "evt_map_reveal_ritual_chamber",
       trigger: { type: "actionPerformed", actionId: "act_crack_tower_gate_lock" },
       priority: 20,
-      effects: [{ type: "unlockRegion", regionId: "wizard_tower_inner" }],
+      effects: [{ type: "setFlag", flag: mapKnowledgeFlag("wizard_tower_inner"), value: true }],
     });
   }
 
