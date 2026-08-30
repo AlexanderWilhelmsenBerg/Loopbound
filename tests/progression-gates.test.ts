@@ -102,6 +102,17 @@ describe("combat wall and knowledge-gated magic progression", () => {
     expect(g.state.persistent.aptitude.evocation.level).toBe(2);
   });
 
+  it("hard-caps aptitude at the highest authored tier even after every lesson is known", () => {
+    const g = veteranTestGame();
+    g.state.flags.school_evocation_known = true;
+    for (let tier = 2; tier <= 5; tier += 1) {
+      g.state.flags[`magic_evocation_tier_${tier}_known`] = true;
+    }
+
+    g.grantAptitudeXp("evocation", 10_000_000, "instruction");
+    expect(g.state.persistent.aptitude.evocation.level).toBe(5);
+  });
+
   it("gives every magical tier an authored knowledge requirement", () => {
     const g = veteranTestGame();
     for (const school of Object.values(g.content.schools)) {
