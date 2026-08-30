@@ -5,11 +5,11 @@ import { cloneContent, loadStoredContentOverride } from "./runtimeOverrides";
 interface FrameworkMetadata {
   mapPositions?: Record<string, { x: number; y: number }>;
   actionMasteryGroups?: Record<string, string>;
+  /** Keys use actionId.methodId. Useful for long failure-practice tuning. */
+  practiceRatesPerSecond?: Record<string, number>;
 }
 
-/** Apply small framework-level metadata kept in one easy-to-edit JSON file.
- * The content packs remain the source for story/actions; framework.json holds
- * cross-cutting editor data such as map coordinates and mastery families. */
+/** Apply cross-cutting metadata kept in one easy-to-edit JSON file. */
 export function applyFrameworkMetadata(base: ContentIndex): ContentIndex {
   const content = cloneContent(base);
   const framework = frameworkJson as FrameworkMetadata;
@@ -22,11 +22,21 @@ export function applyFrameworkMetadata(base: ContentIndex): ContentIndex {
       content.actions[actionId].masteryGroup = groupId;
     }
   }
+  for (const [key, rate] of Object.entries(framework.practiceRatesPerSecond ?? {})) {
+    const split = key.lastIndexOf(".");
+    if (split <= 0) continue;
+    const actionId = key.slice(0, split);
+    const methodId = key.slice(split + 1);
+    const method = content.actions[actionId]?.methods.find((candidate) => candidate.id === methodId);
+    if (method?.practice && Number.isFinite(rate) && rate > 0) {
+      method.practice.repsPerLoopSec = rate;
+    }
+  }
   return content;
 }
 
 /** Browser game content = repository JSON + framework metadata + optional local
- * Content Studio override. Node tests receive only repository data. */
+ * Content Studio override. */
 export function prepareEditableContent(base: ContentIndex): ContentIndex {
   return loadStoredContentOverride(applyFrameworkMetadata(base));
 }
