@@ -5,6 +5,7 @@ import {
   effectiveMethodTimeSec,
   effectiveTravelTimeSec,
   masterySpeedMultiplier,
+  travelPracticeRepId,
   travelSpeedMultiplier,
 } from "../src/engine/modifiers";
 import { skipDialogue, veteranTestGame } from "./helpers";
@@ -32,7 +33,6 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
       expect(startTime).toBeLessThanOrEqual(previousStartTime);
 
       expect(g.performAction(action.id, method.id)).toBe(true);
-      // Committed combat cannot be cancelled to dodge its consequence.
       g.cancelTask();
       expect(g.state.loop.activeTask?.id).toBe(action.id);
 
@@ -56,8 +56,6 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
       break;
     }
 
-    // The current tuning happens to produce four learning deaths, but victory
-    // comes from the time-vs-survival threshold rather than a hardcoded attempt id.
     expect(deaths).toBeGreaterThanOrEqual(3);
     expect(deaths).toBeLessThanOrEqual(6);
     expect(g.state.loop.worldState.sentry_down).toBe(true);
@@ -81,20 +79,24 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
     expect(g.state.persistent.muscleMemory.points.eq(0)).toBe(true);
   });
 
-  it("learns travel familiarity automatically and uses it to shorten later journeys", () => {
+  it("learns local travel familiarity automatically without speeding unseen areas", () => {
     const g = veteranTestGame();
     g.state.loop.worldState.path_open = true;
     const base = 900;
-    const before = effectiveTravelTimeSec(g.state, g.content, base);
+    const origin = "amulet_hollow";
+    const hollowRep = travelPracticeRepId(origin);
+    const before = effectiveTravelTimeSec(g.state, g.content, base, origin);
+    const unseenForestBefore = travelSpeedMultiplier(g.state, "forest_path");
 
     expect(g.travelTo("forest_path")).toBe(true);
     g.advanceLoop(before + 1);
     expect(g.state.loop.currentRegionId).toBe("forest_path");
-    expect(g.state.loop.repsThisLoop.rep_travel).toBe(1);
+    expect(g.state.loop.repsThisLoop[hollowRep]).toBe(1);
 
-    const after = effectiveTravelTimeSec(g.state, g.content, base);
+    const after = effectiveTravelTimeSec(g.state, g.content, base, origin);
     expect(after).toBeLessThan(before);
-    expect(travelSpeedMultiplier(g.state)).toBeGreaterThan(1);
+    expect(travelSpeedMultiplier(g.state, origin)).toBeGreaterThan(1);
+    expect(travelSpeedMultiplier(g.state, "forest_path")).toBe(unseenForestBefore);
   });
 
   it("does not let offline progress skip through dangerous committed combat", () => {
