@@ -8,10 +8,11 @@ import { SchoolsView } from "./views/SchoolsView";
 import { MemoryView } from "./views/MemoryView";
 import { JournalView } from "./views/JournalView";
 import { SettingsView } from "./views/SettingsView";
+import { AdminView } from "./views/AdminView";
 import { DialogueOverlay } from "./overlays/DialogueOverlay";
 import { SummaryModal } from "./overlays/SummaryModal";
 
-type Tab = "world" | "map" | "schools" | "memory" | "journal" | "settings";
+type Tab = "world" | "map" | "schools" | "memory" | "journal" | "settings" | "admin";
 
 const TABS: { id: Tab; glyph: string; label: string }[] = [
   { id: "world", glyph: "🌲", label: "World" },
@@ -20,6 +21,7 @@ const TABS: { id: Tab; glyph: string; label: string }[] = [
   { id: "memory", glyph: "⚔", label: "Skills" },
   { id: "journal", glyph: "📖", label: "Journal" },
   { id: "settings", glyph: "⚙", label: "Settings" },
+  { id: "admin", glyph: "🛠", label: "Admin" },
 ];
 
 export function App() {
@@ -61,7 +63,7 @@ export function App() {
                 key={t.id}
                 className={tab === t.id ? "active" : ""}
                 style={{
-                  flex: "1 1 105px",
+                  flex: "1 1 95px",
                   color: tab === t.id ? "var(--accent)" : "var(--text-dim)",
                   borderColor: tab === t.id ? "var(--accent-soft)" : "transparent",
                   background: tab === t.id ? "var(--bg-raise2)" : "transparent",
@@ -81,6 +83,7 @@ export function App() {
         {tab === "memory" && <MemoryView />}
         {tab === "journal" && <JournalView />}
         {tab === "settings" && <SettingsView />}
+        {tab === "admin" && <AdminView />}
       </main>
       <DialogueOverlay />
       <SummaryModal />

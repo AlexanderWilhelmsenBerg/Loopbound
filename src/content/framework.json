@@ -1,0 +1,36 @@
+{
+  "mapPositions": {
+    "orchard_row": { "x": 335, "y": 405 },
+    "orchard_gate": { "x": 425, "y": 350 },
+    "briar_lane": { "x": 485, "y": 255 },
+    "creek_ford": { "x": 590, "y": 320 },
+    "fallen_oak": { "x": 665, "y": 225 },
+    "amulet_hollow": { "x": 735, "y": 315 },
+    "village_bellhollow": { "x": 500, "y": 500 },
+    "forest_path": { "x": 825, "y": 195 },
+    "bandit_camp": { "x": 925, "y": 260 },
+    "wizard_tower_outer": { "x": 930, "y": 70 },
+    "wizard_tower_inner": { "x": 990, "y": 45 }
+  },
+  "actionMasteryGroups": {
+    "act_search_hedgerow": "searching",
+    "act_gather_hedgerow_herbs": "gathering",
+    "act_search_windfall": "searching",
+    "act_gather_windfall_wood": "gathering",
+    "act_search_hollow": "searching",
+    "act_scavenge_sword": "searching",
+    "act_get_known_sword": "gathering",
+    "act_fight_bandit_sentry": "combat",
+    "act_search_command_tent": "searching",
+    "act_search_reliquary_tent": "searching",
+    "act_search_quartermaster_tent": "searching",
+    "act_get_better_sword": "gathering",
+    "act_follow_bandits": "stealth",
+    "act_hide_in_hollow": "stealth",
+    "act_read_creek_trail": "searching",
+    "act_sell_herbs": "social"
+  },
+  "practiceRatesPerSecond": {
+    "act_fight_bandit_sentry.method_sword": 0.0016666666666666668
+  }
+}

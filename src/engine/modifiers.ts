@@ -1,16 +1,16 @@
-import type { ActionDef, ActionMethod, ContentIndex } from "../model/content";
+import type { ActionDef, ActionMethod, ContentIndex, MasteryCurveConfig } from "../model/content";
 import type { GameState, SchoolId } from "../model/types";
 
 // ---------------------------------------------------------------------------
 // Automatic mastery
 // ---------------------------------------------------------------------------
-// Doing a thing is what makes the protagonist better at that thing. There is
-// no spendable prestige tree in the time-cost path anymore. Practice from the
-// current loop counts immediately; settlement only makes those repetitions
-// survive the rewind.
+// Practice has two layers:
+//   1. exact task familiarity (fast growth), e.g. picking this herb patch;
+//   2. broad group familiarity (slow growth), e.g. gathering in general.
+// Both use smooth capped diminishing-return curves authored in balance.json.
 
-const MASTERY_MAX_SPEED = 6;
-const MASTERY_SOFT_CAP_REPS = 8;
+const LEGACY_MASTERY_MAX_SPEED = 6;
+const LEGACY_MASTERY_SOFT_CAP_REPS = 8;
 
 export function practiceReps(
   state: GameState,
@@ -23,18 +23,28 @@ export function practiceReps(
   );
 }
 
-/** Smooth capped growth with strong early gains and diminishing returns. */
-export function masterySpeedFromReps(reps: number): number {
+export function masteryCurveSpeed(reps: number, curve: MasteryCurveConfig): number {
   const safe = Math.max(0, reps);
-  return 1 + (MASTERY_MAX_SPEED - 1) * (1 - Math.exp(-safe / MASTERY_SOFT_CAP_REPS));
+  const maxSpeed = Math.max(1, Number(curve.maxSpeed) || 1);
+  const softCap = Math.max(0.001, Number(curve.softCapReps) || 1);
+  return 1 + (maxSpeed - 1) * (1 - Math.exp(-safe / softCap));
+}
+
+/** Legacy helper retained for old tests/saves. New action timing uses the
+ * content-authored task/group curves below. */
+export function masterySpeedFromReps(reps: number): number {
+  return masteryCurveSpeed(reps, {
+    maxSpeed: LEGACY_MASTERY_MAX_SPEED,
+    softCapReps: LEGACY_MASTERY_SOFT_CAP_REPS,
+  });
 }
 
 export function masterySpeedMultiplier(state: GameState, repId: string): number {
   return masterySpeedFromReps(practiceReps(state, repId));
 }
 
-/** Prefer the authored rep id when older content supplies one; otherwise the
- * primaryStat itself defines the practiced area. */
+/** Old content often declares a broad rep id. We still award it for save
+ * compatibility, but it no longer directly defines the full action speed. */
 export function methodPracticeRepId(method: ActionMethod): string | null {
   const authored = (method.grants ?? []).find((grant) => grant.type === "muscleMemoryReps");
   if (authored?.type === "muscleMemoryReps") return authored.repId;
@@ -47,14 +57,109 @@ export function methodPracticeRepId(method: ActionMethod): string | null {
   return null;
 }
 
-export function methodMasterySpeedMultiplier(state: GameState, method: ActionMethod): number {
-  const repId = method.practice?.repId ?? methodPracticeRepId(method);
-  return repId ? masterySpeedMultiplier(state, repId) : 1;
+export function inferredMasteryGroup(action: ActionDef, method: ActionMethod): string | null {
+  if (method.mastery?.groupId) return method.mastery.groupId;
+  if (action.masteryGroup) return action.masteryGroup;
+  if (action.actionKind === "gather") return "gathering";
+  if (action.actionKind === "search") return "searching";
+
+  const stat = method.primaryStat.toLowerCase();
+  const animation = method.animationCategory.toLowerCase();
+  if (stat.includes("combat") || animation.includes("combat")) return "combat";
+  if (stat.includes("stealth") || animation.includes("stealth")) return "stealth";
+  if (stat.includes("haggling") || animation.includes("social")) return "social";
+  if (animation.includes("study") || animation.includes("puzzle") || stat.startsWith("aptitude:")) return "study";
+  if (stat.includes("woodcraft")) return "woodcraft";
+  return null;
 }
 
-/** Combat aptitude is just visible combat experience now, not a purchased rank. */
+export function taskPracticeRepId(action: ActionDef, method: ActionMethod): string {
+  const id = method.mastery?.taskId ?? action.taskMasteryId ?? action.id;
+  return `rep_task_${id}`;
+}
+
+export function groupPracticeRepId(groupId: string): string {
+  return `rep_group_${groupId}`;
+}
+
+export interface ActionMasteryBreakdown {
+  taskRepId: string;
+  groupRepId: string | null;
+  taskReps: number;
+  groupReps: number;
+  taskSpeed: number;
+  groupSpeed: number;
+  totalSpeed: number;
+  taskRepGain: number;
+  groupRepGain: number;
+  groupId: string | null;
+}
+
+export function actionMasteryBreakdown(
+  state: GameState,
+  content: ContentIndex,
+  action: ActionDef,
+  method: ActionMethod
+): ActionMasteryBreakdown {
+  const cfg = content.balance.mastery;
+  const taskRepId = taskPracticeRepId(action, method);
+  const groupId = inferredMasteryGroup(action, method);
+  const groupRepId = groupId ? groupPracticeRepId(groupId) : null;
+  const groupCfg = groupId ? cfg.groups[groupId] : undefined;
+
+  const taskReps = practiceReps(state, taskRepId);
+  const groupReps = groupRepId ? practiceReps(state, groupRepId) : 0;
+  const taskSpeed = masteryCurveSpeed(taskReps, cfg.task);
+  const groupSpeed = groupRepId
+    ? masteryCurveSpeed(groupReps, {
+        maxSpeed: groupCfg?.maxSpeed ?? cfg.group.maxSpeed,
+        softCapReps: groupCfg?.softCapReps ?? cfg.group.softCapReps,
+      })
+    : 1;
+
+  const totalSpeed = Math.min(Math.max(1, cfg.totalMaxSpeed), taskSpeed * groupSpeed);
+  const taskRepGain = Math.max(
+    0,
+    method.mastery?.taskRepGain ?? action.taskRepGain ?? cfg.defaultTaskRepGain
+  );
+  const groupRepGain = groupRepId
+    ? Math.max(
+        0,
+        method.mastery?.groupRepGain ??
+          action.groupRepGain ??
+          groupCfg?.repGain ??
+          cfg.defaultGroupRepGain
+      )
+    : 0;
+
+  return {
+    taskRepId,
+    groupRepId,
+    taskReps,
+    groupReps,
+    taskSpeed,
+    groupSpeed,
+    totalSpeed,
+    taskRepGain,
+    groupRepGain,
+    groupId,
+  };
+}
+
+export function actionMasterySpeedMultiplier(
+  state: GameState,
+  content: ContentIndex,
+  action: ActionDef,
+  method: ActionMethod
+): number {
+  return actionMasteryBreakdown(state, content, action, method).totalSpeed;
+}
+
+/** Combat aptitude is visible combat experience, not a purchased rank. */
 export function combatPracticeReps(state: GameState, skill = "swordplay", includeThisLoop = true): number {
-  return practiceReps(state, `rep_${skill}`, includeThisLoop);
+  const exact = practiceReps(state, `rep_task_${skill}`, includeThisLoop);
+  const legacy = practiceReps(state, `rep_${skill}`, includeThisLoop);
+  return Math.max(exact, legacy);
 }
 
 export function combatAptitudeLevel(state: GameState, skill = "swordplay"): number {
@@ -65,18 +170,15 @@ export function combatAptitudeTimeFactor(state: GameState, skill = "swordplay"):
   return 1 / masterySpeedMultiplier(state, `rep_${skill}`);
 }
 
-/** Effective multiplier applied to a method's base time cost. Values below 1
- * mean the action is faster than its authored first-attempt duration. */
+/** Non-mastery method modifiers: equipment and magical aptitude. */
 export function methodTimeMultiplier(
   state: GameState,
-  _content: ContentIndex,
+  content: ContentIndex,
   method: ActionMethod
 ): number {
-  let factor = 1 / methodMasterySpeedMultiplier(state, method);
+  let factor = 1;
 
-  // A good blade does not teach technique, but it makes learned technique more
-  // effective. The quartermaster sword therefore improves later sword actions
-  // without granting permanent mastery by itself.
+  // A good blade does not teach technique, but it makes learned technique more effective.
   if (
     method.primaryStat === "combatAptitude:swordplay" &&
     state.loop.worldState["has_better_sword"] === true
@@ -84,21 +186,17 @@ export function methodTimeMultiplier(
     factor *= 0.8;
   }
 
-  // Magic retains its own aptitude compression. Knowledge gates decide whether
-  // the tier exists; repeated ordinary actions are handled by mastery above.
   if (method.primaryStat.startsWith("aptitude:")) {
     const school = method.primaryStat.slice("aptitude:".length) as SchoolId;
     const apt = state.persistent.aptitude[school];
-    if (apt) {
-      const content = _content;
-      factor *= Math.pow(content.balance.aptitude.timeCompressionPerLevel, apt.level);
-    }
+    if (apt) factor *= Math.pow(content.balance.aptitude.timeCompressionPerLevel, apt.level);
   }
 
   return Math.max(0.02, factor);
 }
 
-/** Effective time cost of a method right now, honoring solved-puzzle flags. */
+/** Effective method time without an action context. Primarily used by old
+ * callers and puzzle/magic helpers; action timing should use effectiveActionTimeSec. */
 export function effectiveMethodTimeSec(
   state: GameState,
   content: ContentIndex,
@@ -156,14 +254,22 @@ export function effectiveActionTimeSec(
   action: ActionDef,
   method: ActionMethod
 ): number {
-  const base = effectiveMethodTimeSec(state, content, method);
-  if (action.actionKind !== "search" || !action.depositId) return base;
-  const growth = content.balance.search?.timeGrowth ?? 1.6;
-  return Math.max(1, base * Math.pow(growth, searchesThisLoop(state, action.depositId)));
+  const solvedBase =
+    method.onceSolvedFlag && state.flags[method.onceSolvedFlag] === true
+      ? (method.onceSolvedTimeCostSec ?? method.baseTimeCostSec)
+      : method.baseTimeCostSec;
+  const mastery = actionMasterySpeedMultiplier(state, content, action, method);
+  const methodFactor = methodTimeMultiplier(state, content, method);
+  let effective = Math.max(1, (solvedBase * methodFactor) / mastery);
+
+  if (action.actionKind === "search" && action.depositId) {
+    const growth = content.balance.search?.timeGrowth ?? 1.6;
+    effective *= Math.pow(growth, searchesThisLoop(state, action.depositId));
+  }
+  return Math.max(1, effective);
 }
 
-/** What the button should display as the total speed modifier from the authored
- * duration to the duration the player will actually pay right now. */
+/** What the button displays from authored first-attempt duration to current cost. */
 export function actionSpeedMultiplier(
   state: GameState,
   content: ContentIndex,
@@ -183,19 +289,30 @@ export function travelPracticeRepId(originRegionId: string): string {
   return `rep_travel_${originRegionId}`;
 }
 
+export const TRAVEL_GROUP_REP = "rep_group_travel";
+
 export function travelSpeedMultiplier(
   state: GameState,
+  content?: ContentIndex,
   originRegionId = state.loop.currentRegionId
 ): number {
-  return masterySpeedMultiplier(state, travelPracticeRepId(originRegionId));
+  if (!content?.balance.mastery) return masterySpeedMultiplier(state, travelPracticeRepId(originRegionId));
+  const cfg = content.balance.mastery;
+  const groupCfg = cfg.groups.travel;
+  const local = masteryCurveSpeed(practiceReps(state, travelPracticeRepId(originRegionId)), cfg.task);
+  const broad = masteryCurveSpeed(practiceReps(state, TRAVEL_GROUP_REP), {
+    maxSpeed: groupCfg?.maxSpeed ?? cfg.group.maxSpeed,
+    softCapReps: groupCfg?.softCapReps ?? cfg.group.softCapReps,
+  });
+  return Math.min(cfg.totalMaxSpeed, local * broad);
 }
 
 export function travelTimeMultiplier(
   state: GameState,
-  _content: ContentIndex,
+  content: ContentIndex,
   originRegionId = state.loop.currentRegionId
 ): number {
-  return 1 / travelSpeedMultiplier(state, originRegionId);
+  return 1 / travelSpeedMultiplier(state, content, originRegionId);
 }
 
 export function effectiveTravelTimeSec(
@@ -211,9 +328,6 @@ export function effectiveTravelTimeSec(
 // Construction knowledge
 // ---------------------------------------------------------------------------
 
-/** Building is knowledge, not menu discovery. A work/generator is usable only
- * after a school tier explicitly teaches it or a story action sets the matching
- * generator_known_* flag. */
 export function generatorLearned(
   state: GameState,
   content: ContentIndex,
@@ -230,9 +344,6 @@ export function generatorLearned(
   return false;
 }
 
-// The old Memory tree modified XP and yields. Those spendable upgrades are no
-// longer part of progression; repetition changes time, while authored actions
-// and magic aptitude control yields/XP.
 export function xpMultiplier(_state: GameState, _content: ContentIndex, _school: SchoolId): number {
   return 1;
 }

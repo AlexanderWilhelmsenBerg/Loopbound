@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { newTestGame, skipDialogue, veteranTestGame } from "./helpers";
-import { effectiveMethodTimeSec } from "../src/engine/modifiers";
+import {
+  effectiveActionTimeSec,
+  effectiveMethodTimeSec,
+  groupPracticeRepId,
+  taskPracticeRepId,
+} from "../src/engine/modifiers";
 
 function keepTimeMoving(g: ReturnType<typeof newTestGame>): void {
   g.state.loop.activeTask = {
@@ -41,7 +46,7 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
     // Idle menu time no longer advances the story. Spend the remaining harvest
     // evening actually walking with the friend until the timed raid beat fires.
     let guard = 0;
-    while (!g.activeDialogue && guard++ < 30) {
+    while (!g.activeDialogue && guard++ < 40) {
       expect(g.performAction("act_walk_with_wren")).toBe(true);
       const duration = g.state.loop.activeTask!.remainingLoopSec;
       g.advanceLoop(duration + 1);
@@ -146,14 +151,17 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
   it("clears the sentry wall, then requires a camp search before revealing where the friend went", () => {
     const g = veteranTestGame();
     g.state.loop.loopNumber = 6;
-    g.state.persistent.muscleMemory.lifetimeReps["rep_swordplay"] = 100;
+
+    const fightAction = g.content.actions.act_fight_bandit_sentry;
+    const fight = fightAction.methods.find((m) => m.id === "method_sword")!;
+    g.state.persistent.muscleMemory.lifetimeReps[taskPracticeRepId(fightAction, fight)] = 100;
+    g.state.persistent.muscleMemory.lifetimeReps[groupPracticeRepId("combat")] = 25;
 
     expect(g.performAction("act_scavenge_sword")).toBe(true);
     g.advanceLoop(1000);
     expect(g.state.loop.worldState["has_sword"]).toBe(true);
 
-    const fight = g.content.actions.act_fight_bandit_sentry.methods.find((m) => m.id === "method_sword")!;
-    const fightTime = effectiveMethodTimeSec(g.state, g.content, fight);
+    const fightTime = effectiveActionTimeSec(g.state, g.content, fightAction, fight);
     expect(fightTime).toBeLessThan(3000);
     expect(g.performAction("act_fight_bandit_sentry", "method_sword")).toBe(true);
     g.advanceLoop(fightTime + 100);
@@ -249,6 +257,9 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
   it("magical backfire is a real death vector without Mana Control", () => {
     const g = veteranTestGame();
     g.state.flags["bandit_wall_cleared"] = true;
+    // Tier levels are only valid when the corresponding magical knowledge has
+    // actually been learned. Keep this story regression inside the real rules.
+    g.state.flags["school_evocation_known"] = true;
     g.state.persistent.aptitude.evocation.level = 1;
 
     expect(g.performAction("act_overchannel")).toBe(true);

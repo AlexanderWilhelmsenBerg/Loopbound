@@ -1,0 +1,204 @@
+# Loopbound Content Authoring
+
+Loopbound is designed as a small time-loop game engine with game content stored as JSON.
+
+## Where to edit
+
+The repository content lives under `src/content/`:
+
+- `core.json` — regions, routes, schools, resources, generators and core actions.
+- `act1.json` — Act 1 actions, NPCs, events, dialogue, lore and journal topics.
+- `prologue-expansion.json` — the pre-amulet chase areas, actions and story.
+- `balance.json` — global timing, aptitude, search and mastery curves.
+- `framework.json` — cross-cutting authoring metadata such as map positions, action mastery families and special continuous-practice rates.
+- `manifest.json` — the primary pack load order.
+
+The game also has an **Admin → Content Studio** screen. It edits the *resolved content index* the running engine is actually using. That is useful when content is composed from more than one pack: you can inspect/change the final region, action or event without having to guess which source produced it.
+
+The Content Studio can:
+
+- edit a region/location and its routes;
+- edit every action, method, base duration, cost and grant;
+- edit events, conditions and effects;
+- edit dialogue/story text, lore and journal entries;
+- edit schools, generators, resources, deposits and NPCs;
+- edit all balance and diminishing-return values;
+- apply a change live for quick testing;
+- save a browser-local content override that survives refreshes;
+- import/export the full resolved game as JSON.
+
+A browser content override changes **content**, not the player's save. Use **Reset to repository JSON** in Admin to remove it.
+
+## Locations and map placement
+
+Regions have the usual route graph plus an optional map position:
+
+```json
+{
+  "id": "forest_path",
+  "displayName": "Forest Path",
+  "description": "A game trail through the woods.",
+  "mapPosition": { "x": 825, "y": 195 },
+  "travelEdges": [
+    { "toRegionId": "bandit_camp", "baseTimeCostSec": 600 }
+  ],
+  "generatorsAvailable": []
+}
+```
+
+The map uses a logical `1200 × 700`-ish canvas. Positions do not need to form a grid; they are intentionally authored coordinates so geographic distance can make visual sense.
+
+Unknown locations are still controlled by knowledge flags/events. A map coordinate does **not** reveal a location by itself.
+
+## Actions and mastery
+
+Every action has an exact-task familiarity. Related actions can additionally share a broad mastery family:
+
+```json
+{
+  "id": "act_pick_berries",
+  "displayName": "Pick berries",
+  "regionId": "forest_path",
+  "actionKind": "gather",
+  "masteryGroup": "gathering",
+  "taskRepGain": 1,
+  "groupRepGain": 0.18,
+  "methods": [
+    {
+      "id": "m_pick_berries",
+      "label": "Pick",
+      "primaryStat": "muscleMemory:foraging",
+      "animationCategory": "gather",
+      "baseTimeCostSec": 240,
+      "grants": [
+        { "type": "resource", "resourceId": "food", "amount": 4 }
+      ]
+    }
+  ]
+}
+```
+
+The exact task learns quickly. The broad family learns much more slowly. This means:
+
+- picking the same herbs repeatedly can become very fast;
+- that experience also makes the character somewhat better at gathering berries, food, wood, etc.;
+- it does **not** make a brand-new gathering task instantly as fast as the practiced herb task.
+
+The final action speed is approximately:
+
+`task familiarity × group familiarity`, capped by `balance.mastery.totalMaxSpeed`.
+
+Both curves use smooth diminishing returns:
+
+`1 + (maxSpeed - 1) × (1 - e^(-reps / softCapReps))`
+
+You normally do not need to calculate this manually. **Admin → Content Studio → Diminishing-return simulator** shows the result interactively.
+
+### Global mastery configuration
+
+`balance.json` contains:
+
+```json
+"mastery": {
+  "task": { "maxSpeed": 4, "softCapReps": 8 },
+  "group": { "maxSpeed": 2, "softCapReps": 30 },
+  "totalMaxSpeed": 6,
+  "defaultTaskRepGain": 1,
+  "defaultGroupRepGain": 0.2,
+  "groups": {
+    "gathering": {
+      "displayName": "Gathering",
+      "maxSpeed": 2,
+      "softCapReps": 35,
+      "repGain": 0.18
+    }
+  }
+}
+```
+
+Actions can override their gains, and an individual method can override the action:
+
+```json
+"mastery": {
+  "taskId": "careful_herb_harvest",
+  "groupId": "gathering",
+  "taskRepGain": 1.2,
+  "groupRepGain": 0.12
+}
+```
+
+## Dangerous continuous practice
+
+Some actions teach while they are still running. The Hollow sentry is the main example. Its method has:
+
+```json
+"practice": {
+  "repId": "rep_swordplay",
+  "repsPerLoopSec": 0.0016666666666666668,
+  "failure": {
+    "baseSurvivalSec": 700,
+    "masteryExponent": 1.4,
+    "headline": "..."
+  }
+}
+```
+
+This is why dying partway through the sentry fight is still useful: the elapsed combat time has already increased task and Combat familiarity.
+
+`framework.json` exposes `practiceRatesPerSecond` for quick tuning of these special long actions without editing TypeScript.
+
+## Events and knowledge
+
+Story events are data:
+
+```json
+{
+  "id": "evt_found_map",
+  "displayName": "Found the ranger's map",
+  "trigger": { "type": "actionPerformed", "actionId": "act_search_cabin" },
+  "conditions": [],
+  "effects": [
+    { "type": "setFlag", "flag": "map_known_north_road", "value": true },
+    { "type": "grantJournal", "topicId": "topic_north_road" },
+    { "type": "showDialogue", "dialogueId": "dlg_found_map" }
+  ]
+}
+```
+
+Knowledge and skill are intentionally separate. Repeating an action can make execution faster, but it cannot invent a location, spell, construction plan or story fact the character never learned.
+
+## The activity transcript
+
+The World screen contains **Story & Activity Log**, newest first. It records:
+
+- actions started/completed;
+- travel;
+- fired story events;
+- dialogue lines;
+- player choices;
+- full lore text;
+- full journal text;
+- notable/system story messages.
+
+The log is meant to be readable history, not merely a debug console. If a dialogue or lore popup was missed, the important text should still be recoverable there.
+
+## Testing content changes
+
+A normal pull request now runs GitHub Actions with:
+
+```bash
+npm ci
+npm run validate:content
+npm test
+npm run build
+```
+
+For local work, use those same commands before committing.
+
+When experimenting in Content Studio, **Apply live** is intentionally quick and permissive. Use **Save browser override & reload** to test a full reload. Export the resolved JSON once the experiment feels right, then move the intended changes into the repository JSON files for source control.
+
+## Future food/water survival
+
+The engine already distinguishes wall-clock time from **lived in-world time**. If the player is idle in menus, in-world time does not move. Actions, travel and study advance lived time.
+
+Food/water should therefore drain from the same lived-time path when introduced. That keeps survival fair: reading a menu for ten real minutes should not make the character starve, while spending three in-game hours fighting or travelling should.

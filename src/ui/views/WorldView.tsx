@@ -1,6 +1,7 @@
 import { game, useGameRev } from "../gameInstance";
 import { fmt, fmtLoopTime, D } from "../../engine/num";
 import {
+  actionMasteryBreakdown,
   actionSpeedMultiplier,
   depositCap,
   depositRemaining,
@@ -15,6 +16,7 @@ import type { ActionDef, ActionMethod, GeneratorDef } from "../../model/content"
 export function WorldView() {
   useGameRev();
   const g = game();
+  const newestFirst = [...g.state.loop.log].reverse();
 
   return (
     <div className="view">
@@ -27,15 +29,25 @@ export function WorldView() {
       <Generators />
 
       <div className="card">
-        <h3>Log</h3>
-        <div className="log">
-          {[...g.state.loop.log].reverse().map((entry, i) => (
-            <div key={i}>
-              <span className="at">{fmtLoopTime(entry.atLoopSec)}</span>
-              {g.template(entry.text)}
+        <h3>Story & Activity Log</h3>
+        <div className="dim" style={{ marginBottom: 8 }}>
+          Latest first. Dialogue, choices, story events, lore, journal discoveries, travel and actions are recorded here.
+        </div>
+        <div className="log rich-log" aria-live="polite">
+          {newestFirst.map((entry, i) => (
+            <div key={`${entry.atLoopSec}-${newestFirst.length - i}`} className={`log-entry log-${entry.kind ?? "system"}`}>
+              <div className="log-meta">
+                <span className="at">{fmtLoopTime(entry.atLoopSec)}</span>
+                {entry.kind && <span className="log-kind">{entry.kind}</span>}
+                {entry.title && <strong>{g.template(entry.title)}</strong>}
+              </div>
+              <div className="log-text">
+                {entry.speaker && !entry.title && <strong>{entry.speaker}: </strong>}
+                {g.template(entry.text)}
+              </div>
             </div>
           ))}
-          {g.state.loop.log.length === 0 && <div className="dim">The night is quiet. For now.</div>}
+          {g.state.loop.log.length === 0 && <div className="dim">Nothing has happened yet.</div>}
         </div>
       </div>
     </div>
@@ -150,18 +162,27 @@ function MethodButton({
   const g = game();
   const effSec = effectiveActionTimeSec(g.state, g.content, action, method);
   const speed = actionSpeedMultiplier(g.state, g.content, action, method);
+  const mastery = actionMasteryBreakdown(g.state, g.content, action, method);
   const affordable = g.canAffordMethod(method);
+  const groupName = mastery.groupId
+    ? g.content.balance.mastery.groups[mastery.groupId]?.displayName ?? mastery.groupId
+    : null;
 
   return (
     <button
       disabled={busy || !affordable || blocked !== null}
       onClick={() => g.performAction(action.id, method.id)}
-      title={blocked ?? (affordable ? "" : "Can't afford the cost")}
+      title={blocked ?? (affordable ? `${mastery.taskSpeed.toFixed(2)}× task${groupName ? ` · ${mastery.groupSpeed.toFixed(2)}× ${groupName}` : ""}` : "Can't afford the cost")}
     >
       <div>
         {method.label}{" "}
         <span className="time-cost">{fmtLoopTime(effSec)} · {speed.toFixed(2)}×</span>
       </div>
+      {groupName && (
+        <div className="mastery-tag">
+          task {mastery.taskSpeed.toFixed(2)}× · {groupName} {mastery.groupSpeed.toFixed(2)}×
+        </div>
+      )}
       {(method.costs ?? []).length > 0 && (
         <div className="cost-tag">
           {(method.costs ?? [])
@@ -181,8 +202,6 @@ function Generators() {
     .filter((d): d is GeneratorDef => !!d)
     .filter((d) => generatorLearned(g.state, g.content, d.id) && allConditionsMet(g.state, d.unlock));
 
-  // Unknown construction is not a teaser list. Until the character learns how
-  // to make something here, the whole system stays out of sight.
   if (defs.length === 0) return null;
 
   return (

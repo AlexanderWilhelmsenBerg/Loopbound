@@ -1,0 +1,79 @@
+import { describe, expect, it } from "vitest";
+import { loadContent } from "../src/content";
+import { applyFrameworkMetadata } from "../src/content/editableContent";
+import { validateEditableContent, cloneContent } from "../src/content/runtimeOverrides";
+import { actionMasteryBreakdown, masteryCurveSpeed } from "../src/engine/modifiers";
+import { veteranTestGame, skipDialogue } from "./helpers";
+
+describe("editable content framework", () => {
+  it("applies JSON-authored map positions, mastery groups and practice tuning", () => {
+    const content = applyFrameworkMetadata(loadContent());
+
+    expect(content.regions.amulet_hollow.mapPosition).toEqual({ x: 735, y: 315 });
+    expect(content.actions.act_gather_hedgerow_herbs.masteryGroup).toBe("gathering");
+    expect(content.actions.act_fight_bandit_sentry.masteryGroup).toBe("combat");
+
+    const sword = content.actions.act_fight_bandit_sentry.methods.find((method) => method.id === "method_sword")!;
+    expect(sword.practice?.repsPerLoopSec).toBeCloseTo(1 / 600, 8);
+  });
+
+  it("keeps broad familiarity slower than exact-task familiarity by default", () => {
+    const content = applyFrameworkMetadata(loadContent());
+    const cfg = content.balance.mastery;
+    const group = cfg.groups.gathering;
+
+    const taskAtFive = masteryCurveSpeed(5, cfg.task);
+    const groupAtFive = masteryCurveSpeed(5, {
+      maxSpeed: group.maxSpeed ?? cfg.group.maxSpeed,
+      softCapReps: group.softCapReps ?? cfg.group.softCapReps,
+    });
+
+    expect(taskAtFive).toBeGreaterThan(groupAtFive);
+    expect(group.repGain).toBeLessThan(cfg.defaultTaskRepGain);
+  });
+
+  it("round-trips resolved content as plain JSON for the Content Studio", () => {
+    const content = applyFrameworkMetadata(loadContent());
+    const json = JSON.stringify(content);
+    const restored = validateEditableContent(JSON.parse(json));
+    const clone = cloneContent(restored);
+
+    expect(clone.actions.act_fight_bandit_sentry.methods[0].baseTimeCostSec).toBeGreaterThan(0);
+    expect(clone.storyEvents.length).toBe(content.storyEvents.length);
+    expect(clone.balance.mastery.totalMaxSpeed).toBe(6);
+  });
+
+  it("uses separate exact-task and group ledgers for a real action", () => {
+    const g = veteranTestGame();
+    const action = g.content.actions.act_gather_hedgerow_herbs;
+    const method = action.methods[0];
+    const mastery = actionMasteryBreakdown(g.state, g.content, action, method);
+
+    expect(mastery.taskRepId).toBe("rep_task_act_gather_hedgerow_herbs");
+    expect(mastery.groupRepId).toBe("rep_group_gathering");
+    expect(mastery.taskRepGain).toBeGreaterThan(mastery.groupRepGain);
+  });
+});
+
+describe("rich activity transcript", () => {
+  it("logs actions, events, journal text and lore text rather than only terse breadcrumbs", () => {
+    const g = veteranTestGame();
+    g.state.flags.bandit_wall_cleared = true;
+    g.state.loop.currentRegionId = "bandit_camp";
+
+    expect(g.performAction("act_search_command_tent")).toBe(true);
+    g.advanceLoop(2000);
+
+    const kinds = g.state.loop.log.map((entry) => entry.kind);
+    expect(kinds).toContain("action");
+    expect(kinds).toContain("event");
+    expect(kinds).toContain("journal");
+    expect(kinds).toContain("lore");
+
+    const journal = g.state.loop.log.find((entry) => entry.kind === "journal" && entry.title?.includes("Where They Took"));
+    expect(journal?.text).toMatch(/basalt tower/i);
+    const lore = g.state.loop.log.find((entry) => entry.kind === "lore" && entry.title?.includes("Bandits"));
+    expect(lore?.text.length).toBeGreaterThan(20);
+    skipDialogue(g);
+  });
+});

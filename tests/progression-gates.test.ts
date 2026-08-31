@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  actionMasteryBreakdown,
   actionSpeedMultiplier,
   effectiveActionTimeSec,
-  effectiveMethodTimeSec,
   effectiveTravelTimeSec,
-  masterySpeedMultiplier,
+  groupPracticeRepId,
+  taskPracticeRepId,
   travelPracticeRepId,
   travelSpeedMultiplier,
 } from "../src/engine/modifiers";
@@ -23,13 +24,14 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
     expect(method.requirements?.some((c) => c.type === "muscleMemoryUpgrade")).toBe(false);
 
     let deaths = 0;
-    let previousStartTime = effectiveMethodTimeSec(g.state, g.content, method);
+    let previousStartTime = effectiveActionTimeSec(g.state, g.content, action, method);
     expect(previousStartTime).toBe(13_500);
 
-    while (deaths < 8) {
+    while (deaths < 12) {
       g.state.loop.worldState.has_sword = true;
-      const beforeLifetime = g.state.persistent.muscleMemory.lifetimeReps.rep_swordplay ?? 0;
-      const startTime = effectiveMethodTimeSec(g.state, g.content, method);
+      const taskRep = taskPracticeRepId(action, method);
+      const beforeLifetime = g.state.persistent.muscleMemory.lifetimeReps[taskRep] ?? 0;
+      const startTime = effectiveActionTimeSec(g.state, g.content, action, method);
       expect(startTime).toBeLessThanOrEqual(previousStartTime);
 
       expect(g.performAction(action.id, method.id)).toBe(true);
@@ -41,9 +43,9 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
       if (g.state.loop.ended) {
         deaths += 1;
         expect(g.state.loop.ended.cause).toBe("death");
-        const afterLifetime = g.state.persistent.muscleMemory.lifetimeReps.rep_swordplay ?? 0;
+        const afterLifetime = g.state.persistent.muscleMemory.lifetimeReps[taskRep] ?? 0;
         expect(afterLifetime).toBeGreaterThan(beforeLifetime);
-        expect(g.summary?.muscleMemory.perAction.some((row) => row.repId === "rep_swordplay")).toBe(true);
+        expect(g.summary?.muscleMemory.perAction.some((row) => row.repId === taskRep)).toBe(true);
 
         previousStartTime = startTime;
         g.beginNextLoop();
@@ -57,36 +59,63 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
     }
 
     expect(deaths).toBeGreaterThanOrEqual(3);
-    expect(deaths).toBeLessThanOrEqual(6);
+    expect(deaths).toBeLessThanOrEqual(10);
     expect(g.state.loop.worldState.sentry_down).toBe(true);
-    expect(masterySpeedMultiplier(g.state, "rep_swordplay")).toBeGreaterThan(3);
+    expect(actionMasteryBreakdown(g.state, g.content, action, method).totalSpeed).toBeGreaterThan(3);
   });
 
-  it("automatically makes repeated ordinary actions faster without spending points", () => {
+  it("combines fast task familiarity with slower shared group familiarity", () => {
     const g = veteranTestGame();
     const action = g.content.actions.act_search_hollow_herbs;
     const method = action.methods[0];
     const noviceTime = effectiveActionTimeSec(g.state, g.content, action, method);
     const noviceSpeed = actionSpeedMultiplier(g.state, g.content, action, method);
+    const novice = actionMasteryBreakdown(g.state, g.content, action, method);
 
-    g.state.loop.repsThisLoop.rep_foraging = 5;
+    g.state.loop.repsThisLoop[novice.taskRepId] = 5;
+    if (novice.groupRepId) g.state.loop.repsThisLoop[novice.groupRepId] = 1;
+
     const practicedTime = effectiveActionTimeSec(g.state, g.content, action, method);
     const practicedSpeed = actionSpeedMultiplier(g.state, g.content, action, method);
+    const practiced = actionMasteryBreakdown(g.state, g.content, action, method);
 
     expect(noviceSpeed).toBeCloseTo(1, 5);
     expect(practicedTime).toBeLessThan(noviceTime);
     expect(practicedSpeed).toBeGreaterThan(noviceSpeed);
+    expect(practiced.taskSpeed).toBeGreaterThan(practiced.groupSpeed);
     expect(g.state.persistent.muscleMemory.points.eq(0)).toBe(true);
   });
 
-  it("learns local travel familiarity automatically without speeding unseen areas", () => {
+  it("shares gathering familiarity across different gather tasks without sharing exact-task familiarity", () => {
+    const g = veteranTestGame();
+    const herbs = g.content.actions.act_gather_hedgerow_herbs;
+    const wood = g.content.actions.act_gather_windfall_wood;
+    const hm = herbs.methods[0];
+    const wm = wood.methods[0];
+
+    const herbMastery = actionMasteryBreakdown(g.state, g.content, herbs, hm);
+    const woodMastery = actionMasteryBreakdown(g.state, g.content, wood, wm);
+    expect(herbMastery.groupId).toBe("gathering");
+    expect(woodMastery.groupId).toBe("gathering");
+    expect(herbMastery.taskRepId).not.toBe(woodMastery.taskRepId);
+
+    g.state.loop.repsThisLoop[herbMastery.taskRepId] = 8;
+    g.state.loop.repsThisLoop[groupPracticeRepId("gathering")] = 2;
+
+    const trainedHerbs = actionMasteryBreakdown(g.state, g.content, herbs, hm);
+    const helpedWood = actionMasteryBreakdown(g.state, g.content, wood, wm);
+    expect(trainedHerbs.taskSpeed).toBeGreaterThan(helpedWood.taskSpeed);
+    expect(helpedWood.groupSpeed).toBeGreaterThan(1);
+  });
+
+  it("learns local travel familiarity automatically without speeding unseen areas equally", () => {
     const g = veteranTestGame();
     g.state.loop.worldState.path_open = true;
     const base = 900;
     const origin = "amulet_hollow";
     const hollowRep = travelPracticeRepId(origin);
     const before = effectiveTravelTimeSec(g.state, g.content, base, origin);
-    const unseenForestBefore = travelSpeedMultiplier(g.state, "forest_path");
+    const unseenForestBefore = travelSpeedMultiplier(g.state, g.content, "forest_path");
 
     expect(g.travelTo("forest_path")).toBe(true);
     g.advanceLoop(before + 1);
@@ -95,8 +124,11 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
 
     const after = effectiveTravelTimeSec(g.state, g.content, base, origin);
     expect(after).toBeLessThan(before);
-    expect(travelSpeedMultiplier(g.state, origin)).toBeGreaterThan(1);
-    expect(travelSpeedMultiplier(g.state, "forest_path")).toBe(unseenForestBefore);
+    expect(travelSpeedMultiplier(g.state, g.content, origin)).toBeGreaterThan(1);
+    expect(travelSpeedMultiplier(g.state, g.content, origin)).toBeGreaterThan(
+      travelSpeedMultiplier(g.state, g.content, "forest_path")
+    );
+    expect(travelSpeedMultiplier(g.state, g.content, "forest_path")).toBeGreaterThanOrEqual(unseenForestBefore);
   });
 
   it("does not let offline progress skip through dangerous committed combat", () => {

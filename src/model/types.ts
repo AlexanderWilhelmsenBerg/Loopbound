@@ -2,12 +2,6 @@ import Decimal from "break_infinity.js";
 
 // ---------------------------------------------------------------------------
 // Core game-state model (spec §5).
-//
-// The single most important rule of the codebase, encoded here as types:
-//   - `PersistentProgress` survives every loop reset.
-//   - `LoopState` is wiped and rebuilt from PersistentProgress + content on
-//     every reset, by LoopManager.createLoopState(). Nothing may live only in
-//     LoopState that the design says should carry over.
 // ---------------------------------------------------------------------------
 
 export type SchoolId =
@@ -38,8 +32,8 @@ export type LoopEndCause =
 export type FlagValue = boolean | number | string;
 
 export interface AptitudeState {
-  level: number; // discrete tier, gates content
-  xp: Decimal; // progress toward next tier
+  level: number;
+  xp: Decimal;
   studyTimeInvestedSec: number;
 }
 
@@ -47,72 +41,88 @@ export interface LoopRecord {
   loopNumber: number;
   cause: LoopEndCause;
   inLoopDurationSec: number;
-  muscleMemoryGained: string; // Decimal serialized
-  notable: string[]; // headline events of the loop
+  muscleMemoryGained: string;
+  notable: string[];
   endedAtReal: number;
 }
 
 export interface JournalState {
-  topics: string[]; // known topicIds (permanent, route-independent)
-  discoveredVia: Record<string, string>; // topicId -> eventId that revealed it
-  discoveredIn: Record<string, string>; // topicId -> regionId where learned
+  topics: string[];
+  discoveredVia: Record<string, string>;
+  discoveredIn: Record<string, string>;
 }
 
 export interface PersistentProgress {
   muscleMemory: {
-    points: Decimal; // spendable currency
-    upgrades: Record<string, number>; // upgradeId -> level purchased
-    lifetimeReps: Record<string, number>; // actionRepId -> total reps ever (drives diminishing returns)
+    points: Decimal;
+    upgrades: Record<string, number>;
+    lifetimeReps: Record<string, number>;
   };
   aptitude: Record<SchoolId, AptitudeState>;
-  lore: string[]; // loreFragmentIds
+  lore: string[];
   journal: JournalState;
   knownRecipes: string[];
-  loopHistory: LoopRecord[]; // capped ring buffer, newest last
+  loopHistory: LoopRecord[];
   achievements: string[];
-  unlockedRegions: string[]; // permanently unlocked route-graph nodes
+  unlockedRegions: string[];
 }
 
 export interface ActiveTask {
   kind: "action" | "travel" | "study";
-  id: string; // actionId | destination regionId | schoolId
-  methodId?: string; // chosen method for multi-method actions
+  id: string;
+  methodId?: string;
   label: string;
-  totalLoopSec: number; // -1 => open-ended (study sessions)
+  totalLoopSec: number;
   remainingLoopSec: number;
   animationCategory: string;
 }
 
 export interface DoomClock {
-  totalDurationSec: number; // content-defined, fixed within an act (spec §6.3)
+  totalDurationSec: number;
   elapsedSec: number;
+}
+
+export type LogEntryKind =
+  | "story"
+  | "dialogue"
+  | "choice"
+  | "event"
+  | "lore"
+  | "journal"
+  | "action"
+  | "travel"
+  | "skill"
+  | "system";
+
+/** Rich, replayable activity log. `kind`/`title` are optional so old saves load. */
+export interface LogEntry {
+  atLoopSec: number;
+  text: string;
+  kind?: LogEntryKind;
+  title?: string;
+  speaker?: string;
 }
 
 export interface LoopState {
   loopNumber: number;
-  inLoopClockSec: number; // virtual in-loop time elapsed
+  inLoopClockSec: number;
   doomClock: DoomClock;
   currentRegionId: string;
-  resources: Record<string, Decimal>; // wiped each loop
+  resources: Record<string, Decimal>;
   generators: Record<string, { owned: number; boostUntilLoopSec: number }>;
-  repsThisLoop: Record<string, number>; // actionRepId -> reps this loop
+  repsThisLoop: Record<string, number>;
   xpGainedThisLoop: Record<SchoolId, Decimal>;
   loreGainedThisLoop: string[];
   journalGainedThisLoop: string[];
-  worldState: Record<string, FlagValue>; // loop-scoped flags, e.g. "bandits_alerted"
-  /** depositId -> searches completed this loop. Drives both the find-cap and
-   *  the rising cost of each further search (§ search-before-gather). */
+  worldState: Record<string, FlagValue>;
   searchesThisLoop: Record<string, number>;
-  /** depositId -> units already taken this loop, drawn against that cap. */
   takenThisLoop: Record<string, number>;
-  unlockedActions: string[]; // actions revealed by events this loop
-  firedEvents: string[]; // non-repeatable events already fired this loop
+  unlockedActions: string[];
+  firedEvents: string[];
   activeTask: ActiveTask | null;
-  /** Serialized mirror of the open dialogue, so choice-gated effects survive
-   *  the OS killing a backgrounded webview mid-conversation. */
   pendingDialogue: { id: string; lineIndex: number; queue: string[] } | null;
   notable: string[];
-  log: { atLoopSec: number; text: string }[];
+  log: LogEntry[];
   ended: null | { cause: LoopEndCause; headline: string };
 }
 
@@ -121,25 +131,22 @@ export interface GameSettings {
   sfxVolume: number;
   reduceMotion: boolean;
   reduceAudio: boolean;
-  colorblindSafe: boolean; // swaps status greens/reds for a blue/orange pair
-  textScale: number; // 1 = default
+  colorblindSafe: boolean;
+  textScale: number;
 }
 
 export interface GameState {
-  version: number; // save-migration version
+  version: number;
   meta: {
     createdAt: number;
     lastSeenAt: number;
     totalLoops: number;
     totalPlaytimeSec: number;
-    protagonistGender: "boy" | "girl" | null; // null until character select
+    protagonistGender: "boy" | "girl" | null;
   };
   persistent: PersistentProgress;
-  /** The Loop Summary the player has not acknowledged yet. Persisted so that
-   *  closing the app on the summary screen doesn't consume it — for a first
-   *  death that screen carries the game's only tutorial. */
   pendingSummary: LoopSummary | null;
-  flags: Record<string, FlagValue>; // persistent story/world/puzzle flags — NEVER wiped by reset
+  flags: Record<string, FlagValue>;
   loop: LoopState;
   settings: GameSettings;
 }

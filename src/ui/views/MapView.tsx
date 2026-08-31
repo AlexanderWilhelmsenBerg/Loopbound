@@ -8,20 +8,6 @@ import type { ActionDef } from "../../model/content";
 
 interface Point { x: number; y: number }
 
-const MAP_POSITIONS: Record<string, Point> = {
-  orchard_row: { x: 335, y: 405 },
-  orchard_gate: { x: 425, y: 350 },
-  briar_lane: { x: 485, y: 255 },
-  creek_ford: { x: 590, y: 320 },
-  fallen_oak: { x: 665, y: 225 },
-  amulet_hollow: { x: 735, y: 315 },
-  village_bellhollow: { x: 500, y: 500 },
-  forest_path: { x: 825, y: 195 },
-  bandit_camp: { x: 925, y: 260 },
-  wizard_tower_outer: { x: 930, y: 70 },
-  wizard_tower_inner: { x: 990, y: 45 },
-};
-
 const ACTION_TYPE_ORDER = ["Search", "Gather", "Social", "Stealth", "Combat", "Study", "Magic", "Craft", "Travel", "Explore"];
 
 function fallbackPoint(index: number): Point {
@@ -74,7 +60,7 @@ export function MapView() {
   const g = game();
   const loop = g.state.loop;
   const busy = loop.activeTask !== null;
-  const localTravelSpeed = travelSpeedMultiplier(g.state, loop.currentRegionId);
+  const localTravelSpeed = travelSpeedMultiplier(g.state, g.content, loop.currentRegionId);
 
   const regions = Object.values(g.content.regions).filter((region) =>
     regionKnown(g.state, g.content, region.id)
@@ -82,7 +68,7 @@ export function MapView() {
 
   const positions: Record<string, Point> = {};
   regions.forEach((region, index) => {
-    positions[region.id] = MAP_POSITIONS[region.id] ?? fallbackPoint(index);
+    positions[region.id] = region.mapPosition ?? fallbackPoint(index);
   });
 
   const [selectedId, setSelectedId] = useState(loop.currentRegionId);
@@ -135,8 +121,9 @@ export function MapView() {
     <div className="view">
       <h2 className="screen-title">Routes</h2>
       <p className="dim">
-        Your map only contains places you actually know about. Journeys teach the terrain you actually
-        travel; leaving {current?.displayName ?? "this area"} is currently <strong>{localTravelSpeed.toFixed(2)}×</strong> faster from remembered paths and shortcuts.
+        Your map only contains places you actually know about. Map positions are editable content,
+        and journeys teach the terrain you actually travel. Leaving {current?.displayName ?? "this area"} is currently{" "}
+        <strong>{localTravelSpeed.toFixed(2)}×</strong> faster from remembered paths and shortcuts.
       </p>
 
       <div style={{ position: "relative", overflow: "hidden", border: "1px solid var(--border)", borderRadius: 14, background: "linear-gradient(155deg, var(--bg-raise), var(--bg))" }}>
@@ -154,25 +141,12 @@ export function MapView() {
             const b = positions[edge.to];
             const c = curveControl(a, b);
             const mid = pointOnQuadratic(a, c, b, 0.5);
-            const edgeSpeed = travelSpeedMultiplier(g.state, edge.from);
+            const edgeSpeed = travelSpeedMultiplier(g.state, g.content, edge.from);
             const effective = effectiveTravelTimeSec(g.state, g.content, edge.baseTimeCostSec, edge.from);
             return (
               <g key={`${edge.from}-${edge.to}`}>
-                <path
-                  d={`M ${a.x} ${a.y} Q ${c.x} ${c.y} ${b.x} ${b.y}`}
-                  fill="none"
-                  stroke="var(--border)"
-                  strokeWidth="5"
-                  strokeLinecap="round"
-                />
-                <path
-                  d={`M ${a.x} ${a.y} Q ${c.x} ${c.y} ${b.x} ${b.y}`}
-                  fill="none"
-                  stroke="var(--accent-soft)"
-                  strokeWidth="1.5"
-                  strokeDasharray="7 8"
-                  opacity="0.75"
-                />
+                <path d={`M ${a.x} ${a.y} Q ${c.x} ${c.y} ${b.x} ${b.y}`} fill="none" stroke="var(--border)" strokeWidth="5" strokeLinecap="round" />
+                <path d={`M ${a.x} ${a.y} Q ${c.x} ${c.y} ${b.x} ${b.y}`} fill="none" stroke="var(--accent-soft)" strokeWidth="1.5" strokeDasharray="7 8" opacity="0.75" />
                 <text x={mid.x} y={mid.y - 8} textAnchor="middle" fill="var(--text-dim)" fontSize="13">
                   {fmtLoopTime(effective)} · {edgeSpeed.toFixed(2)}×
                 </text>
@@ -186,20 +160,10 @@ export function MapView() {
             const isCurrent = region.id === loop.currentRegionId && loop.activeTask?.kind !== "travel";
             const isSelected = selected?.id === region.id;
             return (
-              <g
-                key={region.id}
-                transform={`translate(${p.x} ${p.y})`}
-                onClick={() => setSelectedId(region.id)}
-                role="button"
-                tabIndex={0}
-                aria-label={region.displayName}
-                style={{ cursor: "pointer", opacity: reachable || isCurrent ? 1 : 0.7 }}
-              >
+              <g key={region.id} transform={`translate(${p.x} ${p.y})`} onClick={() => setSelectedId(region.id)} role="button" tabIndex={0} aria-label={region.displayName} style={{ cursor: "pointer", opacity: reachable || isCurrent ? 1 : 0.7 }}>
                 <circle r={isSelected ? 18 : 14} fill="var(--bg-raise2)" stroke={isCurrent ? "var(--accent)" : "var(--accent-soft)"} strokeWidth={isCurrent ? 4 : 2} />
                 {isCurrent && <text y="5" textAnchor="middle" fill="var(--accent)" fontSize="15">◆</text>}
-                <text y="-25" textAnchor="middle" fill="var(--text)" fontSize="14" fontWeight="700">
-                  {region.displayName}
-                </text>
+                <text y="-25" textAnchor="middle" fill="var(--text)" fontSize="14" fontWeight="700">{region.displayName}</text>
               </g>
             );
           })}
@@ -208,9 +172,7 @@ export function MapView() {
             <g transform={`translate(${travelDot.x} ${travelDot.y})`}>
               <circle r="18" fill="var(--bg)" stroke="var(--accent)" strokeWidth="3" />
               <text y="5" textAnchor="middle" fill="var(--accent)" fontSize="16">◆</text>
-              <text y="34" textAnchor="middle" fill="var(--text)" fontSize="13" fontWeight="700">
-                {Math.round(travelPercent * 100)}%
-              </text>
+              <text y="34" textAnchor="middle" fill="var(--text)" fontSize="13" fontWeight="700">{Math.round(travelPercent * 100)}%</text>
             </g>
           )}
         </svg>
@@ -227,6 +189,9 @@ export function MapView() {
         <div className="card" style={{ marginTop: 12 }}>
           <h3>{selected.displayName}</h3>
           <div className="dim">{g.template(selected.description)}</div>
+          <div className="hint" style={{ marginTop: 6 }}>
+            Map position: {Math.round(positions[selected.id].x)}, {Math.round(positions[selected.id].y)}
+          </div>
 
           <div style={{ marginTop: 10 }}>
             <strong style={{ fontSize: "0.82em" }}>Known activity types</strong>

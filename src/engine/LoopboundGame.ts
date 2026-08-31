@@ -1,28 +1,71 @@
 import { Game } from "./Game";
 import type { ContentIndex } from "../model/content";
+import type { SchoolId } from "../model/types";
 import {
+  actionMasteryBreakdown,
   generatorLearned,
-  masterySpeedMultiplier,
-  methodPracticeRepId,
   travelPracticeRepId,
+  TRAVEL_GROUP_REP,
 } from "./modifiers";
+import { appendActivityLog } from "./activityLog";
 
 /** Game-specific progression rules layered over the generic engine.
  *
- * Loopbound advances *lived* time, not wall-clock waiting time. The doom clock,
- * generators and (later) hunger/thirst all move only while the player has
- * deliberately committed to an activity: an action, journey or study session.
- * This keeps survival pressure attached to choices instead of menu idling.
- *
- * This layer also adds:
- *  - repeated journeys teach the terrain around their origin region;
- *  - ordinary practical work teaches itself even if content omitted a rep grant;
- *  - dangerous practice can kill before completion while still teaching the next loop;
- *  - construction is impossible until the character has actually learned it.
+ * Loopbound advances lived time, not wall-clock waiting time. Mastery is also
+ * lived: time spent performing an action teaches that exact task strongly and
+ * its broad family slowly, even when the attempt ends in failure.
  */
 export class LoopboundGame extends Game {
   constructor(content: ContentIndex) {
     super(content);
+  }
+
+  /** Base-engine breadcrumbs also belong in the rich transcript. */
+  override log(text: string): void {
+    appendActivityLog(this.state, { kind: "system", text });
+  }
+
+  override performAction(actionId: string, methodId?: string): boolean {
+    const action = this.content.actions[actionId];
+    const ok = super.performAction(actionId, methodId);
+    if (ok && action) {
+      const method = action.methods.find((candidate) => candidate.id === this.state.loop.activeTask?.methodId) ?? action.methods[0];
+      appendActivityLog(this.state, {
+        kind: "action",
+        title: action.displayName,
+        text: action.description
+          ? `Started: ${this.template(action.description)}`
+          : `Started ${this.template(action.displayName)}${method ? ` — ${method.label}` : ""}.`,
+      });
+    }
+    return ok;
+  }
+
+  override travelTo(regionId: string): boolean {
+    const from = this.content.regions[this.state.loop.currentRegionId];
+    const to = this.content.regions[regionId];
+    const ok = super.travelTo(regionId);
+    if (ok) {
+      appendActivityLog(this.state, {
+        kind: "travel",
+        title: "Travel",
+        text: `${from?.displayName ?? "Here"} → ${to?.displayName ?? regionId}`,
+      });
+    }
+    return ok;
+  }
+
+  override startStudy(school: SchoolId): boolean {
+    const ok = super.startStudy(school);
+    if (ok) {
+      const def = this.content.schools[school];
+      appendActivityLog(this.state, {
+        kind: "action",
+        title: def?.displayName ?? school,
+        text: `Started studying: ${def?.studyActionLabel ?? school}`,
+      });
+    }
+    return ok;
   }
 
   override advanceLoop(loopDt: number): void {
@@ -33,65 +76,91 @@ export class LoopboundGame extends Game {
     while (remaining > 0) {
       const task = this.state.loop.activeTask;
 
-      // No chosen activity = no in-world time. This is the central hook future
-      // food/water drains should share: survival costs active lived seconds.
+      // No chosen activity = no in-world time. Future hunger/thirst uses this
+      // same lived-time path, so menu indecision never starves the character.
       if (!task) return;
 
-      const method =
-        task.kind === "action"
-          ? this.content.actions[task.id]?.methods.find((candidate) => candidate.id === task.methodId) ??
-            this.content.actions[task.id]?.methods[0]
-          : undefined;
+      const action = task.kind === "action" ? this.content.actions[task.id] : undefined;
+      const method = action
+        ? action.methods.find((candidate) => candidate.id === task.methodId) ?? action.methods[0]
+        : undefined;
 
-      if (task.kind === "action" && method) {
-        const authoredRepGrant = (method.grants ?? []).some(
-          (grant) => grant.type === "muscleMemoryReps"
-        );
-        const inferredRep = !authoredRepGrant && !method.practice
-          ? methodPracticeRepId(method)
-          : null;
+      if (task.kind === "action" && action && method) {
+        const step = Math.min(30, remaining, Math.max(0.001, task.remainingLoopSec));
+        const mastery = actionMasteryBreakdown(this.state, this.content, action, method);
 
-        if (method.practice || inferredRep) {
-          const step = Math.min(30, remaining, Math.max(0.001, task.remainingLoopSec));
-
-          if (method.practice) {
-            const practice = method.practice;
-            this.addPractice(practice.repId, practice.repsPerLoopSec * step);
-
-            if (practice.failure) {
-              const elapsedKey = `practice_elapsed:${task.id}:${method.id}`;
-              const elapsed = Number(this.state.loop.worldState[elapsedKey] ?? 0) + step;
-              this.state.loop.worldState[elapsedKey] = elapsed;
-
-              const speed = masterySpeedMultiplier(this.state, practice.repId);
-              const survival =
-                practice.failure.baseSurvivalSec *
-                Math.pow(speed, practice.failure.masteryExponent);
-
-              if (elapsed >= survival && task.remainingLoopSec > step) {
-                this.state.loop.activeTask = null;
-                this.log(
-                  `You lasted ${Math.round(elapsed / 60)} minutes. ` +
-                    `Swordplay familiarity is now ${speed.toFixed(2)}×.`
-                );
-                this.endLoop("death", practice.failure.headline);
-                return;
-              }
-            }
-          } else if (inferredRep && task.totalLoopSec > 0) {
-            this.addPractice(inferredRep, step / task.totalLoopSec);
+        if (method.practice) {
+          // Long dangerous practice supplies a continuous task rate. The broad
+          // group receives the same slow/fast ratio authored for completion.
+          const taskGain = Math.max(0, method.practice.repsPerLoopSec * step);
+          this.addPractice(mastery.taskRepId, taskGain);
+          if (mastery.groupRepId) {
+            const ratio = mastery.taskRepGain > 0
+              ? mastery.groupRepGain / mastery.taskRepGain
+              : this.content.balance.mastery.defaultGroupRepGain;
+            this.addPractice(mastery.groupRepId, taskGain * Math.max(0, ratio));
+          }
+          // Keep the old combat ledger populated for save/export compatibility,
+          // but the authored task/group system is what controls speed now.
+          if (method.practice.repId !== mastery.taskRepId) {
+            this.addPractice(method.practice.repId, taskGain);
           }
 
-          super.advanceLoop(step);
-          remaining -= step;
-          if (this.state.loop.ended) return;
-          continue;
+          if (method.practice.failure) {
+            const elapsedKey = `practice_elapsed:${task.id}:${method.id}`;
+            const elapsed = Number(this.state.loop.worldState[elapsedKey] ?? 0) + step;
+            this.state.loop.worldState[elapsedKey] = elapsed;
+
+            const learnedSpeed = actionMasteryBreakdown(
+              this.state,
+              this.content,
+              action,
+              method
+            ).totalSpeed;
+            const survival =
+              method.practice.failure.baseSurvivalSec *
+              Math.pow(learnedSpeed, method.practice.failure.masteryExponent);
+
+            if (elapsed >= survival && task.remainingLoopSec > step) {
+              this.state.loop.activeTask = null;
+              appendActivityLog(this.state, {
+                kind: "action",
+                title: action.displayName,
+                text: `You lasted ${Math.round(elapsed / 60)} minutes. Familiarity reached ${learnedSpeed.toFixed(2)}× before the sentry killed you.`,
+              });
+              this.endLoop("death", method.practice.failure.headline);
+              return;
+            }
+          }
+        } else if (task.totalLoopSec > 0) {
+          // Ordinary work learns continuously too. Cancelling halfway therefore
+          // teaches roughly half an attempt instead of magically teaching zero.
+          const fraction = Math.min(1, step / task.totalLoopSec);
+          this.addPractice(mastery.taskRepId, mastery.taskRepGain * fraction);
+          if (mastery.groupRepId) {
+            this.addPractice(mastery.groupRepId, mastery.groupRepGain * fraction);
+          }
         }
+
+        const actionId = task.id;
+        super.advanceLoop(step);
+        remaining -= step;
+
+        // Completion is detected by the task leaving the active slot. This also
+        // catches repeatable harvesting/search actions, not only one-off actions
+        // that write done_<id>.
+        if (!this.state.loop.ended && this.state.loop.activeTask?.id !== actionId) {
+          const now = actionMasteryBreakdown(this.state, this.content, action, method);
+          appendActivityLog(this.state, {
+            kind: "action",
+            title: action.displayName,
+            text: `Completed. ${now.taskSpeed.toFixed(2)}× task familiarity${now.groupId ? ` · ${now.groupSpeed.toFixed(2)}× ${this.content.balance.mastery.groups[now.groupId]?.displayName ?? now.groupId}` : ""}.`,
+          });
+        }
+        if (this.state.loop.ended) return;
+        continue;
       }
 
-      // Study is open-ended. Finite actions/travel are clamped to their actual
-      // remaining duration so an oversized tick cannot burn idle time *after*
-      // the activity has completed.
       const step = task.kind === "study"
         ? remaining
         : Math.min(remaining, Math.max(0.001, task.remainingLoopSec));
@@ -109,15 +178,18 @@ export class LoopboundGame extends Game {
         this.state.loop.currentRegionId === travelDestination
       ) {
         this.addPractice(travelPracticeRepId(travelOrigin), 1);
+        const travelCfg = this.content.balance.mastery.groups.travel;
+        this.addPractice(
+          TRAVEL_GROUP_REP,
+          travelCfg?.repGain ?? this.content.balance.mastery.defaultGroupRepGain
+        );
       }
 
       if (this.state.loop.ended) return;
     }
   }
 
-  /** Offline time only counts if the player deliberately left an activity in
-   * progress. Simply closing the app while idle cannot burn the doom clock or,
-   * later, food/water. Dangerous committed combat still waits for live play. */
+  /** Offline time only counts if the player deliberately left an activity in progress. */
   override applyOfflineProgress(): void {
     const task = this.state.loop.activeTask;
     if (!task) {
@@ -131,6 +203,23 @@ export class LoopboundGame extends Game {
         action?.methods.find((candidate) => candidate.id === task.methodId) ?? action?.methods[0];
       if (method?.practice?.failure) {
         this.state.meta.lastSeenAt = Date.now();
+        return;
+      }
+
+      // Generic offline progression advances the task analytically. Mirror that
+      // elapsed fraction into task/group familiarity so deliberate offline work
+      // follows the same progression rules as live work.
+      if (action && method && task.totalLoopSec > 0) {
+        const before = task.remainingLoopSec;
+        super.applyOfflineProgress();
+        const after = this.state.loop.activeTask?.id === task.id
+          ? this.state.loop.activeTask.remainingLoopSec
+          : 0;
+        const elapsed = Math.max(0, Math.min(before, before - after));
+        const mastery = actionMasteryBreakdown(this.state, this.content, action, method);
+        const fraction = Math.min(1, elapsed / task.totalLoopSec);
+        this.addPractice(mastery.taskRepId, mastery.taskRepGain * fraction);
+        if (mastery.groupRepId) this.addPractice(mastery.groupRepId, mastery.groupRepGain * fraction);
         return;
       }
     }
@@ -159,8 +248,7 @@ export class LoopboundGame extends Game {
     super.cancelTask();
   }
 
-  /** Wearing the amulet binds persistence; it does not itself finish Loop 1.
-   * The first bound loop must end in a real death before Loop 2 can exist. */
+  /** Wearing the amulet binds persistence; it does not itself finish Loop 1. */
   override voluntaryReset(): void {
     if (
       this.state.loop.loopNumber === 1 &&
