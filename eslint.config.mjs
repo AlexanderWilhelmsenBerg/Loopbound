@@ -21,13 +21,13 @@ export default [
     },
     rules: {
       "no-debugger": "error",
-      "no-duplicate-imports": "error",
+      "no-duplicate-imports": ["error", { allowSeparateTypeImports: true }],
       "no-unreachable": "error",
-      "no-constant-condition": ["error", { "checkLoops": false }],
-      "eqeqeq": ["error", "always"],
+      "no-constant-condition": ["error", { checkLoops: false }],
+      eqeqeq: ["error", "always"],
       "react-hooks/rules-of-hooks": "error",
       "@typescript-eslint/no-unused-vars": "off",
-      "@typescript-eslint/no-explicit-any": "off"
+      "@typescript-eslint/no-explicit-any": "off",
     },
   },
 ];
