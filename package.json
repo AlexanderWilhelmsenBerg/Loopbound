@@ -6,9 +6,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "npm run typecheck && npm run build:web",
+    "build:web": "vite build",
+    "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:content": "vitest run tests/content.test.ts tests/content-framework.test.ts",
     "test:watch": "vitest",
     "validate:content": "node content-schema/validate.mjs",
     "icon:gen": "node scripts/gen-icon.mjs",
