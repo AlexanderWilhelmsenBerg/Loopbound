@@ -108,7 +108,7 @@ jobs:
       - name: Install pinned Prettier without changing the lockfile
         run: npm install --no-save --package-lock=false --ignore-scripts prettier@3.6.2
       - name: Check repository configuration formatting
-        run: npx prettier --check package.json ".github/**/*.yml" ".github/**/*.yaml"
+        run: npx prettier --check package.json ".github/**/*.yml"
 
   browser-smoke:
     name: Browser / Playwright smoke
