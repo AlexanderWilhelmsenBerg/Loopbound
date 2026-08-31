@@ -257,6 +257,9 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
   it("magical backfire is a real death vector without Mana Control", () => {
     const g = veteranTestGame();
     g.state.flags["bandit_wall_cleared"] = true;
+    // Tier levels are only valid when the corresponding magical knowledge has
+    // actually been learned. Keep this story regression inside the real rules.
+    g.state.flags["school_evocation_known"] = true;
     g.state.persistent.aptitude.evocation.level = 1;
 
     expect(g.performAction("act_overchannel")).toBe(true);
