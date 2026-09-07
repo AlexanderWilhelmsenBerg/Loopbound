@@ -1,6 +1,6 @@
 import type { ContentPack } from "../../model/content";
 import globalJson from "./global.json";
-import prologueJson from "./prologue.json";
+import orchardJson from "./orchard.json";
 import hollowJson from "./hollow.json";
 import bellhollowJson from "./bellhollow.json";
 import banditCampJson from "./bandit-camp.json";
@@ -9,7 +9,7 @@ import orderJson from "./order.json";
 
 const SOURCE_PACKS = [
   globalJson,
-  prologueJson,
+  orchardJson,
   hollowJson,
   bellhollowJson,
   banditCampJson,

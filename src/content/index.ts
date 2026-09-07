@@ -13,7 +13,7 @@ import { mapKnowledgeFlag } from "../engine/LoopManager";
 import balanceJson from "./balance.json";
 import manifestJson from "./manifest.json";
 import coreJson from "./core.json";
-import act1Json from "./act1.json";
+import { composeAct1SourcePack } from "./story";
 import prologueExpansionJson from "./prologue-expansion.json";
 
 function clonePack(json: unknown): ContentPack {
@@ -198,7 +198,7 @@ function patchedCorePack(): ContentPack {
 }
 
 function patchedAct1Pack(): ContentPack {
-  const pack = clonePack(act1Json);
+  const pack = composeAct1SourcePack();
 
   const orchard = pack.regions?.find((region) => region.id === "orchard_row");
   if (orchard) {
