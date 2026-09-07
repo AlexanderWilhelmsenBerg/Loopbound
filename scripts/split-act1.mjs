@@ -41,6 +41,19 @@ const regionGroups = {
   wizard_tower_inner: "tower",
 };
 
+// A few events are intentionally named generically. Keep their ownership
+// explicit so the authored story files remain intuitive instead of depending
+// on naming heuristics.
+const eventGroupOverrides = {
+  evt_opening: "prologue",
+  evt_wren_teaches: "prologue",
+  evt_wake: "hollow",
+  evt_path_known: "hollow",
+  evt_known_ground: "hollow",
+  evt_glyph_fluency: "bellhollow",
+  evt_doom_warning: "tower",
+};
+
 function heuristicGroup(id = "") {
   const value = String(id).toLowerCase();
   if (/(tower|vane|ritual|puzzle|campaign|ending|evidence|overchannel|anchor)/.test(value)) return "tower";
@@ -73,10 +86,12 @@ for (const deposit of source.deposits ?? []) {
 
 const eventGroup = new Map();
 for (const event of source.storyEvents ?? []) {
-  let group = "global";
-  if (event.trigger?.type === "actionPerformed") group = actionGroup.get(event.trigger.actionId) ?? heuristicGroup(event.id);
-  else if (event.trigger?.type === "location") group = regionGroups[event.trigger.regionId] ?? heuristicGroup(event.id);
-  else group = heuristicGroup(event.id);
+  let group = eventGroupOverrides[event.id] ?? "global";
+  if (!eventGroupOverrides[event.id]) {
+    if (event.trigger?.type === "actionPerformed") group = actionGroup.get(event.trigger.actionId) ?? heuristicGroup(event.id);
+    else if (event.trigger?.type === "location") group = regionGroups[event.trigger.regionId] ?? heuristicGroup(event.id);
+    else group = heuristicGroup(event.id);
+  }
   eventGroup.set(event.id, group);
   add(group, "storyEvents", event);
 }
@@ -161,7 +176,22 @@ for (const group of GROUPS) {
   writeFileSync(`${outDir}/${group}.json`, JSON.stringify(pack, null, 2) + "\n");
 }
 writeFileSync(`${outDir}/order.json`, JSON.stringify(order, null, 2) + "\n");
-writeFileSync("ACT1_SPLIT_REPORT.json", JSON.stringify({ groups: Object.fromEntries(GROUPS.map((group) => [group, Object.fromEntries(LIST_KEYS.filter((key) => packs[group][key]?.length).map((key) => [key, packs[group][key].length]))])), verification }, null, 2) + "\n");
+writeFileSync(
+  "ACT1_SPLIT_REPORT.json",
+  JSON.stringify(
+    {
+      groups: Object.fromEntries(
+        GROUPS.map((group) => [
+          group,
+          Object.fromEntries(LIST_KEYS.filter((key) => packs[group][key]?.length).map((key) => [key, packs[group][key].length])),
+        ])
+      ),
+      verification,
+    },
+    null,
+    2
+  ) + "\n"
+);
 
 console.log("Act 1 split generated successfully.");
 console.log(JSON.stringify(verification, null, 2));
