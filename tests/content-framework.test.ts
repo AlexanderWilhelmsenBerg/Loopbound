@@ -21,9 +21,9 @@ describe("location-focused Act 1 authoring packs", () => {
     expect(act1.deposits).toHaveLength(2);
 
     expect(act1.actions?.[0]?.id).toBe("act_search_hedgerow");
-    expect(act1.actions?.at(-1)?.id).toBe("act_confront_wizard");
+    expect(act1.actions?.[act1.actions.length - 1]?.id).toBe("act_confront_wizard");
     expect(act1.storyEvents?.[0]?.id).toBe("evt_opening");
-    expect(act1.storyEvents?.at(-1)?.id).toBe("evt_known_ground");
+    expect(act1.storyEvents?.[act1.storyEvents.length - 1]?.id).toBe("evt_known_ground");
   });
 });
 
