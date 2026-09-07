@@ -1,0 +1,431 @@
+{
+  "packId": "act1_prologue",
+  "version": 1,
+  "minEngineVersion": 1,
+  "actions": [
+    {
+      "id": "act_search_hedgerow",
+      "displayName": "Search the hedgerow",
+      "description": "{friend} crouches, parts the grass with two fingers, and waits for you to see it too.",
+      "regionId": "orchard_row",
+      "depositId": "dep_orchard_herbs",
+      "actionKind": "search",
+      "methods": [
+        {
+          "id": "m_search_hedge",
+          "label": "Search",
+          "primaryStat": "muscleMemory:foraging",
+          "animationCategory": "search",
+          "baseTimeCostSec": 420,
+          "grants": [
+            {
+              "type": "muscleMemoryReps",
+              "repId": "rep_foraging",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act_gather_hedgerow_herbs",
+      "displayName": "Pick the hedgerow herbs",
+      "description": "Now that you know where they are, it takes no time at all.",
+      "regionId": "orchard_row",
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "found_orchard_herbs",
+          "equals": true
+        }
+      ],
+      "depositId": "dep_orchard_herbs",
+      "actionKind": "gather",
+      "methods": [
+        {
+          "id": "m_pick_hedge",
+          "label": "Pick",
+          "primaryStat": "muscleMemory:foraging",
+          "animationCategory": "gather",
+          "baseTimeCostSec": 180,
+          "grants": [
+            {
+              "type": "resource",
+              "resourceId": "herbs",
+              "amount": 6
+            },
+            {
+              "type": "muscleMemoryReps",
+              "repId": "rep_foraging",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act_search_windfall",
+      "displayName": "Search the orchard for windfall",
+      "description": "Dry limbs come down every autumn. Finding them is the work; carrying them is not.",
+      "regionId": "orchard_row",
+      "depositId": "dep_orchard_wood",
+      "actionKind": "search",
+      "methods": [
+        {
+          "id": "m_search_windfall",
+          "label": "Search",
+          "primaryStat": "muscleMemory:woodcraft",
+          "animationCategory": "search",
+          "baseTimeCostSec": 420,
+          "grants": [
+            {
+              "type": "muscleMemoryReps",
+              "repId": "rep_woodcraft",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act_gather_windfall_wood",
+      "displayName": "Carry the windfall back",
+      "description": "Straight to the pile you already found. Quick.",
+      "regionId": "orchard_row",
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "found_orchard_wood",
+          "equals": true
+        }
+      ],
+      "depositId": "dep_orchard_wood",
+      "actionKind": "gather",
+      "methods": [
+        {
+          "id": "m_carry_windfall",
+          "label": "Carry",
+          "primaryStat": "muscleMemory:woodcraft",
+          "animationCategory": "gather",
+          "baseTimeCostSec": 180,
+          "grants": [
+            {
+              "type": "resource",
+              "resourceId": "wood",
+              "amount": 6
+            },
+            {
+              "type": "muscleMemoryReps",
+              "repId": "rep_woodcraft",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act_walk_with_wren",
+      "displayName": "Walk with {friend}",
+      "description": "Nowhere to be. Not yet.",
+      "regionId": "orchard_row",
+      "methods": [
+        {
+          "id": "m_walk",
+          "label": "Walk",
+          "primaryStat": "muscleMemory:stealth",
+          "animationCategory": "travel_walk",
+          "baseTimeCostSec": 300,
+          "grants": [
+            {
+              "type": "muscleMemoryReps",
+              "repId": "rep_stealth",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act_follow_bandits",
+      "displayName": "Follow the bandits",
+      "description": "Torchlight, moving fast toward the treeline. Stay low. Stay quiet. Don't lose it.",
+      "regionId": "orchard_row",
+      "hidden": true,
+      "repeatable": false,
+      "methods": [
+        {
+          "id": "m_follow",
+          "label": "Shadow them",
+          "primaryStat": "muscleMemory:stealth",
+          "animationCategory": "stealth",
+          "baseTimeCostSec": 1800,
+          "grants": [
+            {
+              "type": "muscleMemoryReps",
+              "repId": "rep_stealth",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "regions": [
+    {
+      "id": "orchard_row",
+      "displayName": "Orchard Row",
+      "description": "The long hedgerow above Bellhollow, heavy with harvest dusk. {friend} is here, walking ahead of you, talking the whole way.",
+      "prologueStartingRegion": true,
+      "musicCue": "forest_theme",
+      "travelEdges": [
+        {
+          "toRegionId": "amulet_hollow",
+          "baseTimeCostSec": 1800
+        }
+      ],
+      "generatorsAvailable": []
+    }
+  ],
+  "deposits": [
+    {
+      "id": "dep_orchard_herbs",
+      "regionId": "orchard_row",
+      "resourceId": "herbs",
+      "displayName": "Hedgerow herbs",
+      "baseCapPerLoop": 0,
+      "capPerSearch": 12,
+      "maxSearchesPerLoop": 3,
+      "discoveredFlag": "found_orchard_herbs"
+    },
+    {
+      "id": "dep_orchard_wood",
+      "regionId": "orchard_row",
+      "resourceId": "wood",
+      "displayName": "Orchard windfall",
+      "baseCapPerLoop": 0,
+      "capPerSearch": 12,
+      "maxSearchesPerLoop": 3,
+      "discoveredFlag": "found_orchard_wood"
+    }
+  ],
+  "storyEvents": [
+    {
+      "id": "evt_opening",
+      "trigger": {
+        "type": "loopStart"
+      },
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "wore_amulet_once",
+          "equals": false
+        }
+      ],
+      "priority": 100,
+      "effects": [
+        {
+          "type": "playMusicCue",
+          "cueId": "forest_theme"
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_orchard_evening"
+        },
+        {
+          "type": "log",
+          "text": "Harvest evening. {friend} wanted to walk the hedgerow before the light went."
+        }
+      ]
+    },
+    {
+      "id": "evt_wren_teaches",
+      "trigger": {
+        "type": "flagSet",
+        "flag": "found_orchard_herbs"
+      },
+      "effects": [
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_wren_teaches"
+        },
+        {
+          "type": "grantJournal",
+          "topicId": "topic_reading_ground"
+        }
+      ]
+    },
+    {
+      "id": "evt_orchard_raid",
+      "trigger": {
+        "type": "inLoopTimeAtLeast",
+        "sec": 2700
+      },
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "wore_amulet_once",
+          "equals": false
+        }
+      ],
+      "priority": 80,
+      "effects": [
+        {
+          "type": "setFlag",
+          "flag": "prologue_played",
+          "value": true
+        },
+        {
+          "type": "playMusicCue",
+          "cueId": "stealth_theme"
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_opening"
+        },
+        {
+          "type": "setLoopFlag",
+          "flag": "raid_happened",
+          "value": true
+        },
+        {
+          "type": "unlockAction",
+          "actionId": "act_follow_bandits"
+        },
+        {
+          "type": "notable",
+          "text": "They took {friend}."
+        },
+        {
+          "type": "log",
+          "text": "They took {friend}. The torches are already at the treeline — follow, into the woods."
+        }
+      ]
+    },
+    {
+      "id": "evt_orchard_stranded",
+      "trigger": {
+        "type": "inLoopTimeAtLeast",
+        "sec": 14400
+      },
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "wore_amulet_once",
+          "equals": false
+        },
+        {
+          "type": "loopFlag",
+          "flag": "raid_happened",
+          "equals": true
+        }
+      ],
+      "effects": [
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_lost_the_trail"
+        }
+      ]
+    }
+  ],
+  "dialogues": [
+    {
+      "id": "dlg_opening",
+      "pausesSim": true,
+      "musicCue": "stealth_theme",
+      "lines": [
+        {
+          "speaker": "narration",
+          "text": "The bells of Bellhollow were still ringing for harvest when the bandits came through the orchard row — quick, quiet, professional."
+        },
+        {
+          "speaker": "narration",
+          "text": "They took {friend}. Not the miller's strongbox, not the horses. Just {friend}, hooded and slung over a saddle like cargo that mattered."
+        },
+        {
+          "speaker": "best_friend",
+          "text": "— run! Don't you dare follow me, don't—"
+        },
+        {
+          "speaker": "narration",
+          "text": "You dared. You are fourteen years old, you are unarmed, and you are already moving."
+        }
+      ]
+    },
+    {
+      "id": "dlg_orchard_evening",
+      "pausesSim": true,
+      "musicCue": "forest_theme",
+      "lines": [
+        {
+          "speaker": "narration",
+          "text": "The bells of Bellhollow are ringing for harvest, and the light over the orchard row has gone the colour of weak tea."
+        },
+        {
+          "speaker": "best_friend",
+          "text": "Come on. An hour. You're always inside, and the good stems are only good for about a week."
+        },
+        {
+          "speaker": "narration",
+          "text": "{friend} is already over the stile and walking, which is how {friend} wins most arguments."
+        },
+        {
+          "speaker": "best_friend",
+          "text": "Don't just grab at things, though. Look first — properly look. You'll find twice as much and take half the time picking it."
+        }
+      ]
+    },
+    {
+      "id": "dlg_wren_teaches",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "narration",
+          "text": "You part the grass and there they are — a whole bank of them, where a second ago there was only hedge."
+        },
+        {
+          "speaker": "best_friend",
+          "text": "See? It was all there the whole time. You just hadn't looked yet."
+        },
+        {
+          "speaker": "best_friend",
+          "text": "Search again and you'll find more still. Takes longer each time, mind — the easy stuff goes first. But the picking? The picking's nothing, once you know."
+        }
+      ]
+    },
+    {
+      "id": "dlg_lost_the_trail",
+      "pausesSim": true,
+      "musicCue": "stinger_death",
+      "lines": [
+        {
+          "speaker": "narration",
+          "text": "You stand in the orchard until the torchlight is a rumour, and then until it isn't even that."
+        },
+        {
+          "speaker": "narration",
+          "text": "By the time you move, there is no trail left to follow — only a long walk home to tell them you watched.",
+          "choices": [
+            {
+              "text": "...",
+              "effects": [
+                {
+                  "type": "endLoop",
+                  "cause": "death",
+                  "headline": "You waited too long in the orchard. Some things you only get to lose once — unless you get to lose them again."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "journalTopics": [
+    {
+      "id": "topic_reading_ground",
+      "category": "lore",
+      "title": "Reading the Ground",
+      "entryText": "{friend} taught you this on the last evening: don't pick first. Look first. Anywhere you search, you find more than you knew was there — and the looking is what raises the ceiling, not the picking."
+    }
+  ]
+}

@@ -1,0 +1,644 @@
+{
+  "packId": "act1_hollow",
+  "version": 1,
+  "minEngineVersion": 1,
+  "actions": [
+    {
+      "id": "act_search_hollow",
+      "displayName": "Search the mossy hollow",
+      "description": "Something glinted when the torchlight passed.",
+      "regionId": "amulet_hollow",
+      "hidden": true,
+      "repeatable": false,
+      "methods": [
+        {
+          "id": "m_search",
+          "label": "Search",
+          "primaryStat": "muscleMemory:foraging",
+          "animationCategory": "gather",
+          "baseTimeCostSec": 600,
+          "grants": [
+            {
+              "type": "muscleMemoryReps",
+              "repId": "rep_foraging",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act_wear_amulet",
+      "displayName": "Put on the amulet",
+      "description": "With nothing left to lose.",
+      "regionId": "amulet_hollow",
+      "hidden": true,
+      "repeatable": false,
+      "methods": [
+        {
+          "id": "m_wear",
+          "label": "Wear it",
+          "primaryStat": "muscleMemory:resolve",
+          "animationCategory": "idle",
+          "baseTimeCostSec": 120,
+          "grants": []
+        }
+      ]
+    },
+    {
+      "id": "act_hide_in_hollow",
+      "displayName": "Hide in the root hollow",
+      "description": "You know a gap under the old oak the sweep never checks. Costs the morning; keeps your blood inside you.",
+      "regionId": "amulet_hollow",
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "loopNumberAtLeast",
+          "loop": 2
+        },
+        {
+          "type": "flag",
+          "flag": "bandit_wall_cleared",
+          "equals": false
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_hide",
+          "label": "Hide",
+          "primaryStat": "muscleMemory:stealth",
+          "animationCategory": "stealth",
+          "baseTimeCostSec": 1200,
+          "grants": [
+            {
+              "type": "setLoopFlag",
+              "flag": "hidden",
+              "value": true
+            },
+            {
+              "type": "muscleMemoryReps",
+              "repId": "rep_stealth",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act_scavenge_sword",
+      "displayName": "Scavenge the old campsite",
+      "description": "Hunters camped here last autumn. One of them left in a hurry.",
+      "regionId": "amulet_hollow",
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "loopNumberAtLeast",
+          "loop": 2
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_scavenge",
+          "label": "Scavenge",
+          "primaryStat": "muscleMemory:foraging",
+          "animationCategory": "gather",
+          "baseTimeCostSec": 900,
+          "grants": [
+            {
+              "type": "setLoopFlag",
+              "flag": "has_sword",
+              "value": true
+            },
+            {
+              "type": "muscleMemoryReps",
+              "repId": "rep_foraging",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act_fight_bandit_sentry",
+      "displayName": "Deal with the bandit sentry",
+      "description": "One sentry watches the west trail. Past him: the path, the camp, the answers.",
+      "regionId": "amulet_hollow",
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "loopNumberAtLeast",
+          "loop": 2
+        },
+        {
+          "type": "loopFlag",
+          "flag": "sentry_down",
+          "equals": false
+        }
+      ],
+      "methods": [
+        {
+          "id": "method_sword",
+          "label": "Swordplay",
+          "requirements": [
+            {
+              "type": "loopFlag",
+              "flag": "has_sword",
+              "equals": true
+            },
+            {
+              "type": "muscleMemoryUpgrade",
+              "upgradeId": "mm_swordplay_basics",
+              "level": 1
+            }
+          ],
+          "primaryStat": "muscleMemory:swordplay",
+          "animationCategory": "combat_melee",
+          "baseTimeCostSec": 240,
+          "grants": [
+            {
+              "type": "muscleMemoryReps",
+              "repId": "rep_swordplay",
+              "amount": 1
+            },
+            {
+              "type": "setLoopFlag",
+              "flag": "sentry_down",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": "method_evocation",
+          "label": "Evocation",
+          "requirements": [
+            {
+              "type": "aptitudeAtLeast",
+              "school": "evocation",
+              "level": 1
+            }
+          ],
+          "primaryStat": "aptitude:evocation",
+          "animationCategory": "spellcast_evocation",
+          "baseTimeCostSec": 600,
+          "costs": [
+            {
+              "resourceId": "mana",
+              "amount": 6
+            }
+          ],
+          "grants": [
+            {
+              "type": "aptitudeXp",
+              "school": "evocation",
+              "amount": 8,
+              "sourceType": "appliedUse"
+            },
+            {
+              "type": "setLoopFlag",
+              "flag": "sentry_down",
+              "value": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act_examine_amulet",
+      "displayName": "Sit with the amulet",
+      "description": "Stop fighting it for one hour. Listen to how the mana moves through it.",
+      "regionId": "amulet_hollow",
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "loopNumberAtLeast",
+          "loop": 2
+        },
+        {
+          "type": "flag",
+          "flag": "school_manaControl_known",
+          "equals": false
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_listen",
+          "label": "Listen",
+          "primaryStat": "aptitude:manaControl",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 1200,
+          "grants": []
+        }
+      ]
+    }
+  ],
+  "storyEvents": [
+    {
+      "id": "evt_wake",
+      "trigger": {
+        "type": "loopStart"
+      },
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "wore_amulet_once",
+          "equals": true
+        }
+      ],
+      "priority": 100,
+      "effects": [
+        {
+          "type": "playMusicCue",
+          "cueId": "forest_theme"
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_wake"
+        },
+        {
+          "type": "log",
+          "text": "The amulet moment, again. The doom clock is running."
+        }
+      ]
+    },
+    {
+      "id": "evt_path_known",
+      "trigger": {
+        "type": "loopStart"
+      },
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "bandit_wall_cleared",
+          "equals": true
+        }
+      ],
+      "priority": 90,
+      "effects": [
+        {
+          "type": "setLoopFlag",
+          "flag": "path_open",
+          "value": true
+        },
+        {
+          "type": "log",
+          "text": "You know the patrol gaps by heart. The roads are yours."
+        }
+      ]
+    },
+    {
+      "id": "evt_shadowed",
+      "trigger": {
+        "type": "location",
+        "regionId": "amulet_hollow"
+      },
+      "effects": [
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_shadowing"
+        },
+        {
+          "type": "unlockAction",
+          "actionId": "act_search_hollow"
+        }
+      ],
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "wore_amulet_once",
+          "equals": false
+        }
+      ]
+    },
+    {
+      "id": "evt_find_amulet",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_search_hollow"
+      },
+      "effects": [
+        {
+          "type": "grantLore",
+          "loreId": "lore_amulet_first"
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_find_amulet"
+        }
+      ]
+    },
+    {
+      "id": "evt_first_death",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_wear_amulet"
+      },
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "wore_amulet_once",
+          "equals": false
+        }
+      ],
+      "effects": [
+        {
+          "type": "setFlag",
+          "flag": "wore_amulet_once",
+          "value": true
+        },
+        {
+          "type": "notable",
+          "text": "You put on the amulet."
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_first_death"
+        }
+      ]
+    },
+    {
+      "id": "evt_sentry_down",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_fight_bandit_sentry"
+      },
+      "effects": [
+        {
+          "type": "setLoopFlag",
+          "flag": "path_open",
+          "value": true
+        },
+        {
+          "type": "notable",
+          "text": "The west sentry went down."
+        },
+        {
+          "type": "log",
+          "text": "The west trail is open. The Forest Path is on the map."
+        }
+      ]
+    },
+    {
+      "id": "evt_first_victory",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_fight_bandit_sentry"
+      },
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "first_sentry_win",
+          "equals": false
+        }
+      ],
+      "priority": 10,
+      "effects": [
+        {
+          "type": "setFlag",
+          "flag": "first_sentry_win",
+          "value": true
+        },
+        {
+          "type": "achievement",
+          "id": "first_blood"
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_sentry_down"
+        }
+      ]
+    },
+    {
+      "id": "evt_examined_amulet",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_examine_amulet"
+      },
+      "effects": [
+        {
+          "type": "setFlag",
+          "flag": "school_manaControl_known",
+          "value": true
+        },
+        {
+          "type": "grantAptitudeXp",
+          "school": "manaControl",
+          "amount": 30,
+          "sourceType": "instruction"
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_examine_amulet"
+        }
+      ]
+    },
+    {
+      "id": "evt_known_ground",
+      "trigger": {
+        "type": "loopStart"
+      },
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "wore_amulet_once",
+          "equals": true
+        },
+        {
+          "type": "flag",
+          "flag": "prologue_played",
+          "equals": false
+        },
+        {
+          "type": "flag",
+          "flag": "found_hollow_herbs",
+          "equals": false
+        }
+      ],
+      "priority": 95,
+      "effects": [
+        {
+          "type": "setFlag",
+          "flag": "found_hollow_herbs",
+          "value": true
+        },
+        {
+          "type": "setFlag",
+          "flag": "found_hollow_wood",
+          "value": true
+        },
+        {
+          "type": "log",
+          "text": "You have walked this hollow before. You know what grows here."
+        }
+      ]
+    }
+  ],
+  "dialogues": [
+    {
+      "id": "dlg_shadowing",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "narration",
+          "text": "You track them to a mossy hollow deep in the woods before you lose the torchlight. Your legs are shaking. Your palms are cut."
+        },
+        {
+          "speaker": "narration",
+          "text": "And there — half-buried in the roots where you dropped to hide — something glints. Metal. Old. Waiting."
+        }
+      ]
+    },
+    {
+      "id": "dlg_find_amulet",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "narration",
+          "text": "The amulet is cold in your palm. Colder than the night is. A flat grey stone in a setting of tarnished silver, humming very faintly, like a struck bell heard from underwater."
+        },
+        {
+          "speaker": "player",
+          "text": "...",
+          "choices": [
+            {
+              "text": "Put it on. With nothing left to lose.",
+              "effects": [
+                {
+                  "type": "unlockAction",
+                  "actionId": "act_wear_amulet"
+                }
+              ]
+            },
+            {
+              "text": "Pocket it for later.",
+              "effects": [
+                {
+                  "type": "unlockAction",
+                  "actionId": "act_wear_amulet"
+                },
+                {
+                  "type": "log",
+                  "text": "You pocket it. Torchlight sweeps the hollow — there is no later. It's now or never."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "speaker": "narration",
+          "text": "Boots in the underbrush. Voices. Whatever you're going to do — do it now."
+        }
+      ],
+      "loopVariants": [
+        {
+          "condition": {
+            "type": "loopNumberAtLeast",
+            "loop": 10
+          },
+          "overrideLineIndex": 0,
+          "text": "You've held this a hundred times now. Still cold. Still patient. Still waiting for you, specifically."
+        }
+      ]
+    },
+    {
+      "id": "dlg_first_death",
+      "pausesSim": true,
+      "musicCue": "stinger_death",
+      "lines": [
+        {
+          "speaker": "narration",
+          "text": "The clasp clicks shut against your collarbone — and the bandits step out of the dark, and there is nowhere to run."
+        },
+        {
+          "speaker": "bandit",
+          "text": "What's the pup got? ...Junk. River-glass and tin. Nothing the master wants."
+        },
+        {
+          "speaker": "narration",
+          "text": "They are thorough about it. It doesn't hurt for as long as you'd think."
+        },
+        {
+          "speaker": "narration",
+          "text": "The amulet was not junk."
+        },
+        {
+          "speaker": "narration",
+          "text": "You wake at the exact moment you first put it on. Same cold clasp. Same boots in the underbrush. Same night — but not the same you.",
+          "choices": [
+            {
+              "text": "Open your eyes.",
+              "effects": [
+                {
+                  "type": "endLoop",
+                  "cause": "death",
+                  "headline": "The bandits decided the amulet was junk. They were wrong about more than that."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dlg_wake",
+      "lines": [
+        {
+          "speaker": "narration",
+          "text": "Loop {loop}. The clasp clicks shut. The night takes a breath. Somewhere out there, {friend} is being carried toward a tower, and the clock is already running."
+        }
+      ],
+      "loopVariants": [
+        {
+          "condition": {
+            "type": "loopNumberAtLeast",
+            "loop": 15
+          },
+          "overrideLineIndex": 0,
+          "text": "Loop {loop}. You mouth the bandits' first words along with them. The night is a stage play you could direct blindfolded — and {friend} still needs you to get it right."
+        },
+        {
+          "condition": {
+            "type": "flag",
+            "flag": "campaignComplete",
+            "equals": true
+          },
+          "overrideLineIndex": 0,
+          "text": "Loop {loop}. The world is saved and the amulet doesn't care — the clasp clicks shut all the same. There is more to learn out there, whenever you're ready."
+        }
+      ]
+    },
+    {
+      "id": "dlg_sentry_down",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "narration",
+          "text": "The sentry drops. Your hands are steady. When did your hands get steady?"
+        },
+        {
+          "speaker": "narration",
+          "text": "Your body was rebuilt from nothing tonight, same as every night. Whatever is carrying your skill across the deaths — it isn't muscle. But it lives in the muscle all the same."
+        }
+      ]
+    },
+    {
+      "id": "dlg_examine_amulet",
+      "lines": [
+        {
+          "speaker": "narration",
+          "text": "For a whole hour you stop asking the amulet what it is and start asking how it breathes. Mana moves through it in slow tides — in, held, out. Your own mana, you realize, is doing the same thing, badly."
+        },
+        {
+          "speaker": "narration",
+          "text": "There is a school for this. It has no fireballs in it at all. It might be the most important one."
+        }
+      ]
+    }
+  ],
+  "loreFragments": [
+    {
+      "id": "lore_amulet_first",
+      "title": "Cold Stone",
+      "text": "The amulet is cold in your palm, and colder against your chest — like it's checking whether you're the one it's been waiting for."
+    }
+  ]
+}
