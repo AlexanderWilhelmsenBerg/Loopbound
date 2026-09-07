@@ -1,0 +1,283 @@
+{
+  "packId": "act1_bellhollow",
+  "version": 1,
+  "minEngineVersion": 1,
+  "actions": [
+    {
+      "id": "act_listen_gossip",
+      "displayName": "Listen to market gossip",
+      "description": "Bellhollow knows everything. It just doesn't know it knows.",
+      "regionId": "village_bellhollow",
+      "repeatable": false,
+      "methods": [
+        {
+          "id": "m_gossip",
+          "label": "Mingle",
+          "primaryStat": "muscleMemory:haggling",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 900,
+          "grants": [
+            {
+              "type": "muscleMemoryReps",
+              "repId": "rep_haggling",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act_lecture_glyphs",
+      "displayName": "Glyph lessons at the study hall",
+      "description": "Instruction — the fast lane. Old Sema charges five coins and spares no student.",
+      "regionId": "village_bellhollow",
+      "methods": [
+        {
+          "id": "m_lecture",
+          "label": "Attend",
+          "primaryStat": "aptitude:glyphs",
+          "animationCategory": "study_lecture",
+          "baseTimeCostSec": 1800,
+          "costs": [
+            {
+              "resourceId": "gold",
+              "amount": 5
+            }
+          ],
+          "grants": [
+            {
+              "type": "aptitudeXp",
+              "school": "glyphs",
+              "amount": 40,
+              "sourceType": "instruction"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act_lecture_life",
+      "displayName": "Assist Maren the herbalist",
+      "description": "Half chores, half masterclass in living things.",
+      "regionId": "village_bellhollow",
+      "methods": [
+        {
+          "id": "m_assist",
+          "label": "Assist",
+          "primaryStat": "aptitude:life",
+          "animationCategory": "study_lecture",
+          "baseTimeCostSec": 1800,
+          "grants": [
+            {
+              "type": "aptitudeXp",
+              "school": "life",
+              "amount": 40,
+              "sourceType": "instruction"
+            },
+            {
+              "type": "resource",
+              "resourceId": "herbs",
+              "amount": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act_visit_tinker",
+      "displayName": "Haunt Poll's workshop",
+      "description": "Poll narrates everything he builds. For five coins he'll even let you hold the spanner.",
+      "regionId": "village_bellhollow",
+      "methods": [
+        {
+          "id": "m_tinker",
+          "label": "Apprentice yourself",
+          "primaryStat": "aptitude:magitek",
+          "animationCategory": "craft_magitek",
+          "baseTimeCostSec": 1800,
+          "costs": [
+            {
+              "resourceId": "gold",
+              "amount": 5
+            }
+          ],
+          "grants": [
+            {
+              "type": "aptitudeXp",
+              "school": "magitek",
+              "amount": 40,
+              "sourceType": "instruction"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "storyEvents": [
+    {
+      "id": "evt_gossip",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_listen_gossip"
+      },
+      "effects": [
+        {
+          "type": "grantJournal",
+          "topicId": "topic_bandit_movements"
+        },
+        {
+          "type": "grantJournal",
+          "topicId": "topic_amulet_lore"
+        },
+        {
+          "type": "grantLore",
+          "loreId": "lore_bellhollow_bells"
+        }
+      ]
+    },
+    {
+      "id": "evt_gossip_wizard",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_listen_gossip"
+      },
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "bandit_wall_cleared",
+          "equals": true
+        }
+      ],
+      "effects": [
+        {
+          "type": "grantJournal",
+          "topicId": "topic_wizard_trail"
+        },
+        {
+          "type": "grantLore",
+          "loreId": "lore_vane_kindness"
+        }
+      ]
+    },
+    {
+      "id": "evt_glyphs_known",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_lecture_glyphs"
+      },
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "school_glyphs_known",
+          "equals": false
+        }
+      ],
+      "effects": [
+        {
+          "type": "setFlag",
+          "flag": "school_glyphs_known",
+          "value": true
+        },
+        {
+          "type": "log",
+          "text": "Glyphs. A whole school of magic, hiding inside handwriting."
+        }
+      ]
+    },
+    {
+      "id": "evt_life_known",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_lecture_life"
+      },
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "school_life_known",
+          "equals": false
+        }
+      ],
+      "effects": [
+        {
+          "type": "setFlag",
+          "flag": "school_life_known",
+          "value": true
+        },
+        {
+          "type": "log",
+          "text": "Maren calls it gardening. It is obviously not just gardening."
+        }
+      ]
+    },
+    {
+      "id": "evt_magitek_known",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_visit_tinker"
+      },
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "school_magitek_known",
+          "equals": false
+        }
+      ],
+      "effects": [
+        {
+          "type": "setFlag",
+          "flag": "school_magitek_known",
+          "value": true
+        },
+        {
+          "type": "log",
+          "text": "Poll's machines run on the same hum as the amulet. Interesting."
+        }
+      ]
+    },
+    {
+      "id": "evt_glyph_fluency",
+      "trigger": {
+        "type": "aptitudeAtLeast",
+        "school": "glyphs",
+        "level": 3
+      },
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "wore_amulet_once",
+          "equals": true
+        }
+      ],
+      "effects": [
+        {
+          "type": "grantLore",
+          "loreId": "lore_bellhollow_bells"
+        },
+        {
+          "type": "log",
+          "text": "You catch yourself reading wards on shop doors like street signs. Fluency."
+        }
+      ]
+    }
+  ],
+  "journalTopics": [
+    {
+      "id": "topic_amulet_lore",
+      "category": "lore",
+      "title": "The Amulet",
+      "entryText": "Bellhollow's oldest stories mention a 'patient stone' that keeps what its bearer learns, even when the world forgets."
+    }
+  ],
+  "loreFragments": [
+    {
+      "id": "lore_bellhollow_bells",
+      "title": "Why Bellhollow Rings",
+      "text": "The bells were cast to be heard from the tower. Once, the wizard there rang one back. That was a long time ago."
+    },
+    {
+      "id": "lore_vane_kindness",
+      "title": "What Maren Remembers of Vane",
+      "text": "'He healed my mother once, for nothing. Whatever he's doing up there, he believes it's a kindness.' That's what frightens you."
+    }
+  ]
+}

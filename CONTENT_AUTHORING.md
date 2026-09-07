@@ -7,8 +7,14 @@ Loopbound is designed as a small time-loop game engine with game content stored 
 The repository content lives under `src/content/`:
 
 - `core.json` — regions, routes, schools, resources, generators and core actions.
-- `act1.json` — Act 1 actions, NPCs, events, dialogue, lore and journal topics.
-- `prologue-expansion.json` — the pre-amulet chase areas, actions and story.
+- `story/global.json` — shared Act 1 NPCs, persistent flags and genuinely cross-location story beats.
+- `story/orchard.json` — Orchard Row opening, gathering, friendship lesson and raid.
+- `story/hollow.json` — amulet discovery, binding, sentry and Hollow progression.
+- `story/bellhollow.json` — town conversations, tutors and Bellhollow knowledge.
+- `story/bandit-camp.json` — camp investigation, patrol intelligence and bandit clues.
+- `story/tower.json` — tower investigation, ritual evidence, Vane and endings.
+- `story/order.json` — preserves action/event/dialogue presentation order when the story files are composed; normally leave it alone unless intentionally reordering content.
+- `prologue-expansion.json` — chase locations between Orchard Row and the Hollow.
 - `balance.json` — global timing, aptitude, search and mastery curves.
 - `framework.json` — cross-cutting authoring metadata such as map positions, action mastery families and special continuous-practice rates.
 - `manifest.json` — the primary pack load order.

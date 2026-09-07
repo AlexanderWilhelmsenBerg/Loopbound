@@ -286,12 +286,22 @@ if (balance) {
   }
 }
 
-const PACK_FILES = { core: "src/content/core.json", act1_kidnapping: "src/content/act1.json" };
+const PACK_FILES = {
+  core: ["src/content/core.json"],
+  act1_kidnapping: [
+    "src/content/story/global.json",
+    "src/content/story/orchard.json",
+    "src/content/story/hollow.json",
+    "src/content/story/bellhollow.json",
+    "src/content/story/bandit-camp.json",
+    "src/content/story/tower.json",
+  ],
+};
+const EXTRA_PACK_FILES = ["src/content/prologue-expansion.json"];
 const seenIds = new Set();
 const loadedPacks = [];
-for (const packId of manifest?.packs ?? []) {
-  const file = PACK_FILES[packId];
-  if (!file) { err("manifest.json", `no known file for pack "${packId}"`); continue; }
+
+function loadValidatedPack(file) {
   const pack = load(file);
   checkPack(file, pack);
   loadedPacks.push([file, pack]);
@@ -303,6 +313,13 @@ for (const packId of manifest?.packs ?? []) {
     }
   }
 }
+
+for (const packId of manifest?.packs ?? []) {
+  const files = PACK_FILES[packId];
+  if (!files) { err("manifest.json", `no known files for pack "${packId}"`); continue; }
+  for (const file of files) loadValidatedPack(file);
+}
+for (const file of EXTRA_PACK_FILES) loadValidatedPack(file);
 
 checkReferences(loadedPacks);
 

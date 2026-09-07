@@ -1,9 +1,31 @@
 import { describe, expect, it } from "vitest";
 import { loadContent } from "../src/content";
+import { composeAct1SourcePack } from "../src/content/story";
 import { applyFrameworkMetadata } from "../src/content/editableContent";
 import { validateEditableContent, cloneContent } from "../src/content/runtimeOverrides";
 import { actionMasteryBreakdown, masteryCurveSpeed } from "../src/engine/modifiers";
 import { veteranTestGame, skipDialogue } from "./helpers";
+
+describe("location-focused Act 1 authoring packs", () => {
+  it("recomposes the pre-split Act 1 inventory without loss or duplication", () => {
+    const act1 = composeAct1SourcePack();
+
+    expect(act1.packId).toBe("act1_kidnapping");
+    expect(act1.npcs).toHaveLength(5);
+    expect(act1.regions).toHaveLength(1);
+    expect(act1.actions).toHaveLength(26);
+    expect(act1.storyEvents).toHaveLength(37);
+    expect(act1.dialogues).toHaveLength(20);
+    expect(act1.loreFragments).toHaveLength(5);
+    expect(act1.journalTopics).toHaveLength(10);
+    expect(act1.deposits).toHaveLength(2);
+
+    expect(act1.actions?.[0]?.id).toBe("act_search_hedgerow");
+    expect(act1.actions?.[act1.actions.length - 1]?.id).toBe("act_confront_wizard");
+    expect(act1.storyEvents?.[0]?.id).toBe("evt_opening");
+    expect(act1.storyEvents?.[act1.storyEvents.length - 1]?.id).toBe("evt_known_ground");
+  });
+});
 
 describe("editable content framework", () => {
   it("applies JSON-authored map positions, mastery groups and practice tuning", () => {

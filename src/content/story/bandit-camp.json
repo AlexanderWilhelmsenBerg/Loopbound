@@ -1,0 +1,307 @@
+{
+  "packId": "act1_bandit_camp",
+  "version": 1,
+  "minEngineVersion": 1,
+  "actions": [
+    {
+      "id": "act_scout_patrols",
+      "displayName": "Scout the bandit patrols",
+      "description": "Watch from the ridge. Count torches. Learn their rhythm the direct way.",
+      "regionId": "forest_path",
+      "repeatable": false,
+      "methods": [
+        {
+          "id": "m_scout",
+          "label": "Scout",
+          "primaryStat": "muscleMemory:stealth",
+          "animationCategory": "stealth",
+          "baseTimeCostSec": 900,
+          "grants": [
+            {
+              "type": "muscleMemoryReps",
+              "repId": "rep_stealth",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act_eavesdrop_camp",
+      "displayName": "Eavesdrop on the fire pit",
+      "description": "Bandits talk. Bandits with pay in their pockets talk more.",
+      "regionId": "bandit_camp",
+      "repeatable": false,
+      "methods": [
+        {
+          "id": "m_listen",
+          "label": "Listen in",
+          "primaryStat": "muscleMemory:stealth",
+          "animationCategory": "stealth",
+          "baseTimeCostSec": 900,
+          "grants": [
+            {
+              "type": "muscleMemoryReps",
+              "repId": "rep_stealth",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act_dawn_raid",
+      "displayName": "Raid the supply tent at dawn",
+      "description": "You know when their coverage is thinnest. In and out before the change of watch.",
+      "regionId": "bandit_camp",
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "journalTopic",
+          "topicId": "topic_bandit_movements"
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_raid",
+          "label": "Raid",
+          "primaryStat": "muscleMemory:stealth",
+          "animationCategory": "stealth",
+          "baseTimeCostSec": 600,
+          "grants": [
+            {
+              "type": "resource",
+              "resourceId": "gold",
+              "amount": 25
+            },
+            {
+              "type": "muscleMemoryReps",
+              "repId": "rep_stealth",
+              "amount": 2
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "storyEvents": [
+    {
+      "id": "evt_bandit_warning",
+      "trigger": {
+        "type": "inLoopTimeAtLeast",
+        "sec": 7200
+      },
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "wore_amulet_once",
+          "equals": true
+        },
+        {
+          "type": "flag",
+          "flag": "bandit_wall_cleared",
+          "equals": false
+        },
+        {
+          "type": "loopFlag",
+          "flag": "hidden",
+          "equals": false
+        },
+        {
+          "type": "loopFlag",
+          "flag": "sentry_down",
+          "equals": false
+        }
+      ],
+      "effects": [
+        {
+          "type": "playMusicCue",
+          "cueId": "stealth_theme"
+        },
+        {
+          "type": "log",
+          "text": "Torchlight through the trees. The sweep has started. Hide, fight, or die."
+        }
+      ]
+    },
+    {
+      "id": "evt_bandit_ambush",
+      "trigger": {
+        "type": "inLoopTimeAtLeast",
+        "sec": 10800
+      },
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "wore_amulet_once",
+          "equals": true
+        },
+        {
+          "type": "flag",
+          "flag": "bandit_wall_cleared",
+          "equals": false
+        },
+        {
+          "type": "loopFlag",
+          "flag": "hidden",
+          "equals": false
+        },
+        {
+          "type": "loopFlag",
+          "flag": "sentry_down",
+          "equals": false
+        }
+      ],
+      "effects": [
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_ambush"
+        }
+      ]
+    },
+    {
+      "id": "evt_camp_reveal",
+      "trigger": {
+        "type": "location",
+        "regionId": "bandit_camp"
+      },
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "bandit_wall_cleared",
+          "equals": false
+        }
+      ],
+      "effects": [
+        {
+          "type": "setFlag",
+          "flag": "bandit_wall_cleared",
+          "value": true
+        },
+        {
+          "type": "achievement",
+          "id": "wall_breaker"
+        },
+        {
+          "type": "grantJournal",
+          "topicId": "topic_wizard_trail"
+        },
+        {
+          "type": "notable",
+          "text": "The bandit wall is behind you. {friend} was taken to the tower."
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_camp_reveal"
+        }
+      ]
+    },
+    {
+      "id": "evt_scouted_patrols",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_scout_patrols"
+      },
+      "effects": [
+        {
+          "type": "grantJournal",
+          "topicId": "topic_bandit_movements"
+        },
+        {
+          "type": "log",
+          "text": "Counted torches until the pattern surfaced. Dawn is the gap."
+        }
+      ]
+    },
+    {
+      "id": "evt_eavesdropped",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_eavesdrop_camp"
+      },
+      "effects": [
+        {
+          "type": "grantJournal",
+          "topicId": "topic_wizard_trail"
+        },
+        {
+          "type": "grantLore",
+          "loreId": "lore_bandit_ledger"
+        }
+      ]
+    }
+  ],
+  "dialogues": [
+    {
+      "id": "dlg_ambush",
+      "pausesSim": true,
+      "musicCue": "stinger_death",
+      "lines": [
+        {
+          "speaker": "bandit",
+          "text": "Found the little shadow. Same hollow as always."
+        },
+        {
+          "speaker": "narration",
+          "text": "You know how this goes. It goes fast."
+        },
+        {
+          "speaker": "narration",
+          "text": "Next time: hide before the sweep, or put the sentry down first.",
+          "choices": [
+            {
+              "text": "Wake up.",
+              "effects": [
+                {
+                  "type": "endLoop",
+                  "cause": "death",
+                  "headline": "The sweep found you. Again. There's a rhythm to it — learn it."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dlg_camp_reveal",
+      "pausesSim": true,
+      "musicCue": "stealth_theme",
+      "lines": [
+        {
+          "speaker": "narration",
+          "text": "The camp is four tents and a cold fire pit — and no {friend}. Rope on a post, cut clean. A wagon track heading north, deep-rutted, recent."
+        },
+        {
+          "speaker": "bandit",
+          "text": "(from the fire pit, low) ...paid in tower coin, cargo delivered breathing, and I say we don't ask the master what he wants with a child."
+        },
+        {
+          "speaker": "narration",
+          "text": "The tower. Beyond the ridge. This was never about bandits."
+        }
+      ]
+    }
+  ],
+  "journalTopics": [
+    {
+      "id": "topic_bandit_movements",
+      "category": "intel",
+      "title": "Bandit Patrol Routes",
+      "entryText": "The bandits rotate camp guards every hour. Coverage is lightest at dawn, and the west trail sentry stands alone."
+    },
+    {
+      "id": "topic_wizard_trail",
+      "category": "intel",
+      "title": "Where They Took {friend}",
+      "entryText": "The bandits were hired hands. Their captive was delivered to the basalt tower beyond the ridge — to the wizard Aldous Vane."
+    }
+  ],
+  "loreFragments": [
+    {
+      "id": "lore_bandit_ledger",
+      "title": "The Bandits' Ledger",
+      "text": "A page of sums: payment received in tower-minted coin, 'cargo, living, undamaged.' They weren't kidnappers by trade. They were couriers."
+    }
+  ]
+}

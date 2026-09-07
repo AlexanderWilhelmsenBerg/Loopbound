@@ -1,0 +1,105 @@
+{
+  "packId": "act1_global",
+  "version": 1,
+  "minEngineVersion": 1,
+  "storyEvents": [
+    {
+      "id": "evt_backfire",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_overchannel"
+      },
+      "conditions": [
+        {
+          "type": "aptitudeBelow",
+          "school": "manaControl",
+          "level": 1
+        }
+      ],
+      "effects": [
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_backfire"
+        }
+      ],
+      "repeatable": true
+    }
+  ],
+  "dialogues": [
+    {
+      "id": "dlg_backfire",
+      "pausesSim": true,
+      "musicCue": "stinger_death",
+      "lines": [
+        {
+          "speaker": "narration",
+          "text": "You pull. The amulet gives. And gives. And gives—"
+        },
+        {
+          "speaker": "narration",
+          "text": "A channel is a shape, and you don't have one yet. The mana leaves through every part of you at once."
+        },
+        {
+          "speaker": "narration",
+          "text": "Somewhere a school of breathing and stillness is waiting to teach you why that happened.",
+          "choices": [
+            {
+              "text": "Wake up.",
+              "effects": [
+                {
+                  "type": "endLoop",
+                  "cause": "death",
+                  "headline": "Magical backfire. Power without control is just a slower kind of falling."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "npcs": [
+    {
+      "id": "best_friend",
+      "name": "(resolved by protagonist choice)",
+      "role": "best_friend",
+      "gender": "opposite_of_player"
+    },
+    {
+      "id": "vane",
+      "name": "Aldous Vane",
+      "role": "antagonist",
+      "gender": "none"
+    },
+    {
+      "id": "maren",
+      "name": "Maren the Herbalist",
+      "role": "minor"
+    },
+    {
+      "id": "poll",
+      "name": "Poll the Tinker",
+      "role": "minor"
+    },
+    {
+      "id": "bandit",
+      "name": "Bandit",
+      "role": "minor"
+    }
+  ],
+  "flagsDefined": [
+    "wore_amulet_once",
+    "bandit_wall_cleared",
+    "first_sentry_win",
+    "school_glyphs_known",
+    "school_life_known",
+    "school_magitek_known",
+    "school_manaControl_known",
+    "school_transmutation_known",
+    "ritual_seen",
+    "ritual_layout_memorized",
+    "puzzle_tower_lock_solved",
+    "campaignComplete",
+    "campaignEndingPeaceful"
+  ]
+}
