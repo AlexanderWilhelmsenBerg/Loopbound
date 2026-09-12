@@ -39,7 +39,7 @@ export function WorldView() {
         <div className="dim" style={{ marginBottom: 8 }}>
           Latest first. Dialogue, choices, story events, lore, journal discoveries, travel and actions are recorded here.
         </div>
-        <div className="log rich-log" aria-live="polite">
+        <div className="rich-log" aria-live="polite">
           {newestFirst.map((entry, i) => (
             <div key={`${entry.atLoopSec}-${newestFirst.length - i}`} className={`log-entry log-${entry.kind ?? "system"}`}>
               <div className="log-meta">
