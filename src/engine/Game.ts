@@ -5,6 +5,7 @@ import type {
   ContentIndex,
   Dialogue,
   Grant,
+  RegionDef,
   XpSourceType,
 } from "../model/content";
 import type {
@@ -19,10 +20,14 @@ import { applyEffects, evaluateEvents, type EffectContext } from "./EventEngine"
 import { createLoopState, regionUnlocked, settleLoop, xpForNextLevel } from "./LoopManager";
 import {
   canSearchAgain,
+  canSweepAgain,
   depositCap,
+  depositDiscoveredBySearch,
   depositRemaining,
   effectiveActionTimeSec,
   effectiveTravelTimeSec,
+  explorationKey,
+  explorationProgress,
   xpMultiplier,
   yieldMultiplier,
 } from "./modifiers";
@@ -444,6 +449,14 @@ export class Game {
    *  search it again, and the ground only rewards so many sweeps per loop.
    *  Returns a reason string when blocked, so the UI can say why. */
   actionBlockedReason(action: ActionDef): string | null {
+    if (action.actionKind === "explore") {
+      if (explorationProgress(this.state, action.regionId) >= 100) {
+        return "You have walked every part of this place. There is nothing left to find.";
+      }
+      return canSweepAgain(this.state, this.content, action.regionId)
+        ? null
+        : "You have covered as much new ground as one day allows here.";
+    }
     if (!action.depositId || !this.content.deposits[action.depositId]) return null;
     if (action.actionKind === "gather") {
       return depositRemaining(this.state, this.content, action.depositId) > 0
@@ -534,11 +547,17 @@ export class Game {
     // A completed search raises this loop's cap and — the first time — records
     // the discovery permanently, so later loops follow the clue instead of
     // starting from scratch.
+    const region = this.content.regions[action.regionId];
+    if (action.actionKind === "explore" && region?.exploration) {
+      this.applyExplorationSweep(region);
+    }
+
     const deposit = action.depositId ? this.content.deposits[action.depositId] : undefined;
+    const searchDiscovers = deposit ? depositDiscoveredBySearch(this.content, deposit.id) : false;
     if (deposit && action.actionKind === "search") {
       this.state.loop.searchesThisLoop[deposit.id] =
         (this.state.loop.searchesThisLoop[deposit.id] ?? 0) + 1;
-      if (this.state.flags[deposit.discoveredFlag] !== true) {
+      if (searchDiscovers && this.state.flags[deposit.discoveredFlag] !== true) {
         this.state.flags[deposit.discoveredFlag] = true;
         this.toast(`Found: ${deposit.displayName}`);
         this.state.loop.notable.push(`Found ${deposit.displayName} in ${this.content.regions[deposit.regionId]?.displayName ?? deposit.regionId}`);
@@ -551,10 +570,31 @@ export class Game {
     for (const grant of method.grants ?? []) {
       this.applyGrant(grant, action.actionKind === "gather" ? action.depositId : undefined);
     }
-    if (deposit && action.actionKind === "search") {
+    if (deposit && action.actionKind === "search" && searchDiscovers) {
       evaluateEvents(this.ctx(), { kind: "flagSet", flag: deposit.discoveredFlag });
     }
     evaluateEvents(this.ctx(), { kind: "actionPerformed", actionId: id });
+  }
+
+  /** Bank one sweep: permanent progress up, this loop's sweep count up, and
+   *  any milestone the sweep crossed resolved. Milestones fire on the crossing
+   *  rather than on standing past the mark — progress only ever rises, so each
+   *  one resolves exactly once per save, in this loop or any later one. */
+  private applyExplorationSweep(region: RegionDef): void {
+    const cfg = this.content.balance.exploration;
+    const before = explorationProgress(this.state, region.id);
+    const after = Math.min(100, before + (cfg?.sweepYieldPercent ?? 10));
+    this.state.persistent.progress[explorationKey(region.id)] = after;
+    this.state.loop.sweepsThisLoop[region.id] =
+      (this.state.loop.sweepsThisLoop[region.id] ?? 0) + 1;
+    this.log(`${region.displayName}: surveyed ${Math.round(after)}% of the ground.`);
+
+    for (const milestone of region.exploration?.milestones ?? []) {
+      if (milestone.percent <= before || milestone.percent > after) continue;
+      this.toast(`Found: ${milestone.title}`);
+      applyEffects(this.ctx(), milestone.effects, `milestone_${milestone.id}`);
+      if (this.state.loop.ended) return;
+    }
   }
 
   private applyGrant(grant: Grant, depositId?: string): void {

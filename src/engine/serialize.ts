@@ -82,6 +82,9 @@ function repair(state: GameState): void {
     state.loop.pendingDialogue = null;
   }
   if (state.loop && !state.loop.searchesThisLoop) state.loop.searchesThisLoop = {};
+  // A mid-loop save written before exploration existed reaches the tick loop
+  // with no sweep ledger; the first completed sweep would then throw there.
+  if (state.loop && !state.loop.sweepsThisLoop) state.loop.sweepsThisLoop = {};
   if (state.loop && !state.loop.takenThisLoop) state.loop.takenThisLoop = {};
   if (state.loop && !Number.isFinite(state.loop.inLoopClockSec)) state.loop.inLoopClockSec = 0;
   state.flags = state.flags ?? {};

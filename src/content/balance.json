@@ -78,12 +78,25 @@
         "maxSpeed": 2.5,
         "softCapReps": 20,
         "repGain": 0.25
+      },
+      "exploration": {
+        "displayName": "Exploration",
+        "maxSpeed": 1.5,
+        "softCapReps": 25,
+        "repGain": 0.2
       }
     }
   },
   "search": {
     "timeGrowth": 1.6,
     "defaultMaxSearchesPerLoop": 4
+  },
+  "exploration": {
+    "sweepYieldPercent": 10,
+    "timeGrowth": 1.5,
+    "maxSweepsPerLoop": 3,
+    "crossLoopTimePenaltyDivisor": 200,
+    "masteryGroupId": "exploration"
   },
   "loopHistoryCap": 60
 }
