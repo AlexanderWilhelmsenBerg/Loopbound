@@ -8,11 +8,10 @@ import { SchoolsView } from "./views/SchoolsView";
 import { MemoryView } from "./views/MemoryView";
 import { JournalView } from "./views/JournalView";
 import { SettingsView } from "./views/SettingsView";
-import { AdminView } from "./views/AdminView";
 import { DialogueOverlay } from "./overlays/DialogueOverlay";
 import { SummaryModal } from "./overlays/SummaryModal";
 
-type Tab = "world" | "map" | "schools" | "memory" | "journal" | "settings" | "admin";
+type Tab = "world" | "map" | "schools" | "memory" | "journal" | "settings";
 
 const TABS: { id: Tab; glyph: string; label: string }[] = [
   { id: "world", glyph: "🌲", label: "World" },
@@ -21,7 +20,6 @@ const TABS: { id: Tab; glyph: string; label: string }[] = [
   { id: "memory", glyph: "⚔", label: "Skills" },
   { id: "journal", glyph: "📖", label: "Journal" },
   { id: "settings", glyph: "⚙", label: "Settings" },
-  { id: "admin", glyph: "🛠", label: "Admin" },
 ];
 
 export function App() {
@@ -36,45 +34,12 @@ export function App() {
   return (
     <div
       className={`app ${g.state.settings.reduceMotion ? "reduce-motion" : ""} ${g.state.settings.colorblindSafe ? "cb-safe" : ""}`}
-      style={{
-        ["--text-scale" as string]: g.state.settings.textScale,
-        display: "flex",
-        flexDirection: "column",
-      }}
+      style={{ ["--text-scale" as string]: g.state.settings.textScale }}
     >
       <TopBar />
-      <main className="main" style={{ flex: 1 }}>
+      <main className="main">
         <div className="view" style={{ marginBottom: 14 }}>
           <CharacterPanel />
-          <nav
-            aria-label="Game screens"
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: 6,
-              padding: 6,
-              background: "var(--bg-raise)",
-              border: "1px solid var(--border)",
-              borderRadius: 12,
-            }}
-          >
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                className={tab === t.id ? "active" : ""}
-                style={{
-                  flex: "1 1 95px",
-                  color: tab === t.id ? "var(--accent)" : "var(--text-dim)",
-                  borderColor: tab === t.id ? "var(--accent-soft)" : "transparent",
-                  background: tab === t.id ? "var(--bg-raise2)" : "transparent",
-                }}
-                onClick={() => setTab(t.id)}
-              >
-                <span style={{ marginRight: 6 }}>{t.glyph}</span>
-                <span>{t.label}</span>
-              </button>
-            ))}
-          </nav>
         </div>
 
         {tab === "world" && <WorldView />}
@@ -83,8 +48,20 @@ export function App() {
         {tab === "memory" && <MemoryView />}
         {tab === "journal" && <JournalView />}
         {tab === "settings" && <SettingsView />}
-        {tab === "admin" && <AdminView />}
       </main>
+      <nav className="tabs" aria-label="Game screens">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            className={tab === t.id ? "active" : ""}
+            aria-current={tab === t.id ? "page" : undefined}
+            onClick={() => setTab(t.id)}
+          >
+            <span className="glyph">{t.glyph}</span>
+            <span>{t.label}</span>
+          </button>
+        ))}
+      </nav>
       <DialogueOverlay />
       <SummaryModal />
       <Toasts />

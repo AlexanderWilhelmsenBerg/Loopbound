@@ -37,12 +37,15 @@ test("Content Studio renders resolved content and can apply a safe live edit", a
   await page.getByRole("button", { name: "A girl" }).click();
   await closeDialogue(page);
 
+  // The Content Studio is a dev tool parked at the bottom of Settings, not a
+  // seventh destination in the player's navigation bar.
   const nav = page.getByRole("navigation", { name: "Game screens" });
-  await nav.getByRole("button", { name: /Admin/ }).click();
+  await nav.getByRole("button", { name: /Settings/ }).click();
+  await page.getByRole("button", { name: "Open Content Studio" }).click();
 
   await expect(page.getByRole("heading", { name: "Admin · Content Studio" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Diminishing-return simulator" })).toBeVisible();
-  await expect(page.locator("textarea")).not.toHaveValue("");
+  await expect(page.locator(".admin-view textarea")).not.toHaveValue("");
 
   await page.getByRole("button", { name: "Apply live" }).click();
   await expect(page.locator(".admin-status")).toContainText("Applied live");
