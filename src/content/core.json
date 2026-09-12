@@ -157,7 +157,7 @@
             "id": "poi_hollow_game_trail",
             "title": "The Deer Trail",
             "hint": "Something heavy uses the western bracken every night. You can see the prints perfectly well.",
-            "requires": "Tracking — nobody has taught you to read prints",
+            "requires": "tracking you have never been taught",
             "effects": [
               {
                 "type": "grantJournal",
@@ -174,7 +174,7 @@
             "id": "poi_hollow_shrine",
             "title": "The Shrine Stones",
             "hint": "Three standing stones, cut with marks that weather does not make.",
-            "requires": "Letters — the marks are writing, and you cannot read them",
+            "requires": "letters you cannot read",
             "effects": [
               {
                 "type": "grantJournal",
@@ -313,7 +313,7 @@
             "id": "poi_forest_path_snare_line",
             "title": "The Old Snare Line",
             "hint": "Abandoned snares along the north slope, still set after all this time.",
-            "requires": "Trapcraft — you can see how it was done, not how to do it",
+            "requires": "trapcraft nobody has shown you",
             "effects": [
               {
                 "type": "grantJournal",
@@ -576,7 +576,7 @@
             "id": "poi_tower_glyph_seam",
             "title": "The Seam in the Light",
             "hint": "The glyph-light has a seam in it, and the seam has writing along its edge.",
-            "requires": "Glyphs — there are letters here and you cannot read them",
+            "requires": "glyph-reading you do not have",
             "effects": [
               {
                 "type": "grantJournal",
