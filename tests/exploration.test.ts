@@ -126,6 +126,24 @@ describe("sweeping a region", () => {
     expect(g.performAction(EXPLORE_HOLLOW)).toBe(false);
   });
 
+  // explorationAtLeast is a tick trigger, so it answers about the state of the
+  // world rather than about the sweep that caused it — which is why the
+  // achievement still arrives in a later loop, long after the last sweep.
+  it("lets authored events trigger on exploration reaching a mark", () => {
+    const g = explorer();
+    sweepTo(g, 100);
+    expect(g.state.persistent.achievements).toContain("knows_every_root");
+
+    const fresh = explorer();
+    fresh.state.persistent.progress[explorationKey(HOLLOW)] = 100;
+    fresh.state.loop = createLoopState(fresh.state, fresh.content, 12);
+    expect(fresh.state.persistent.achievements).not.toContain("knows_every_root");
+    expect(fresh.performAction("act_examine_amulet")).toBe(true); // any lived time will do
+    fresh.advanceLoop(fresh.state.loop.activeTask!.remainingLoopSec + 1);
+    skipDialogue(fresh);
+    expect(fresh.state.persistent.achievements).toContain("knows_every_root");
+  });
+
   // Exploration should never become a familiarity treadmill: the same walk
   // must not get faster just because you have done it a hundred times.
   it("learns the broad craft of exploring, never the exact walk", () => {

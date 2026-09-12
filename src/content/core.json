@@ -1547,26 +1547,59 @@
       ]
     }
   ],
-  "deposits": [
+  "storyEvents": [
     {
-      "id": "dep_hollow_herbs",
-      "regionId": "amulet_hollow",
-      "resourceId": "herbs",
-      "displayName": "Hollow herbs",
-      "baseCapPerLoop": 12,
-      "capPerSearch": 18,
-      "maxSearchesPerLoop": 4,
-      "discoveredFlag": "found_hollow_herbs"
+      "id": "evt_hollow_fully_surveyed",
+      "displayName": "The Hollow, end to end",
+      "trigger": {
+        "type": "explorationAtLeast",
+        "regionId": "amulet_hollow",
+        "percent": 100
+      },
+      "effects": [
+        {
+          "type": "achievement",
+          "id": "knows_every_root"
+        }
+      ]
+    }
+  ],
+  "dialogues": [
+    {
+      "id": "dlg_hollow_campsite_found",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "narration",
+          "text": "The western hollow keeps its own weather. A ring of fire-stones, a pack gone to threads, a boot with nothing left in it."
+        },
+        {
+          "speaker": "narration",
+          "text": "And under the roots, where a hand dropped it and never came back: a sword. Plain, pitted, and entirely real."
+        },
+        {
+          "speaker": "player",
+          "text": "You were here every night. You just never walked this far."
+        }
+      ]
     },
     {
-      "id": "dep_hollow_wood",
-      "regionId": "amulet_hollow",
-      "resourceId": "wood",
-      "displayName": "Deadfall wood",
-      "baseCapPerLoop": 12,
-      "capPerSearch": 18,
-      "maxSearchesPerLoop": 4,
-      "discoveredFlag": "found_hollow_wood"
+      "id": "dlg_hollow_watch_route",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "narration",
+          "text": "You spend the last of the light lying in bracken above the west trail, counting. He walks to the split oak. He turns. Eleven minutes. Every time."
+        },
+        {
+          "speaker": "narration",
+          "text": "Behind him the camp keeps the same discipline — and the same gap in it, an hour before dawn, when one watch is asleep and the next is not awake."
+        },
+        {
+          "speaker": "player",
+          "text": "I didn't have to fight him at all."
+        }
+      ]
     }
   ],
   "journalTopics": [
@@ -1667,42 +1700,26 @@
       "entryText": "The glyph-light around the base is not continuous. There is a seam in it, and along the seam's edge there is writing."
     }
   ],
-  "dialogues": [
+  "deposits": [
     {
-      "id": "dlg_hollow_campsite_found",
-      "pausesSim": true,
-      "lines": [
-        {
-          "speaker": "narration",
-          "text": "The western hollow keeps its own weather. A ring of fire-stones, a pack gone to threads, a boot with nothing left in it."
-        },
-        {
-          "speaker": "narration",
-          "text": "And under the roots, where a hand dropped it and never came back: a sword. Plain, pitted, and entirely real."
-        },
-        {
-          "speaker": "player",
-          "text": "You were here every night. You just never walked this far."
-        }
-      ]
+      "id": "dep_hollow_herbs",
+      "regionId": "amulet_hollow",
+      "resourceId": "herbs",
+      "displayName": "Hollow herbs",
+      "baseCapPerLoop": 12,
+      "capPerSearch": 18,
+      "maxSearchesPerLoop": 4,
+      "discoveredFlag": "found_hollow_herbs"
     },
     {
-      "id": "dlg_hollow_watch_route",
-      "pausesSim": true,
-      "lines": [
-        {
-          "speaker": "narration",
-          "text": "You spend the last of the light lying in bracken above the west trail, counting. He walks to the split oak. He turns. Eleven minutes. Every time."
-        },
-        {
-          "speaker": "narration",
-          "text": "Behind him the camp keeps the same discipline — and the same gap in it, an hour before dawn, when one watch is asleep and the next is not awake."
-        },
-        {
-          "speaker": "player",
-          "text": "I didn't have to fight him at all."
-        }
-      ]
+      "id": "dep_hollow_wood",
+      "regionId": "amulet_hollow",
+      "resourceId": "wood",
+      "displayName": "Deadfall wood",
+      "baseCapPerLoop": 12,
+      "capPerSearch": 18,
+      "maxSearchesPerLoop": 4,
+      "discoveredFlag": "found_hollow_wood"
     }
   ],
   "flagsDefined": [
