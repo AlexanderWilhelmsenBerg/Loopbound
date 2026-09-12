@@ -703,37 +703,6 @@ export class Game {
     this.notify();
   }
 
-  // ---- muscle-memory tree ----------------------------------------------------------
-
-  upgradeCost(upgradeId: string): Decimal {
-    const def = this.content.muscleMemoryUpgrades[upgradeId];
-    const level = this.state.persistent.muscleMemory.upgrades[upgradeId] ?? 0;
-    if (!def) return D(0);
-    return D(def.baseCost).mul(D(def.costGrowth).pow(level));
-  }
-
-  canBuyUpgrade(upgradeId: string): boolean {
-    const def = this.content.muscleMemoryUpgrades[upgradeId];
-    if (!def) return false;
-    const level = this.state.persistent.muscleMemory.upgrades[upgradeId] ?? 0;
-    if (level >= def.maxLevel) return false;
-    for (const req of def.requires ?? []) {
-      if ((this.state.persistent.muscleMemory.upgrades[req.upgradeId] ?? 0) < req.level) {
-        return false;
-      }
-    }
-    return this.state.persistent.muscleMemory.points.gte(this.upgradeCost(upgradeId));
-  }
-
-  buyUpgrade(upgradeId: string): boolean {
-    if (!this.canBuyUpgrade(upgradeId)) return false;
-    const mm = this.state.persistent.muscleMemory;
-    mm.points = mm.points.sub(this.upgradeCost(upgradeId));
-    mm.upgrades[upgradeId] = (mm.upgrades[upgradeId] ?? 0) + 1;
-    this.notify();
-    return true;
-  }
-
   // ---- dialogue -------------------------------------------------------------------
 
   private enqueueDialogue(dialogueId: string): void {

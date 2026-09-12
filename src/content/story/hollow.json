@@ -144,11 +144,6 @@
               "type": "loopFlag",
               "flag": "has_sword",
               "equals": true
-            },
-            {
-              "type": "muscleMemoryUpgrade",
-              "upgradeId": "mm_swordplay_basics",
-              "level": 1
             }
           ],
           "primaryStat": "muscleMemory:swordplay",
@@ -428,46 +423,6 @@
         {
           "type": "showDialogue",
           "dialogueId": "dlg_examine_amulet"
-        }
-      ]
-    },
-    {
-      "id": "evt_known_ground",
-      "trigger": {
-        "type": "loopStart"
-      },
-      "conditions": [
-        {
-          "type": "flag",
-          "flag": "wore_amulet_once",
-          "equals": true
-        },
-        {
-          "type": "flag",
-          "flag": "prologue_played",
-          "equals": false
-        },
-        {
-          "type": "flag",
-          "flag": "found_hollow_herbs",
-          "equals": false
-        }
-      ],
-      "priority": 95,
-      "effects": [
-        {
-          "type": "setFlag",
-          "flag": "found_hollow_herbs",
-          "value": true
-        },
-        {
-          "type": "setFlag",
-          "flag": "found_hollow_wood",
-          "value": true
-        },
-        {
-          "type": "log",
-          "text": "You have walked this hollow before. You know what grows here."
         }
       ]
     }

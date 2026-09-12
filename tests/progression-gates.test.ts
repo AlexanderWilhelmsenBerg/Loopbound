@@ -21,7 +21,6 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
     expect(method.primaryStat).toBe("combatAptitude:swordplay");
     expect(method.practice?.repId).toBe("rep_swordplay");
     expect(method.committed).toBe(true);
-    expect(method.requirements?.some((c) => c.type === "muscleMemoryUpgrade")).toBe(false);
 
     let deaths = 0;
     let previousStartTime = effectiveActionTimeSec(g.state, g.content, action, method);

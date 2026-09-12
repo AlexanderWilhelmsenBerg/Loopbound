@@ -12,7 +12,6 @@ export type Condition =
   | { type: "journalTopic"; topicId: string }
   | { type: "loopNumberAtLeast"; loop: number }
   | { type: "resourceAtLeast"; resourceId: string; amount: number }
-  | { type: "muscleMemoryUpgrade"; upgradeId: string; level: number }
   | { type: "journalTopicCountAtLeast"; prefix: string; count: number };
 
 export type Trigger =
@@ -225,25 +224,6 @@ export interface SchoolDef {
   tiers: SchoolTier[];
 }
 
-// Legacy upgrade definitions stay loadable for old saves/content, but automatic
-// practice is now the player-facing progression model.
-export type UpgradeEffect =
-  | { kind: "timeMult"; appliesTo: string; perLevel: number }
-  | { kind: "yieldMult"; resourceId: string; perLevel: number }
-  | { kind: "xpMult"; school: SchoolId | "all"; perLevel: number };
-
-export interface MuscleMemoryUpgrade {
-  id: string;
-  displayName: string;
-  description: string;
-  maxLevel: number;
-  baseCost: number;
-  costGrowth: number;
-  effects: UpgradeEffect[];
-  requires?: { upgradeId: string; level: number }[];
-  group: string;
-}
-
 export interface NpcDef {
   id: string;
   name: string;
@@ -317,7 +297,6 @@ export interface ContentPack {
   actions?: ActionDef[];
   generators?: GeneratorDef[];
   schools?: SchoolDef[];
-  muscleMemoryUpgrades?: MuscleMemoryUpgrade[];
   storyEvents?: StoryEvent[];
   dialogues?: Dialogue[];
   loreFragments?: LoreFragment[];
@@ -339,7 +318,6 @@ export interface ContentIndex {
   actions: Record<string, ActionDef>;
   generators: Record<string, GeneratorDef>;
   schools: Record<SchoolId, SchoolDef>;
-  muscleMemoryUpgrades: Record<string, MuscleMemoryUpgrade>;
   storyEvents: StoryEvent[];
   dialogues: Record<string, Dialogue>;
   loreFragments: Record<string, LoreFragment>;

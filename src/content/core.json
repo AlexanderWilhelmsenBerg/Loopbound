@@ -115,11 +115,11 @@
       "unlockCondition": [
         {
           "type": "flag",
-          "flag": "bandit_wall_cleared",
+          "flag": "wore_amulet_once",
           "equals": true
         }
       ],
-      "unlockHint": "Break through the bandit wall to reach the roads.",
+      "unlockHint": "The village comes later. Tonight, follow the trail.",
       "musicCue": "village_theme",
       "travelEdges": [
         {
@@ -203,7 +203,7 @@
       ],
       "unlockHint": "Survive the amulet moment once.",
       "studyActionLabel": "Practice evocation forms",
-      "studyXpPerLoopSec": 0.06,
+      "studyXpPerLoopSec": 0.02,
       "estimatedLoopsToMaxTier": 12,
       "tiers": [
         {
@@ -255,7 +255,7 @@
       ],
       "unlockHint": "Someone in Bellhollow teaches letters that glow.",
       "studyActionLabel": "Copy glyph grammars",
-      "studyXpPerLoopSec": 0.06,
+      "studyXpPerLoopSec": 0.02,
       "estimatedLoopsToMaxTier": 14,
       "tiers": [
         {
@@ -303,7 +303,7 @@
       ],
       "unlockHint": "Bellhollow's tinker keeps a workshop.",
       "studyActionLabel": "Tinker at the bench",
-      "studyXpPerLoopSec": 0.06,
+      "studyXpPerLoopSec": 0.02,
       "estimatedLoopsToMaxTier": 14,
       "tiers": [
         {
@@ -351,7 +351,7 @@
       ],
       "unlockHint": "Sit with the amulet. Actually listen to it.",
       "studyActionLabel": "Breathing & channeling drills",
-      "studyXpPerLoopSec": 0.06,
+      "studyXpPerLoopSec": 0.02,
       "estimatedLoopsToMaxTier": 10,
       "tiers": [
         {
@@ -396,7 +396,7 @@
       ],
       "unlockHint": "Bellhollow's herbalist tends more than gardens.",
       "studyActionLabel": "Tend and observe living things",
-      "studyXpPerLoopSec": 0.06,
+      "studyXpPerLoopSec": 0.02,
       "estimatedLoopsToMaxTier": 12,
       "tiers": [
         {
@@ -449,7 +449,7 @@
       ],
       "unlockHint": "Requires footing in Evocation and Mana Control first.",
       "studyActionLabel": "Fuse known effects",
-      "studyXpPerLoopSec": 0.05,
+      "studyXpPerLoopSec": 0.0167,
       "estimatedLoopsToMaxTier": 16,
       "tiers": [
         {
@@ -497,7 +497,7 @@
       ],
       "unlockHint": "The tower's approach reeks of transmuted stone.",
       "studyActionLabel": "Run conversion experiments",
-      "studyXpPerLoopSec": 0.06,
+      "studyXpPerLoopSec": 0.02,
       "estimatedLoopsToMaxTier": 14,
       "tiers": [
         {
@@ -726,186 +726,6 @@
         {
           "resourceId": "gold",
           "ratePerSec": 0.03
-        }
-      ]
-    }
-  ],
-  "muscleMemoryUpgrades": [
-    {
-      "id": "mm_fleet_feet",
-      "displayName": "Fleet Feet",
-      "description": "You know every root on these trails. Travel 15% faster per level.",
-      "group": "Movement",
-      "maxLevel": 5,
-      "baseCost": 4,
-      "costGrowth": 2,
-      "effects": [
-        {
-          "kind": "timeMult",
-          "appliesTo": "travel",
-          "perLevel": 0.85
-        }
-      ]
-    },
-    {
-      "id": "mm_swordplay_basics",
-      "displayName": "Swordplay Basics",
-      "description": "Your hands remember the parry your body never learned. Melee 15% faster per level. Level 1 lets you take the sentry with steel.",
-      "group": "Combat",
-      "maxLevel": 5,
-      "baseCost": 5,
-      "costGrowth": 2,
-      "effects": [
-        {
-          "kind": "timeMult",
-          "appliesTo": "category:combat_melee",
-          "perLevel": 0.85
-        }
-      ]
-    },
-    {
-      "id": "mm_quick_draw_casting",
-      "displayName": "Quick-Draw Casting",
-      "description": "The somatic forms of Evocation, pre-loaded in your fingers. Evocation actions 12% faster per level.",
-      "group": "Combat",
-      "maxLevel": 5,
-      "baseCost": 5,
-      "costGrowth": 2,
-      "requires": [
-        {
-          "upgradeId": "mm_swordplay_basics",
-          "level": 1
-        }
-      ],
-      "effects": [
-        {
-          "kind": "timeMult",
-          "appliesTo": "stat:aptitude:evocation",
-          "perLevel": 0.88
-        }
-      ]
-    },
-    {
-      "id": "mm_keen_eyes",
-      "displayName": "Keen Eyes",
-      "description": "You know which stems snap cleanly. +25% herbs per level.",
-      "group": "Fieldcraft",
-      "maxLevel": 4,
-      "baseCost": 3,
-      "costGrowth": 2,
-      "effects": [
-        {
-          "kind": "yieldMult",
-          "resourceId": "herbs",
-          "perLevel": 1.25
-        }
-      ]
-    },
-    {
-      "id": "mm_practiced_hands",
-      "displayName": "Practiced Hands",
-      "description": "Gathering and scavenging 15% faster per level.",
-      "group": "Fieldcraft",
-      "maxLevel": 4,
-      "baseCost": 3,
-      "costGrowth": 2,
-      "effects": [
-        {
-          "kind": "timeMult",
-          "appliesTo": "category:gather",
-          "perLevel": 0.85
-        }
-      ]
-    },
-    {
-      "id": "mm_woodsense",
-      "displayName": "Woodsense",
-      "description": "+25% wood per level.",
-      "group": "Fieldcraft",
-      "maxLevel": 4,
-      "baseCost": 3,
-      "costGrowth": 2,
-      "requires": [
-        {
-          "upgradeId": "mm_practiced_hands",
-          "level": 1
-        }
-      ],
-      "effects": [
-        {
-          "kind": "yieldMult",
-          "resourceId": "wood",
-          "perLevel": 1.25
-        }
-      ]
-    },
-    {
-      "id": "mm_study_discipline",
-      "displayName": "Study Discipline",
-      "description": "You've taken these notes before. All aptitude XP +15% per level.",
-      "group": "Mind",
-      "maxLevel": 6,
-      "baseCost": 6,
-      "costGrowth": 2,
-      "effects": [
-        {
-          "kind": "xpMult",
-          "school": "all",
-          "perLevel": 1.15
-        }
-      ]
-    },
-    {
-      "id": "mm_glyph_shorthand",
-      "displayName": "Glyph Shorthand",
-      "description": "Glyphwork actions 15% faster per level — including a certain stubborn gate lock.",
-      "group": "Mind",
-      "maxLevel": 4,
-      "baseCost": 5,
-      "costGrowth": 2,
-      "requires": [
-        {
-          "upgradeId": "mm_study_discipline",
-          "level": 1
-        }
-      ],
-      "effects": [
-        {
-          "kind": "timeMult",
-          "appliesTo": "stat:aptitude:glyphs",
-          "perLevel": 0.85
-        }
-      ]
-    },
-    {
-      "id": "mm_steady_breath",
-      "displayName": "Steady Breath",
-      "description": "Channeling and control actions 12% faster per level.",
-      "group": "Mind",
-      "maxLevel": 4,
-      "baseCost": 5,
-      "costGrowth": 2,
-      "effects": [
-        {
-          "kind": "timeMult",
-          "appliesTo": "stat:aptitude:manaControl",
-          "perLevel": 0.88
-        }
-      ]
-    },
-    {
-      "id": "mm_stealth_instinct",
-      "displayName": "Stealth Instinct",
-      "description": "Sneaking, hiding and shadowing 15% faster per level.",
-      "group": "Movement",
-      "maxLevel": 4,
-      "baseCost": 4,
-      "costGrowth": 2,
-      "effects": [
-        {
-          "kind": "timeMult",
-          "appliesTo": "category:stealth",
-          "perLevel": 0.85
         }
       ]
     }

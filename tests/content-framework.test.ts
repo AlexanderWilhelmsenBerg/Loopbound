@@ -14,8 +14,8 @@ describe("location-focused Act 1 authoring packs", () => {
     expect(act1.npcs).toHaveLength(5);
     expect(act1.regions).toHaveLength(1);
     expect(act1.actions).toHaveLength(26);
-    expect(act1.storyEvents).toHaveLength(37);
-    expect(act1.dialogues).toHaveLength(20);
+    expect(act1.storyEvents).toHaveLength(40);
+    expect(act1.dialogues).toHaveLength(24);
     expect(act1.loreFragments).toHaveLength(5);
     expect(act1.journalTopics).toHaveLength(10);
     expect(act1.deposits).toHaveLength(2);
@@ -23,7 +23,7 @@ describe("location-focused Act 1 authoring packs", () => {
     expect(act1.actions?.[0]?.id).toBe("act_search_hedgerow");
     expect(act1.actions?.[act1.actions.length - 1]?.id).toBe("act_confront_wizard");
     expect(act1.storyEvents?.[0]?.id).toBe("evt_opening");
-    expect(act1.storyEvents?.[act1.storyEvents.length - 1]?.id).toBe("evt_known_ground");
+    expect(act1.storyEvents?.[act1.storyEvents.length - 1]?.id).toBe("evt_orchard_stranded");
   });
 });
 

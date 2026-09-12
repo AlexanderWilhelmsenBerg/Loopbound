@@ -46,7 +46,12 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
     // Idle menu time no longer advances the story. Spend the remaining harvest
     // evening actually walking with the friend until the timed raid beat fires.
     let guard = 0;
-    while (!g.activeDialogue && guard++ < 40) {
+    while (g.activeDialogue?.def.id !== "dlg_opening" && guard++ < 40) {
+      // The walk has its own small talk; only the raid ends the evening.
+      if (g.activeDialogue) {
+        skipDialogue(g);
+        continue;
+      }
       expect(g.performAction("act_walk_with_wren")).toBe(true);
       const duration = g.state.loop.activeTask!.remainingLoopSec;
       g.advanceLoop(duration + 1);

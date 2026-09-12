@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { game, useGameRev } from "../gameInstance";
 import { fmtLoopTime } from "../../engine/num";
+import { AdminView } from "./AdminView";
 
 export function SettingsView() {
   useGameRev();
@@ -8,6 +9,9 @@ export function SettingsView() {
   const s = g.state.settings;
   const [importBlob, setImportBlob] = useState("");
   const [importMsg, setImportMsg] = useState("");
+  // The Content Studio is a development tool. It lives here, behind a click,
+  // rather than spending one of six slots in the player's navigation bar.
+  const [showAdmin, setShowAdmin] = useState(false);
 
   const setSetting = <K extends keyof typeof s>(key: K, value: (typeof s)[K]) => {
     g.state.settings[key] = value;
@@ -168,6 +172,21 @@ export function SettingsView() {
           </div>
         </div>
       </div>
+
+      <div className="card">
+        <h3>Developer</h3>
+        <div className="dim">
+          The Content Studio edits the resolved content this running game is using — locations,
+          actions, timings, events and dialogue. Nothing here is part of the game.
+        </div>
+        <div className="method-btns" style={{ marginTop: 10 }}>
+          <button className="small" onClick={() => setShowAdmin((open) => !open)}>
+            {showAdmin ? "Hide Content Studio" : "Open Content Studio"}
+          </button>
+        </div>
+      </div>
+
+      {showAdmin && <AdminView />}
 
       <div className="card">
         <h3>About</h3>

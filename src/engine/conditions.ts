@@ -21,8 +21,6 @@ export function conditionMet(state: GameState, c: Condition): boolean {
       const r = state.loop.resources[c.resourceId];
       return !!r && r.gte(c.amount);
     }
-    case "muscleMemoryUpgrade":
-      return (state.persistent.muscleMemory.upgrades[c.upgradeId] ?? 0) >= c.level;
     case "journalTopicCountAtLeast":
       return (
         state.persistent.journal.topics.filter((t) => t.startsWith(c.prefix)).length >= c.count

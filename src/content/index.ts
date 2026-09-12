@@ -316,9 +316,6 @@ function patchedAct1Pack(): ContentPack {
     sentryAction.displayName = "Attack the Hollow sentry";
     sentryAction.description =
       "He is much better than you. The fight is measured in hours, but each death leaves the timing in your hands.";
-    swordMethod.requirements = (swordMethod.requirements ?? []).filter(
-      (condition) => condition.type !== "muscleMemoryUpgrade"
-    );
     swordMethod.primaryStat = "combatAptitude:swordplay";
     swordMethod.baseTimeCostSec = 13_500;
     swordMethod.committed = true;
