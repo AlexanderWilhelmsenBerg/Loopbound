@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loadContent } from "../src/content";
+import { newTestGame, skipDialogue } from "./helpers";
 
 const content = loadContent();
 
@@ -74,5 +75,32 @@ describe("expanded prologue chase", () => {
 
     const replacement = content.storyEvents.find((e) => e.id === "evt_chase_stranded");
     expect(replacement?.conditions).toContainEqual({ type: "loopFlag", flag: "left_orchard", equals: true });
+  });
+  // Four short scenes on the walk, one per walk, in order. The chain is a
+  // descending-priority ladder: each event is evaluated before the one whose
+  // flag it depends on, so a single walk cannot cascade through the whole set.
+  it("gives the walk with the friend one small scene at a time", () => {
+    const g = newTestGame();
+    g.state.meta.protagonistGender = "boy";
+    skipDialogue(g);
+    expect(g.state.loop.currentRegionId).toBe("orchard_row");
+
+    const expected = ["dlg_walk_crows", "dlg_walk_boots", "dlg_walk_turnips", "dlg_walk_pace"];
+    const seen: string[] = [];
+    for (let walk = 0; walk < expected.length; walk += 1) {
+      expect(g.performAction("act_walk_with_wren")).toBe(true);
+      g.advanceLoop(320);
+      expect(g.activeDialogue?.def.id, `walk ${walk + 1}`).toBeDefined();
+      seen.push(g.activeDialogue!.def.id);
+      skipDialogue(g);
+      expect(g.activeDialogue).toBeNull();
+    }
+
+    expect(seen).toEqual(expected);
+
+    // The friend runs out of small talk rather than repeating themselves.
+    expect(g.performAction("act_walk_with_wren")).toBe(true);
+    g.advanceLoop(320);
+    expect(g.activeDialogue).toBeNull();
   });
 });

@@ -91,7 +91,12 @@ describe("save-state edge recovery (code-review findings)", () => {
     // Walking becomes faster as it is practiced, so wait on the actual story
     // beat rather than assuming a fixed number of walks equals 45 minutes.
     let guard = 0;
-    while (!g.activeDialogue && guard++ < 80) {
+    while (g.activeDialogue?.def.id !== "dlg_opening" && guard++ < 80) {
+      // The walk has its own small talk; only the raid ends the evening.
+      if (g.activeDialogue) {
+        skipDialogue(g);
+        continue;
+      }
       expect(g.performAction("act_walk_with_wren")).toBe(true);
       const duration = g.state.loop.activeTask!.remainingLoopSec;
       g.advanceLoop(duration + 1);

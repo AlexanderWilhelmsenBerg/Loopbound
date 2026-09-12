@@ -143,7 +143,8 @@
             }
           ]
         }
-      ]
+      ],
+      "repeatable": true
     },
     {
       "id": "act_follow_bandits",
@@ -325,6 +326,125 @@
           "dialogueId": "dlg_lost_the_trail"
         }
       ]
+    },
+    {
+      "id": "evt_walk_talk_crows",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_walk_with_wren"
+      },
+      "conditions": [
+        {
+          "type": "loopFlag",
+          "flag": "walk_talk_1",
+          "equals": false
+        }
+      ],
+      "priority": 40,
+      "effects": [
+        {
+          "type": "setLoopFlag",
+          "flag": "walk_talk_1",
+          "value": true
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_walk_crows"
+        }
+      ]
+    },
+    {
+      "id": "evt_walk_talk_boots",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_walk_with_wren"
+      },
+      "conditions": [
+        {
+          "type": "loopFlag",
+          "flag": "walk_talk_1",
+          "equals": true
+        },
+        {
+          "type": "loopFlag",
+          "flag": "walk_talk_2",
+          "equals": false
+        }
+      ],
+      "priority": 41,
+      "effects": [
+        {
+          "type": "setLoopFlag",
+          "flag": "walk_talk_2",
+          "value": true
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_walk_boots"
+        }
+      ]
+    },
+    {
+      "id": "evt_walk_talk_turnips",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_walk_with_wren"
+      },
+      "conditions": [
+        {
+          "type": "loopFlag",
+          "flag": "walk_talk_2",
+          "equals": true
+        },
+        {
+          "type": "loopFlag",
+          "flag": "walk_talk_3",
+          "equals": false
+        }
+      ],
+      "priority": 42,
+      "effects": [
+        {
+          "type": "setLoopFlag",
+          "flag": "walk_talk_3",
+          "value": true
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_walk_turnips"
+        }
+      ]
+    },
+    {
+      "id": "evt_walk_talk_pace",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_walk_with_wren"
+      },
+      "conditions": [
+        {
+          "type": "loopFlag",
+          "flag": "walk_talk_3",
+          "equals": true
+        },
+        {
+          "type": "loopFlag",
+          "flag": "walk_talk_4",
+          "equals": false
+        }
+      ],
+      "priority": 43,
+      "effects": [
+        {
+          "type": "setLoopFlag",
+          "flag": "walk_talk_4",
+          "value": true
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_walk_pace"
+        }
+      ]
     }
   ],
   "dialogues": [
@@ -416,6 +536,78 @@
               ]
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "dlg_walk_crows",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "best_friend",
+          "text": "Crows can count. Up to four, and after that it's just — lots. Somebody tested it."
+        },
+        {
+          "speaker": "player",
+          "text": "Tested it how?"
+        },
+        {
+          "speaker": "best_friend",
+          "text": "With crows, obviously. Keep up."
+        }
+      ]
+    },
+    {
+      "id": "dlg_walk_boots",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "best_friend",
+          "text": "My brother has started leaving his boots in the doorway. Both of them. In the doorway. Where the door is."
+        },
+        {
+          "speaker": "best_friend",
+          "text": "I have moved them twice. Tomorrow they go in the well."
+        },
+        {
+          "speaker": "narration",
+          "text": "You point out that the well is for water. {friend} says that is exactly everyone's problem."
+        }
+      ]
+    },
+    {
+      "id": "dlg_walk_turnips",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "best_friend",
+          "text": "Two farmers bring the same cart of turnips to Bellhollow market on the same morning."
+        },
+        {
+          "speaker": "narration",
+          "text": "There is a pause while {friend} works out how the rest of it goes."
+        },
+        {
+          "speaker": "best_friend",
+          "text": "— and one of them was better at turnips. It was funnier when Sema told it."
+        }
+      ]
+    },
+    {
+      "id": "dlg_walk_pace",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "best_friend",
+          "text": "You walk like somebody is marching you somewhere. Slow down."
+        },
+        {
+          "speaker": "player",
+          "text": "Slow down to get where?"
+        },
+        {
+          "speaker": "best_friend",
+          "text": "Nowhere. That is the entire point of a walk."
         }
       ]
     }
