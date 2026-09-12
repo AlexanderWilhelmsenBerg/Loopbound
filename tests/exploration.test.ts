@@ -79,6 +79,25 @@ describe("the permanent progress ledger", () => {
     expect(sweep(g2)).toBe(true);
     expect(explorationProgress(g2.state, HOLLOW)).toBeGreaterThan(0);
   });
+
+  // Spreading emptyPersistent() only fills a *missing* key, so a hand-edited
+  // import with `progress: null` survived repair and reached the tick loop,
+  // where the first sweep threw into onInterval's fail-soft catch: Explore
+  // completes and silently never banks, for the rest of that save.
+  it("repairs a ledger imported as null, not merely absent", () => {
+    const g = veteranTestGame();
+    const parsed = JSON.parse(serializeGameState(g.state)) as Record<string, unknown>;
+    (parsed.persistent as Record<string, unknown>).progress = null;
+
+    const restored = deserializeGameState(JSON.stringify(parsed));
+    expect(restored.persistent.progress).toEqual({});
+
+    const g2 = explorer();
+    g2.state = restored;
+    g2.state.flags["bandit_wall_cleared"] = true;
+    expect(sweep(g2)).toBe(true);
+    expect(explorationProgress(g2.state, HOLLOW)).toBeGreaterThan(0);
+  });
 });
 
 describe("sweeping a region", () => {
@@ -142,6 +161,27 @@ describe("sweeping a region", () => {
     fresh.advanceLoop(fresh.state.loop.activeTask!.remainingLoopSec + 1);
     skipDialogue(fresh);
     expect(fresh.state.persistent.achievements).toContain("knows_every_root");
+  });
+
+  // explorationAtLeast asks about the state of the world, and the world stays
+  // surveyed forever. firedEvents is per-loop, so without a latch of its own
+  // the event re-announces a decades-old discovery at the top of every loop.
+  it("announces the finished survey once, not again in every later loop", () => {
+    const g = explorer();
+    const announcements = () =>
+      g.state.loop.log.filter((entry) => entry.title === "The Hollow, end to end").length;
+
+    sweepTo(g, 100);
+    expect(announcements()).toBe(1);
+    expect(g.state.persistent.achievements).toContain("knows_every_root");
+
+    for (let loop = 0; loop < 8; loop++) {
+      g.state.loop = createLoopState(g.state, g.content, 20 + loop);
+      expect(g.performAction("act_examine_amulet")).toBe(true); // any lived time will do
+      g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec + 1);
+      skipDialogue(g);
+      expect(announcements(), `loop ${20 + loop}`).toBe(0);
+    }
   });
 
   // Exploration should never become a familiarity treadmill: the same walk

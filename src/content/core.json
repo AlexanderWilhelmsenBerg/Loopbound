@@ -1556,7 +1556,19 @@
         "regionId": "amulet_hollow",
         "percent": 100
       },
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "noted_hollow_fully_surveyed",
+          "equals": false
+        }
+      ],
       "effects": [
+        {
+          "type": "setFlag",
+          "flag": "noted_hollow_fully_surveyed",
+          "value": true
+        },
         {
           "type": "achievement",
           "id": "knows_every_root"
@@ -1727,6 +1739,7 @@
     "found_hollow_wood",
     "hollow_campsite_known",
     "explored_amulet_hollow",
+    "noted_hollow_fully_surveyed",
     "explored_village_bellhollow",
     "explored_forest_path",
     "explored_wizard_tower_outer"

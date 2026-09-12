@@ -68,6 +68,9 @@ function repair(state: GameState): void {
   state.persistent = { ...blank, ...state.persistent };
   state.persistent.muscleMemory = { ...blank.muscleMemory, ...state.persistent.muscleMemory };
   state.persistent.journal = { ...blank.journal, ...state.persistent.journal };
+  // Spreading `blank` only fills a *missing* key, so an imported `progress: null`
+  // survives it and the first exploration sweep throws while writing into it.
+  state.persistent.progress = { ...blank.progress, ...state.persistent.progress };
   for (const s of ALL_SCHOOLS) {
     if (!state.persistent.aptitude[s as SchoolId]) {
       state.persistent.aptitude[s as SchoolId] = { level: 0, xp: D(0), studyTimeInvestedSec: 0 };
