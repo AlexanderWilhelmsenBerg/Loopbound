@@ -41,7 +41,6 @@
   ],
   "generators": [],
   "schools": [],
-  "muscleMemoryUpgrades": [],
   "storyEvents": [
     "evt_opening",
     "evt_wake",
@@ -78,8 +77,7 @@
     "evt_glyph_fluency",
     "evt_wren_teaches",
     "evt_orchard_raid",
-    "evt_orchard_stranded",
-    "evt_known_ground"
+    "evt_orchard_stranded"
   ],
   "dialogues": [
     "dlg_opening",

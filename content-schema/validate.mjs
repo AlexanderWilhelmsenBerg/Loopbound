@@ -35,8 +35,7 @@ const EFFECT_TYPES = new Set([
 ]);
 const CONDITION_TYPES = new Set([
   "flag", "loopFlag", "aptitudeAtLeast", "aptitudeBelow", "journalTopic",
-  "loopNumberAtLeast", "resourceAtLeast", "muscleMemoryUpgrade",
-  "journalTopicCountAtLeast",
+  "loopNumberAtLeast", "resourceAtLeast", "journalTopicCountAtLeast",
 ]);
 const SOURCE_TYPES = new Set(["instruction", "dedicatedStudy", "appliedUse", "passiveExposure"]);
 const SCHOOLS = new Set([
@@ -145,22 +144,6 @@ function checkPack(file, pack) {
     }
   }
 
-  for (const up of pack.muscleMemoryUpgrades ?? []) {
-    const where = `mmUpgrade ${up.id}`;
-    if (!up.id || !up.displayName || !up.group) err(file, `${where}: missing id/displayName/group`);
-    if (typeof up.maxLevel !== "number" || up.maxLevel < 1) err(file, `${where}: bad maxLevel`);
-    if (typeof up.baseCost !== "number" || up.baseCost <= 0) err(file, `${where}: bad baseCost`);
-    if (typeof up.costGrowth !== "number" || up.costGrowth < 1) err(file, `${where}: bad costGrowth`);
-    if (!Array.isArray(up.effects) || up.effects.length === 0) err(file, `${where}: needs effects[]`);
-    for (const eff of up.effects ?? []) {
-      if (!UPGRADE_EFFECT_KINDS.has(eff.kind)) err(file, `${where}: unknown effect kind "${eff.kind}"`);
-      if (typeof eff.perLevel !== "number") err(file, `${where}: effect needs numeric perLevel`);
-      if (eff.kind === "xpMult" && eff.school !== "all" && !SCHOOLS.has(eff.school)) {
-        err(file, `${where}: xpMult names unknown school "${eff.school}"`);
-      }
-    }
-  }
-
   for (const topic of pack.journalTopics ?? []) {
     const where = `journalTopic ${topic.id}`;
     if (!topic.id || !topic.title || !topic.entryText) err(file, `${where}: missing id/title/entryText`);
@@ -187,7 +170,7 @@ function checkReferences(packs) {
   const ids = (key) => new Set(all(key).map((x) => x.id));
   const regions = ids("regions"), resources = ids("resources"), actions = ids("actions");
   const dialogues = ids("dialogues"), topics = ids("journalTopics"), lore = ids("loreFragments");
-  const generators = ids("generators"), deposits = ids("deposits"), upgrades = ids("muscleMemoryUpgrades");
+  const generators = ids("generators"), deposits = ids("deposits");
 
   const need = (set, id, file, where, kind) => {
     if (id !== undefined && !set.has(id)) err(file, `${where}: unknown ${kind} "${id}"`);
@@ -222,12 +205,6 @@ function checkReferences(packs) {
       for (const c of gen.baseCost ?? []) need(resources, c.resourceId, file, `generator ${gen.id}`, "resource");
       for (const o of gen.outputs ?? []) need(resources, o.resourceId, file, `generator ${gen.id}`, "resource");
       for (const i of gen.inputs ?? []) need(resources, i.resourceId, file, `generator ${gen.id}`, "resource");
-    }
-    for (const up of pack?.muscleMemoryUpgrades ?? []) {
-      for (const r of up.requires ?? []) need(upgrades, r.upgradeId, file, `mmUpgrade ${up.id}`, "upgrade");
-      for (const eff of up.effects ?? []) {
-        if (eff.kind === "yieldMult") need(resources, eff.resourceId, file, `mmUpgrade ${up.id}`, "resource");
-      }
     }
     const refEffects = (where, effects) => {
       for (const e of effects ?? []) {
@@ -265,7 +242,6 @@ function checkReferences(packs) {
   if (prologues > 1) err("regions", `at most 1 prologueStartingRegion, found ${prologues}`);
 }
 
-const UPGRADE_EFFECT_KINDS = new Set(["timeMult", "yieldMult", "xpMult"]);
 const JOURNAL_CATEGORIES = new Set(["intel", "lore", "people", "places"]);
 const NPC_ROLES = new Set(["best_friend", "antagonist", "minor"]);
 const ACTION_KINDS = new Set(["search", "gather"]);
@@ -305,7 +281,7 @@ function loadValidatedPack(file) {
   const pack = load(file);
   checkPack(file, pack);
   loadedPacks.push([file, pack]);
-  for (const list of ["actions", "regions", "generators", "storyEvents", "dialogues", "journalTopics", "loreFragments", "muscleMemoryUpgrades", "deposits", "resources"]) {
+  for (const list of ["actions", "regions", "generators", "storyEvents", "dialogues", "journalTopics", "loreFragments", "deposits", "resources"]) {
     for (const item of pack?.[list] ?? []) {
       const key = `${list}:${item.id}`;
       if (seenIds.has(key)) err(file, `duplicate id across packs: ${key}`);

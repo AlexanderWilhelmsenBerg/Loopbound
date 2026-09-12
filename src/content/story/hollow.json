@@ -144,11 +144,6 @@
               "type": "loopFlag",
               "flag": "has_sword",
               "equals": true
-            },
-            {
-              "type": "muscleMemoryUpgrade",
-              "upgradeId": "mm_swordplay_basics",
-              "level": 1
             }
           ],
           "primaryStat": "muscleMemory:swordplay",

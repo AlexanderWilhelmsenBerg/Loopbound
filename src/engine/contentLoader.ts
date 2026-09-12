@@ -16,7 +16,6 @@ export function buildContentIndex(balance: BalanceConfig, packs: ContentPack[]):
     actions: {},
     generators: {},
     schools: {} as Record<SchoolId, SchoolDef>,
-    muscleMemoryUpgrades: {},
     storyEvents: [],
     dialogues: {},
     loreFragments: {},
@@ -45,7 +44,6 @@ export function buildContentIndex(balance: BalanceConfig, packs: ContentPack[]):
     put(idx.regions, pack.regions, "region", pack.packId);
     put(idx.actions, pack.actions, "action", pack.packId);
     put(idx.generators, pack.generators, "generator", pack.packId);
-    put(idx.muscleMemoryUpgrades, pack.muscleMemoryUpgrades, "mmUpgrade", pack.packId);
     put(idx.dialogues, pack.dialogues, "dialogue", pack.packId);
     put(idx.loreFragments, pack.loreFragments, "lore", pack.packId);
     put(idx.journalTopics, pack.journalTopics, "journalTopic", pack.packId);

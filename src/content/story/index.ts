@@ -23,7 +23,6 @@ const ORDERED_KEYS = [
   "actions",
   "generators",
   "schools",
-  "muscleMemoryUpgrades",
   "storyEvents",
   "dialogues",
   "loreFragments",

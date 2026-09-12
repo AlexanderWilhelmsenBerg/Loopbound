@@ -1,3 +1,6 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { loadContent } from "../src/content";
 import { ALL_SCHOOLS } from "../src/model/types";
@@ -134,29 +137,18 @@ describe("content pack integrity", () => {
     }
   });
 
-  it("keeps legacy Memory definitions referentially valid for old saves", () => {
-    for (const up of Object.values(content.muscleMemoryUpgrades)) {
-      for (const req of up.requires ?? []) {
-        expect(content.muscleMemoryUpgrades[req.upgradeId], `${up.id} requires`).toBeDefined();
-      }
-    }
-  });
+  // The spendable Memory tree is gone: settleLoop zeroed the points every loop
+  // and nothing ever awarded them, so every upgrade and every requirement on
+  // one was unreachable. Authoring JSON must not reintroduce either.
+  it("keeps the removed spendable Memory tree out of the authoring JSON", () => {
+    const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "content");
+    const files = readdirSync(dir, { recursive: true, encoding: "utf8" })
+      .filter((name) => name.endsWith(".json"))
+      .map((name) => join(dir, name));
 
-  it("does not gate current gameplay behind the removed spendable Memory tree", () => {
-    for (const action of Object.values(content.actions)) {
-      for (const method of action.methods) {
-        expect(
-          (method.requirements ?? []).some((condition) => condition.type === "muscleMemoryUpgrade"),
-          `${action.id}/${method.id} still requires a Memory purchase`
-        ).toBe(false);
-      }
-    }
-
-    for (const generator of Object.values(content.generators)) {
-      expect(
-        (generator.unlock ?? []).some((condition) => condition.type === "muscleMemoryUpgrade"),
-        `${generator.id} still requires a Memory purchase`
-      ).toBe(false);
+    expect(files.length).toBeGreaterThan(5);
+    for (const file of files) {
+      expect(readFileSync(file, "utf8"), file).not.toContain("muscleMemoryUpgrade");
     }
   });
 });
