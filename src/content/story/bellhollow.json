@@ -37,7 +37,7 @@
           "label": "Attend",
           "primaryStat": "aptitude:glyphs",
           "animationCategory": "study_lecture",
-          "baseTimeCostSec": 1800,
+          "baseTimeCostSec": 600,
           "costs": [
             {
               "resourceId": "gold",
@@ -66,7 +66,7 @@
           "label": "Assist",
           "primaryStat": "aptitude:life",
           "animationCategory": "study_lecture",
-          "baseTimeCostSec": 1800,
+          "baseTimeCostSec": 600,
           "grants": [
             {
               "type": "aptitudeXp",
@@ -94,7 +94,7 @@
           "label": "Apprentice yourself",
           "primaryStat": "aptitude:magitek",
           "animationCategory": "craft_magitek",
-          "baseTimeCostSec": 1800,
+          "baseTimeCostSec": 600,
           "costs": [
             {
               "resourceId": "gold",

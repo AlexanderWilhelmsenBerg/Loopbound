@@ -195,7 +195,7 @@
       ],
       "unlockHint": "Survive the amulet moment once.",
       "studyActionLabel": "Practice evocation forms",
-      "studyXpPerLoopSec": 0.06,
+      "studyXpPerLoopSec": 0.02,
       "estimatedLoopsToMaxTier": 12,
       "tiers": [
         {
@@ -247,7 +247,7 @@
       ],
       "unlockHint": "Someone in Bellhollow teaches letters that glow.",
       "studyActionLabel": "Copy glyph grammars",
-      "studyXpPerLoopSec": 0.06,
+      "studyXpPerLoopSec": 0.02,
       "estimatedLoopsToMaxTier": 14,
       "tiers": [
         {
@@ -295,7 +295,7 @@
       ],
       "unlockHint": "Bellhollow's tinker keeps a workshop.",
       "studyActionLabel": "Tinker at the bench",
-      "studyXpPerLoopSec": 0.06,
+      "studyXpPerLoopSec": 0.02,
       "estimatedLoopsToMaxTier": 14,
       "tiers": [
         {
@@ -343,7 +343,7 @@
       ],
       "unlockHint": "Sit with the amulet. Actually listen to it.",
       "studyActionLabel": "Breathing & channeling drills",
-      "studyXpPerLoopSec": 0.06,
+      "studyXpPerLoopSec": 0.02,
       "estimatedLoopsToMaxTier": 10,
       "tiers": [
         {
@@ -388,7 +388,7 @@
       ],
       "unlockHint": "Bellhollow's herbalist tends more than gardens.",
       "studyActionLabel": "Tend and observe living things",
-      "studyXpPerLoopSec": 0.06,
+      "studyXpPerLoopSec": 0.02,
       "estimatedLoopsToMaxTier": 12,
       "tiers": [
         {
@@ -441,7 +441,7 @@
       ],
       "unlockHint": "Requires footing in Evocation and Mana Control first.",
       "studyActionLabel": "Fuse known effects",
-      "studyXpPerLoopSec": 0.05,
+      "studyXpPerLoopSec": 0.0167,
       "estimatedLoopsToMaxTier": 16,
       "tiers": [
         {
@@ -489,7 +489,7 @@
       ],
       "unlockHint": "The tower's approach reeks of transmuted stone.",
       "studyActionLabel": "Run conversion experiments",
-      "studyXpPerLoopSec": 0.06,
+      "studyXpPerLoopSec": 0.02,
       "estimatedLoopsToMaxTier": 14,
       "tiers": [
         {
