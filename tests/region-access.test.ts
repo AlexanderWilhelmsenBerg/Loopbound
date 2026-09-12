@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { regionUnlocked } from "../src/engine/LoopManager";
-import { veteranTestGame } from "./helpers";
+import { newTestGame, veteranTestGame } from "./helpers";
 
 describe("the teachers are reachable before the fight they teach you to win", () => {
   it("opens Bellhollow from the Hollow without clearing the bandit wall", () => {
@@ -29,5 +29,24 @@ describe("the teachers are reachable before the fight they teach you to win", ()
 
     g.state.loop.worldState.path_open = true;
     expect(regionUnlocked(g.state, g.content, "forest_path")).toBe(true);
+  });
+
+  // The chase ends at the Hollow with the amulet still on the ground, and the
+  // Hollow has a road to Bellhollow. Without a gate the player could break off
+  // mid-kidnapping to sell herbs and take paid lessons — and that aptitude XP
+  // is persistent, so the detour would carry into every later loop.
+  it("keeps the village shut for the length of the prologue", () => {
+    const g = newTestGame();
+    g.state.loop.currentRegionId = "amulet_hollow";
+    expect(g.state.flags.wore_amulet_once).toBeUndefined();
+
+    expect(regionUnlocked(g.state, g.content, "village_bellhollow")).toBe(false);
+    expect(g.travelTo("village_bellhollow")).toBe(false);
+    expect(g.state.loop.currentRegionId).toBe("amulet_hollow");
+
+    // Binding to the amulet is the only thing standing between the two states.
+    g.state.flags.wore_amulet_once = true;
+    expect(regionUnlocked(g.state, g.content, "village_bellhollow")).toBe(true);
+    expect(regionUnlocked(g.state, g.content, "forest_path")).toBe(false);
   });
 });
