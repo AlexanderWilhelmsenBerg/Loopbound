@@ -1,18 +1,56 @@
 import { describe, expect, it } from "vitest";
-import { veteranTestGame } from "./helpers";
+import { skipDialogue, veteranTestGame } from "./helpers";
+import type { LoopboundGame } from "../src/engine/LoopboundGame";
 import { createLoopState } from "../src/engine/LoopManager";
 import { deserializeGameState, serializeGameState } from "../src/engine/serialize";
-import { explorationKey } from "../src/engine/modifiers";
+import {
+  canSweepAgain,
+  depositDiscoveredBySearch,
+  effectiveActionTimeSec,
+  explorationActionId,
+  explorationKey,
+  explorationProgress,
+  sweepsThisLoop,
+} from "../src/engine/modifiers";
+
+const HOLLOW = "amulet_hollow";
+const EXPLORE_HOLLOW = explorationActionId(HOLLOW);
+
+/** A veteran in the Hollow with the bandit sweep out of the way, so a test
+ *  about exploring is not secretly a test about surviving the night. */
+function explorer(): LoopboundGame {
+  const g = veteranTestGame();
+  g.state.flags["bandit_wall_cleared"] = true;
+  return g;
+}
+
+function sweep(g: LoopboundGame): boolean {
+  if (!g.performAction(EXPLORE_HOLLOW)) return false;
+  g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec + 1);
+  skipDialogue(g);
+  return true;
+}
+
+/** Sweep for as many loops as it takes to reach `percent`. */
+function sweepTo(g: LoopboundGame, percent: number): void {
+  let guard = 0;
+  while (explorationProgress(g.state, HOLLOW) < percent && guard++ < 40) {
+    if (!sweep(g)) {
+      g.state.loop = createLoopState(g.state, g.content, g.state.loop.loopNumber + 1);
+    }
+  }
+  expect(explorationProgress(g.state, HOLLOW)).toBeGreaterThanOrEqual(percent);
+}
 
 describe("the permanent progress ledger", () => {
   it("keeps exploration progress across loops while the sweep counter resets", () => {
     const g = veteranTestGame();
-    g.state.persistent.progress[explorationKey("amulet_hollow")] = 40;
-    g.state.loop.sweepsThisLoop["amulet_hollow"] = 3;
+    g.state.persistent.progress[explorationKey(HOLLOW)] = 40;
+    g.state.loop.sweepsThisLoop[HOLLOW] = 3;
 
     g.state.loop = createLoopState(g.state, g.content, 3);
 
-    expect(g.state.persistent.progress[explorationKey("amulet_hollow")]).toBe(40);
+    expect(g.state.persistent.progress[explorationKey(HOLLOW)]).toBe(40);
     expect(g.state.loop.sweepsThisLoop).toEqual({});
   });
 
@@ -21,8 +59,8 @@ describe("the permanent progress ledger", () => {
   // prove that, not be assumed to.
   it("repairs a save written before the ledger existed, mid-loop and all", () => {
     const g = veteranTestGame();
-    g.state.persistent.progress[explorationKey("amulet_hollow")] = 20;
-    g.state.loop.sweepsThisLoop["amulet_hollow"] = 1;
+    g.state.persistent.progress[explorationKey(HOLLOW)] = 20;
+    g.state.loop.sweepsThisLoop[HOLLOW] = 1;
 
     const parsed = JSON.parse(serializeGameState(g.state)) as Record<string, unknown>;
     delete (parsed.persistent as Record<string, unknown>).progress;
@@ -32,5 +70,152 @@ describe("the permanent progress ledger", () => {
 
     expect(restored.persistent.progress).toEqual({});
     expect(restored.loop.sweepsThisLoop).toEqual({});
+
+    // And that repaired state still runs: a sweep completing in the tick loop
+    // must not throw for want of a ledger to write into.
+    const g2 = explorer();
+    g2.state = restored;
+    g2.state.flags["bandit_wall_cleared"] = true;
+    expect(sweep(g2)).toBe(true);
+    expect(explorationProgress(g2.state, HOLLOW)).toBeGreaterThan(0);
+  });
+});
+
+describe("sweeping a region", () => {
+  it("charges more for each sweep within a loop, and more again in later loops", () => {
+    const g = explorer();
+    const action = g.content.actions[EXPLORE_HOLLOW];
+    const method = action.methods[0];
+
+    const first = effectiveActionTimeSec(g.state, g.content, action, method);
+    sweep(g);
+    const second = effectiveActionTimeSec(g.state, g.content, action, method);
+    expect(second).toBeGreaterThan(first);
+
+    // A fresh loop clears the per-loop growth, but the ground already walked
+    // is still between the player and the ground that is left.
+    g.state.loop = createLoopState(g.state, g.content, 3);
+    expect(sweepsThisLoop(g.state, HOLLOW)).toBe(0);
+    const nextLoopFirst = effectiveActionTimeSec(g.state, g.content, action, method);
+    expect(nextLoopFirst).toBeGreaterThan(first);
+    expect(nextLoopFirst).toBeLessThan(second);
+  });
+
+  it("refuses to survey the same place forever in one day", () => {
+    const g = explorer();
+    const max = g.content.balance.exploration.maxSweepsPerLoop;
+
+    for (let i = 0; i < max; i++) expect(sweep(g)).toBe(true);
+
+    expect(canSweepAgain(g.state, g.content, HOLLOW)).toBe(false);
+    expect(g.actionReady(g.content.actions[EXPLORE_HOLLOW])).toBe(false);
+    expect(g.performAction(EXPLORE_HOLLOW)).toBe(false);
+
+    g.state.loop = createLoopState(g.state, g.content, 3);
+    expect(canSweepAgain(g.state, g.content, HOLLOW)).toBe(true);
+  });
+
+  it("stops offering the walk once every part of the region is surveyed", () => {
+    const g = explorer();
+    sweepTo(g, 100);
+
+    expect(explorationProgress(g.state, HOLLOW)).toBe(100);
+    expect(g.actionBlockedReason(g.content.actions[EXPLORE_HOLLOW])).toMatch(/nothing left/i);
+
+    g.state.loop = createLoopState(g.state, g.content, 40);
+    expect(g.performAction(EXPLORE_HOLLOW)).toBe(false);
+  });
+
+  // Exploration should never become a familiarity treadmill: the same walk
+  // must not get faster just because you have done it a hundred times.
+  it("learns the broad craft of exploring, never the exact walk", () => {
+    const g = explorer();
+    const action = g.content.actions[EXPLORE_HOLLOW];
+
+    expect(action.taskRepGain).toBe(0);
+    sweep(g);
+    expect(g.state.loop.repsThisLoop["rep_task_" + EXPLORE_HOLLOW]).toBeUndefined();
+    expect(g.state.loop.repsThisLoop["rep_group_exploration"]).toBeGreaterThan(0);
+  });
+});
+
+describe("milestones", () => {
+  it("reveals a point of interest exactly once, on the sweep that crosses it", () => {
+    const g = explorer();
+
+    sweepTo(g, 25);
+    expect(g.state.flags["found_hollow_wood"]).toBe(true);
+    const firstNotable = g.state.loop.notable.filter((n) => n.includes("storm deadfall")).length;
+    expect(firstNotable).toBe(1);
+
+    // Later sweeps in the same loop must not re-grant it...
+    sweep(g);
+    expect(g.state.loop.notable.filter((n) => n.includes("storm deadfall")).length).toBe(1);
+
+    // ...and neither must any number of later loops.
+    const topicsAfter = [...g.state.persistent.journal.topics];
+    sweepTo(g, 100);
+    for (let loop = 0; loop < 3; loop++) {
+      g.state.loop = createLoopState(g.state, g.content, 20 + loop);
+      expect(g.state.loop.notable.filter((n) => n.includes("storm deadfall")).length).toBe(0);
+    }
+    expect(new Set(g.state.persistent.journal.topics).size).toBe(
+      g.state.persistent.journal.topics.length
+    );
+    expect(g.state.persistent.journal.topics).toEqual(
+      expect.arrayContaining(topicsAfter)
+    );
+  });
+
+  it("earns the stealth answer to the sentry by looking rather than fighting", () => {
+    const g = explorer();
+    expect(g.state.persistent.journal.topics).not.toContain("topic_bandit_movements");
+
+    sweepTo(g, 90);
+
+    expect(g.state.persistent.journal.topics).toContain("topic_bandit_movements");
+    expect(g.state.persistent.journal.topics).toContain("poi_hollow_west_watch");
+  });
+});
+
+describe("the discovery handoff", () => {
+  it("makes a Hollow deposit undiscoverable by searching and discoverable by exploring", () => {
+    const g = explorer();
+    expect(depositDiscoveredBySearch(g.content, "dep_hollow_herbs")).toBe(false);
+
+    const search = g.content.actions["act_search_hollow_herbs"];
+    expect(search.visibleIf).toContainEqual({
+      type: "flag",
+      flag: "found_hollow_herbs",
+      equals: true,
+    });
+    expect(g.visibleActions().map((a) => a.id)).not.toContain("act_search_hollow_herbs");
+
+    // Lifting the visibility gate is not enough either: a completed search
+    // raises this loop's cap and says nothing about what is there.
+    const gate = search.visibleIf;
+    try {
+      search.visibleIf = undefined;
+      expect(g.performAction("act_search_hollow_herbs")).toBe(true);
+      g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec + 1);
+      skipDialogue(g);
+    } finally {
+      search.visibleIf = gate;
+    }
+    expect(sweepsThisLoop(g.state, HOLLOW)).toBe(0);
+    expect(g.state.loop.searchesThisLoop["dep_hollow_herbs"]).toBe(1);
+    expect(g.state.flags["found_hollow_herbs"]).toBeFalsy();
+
+    sweepTo(g, 35);
+    expect(g.state.flags["found_hollow_herbs"]).toBe(true);
+    expect(g.visibleActions().map((a) => a.id)).toContain("act_search_hollow_herbs");
+  });
+
+  it("leaves the orchard — which has no exploration track — discovering by search", () => {
+    const g = veteranTestGame();
+
+    expect(g.content.regions.orchard_row.exploration).toBeUndefined();
+    expect(depositDiscoveredBySearch(g.content, "dep_orchard_herbs")).toBe(true);
+    expect(depositDiscoveredBySearch(g.content, "dep_orchard_wood")).toBe(true);
   });
 });

@@ -273,6 +273,10 @@ export function explorationKey(regionId: string): string {
   return `explore_${regionId}`;
 }
 
+export function explorationActionId(regionId: string): string {
+  return `act_explore_${regionId}`;
+}
+
 export function explorationProgress(state: GameState, regionId: string): number {
   const raw = state.persistent.progress?.[explorationKey(regionId)] ?? 0;
   return Number.isFinite(raw) ? Math.min(100, Math.max(0, raw)) : 0;

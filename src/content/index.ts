@@ -10,6 +10,7 @@ import type { SchoolId } from "../model/types";
 import { ALL_SCHOOLS } from "../model/types";
 import { buildContentIndex } from "../engine/contentLoader";
 import { mapKnowledgeFlag } from "../engine/LoopManager";
+import { explorationActionId } from "../engine/modifiers";
 import balanceJson from "./balance.json";
 import manifestJson from "./manifest.json";
 import coreJson from "./core.json";
@@ -138,6 +139,40 @@ function addKnowledgeAction(pack: ContentPack, action: ActionDef): void {
   if (!pack.actions.some((candidate) => candidate.id === action.id)) pack.actions.push(action);
 }
 
+/** One Explore action per region that declares an exploration track.
+ *  Generated rather than authored so the sweep's base cost has exactly one
+ *  home — the region block its milestones already live in — and so an
+ *  explorable region cannot ship without the verb that works it. */
+function addExplorationActions(pack: ContentPack, balance: BalanceConfig): void {
+  for (const region of pack.regions ?? []) {
+    const exploration = region.exploration;
+    if (!exploration) continue;
+    addKnowledgeAction(pack, {
+      id: explorationActionId(region.id),
+      displayName: exploration.label ?? `Explore ${region.displayName}`,
+      description: exploration.description,
+      regionId: region.id,
+      actionKind: "explore",
+      repeatable: true,
+      visibleIf: exploration.visibleIf,
+      masteryGroup: balance.exploration.masteryGroupId,
+      // Group-only on purpose. Exact-task familiarity would make re-sweeping a
+      // region you have already solved a rep farm, and "better at walking this
+      // particular wood" is not a thing the fiction believes in.
+      taskRepGain: 0,
+      methods: [
+        {
+          id: `m_explore_${region.id}`,
+          label: "Explore",
+          primaryStat: "muscleMemory:exploration",
+          animationCategory: "explore",
+          baseTimeCostSec: exploration.sweepBaseTimeSec,
+        },
+      ],
+    });
+  }
+}
+
 function patchedCorePack(): ContentPack {
   const pack = clonePack(coreJson);
   const bellhollow = pack.regions?.find((region) => region.id === "village_bellhollow");
@@ -193,6 +228,8 @@ function patchedCorePack(): ContentPack {
   pack.flagsDefined = [
     ...new Set([...(pack.flagsDefined ?? []), "generator_known_gen_village_market"]),
   ];
+
+  addExplorationActions(pack, balanceJson as BalanceConfig);
 
   return pack;
 }
@@ -270,11 +307,14 @@ function patchedAct1Pack(): ContentPack {
 
   // First discovery is a real scavenging job. After that, the character knows
   // exactly which roots the abandoned sword is under and simply retrieves it.
+  // The campsite itself has to be found by walking the Hollow: a sword nobody
+  // has ever seen should not appear because the loop counter ticked over.
   const scavengeSword = pack.actions?.find((action) => action.id === "act_scavenge_sword");
   const scavengeMethod = scavengeSword?.methods.find((method) => method.id === "m_scavenge");
   if (scavengeSword && scavengeMethod) {
     scavengeSword.visibleIf = [
       { type: "flag", flag: "wore_amulet_once", equals: true },
+      { type: "flag", flag: "hollow_campsite_known", equals: true },
       { type: "flag", flag: "known_old_campsite_sword", equals: false },
       { type: "loopFlag", flag: "has_sword", equals: false },
     ];
