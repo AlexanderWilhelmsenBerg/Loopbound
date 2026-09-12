@@ -226,7 +226,17 @@ describe("content pack integrity", () => {
       }
       Object.values(record).forEach(collectPrefixes);
     };
-    collectPrefixes([content.regions, content.actions, content.storyEvents, content.dialogues]);
+    // Every collection that can carry a Condition[] — generators gate on
+    // `unlock` and schools on `unlockCondition`, so omitting them left a gate
+    // that could silently count POI topics.
+    collectPrefixes([
+      content.regions,
+      content.actions,
+      content.storyEvents,
+      content.dialogues,
+      content.generators,
+      content.schools,
+    ]);
 
     expect(countedPrefixes.size, "authored topic-count gates").toBeGreaterThan(0);
     for (const prefix of countedPrefixes) {
