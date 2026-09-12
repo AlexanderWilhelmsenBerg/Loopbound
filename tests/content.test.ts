@@ -210,9 +210,32 @@ describe("content pack integrity", () => {
         `${topicId} namespace`
       ).toBe(true);
     }
-    for (const topicId of Object.keys(content.journalTopics)) {
-      if (!topicId.startsWith("poi_")) continue;
-      expect(topicId.startsWith("evidence_"), `${topicId} must not gate the ending`).toBe(false);
+    // The hazard is the overlap, not the spelling: whatever prefix an authored
+    // gate *counts* must be one no milestone can grant. Read those gates out of
+    // the content rather than restating "evidence_" here and trusting it.
+    const countedPrefixes = new Set<string>();
+    const collectPrefixes = (node: unknown): void => {
+      if (Array.isArray(node)) {
+        node.forEach(collectPrefixes);
+        return;
+      }
+      if (!node || typeof node !== "object") return;
+      const record = node as Record<string, unknown>;
+      if (record.type === "journalTopicCountAtLeast" && typeof record.prefix === "string") {
+        countedPrefixes.add(record.prefix);
+      }
+      Object.values(record).forEach(collectPrefixes);
+    };
+    collectPrefixes([content.regions, content.actions, content.storyEvents, content.dialogues]);
+
+    expect(countedPrefixes.size, "authored topic-count gates").toBeGreaterThan(0);
+    for (const prefix of countedPrefixes) {
+      for (const topicId of milestoneTopics) {
+        expect(
+          topicId.startsWith(prefix),
+          `${topicId} would count toward the "${prefix}" gate`
+        ).toBe(false);
+      }
     }
   });
 
