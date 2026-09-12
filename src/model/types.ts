@@ -58,6 +58,11 @@ export interface PersistentProgress {
     upgrades: Record<string, number>;
     lifetimeReps: Record<string, number>;
   };
+  /** Permanent numeric ledger keyed by an opaque id. Deliberately generic:
+   *  exploration writes `explore_<regionId>` as a 0–100 percentage, and later
+   *  systems (investigations, skills) get to reuse the same shelf rather than
+   *  each adding a field that every save has to learn about. */
+  progress: Record<string, number>;
   aptitude: Record<SchoolId, AptitudeState>;
   lore: string[];
   journal: JournalState;
@@ -116,6 +121,9 @@ export interface LoopState {
   journalGainedThisLoop: string[];
   worldState: Record<string, FlagValue>;
   searchesThisLoop: Record<string, number>;
+  /** Exploration sweeps performed per region this loop. Resets with the loop;
+   *  the progress it buys does not. */
+  sweepsThisLoop: Record<string, number>;
   takenThisLoop: Record<string, number>;
   unlockedActions: string[];
   firedEvents: string[];
@@ -178,6 +186,7 @@ export function emptyAptitude(): Record<SchoolId, AptitudeState> {
 export function emptyPersistent(): PersistentProgress {
   return {
     muscleMemory: { points: new Decimal(0), upgrades: {}, lifetimeReps: {} },
+    progress: {},
     aptitude: emptyAptitude(),
     lore: [],
     journal: { topics: [], discoveredVia: {}, discoveredIn: {} },

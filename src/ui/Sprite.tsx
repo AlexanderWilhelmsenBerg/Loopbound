@@ -245,6 +245,8 @@ const CATEGORY_FRAMES: Record<string, Frame[]> = {
   // Searching reads as scanning, not harvesting: crouch, then straighten up
   // and look — visibly different from the gather it precedes.
   search: [CROUCH1, STAND],
+  // Exploring is covering ground rather than working it: walk, stop, look.
+  explore: [WALK1, STAND],
   stealth: [CROUCH1, CROUCH2],
   study_solo: [SIT1, SIT1],
   study_lecture: [SIT1, SIT1],

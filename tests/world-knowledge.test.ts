@@ -9,6 +9,9 @@ import { skipDialogue, veteranTestGame } from "./helpers";
 describe("world knowledge becomes practical on later loops", () => {
   it("turns the Hollow sword from scavenging into a quick Get sword action", () => {
     const g = veteranTestGame();
+    // The campsite is found by walking the Hollow (see exploration.test.ts);
+    // this test is about what knowing where the sword lies is worth afterwards.
+    g.state.flags.hollow_campsite_known = true;
 
     let ids = g.visibleActions().map((action) => action.id);
     expect(ids).toContain("act_scavenge_sword");

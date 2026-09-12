@@ -7,6 +7,7 @@ import {
   effectiveActionTimeSec,
   searchesThisLoop,
 } from "../src/engine/modifiers";
+import type { LoopboundGame } from "../src/engine/LoopboundGame";
 
 function doAction(g: ReturnType<typeof newTestGame>, actionId: string, methodId?: string): boolean {
   if (!g.performAction(actionId, methodId)) return false;
@@ -16,22 +17,63 @@ function doAction(g: ReturnType<typeof newTestGame>, actionId: string, methodId?
   return true;
 }
 
-describe("search before gather", () => {
-  it("hides gathering until the ground has been searched, then reveals it", () => {
-    const g = veteranTestGame();
-    g.state.flags["found_hollow_herbs"] = false;
+/** The Hollow's deposits are revealed by walking the place, not by searching
+ *  it — so every search test here needs the herb banks found first. Sweeping
+ *  takes more than one loop, and the bandit sweep is cleared out of the way so
+ *  these tests are about searching rather than about surviving. */
+function walkHollowUntilHerbBanks(g: LoopboundGame): void {
+  g.state.flags["bandit_wall_cleared"] = true;
+  let guard = 0;
+  while (g.state.flags["found_hollow_herbs"] !== true && guard++ < 20) {
+    if (!doAction(g, "act_explore_amulet_hollow")) {
+      g.state.loop = createLoopState(g.state, g.content, g.state.loop.loopNumber + 1);
+    }
+  }
+  expect(g.state.flags["found_hollow_herbs"]).toBe(true);
+}
 
-    expect(g.visibleActions().map((a) => a.id)).not.toContain("act_forage_herbs");
+function hollowGame(): LoopboundGame {
+  const g = veteranTestGame();
+  walkHollowUntilHerbBanks(g);
+  return g;
+}
+
+describe("search before gather", () => {
+  // Exploration says a thing is there; search says how much of it you can take
+  // today. In the Hollow those are now two different verbs, and searching
+  // ground you have never walked is not on offer at all.
+  it("keeps both searching and gathering hidden until exploring finds the banks", () => {
+    const g = veteranTestGame();
+
+    expect(g.state.flags["found_hollow_herbs"]).toBeFalsy();
+    let ids = g.visibleActions().map((a) => a.id);
+    expect(ids).not.toContain("act_search_hollow_herbs");
+    expect(ids).not.toContain("act_forage_herbs");
     expect(g.performAction("act_forage_herbs")).toBe(false);
 
-    expect(doAction(g, "act_search_hollow_herbs")).toBe(true);
+    walkHollowUntilHerbBanks(g);
 
-    expect(g.state.flags["found_hollow_herbs"]).toBe(true);
-    expect(g.visibleActions().map((a) => a.id)).toContain("act_forage_herbs");
+    ids = g.visibleActions().map((a) => a.id);
+    expect(ids).toContain("act_search_hollow_herbs");
+    expect(ids).toContain("act_forage_herbs");
+  });
+
+  it("still lets the orchard reveal its deposits by searching, having nothing else", () => {
+    const g = newTestGame();
+    g.state.meta.protagonistGender = "boy";
+    skipDialogue(g);
+
+    expect(g.content.regions.orchard_row.exploration).toBeUndefined();
+    expect(g.state.flags["found_orchard_herbs"]).toBeFalsy();
+
+    expect(doAction(g, "act_search_hedgerow")).toBe(true);
+
+    expect(g.state.flags["found_orchard_herbs"]).toBe(true);
+    expect(g.visibleActions().map((a) => a.id)).toContain("act_gather_hedgerow_herbs");
   });
 
   it("raises this loop's cap by capPerSearch on each search", () => {
-    const g = veteranTestGame();
+    const g = hollowGame();
     const dep = g.content.deposits["dep_hollow_herbs"];
 
     const base = depositCap(g.state, g.content, "dep_hollow_herbs");
@@ -50,7 +92,7 @@ describe("search before gather", () => {
   });
 
   it("makes deeper searches cost more, while practice softens the authored penalty", () => {
-    const g = veteranTestGame();
+    const g = hollowGame();
     const action = g.content.actions["act_search_hollow_herbs"];
     const method = action.methods[0];
     const growth = g.content.balance.search.timeGrowth;
@@ -70,7 +112,7 @@ describe("search before gather", () => {
   });
 
   it("stops giving once the loop's cap is drawn down, and says so", () => {
-    const g = veteranTestGame();
+    const g = hollowGame();
     doAction(g, "act_search_hollow_herbs");
 
     const cap = depositCap(g.state, g.content, "dep_hollow_herbs");
@@ -88,7 +130,7 @@ describe("search before gather", () => {
   });
 
   it("makes gathering faster through practice without inventing extra herbs", () => {
-    const g = veteranTestGame();
+    const g = hollowGame();
     doAction(g, "act_search_hollow_herbs");
     const cap = depositCap(g.state, g.content, "dep_hollow_herbs");
     const gather = g.content.actions["act_forage_herbs"];
@@ -107,7 +149,7 @@ describe("search before gather", () => {
   });
 
   it("refuses to keep searching the same ground forever within one loop", () => {
-    const g = veteranTestGame();
+    const g = hollowGame();
     const max = g.content.deposits["dep_hollow_herbs"].maxSearchesPerLoop!;
     for (let i = 0; i < max; i++) expect(doAction(g, "act_search_hollow_herbs")).toBe(true);
 
@@ -116,13 +158,13 @@ describe("search before gather", () => {
   });
 
   it("resets the cap every loop but keeps the discovery forever", () => {
-    const g = veteranTestGame();
+    const g = hollowGame();
     doAction(g, "act_search_hollow_herbs");
     doAction(g, "act_forage_herbs");
     expect(searchesThisLoop(g.state, "dep_hollow_herbs")).toBe(1);
     expect(g.state.loop.takenThisLoop["dep_hollow_herbs"]).toBeGreaterThan(0);
 
-    g.state.loop = createLoopState(g.state, g.content, 3);
+    g.state.loop = createLoopState(g.state, g.content, 30);
 
     expect(g.state.loop.searchesThisLoop).toEqual({});
     expect(g.state.loop.takenThisLoop).toEqual({});
@@ -133,7 +175,10 @@ describe("search before gather", () => {
     );
   });
 
-  it("makes every returning player search the Hollow themselves", () => {
+  // The old rule was "every returning player searches the Hollow themselves".
+  // It is now stronger: a player who has never walked the Hollow cannot even
+  // see the ground, however many loops they have lived.
+  it("makes every returning player find the Hollow's ground themselves", () => {
     const g = veteranTestGame();
 
     g.endLoop("voluntary_reset");
@@ -142,7 +187,8 @@ describe("search before gather", () => {
 
     expect(g.state.flags["found_hollow_herbs"]).toBeFalsy();
     const ids = g.visibleActions().map((a) => a.id);
-    expect(ids).toContain("act_search_hollow_herbs");
+    expect(ids).toContain("act_explore_amulet_hollow");
+    expect(ids).not.toContain("act_search_hollow_herbs");
     expect(ids).not.toContain("act_forage_herbs");
   });
 });

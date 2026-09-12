@@ -114,7 +114,11 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
     expect(g.state.loop.loopNumber).toBe(1);
     expect(g.state.loop.ended).toBeNull();
     expect(g.summary).toBeNull();
-    expect(g.visibleActions().map((a) => a.id)).toContain("act_scavenge_sword");
+    // Binding the amulet opens the Hollow for real work — but the old
+    // campsite is something you have to walk to, not something loop 2 hands you.
+    const boundActions = g.visibleActions().map((a) => a.id);
+    expect(boundActions).toContain("act_explore_amulet_hollow");
+    expect(boundActions).not.toContain("act_scavenge_sword");
 
     g.endLoop("death", "Your first death with the amulet bound.");
     expect(g.state.loop.ended?.cause).toBe("death");
@@ -156,6 +160,7 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
   it("clears the sentry wall, then requires a camp search before revealing where the friend went", () => {
     const g = veteranTestGame();
     g.state.loop.loopNumber = 6;
+    g.state.flags.hollow_campsite_known = true; // already walked the Hollow this far
 
     const fightAction = g.content.actions.act_fight_bandit_sentry;
     const fight = fightAction.methods.find((m) => m.id === "method_sword")!;

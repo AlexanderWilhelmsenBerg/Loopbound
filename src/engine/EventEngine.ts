@@ -1,6 +1,7 @@
 import type { ContentIndex, Effect, Trigger, XpSourceType } from "../model/content";
 import type { GameState, LoopEndCause, SchoolId } from "../model/types";
 import { allConditionsMet } from "./conditions";
+import { explorationProgress } from "./modifiers";
 import { D } from "./num";
 import { appendActivityLog, humanizeId } from "./activityLog";
 
@@ -46,6 +47,9 @@ function triggerMatches(state: GameState, trigger: Trigger, payload: TriggerPayl
       }
       if (trigger.type === "aptitudeAtLeast") {
         return (state.persistent.aptitude[trigger.school]?.level ?? 0) >= trigger.level;
+      }
+      if (trigger.type === "explorationAtLeast") {
+        return explorationProgress(state, trigger.regionId) >= trigger.percent;
       }
       return false;
     default:

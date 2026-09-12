@@ -21,7 +21,8 @@ export type Trigger =
   | { type: "flagSet"; flag: string }
   | { type: "inLoopTimeAtLeast"; sec: number }
   | { type: "resourceThreshold"; resourceId: string; amount: number }
-  | { type: "aptitudeAtLeast"; school: SchoolId; level: number };
+  | { type: "aptitudeAtLeast"; school: SchoolId; level: number }
+  | { type: "explorationAtLeast"; regionId: string; percent: number };
 
 export type Effect =
   | { type: "setFlag"; flag: string; value: FlagValue }
@@ -136,7 +137,7 @@ export interface ActionDef {
   visibleIf?: Condition[];
   repeatable?: boolean;
   depositId?: string;
-  actionKind?: "search" | "gather";
+  actionKind?: "search" | "gather" | "explore";
   /** Broad skill family. The exact task still learns independently. */
   masteryGroup?: string;
   /** Stable exact-task id. Defaults to this action id. */
@@ -158,6 +159,40 @@ export interface DepositDef {
   discoveredFlag: string;
 }
 
+/** A point of interest revealed once exploration crosses `percent`. */
+export interface ExplorationMilestone {
+  /** Survey percentage at which this is revealed. Strictly ascending per region. */
+  percent: number;
+  id: string;
+  title: string;
+  /** One line of what the player now knows is there. */
+  hint: string;
+  /** Names a capability the player does not have yet. Set this instead of
+   *  pointing at an action that cannot exist: the POI chip then reads as
+   *  locked, and says what is missing rather than teasing a button. */
+  requires?: string;
+  effects: Effect[];
+}
+
+export interface RegionExplorationDef {
+  /** Cost of the first sweep of this loop at zero progress, before growth,
+   *  the cross-loop penalty, mastery and aptitude compression. */
+  sweepBaseTimeSec: number;
+  /** Label for the generated Explore action; defaults to "Explore <region>". */
+  label?: string;
+  /** Blurb for the generated Explore action. No default: the region's own
+   *  description says what the place is, not what walking it buys, so an
+   *  omitted one ships as an Explore button with nothing under it. */
+  description?: string;
+  /** Gate on the generated Explore action — the Hollow is not explorable
+   *  while the prologue is still chasing you through it. */
+  visibleIf?: Condition[];
+  /** How the character feels about how much of this place they know. The
+   *  highest `atPercent` at or below current progress wins. */
+  tierHints?: { atPercent: number; text: string }[];
+  milestones: ExplorationMilestone[];
+}
+
 export interface TravelEdge {
   toRegionId: string;
   baseTimeCostSec: number;
@@ -174,6 +209,10 @@ export interface RegionDef {
   mapPosition?: { x: number; y: number };
   unlockCondition?: Condition[];
   unlockHint?: string;
+  /** Present iff this region has an exploration track. Its absence is
+   *  load-bearing: deposits in regions without one keep search-based
+   *  discovery (see `depositDiscoveredBySearch`). */
+  exploration?: RegionExplorationDef;
   travelEdges: TravelEdge[];
   generatorsAvailable: string[];
   musicCue?: string;
@@ -283,6 +322,15 @@ export interface BalanceConfig {
   search: {
     timeGrowth: number;
     defaultMaxSearchesPerLoop: number;
+  };
+  exploration: {
+    sweepYieldPercent: number;
+    timeGrowth: number;
+    maxSweepsPerLoop: number;
+    /** Later sweeps of a well-known place cost more: already-walked ground has
+     *  to be crossed again to reach what is left. */
+    crossLoopTimePenaltyDivisor: number;
+    masteryGroupId: string;
   };
   loopHistoryCap: number;
 }

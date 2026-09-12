@@ -49,6 +49,7 @@ export function createLoopState(
     journalGainedThisLoop: [],
     worldState: {},
     searchesThisLoop: {},
+    sweepsThisLoop: {},
     takenThisLoop: {},
     unlockedActions: [],
     firedEvents: [],

@@ -229,6 +229,48 @@ button.small { min-height: 34px; padding: 4px 10px; font-size: 0.86em; }
   font-variant-numeric: tabular-nums;
 }
 .deposit-chip.spent { opacity: 0.55; border-style: dashed; }
+
+/* ---- region knowledge ------------------------------------------------------ */
+/* Every state here is carried by a glyph and by words. .cb-safe only remaps
+   --ok/--danger/--doom, so colour alone can never be the whole message. */
+
+.region-knowledge h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.survey-pct { font-family: var(--font-ui); font-size: 0.72em; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+
+.survey-bar {
+  position: relative;
+  height: 12px;
+  margin: 4px 0 10px;
+  background: var(--bg-raise2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.survey-bar .fill { height: 100%; background: linear-gradient(90deg, var(--accent-soft), var(--accent)); transition: width 0.2s linear; }
+.reduce-motion .survey-bar .fill { transition: none; }
+.survey-notch {
+  position: absolute; top: 0; bottom: 0; width: 2px;
+  margin-left: -1px;
+  background: var(--bg);
+  opacity: 0.85;
+}
+
+.poi-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.poi-chip {
+  display: inline-flex;
+  gap: 4px;
+  align-items: baseline;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.82em;
+  /* Long POI names must wrap rather than push the card past 400px. */
+  max-width: 100%;
+}
+.poi-chip.locked { border-style: dotted; opacity: 0.8; }
+.poi-chip.unwalked { border-style: dashed; color: var(--text-dim); }
+.poi-chip.surveyed { border-color: var(--accent-soft); color: var(--accent); }
+.survey-hint { display: block; margin-top: 8px; }
 .cost-tag { font-size: 0.82em; color: var(--accent); }
 .done-tag { color: var(--ok); font-size: 0.85em; }
 

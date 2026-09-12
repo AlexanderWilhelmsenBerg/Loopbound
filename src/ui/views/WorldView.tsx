@@ -6,7 +6,11 @@ import {
   depositCap,
   depositRemaining,
   effectiveActionTimeSec,
+  explorationProgress,
+  explorationTierHint,
+  explorationVisible,
   generatorLearned,
+  revealedMilestones,
   searchesThisLoop,
   takenThisLoop,
 } from "../../engine/modifiers";
@@ -20,6 +24,8 @@ export function WorldView() {
 
   return (
     <div className="view">
+      <RegionKnowledge />
+
       <div className="card">
         <h3>Actions</h3>
         <DepositChips />
@@ -54,12 +60,85 @@ export function WorldView() {
   );
 }
 
-const GROUP_ORDER = ["Search", "Gather", "Other"] as const;
+const GROUP_ORDER = ["Explore", "Search", "Gather", "Other"] as const;
 
 function actionGroup(action: ActionDef): string {
+  if (action.actionKind === "explore") return "Explore";
   if (action.actionKind === "search") return "Search";
   if (action.actionKind === "gather") return "Gather";
   return "Other";
+}
+
+/** What the player knows about the place they are standing in. Lives here
+ *  rather than in CharacterPanel because region knowledge is about the region,
+ *  and CharacterPanel follows the player onto every other screen.
+ *
+ *  The asymmetry is the mechanic: the bar records where discoveries happened
+ *  and that unwalked ground remains, and refuses to say how much is left or
+ *  what is in it. So notches are drawn only for milestones already reached —
+ *  drawing the ones ahead would let anyone count the discoveries they have
+ *  not made yet. */
+function RegionKnowledge() {
+  const g = game();
+  const region = g.content.regions[g.state.loop.currentRegionId];
+  if (!region?.exploration) return null;
+  // The same gate the generated Explore action carries. Without it the Hollow
+  // announces "0% surveyed" — and the tier hint about the clearing you woke in
+  // — during the prologue, before the character has woken there and while the
+  // walk itself is still withheld.
+  if (!explorationVisible(g.state, g.content, region.id)) return null;
+
+  const progress = explorationProgress(g.state, region.id);
+  // The 100% marker is not a place; the "surveyed" chip below already is its
+  // presentation, and listing both says the same thing twice.
+  const found = revealedMilestones(g.state, g.content, region.id).filter((m) => m.percent < 100);
+  const hint = explorationTierHint(g.state, g.content, region.id);
+  const surveyed = progress >= 100;
+
+  return (
+    <div className="card region-knowledge">
+      <h3>
+        {g.template(region.displayName)}{" "}
+        <span className="survey-pct">{Math.round(progress)}% surveyed</span>
+      </h3>
+
+      <div
+        className="survey-bar"
+        role="img"
+        aria-label={`${Math.round(progress)} percent of ${region.displayName} surveyed`}
+      >
+        <div className="fill" style={{ width: `${progress}%` }} />
+        {found.map((milestone) => (
+          <span key={milestone.id} className="survey-notch" style={{ left: `${milestone.percent}%` }} />
+        ))}
+      </div>
+
+      <div className="poi-chips">
+        {found.map((milestone) => (
+          <span
+            key={milestone.id}
+            className={milestone.requires ? "poi-chip locked" : "poi-chip"}
+            title={g.template(milestone.hint)}
+          >
+            <span aria-hidden="true">{milestone.requires ? "🔒" : "◈"}</span>{" "}
+            {g.template(milestone.title)}
+            {milestone.requires && <span className="dim"> — needs {milestone.requires}</span>}
+          </span>
+        ))}
+        {surveyed ? (
+          <span className="poi-chip surveyed">
+            <span aria-hidden="true">✓</span> surveyed
+          </span>
+        ) : (
+          <span className="poi-chip unwalked">
+            <span aria-hidden="true">+</span> unwalked ground
+          </span>
+        )}
+      </div>
+
+      {hint && <div className="hint survey-hint">{g.template(hint)}</div>}
+    </div>
+  );
 }
 
 function ActionList() {

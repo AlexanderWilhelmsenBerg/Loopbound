@@ -1,5 +1,12 @@
-import type { ActionDef, ActionMethod, ContentIndex, MasteryCurveConfig } from "../model/content";
+import type {
+  ActionDef,
+  ActionMethod,
+  ContentIndex,
+  ExplorationMilestone,
+  MasteryCurveConfig,
+} from "../model/content";
 import type { GameState, SchoolId } from "../model/types";
+import { allConditionsMet } from "./conditions";
 
 // ---------------------------------------------------------------------------
 // Automatic mastery
@@ -248,6 +255,97 @@ export function canSearchAgain(state: GameState, content: ContentIndex, depositI
   return searchesThisLoop(state, depositId) < maxSearchesFor(content, depositId);
 }
 
+/** Deposits in a region with an exploration track are revealed by exploring it,
+ * never by searching. Everywhere else — the orchard above all — searching still
+ * makes the discovery, because nothing else there ever could. */
+export function depositDiscoveredBySearch(content: ContentIndex, depositId: string): boolean {
+  const dep = content.deposits[depositId];
+  if (!dep) return false;
+  return !content.regions[dep.regionId]?.exploration;
+}
+
+// ---------------------------------------------------------------------------
+// Exploration
+// ---------------------------------------------------------------------------
+// Exploration discovers that a thing exists; search raises how much you can
+// take this loop; gathering takes it. Progress is permanent and per region.
+
+export function explorationKey(regionId: string): string {
+  return `explore_${regionId}`;
+}
+
+export function explorationActionId(regionId: string): string {
+  return `act_explore_${regionId}`;
+}
+
+/** Ledger key recording that a milestone's effects have been applied. Progress
+ *  alone cannot answer that: a milestone authored at or below a save's current
+ *  progress is never crossed again, and a fully surveyed region never moves. */
+export function explorationMilestoneKey(milestoneId: string): string {
+  return `milestone_${milestoneId}`;
+}
+
+export function milestoneResolved(state: GameState, milestoneId: string): boolean {
+  return (state.persistent.progress?.[explorationMilestoneKey(milestoneId)] ?? 0) > 0;
+}
+
+/** Whether this region's exploration track is something the player is allowed
+ *  to know about yet. One gate, two presentations: the generated Explore action
+ *  carries the same `visibleIf`, and the knowledge card must not narrate a
+ *  survey — not even "0% surveyed" — while the walk is still withheld. */
+export function explorationVisible(
+  state: GameState,
+  content: ContentIndex,
+  regionId: string
+): boolean {
+  const exploration = content.regions[regionId]?.exploration;
+  return !!exploration && allConditionsMet(state, exploration.visibleIf);
+}
+
+export function explorationProgress(state: GameState, regionId: string): number {
+  const raw = state.persistent.progress?.[explorationKey(regionId)] ?? 0;
+  return Number.isFinite(raw) ? Math.min(100, Math.max(0, raw)) : 0;
+}
+
+export function sweepsThisLoop(state: GameState, regionId: string): number {
+  return state.loop.sweepsThisLoop?.[regionId] ?? 0;
+}
+
+export function maxSweepsPerLoop(content: ContentIndex): number {
+  return Math.max(1, content.balance.exploration?.maxSweepsPerLoop ?? 3);
+}
+
+export function canSweepAgain(state: GameState, content: ContentIndex, regionId: string): boolean {
+  if (explorationProgress(state, regionId) >= 100) return false;
+  return sweepsThisLoop(state, regionId) < maxSweepsPerLoop(content);
+}
+
+/** Milestones at or below current progress. Progress only ever rises, so this
+ * doubles as "already revealed". */
+export function revealedMilestones(
+  state: GameState,
+  content: ContentIndex,
+  regionId: string
+): ExplorationMilestone[] {
+  const progress = explorationProgress(state, regionId);
+  return (content.regions[regionId]?.exploration?.milestones ?? []).filter(
+    (milestone) => milestone.percent <= progress
+  );
+}
+
+export function explorationTierHint(
+  state: GameState,
+  content: ContentIndex,
+  regionId: string
+): string | null {
+  const progress = explorationProgress(state, regionId);
+  let best: { atPercent: number; text: string } | null = null;
+  for (const hint of content.regions[regionId]?.exploration?.tierHints ?? []) {
+    if (hint.atPercent <= progress && (!best || hint.atPercent > best.atPercent)) best = hint;
+  }
+  return best?.text ?? null;
+}
+
 export function effectiveActionTimeSec(
   state: GameState,
   content: ContentIndex,
@@ -265,6 +363,16 @@ export function effectiveActionTimeSec(
   if (action.actionKind === "search" && action.depositId) {
     const growth = content.balance.search?.timeGrowth ?? 1.6;
     effective *= Math.pow(growth, searchesThisLoop(state, action.depositId));
+  }
+  if (action.actionKind === "explore") {
+    // Same escalating shape as a repeat search, plus a permanent term: the
+    // more of a place you have already walked, the further you have to go to
+    // reach ground you have not.
+    const cfg = content.balance.exploration;
+    const growth = cfg?.timeGrowth ?? 1.5;
+    const divisor = Math.max(1, cfg?.crossLoopTimePenaltyDivisor ?? 200);
+    effective *= Math.pow(growth, sweepsThisLoop(state, action.regionId));
+    effective *= 1 + explorationProgress(state, action.regionId) / divisor;
   }
   return Math.max(1, effective);
 }

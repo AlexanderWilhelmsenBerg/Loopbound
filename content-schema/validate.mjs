@@ -26,6 +26,7 @@ function load(rel) {
 const TRIGGER_TYPES = new Set([
   "loopStart", "location", "actionPerformed", "flagSet",
   "inLoopTimeAtLeast", "resourceThreshold", "aptitudeAtLeast",
+  "explorationAtLeast",
 ]);
 const EFFECT_TYPES = new Set([
   "setFlag", "setLoopFlag", "showDialogue", "grantLore", "grantJournal",
@@ -123,6 +124,41 @@ function checkPack(file, pack) {
       err(file, `${where}: needs startingRegion, prologueStartingRegion or unlockCondition[]`);
     }
     checkConditions(file, where, region.unlockCondition);
+    if (region.exploration !== undefined) {
+      const ex = region.exploration;
+      if (typeof ex.sweepBaseTimeSec !== "number" || ex.sweepBaseTimeSec <= 0) {
+        err(file, `${where}: exploration needs a positive sweepBaseTimeSec`);
+      }
+      checkConditions(file, `${where} exploration`, ex.visibleIf);
+      if (!Array.isArray(ex.milestones) || ex.milestones.length === 0) {
+        err(file, `${where}: exploration needs milestones[]`);
+      }
+      let previous = 0;
+      for (const milestone of ex.milestones ?? []) {
+        const mWhere = `${where} milestone ${milestone.id ?? "?"}`;
+        if (!milestone.id || !milestone.title || !milestone.hint) {
+          err(file, `${mWhere}: missing id/title/hint`);
+        }
+        if (typeof milestone.percent !== "number" || milestone.percent <= 0 || milestone.percent > 100) {
+          err(file, `${mWhere}: percent must be within 1..100`);
+        } else if (milestone.percent <= previous) {
+          err(file, `${mWhere}: percent must be strictly ascending`);
+        } else {
+          previous = milestone.percent;
+        }
+        // Milestones fire on crossing the threshold, so an empty payload is a
+        // sweep that silently did nothing.
+        if (!Array.isArray(milestone.effects) || milestone.effects.length === 0) {
+          err(file, `${mWhere}: needs effects[]`);
+        }
+        checkEffects(file, mWhere, milestone.effects);
+      }
+      for (const hint of ex.tierHints ?? []) {
+        if (typeof hint.atPercent !== "number" || typeof hint.text !== "string") {
+          err(file, `${where}: bad exploration tierHint`);
+        }
+      }
+    }
     for (const e of region.travelEdges ?? []) {
       if (typeof e.baseTimeCostSec !== "number" || e.baseTimeCostSec <= 0) err(file, `${where}: bad edge time`);
     }
@@ -185,14 +221,32 @@ function checkReferences(packs) {
   };
 
   for (const [file, pack] of packs) {
+    const refEffects = (where, effects) => {
+      for (const e of effects ?? []) {
+        if (e.type === "showDialogue") need(dialogues, e.dialogueId, file, where, "dialogue");
+        if (e.type === "grantJournal") need(topics, e.topicId, file, where, "journalTopic");
+        if (e.type === "grantLore") need(lore, e.loreId, file, where, "loreFragment");
+        if (e.type === "unlockAction") need(actions, e.actionId, file, where, "action");
+        if (e.type === "unlockRegion") need(regions, e.regionId, file, where, "region");
+        if (e.type === "grantResource") need(resources, e.resourceId, file, where, "resource");
+      }
+    };
     for (const region of pack?.regions ?? []) {
       for (const e of region.travelEdges ?? []) need(regions, e.toRegionId, file, `region ${region.id}`, "region");
       for (const g of region.generatorsAvailable ?? []) need(generators, g, file, `region ${region.id}`, "generator");
+      for (const milestone of region.exploration?.milestones ?? []) {
+        refEffects(`region ${region.id} milestone ${milestone.id}`, milestone.effects);
+      }
     }
     for (const action of pack?.actions ?? []) {
       need(regions, action.regionId, file, `action ${action.id}`, "region");
       need(deposits, action.depositId, file, `action ${action.id}`, "deposit");
-      if ((action.depositId === undefined) !== (action.actionKind === undefined)) {
+      // Explore is the one kind that works a region rather than a deposit.
+      if (action.actionKind === "explore") {
+        if (action.depositId !== undefined) {
+          err(file, `action ${action.id}: explore actions do not own a deposit`);
+        }
+      } else if ((action.depositId === undefined) !== (action.actionKind === undefined)) {
         err(file, `action ${action.id}: depositId and actionKind must be set together`);
       }
       if (action.actionKind !== undefined && !ACTION_KINDS.has(action.actionKind)) {
@@ -214,21 +268,12 @@ function checkReferences(packs) {
       for (const o of gen.outputs ?? []) need(resources, o.resourceId, file, `generator ${gen.id}`, "resource");
       for (const i of gen.inputs ?? []) need(resources, i.resourceId, file, `generator ${gen.id}`, "resource");
     }
-    const refEffects = (where, effects) => {
-      for (const e of effects ?? []) {
-        if (e.type === "showDialogue") need(dialogues, e.dialogueId, file, where, "dialogue");
-        if (e.type === "grantJournal") need(topics, e.topicId, file, where, "journalTopic");
-        if (e.type === "grantLore") need(lore, e.loreId, file, where, "loreFragment");
-        if (e.type === "unlockAction") need(actions, e.actionId, file, where, "action");
-        if (e.type === "unlockRegion") need(regions, e.regionId, file, where, "region");
-        if (e.type === "grantResource") need(resources, e.resourceId, file, where, "resource");
-      }
-    };
     for (const evt of pack?.storyEvents ?? []) {
       refEffects(`event ${evt.id}`, evt.effects);
       if (evt.trigger?.type === "location") need(regions, evt.trigger.regionId, file, `event ${evt.id}`, "region");
       if (evt.trigger?.type === "actionPerformed") need(actions, evt.trigger.actionId, file, `event ${evt.id}`, "action");
       if (evt.trigger?.type === "resourceThreshold") need(resources, evt.trigger.resourceId, file, `event ${evt.id}`, "resource");
+      if (evt.trigger?.type === "explorationAtLeast") need(regions, evt.trigger.regionId, file, `event ${evt.id}`, "region");
     }
     for (const dlg of pack?.dialogues ?? []) {
       for (const line of dlg.lines ?? []) {
@@ -252,13 +297,31 @@ function checkReferences(packs) {
 
 const JOURNAL_CATEGORIES = new Set(["intel", "lore", "people", "places"]);
 const NPC_ROLES = new Set(["best_friend", "antagonist", "minor"]);
-const ACTION_KINDS = new Set(["search", "gather"]);
+const ACTION_KINDS = new Set(["search", "gather", "explore"]);
 
 const manifest = load("src/content/manifest.json");
 const balance = load("src/content/balance.json");
 if (balance) {
-  for (const key of ["timeScale", "doomClockTotalSec", "offlineCapRealSec", "autosaveIntervalRealSec", "xpSourceMultipliers", "aptitude", "muscleMemory", "search", "loopHistoryCap"]) {
+  for (const key of ["timeScale", "doomClockTotalSec", "offlineCapRealSec", "autosaveIntervalRealSec", "xpSourceMultipliers", "aptitude", "muscleMemory", "search", "exploration", "loopHistoryCap"]) {
     if (!(key in balance)) err("balance.json", `missing "${key}"`);
+  }
+  if (balance.exploration) {
+    const ex = balance.exploration;
+    if (typeof ex.sweepYieldPercent !== "number" || ex.sweepYieldPercent <= 0 || ex.sweepYieldPercent > 100) {
+      err("balance.json", "exploration.sweepYieldPercent must be within 0..100");
+    }
+    if (typeof ex.timeGrowth !== "number" || ex.timeGrowth < 1) {
+      err("balance.json", "exploration.timeGrowth must be a number >= 1");
+    }
+    if (typeof ex.maxSweepsPerLoop !== "number" || ex.maxSweepsPerLoop < 1) {
+      err("balance.json", "exploration.maxSweepsPerLoop must be a number >= 1");
+    }
+    if (typeof ex.crossLoopTimePenaltyDivisor !== "number" || ex.crossLoopTimePenaltyDivisor < 1) {
+      err("balance.json", "exploration.crossLoopTimePenaltyDivisor must be a number >= 1");
+    }
+    if (!balance.mastery?.groups?.[ex.masteryGroupId]) {
+      err("balance.json", `exploration.masteryGroupId "${ex.masteryGroupId}" is not a mastery group`);
+    }
   }
   if (balance.search) {
     if (typeof balance.search.timeGrowth !== "number" || balance.search.timeGrowth < 1) {

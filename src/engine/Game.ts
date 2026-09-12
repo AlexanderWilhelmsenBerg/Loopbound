@@ -4,7 +4,9 @@ import type {
   ActionMethod,
   ContentIndex,
   Dialogue,
+  ExplorationMilestone,
   Grant,
+  RegionDef,
   XpSourceType,
 } from "../model/content";
 import type {
@@ -19,10 +21,16 @@ import { applyEffects, evaluateEvents, type EffectContext } from "./EventEngine"
 import { createLoopState, regionUnlocked, settleLoop, xpForNextLevel } from "./LoopManager";
 import {
   canSearchAgain,
+  canSweepAgain,
   depositCap,
+  depositDiscoveredBySearch,
   depositRemaining,
   effectiveActionTimeSec,
   effectiveTravelTimeSec,
+  explorationKey,
+  explorationMilestoneKey,
+  explorationProgress,
+  milestoneResolved,
   xpMultiplier,
   yieldMultiplier,
 } from "./modifiers";
@@ -125,7 +133,7 @@ export class Game {
       // starts here — but restore the summary the player never got to read.
       const unseen = state.pendingSummary ?? null;
       state.loop = createLoopState(state, this.content, state.loop.loopNumber + 1);
-      evaluateEvents(this.ctx(), { kind: "loopStart" });
+      this.onLoopStart();
       state.meta.lastSeenAt = Date.now(); // fresh loop starts now — no offline charge
       if (unseen) {
         this.summary = { ...unseen, nextLoopNumber: state.loop.loopNumber };
@@ -444,6 +452,14 @@ export class Game {
    *  search it again, and the ground only rewards so many sweeps per loop.
    *  Returns a reason string when blocked, so the UI can say why. */
   actionBlockedReason(action: ActionDef): string | null {
+    if (action.actionKind === "explore") {
+      if (explorationProgress(this.state, action.regionId) >= 100) {
+        return "You have walked every part of this place. There is nothing left to find.";
+      }
+      return canSweepAgain(this.state, this.content, action.regionId)
+        ? null
+        : "You have covered as much new ground as one day allows here.";
+    }
     if (!action.depositId || !this.content.deposits[action.depositId]) return null;
     if (action.actionKind === "gather") {
       return depositRemaining(this.state, this.content, action.depositId) > 0
@@ -534,11 +550,17 @@ export class Game {
     // A completed search raises this loop's cap and — the first time — records
     // the discovery permanently, so later loops follow the clue instead of
     // starting from scratch.
+    const region = this.content.regions[action.regionId];
+    if (action.actionKind === "explore" && region?.exploration) {
+      this.applyExplorationSweep(region);
+    }
+
     const deposit = action.depositId ? this.content.deposits[action.depositId] : undefined;
+    const searchDiscovers = deposit ? depositDiscoveredBySearch(this.content, deposit.id) : false;
     if (deposit && action.actionKind === "search") {
       this.state.loop.searchesThisLoop[deposit.id] =
         (this.state.loop.searchesThisLoop[deposit.id] ?? 0) + 1;
-      if (this.state.flags[deposit.discoveredFlag] !== true) {
+      if (searchDiscovers && this.state.flags[deposit.discoveredFlag] !== true) {
         this.state.flags[deposit.discoveredFlag] = true;
         this.toast(`Found: ${deposit.displayName}`);
         this.state.loop.notable.push(`Found ${deposit.displayName} in ${this.content.regions[deposit.regionId]?.displayName ?? deposit.regionId}`);
@@ -551,10 +573,67 @@ export class Game {
     for (const grant of method.grants ?? []) {
       this.applyGrant(grant, action.actionKind === "gather" ? action.depositId : undefined);
     }
-    if (deposit && action.actionKind === "search") {
+    if (deposit && action.actionKind === "search" && searchDiscovers) {
       evaluateEvents(this.ctx(), { kind: "flagSet", flag: deposit.discoveredFlag });
     }
     evaluateEvents(this.ctx(), { kind: "actionPerformed", actionId: id });
+  }
+
+  /** Bank one sweep: permanent progress up, this loop's sweep count up, and
+   *  any milestone the sweep crossed resolved. Crossing is the normal route;
+   *  the ledger entry each milestone leaves behind is what actually makes it
+   *  once-per-save, and lets resolveStandingMilestones() catch the ones no
+   *  future sweep can cross. */
+  private applyExplorationSweep(region: RegionDef): void {
+    const cfg = this.content.balance.exploration;
+    const before = explorationProgress(this.state, region.id);
+    const after = Math.min(100, before + (cfg?.sweepYieldPercent ?? 10));
+    this.state.persistent.progress[explorationKey(region.id)] = after;
+    this.state.loop.sweepsThisLoop[region.id] =
+      (this.state.loop.sweepsThisLoop[region.id] ?? 0) + 1;
+    this.log(`${region.displayName}: surveyed ${Math.round(after)}% of the ground.`);
+
+    for (const milestone of region.exploration?.milestones ?? []) {
+      if (milestone.percent <= before || milestone.percent > after) continue;
+      this.resolveMilestone(milestone);
+      if (this.state.loop.ended) return;
+    }
+  }
+
+  /** A loop begins. Milestones the player already stands past are resolved
+   *  before events run, so a loopStart event asking about a flag a backfilled
+   *  POI sets sees the settled world rather than yesterday's. */
+  private onLoopStart(): void {
+    this.resolveStandingMilestones();
+    evaluateEvents(this.ctx(), { kind: "loopStart" });
+  }
+
+  /** Resolve every milestone the player already stands past but has never had
+   *  resolved. Content authored at or below a save's current progress can not
+   *  be reached by the crossing path — a fully surveyed region never moves
+   *  again, and canSweepAgain() is false there — so without this a playtester
+   *  who finished a region before an author added its POIs silently receives
+   *  none of them, flags that later content gates on included. */
+  private resolveStandingMilestones(): void {
+    for (const region of Object.values(this.content.regions)) {
+      const progress = explorationProgress(this.state, region.id);
+      if (progress <= 0) continue;
+      for (const milestone of region.exploration?.milestones ?? []) {
+        if (milestone.percent > progress) continue;
+        this.resolveMilestone(milestone);
+        if (this.state.loop.ended) return;
+      }
+    }
+  }
+
+  /** Idempotent by the ledger, not by the caller: both the crossing path and
+   *  the standing backfill can name the same milestone, and only the first
+   *  one to arrive applies its effects. */
+  private resolveMilestone(milestone: ExplorationMilestone): void {
+    if (milestoneResolved(this.state, milestone.id)) return;
+    this.state.persistent.progress[explorationMilestoneKey(milestone.id)] = 1;
+    this.toast(`Found: ${milestone.title}`);
+    applyEffects(this.ctx(), milestone.effects, `milestone_${milestone.id}`);
   }
 
   private applyGrant(grant: Grant, depositId?: string): void {
@@ -814,7 +893,7 @@ export class Game {
     this.summary = null;
     this.state.pendingSummary = null;
     this.state.loop = createLoopState(this.state, this.content, next);
-    evaluateEvents(this.ctx(), { kind: "loopStart" });
+    this.onLoopStart();
     void this.save();
     this.notify();
   }
@@ -822,7 +901,7 @@ export class Game {
   selectGender(gender: "boy" | "girl"): void {
     if (this.state.meta.protagonistGender) return;
     this.state.meta.protagonistGender = gender;
-    evaluateEvents(this.ctx(), { kind: "loopStart" });
+    this.onLoopStart();
     void this.save();
     this.notify();
   }

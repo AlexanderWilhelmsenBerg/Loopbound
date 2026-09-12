@@ -68,6 +68,9 @@ function repair(state: GameState): void {
   state.persistent = { ...blank, ...state.persistent };
   state.persistent.muscleMemory = { ...blank.muscleMemory, ...state.persistent.muscleMemory };
   state.persistent.journal = { ...blank.journal, ...state.persistent.journal };
+  // Spreading `blank` only fills a *missing* key, so an imported `progress: null`
+  // survives it and the first exploration sweep throws while writing into it.
+  state.persistent.progress = { ...blank.progress, ...state.persistent.progress };
   for (const s of ALL_SCHOOLS) {
     if (!state.persistent.aptitude[s as SchoolId]) {
       state.persistent.aptitude[s as SchoolId] = { level: 0, xp: D(0), studyTimeInvestedSec: 0 };
@@ -82,6 +85,9 @@ function repair(state: GameState): void {
     state.loop.pendingDialogue = null;
   }
   if (state.loop && !state.loop.searchesThisLoop) state.loop.searchesThisLoop = {};
+  // A mid-loop save written before exploration existed reaches the tick loop
+  // with no sweep ledger; the first completed sweep would then throw there.
+  if (state.loop && !state.loop.sweepsThisLoop) state.loop.sweepsThisLoop = {};
   if (state.loop && !state.loop.takenThisLoop) state.loop.takenThisLoop = {};
   if (state.loop && !Number.isFinite(state.loop.inLoopClockSec)) state.loop.inLoopClockSec = 0;
   state.flags = state.flags ?? {};

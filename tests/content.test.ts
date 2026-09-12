@@ -137,6 +137,150 @@ describe("content pack integrity", () => {
     }
   });
 
+  // Exploration is what teaches the player what a place contains, so an
+  // exploration block that reveals nothing is worse than no block at all: it
+  // charges hours of lived time for a rising number.
+  it("gives every explorable region enough to find, with payloads that do something", () => {
+    const explorable = Object.values(content.regions).filter((r) => r.exploration);
+    expect(explorable.length).toBeGreaterThan(0);
+
+    for (const region of explorable) {
+      const milestones = region.exploration!.milestones;
+      expect(milestones.length, `${region.id} milestones`).toBeGreaterThanOrEqual(4);
+
+      let previous = 0;
+      for (const milestone of milestones) {
+        expect(milestone.percent, `${region.id}/${milestone.id}`).toBeGreaterThan(previous);
+        expect(milestone.percent, `${region.id}/${milestone.id}`).toBeLessThanOrEqual(100);
+        previous = milestone.percent;
+
+        expect(milestone.title, `${region.id}/${milestone.id} title`).toBeTruthy();
+        expect(milestone.hint, `${region.id}/${milestone.id} hint`).toBeTruthy();
+        expect(milestone.effects.length, `${region.id}/${milestone.id} effects`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  // A deliberate tripwire, like the Act 1 counts. The prologue chase regions
+  // are single-loop corridors, the ritual chamber is a set-piece, and the
+  // bandit camp's authored tent searches already do the POI job better.
+  it("keeps exploration on exactly the four regions it was designed for", () => {
+    const explorable = Object.values(content.regions)
+      .filter((r) => r.exploration)
+      .map((r) => r.id)
+      .sort();
+
+    expect(explorable).toEqual([
+      "amulet_hollow",
+      "forest_path",
+      "village_bellhollow",
+      "wizard_tower_outer",
+    ]);
+  });
+
+  it("gives every explorable region exactly one Explore action to walk it with", () => {
+    for (const region of Object.values(content.regions)) {
+      const explore = Object.values(content.actions).filter(
+        (a) => a.regionId === region.id && a.actionKind === "explore"
+      );
+      expect(explore.length, `${region.id} explore actions`).toBe(region.exploration ? 1 : 0);
+      if (!region.exploration) continue;
+      expect(explore[0].methods[0].baseTimeCostSec).toBe(region.exploration.sweepBaseTimeSec);
+      expect(explore[0].taskRepGain, `${region.id} task reps`).toBe(0);
+    }
+  });
+
+  // Namespacing is load-bearing: `journalTopicCountAtLeast` with prefix
+  // "evidence_" is the ending gate, and a POI topic that happened to match it
+  // would hand the player the endgame for walking around a wood.
+  it("namespaces point-of-interest topics under poi_ and nothing else", () => {
+    const milestoneTopics = Object.values(content.regions)
+      .flatMap((r) => r.exploration?.milestones ?? [])
+      .flatMap((m) => m.effects)
+      .filter((e) => e.type === "grantJournal")
+      .map((e) => (e as { topicId: string }).topicId);
+
+    expect(milestoneTopics.length).toBeGreaterThan(0);
+    for (const topicId of milestoneTopics) {
+      expect(content.journalTopics[topicId], `${topicId} exists`).toBeDefined();
+      // topic_bandit_movements is deliberately shared with the camp intel it
+      // duplicates; everything a POI *introduces* carries the prefix.
+      expect(
+        topicId.startsWith("poi_") || topicId.startsWith("topic_"),
+        `${topicId} namespace`
+      ).toBe(true);
+    }
+    // The hazard is the overlap, not the spelling: whatever prefix an authored
+    // gate *counts* must be one no milestone can grant. Read those gates out of
+    // the content rather than restating "evidence_" here and trusting it.
+    const countedPrefixes = new Set<string>();
+    const collectPrefixes = (node: unknown): void => {
+      if (Array.isArray(node)) {
+        node.forEach(collectPrefixes);
+        return;
+      }
+      if (!node || typeof node !== "object") return;
+      const record = node as Record<string, unknown>;
+      if (record.type === "journalTopicCountAtLeast" && typeof record.prefix === "string") {
+        countedPrefixes.add(record.prefix);
+      }
+      Object.values(record).forEach(collectPrefixes);
+    };
+    // Every collection that can carry a Condition[] — generators gate on
+    // `unlock` and schools on `unlockCondition`, so omitting them left a gate
+    // that could silently count POI topics.
+    collectPrefixes([
+      content.regions,
+      content.actions,
+      content.storyEvents,
+      content.dialogues,
+      content.generators,
+      content.schools,
+    ]);
+
+    expect(countedPrefixes.size, "authored topic-count gates").toBeGreaterThan(0);
+    for (const prefix of countedPrefixes) {
+      for (const topicId of milestoneTopics) {
+        expect(
+          topicId.startsWith(prefix),
+          `${topicId} would count toward the "${prefix}" gate`
+        ).toBe(false);
+      }
+    }
+  });
+
+  it("resolves every id a milestone payload names", () => {
+    for (const region of Object.values(content.regions)) {
+      for (const milestone of region.exploration?.milestones ?? []) {
+        const where = `${region.id}/${milestone.id}`;
+        for (const eff of milestone.effects) {
+          if (eff.type === "grantJournal") expect(content.journalTopics[eff.topicId], where).toBeDefined();
+          if (eff.type === "grantLore") expect(content.loreFragments[eff.loreId], where).toBeDefined();
+          if (eff.type === "showDialogue") expect(content.dialogues[eff.dialogueId], where).toBeDefined();
+          if (eff.type === "unlockAction") expect(content.actions[eff.actionId], where).toBeDefined();
+          if (eff.type === "unlockRegion") expect(content.regions[eff.regionId], where).toBeDefined();
+        }
+      }
+    }
+  });
+
+  // The discovery handoff is inferred from whether a deposit's region has an
+  // exploration track, which keeps the two from ever disagreeing — but it also
+  // means adding a track to a region silently takes its deposits away from
+  // search. This is the alarm for that.
+  it("has exploration actually reveal every deposit it took away from search", () => {
+    for (const dep of Object.values(content.deposits)) {
+      const exploration = content.regions[dep.regionId]?.exploration;
+      if (!exploration) continue;
+      const revealed = exploration.milestones.some((m) =>
+        m.effects.some(
+          (e) => e.type === "setFlag" && e.flag === dep.discoveredFlag && e.value === true
+        )
+      );
+      expect(revealed, `${dep.id} is revealed by no milestone in ${dep.regionId}`).toBe(true);
+    }
+  });
+
   // The spendable Memory tree is gone: settleLoop zeroed the points every loop
   // and nothing ever awarded them, so every upgrade and every requirement on
   // one was unreachable. Authoring JSON must not reintroduce either.
