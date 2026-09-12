@@ -178,9 +178,11 @@ export interface RegionExplorationDef {
   /** Cost of the first sweep of this loop at zero progress, before growth,
    *  the cross-loop penalty, mastery and aptitude compression. */
   sweepBaseTimeSec: number;
-  /** Label/description for the generated Explore action; defaults are derived
-   *  from the region when omitted. */
+  /** Label for the generated Explore action; defaults to "Explore <region>". */
   label?: string;
+  /** Blurb for the generated Explore action. No default: the region's own
+   *  description says what the place is, not what walking it buys, so an
+   *  omitted one ships as an Explore button with nothing under it. */
   description?: string;
   /** Gate on the generated Explore action — the Hollow is not explorable
    *  while the prologue is still chasing you through it. */

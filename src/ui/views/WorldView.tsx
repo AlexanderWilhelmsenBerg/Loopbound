@@ -8,6 +8,7 @@ import {
   effectiveActionTimeSec,
   explorationProgress,
   explorationTierHint,
+  explorationVisible,
   generatorLearned,
   revealedMilestones,
   searchesThisLoop,
@@ -81,6 +82,11 @@ function RegionKnowledge() {
   const g = game();
   const region = g.content.regions[g.state.loop.currentRegionId];
   if (!region?.exploration) return null;
+  // The same gate the generated Explore action carries. Without it the Hollow
+  // announces "0% surveyed" — and the tier hint about the clearing you woke in
+  // — during the prologue, before the character has woken there and while the
+  // walk itself is still withheld.
+  if (!explorationVisible(g.state, g.content, region.id)) return null;
 
   const progress = explorationProgress(g.state, region.id);
   // The 100% marker is not a place; the "surveyed" chip below already is its

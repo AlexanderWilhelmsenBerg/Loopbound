@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { skipDialogue, veteranTestGame } from "./helpers";
+import { newTestGame, skipDialogue, veteranTestGame } from "./helpers";
 import type { LoopboundGame } from "../src/engine/LoopboundGame";
 import { createLoopState } from "../src/engine/LoopManager";
 import { deserializeGameState, serializeGameState } from "../src/engine/serialize";
@@ -11,6 +11,7 @@ import {
   explorationKey,
   explorationMilestoneKey,
   explorationProgress,
+  explorationVisible,
   sweepsThisLoop,
 } from "../src/engine/modifiers";
 
@@ -106,6 +107,30 @@ describe("the permanent progress ledger", () => {
     g2.state.flags["bandit_wall_cleared"] = true;
     expect(sweep(g2)).toBe(true);
     expect(explorationProgress(g2.state, HOLLOW)).toBeGreaterThan(0);
+  });
+});
+
+describe("the knowledge the card is allowed to show", () => {
+  // The card used to gate on the region merely *having* a track, so the
+  // prologue Hollow announced "0% surveyed" and its 0% tier hint about the
+  // clearing you woke in — before the character had woken in it, and while the
+  // Explore action itself was still withheld.
+  it("stays hidden exactly as long as the Explore action does", () => {
+    const g = newTestGame();
+    g.state.meta.protagonistGender = "boy";
+    g.state.loop = createLoopState(g.state, g.content, 1);
+    // The prologue reaches the Hollow long before the amulet is worn — that is
+    // the whole point of it — so standing here without the flag is real play.
+    g.state.loop.currentRegionId = HOLLOW;
+
+    expect(g.state.flags["wore_amulet_once"]).toBeUndefined();
+    expect(g.visibleActions().map((a) => a.id)).not.toContain(EXPLORE_HOLLOW);
+    expect(explorationVisible(g.state, g.content, HOLLOW)).toBe(false);
+
+    g.state.flags["wore_amulet_once"] = true;
+    g.state.flags["bandit_wall_cleared"] = true;
+    expect(g.visibleActions().map((a) => a.id)).toContain(EXPLORE_HOLLOW);
+    expect(explorationVisible(g.state, g.content, HOLLOW)).toBe(true);
   });
 });
 

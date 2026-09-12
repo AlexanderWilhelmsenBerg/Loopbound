@@ -6,6 +6,7 @@ import type {
   MasteryCurveConfig,
 } from "../model/content";
 import type { GameState, SchoolId } from "../model/types";
+import { allConditionsMet } from "./conditions";
 
 // ---------------------------------------------------------------------------
 // Automatic mastery
@@ -286,6 +287,19 @@ export function explorationMilestoneKey(milestoneId: string): string {
 
 export function milestoneResolved(state: GameState, milestoneId: string): boolean {
   return (state.persistent.progress?.[explorationMilestoneKey(milestoneId)] ?? 0) > 0;
+}
+
+/** Whether this region's exploration track is something the player is allowed
+ *  to know about yet. One gate, two presentations: the generated Explore action
+ *  carries the same `visibleIf`, and the knowledge card must not narrate a
+ *  survey — not even "0% surveyed" — while the walk is still withheld. */
+export function explorationVisible(
+  state: GameState,
+  content: ContentIndex,
+  regionId: string
+): boolean {
+  const exploration = content.regions[regionId]?.exploration;
+  return !!exploration && allConditionsMet(state, exploration.visibleIf);
 }
 
 export function explorationProgress(state: GameState, regionId: string): number {
