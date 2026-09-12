@@ -9,6 +9,7 @@ import {
   effectiveActionTimeSec,
   explorationActionId,
   explorationKey,
+  explorationMilestoneKey,
   explorationProgress,
   sweepsThisLoop,
 } from "../src/engine/modifiers";
@@ -40,6 +41,14 @@ function sweepTo(g: LoopboundGame, percent: number): void {
     }
   }
   expect(explorationProgress(g.state, HOLLOW)).toBeGreaterThanOrEqual(percent);
+}
+
+/** End the loop and start the next one the way the player does, so loop-start
+ *  work — including the standing-milestone backfill — actually runs. */
+function nextLoop(g: LoopboundGame): void {
+  g.endLoop("voluntary_reset");
+  g.beginNextLoop();
+  skipDialogue(g);
 }
 
 describe("the permanent progress ledger", () => {
@@ -223,6 +232,58 @@ describe("milestones", () => {
     expect(g.state.persistent.journal.topics).toEqual(
       expect.arrayContaining(topicsAfter)
     );
+  });
+
+  // The ledger, not the crossing, is what makes a milestone once-per-save: a
+  // crossed one must stay resolved however many loops start afterwards.
+  it("leaves a crossed milestone alone when later loops start", () => {
+    const g = explorer();
+    const deadfalls = () => g.state.loop.notable.filter((n) => n.includes("storm deadfall")).length;
+
+    sweepTo(g, 25);
+    expect(deadfalls()).toBe(1);
+    expect(g.state.persistent.progress[explorationMilestoneKey("poi_hollow_deadfall")]).toBe(1);
+
+    for (let loop = 0; loop < 4; loop++) {
+      nextLoop(g);
+      expect(deadfalls(), `loop ${loop}`).toBe(0);
+    }
+  });
+
+  // A milestone authored at or below where a save already stands can never be
+  // crossed — progress does not rise past 100, and canSweepAgain() is false
+  // there — so a playtester who finished the region before the POIs were
+  // written would otherwise never receive them, flags and all.
+  it("resolves a milestone the save already stands past, exactly once", () => {
+    const g = explorer();
+    sweepTo(g, 100);
+    expect(canSweepAgain(g.state, g.content, HOLLOW)).toBe(false);
+
+    g.content.regions[HOLLOW].exploration!.milestones.push({
+      percent: 100,
+      id: "poi_hollow_late_addition",
+      title: "A late addition",
+      hint: "Authored after this save had already walked every inch of it.",
+      effects: [
+        { type: "setFlag", flag: "brand_new", value: true },
+        { type: "notable", text: "The late addition was here the whole time." },
+      ],
+    });
+    const additions = () =>
+      g.state.loop.notable.filter((n) => n.includes("late addition")).length;
+
+    expect(g.state.flags["brand_new"]).toBeUndefined();
+
+    nextLoop(g);
+    expect(g.state.flags["brand_new"]).toBe(true);
+    expect(additions()).toBe(1);
+    expect(g.state.persistent.progress[explorationMilestoneKey("poi_hollow_late_addition")]).toBe(1);
+
+    for (let loop = 0; loop < 5; loop++) {
+      nextLoop(g);
+      expect(additions(), `loop ${loop}`).toBe(0);
+      expect(g.state.flags["brand_new"]).toBe(true);
+    }
   });
 
   it("earns the stealth answer to the sentry by looking rather than fighting", () => {

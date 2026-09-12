@@ -87,8 +87,16 @@ has exactly one home and an explorable region cannot ship without its verb:
 
 Rules worth knowing before you author one:
 
-- **Percentages ascend strictly**, and a milestone fires on the sweep that
-  *crosses* it. Progress only rises, so each one resolves exactly once per save.
+- **Percentages ascend strictly**, and a milestone normally fires on the sweep
+  that *crosses* it. What makes it once-per-save is not the crossing, though: it
+  is the ledger entry `persistent.progress["milestone_<id>"]` the engine writes
+  when it resolves one. That distinction matters the moment you *add* a
+  milestone. A save already standing at or past its percent can never cross it —
+  a fully surveyed region never moves again, and Explore stops being offered
+  there — so the engine also resolves any unrecorded standing milestone at the
+  next loop start. Saves therefore pick up POIs authored later, one loop late,
+  and never twice. Nothing you author has to opt in; just do not assume a
+  milestone's effects run on a *sweep*.
 - **Milestone payloads use `Effect`**, the same union as events and dialogue
   choices — not `Grant`. A wrong `type` silently does nothing.
 - **Point-of-interest journal topics use the `poi_` prefix.** The ending gate in
@@ -106,7 +114,12 @@ Rules worth knowing before you author one:
 
 `explorationAtLeast { regionId, percent }` is a tick trigger, so an authored
 event can react to the state of the world rather than to the sweep that caused
-it — including in a much later loop.
+it — including in a much later loop. That cuts both ways: the world stays
+surveyed while `firedEvents` resets every loop, so even a non-repeatable event
+on this trigger fires again at the first tick of every later loop. Latch it on a
+flag it sets itself, the way `evt_hollow_fully_surveyed` does. Do not latch it on
+the region's `explored_<regionId>` flag — that one is set long before 100%, and
+the event would then never fire at all.
 
 ## Actions and mastery
 

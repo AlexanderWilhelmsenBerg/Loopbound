@@ -277,6 +277,17 @@ export function explorationActionId(regionId: string): string {
   return `act_explore_${regionId}`;
 }
 
+/** Ledger key recording that a milestone's effects have been applied. Progress
+ *  alone cannot answer that: a milestone authored at or below a save's current
+ *  progress is never crossed again, and a fully surveyed region never moves. */
+export function explorationMilestoneKey(milestoneId: string): string {
+  return `milestone_${milestoneId}`;
+}
+
+export function milestoneResolved(state: GameState, milestoneId: string): boolean {
+  return (state.persistent.progress?.[explorationMilestoneKey(milestoneId)] ?? 0) > 0;
+}
+
 export function explorationProgress(state: GameState, regionId: string): number {
   const raw = state.persistent.progress?.[explorationKey(regionId)] ?? 0;
   return Number.isFinite(raw) ? Math.min(100, Math.max(0, raw)) : 0;

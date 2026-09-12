@@ -4,6 +4,7 @@ import type {
   ActionMethod,
   ContentIndex,
   Dialogue,
+  ExplorationMilestone,
   Grant,
   RegionDef,
   XpSourceType,
@@ -27,7 +28,9 @@ import {
   effectiveActionTimeSec,
   effectiveTravelTimeSec,
   explorationKey,
+  explorationMilestoneKey,
   explorationProgress,
+  milestoneResolved,
   xpMultiplier,
   yieldMultiplier,
 } from "./modifiers";
@@ -130,7 +133,7 @@ export class Game {
       // starts here — but restore the summary the player never got to read.
       const unseen = state.pendingSummary ?? null;
       state.loop = createLoopState(state, this.content, state.loop.loopNumber + 1);
-      evaluateEvents(this.ctx(), { kind: "loopStart" });
+      this.onLoopStart();
       state.meta.lastSeenAt = Date.now(); // fresh loop starts now — no offline charge
       if (unseen) {
         this.summary = { ...unseen, nextLoopNumber: state.loop.loopNumber };
@@ -577,9 +580,10 @@ export class Game {
   }
 
   /** Bank one sweep: permanent progress up, this loop's sweep count up, and
-   *  any milestone the sweep crossed resolved. Milestones fire on the crossing
-   *  rather than on standing past the mark — progress only ever rises, so each
-   *  one resolves exactly once per save, in this loop or any later one. */
+   *  any milestone the sweep crossed resolved. Crossing is the normal route;
+   *  the ledger entry each milestone leaves behind is what actually makes it
+   *  once-per-save, and lets resolveStandingMilestones() catch the ones no
+   *  future sweep can cross. */
   private applyExplorationSweep(region: RegionDef): void {
     const cfg = this.content.balance.exploration;
     const before = explorationProgress(this.state, region.id);
@@ -591,10 +595,45 @@ export class Game {
 
     for (const milestone of region.exploration?.milestones ?? []) {
       if (milestone.percent <= before || milestone.percent > after) continue;
-      this.toast(`Found: ${milestone.title}`);
-      applyEffects(this.ctx(), milestone.effects, `milestone_${milestone.id}`);
+      this.resolveMilestone(milestone);
       if (this.state.loop.ended) return;
     }
+  }
+
+  /** A loop begins. Milestones the player already stands past are resolved
+   *  before events run, so a loopStart event asking about a flag a backfilled
+   *  POI sets sees the settled world rather than yesterday's. */
+  private onLoopStart(): void {
+    this.resolveStandingMilestones();
+    evaluateEvents(this.ctx(), { kind: "loopStart" });
+  }
+
+  /** Resolve every milestone the player already stands past but has never had
+   *  resolved. Content authored at or below a save's current progress can not
+   *  be reached by the crossing path — a fully surveyed region never moves
+   *  again, and canSweepAgain() is false there — so without this a playtester
+   *  who finished a region before an author added its POIs silently receives
+   *  none of them, flags that later content gates on included. */
+  private resolveStandingMilestones(): void {
+    for (const region of Object.values(this.content.regions)) {
+      const progress = explorationProgress(this.state, region.id);
+      if (progress <= 0) continue;
+      for (const milestone of region.exploration?.milestones ?? []) {
+        if (milestone.percent > progress) continue;
+        this.resolveMilestone(milestone);
+        if (this.state.loop.ended) return;
+      }
+    }
+  }
+
+  /** Idempotent by the ledger, not by the caller: both the crossing path and
+   *  the standing backfill can name the same milestone, and only the first
+   *  one to arrive applies its effects. */
+  private resolveMilestone(milestone: ExplorationMilestone): void {
+    if (milestoneResolved(this.state, milestone.id)) return;
+    this.state.persistent.progress[explorationMilestoneKey(milestone.id)] = 1;
+    this.toast(`Found: ${milestone.title}`);
+    applyEffects(this.ctx(), milestone.effects, `milestone_${milestone.id}`);
   }
 
   private applyGrant(grant: Grant, depositId?: string): void {
@@ -854,7 +893,7 @@ export class Game {
     this.summary = null;
     this.state.pendingSummary = null;
     this.state.loop = createLoopState(this.state, this.content, next);
-    evaluateEvents(this.ctx(), { kind: "loopStart" });
+    this.onLoopStart();
     void this.save();
     this.notify();
   }
@@ -862,7 +901,7 @@ export class Game {
   selectGender(gender: "boy" | "girl"): void {
     if (this.state.meta.protagonistGender) return;
     this.state.meta.protagonistGender = gender;
-    evaluateEvents(this.ctx(), { kind: "loopStart" });
+    this.onLoopStart();
     void this.save();
     this.notify();
   }
