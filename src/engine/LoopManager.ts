@@ -194,8 +194,9 @@ export function regionUnlocked(state: GameState, content: ContentIndex, regionId
   if (!def) return false;
   if (def.startingRegion) return true;
   if (state.persistent.unlockedRegions.includes(regionId)) return true;
-  if (def.unlockCondition && allConditionsMet(state, def.unlockCondition)) return true;
-  return false;
+  // No authored condition means no gate. Treating a missing condition as
+  // "locked forever" silently stranded any region an author left ungated.
+  return allConditionsMet(state, def.unlockCondition);
 }
 
 export function mapKnowledgeFlag(regionId: string): string {

@@ -112,14 +112,6 @@
       "id": "village_bellhollow",
       "displayName": "Bellhollow",
       "description": "A market village of bells and gossip. Safe. Its study hall teaches more in an hour than a week alone in the woods.",
-      "unlockCondition": [
-        {
-          "type": "flag",
-          "flag": "bandit_wall_cleared",
-          "equals": true
-        }
-      ],
-      "unlockHint": "Break through the bandit wall to reach the roads.",
       "musicCue": "village_theme",
       "travelEdges": [
         {
