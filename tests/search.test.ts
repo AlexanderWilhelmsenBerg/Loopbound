@@ -133,9 +133,8 @@ describe("search before gather", () => {
     );
   });
 
-  it("makes a player who was taught in the prologue search the Hollow themselves", () => {
+  it("makes every returning player search the Hollow themselves", () => {
     const g = veteranTestGame();
-    g.state.flags["prologue_played"] = true;
 
     g.endLoop("voluntary_reset");
     g.beginNextLoop();
@@ -145,20 +144,5 @@ describe("search before gather", () => {
     const ids = g.visibleActions().map((a) => a.id);
     expect(ids).toContain("act_search_hollow_herbs");
     expect(ids).not.toContain("act_forage_herbs");
-  });
-
-  it("grandfathers players who already knew the Hollow before deposits existed", () => {
-    const g = veteranTestGame();
-    expect(g.state.flags["found_hollow_herbs"]).toBeUndefined();
-
-    g.endLoop("voluntary_reset");
-    g.beginNextLoop();
-    skipDialogue(g);
-
-    expect(g.state.flags["found_hollow_herbs"]).toBe(true);
-    expect(g.state.flags["found_hollow_wood"]).toBe(true);
-    const ids = g.visibleActions().map((a) => a.id);
-    expect(ids).toContain("act_forage_herbs");
-    expect(ids).toContain("act_search_hollow_herbs");
   });
 });
