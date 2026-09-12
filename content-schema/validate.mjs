@@ -114,6 +114,14 @@ function checkPack(file, pack) {
   for (const region of pack.regions ?? []) {
     const where = `region ${region.id}`;
     if (!Array.isArray(region.travelEdges)) err(file, `${where}: needs travelEdges[]`);
+    // regionUnlocked treats a missing condition as "no gate", so an author who
+    // simply forgets one ships the region open instead of inert. Make the
+    // open-by-default stance something you have to write down.
+    // An explicit empty unlockCondition still counts: it says the author chose
+    // "always open" rather than never having considered the question.
+    if (!region.startingRegion && !region.prologueStartingRegion && !Array.isArray(region.unlockCondition)) {
+      err(file, `${where}: needs startingRegion, prologueStartingRegion or unlockCondition[]`);
+    }
     checkConditions(file, where, region.unlockCondition);
     for (const e of region.travelEdges ?? []) {
       if (typeof e.baseTimeCostSec !== "number" || e.baseTimeCostSec <= 0) err(file, `${where}: bad edge time`);
