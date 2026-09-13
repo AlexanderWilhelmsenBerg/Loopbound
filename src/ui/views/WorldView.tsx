@@ -49,16 +49,47 @@ function isNarrative(entry: LogEntry): boolean {
   return NARRATIVE_KINDS.has(entry.kind ?? "system");
 }
 
+/** How much of the transcript the card shows at rest. The story leads World,
+ *  but the whole scrollable transcript on top pushed the first action button
+ *  below the fold at every window size measured — 826px down a 552px-tall
+ *  scroll area on a phone. Three beats is the last exchange; the rest is one
+ *  tap away. */
+const COLLAPSED_ENTRIES = 3;
+
 /** The loop's transcript, and the first thing on the screen. The dialogue
  *  overlay is a popup: without this card a line tapped past is gone for the
  *  loop, and the best writing in the game is the part players see least. */
 function StoryLog() {
   const g = game();
+  // Both reset every loop, and neither is persisted: the card should open the
+  // same way each time rather than remembering a choice made three loops ago.
+  const [expanded, setExpanded] = useState(false);
   const [showActivity, setShowActivity] = useState(false);
 
   const log = g.state.loop.log;
-  const activityCount = log.filter((entry) => !isNarrative(entry)).length;
-  const shown = (showActivity ? log : log.filter(isNarrative)).slice().reverse();
+  // Carry each entry's index in the full log. It is the only stable identity a
+  // LogEntry has, and a stable key is what stops the collapsed live region
+  // re-announcing all three lines every time a fourth arrives.
+  const indexed = log.map((entry, at) => ({ entry, at }));
+  const narrative = indexed.filter(({ entry }) => isNarrative(entry));
+  const activityCount = log.length - narrative.length;
+
+  // Activity is a detail of the full transcript, not a third view: three slots
+  // spent on "Foraged herbs" is exactly what the split exists to prevent, so
+  // the activity toggle only exists once the player has asked to read.
+  const pool = expanded && showActivity ? indexed : narrative;
+  const shown = [...(expanded ? pool : pool.slice(-COLLAPSED_ENTRIES))].reverse();
+  const unshown = narrative.length - Math.min(narrative.length, COLLAPSED_ENTRIES);
+  const canExpand = unshown > 0 || activityCount > 0;
+
+  const list =
+    shown.length > 0 ? (
+      shown.map(({ entry, at }) => <LogRow key={at} entry={entry} />)
+    ) : (
+      <div className="dim">
+        {log.length === 0 ? "Nothing has happened yet." : "Nothing has happened yet this loop worth telling."}
+      </div>
+    );
 
   return (
     <div className="card">
@@ -67,26 +98,40 @@ function StoryLog() {
         This loop, newest first. A line you tapped past is still here.
       </div>
 
-      <div className="rich-log" aria-live="polite">
-        {shown.map((entry, i) => (
-          <LogRow key={`${entry.atLoopSec}-${shown.length - i}`} entry={entry} />
-        ))}
-        {shown.length === 0 && (
-          <div className="dim">
-            {log.length === 0 ? "Nothing has happened yet." : "Nothing has happened yet this loop worth telling."}
-          </div>
-        )}
-      </div>
+      {/* Two elements rather than one with switched attributes: expanding swaps
+          the whole list, and mutating a live region's children like that makes
+          a screen reader read the entire transcript aloud. Destroying the live
+          region instead announces nothing, and aria-expanded reports the change. */}
+      {expanded ? (
+        <div className="rich-log" id="story-log" role="region" aria-label="Full transcript this loop">
+          {list}
+        </div>
+      ) : (
+        <div className="rich-log rich-log-recent" id="story-log" aria-live="polite">
+          {list}
+        </div>
+      )}
 
-      {activityCount > 0 && (
-        <button
-          className="small"
-          style={{ marginTop: 8 }}
-          aria-pressed={showActivity}
-          onClick={() => setShowActivity((on) => !on)}
-        >
-          {showActivity ? "Hide activity" : `Show activity (${activityCount})`}
-        </button>
+      {canExpand && (
+        <div className="log-controls">
+          <button
+            className="small"
+            aria-expanded={expanded}
+            aria-controls="story-log"
+            onClick={() => setExpanded((on) => !on)}
+          >
+            {expanded
+              ? "Show less"
+              : unshown > 0
+                ? `Read the full transcript (${unshown} more)`
+                : "Read the full transcript"}
+          </button>
+          {expanded && activityCount > 0 && (
+            <button className="small" aria-pressed={showActivity} onClick={() => setShowActivity((on) => !on)}>
+              {showActivity ? "Hide activity" : `Show activity (${activityCount})`}
+            </button>
+          )}
+        </div>
       )}
     </div>
   );
