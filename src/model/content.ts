@@ -178,6 +178,11 @@ export interface ExplorationMilestone {
    *  pointing at an action that cannot exist: the POI chip then reads as
    *  locked, and says what is missing rather than teasing a button. */
   requires?: string;
+  /** The flag that ends that wait. Without it a `requires` chip reads locked
+   *  forever — including after the capability ships, which turns a truthful
+   *  "you cannot do this yet" into a lie on the day the feature starts
+   *  working. Omit only for a capability no flag will ever grant. */
+  requiresClearedBy?: string;
   effects: Effect[];
 }
 

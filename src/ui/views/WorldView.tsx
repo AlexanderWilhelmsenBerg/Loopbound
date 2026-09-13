@@ -225,17 +225,25 @@ function RegionKnowledge() {
       </div>
 
       <div className="poi-chips">
-        {found.map((milestone) => (
-          <span
-            key={milestone.id}
-            className={milestone.requires ? "poi-chip locked" : "poi-chip"}
-            title={g.template(milestone.hint)}
-          >
-            <span aria-hidden="true">{milestone.requires ? "🔒" : "◈"}</span>{" "}
-            {g.template(milestone.title)}
-            {milestone.requires && <span className="dim"> — needs {milestone.requires}</span>}
-          </span>
-        ))}
+        {found.map((milestone) => {
+          // A chip stays locked only while the capability is still missing.
+          // Rendering the lock off `requires` alone kept it on forever, so the
+          // one milestone wired to a real unlock would have started lying on
+          // the day that unlock shipped.
+          const locked =
+            !!milestone.requires &&
+            (!milestone.requiresClearedBy || g.state.flags[milestone.requiresClearedBy] !== true);
+          return (
+            <span
+              key={milestone.id}
+              className={locked ? "poi-chip locked" : "poi-chip"}
+              title={g.template(milestone.hint)}
+            >
+              <span aria-hidden="true">{locked ? "🔒" : "◈"}</span> {g.template(milestone.title)}
+              {locked && <span className="dim"> — needs {milestone.requires}</span>}
+            </span>
+          );
+        })}
         {surveyed ? (
           <span className="poi-chip surveyed">
             <span aria-hidden="true">✓</span> surveyed

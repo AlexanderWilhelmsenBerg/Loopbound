@@ -121,7 +121,7 @@
     {
       "id": "act_fight_bandit_sentry",
       "displayName": "Deal with the bandit sentry",
-      "description": "One sentry watches the west trail. Past him: the path, the camp, the answers.",
+      "description": "One sentry watches the west trail. Past him: the path, the camp, the answers. With a blade he is far better than you, and the fight is measured in hours.",
       "regionId": "amulet_hollow",
       "repeatable": false,
       "visibleIf": [

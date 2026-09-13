@@ -192,6 +192,7 @@
             "title": "The Western Watch Route",
             "hint": "You have watched the sentry's beat long enough to time it, and the camp's behind him.",
             "requires": "a way of moving you have not been taught",
+            "requiresClearedBy": "skill_shadowstep_known",
             "effects": [
               {
                 "type": "grantJournal",
