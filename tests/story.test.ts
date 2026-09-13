@@ -145,6 +145,31 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
     expect(g.state.loop.ended?.cause).toBe("death");
   });
 
+  // The sweep is the Hollow's bandits looking for the Hollow's shadow. Without
+  // a region condition it also killed the player in Bellhollow's market square,
+  // over dialogue reading "same hollow as always".
+  it("keeps the bandit sweep in the Hollow, and leaves it armed for whoever walks back in", () => {
+    const g = veteranTestGame();
+    expect(g.travelTo("village_bellhollow")).toBe(true);
+    g.advanceLoop(2000);
+    skipDialogue(g);
+    expect(g.state.loop.currentRegionId).toBe("village_bellhollow");
+
+    keepTimeMoving(g);
+    g.advanceLoop(12_000);
+    expect(g.state.loop.inLoopClockSec).toBeGreaterThan(10_800);
+    expect(g.state.loop.ended).toBeNull();
+    expect(g.activeDialogue).toBeNull();
+
+    g.state.loop.activeTask = null;
+    expect(g.travelTo("amulet_hollow")).toBe(true);
+    g.advanceLoop(3000);
+    expect(g.state.loop.currentRegionId).toBe("amulet_hollow");
+    expect(g.activeDialogue?.def.id).toBe("dlg_ambush");
+    skipDialogue(g);
+    expect(g.state.loop.ended?.cause).toBe("death");
+  });
+
   it("spares the player who hid before the sweep while later active time passes", () => {
     const g = veteranTestGame();
     g.state.loop.loopNumber = 2;

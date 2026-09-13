@@ -37,6 +37,7 @@ const EFFECT_TYPES = new Set([
 const CONDITION_TYPES = new Set([
   "flag", "loopFlag", "aptitudeAtLeast", "aptitudeBelow", "journalTopic",
   "loopNumberAtLeast", "resourceAtLeast", "journalTopicCountAtLeast",
+  "region",
 ]);
 const SOURCE_TYPES = new Set(["instruction", "dedicatedStudy", "appliedUse", "passiveExposure"]);
 const SCHOOLS = new Set([
@@ -231,6 +232,29 @@ function checkReferences(packs) {
         if (e.type === "grantResource") need(resources, e.resourceId, file, where, "resource");
       }
     };
+    // Conditions carry ids too, and nothing used to check them: a typo in a
+    // `journalTopic` or `resourceAtLeast` is a gate that silently never opens.
+    // They appear in nine different fields (visibleIf, requirements, unlock,
+    // unlockCondition, loopVariants, choices, exploration.visibleIf...), so
+    // walk each entry instead of listing the fields and missing the tenth.
+    const refConditions = (where, node) => {
+      if (Array.isArray(node)) {
+        for (const child of node) refConditions(where, child);
+        return;
+      }
+      if (!node || typeof node !== "object") return;
+      if (node.type === "region") need(regions, node.regionId, file, where, "region");
+      if (node.type === "journalTopic") need(topics, node.topicId, file, where, "journalTopic");
+      if (node.type === "resourceAtLeast") need(resources, node.resourceId, file, where, "resource");
+      for (const value of Object.values(node)) refConditions(where, value);
+    };
+    for (const [key, label] of [
+      ["actions", "action"], ["storyEvents", "event"], ["dialogues", "dialogue"],
+      ["regions", "region"], ["generators", "generator"], ["schools", "school"],
+    ]) {
+      for (const item of pack?.[key] ?? []) refConditions(`${label} ${item.id} condition`, item);
+    }
+
     for (const region of pack?.regions ?? []) {
       for (const e of region.travelEdges ?? []) need(regions, e.toRegionId, file, `region ${region.id}`, "region");
       for (const g of region.generatorsAvailable ?? []) need(generators, g, file, `region ${region.id}`, "generator");

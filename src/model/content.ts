@@ -12,7 +12,8 @@ export type Condition =
   | { type: "journalTopic"; topicId: string }
   | { type: "loopNumberAtLeast"; loop: number }
   | { type: "resourceAtLeast"; resourceId: string; amount: number }
-  | { type: "journalTopicCountAtLeast"; prefix: string; count: number };
+  | { type: "journalTopicCountAtLeast"; prefix: string; count: number }
+  | { type: "region"; regionId: string };
 
 export type Trigger =
   | { type: "loopStart" }
