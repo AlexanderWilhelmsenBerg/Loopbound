@@ -314,6 +314,7 @@ function ActionRow({ action }: { action: ActionDef }) {
   const busy = g.state.loop.activeTask !== null;
   const methods = action.methods.filter((m) => g.methodAvailable(m));
   const lockedMethods = action.methods.filter((m) => !g.methodAvailable(m));
+  const namedLocked = g.shownLockedMethods(action);
   const blocked = g.actionBlockedReason(action);
 
   return (
@@ -328,7 +329,15 @@ function ActionRow({ action }: { action: ActionDef }) {
           {methods.map((m) => (
             <MethodButton key={m.id} action={action} method={m} busy={busy} blocked={blocked} />
           ))}
-          {methods.length === 0 && lockedMethods.length > 0 && (
+          {namedLocked.map((m) => (
+            <button key={m.id} className="locked" disabled title={m.lockedHint}>
+              <div>
+                <span aria-hidden="true">🔒</span> {m.label}{" "}
+                <span className="dim">— needs {m.lockedHint}</span>
+              </div>
+            </button>
+          ))}
+          {methods.length === 0 && lockedMethods.some((m) => !m.lockedHint) && (
             <span className="hint">No available approach yet — check what you have learned.</span>
           )}
         </div>

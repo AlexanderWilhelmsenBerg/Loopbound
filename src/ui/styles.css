@@ -223,6 +223,8 @@ button.small { min-height: 34px; padding: 4px 10px; font-size: 0.86em; }
 .action-name { font-weight: 600; }
 .action-desc { color: var(--text-dim); font-size: 0.88em; }
 .method-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+/* A method you can name but cannot take yet, dotted like a locked POI chip. */
+button.locked { border-style: dotted; cursor: not-allowed; }
 .time-cost { font-size: 0.82em; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .time-cost .base { text-decoration: line-through; opacity: 0.6; margin-right: 4px; }
 .time-cost .eff { color: var(--ok); }

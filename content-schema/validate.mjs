@@ -77,6 +77,12 @@ function checkPack(file, pack) {
       if (!m.id || !m.primaryStat || !m.animationCategory) err(file, `${where}/${m.id}: missing id/primaryStat/animationCategory`);
       if (typeof m.baseTimeCostSec !== "number" || m.baseTimeCostSec <= 0) err(file, `${where}/${m.id}: bad baseTimeCostSec`);
       if (m.onceSolvedFlag && typeof m.onceSolvedTimeCostSec !== "number") err(file, `${where}/${m.id}: onceSolvedFlag needs onceSolvedTimeCostSec`);
+      // lockedHint only ever renders while the method is locked, so one on a
+      // method that is always available is a sentence nobody will ever read.
+      if (m.lockedHint !== undefined) {
+        if (typeof m.lockedHint !== "string" || m.lockedHint.length === 0) err(file, `${where}/${m.id}: lockedHint must be a non-empty string`);
+        if (!Array.isArray(m.requirements) || m.requirements.length === 0) err(file, `${where}/${m.id}: lockedHint needs requirements[] to be locked by`);
+      }
       checkConditions(file, `${where}/${m.id}`, m.requirements);
       for (const grant of m.grants ?? []) {
         if (grant.type === "aptitudeXp" && !SOURCE_TYPES.has(grant.sourceType)) {

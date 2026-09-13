@@ -114,6 +114,12 @@ export interface ActionMethod {
   id: string;
   label: string;
   requirements?: Condition[];
+  /** Names the capability this method is waiting on, in the vocabulary of
+   *  `ExplorationMilestone.requires`: a sentence, not a requirement expression.
+   *  Setting it is also what makes the method *visible* while it is locked —
+   *  without one a locked method stays hidden, as every method always has, so
+   *  nothing starts advertising itself by accident. */
+  lockedHint?: string;
   primaryStat: string;
   animationCategory: string;
   baseTimeCostSec: number;

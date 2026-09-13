@@ -462,6 +462,15 @@ export class Game {
     return allConditionsMet(this.state, method.requirements);
   }
 
+  /** Locked methods the player should still be shown, named and untakeable.
+   *  Hiding a locked method is right when the answer is "train the school you
+   *  can already see"; it is wrong when the answer is a capability that does
+   *  not exist yet, because then a placeholder and a missing feature look
+   *  identical. Opting in is `lockedHint`, so nothing else starts advertising. */
+  shownLockedMethods(action: ActionDef): ActionMethod[] {
+    return action.methods.filter((m) => m.lockedHint !== undefined && !this.methodAvailable(m));
+  }
+
   /** Deposit-aware readiness: a picked-over patch yields nothing until you
    *  search it again, and the ground only rewards so many sweeps per loop.
    *  Returns a reason string when blocked, so the UI can say why. */
