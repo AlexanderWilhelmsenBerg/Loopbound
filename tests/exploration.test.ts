@@ -319,6 +319,13 @@ describe("milestones", () => {
 
     expect(g.state.persistent.journal.topics).toContain("topic_bandit_movements");
     expect(g.state.persistent.journal.topics).toContain("poi_hollow_west_watch");
+
+    // Half the key. The survey times the beat; the skill that walks it is Act
+    // 5's, so the route shows up named and locked rather than not at all.
+    const sentry = g.content.actions.act_fight_bandit_sentry;
+    const slip = sentry.methods.find((m) => m.id === "method_slip_past")!;
+    expect(g.methodAvailable(slip)).toBe(false);
+    expect(g.shownLockedMethods(sentry)).toContain(slip);
   });
 });
 

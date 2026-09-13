@@ -57,6 +57,7 @@
     "evt_scouted_patrols",
     "evt_eavesdropped",
     "evt_gossip",
+    "evt_gossip_patrols",
     "evt_gossip_wizard",
     "evt_glyphs_known",
     "evt_life_known",

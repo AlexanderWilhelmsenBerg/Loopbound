@@ -228,7 +228,18 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
     expect(g.state.loop.worldState["path_open"]).toBe(true);
   });
 
-  it("journal topics are route-independent: gossip teaches what scouting also teaches", () => {
+  // Route-independence means alternatives, not a 900-second shortcut past a
+  // reward that costs nine sweeps across three loops. Before the wall is
+  // cleared the Hollow's 90% survey is the only place the sentry's beat comes
+  // from; after it, gossip and scouting and eavesdropping all teach it.
+  it("journal topics are route-independent once the wall is cleared, and not before", () => {
+    const early = veteranTestGame();
+    early.state.loop.currentRegionId = "village_bellhollow";
+    expect(early.performAction("act_listen_gossip")).toBe(true);
+    early.advanceLoop(1000);
+    expect(early.state.persistent.journal.topics).toContain("topic_amulet_lore");
+    expect(early.state.persistent.journal.topics).not.toContain("topic_bandit_movements");
+
     const g = veteranTestGame();
     g.state.flags["bandit_wall_cleared"] = true;
 
@@ -237,12 +248,58 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
     g.advanceLoop(1000);
     expect(g.state.persistent.journal.topics).toContain("topic_bandit_movements");
     const via = g.state.persistent.journal.discoveredVia["topic_bandit_movements"];
-    expect(via).toBe("evt_gossip");
+    expect(via).toBe("evt_gossip_patrols");
 
     g.state.loop.currentRegionId = "forest_path";
     expect(g.performAction("act_scout_patrols")).toBe(true);
     g.advanceLoop(1000);
-    expect(g.state.persistent.journal.discoveredVia["topic_bandit_movements"]).toBe("evt_gossip");
+    expect(g.state.persistent.journal.discoveredVia["topic_bandit_movements"]).toBe(
+      "evt_gossip_patrols"
+    );
+  });
+
+  // The Hollow's 90% milestone promises a way past the sentry that costs no
+  // blood. The route is real and the skill that walks it does not exist until
+  // Act 5, so the method has to be *visible* while locked — otherwise the
+  // placeholder and a missing feature look exactly the same.
+  it("offers the surveyed slip-past route as a named lock until the skill exists", () => {
+    const g = veteranTestGame();
+    const action = g.content.actions.act_fight_bandit_sentry;
+    const slip = action.methods.find((m) => m.id === "method_slip_past")!;
+    expect(slip.lockedHint).toBeTruthy();
+
+    // Timing the beat is half the key. Nothing in Act 1 grants the other half.
+    g.state.persistent.journal.topics.push("topic_bandit_movements");
+    expect(g.methodAvailable(slip)).toBe(false);
+
+    // Shown even though swordplay is available — that is the whole point.
+    g.state.loop.worldState["has_sword"] = true;
+    expect(action.methods.filter((m) => g.methodAvailable(m)).map((m) => m.id)).toContain(
+      "method_sword"
+    );
+    expect(g.shownLockedMethods(action)).toContain(slip);
+
+    // And nothing else in the game opted in, so nothing else started talking.
+    for (const other of Object.values(g.content.actions)) {
+      for (const method of other.methods) {
+        if (method === slip) continue;
+        expect(method.lockedHint, `${other.id}/${method.id}`).toBeUndefined();
+      }
+    }
+
+    // Reaching Act 5 means you have already killed this sentry at least once,
+    // so force that here too: the bypass must not re-award first blood.
+    g.state.flags["first_sentry_win"] = true;
+    g.state.flags["skill_shadowstep_known"] = true;
+    expect(g.methodAvailable(slip)).toBe(true);
+    expect(g.shownLockedMethods(action)).not.toContain(slip);
+
+    expect(g.performAction("act_fight_bandit_sentry", "method_slip_past")).toBe(true);
+    g.advanceLoop(effectiveActionTimeSec(g.state, g.content, action, slip) + 100);
+    skipDialogue(g);
+    expect(g.state.loop.worldState["sentry_down"]).toBe(true);
+    expect(g.state.loop.worldState["path_open"]).toBe(true);
+    expect(g.state.persistent.achievements).not.toContain("first_blood");
   });
 
   it("solved puzzles become near-instant forever (spec §7.7)", () => {
