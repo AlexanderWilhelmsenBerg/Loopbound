@@ -543,7 +543,7 @@ export class Game {
     if (kind === "travel") {
       this.state.loop.currentRegionId = id;
       const region = this.content.regions[id];
-      this.log(`Arrived: ${region?.displayName ?? id}`);
+      this.logArrival(id);
       if (region?.musicCue) this.currentMusicCue = region.musicCue;
       evaluateEvents(this.ctx(), { kind: "location", regionId: id });
       return;
@@ -619,8 +619,27 @@ export class Game {
    *  POI sets sees the settled world rather than yesterday's. */
   private onLoopStart(): void {
     this.loggedDialogueLines.clear();
+    // Before the milestones and the loopStart events: the place is introduced,
+    // and then things happen in it. The guard is for a transcript that already
+    // has an opening line — today every caller arrives here holding a loop
+    // straight out of createLoopState, but nothing in the signature says so.
+    if (this.state.loop.log.length === 0) this.logArrival(this.state.loop.currentRegionId);
     this.resolveStandingMilestones();
     evaluateEvents(this.ctx(), { kind: "loopStart" });
+  }
+
+  /** The region's own prose, as the first line of being somewhere. It is the
+   *  only place the world gets described now that the character panel is a
+   *  status strip, so it has to land on a fresh loop as well as on arrival —
+   *  standing in the region a loop starts you in is not a travel completion. */
+  private logArrival(regionId: string): void {
+    const region = this.content.regions[regionId];
+    if (!region) return;
+    appendActivityLog(this.state, {
+      kind: "lore",
+      title: region.displayName,
+      text: this.template(region.description),
+    });
   }
 
   /** Resolve every milestone the player already stands past but has never had

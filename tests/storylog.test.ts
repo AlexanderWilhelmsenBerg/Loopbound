@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { Game } from "../src/engine/Game";
+import { loadContent } from "../src/content";
+import { serializeGameState } from "../src/engine/serialize";
+import type { SaveAdapter } from "../src/platform/saveAdapter";
 import type { LogEntry } from "../src/model/types";
 import type { LoopboundGame } from "../src/engine/LoopboundGame";
-import { veteranTestGame } from "./helpers";
+import { newTestGame, skipDialogue, veteranTestGame } from "./helpers";
 
 /** The routes into a conversation all run through content, and no shipped event
  *  shows one dialogue twice in a loop — so reaching enqueueDialogue directly is
@@ -107,5 +111,81 @@ describe("the story reaches the log", () => {
     expect(dialogue.map((entry) => entry.text)).toEqual(
       def.lines.slice(0, 3).map((line) => g.template(line.text))
     );
+  });
+});
+
+class MemoryAdapter implements SaveAdapter {
+  name = "memory";
+  store = new Map<string, string>();
+  async load(key: string) {
+    return this.store.get(key) ?? null;
+  }
+  async save(key: string, data: string) {
+    this.store.set(key, data);
+  }
+  async clear(key: string) {
+    this.store.delete(key);
+  }
+}
+
+function arrivals(g: Game, regionId: string): LogEntry[] {
+  const region = g.content.regions[regionId];
+  return g.state.loop.log.filter((entry) => entry.kind === "lore" && entry.title === region.displayName);
+}
+
+describe("the world describes itself in the transcript", () => {
+  it("opens the loop with the region's own prose, before anything happens in it", () => {
+    const g = newTestGame();
+    g.selectGender("boy");
+
+    const region = g.content.regions[g.state.loop.currentRegionId];
+    const first = g.state.loop.log[0];
+    expect(first.kind).toBe("lore");
+    expect(first.title).toBe(region.displayName);
+    expect(first.text).toBe(g.template(region.description));
+    skipDialogue(g);
+  });
+
+  it("describes the place again on arrival there", () => {
+    const g = veteranTestGame();
+    expect(arrivals(g, "village_bellhollow")).toHaveLength(0);
+
+    expect(g.travelTo("village_bellhollow")).toBe(true);
+    g.advanceLoop(1600);
+    expect(g.state.loop.currentRegionId).toBe("village_bellhollow");
+
+    const arrival = arrivals(g, "village_bellhollow");
+    expect(arrival).toHaveLength(1);
+    expect(arrival[0].text).toBe(g.template(g.content.regions["village_bellhollow"].description));
+    skipDialogue(g);
+  });
+
+  it("does not repeat the opening line when a mid-loop save is restored", async () => {
+    const g = newTestGame();
+    g.selectGender("boy");
+    skipDialogue(g);
+    const regionId = g.state.loop.currentRegionId;
+    expect(arrivals(g, regionId)).toHaveLength(1);
+    const before = g.state.loop.log.length;
+
+    const adapter = new MemoryAdapter();
+    adapter.store.set("loopbound-save-v1", serializeGameState(g.state));
+    const restored = new Game(loadContent());
+    await restored.init(adapter);
+
+    expect(restored.state.loop.ended).toBeNull();
+    expect(restored.state.loop.log).toHaveLength(before);
+    expect(arrivals(restored, regionId)).toHaveLength(1);
+  });
+
+  it("gives the next loop its own opening line", () => {
+    const g = newTestGame();
+    g.selectGender("boy");
+    skipDialogue(g);
+    g.endLoop("voluntary_reset");
+    g.beginNextLoop();
+
+    expect(arrivals(g, g.state.loop.currentRegionId)).toHaveLength(1);
+    expect(g.state.loop.log[0].kind).toBe("lore");
   });
 });
