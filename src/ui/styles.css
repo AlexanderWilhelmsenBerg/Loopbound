@@ -363,8 +363,11 @@ button.small { min-height: 34px; padding: 4px 10px; font-size: 0.86em; }
   overflow-y: auto;
 }
 
+/* The desktop rail gives the card more room, but the constraint being relaxed
+   is a vertical one — keying it on width alone restored a flat 520px cap on a
+   short, wide window (880x600), which is precisely where the clamp was needed. */
 @media (min-width: 860px) {
-  .rich-log { max-height: 520px; }
+  .rich-log { max-height: min(520px, 60vh); }
 }
 
 .rich-log .log-entry {
