@@ -230,34 +230,6 @@
           ]
         }
       ]
-    },
-    {
-      "id": "act_examine_amulet",
-      "displayName": "Sit with the amulet",
-      "description": "Stop fighting it for one hour. Listen to how the mana moves through it.",
-      "regionId": "amulet_hollow",
-      "repeatable": false,
-      "visibleIf": [
-        {
-          "type": "loopNumberAtLeast",
-          "loop": 2
-        },
-        {
-          "type": "flag",
-          "flag": "school_manaControl_known",
-          "equals": false
-        }
-      ],
-      "methods": [
-        {
-          "id": "m_listen",
-          "label": "Listen",
-          "primaryStat": "aptitude:manaControl",
-          "animationCategory": "study_solo",
-          "baseTimeCostSec": 1200,
-          "grants": []
-        }
-      ]
     }
   ],
   "storyEvents": [
@@ -435,30 +407,6 @@
           "dialogueId": "dlg_sentry_down"
         }
       ]
-    },
-    {
-      "id": "evt_examined_amulet",
-      "trigger": {
-        "type": "actionPerformed",
-        "actionId": "act_examine_amulet"
-      },
-      "effects": [
-        {
-          "type": "setFlag",
-          "flag": "school_manaControl_known",
-          "value": true
-        },
-        {
-          "type": "grantAptitudeXp",
-          "school": "manaControl",
-          "amount": 30,
-          "sourceType": "instruction"
-        },
-        {
-          "type": "showDialogue",
-          "dialogueId": "dlg_examine_amulet"
-        }
-      ]
     }
   ],
   "dialogues": [
@@ -606,19 +554,6 @@
         {
           "speaker": "narration",
           "text": "Your body was rebuilt from nothing tonight, same as every night. Whatever is carrying your skill across the deaths — it isn't muscle. But it lives in the muscle all the same."
-        }
-      ]
-    },
-    {
-      "id": "dlg_examine_amulet",
-      "lines": [
-        {
-          "speaker": "narration",
-          "text": "For a whole hour you stop asking the amulet what it is and start asking how it breathes. Mana moves through it in slow tides — in, held, out. Your own mana, you realize, is doing the same thing, badly."
-        },
-        {
-          "speaker": "narration",
-          "text": "There is a school for this. It has no fireballs in it at all. It might be the most important one."
         }
       ]
     }

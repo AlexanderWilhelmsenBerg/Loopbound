@@ -44,6 +44,19 @@ function sweepTo(g: LoopboundGame, percent: number): void {
   expect(explorationProgress(g.state, HOLLOW)).toBeGreaterThanOrEqual(percent);
 }
 
+/** Lived time, without an action to spend it on: the tick loop only runs while
+ *  something is in progress. */
+function keepTimeMoving(g: LoopboundGame): void {
+  g.state.loop.activeTask = {
+    kind: "study",
+    id: "__test_active_time__",
+    label: "Test activity",
+    totalLoopSec: -1,
+    remainingLoopSec: -1,
+    animationCategory: "study_solo",
+  };
+}
+
 /** End the loop and start the next one the way the player does, so loop-start
  *  work — including the standing-milestone backfill — actually runs. */
 function nextLoop(g: LoopboundGame): void {
@@ -191,8 +204,8 @@ describe("sweeping a region", () => {
     fresh.state.persistent.progress[explorationKey(HOLLOW)] = 100;
     fresh.state.loop = createLoopState(fresh.state, fresh.content, 12);
     expect(fresh.state.persistent.achievements).not.toContain("knows_every_root");
-    expect(fresh.performAction("act_examine_amulet")).toBe(true); // any lived time will do
-    fresh.advanceLoop(fresh.state.loop.activeTask!.remainingLoopSec + 1);
+    keepTimeMoving(fresh); // any lived time will do
+    fresh.advanceLoop(1000);
     skipDialogue(fresh);
     expect(fresh.state.persistent.achievements).toContain("knows_every_root");
   });
@@ -211,8 +224,8 @@ describe("sweeping a region", () => {
 
     for (let loop = 0; loop < 8; loop++) {
       g.state.loop = createLoopState(g.state, g.content, 20 + loop);
-      expect(g.performAction("act_examine_amulet")).toBe(true); // any lived time will do
-      g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec + 1);
+      keepTimeMoving(g); // any lived time will do
+      g.advanceLoop(1000);
       skipDialogue(g);
       expect(announcements(), `loop ${20 + loop}`).toBe(0);
     }

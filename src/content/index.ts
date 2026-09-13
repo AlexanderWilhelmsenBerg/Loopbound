@@ -399,15 +399,6 @@ function patchedAct1Pack(): ContentPack {
     );
   }
 
-  const examinedAmulet = pack.storyEvents.find((event) => event.id === "evt_examined_amulet");
-  if (examinedAmulet) {
-    examinedAmulet.effects = examinedAmulet.effects.filter(
-      (effect) =>
-        !(effect.type === "setFlag" && effect.flag === "school_manaControl_known") &&
-        !(effect.type === "grantAptitudeXp" && effect.school === "manaControl")
-    );
-  }
-
   // Reaching the camp proves only that the bandits used it. The player has to
   // investigate the tents to learn where the captive went next.
   const campReveal = pack.storyEvents.find((event) => event.id === "evt_camp_reveal");

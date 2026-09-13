@@ -808,7 +808,7 @@
           "equals": true
         }
       ],
-      "unlockHint": "Sit with the amulet. Actually listen to it.",
+      "unlockHint": "Find a channeling tutor or manual. The amulet itself is not a teacher.",
       "studyActionLabel": "Breathing & channeling drills",
       "studyXpPerLoopSec": 0.02,
       "estimatedLoopsToMaxTier": 10,
