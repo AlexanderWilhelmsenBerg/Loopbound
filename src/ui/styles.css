@@ -336,13 +336,21 @@ button.small { min-height: 34px; padding: 4px 10px; font-size: 0.86em; }
    silently have flipped the player's log to oldest-first at a third the height. */
 
 .rich-log {
-  font-size: 0.86em;
+  font-size: 0.9em;
   color: var(--text-dim);
   display: flex;
   flex-direction: column;
   gap: 7px;
-  max-height: 520px;
+  /* The transcript is the top card on World now, so on the stacked phone layout
+     its height is what decides how far Actions sits below the fold. Clamp it to
+     the viewport there — a fixed 520px costs a second thumb-flick, and more at
+     larger text sizes, where every entry is taller. The desktop layout has room. */
+  max-height: min(520px, 40vh);
   overflow-y: auto;
+}
+
+@media (min-width: 860px) {
+  .rich-log { max-height: 520px; }
 }
 
 .rich-log .log-entry {
@@ -376,7 +384,18 @@ button.small { min-height: 34px; padding: 4px 10px; font-size: 0.86em; }
   padding: 1px 5px;
 }
 
-.log-text { white-space: pre-wrap; }
+.log-text { white-space: pre-wrap; color: var(--text); }
+
+.rich-log .log-speaker { font-family: var(--font); color: var(--accent); }
+
+/* Narration has no speaker to name, so it gets a body instead of a label. */
+.rich-log .log-narration .log-text { font-family: var(--font); font-style: italic; }
+
+.rich-log .log-choice .log-text::before { content: "\21b3  "; color: var(--ok); }
+
+/* Bookkeeping, shown only when asked for: quieter than the story it sits among. */
+.rich-log .log-activity { background: none; }
+.rich-log .log-activity .log-text { color: var(--text-dim); font-size: 0.94em; }
 
 /* Kind stripes must out-specify the `border` shorthand on `.rich-log .log-entry`
    above, so they are scoped rather than flagged `!important`. */

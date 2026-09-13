@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { game, useGameRev } from "../gameInstance";
 import { fmt, fmtLoopTime, D } from "../../engine/num";
 import {
@@ -16,14 +17,15 @@ import {
 } from "../../engine/modifiers";
 import { allConditionsMet } from "../../engine/conditions";
 import type { ActionDef, ActionMethod, GeneratorDef } from "../../model/content";
+import type { LogEntry, LogEntryKind } from "../../model/types";
 
 export function WorldView() {
   useGameRev();
-  const g = game();
-  const newestFirst = [...g.state.loop.log].reverse();
 
   return (
     <div className="view">
+      <StoryLog />
+
       <RegionKnowledge />
 
       <div className="card">
@@ -33,29 +35,83 @@ export function WorldView() {
       </div>
 
       <Generators />
+    </div>
+  );
+}
 
-      <div className="card">
-        <h3>Story & Activity Log</h3>
-        <div className="dim" style={{ marginBottom: 8 }}>
-          Latest first. Dialogue, choices, story events, lore, journal discoveries, travel and actions are recorded here.
-        </div>
-        <div className="rich-log" aria-live="polite">
-          {newestFirst.map((entry, i) => (
-            <div key={`${entry.atLoopSec}-${newestFirst.length - i}`} className={`log-entry log-${entry.kind ?? "system"}`}>
-              <div className="log-meta">
-                <span className="at">{fmtLoopTime(entry.atLoopSec)}</span>
-                {entry.kind && <span className="log-kind">{entry.kind}</span>}
-                {entry.title && <strong>{g.template(entry.title)}</strong>}
-              </div>
-              <div className="log-text">
-                {entry.speaker && !entry.title && <strong>{entry.speaker}: </strong>}
-                {g.template(entry.text)}
-              </div>
-            </div>
-          ))}
-          {g.state.loop.log.length === 0 && <div className="dim">Nothing has happened yet.</div>}
-        </div>
+/** The two halves of LogEntryKind. The transcript is the story first: promoting
+ *  it to the top of World without this split would file "Foraged herbs" beside
+ *  the kidnapping. Everything else — including old entries with no kind — is
+ *  bookkeeping, and waits behind the toggle. */
+const NARRATIVE_KINDS = new Set<LogEntryKind>(["story", "dialogue", "choice", "event", "lore", "journal"]);
+
+function isNarrative(entry: LogEntry): boolean {
+  return NARRATIVE_KINDS.has(entry.kind ?? "system");
+}
+
+/** The loop's transcript, and the first thing on the screen. The dialogue
+ *  overlay is a popup: without this card a line tapped past is gone for the
+ *  loop, and the best writing in the game is the part players see least. */
+function StoryLog() {
+  const g = game();
+  const [showActivity, setShowActivity] = useState(false);
+
+  const log = g.state.loop.log;
+  const activityCount = log.filter((entry) => !isNarrative(entry)).length;
+  const shown = (showActivity ? log : log.filter(isNarrative)).slice().reverse();
+
+  return (
+    <div className="card">
+      <h3>Story</h3>
+      <div className="dim" style={{ marginBottom: 8 }}>
+        This loop, newest first. A line you tapped past is still here.
       </div>
+
+      <div className="rich-log" aria-live="polite">
+        {shown.map((entry, i) => (
+          <LogRow key={`${entry.atLoopSec}-${shown.length - i}`} entry={entry} />
+        ))}
+        {shown.length === 0 && (
+          <div className="dim">
+            {log.length === 0 ? "Nothing has happened yet." : "Nothing has happened yet this loop worth telling."}
+          </div>
+        )}
+      </div>
+
+      {activityCount > 0 && (
+        <button
+          className="small"
+          style={{ marginTop: 8 }}
+          aria-pressed={showActivity}
+          onClick={() => setShowActivity((on) => !on)}
+        >
+          {showActivity ? "Hide activity" : `Show activity (${activityCount})`}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function LogRow({ entry }: { entry: LogEntry }) {
+  const g = game();
+  const kind = entry.kind ?? "system";
+  const spoken = kind === "dialogue" || kind === "choice";
+  // Narration is the book's voice, not a character's. It arrives with no
+  // speaker and is set as prose; the kind chip would only repeat what the
+  // stripe and the italics already say.
+  const narration = kind === "dialogue" && !entry.speaker;
+
+  return (
+    <div
+      className={`log-entry log-${kind}${narration ? " log-narration" : ""}${isNarrative(entry) ? "" : " log-activity"}`}
+    >
+      <div className="log-meta">
+        <span className="at">{fmtLoopTime(entry.atLoopSec)}</span>
+        {entry.kind && !spoken && <span className="log-kind">{entry.kind}</span>}
+        {entry.title && <strong>{g.template(entry.title)}</strong>}
+        {entry.speaker && spoken && <span className="log-speaker">{entry.speaker}</span>}
+      </div>
+      <div className="log-text">{g.template(entry.text)}</div>
     </div>
   );
 }
