@@ -49,12 +49,22 @@ function isNarrative(entry: LogEntry): boolean {
   return NARRATIVE_KINDS.has(entry.kind ?? "system");
 }
 
-/** How much of the transcript the card shows at rest. The story leads World,
- *  but the whole scrollable transcript on top pushed the first action button
- *  below the fold at every window size measured — 826px down a 552px-tall
- *  scroll area on a phone. Three beats is the last exchange; the rest is one
- *  tap away. */
-const COLLAPSED_ENTRIES = 3;
+/** How much of the transcript the card shows at rest.
+ *
+ *  Story leads World, so what is left for Actions is whatever this card does
+ *  not take. Measured against a 17a6fcc worktree: one entry keeps the top of
+ *  the first action button inside the scroll area at 880x600 and 900x800, both
+ *  freshly out of the prologue and after play; two entries push it out again
+ *  at 880x600.
+ *
+ *  At 400x700 no count works. The scroll area is 552px once the topbar wraps —
+ *  which it does the moment the doom clock ticks from "2d 0h" to "1d 23h", one
+ *  character wider — the card's own chrome is 106px of that, and a single
+ *  phone-width entry is 99px more.
+ *
+ *  Not zero, and not a tunable that can reach zero: `slice(-0)` returns the
+ *  whole array, which would quietly show everything. */
+const COLLAPSED_ENTRIES = 1;
 
 /** The loop's transcript, and the first thing on the screen. The dialogue
  *  overlay is a popup: without this card a line tapped past is gone for the
@@ -93,10 +103,10 @@ function StoryLog() {
 
   return (
     <div className="card">
-      <h3>Story</h3>
-      <div className="dim" style={{ marginBottom: 8 }}>
-        This loop, newest first. A line you tapped past is still here.
-      </div>
+      {/* No explanatory line under the heading: it cost 47px, which at 880x600
+          is the whole difference between Actions landing above the fold and
+          below it. The heading and the expander's own label say enough. */}
+      <h3 style={{ marginBottom: 8 }}>Story</h3>
 
       {/* Two elements rather than one with switched attributes: expanding swaps
           the whole list, and mutating a live region's children like that makes
