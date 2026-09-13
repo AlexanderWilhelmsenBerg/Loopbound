@@ -34,6 +34,7 @@ import {
   xpMultiplier,
   yieldMultiplier,
 } from "./modifiers";
+import { appendActivityLog } from "./activityLog";
 import { deserializeGameState, SAVE_VERSION, serializeGameState } from "./serialize";
 import type { SaveAdapter } from "../platform/saveAdapter";
 
@@ -88,6 +89,20 @@ export class Game {
   private sinceAutosaveSec = 0;
   private toastSeq = 0;
   private listeners = new Set<() => void>();
+  /** Dialogue lines already written to this loop's transcript, keyed
+   *  `dialogueId:lineIndex`. enqueueDialogue() queues a conversation that is
+   *  already running rather than dropping it, so the same exchange can be
+   *  entered twice; without this the log prints a scene the player read once.
+   *
+   *  The key carries no play counter, which assumes no dialogue is meant to be
+   *  *read* twice in one loop. That holds for shipped content: every
+   *  non-repeatable event fires at most once per loop, and the one repeatable
+   *  event that shows dialogue (evt_backfire) ends the loop on its only choice.
+   *  A scene authored to replay within a loop would need a counter here.
+   *
+   *  Runtime-only: the transcript is saved with the loop, so a restored save
+   *  must not replay, and a restored dialogue resumes without re-logging. */
+  private loggedDialogueLines = new Set<string>();
   private saveChain: Promise<void> = Promise.resolve();
 
   constructor(content: ContentIndex) {
@@ -127,6 +142,7 @@ export class Game {
     this.summary = null;
     this.activeDialogue = null;
     this.dialogueQueue = [];
+    this.loggedDialogueLines.clear();
 
     if (state.loop.ended) {
       // The rewards were banked by settleLoop before the save, so the next loop
@@ -406,9 +422,7 @@ export class Game {
   }
 
   log(text: string): void {
-    const loop = this.state.loop;
-    loop.log.push({ atLoopSec: loop.inLoopClockSec, text });
-    if (loop.log.length > 120) loop.log.splice(0, loop.log.length - 120);
+    appendActivityLog(this.state, { text });
   }
 
   // ---- actions ---------------------------------------------------------------
@@ -604,6 +618,7 @@ export class Game {
    *  before events run, so a loopStart event asking about a flag a backfilled
    *  POI sets sees the settled world rather than yesterday's. */
   private onLoopStart(): void {
+    this.loggedDialogueLines.clear();
     this.resolveStandingMilestones();
     evaluateEvents(this.ctx(), { kind: "loopStart" });
   }
@@ -797,6 +812,7 @@ export class Game {
     }
     this.activeDialogue = { def, lineIndex: 0 };
     if (def.musicCue) this.currentMusicCue = def.musicCue;
+    this.logDialogueLine();
     this.syncPendingDialogue();
     this.notify();
   }
@@ -845,6 +861,31 @@ export class Game {
     return this.content.npcs[speaker]?.name ?? speaker;
   }
 
+  /** Write the line now on screen into the transcript — the dialogue overlay is
+   *  a popup, and a line the player taps past is otherwise gone for the loop.
+   *
+   *  Called on the transition *into* a line rather than on the way out of it, so
+   *  the last line of a conversation is recorded even though nothing advances
+   *  past it, and a loop that ends mid-dialogue keeps what the player read. The
+   *  restore path in adoptState() deliberately does not call this: the line was
+   *  logged before the save, and the log is saved with the loop. */
+  private logDialogueLine(): void {
+    const ad = this.activeDialogue;
+    const line = ad?.def.lines[ad.lineIndex];
+    if (!ad || !line) return;
+    const key = `${ad.def.id}:${ad.lineIndex}`;
+    if (this.loggedDialogueLines.has(key)) return;
+    this.loggedDialogueLines.add(key);
+    // Empty for narration — the transcript renders those as prose rather than
+    // attributing three quarters of the story to a character called "narration".
+    const speaker = this.speakerName(line.speaker);
+    appendActivityLog(this.state, {
+      kind: "dialogue",
+      text: this.dialogueLineText(),
+      speaker: speaker || undefined,
+    });
+  }
+
   advanceDialogue(choiceIndex?: number): void {
     const ad = this.activeDialogue;
     if (!ad) return;
@@ -853,10 +894,17 @@ export class Game {
       const visible = line.choices.filter((c) => allConditionsMet(this.state, c.conditions));
       const choice = visible[choiceIndex ?? 0];
       if (!choice) return;
+      // Before the effects, so the transcript reads as decision-then-consequence.
+      appendActivityLog(this.state, {
+        kind: "choice",
+        text: this.template(choice.text),
+        speaker: "You",
+      });
       if (choice.effects) applyEffects(this.ctx(), choice.effects, ad.def.id);
     }
     if (ad.lineIndex + 1 < ad.def.lines.length && !this.state.loop.ended) {
       ad.lineIndex += 1;
+      this.logDialogueLine();
       this.syncPendingDialogue();
     } else {
       this.activeDialogue = null;
