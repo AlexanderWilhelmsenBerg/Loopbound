@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { game, useGameRev } from "./gameInstance";
 import { fmt, fmtLoopTime } from "../engine/num";
 import { Sprite } from "./Sprite";
@@ -26,6 +26,17 @@ export function App() {
   useGameRev();
   const [tab, setTab] = useState<Tab>("world");
   const g = game();
+
+  // A journal topic announces itself with a toast, and a toast a player misses
+  // is a piece of story they never learn exists. The count is not persisted:
+  // an unread marker that survives a reload would need a per-loop state field
+  // and a repair() default, which is more than a tab badge is worth.
+  const journalFound = g.state.loop.journalGainedThisLoop.length;
+  const [journalSeen, setJournalSeen] = useState(0);
+  useEffect(() => {
+    // min() for the loop reset, when the count drops back to zero beneath us.
+    setJournalSeen((seen) => (tab === "journal" ? journalFound : Math.min(seen, journalFound)));
+  }, [tab, journalFound]);
 
   if (!g.state.meta.protagonistGender) {
     return <CharacterSelect />;
@@ -59,6 +70,11 @@ export function App() {
           >
             <span className="glyph">{t.glyph}</span>
             <span>{t.label}</span>
+            {t.id === "journal" && journalFound > journalSeen && (
+              <span className="badge" aria-label={`${journalFound - journalSeen} unread`}>
+                {journalFound - journalSeen}
+              </span>
+            )}
           </button>
         ))}
       </nav>
