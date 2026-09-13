@@ -13,11 +13,18 @@ export function SummaryModal() {
     <div className="overlay">
       <div className="summary-box">
         <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
-          <Sprite caption={false} />
+          <Sprite />
           <div>
             <h2>Loop {s.loopNumber} — {g.template(s.headline)}</h2>
             <div className="flavor">{g.template(s.flavor)}</div>
             <div className="dim">Lasted {fmtLoopTime(s.inLoopDurationSec)} of in-loop time.</div>
+            {/* The sprite used to say this under itself on the World screen,
+                where it was a caption nobody was looking at. Here it sits
+                beside the one large drawing of the body it is about, on the
+                screen the player reads once a loop with full attention. */}
+            {g.state.meta.totalLoops >= 20 && (
+              <div className="hint">Older than this night should allow</div>
+            )}
           </div>
         </div>
 

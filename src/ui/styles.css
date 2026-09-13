@@ -202,6 +202,14 @@ button.small { min-height: 34px; padding: 4px 10px; font-size: 0.86em; }
 .region-head .sprite-dock { flex-shrink: 0; }
 .region-title { font-family: var(--font); font-size: 1.35em; color: var(--accent); }
 
+/* The character panel renders above every view on every tab, so its height is
+   charged to all six. .region-head is align-items: flex-start — its height is
+   max(dock, text), not the sum — which is why shrinking the sprite only pays
+   once the prose beside it has gone too. 6x rather than 4x: it is the smallest
+   integer scale that clears the deficit. */
+.status-strip { padding: 10px 14px; }
+.status-strip .sprite-dock canvas { width: 72px; height: 84px; }
+
 /* ---- action rows ---------------------------------------------------------- */
 
 .action-row {
@@ -502,8 +510,10 @@ button.small { min-height: 34px; padding: 4px 10px; font-size: 0.86em; }
 /* ---- sprite ---------------------------------------------------------------------------------- */
 
 .sprite-dock { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+/* The frames are a 12x14 pixel map under image-rendering: pixelated, so only
+   integer scales are honest — 96x112 is 8x. The loop summary keeps it: there
+   the drawing of the body is the point. */
 .sprite-dock canvas { image-rendering: pixelated; width: 96px; height: 112px; }
-.sprite-dock .caption { font-size: 0.72em; color: var(--text-dim); text-align: center; max-width: 110px; }
 
 .offline-banner {
   background: var(--bg-raise2); border: 1px solid var(--accent-soft); border-radius: 10px;

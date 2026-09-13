@@ -106,15 +106,11 @@ function CharacterPanel() {
     task?.kind === "study" || task?.kind === "travel" || !taskMethod?.committed;
 
   return (
-    <div className="card">
+    <div className="card status-strip">
       <div className="region-head">
-        {/* While a task runs the caption prints activeTask.label, which the
-            task bar to its right already prints. Idle keeps it: "Waiting", and
-            the aging line past 20 loops, are the sprite's own voice. */}
-        <Sprite caption={!task} />
+        <Sprite />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="region-title">{region?.displayName}</div>
-          <div className="dim">{g.template(region?.description ?? "")}</div>
 
           {task ? (
             <div
