@@ -38,7 +38,9 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
     skipDialogue(g);
 
     expect(g.state.flags["found_orchard_herbs"]).toBe(true);
-    expect(g.visibleActions().map((a) => a.id)).toContain("act_gather_hedgerow_herbs");
+    expect(g.visibleActions().map((a) => a.id)).toContain(
+      "act_gather_hedgerow_herbs",
+    );
     expect(g.performAction("act_gather_hedgerow_herbs")).toBe(true);
     g.advanceLoop(200);
     expect(g.state.loop.resources["herbs"].gt(0)).toBe(true);
@@ -189,16 +191,26 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
 
     const fightAction = g.content.actions.act_fight_bandit_sentry;
     const fight = fightAction.methods.find((m) => m.id === "method_sword")!;
-    g.state.persistent.muscleMemory.lifetimeReps[taskPracticeRepId(fightAction, fight)] = 100;
-    g.state.persistent.muscleMemory.lifetimeReps[groupPracticeRepId("combat")] = 25;
+    g.state.persistent.muscleMemory.lifetimeReps[
+      taskPracticeRepId(fightAction, fight)
+    ] = 100;
+    g.state.persistent.muscleMemory.lifetimeReps[groupPracticeRepId("combat")] =
+      25;
 
     expect(g.performAction("act_scavenge_sword")).toBe(true);
     g.advanceLoop(1000);
     expect(g.state.loop.worldState["has_sword"]).toBe(true);
 
-    const fightTime = effectiveActionTimeSec(g.state, g.content, fightAction, fight);
+    const fightTime = effectiveActionTimeSec(
+      g.state,
+      g.content,
+      fightAction,
+      fight,
+    );
     expect(fightTime).toBeLessThan(3000);
-    expect(g.performAction("act_fight_bandit_sentry", "method_sword")).toBe(true);
+    expect(g.performAction("act_fight_bandit_sentry", "method_sword")).toBe(
+      true,
+    );
     g.advanceLoop(fightTime + 100);
     skipDialogue(g);
     expect(g.state.loop.worldState["sentry_down"]).toBe(true);
@@ -211,7 +223,9 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
     g.advanceLoop(2000);
 
     expect(g.state.flags["bandit_wall_cleared"]).toBe(true);
-    expect(g.state.persistent.journal.topics).not.toContain("topic_wizard_trail");
+    expect(g.state.persistent.journal.topics).not.toContain(
+      "topic_wizard_trail",
+    );
     expect(g.activeDialogue?.def.id).toBe("dlg_camp_needs_search");
     skipDialogue(g);
 
@@ -237,8 +251,12 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
     early.state.loop.currentRegionId = "village_bellhollow";
     expect(early.performAction("act_listen_gossip")).toBe(true);
     early.advanceLoop(1000);
-    expect(early.state.persistent.journal.topics).toContain("topic_amulet_lore");
-    expect(early.state.persistent.journal.topics).not.toContain("topic_bandit_movements");
+    expect(early.state.persistent.journal.topics).toContain(
+      "topic_amulet_lore",
+    );
+    expect(early.state.persistent.journal.topics).not.toContain(
+      "topic_bandit_movements",
+    );
 
     const g = veteranTestGame();
     g.state.flags["bandit_wall_cleared"] = true;
@@ -246,16 +264,19 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
     g.state.loop.currentRegionId = "village_bellhollow";
     expect(g.performAction("act_listen_gossip")).toBe(true);
     g.advanceLoop(1000);
-    expect(g.state.persistent.journal.topics).toContain("topic_bandit_movements");
-    const via = g.state.persistent.journal.discoveredVia["topic_bandit_movements"];
+    expect(g.state.persistent.journal.topics).toContain(
+      "topic_bandit_movements",
+    );
+    const via =
+      g.state.persistent.journal.discoveredVia["topic_bandit_movements"];
     expect(via).toBe("evt_gossip_patrols");
 
     g.state.loop.currentRegionId = "forest_path";
     expect(g.performAction("act_scout_patrols")).toBe(true);
     g.advanceLoop(1000);
-    expect(g.state.persistent.journal.discoveredVia["topic_bandit_movements"]).toBe(
-      "evt_gossip_patrols"
-    );
+    expect(
+      g.state.persistent.journal.discoveredVia["topic_bandit_movements"],
+    ).toBe("evt_gossip_patrols");
   });
 
   // The Hollow's 90% milestone promises a way past the sentry that costs no
@@ -274,9 +295,9 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
 
     // Shown even though swordplay is available — that is the whole point.
     g.state.loop.worldState["has_sword"] = true;
-    expect(action.methods.filter((m) => g.methodAvailable(m)).map((m) => m.id)).toContain(
-      "method_sword"
-    );
+    expect(
+      action.methods.filter((m) => g.methodAvailable(m)).map((m) => m.id),
+    ).toContain("method_sword");
     expect(g.shownLockedMethods(action)).toContain(slip);
 
     // And nothing else in the game opted in, so nothing else started talking.
@@ -294,12 +315,47 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
     expect(g.methodAvailable(slip)).toBe(true);
     expect(g.shownLockedMethods(action)).not.toContain(slip);
 
-    expect(g.performAction("act_fight_bandit_sentry", "method_slip_past")).toBe(true);
-    g.advanceLoop(effectiveActionTimeSec(g.state, g.content, action, slip) + 100);
+    expect(g.performAction("act_fight_bandit_sentry", "method_slip_past")).toBe(
+      true,
+    );
+    g.advanceLoop(
+      effectiveActionTimeSec(g.state, g.content, action, slip) + 100,
+    );
     skipDialogue(g);
     expect(g.state.loop.worldState["sentry_down"]).toBe(true);
     expect(g.state.loop.worldState["path_open"]).toBe(true);
     expect(g.state.persistent.achievements).not.toContain("first_blood");
+  });
+
+  // The test above models the reachability argument — you cannot own the Act 5
+  // skill without having killed this sentry once, so first_sentry_win is
+  // already set. That argument is almost certainly true and is still only an
+  // argument. evt_first_victory triggers on the *action*, not on the method, so
+  // if it were ever wrong the bloodless route would award "first blood" and
+  // play the kill's dialogue. The loop flag makes it mechanical instead.
+  it("never calls slipping past a man first blood, whatever else is true", () => {
+    const g = veteranTestGame();
+    const action = g.content.actions["act_fight_bandit_sentry"];
+    const slip = action.methods.find((m) => m.id === "method_slip_past")!;
+
+    // Deliberately NOT setting first_sentry_win: this is the state the
+    // reachability argument says cannot happen.
+    expect(g.state.flags["first_sentry_win"]).toBeFalsy();
+    g.state.persistent.journal.topics.push("topic_bandit_movements");
+    g.state.flags["skill_shadowstep_known"] = true;
+
+    expect(g.performAction("act_fight_bandit_sentry", "method_slip_past")).toBe(
+      true,
+    );
+    g.advanceLoop(
+      effectiveActionTimeSec(g.state, g.content, action, slip) + 100,
+    );
+    skipDialogue(g);
+
+    expect(g.state.loop.worldState["sentry_down"]).toBe(true);
+    expect(g.state.persistent.achievements).not.toContain("first_blood");
+    // The kill is still unearned, so the next loop's fight can still be a first.
+    expect(g.state.flags["first_sentry_win"]).toBeFalsy();
   });
 
   it("solved puzzles become near-instant forever (spec §7.7)", () => {
@@ -338,7 +394,9 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
     const withEvidence = confront.methods.filter((m) => g.methodAvailable(m));
     expect(withEvidence.map((m) => m.id)).toContain("m_present_proof");
 
-    expect(g.performAction("act_confront_wizard", "m_present_proof")).toBe(true);
+    expect(g.performAction("act_confront_wizard", "m_present_proof")).toBe(
+      true,
+    );
     g.advanceLoop(2000);
     expect(g.activeDialogue?.def.id).toBe("dlg_ending_argue");
     skipDialogue(g);

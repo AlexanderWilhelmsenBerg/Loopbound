@@ -226,6 +226,11 @@
               "type": "setLoopFlag",
               "flag": "sentry_down",
               "value": true
+            },
+            {
+              "type": "setLoopFlag",
+              "flag": "sentry_slipped",
+              "value": true
             }
           ]
         }
@@ -388,6 +393,11 @@
         {
           "type": "flag",
           "flag": "first_sentry_win",
+          "equals": false
+        },
+        {
+          "type": "loopFlag",
+          "flag": "sentry_slipped",
           "equals": false
         }
       ],
