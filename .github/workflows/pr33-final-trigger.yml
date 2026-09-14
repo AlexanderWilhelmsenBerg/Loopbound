@@ -1,0 +1,48 @@
+name: PR33 final reconciliation trigger
+
+on:
+  push:
+    branches:
+      - docs/hollow-tutorial-long-arc
+
+permissions:
+  contents: write
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: docs/hollow-tutorial-long-arc
+          fetch-depth: 0
+      - name: Apply embedded reconciliation
+        shell: bash
+        run: |
+          if grep -q '^### Dynamic catastrophe deadline architecture constraint$' plan.md; then
+            echo 'Reconciliation already applied.'
+            exit 0
+          fi
+          python - <<'PY'
+          from pathlib import Path
+          import textwrap
+
+          text = Path('.github/workflows/pr33-final-reconcile.yml').read_text()
+          start_marker = "          python - <<'PY'\n"
+          end_marker = "\n          PY\n"
+          start = text.index(start_marker) + len(start_marker)
+          end = text.index(end_marker, start)
+          script = text[start:end]
+          script = textwrap.dedent(script)
+          exec(compile(script, 'pr33-final-reconcile', 'exec'))
+          PY
+          git diff --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add plan.md plan-game-mechanics-addendum.md docs/gameplay/skill.md docs/gameplay/survival.md docs/story/acts/act-01-story-contract.md
+          if git diff --cached --quiet; then
+            echo 'No documentation changes to commit.'
+            exit 0
+          fi
+          git commit -m 'docs: finalize PR 33 implementation contract'
+          git push origin HEAD:docs/hollow-tutorial-long-arc
