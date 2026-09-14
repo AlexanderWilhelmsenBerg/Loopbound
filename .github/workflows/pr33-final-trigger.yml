@@ -25,15 +25,14 @@ jobs:
           fi
           python - <<'PY'
           from pathlib import Path
-          import textwrap
 
           text = Path('.github/workflows/pr33-final-reconcile.yml').read_text()
           start_marker = "          python - <<'PY'\n"
           end_marker = "\n          PY\n"
           start = text.index(start_marker) + len(start_marker)
           end = text.index(end_marker, start)
-          script = text[start:end]
-          script = textwrap.dedent(script)
+          raw = text[start:end]
+          script = '\n'.join(line[10:] if line.startswith('          ') else line for line in raw.splitlines())
           exec(compile(script, 'pr33-final-reconcile', 'exec'))
           PY
           git diff --check
