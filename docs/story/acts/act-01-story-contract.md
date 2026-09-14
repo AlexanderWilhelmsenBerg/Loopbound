@@ -332,11 +332,11 @@ Mechanically clean but narratively expensive. Story does not recommend changing 
 
 The first victory may require the tower. Later knowledge can allow interception at the camp, during transfer, before ritual setup or through a proof route that aborts the operation earlier.
 
-### Story recommendation
+### Cross-discipline ruling
 
-Prefer **B + E**, with **C** available as a later earned option.
+**B + E are canonical for the implementation contract.** Wren/Kestrel physically resets; later loops recreate the rescue, while knowledge, Methods, exact Mastery, route migration and Routine Compression can move the successful intervention earlier and make it dramatically cheaper. Manual replay remains available.
 
-This preserves physical reset while allowing knowledge to transform *where* and *how* the problem is solved. It is a recommendation for Agent 20 and Agent 00, not a final cross-discipline ruling.
+**C remains a possible later earned option**, but its timing and requirements are genuinely unresolved. **D is not adopted** as a convenience solution; moving the loop anchor would require a separate future Story + Gameplay + Agent 00 decision.
 
 ---
 

@@ -258,6 +258,5 @@ The later catastrophe preserves urgency while validating the rescue. Act 1 shoul
 
 - Exact measurable property that makes Wren/Kestrel a strong anchor candidate.
 - Exact identity/status of the west sentry.
-- Exact amount of additional time earned by preventing Vane's ritual; Gameplay owns tuning.
 - Whether and when repeated rescue becomes delegable rather than personally executed.
 - Which specific clues about the prison are allowed in late Act 1 without stealing Act 2's investigation.
