@@ -22,6 +22,7 @@ Loopbound is currently expected to span roughly **5–8 acts**, but only Acts 1�
 ## Documents
 
 - `act-01-the-hollow.md`
+- `act-01-story-contract.md` — Agent 10 Story-owner decision record for the failed-salvation premise, Wren/Kestrel's anchor compatibility, Act 1 reveal order, catastrophe knowledge, teachers, sentry knowledge, post-rescue options and shipped-story contradictions; cross-discipline reset/timing decisions remain pending Agent 20/00
 - `act-02-the-schools-and-the-prison.md`
 - `act-03-arenthia-and-the-source-of-magic.md`
 - `mechanics-story-hooks.md` — provisional Story ideas surrounding the approved Skill, Survival, Magic, and Routine Compression contracts
