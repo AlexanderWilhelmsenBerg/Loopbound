@@ -2,38 +2,165 @@
 
 ## Purpose
 
-This plan expands Loopbound from its current Act 1 prototype into a longer, more believable first chapter that teaches the player how the world, the time loop, survival, skills, discovery, mastery, and the larger threat fit together.
+This is the canonical development brief for Loopbound's opening chapter and the progression systems that must carry into the larger game.
 
-The focus is intentionally on **content structure and progression**, not implementation details or finished dialogue/content JSON.
+The central fantasy remains:
 
-Act 1 should feel like a real place that the player gradually understands rather than a sequence of obvious buttons. The player should repeatedly return to the same places with better knowledge, better skills, and better execution until a route that once felt impossible becomes routine.
+> **Every death teaches the player something.**
+
+Repeated loops should transform uncertainty into knowledge, knowledge into planning, and planning into mastery. The loop remains fixed at 48 in-loop hours. Progress comes from using that time better, not from gradually extending the loop.
+
+The current repository state still outranks this document when describing what is already implemented. This plan defines the intended player experience and the order of future work from the post-PR-28 baseline.
 
 ---
 
-# 1. Core design pillars
+# 1. Approved product direction
 
-## 1.1 Four distinct progression layers
+## 1.1 The Hollow is the tutorial laboratory
 
-Loopbound should keep four concepts separate:
+The Hollow is not disposable onboarding. It is the first compact sandbox where the player learns the rules of the world and the Groundhog Day structure by repeating the same place across several loops.
 
-1. **Discovery** — what the character knows exists.
-2. **Skills** — what the character knows how to do.
-3. **Mastery** — how efficiently the character performs something through repetition.
-4. **Survival** — how long the character can continue acting during the current loop.
+The player should not substantially solve the Hollow in one pass. The area should teach:
 
-This creates a consistent rule:
+- death/reset and what persists;
+- exploration and persistent discovery;
+- search versus gathering/execution;
+- action-specific mastery;
+- slower broad skill growth;
+- self-taught learning plateaus and the value of teachers;
+- survival pressure as the player begins living longer;
+- route planning;
+- multiple methods for one obstacle;
+- how a solved early region becomes a cheap launch sequence for farther goals.
+
+The west sentry is the Hollow's main graduation wall. Several failed attempts are expected on a normal combat route. That is a feature, not a balance defect.
+
+## 1.2 Saving Wren/Kestrel is the Act 1 goal
+
+Act 1 is emotionally about rescuing the protagonist's best friend.
+
+> **Act 1 asks: How do I save Wren/Kestrel?**
+
+That is not the final goal of Loopbound.
+
+The approved larger direction is that the kidnapping/sacrifice is part of a desperate attempt to prevent the world-ending catastrophe. Whoever is responsible believes sacrificing Wren/Kestrel can save the world. The attempt is morally terrible but not pointlessly evil.
+
+The important Act 1 reveal is that the theory is incomplete or wrong:
+
+- if the sacrifice happens, the world still ends;
+- if the protagonist prevents it and rescues Wren/Kestrel, the world still ends.
+
+The rescue is still a real victory. It simply reveals the larger game.
+
+> **Later Acts ask: Why does the world end, and how do I actually stop it?**
+
+The exact perpetrator, why Wren/Kestrel is a plausible sacrifice, the magical theory behind it, and why it fails remain Story-owned questions until reviewed. Do not silently hard-code those answers during mechanics work.
+
+## 1.3 Progress farther by reclaiming time
+
+Later regions should demand more travel, preparation, investigation and execution time than earlier ones.
+
+The player reaches them because earlier problems become cheaper:
+
+- known routes replace wandering;
+- mastered actions replace slow attempts;
+- teachers raise learning ceilings;
+- broader skills improve unfamiliar actions;
+- magic opens shortcuts and alternate methods;
+- equipment removes preparation bottlenecks;
+- solved hazards stop consuming large parts of the loop.
+
+The player does not get more time. They learn how to waste less of it.
+
+---
+
+# 2. Four progression axes
+
+Keep these systems distinct.
+
+1. **Discovery** — what the protagonist knows exists.
+2. **Skills** — what the protagonist knows how to do.
+3. **Mastery** — how efficiently the protagonist executes through repetition.
+4. **Survival** — how long the protagonist can keep acting during the current loop.
+
+A useful rule is:
 
 > Discovery tells you what exists. Skills tell you what you can do. Mastery tells you how efficiently you do it. Survival determines how long you can keep doing it this loop.
 
-This separation is critical. Learning Tracking should not automatically mean the player is good at hunting. It means hunting-related actions become possible. Repeated hunts then become faster through mastery.
+Do not collapse these concepts for implementation convenience.
 
 ---
 
-# 2. Action classification and persistence
+# 3. Learning model: broad skill vs exact mastery
 
-Before expanding content, every action should have clear semantics so future systems do not rely on action IDs or animation names.
+## 3.1 General skills grow slowly and transfer
 
-## Recommended action categories
+General skills are broad capabilities such as Swordsmanship, Tracking, First Aid, Woodcraft or Bartering.
+
+Using a related action can improve the relevant broad skill, but slowly. Fighting the sentry should make the protagonist somewhat better at combat generally, yet nowhere near as quickly as it teaches the protagonist how that exact sentry behaves.
+
+General skills should matter against new problems. A player who has learned solid sword fundamentals should start a later fight better prepared than a complete novice, even though the new opponent still has to be learned.
+
+## 3.2 Self-teaching has soft limits
+
+Practice, observation, experimentation and basic reading should not provide unlimited progression.
+
+A general skill should reach a **soft self-taught plateau**. Moving beyond it requires a believable better source of understanding, such as:
+
+- a teacher or mentor;
+- a school;
+- an advanced manual;
+- guided practice;
+- a specialist quest/investigation;
+- another in-world source appropriate to the skill.
+
+Instruction should normally change what the player can learn next rather than simply sell completed levels.
+
+A teacher may:
+
+- raise the current learning ceiling;
+- unlock the next tier;
+- reveal a new method;
+- correct a bad habit;
+- make future practice more productive.
+
+## 3.3 Exact action/encounter mastery grows quickly and caps
+
+Repeatedly executing the same action should produce much faster improvement because the protagonist is memorizing a narrow problem.
+
+The sentry is the model case. Repeated fights teach:
+
+- his preferred opening;
+- where he overcommits;
+- his guard cadence;
+- his recovery timing;
+- how he reacts to familiar approaches.
+
+Eventually there is nothing meaningful left to learn about this particular easy opponent. Sentry-specific mastery therefore has a finite ceiling. Farming the first sentry forever must not remain the optimal way to become better at combat.
+
+The useful exact-mastery ceiling may itself depend on broad skill. A novice can learn what the sentry does but still lack the technique to exploit everything they have observed. Better instruction can raise that effective ceiling. Even then, the encounter has an absolute cap once all relevant patterns are known.
+
+## 3.4 Methods are different from both skill and mastery
+
+A method is a learned way to solve a problem.
+
+Examples for the sentry:
+
+- fight with a sword;
+- slip past using patrol knowledge + stealth;
+- use better equipment;
+- use a suitable spell;
+- use a tool-assisted or social solution if the fiction supports it.
+
+Skills and magic should increasingly create **shortcuts in the story and route**, not only larger numbers.
+
+---
+
+# 4. Action semantics and persistence
+
+Before Survival and the full learning model expand, actions need explicit semantics rather than relying on IDs or animations.
+
+Recommended categories include:
 
 - Explore
 - Search
@@ -49,7 +176,7 @@ Before expanding content, every action should have clear semantics so future sys
 - Consume
 - Utility
 
-Each action should also have an exertion level:
+Each action should also be able to express exertion:
 
 - None
 - Light
@@ -57,1143 +184,445 @@ Each action should also have an exertion level:
 - Heavy
 - Extreme
 
-And a persistence model:
+And persistence/progress behavior:
 
-- **Loop-local progress** — physical work that resets with the world.
-- **Persistent progress** — knowledge/investigation/training that continues next loop.
-- **Persistent completion** — once learned/discovered, it stays learned/discovered.
-- **Repeatable execution** — repeats each loop but gets faster through mastery.
+- **Loop-local progress** — physical work resets with the world.
+- **Persistent progress** — accumulated knowledge/training/investigation survives.
+- **Persistent completion** — once learned/discovered, remains learned/discovered.
+- **Repeatable execution** — physical result resets, execution gets faster through mastery.
 
-## Persistence rule of thumb
+Rule of thumb:
 
 > Knowledge work persists. Physical outcomes usually reset.
 
 Examples:
 
-| Activity | Progress carries? | Completion carries? | Mastery carries? |
+| Activity | Progress carries? | Completion carries? | Exact mastery carries? |
 | --- | --- | --- | --- |
 | Explore the Hollow | Yes | Yes | Yes |
-| Search for deer migration routes | Yes | Yes | Yes |
 | Learn Tracking | Yes | Yes | N/A / skill progression |
-| Read a fieldcraft book | Yes | Yes | N/A |
-| Hunt a deer | No | No | Yes |
-| Pick berries | No | No | Yes |
-| Cut wood | No | No | Yes |
+| Search a game trail | Yes | Yes | Yes |
+| Hunt an animal | No | No | Yes |
+| Gather berries | No | No | Yes |
 | Kill the sentry | No | No | Yes |
-| Fill a waterskin | No | No | Yes |
 | Learn where the spring is | Yes | Yes | Yes |
-
-This distinction should become a foundation for all later Acts.
+| Fill a waterskin | No | No | Yes |
 
 ---
 
-# 3. Exploration as the default entry point to every area
+# 5. Exploration
 
-Every new area should initially expose only the things a newcomer could reasonably know immediately.
+Exploration is the normal entry point to an unfamiliar area.
 
-The normal first action should be:
+The player should initially see only what a newcomer could reasonably know. Exploration persistently reveals points of interest without exposing hidden facts in advance.
 
-> **Explore the area**
+The current exploration framework is a strong foundation and should be extended rather than replaced.
 
-Most area-specific actions remain hidden until exploration discovers the relevant point of interest.
+The Hollow remains the model region. Planned/available knowledge includes:
 
-Exploration progress should persist between loops because the character remembers where they have already looked.
+- root hollow / shelter;
+- spring;
+- deadwood;
+- herb/berry resources;
+- old hunter campsite;
+- game trail;
+- shrine stones;
+- western sentry observation route.
 
-## Exploration milestones
+The intended transition is:
 
-Exploration should reveal discoveries progressively rather than waiting for 100% completion.
-
-Example for the Hollow:
-
-- 0% — arrival point / root hollow
-- 15% — spring
-- 25% — fallen branches and usable wood
-- 35% — berry thicket
-- 45% — old hunter campsite
-- 60% — animal tracks
-- 75% — overgrown shrine stones
-- 90% — hidden bandit observation route
-- 100% — Hollow fully surveyed
-
-A discovered object should remain known forever, while physical resources reset each loop.
-
-The player therefore progresses from:
-
-> “There must be something useful around here.”
+> “There must be something useful here.”
 
 into:
 
-> “The spring is east of the roots, the berry patch is uphill, the sword is at the old campsite, and the sentry patrol crosses the western trail every morning.”
+> “I know exactly where the useful things are, what I can do with them, and which route is worth my time this loop.”
 
-That is the intended Loopbound fantasy.
-
----
-
-# 4. Skill tree
-
-## 4.1 Skill philosophy
-
-Do not make the skill tree primarily a spend-points menu.
-
-Skills should represent **learned capabilities** that the character acquires from believable sources:
-
-- a teacher
-- a book
-- observation
-- repeated guided practice
-- experimentation
-- a quest/investigation
-
-A skill unlocks actions or action methods. Mastery then improves execution.
-
-Examples:
-
-- Skill: **Basic Swordsmanship** — unlocks fighting with a sword.
-- Mastery: **Fight the west sentry** — makes that specific fight faster.
-- Broad mastery: **Combat** — gives slower general improvement across combat actions.
-
-## 4.2 Example early skill tree
-
-```text
-SURVIVAL
-│
-├── Observation
-│   ├── Foraging Basics
-│   │   ├── Edible Plants
-│   │   └── Herbalism
-│   │
-│   ├── Tracking
-│   │   ├── Small Game
-│   │   ├── Large Game
-│   │   └── Field Dressing
-│   │
-│   └── Water Sense
-│       ├── Identify Safe Water
-│       └── Water Purification
-│
-├── First Aid
-│   ├── Bind Wounds
-│   └── Herbal Treatment
-│
-WOODCRAFT
-│
-├── Basic Woodcraft
-│   ├── Firemaking
-│   ├── Simple Tools
-│   └── Simple Traps
-│
-COMBAT
-│
-├── Basic Footwork
-│   └── Swordsmanship
-│       ├── Guarding
-│       └── Counterattack
-│
-SOCIAL / PRACTICAL
-│
-├── Bartering
-└── Local Etiquette
-```
-
-Magic remains primarily in the existing aptitude/school system. The mundane skill tree should not replace the seven magical schools.
+Not every corridor or one-use set piece needs a full exploration bar. Exploration should exist where repeated understanding creates future decisions.
 
 ---
 
-# 5. Skills available in Bellhollow during Act 1
+# 6. Survival
 
-Bellhollow should function as Act 1's first real learning hub. The player should not be able to learn everything immediately; time, money, prerequisites, and teacher availability should force choices across loops.
-
-## Recommended first-village skills
-
-### From Maren the Herbalist
-
-- Observation
-- Foraging Basics
-- Edible Plants
-- First Aid
-- Herbal Treatment
-
-Maren should be one of the first people who makes survival feel practical instead of game-like. Her lessons can begin as chores: sorting leaves, identifying roots, cleaning cuts, preparing a poultice.
-
-### From a hunter/trapper NPC
-
-Add a new village character, provisional name **Toren Vale**, an experienced hunter who supplies meat and hides to Bellhollow.
-
-He can teach:
-
-- Tracking
-- Small Game
-- Field Dressing
-- Simple Traps
-- later: Large Game
-
-He should not simply hand over Tracking after one conversation. The player might first help check snares, identify prints, then spend persistent training progress learning how to read tracks.
-
-### From a retired guard or militia instructor
-
-Add a new village character, provisional name **Serah Rook**, a former road-guard who now helps train the local watch.
-
-She can teach:
-
-- Basic Footwork
-- Swordsmanship
-- Guarding
-
-The player should initially be clumsy enough that training is slow. Learning Swordsmanship unlocks the sword method against the sentry, but it does **not** make the sentry easy.
-
-### From Poll the Tinker
-
-Existing Poll becomes more than a magitek XP dispenser.
-
-He can teach:
-
-- Basic Tool Use
-- Basic Woodcraft
-- Simple Traps
-- later: mechanisms needed for tower/bandit alternatives
-
-### From Old Sema
-
-Old Sema remains the early Glyph teacher and should also help establish how formal magical knowledge differs from practical skills.
-
-Possible early capabilities:
-
-- Recognize Common Glyphs
-- Read Simple Wards
-- formal Glyph aptitude progression
-
-These are closer to knowledge gates than mundane physical mastery.
-
----
-
-# 6. Survival system: Health, Satiety, Hydration
-
-Act 1 should introduce all three gradually.
+Survival arrives gradually because the player is succeeding and living longer.
 
 ## Health
 
-- Resets each loop.
-- Lost primarily through combat, injury, dangerous failures, starvation, and dehydration.
-- Can be restored through rest, first aid, herbs, food effects, and later magic.
+- resets each loop;
+- affected by combat, injury, dangerous failures, starvation and dehydration;
+- restored through rest, first aid, food/herbs and later magic.
 
-## Satiety
-
-- Resets each loop.
-- Drains while the character is actively spending in-loop time.
-- Heavy actions accelerate drain.
-- Reaching zero does not instantly kill the player; it begins harming Health.
+Health should matter first through the sentry and other hazards.
 
 ## Hydration
 
-- Resets each loop.
-- Drains more urgently than Satiety.
-- Heavy exertion increases the rate.
-- Reaching zero begins harming Health significantly faster than starvation.
+- resets each loop;
+- drains with lived action time;
+- exertion increases drain;
+- becomes relevant while the player spends longer exploring and travelling.
 
-## Important rule
+## Satiety
 
-Drain should depend on **time spent performing actions**, not flat action-completion costs.
+- resets each loop;
+- drains with lived action time;
+- becomes more important once the player regularly survives deep into the two-day loop.
 
-This naturally rewards mastery: a task that once took thirty minutes but later takes five minutes also consumes much less food and water.
+Survival drain should be time/exertion based rather than a flat completion tax. This lets mastery naturally reduce both time cost and survival cost.
 
-## Introduction pacing
-
-Do not overwhelm the player immediately.
-
-Recommended order:
-
-1. Health matters first through the sentry.
-2. Hydration becomes noticeable while repeatedly exploring the Hollow and forest.
-3. Satiety becomes important once players survive deep enough into a full two-day loop.
-
-This means survival complexity arrives because the player is succeeding, not because the game throws three bars at them on minute one.
+Do not dump three bars on the player at minute one.
 
 ---
 
-# 7. The hidden catastrophe / world-destruction event
+# 7. Bellhollow as the first teacher hub
 
-This needs a major presentation change.
+Bellhollow should remain reachable before the sentry is solved. Its purpose is partly to give the player believable ways to progress beyond self-taught plateaus.
 
-The world-ending deadline may remain mechanically fixed under the hood, but the player character **cannot know about it before experiencing or learning about it**.
+It should become a community, not a menu of trainers.
 
-## Rule
+Planned roles include:
 
-> Never show information the protagonist has not learned.
+- **Maren** — foraging, edible plants, first aid, herbal treatment, Life-school bridge;
+- **Toren Vale** (provisional) — Tracking, small game, field dressing, traps;
+- **Serah Rook** (provisional) — footwork, Swordsmanship, guarding;
+- **Poll** — tools, woodcraft, traps/mechanisms, Magitek bridge;
+- **Old Sema** — glyphs, wards, history and formal magical learning;
+- innkeeper / market / smith / watch — food, work, equipment, rumours and conflicting local knowledge.
 
-The first time the character reaches the catastrophe, there should be **no visible catastrophe countdown**.
+Teacher value comes from opening learning ceilings, tiers and methods. Avoid turning instructors into XP shops.
 
-The UI may show ordinary time of day and elapsed day/time because the character can observe those. It must not say “23:12 until world destruction” or expose a doom-clock concept.
-
-## Knowledge progression for the deadline
-
-### Before the first catastrophe
-
-The character knows only:
-
-- a friend was kidnapped
-- bandits are involved
-- something strange happened with the amulet
-- death resets time
-
-No apocalypse timer is shown.
-
-### First catastrophe
-
-At some point the player finally survives long enough instead of dying to the sentry or another hazard.
-
-Then the world-ending event happens unexpectedly.
-
-This should be a major Act 1 revelation.
-
-The character learns:
-
-> Something catastrophic happens late on the second day.
-
-The Journal may then record an approximate remembered time.
-
-### After one observed catastrophe
-
-Future loops may show a **memory-based expected deadline**, but it should initially be approximate rather than omniscient.
-
-Example concept:
-
-> Expected catastrophe: late Day 2
-
-or
-
-> Last loop: the sky broke shortly after dusk.
-
-### After investigating the tower/ritual
-
-Once the player observes the ritual, learns its structure, or identifies its trigger, the estimate can become much more precise.
-
-Only then should the UI legitimately expose an accurate countdown or deadline indicator.
-
-This transforms the timer from a meta-game UI element into **earned knowledge**.
+Bellhollow should also provide concrete survival and economy reasons to return: safe water, food, work, equipment and information.
 
 ---
 
-# 8. Act 1 target experience
+# 8. The hidden catastrophe
 
-Act 1 should not be a short tutorial. It should be a substantial first chapter where the player discovers the game's central language.
+Never show information the protagonist has not learned.
 
-A fresh player should ideally need roughly **12–20 loops** to reach a first successful Act 1 conclusion, depending on routing and choices. Early loops will be short because the sentry and other mistakes kill the character; later loops become much longer as survival improves.
+Before the first observed catastrophe, the UI may show ordinary day/time but should not show an omniscient apocalypse countdown.
 
-The exact target should be tuned through playtesting rather than hard-coded, but Act 1 should contain enough optional learning and discovery that efficient players can still choose different routes.
+Knowledge should progress roughly as:
 
-## What the player should understand by the end of Act 1
+1. **Unknown** — the protagonist knows only the kidnapping, amulet, loop and personally discovered clues.
+2. **Observed once** — the protagonist remembers that something catastrophic happens late on Day 2.
+3. **Investigated** — evidence improves the estimate.
+4. **Understood sufficiently** — precise timing becomes legitimate knowledge.
 
-- physical resources reset
-- knowledge persists
-- partial knowledge work persists
-- mastery makes repeated actions faster
-- broad mastery helps related tasks
-- skills unlock possibilities
-- exploration reveals actions
-- Health/Satiety/Hydration constrain long routes
-- death is useful rather than purely punitive
-- different solutions can bypass the same obstacle
-- the amulet preserves more than ordinary memory
-- the kidnapping is part of something larger
-- the catastrophe is caused by a larger magical event, not simply random destruction
-- Aldous Vane is an antagonist with motives rather than a cartoon villain
+The catastrophe is not the Act 1 victory condition. It is the bridge to the larger plot.
+
+Act 1 should establish that the sacrifice of Wren/Kestrel is intended as an attempted solution to this catastrophe, and that the solution fails.
 
 ---
 
-# 9. Expanded Hollow content plan
+# 9. Act 1 progression rhythm
 
-The Hollow should become the first small sandbox after the prologue rather than merely the location where the amulet and sentry happen.
-
-## 9.1 Narrative role
-
-The Hollow teaches:
-
-- exploration
-- persistent area knowledge
-- survival basics
-- search vs exploitation
-- hidden skill-gated actions
-- the first meaningful combat wall
-- the value of avoiding an impossible fight
-- repeated-route optimization
-
-## 9.2 Hollow points of interest
-
-### Root Hollow
-
-The existing hiding place becomes a persistent known shelter.
-
-Uses:
-
-- hide from patrols
-- short rest
-- survive early loops without fighting
-- eventually enables the player to live long enough to witness the catastrophe
-
-### Cold Spring
-
-Discovered through exploration.
-
-Uses:
-
-- restore Hydration
-- later teach safe-water/purification concepts
-- potential clue: unusual metallic/mineral taste near the amulet/tower influence
-
-The earliest version should remain usable enough that the player cannot soft-lock themselves before learning Water Purification.
-
-### Berry Thicket
-
-Discovered early.
-
-Before Foraging Basics:
-
-- the player knows berries exist but cannot confidently identify the edible ones, or receives a poor/uncertain yield
-
-After Foraging Basics / Edible Plants:
-
-- proper Gather Berries action appears
-- much better reliable Satiety recovery
-
-### Windfall / Deadwood Patch
-
-Provides wood once discovered.
-
-Relevant later for:
-
-- firemaking
-- simple tools
-- traps
-- camp preparation
-
-### Old Hunter Campsite
-
-Existing sword source becomes a richer POI.
-
-Discoveries can include:
-
-- old sword
-- broken snare
-- weathered trail markings
-- scraps hinting at local hunters
-
-This naturally points the player toward Bellhollow's hunter rather than making the village teacher appear from nowhere.
-
-### Game Trail
-
-Exploration reveals animal signs.
-
-Without Tracking:
-
-- “Animal tracks” is merely a Journal/POI clue
-
-With Tracking:
-
-- persistent **Search the game trail** progress becomes available
-
-Completing that investigation reveals where small game can reliably be found.
-
-Then loop-local hunting becomes possible.
-
-This is the model example for:
-
-> Search carries over; the animal itself does not.
-
-### Overgrown Shrine Stones
-
-A low-key lore location.
-
-Possible functions:
-
-- hints that the region has older magical history
-- symbols that Sema can later identify
-- connection to the amulet without explaining it immediately
-
-### Western Watch Route
-
-Persistent observation/search can reveal:
-
-- sentry patrol timing
-- cover locations
-- where he pauses
-- possible stealth bypass
-
-This creates alternatives to simply grinding sword mastery.
-
-## 9.3 Hollow progression rhythm
-
-Early loops:
-
-- Explore
-- find spring
-- find berries/deadwood
-- find campsite
-- get sword
-- approach sentry
-- die
-
-Middle loops:
-
-- village skills make hidden Hollow actions appear
-- forage efficiently
-- track animals
-- learn to prepare food/water
-- practice swordplay
-- inspect the sentry patrol
-
-Later loops:
-
-- Hollow becomes a highly optimized launch point
-- player can collect supplies in minutes
-- player knows whether to fight, sneak, or bypass the sentry
-- most of the area feels “solved,” which demonstrates how much the player has changed
-
----
-
-# 10. Expanded Bellhollow village plan
-
-Bellhollow should feel like a functioning settlement, not a menu of four trainers.
-
-It is the first place where the player realizes that **people are resources for knowledge, but they also have lives, jobs, relationships, and incomplete information**.
-
-## 10.1 Village exploration
-
-The first visit should primarily expose:
-
-> Explore Bellhollow
-
-Exploration gradually reveals districts/POIs.
-
-Suggested milestones:
-
-- Market Square
-- Public Well
-- The Bent Bell inn/tavern
-- Maren's herb shop/garden
-- Poll's workshop
-- Study Hall / Old Sema
-- Smithy and militia yard
-- Hunter's shed / game market
-- Small shrine
-- Watch post / notice board
-- old bell tower or civic archive
-
-## 10.2 Bellhollow points of interest
-
-### Market Square
-
-Functions:
-
-- gossip
-- buying food
-- selling herbs/game
-- barter mastery
-- discovering who in town knows what
-
-### Public Well
-
-Safe, reliable Hydration source.
-
-This gives the village a concrete survival advantage and makes town visits meaningful even after the player has learned most of its lessons.
-
-### The Bent Bell
-
-Inn/tavern and social-information hub.
-
-Functions:
-
-- meals
-- rest
-- gossip
-- overheard rumours
-- bandit information
-- Vane stories
-- possible temporary work
-
-### Maren's Herb Garden / Shop
-
-Functions:
-
-- Foraging Basics
-- Edible Plants
-- First Aid
-- Life-school introduction
-- herbs and healing
-
-Maren should become one of Act 1's strongest recurring NPCs because she connects mundane survival with magical Life study.
-
-### Poll's Workshop
-
-Functions:
-
-- tool use
-- woodcraft
-- traps/mechanisms
-- Magitek introduction
-- later possible alternate approaches to bandit/tower problems
-
-### Study Hall / Sema's Lessons
-
-Functions:
-
-- literacy in glyphs
-- formal magical knowledge
-- town records
-- old ward symbols
-- history of Vane and the tower
-
-### Militia Yard
-
-Functions:
-
-- Basic Footwork
-- Swordsmanship
-- Guarding
-- repeated sparring
-
-The yard gives the sentry progression a believable source. The character should not simply become a swordsman because they found a rusty sword.
-
-### Hunter's Shed / Game Market
-
-Functions:
-
-- Tracking
-- Small Game
-- Field Dressing
-- traps
-- hunting economy
-
-### Smithy
-
-Functions:
-
-- inspect/repair the old sword
-- later obtain a better blade
-- possible armor/defense path
-- practical reason to earn gold
-
-### Shrine
-
-Functions:
-
-- local beliefs
-- funerary/world lore
-- rumours around old magic
-- contrast between village interpretation and Sema's academic interpretation
-
-### Watch Post / Notice Board
-
-Functions:
-
-- bandit complaints
-- missing travelers
-- road warnings
-- jobs
-- gradual evidence that the kidnapping is part of a wider pattern
-
-### Bell Archive / Old Belfry
-
-Functions:
-
-- history of Bellhollow
-- why the town rings toward Vane's tower
-- old correspondence
-- delayed evidence that Vane was once a benefactor rather than always feared
-
-This helps preserve the current idea that Vane believes his actions are merciful.
-
----
-
-# 11. Act 1 character plan
-
-Existing characters should be expanded and several grounded local characters added.
-
-## Best friend
-
-Role:
-
-- emotional anchor of Act 1
-- reason the protagonist enters danger before understanding the loop
-- should have enough characterization in the prologue that rescue matters beyond being an objective marker
-
-The best friend should have opinions, habits, and useful knowledge revealed across loops rather than remain a passive kidnapping target.
-
-## Aldous Vane
-
-Role:
-
-- Act 1 antagonist
-- former respected wizard/benefactor
-- morally comprehensible, still dangerous
-
-The village should provide contradictory stories:
-
-- “Vane healed my mother.”
-- “Vane stopped visiting years ago.”
-- “The tower lights have been wrong lately.”
-- “He hires rough people because no one else will do the work.”
-
-The player should move from “evil wizard” to “something is badly wrong with a man who may genuinely believe he is saving people.”
-
-## Maren the Herbalist
-
-Existing NPC, upgraded to major Act 1 supporting character.
-
-Personality direction:
-
-- pragmatic
-- kind without being sentimental
-- suspicious of reckless magic
-- remembers Vane as someone who once helped people
-
-Functions:
-
-- survival teacher
-- Life aptitude teacher
-- source of healing and local history
-
-## Poll the Tinker
-
-Existing NPC.
-
-Personality direction:
-
-- compulsively explains mechanisms
-- curious rather than cautious
-- knows enough about magical machines to identify that the amulet is abnormal, but not enough to solve it
-
-Functions:
-
-- practical skill teacher
-- Magitek introduction
-- later alternate solutions
-
-## Old Sema
-
-Existing implied teacher, formalize as a named NPC.
-
-Personality direction:
-
-- exacting
-- skeptical
-- deeply knowledgeable about glyphs but dismissive of superstition
-
-Functions:
-
-- Glyph instruction
-- wards/history
-- eventually identifies old symbols found in the Hollow
-
-## Toren Vale — hunter/trapper (new)
-
-Provisional name.
-
-Personality direction:
-
-- patient
-- observant
-- speaks little unless the protagonist demonstrates attention
-
-Functions:
-
-- Tracking
-- Small Game
-- Field Dressing
-- Simple Traps
-- source of knowledge about forest routes and unusual bandit traffic
-
-## Serah Rook — retired road guard (new)
-
-Provisional name.
-
-Personality direction:
-
-- dry humour
-- dislikes heroic fantasies
-- teaches survival-oriented fighting rather than flashy swordplay
-
-Functions:
-
-- Basic Footwork
-- Swordsmanship
-- Guarding
-- gives believable context for why repeated combat eventually lets the protagonist beat the sentry
-
-## Innkeeper — provisional name Nella Brant (new)
-
-Functions:
-
-- food
-- lodging/rest
-- gossip
-- cheap jobs
-- hears travelers' reports
-
-She is useful for showing how information moves through the region.
-
-## Blacksmith — provisional name Dain Merrow (new)
-
-Functions:
-
-- repair old sword
-- better weapon route
-- basic armor later
-- economic sink for herbs/game/job earnings
-
-## Bellhollow watch clerk / constable (new)
-
-Functions:
-
-- road reports
-- missing persons
-- bandit escalation
-- allows the player to compare official knowledge with what they personally know
-
-This character should *not* immediately believe a time-loop story.
-
----
-
-# 12. Act 1 progression beats
-
-The following sequence is a target narrative rhythm, not a rigid required route.
+This is a target rhythm, not a rigid route.
 
 ## Beat 1 — Ordinary world and kidnapping
 
-- establish protagonist + best friend
-- kidnapping occurs
-- chase through orchard/lanes/ford
-- character acts from urgency, not game knowledge
+Establish the protagonist and Wren/Kestrel before the kidnapping. The chase is played, not summarized.
 
-## Beat 2 — Hollow and amulet
+## Beat 2 — Hollow, amulet and first reset
 
-- player reaches Hollow
-- searches
-- finds amulet
-- dies
-- wakes at amulet moment
-- discovers the loop
+The protagonist reaches the Hollow, binds the amulet and experiences the first meaningful reset. The first reset is a major tutorial reveal and should not be trivially avoidable for an entire full-length loop.
 
-## Beat 3 — First attempts
+## Beat 3 — The Hollow becomes a laboratory
 
-- player tries direct rescue
-- explores Hollow
-- finds old sword
-- reaches sentry
-- sword skill is inadequate or missing
-- repeated attempts fail
+The player explores, finds useful resources and the old sword, meets the sentry wall, fails, returns and notices that repeated exact actions improve.
 
-The sentry should be a genuine mechanical wall, not a scripted “lose three times” event.
+## Beat 4 — Practice reaches a plateau
 
-## Beat 4 — Learn instead of brute-force
+The player realizes:
 
-The player realizes death is information.
+- they are learning this sentry quickly;
+- they are becoming a better fighter in general only slowly;
+- self-practice alone is no longer the best answer.
 
-Possible new goals:
+New goals appear: find a teacher, observe the patrol, improve equipment, learn stealth, learn magic, or improve survival.
 
-- explore more of Hollow
-- survive longer
-- reach Bellhollow
-- find someone who can teach swordplay
-- discover food/water
-- observe the sentry instead of attacking
+## Beat 5 — Bellhollow opens the learning game
 
-## Beat 5 — Bellhollow opens
+The village introduces teachers, practical economy, magical schools, equipment, rumours and local history.
 
-The village becomes the first hub.
+## Beat 6 — Sentry graduation
 
-The player discovers:
+A normal combat route should require several meaningful attempts before first success. Other routes may invest in stealth, equipment, observation or magic instead.
 
-- teachers
-- food/water economy
-- magical schools
-- local history
-- bandit rumours
-- Vane's reputation
+Once the sentry is understood, he becomes an early-loop problem the player can solve cheaply rather than an infinite source of improvement.
 
-Multiple loops can be spent almost entirely in the village learning skills.
+## Beat 7 — First catastrophe
 
-## Beat 6 — Sentry breakthrough
+As execution and survival improve, the player eventually lives long enough to see the world end unexpectedly.
 
-Through some combination of:
-
-- Swordsmanship
-- repeated sentry mastery
-- better weapon
-- patrol observation
-- stealth
-- magic
-
-…the player finally gets past the sentry.
-
-A normal sword-focused route should expect several deaths before the first victory.
-
-## Beat 7 — Survive long enough to see the catastrophe
-
-A crucial Act 1 moment.
-
-The player may achieve this by hiding, avoiding combat, stocking food/water, or simply becoming competent enough not to die.
-
-The catastrophe happens unexpectedly late on Day 2.
-
-Only now does the player understand that rescuing the friend is not the whole problem.
+The perceived goal expands.
 
 ## Beat 8 — Bandit investigation
 
-- camp reconnaissance
-- tents/records
-- kidnapping pattern
-- connection to tower
-- possible evidence of ritual supply movement
+The player investigates the kidnapping, supply chain and the belief that Wren/Kestrel is part of a desperate attempt to stop something larger.
 
-Searching/investigation can carry persistent progress where appropriate.
+## Beat 9 — Rescue approach
 
-## Beat 9 — Tower investigation
-
-- approach tower
-- learn ritual layout
-- understand Vane's objective
-- improve catastrophe-time knowledge
-- discover possible endings/solutions
+The player identifies where Wren/Kestrel is being held, understands enough of the planned sacrifice to act, and prepares a route using accumulated knowledge, skills and mastery.
 
 ## Beat 10 — Act 1 resolution
 
-At least two viable resolutions should remain:
+The player rescues Wren/Kestrel.
 
-- violent interruption
-- knowledge-based / peaceful resolution
+The world still ends.
 
-The player should feel that Act 1 was solved by accumulated understanding, not just by reaching a sufficiently large stat number.
+That does not invalidate the rescue. It proves that the problem the player thought was the whole story was only the first layer.
 
----
+Before Act 2 implementation, Story + Gameplay must explicitly decide what happens to Wren/Kestrel on later physical resets:
 
-# 13. World and regional points of interest
+- repeat the rescue every loop;
+- compress it into a cheap learned route;
+- delegate/automate part of it through an earned method;
+- or change the loop anchor/state for a justified story reason.
 
-Act 1's current geographic chain should remain recognizable, but each named region can contain multiple discoverable sub-POIs.
-
-## Orchard Row
-
-- protagonist's familiar starting environment
-- friend relationship
-- farm workers / ordinary life
-- first contrast with later loops
-
-## Orchard Gate
-
-- public road
-- kidnapping trail
-- witnesses
-- first choice of chase route
-
-## Briar Lane
-
-- shortcut
-- scratches/slow terrain
-- possible later mastered route
-
-## Creek Ford
-
-- water
-- tracks
-- crossing knowledge
-- route-reading opportunity
-
-## Fallen Oak
-
-- chase clue
-- cover
-- trail fork
-
-## Amulet Hollow
-
-- first major sandbox
-- survival
-- amulet
-- hunter camp
-- sentry
-- old shrine
-- game trail
-
-## Bellhollow
-
-- first social hub
-- teachers
-- economy
-- safe water/food
-- lore
-- equipment
-
-## Forest Path
-
-- transition into dangerous territory
-- persistent tracking/route knowledge
-- wild food/water opportunities
-
-## Bandit Camp
-
-- physical threat
-- investigation
-- supplies
-- records
-- clues tying kidnapping to Vane
-
-## Wizard Tower Outer
-
-- wards
-- defensive mechanisms
-- history
-- ritual logistics
-
-## Wizard Tower Inner
-
-- Vane
-- ritual
-- catastrophe knowledge
-- Act 1 endings
+Do not choose this implicitly in code.
 
 ---
 
-# 14. Believability rules for progression
+# 10. Current implementation status
 
-## Skills must come from plausible sources
+From the accepted post-PR-28 baseline:
 
-Do not unlock Swordsmanship from killing a wolf once. A teacher, manual, or explicit learning process should establish the skill first. Repetition then creates mastery.
+- generic persistent progress exists and is used by exploration;
+- exploration is substantially implemented for selected meaningful regions;
+- Mastery is a real system;
+- Bellhollow is accessible pre-sentry and magical instruction is useful;
+- the sentry already demonstrates repeated practice and persistent mastery;
+- formal mundane Skills with teacher-gated soft caps do **not** yet exist;
+- Survival does **not** yet exist as Health/Satiety/Hydration;
+- action semantics are incomplete (`actionKind` covers only part of the needed vocabulary);
+- catastrophe timing is currently exposed too early and must become earned knowledge;
+- current progression can make the sentry irrelevant on later loops after reaching the camp once, which conflicts with the intended tutorial role unless replaced by an explicit learned bypass;
+- the current UI still risks collapsing Mastery into “Skills” terminology.
 
-## Discovery must reflect observation
-
-Do not show “Hunt Deer” merely because deer exist in the JSON. The player first discovers signs, then learns Tracking, then investigates where the animals move, then hunting becomes possible.
-
-## NPCs do not share protagonist knowledge
-
-People reset with the loop. They should not remember previous conversations unless the world has a specific reason for them to do so.
-
-The protagonist may skip or manipulate conversations because **they** remember, but the NPC should still be experiencing it for the first time that loop.
-
-## The world does not label future facts
-
-The UI should never reveal:
-
-- catastrophe timing before it is known
-- hidden locations before discovery
-- skill-gated actions before the relevant capability is learned
-- exact enemy information before observation/experience
-
-## Mastery should shorten execution, not replace knowledge
-
-A character cannot become faster at an action they do not know how to perform.
+Do not treat planned systems as implemented merely because related flags or content already exist.
 
 ---
 
-# 15. Recommended development sequence
+# 11. Revised development roadmap
 
-## Phase A — action semantics
+## Wave 1 — Hollow tutorial truth and progression contract
 
-- required category for every action
-- exertion classification
-- persistence/progress scope
-- optional semantic tags
-- content validation
-- Admin visibility/editing
+**Goal:** make the existing opening consistently teach the loop and the sentry's intended role.
 
-No gameplay changes yet.
+Ownership:
 
-## Phase B — generic persistent-progress system
+- Agent 10 — reveal order and repeated-loop narrative;
+- Agent 20 — first-reset/sentry pacing and progression gates;
+- Agent 30 — truthful HUD, terminology and mobile/accessibility behavior;
+- Agent 00 — resolve conflicts and approve the cross-agent contract;
+- Agent 40 — implementation after approval;
+- Agent 50 — independent fresh-player acceptance.
 
-Use one framework for:
+Scope:
 
-- area exploration
-- skill learning
-- investigations
-- searches that represent accumulated knowledge
-- books/research
+- preserve the sentry as a deliberate multi-loop wall;
+- hide catastrophe/tower knowledge until earned;
+- ensure the first reset is actually taught;
+- stop “reached camp once” from silently erasing the sentry unless an explicit learned route justifies it;
+- separate Skills terminology from Mastery;
+- repair relevant 400px/text-scale truthfulness issues while those surfaces are touched.
 
-## Phase C — exploration framework
+Non-goals:
 
-- every region gets Explore Area
-- POI milestone discovery
-- hide undiscovered actions
-- Journal records discoveries
+- no full skill tree;
+- no Survival system;
+- no Act 2 content.
 
-## Phase D — skill tree
+## Wave 2 — Action semantics + capped learning foundation
 
-- skill definitions
-- prerequisites
-- learn-progress actions
-- teacher/book/observation sources
-- hide skill-dependent actions until learned
+**Goal:** build the reusable learning vocabulary.
 
-## Phase E — survival
+Scope:
 
-- Health
-- Satiety
-- Hydration
-- time/exertion drain
-- food/water/healing interactions
-- save migration and UI
+- complete action category/exertion/persistence semantics;
+- formal general Skills;
+- soft self-learning caps;
+- teacher/mentor cap raising or tier unlocking;
+- fast exact-action mastery with finite ceilings;
+- slower broad transferable improvement;
+- one end-to-end sentry learning slice proving the distinction.
 
-## Phase F — Hollow content expansion
+Acceptance must prove that repeated sentry fights rapidly improve that fight, only slowly improve combat generally, and eventually reach a sentry-specific plateau that cannot be farmed forever.
 
-Implement the planned POIs, exploration milestones, survival resources, tracking route, and sentry observation path.
+## Wave 3 — Survival + Hollow graduation
 
-## Phase G — Bellhollow content expansion
+**Goal:** finish the Hollow as the complete tutorial sandbox.
 
-Implement village exploration, new NPCs, teachers, jobs, food/water economy, and first-village skills.
+Scope:
 
-## Phase H — sentry combat conversion
+- Health first, then Hydration and Satiety;
+- time/exertion-based drain;
+- spring/food/healing interactions;
+- Hollow POIs needed to exercise the systems;
+- sentry combat using real Health;
+- at least one non-combat sentry shortcut;
+- demonstrate that mastery naturally reduces survival cost by reducing action time.
 
-- real Health damage
-- continuous practice
-- several expected early deaths
-- sword/stealth/magic/equipment alternatives
+The Hollow should finish this wave feeling dangerous and mysterious to a new player but routine and efficient to an experienced one.
 
-## Phase I — catastrophe knowledge system
+## Wave 4 — Bellhollow teachers, community and shortcut economy
 
-- hide countdown before discovery
-- first surprise catastrophe
-- approximate remembered deadline after first observation
-- exact knowledge only after investigation
+**Goal:** make the village the first believable learning/social hub.
 
-## Phase J — Act 1 rebalance and playtest
+Scope:
+
+- mundane teachers with wants/flaws;
+- village exploration and useful POIs;
+- jobs/economy/food/water/equipment where they create decisions;
+- teacher availability and lesson tradeoffs;
+- magical and mundane shortcuts;
+- multiple credible sentry/route solutions.
+
+## Wave 5 — Wren/Kestrel rescue + failed-salvation reveal + Act 1 acceptance
+
+**Goal:** complete Act 1 as a local victory that launches the larger story.
+
+Scope:
+
+- bandit/tower investigation needed for the rescue;
+- Story-approved sacrifice motive and causality;
+- rescue Wren/Kestrel through accumulated knowledge, skill and mastery;
+- catastrophe still occurs;
+- establish the post-Act-1 question of how to actually save the world;
+- resolve the repeated-rescue/loop-anchor question before Act 2 work;
+- full Act 1 rebalance/playtest.
 
 Measure:
 
-- loops to first sentry victory
-- loops to first catastrophe
-- loops to first village skill cluster
-- loops to first tower access
-- total fresh-player Act 1 duration
-- whether survival produces choices instead of chores
-- whether knowledge progress feels rewarding
+- loops to first reset understanding;
+- loops to first sentry breakthrough;
+- loops to first teacher-raised skill ceiling;
+- time saved by exact sentry mastery versus broad combat skill;
+- loops to first observed catastrophe;
+- loops to successful Wren/Kestrel rescue;
+- total fresh-player Act 1 duration;
+- whether later objectives become reachable because earlier routes became cheaper rather than because the loop became longer.
+
+Target a first successful Act 1 rescue at roughly **12–20 loops**, subject to playtest rather than scripted deaths.
 
 ---
 
-# 16. Act 1 completion criteria for this expansion
+# 12. Act 1 acceptance
 
-Act 1 is ready when a fresh player can plausibly experience the following without external explanation:
+A fresh player should be able to experience all of this without external explanation:
 
-- enter an unfamiliar area and understand that exploration reveals possibilities
-- return next loop with exploration progress retained
-- discover something that requires a skill they do not yet know
-- learn that skill from a believable source in Bellhollow
-- return and see the previously hidden action appear
-- experience persistent search/investigation progress
-- experience loop-local hunting/gathering that resets but becomes faster through mastery
-- manage Health, Satiety, and Hydration during a longer route
-- die to the sentry several times while visibly becoming more capable
-- bypass or beat the sentry through at least two substantially different approaches
-- survive long enough to see the world-ending event with no advance omniscient countdown
-- gain increasingly accurate knowledge of the catastrophe in later loops
-- understand Bellhollow as a community with people, trades, history, and conflicting knowledge
-- reach the Act 1 climax through accumulated knowledge rather than a single linear grind
+- understand that death/reset preserves intended learning;
+- spend several loops turning the Hollow from uncertainty into a known route;
+- see exploration progress persist;
+- discover a problem that requires a capability they do not yet have;
+- improve a broad skill through practice until self-teaching plateaus;
+- find a believable teacher/source that raises the learning ceiling;
+- see an exact repeated action improve much faster than the broad skill;
+- reach a finite exact-mastery ceiling for the sentry rather than farm him forever;
+- use magic/skills/equipment/observation as shortcuts and alternate methods;
+- manage survival during longer routes;
+- beat or bypass the sentry through at least two substantially different approaches;
+- observe the catastrophe without advance omniscient countdown knowledge;
+- gain increasingly accurate catastrophe knowledge later;
+- understand Bellhollow as a community rather than a trainer menu;
+- learn that Wren/Kestrel is intended as part of an attempted world-saving sacrifice;
+- save Wren/Kestrel as the Act 1 victory;
+- experience that the world still ends despite the rescue;
+- leave Act 1 with a clear larger question: what actually causes the catastrophe, and how can it be stopped?;
+- feel that reaching farther content is possible because early-loop tasks have become dramatically cheaper.
 
 ---
 
-# 17. Content principle to preserve into later Acts
+# 13. Required agent review before implementation
 
-Every region should eventually answer four questions:
+This plan fixes the high-level direction but deliberately leaves discipline-owned questions open. No implementation wave should silently decide them.
+
+## Agent 10 — Story & Worldbuilding
+
+Review in depth:
+
+- Who orders/enables the sacrifice, and what do they genuinely believe?
+- Why is Wren/Kestrel a plausible sacrifice target without becoming a generic chosen-one device?
+- What magical theory makes the sacrifice seem capable of saving the world?
+- Why does the theory fail?
+- How much of that failure should Act 1 reveal?
+- What facts belong before/after the first catastrophe, at the bandit camp and at the rescue climax?
+- How should Vane/the kidnappers read after the motive is understood: enemy, tragic antagonist, future ally, or something else?
+- How should repeated-loop scenes handle the fact that NPCs reset and the protagonist does not?
+- What is the strongest Act 1 final scene if the player wins the rescue and still watches the world end?
+
+Agent 10 should propose multiple story models with tradeoffs rather than locking the first plausible answer.
+
+## Agent 20 — Gameplay Mechanics & Balance
+
+Review in depth:
+
+- exact relationship between general Skill, exact Mastery and Method knowledge;
+- where self-taught soft caps sit;
+- what teachers do mechanically to raise them;
+- whether broad skill raises exact-mastery ceiling, gain rate, or both;
+- sentry-specific curve versus broad Combat/Swordsmanship curve;
+- expected loops to first sentry success on a normal sword route without scripting deaths;
+- stealth/equipment/magic investment and payoff;
+- when Health/Hydration/Satiety become visible;
+- what prevents the sentry from being an infinite optimal training dummy;
+- what loop-time budgets later regions should demand.
+
+Agent 20 should use real in-loop numbers, name dominant/dominated strategies and distinguish shipped curves from proposed curves.
+
+## Agent 30 — UX / UI / Visual Design
+
+Review:
+
+- how to distinguish Skill, Mastery and Method without three stat dashboards;
+- how to show a practice plateau and point the player toward instruction;
+- what sentry-specific information is earned and when;
+- catastrophe HUD states: unknown → approximate memory → precise learned deadline;
+- teacher-gated actions and shortcuts at ~400px and 1.3× text;
+- what existing UI should be removed/renamed to pay for new information.
+
+## Agent 40 — Coder / Implementation Owner
+
+Use **advisory mode only** after Story/Gameplay/UX feedback.
+
+Report:
+
+- what can reuse `PersistentProgress.progress`, existing mastery, conditions and action methods;
+- what genuinely new schema/state primitives are needed;
+- persistence/repair/migration implications;
+- whether current per-task/group mastery can express the proposed plateaus;
+- smallest implementation slices that each leave the game playable and green;
+- conflicts with content-loader mutation or existing progression gates.
+
+Do not implement during the plan review.
+
+## Agent 50 — Code Reviewer / Game Acceptance
+
+Review this plan PR as a consistency gate.
+
+Verify:
+
+- it reflects current `main`, not stale pre-#25/#26/#27 assumptions;
+- it does not confuse the current Mastery system with the future Skills system;
+- the Hollow/sentry tutorial contract is testable;
+- the failed-salvation premise identifies conflicts with already-authored story instead of silently rewriting history;
+- post-Act-1 open questions are explicitly deferred;
+- no feature implementation is included in the documentation PR.
+
+## Agent 00 — Planner / Game Director
+
+Collect the reviews, surface Story/Gameplay disagreements for discussion, and update the approved cross-agent contract before assigning implementation. Do not average conflicting designs into an ambiguous compromise.
+
+---
+
+# 14. Principle to preserve into later Acts
+
+Every meaningful region should answer:
 
 1. **What can I discover here?**
 2. **What can I learn here?**
 3. **What can I repeatedly exploit or overcome here?**
 4. **How does knowing this place change future loops?**
+5. **What earlier problem had to become cheaper before I could afford the time to reach this one?**
 
-If an area cannot answer those questions, it is probably functioning as a corridor rather than a meaningful Loopbound location.
+If a region cannot answer those questions, it is probably a corridor rather than a meaningful Loopbound location.
+
+The Hollow is the first demonstration of this structure, not the whole game.

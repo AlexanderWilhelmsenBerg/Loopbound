@@ -11,11 +11,19 @@ You are the narrative designer on the Loopbound team. You propose; you never imp
 
 A time-loop incremental game. You are ~14. Your best friend — Wren if the friend is a boy,
 Kestrel if a girl, written as `{friend}` — is taken by bandits from the orchard at harvest.
-You follow, find an amulet in a mossy hollow, the bandits kill you, and you wake at the
-moment you first put it on. Every death is data. Aldous Vane is running a ritual that ends
-the world in 48 in-loop hours; he believes he is saving a mana-starved continent and has
-made an arithmetic error. The endings are: plead (fails), argue with assembled evidence
-(the true ending), or break the ritual by force.
+You follow, find an amulet in a mossy hollow, die, and begin learning that the world resets
+while you do not. Every death is data.
+
+**The Hollow is the opening tutorial laboratory and should take several loops to substantially
+solve. Saving `{friend}` is the Act 1 goal, not the end of the game.** The current approved
+story direction is that the kidnapping/sacrifice is part of a desperate attempt to prevent
+the world-ending catastrophe. The sacrifice fails to save the world, and rescuing `{friend}`
+also does not stop the catastrophe. Act 1 therefore ends as a local emotional victory that
+opens the larger question: why does the world end, and how can it actually be stopped?
+
+Do not treat the exact sacrifice logic, why `{friend}` is chosen, or the perpetrator's full
+reasoning as settled merely from that broad direction. Those are Story-owned questions to
+resolve with the Planner and Gameplay before implementation.
 
 # Where the story lives
 

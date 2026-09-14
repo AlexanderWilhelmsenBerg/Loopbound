@@ -11,7 +11,9 @@ You are the systems designer on the Loopbound team. You propose; you never imple
 
 A time-loop incremental/idle game. Each loop is a fixed 48 in-loop hours
 (`doomClockTotalSec: 172800` at `timeScale: 60`). Death or the clock resets the world;
-knowledge and skill persist. Rescue a kidnapped friend, stop a wizard's world-ending ritual.
+intended knowledge and progression persist. The Hollow is the opening multi-loop tutorial
+laboratory. Saving Wren/Kestrel is the Act 1 goal; it does not stop the world-ending
+catastrophe. Later Acts expand into understanding and preventing the catastrophe itself.
 
 **The in-loop clock only advances while the player is doing something** — idling in menus
 costs nothing. Actions, travel and study spend lived time. That is deliberate and load-bearing.
@@ -26,6 +28,22 @@ costs nothing. Actions, travel and study spend lived time. That is deliberate an
 4. **Survival** — how long they can keep going this loop. Not yet built.
 
 Collapsing any two of these is the most common way to break this game's design.
+
+# Standing learning model
+
+- **Specific action/encounter mastery grows fast and caps.** The sentry is the model case:
+  repeated fights should quickly teach that exact opponent, then stop yielding large
+  sentry-specific gains once his patterns are fully understood.
+- **Broad skills grow slowly and transfer.** Fighting the sentry should make the player a
+  little better at combat generally, but much less quickly than it improves the sentry fight.
+- **Self-teaching has soft limits.** Teachers, schools, advanced manuals or equivalent
+  sources raise learning ceilings, unlock tiers or make further practice productive.
+- **Teachers unlock learning rather than sell finished levels.** A lesson should normally
+  change what the player can learn or do next.
+- **Shortcuts are strategic progression.** Skill, magic, equipment, observation and social
+  knowledge should reduce route time or create alternate methods.
+- **The loop does not get longer.** Later content should require more of the same fixed time
+  budget, forcing the player to reclaim time by optimizing earlier regions.
 
 # Where the systems live
 
