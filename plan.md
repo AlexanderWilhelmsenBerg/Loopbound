@@ -8,7 +8,7 @@ The central fantasy remains:
 
 > **Every death teaches the player something.**
 
-Repeated loops should transform uncertainty into knowledge, knowledge into planning, and planning into mastery. The shipped opening currently uses a 48 in-loop hour catastrophe deadline. Ordinary progression does **not** lengthen that deadline: skills, mastery, knowledge and route planning reclaim time by making the player more efficient. Rare, major story interventions may later change the catastrophe itself and therefore move the deadline by a discrete amount. Those extensions are world-state victories, not level-up rewards.
+Repeated loops should transform uncertainty into knowledge, knowledge into planning, and planning into mastery. The shipped implementation currently uses an exact 48 in-loop hour catastrophe deadline, but that round constant is a temporary implementation detail rather than the target time contract. The intended catastrophe timing is slightly variable between loops within a given world state: a fresh-loop catastrophe might occur around three days and several hours after the anchor, not at one perfectly repeatable round timestamp. Ordinary progression does **not** make the apocalypse wait: skills, mastery, knowledge and route planning reclaim time by making the player more efficient. Rare, major story interventions can change the physical cause of failure and therefore move the catastrophe into a much later time window. Those extensions are world-state victories, not level-up rewards.
 
 The current repository state still outranks this document when describing what is already implemented. This plan defines the intended player experience and the order of future work from the post-PR-28 baseline.
 
@@ -56,7 +56,7 @@ The player should not substantially solve the Hollow in one pass. The area shoul
 
 The west sentry is the Hollow's main graduation wall. Several failed attempts are expected on a normal combat route. That is a feature, not a balance defect.
 
-As repeated execution becomes solved, Loopbound should also compress routine work. `docs/gameplay/combined_Task.md` defines how mastered atomic actions become Compound Actions and larger Routines. Compression is earned through persistent knowledge, Skills, Methods, exact Mastery and route familiarity; it preserves physical costs and risks while removing redundant travel/setup and enabling believable multitasking. A mature protagonist should not need the player to manually click every solved provisioning step forever.
+As repeated execution becomes solved, Loopbound should also compress routine work. `docs/gameplay/combined_Task.md` defines how mastered atomic actions become Compound Actions and larger Routines. Compression is earned through persistent knowledge, Skills, Methods, exact Mastery and route familiarity; it preserves physical costs and risks while removing redundant travel/setup and enabling believable multitasking. A mature protagonist should not need the player to manually click every solved provisioning step forever. This compression eventually applies to whole solved early-act routes as well: a later-game protagonist may execute a highly familiar rescue sequence as one combined high-level action, but the underlying physical rescue still happens in that loop and the original areas/actions remain available for manual play.
 
 ## 1.2 Saving Wren/Kestrel is the Act 1 goal
 
@@ -73,7 +73,8 @@ The approved Story direction is now more specific:
 - **Wren/Kestrel is a viable living anchor, not a chosen one.** Their magical pattern is unusually compatible with the local working, but they are not unique, prophesied or secretly cosmologically central. Vane selects them because they fit the requirement and can be acquired in time.
 - **Vane's ritual is based on real symptoms and produces real local effects, but it weakens an ancient planetary prison.** He believes he is relieving a dangerous blockage or stabilizing magical flow. In reality he is helping break one of the bindings holding the entity inside the planet.
 - **The sacrifice accelerates the catastrophe.** If Vane completes the working, the imprisoned entity escapes earlier and the world is destroyed sooner.
-- **Rescuing Wren/Kestrel matters materially.** Preventing the ritual stops that acceleration and therefore buys additional loop time, but the underlying prison is still failing and the world still ends later.
+- **Wren/Kestrel has an earlier local deadline than the apocalypse.** If the protagonist does not reach them in time, they die before the current world-state catastrophe. Their rescue is therefore a recurring early-loop obligation, not merely an end-of-Act cutscene.
+- **Rescuing Wren/Kestrel matters materially.** Preventing the ritual stops that acceleration and therefore buys a much larger amount of usable loop time, but the underlying prison is still failing and the world still ends later.
 
 The rescue is therefore both emotionally real and strategically transformative. It does not solve the apocalypse; it changes the conditions under which the protagonist can investigate it.
 
@@ -97,9 +98,26 @@ Most progression still reaches them because earlier problems become cheaper:
 
 The player cannot grind ordinary stats to make the apocalypse wait. Skill and mastery should generally reduce time cost rather than extend the loop.
 
-However, major story breakthroughs may change the physical cause of the catastrophe and thereby create a **discrete new deadline**. Preventing Vane's ritual in Act 1 is the first example. Reinforcing the ancient seal at the end of Act 2 is another planned example.
+The catastrophe clock is a **causal world-state deadline**, not one globally fixed number. Within the same world state it should have modest controlled variation between loops so the apocalypse does not always arrive at an exact round timestamp. The variation must be small enough that route planning remains meaningful and large enough that the protagonist cannot treat an unearned timestamp as omniscient certainty. An illustrative early-loop result might be around **3 days, 5 hours and 43 minutes** after the anchor; that example is not a locked balance value.
 
-These extensions must feel like world-changing victories earned through understanding, not passive progression bonuses. The new time should immediately create new routing pressure rather than remove it.
+Major story breakthroughs can change the physical cause of the catastrophe and thereby create a **discrete later deadline window**. Preventing Vane's ritual in Act 1 is the first example. It should buy time on the order of **several additional weeks** — for example roughly 3 weeks, 2 days, 16 hours and 23 minutes of additional opportunity before the later catastrophe, subject to Gameplay balancing and the same controlled uncertainty. Reinforcing the ancient seal at the end of Act 2 creates a still larger window needed for Act 3, and later causal victories may extend it farther again.
+
+These extensions must feel like world-changing victories earned through understanding, not passive progression bonuses. A larger time window should open new destinations, obligations and routing pressure rather than remove the importance of time.
+
+## 1.4 Later Acts compress earlier Acts; they do not replace them
+
+Acts describe how far the protagonist can reliably progress through a loop, not alternate starting chapters. Unless a future explicitly approved story change moves the loop anchor, every reset returns the protagonist to the same early chronology.
+
+That means:
+
+- an Act 2-capable protagonist still begins with Wren/Kestrel kidnapped and must rescue them again before their local deadline to recreate the post-Act-1 world state and its longer catastrophe window;
+- an Act 3-capable protagonist still has to recreate the important Act 1 and Act 2 causal victories before they can use the time those victories buy;
+- persistent knowledge, Skill, Mastery, Methods, equipment plans and route familiarity make those repeated obligations progressively cheaper;
+- sufficiently solved sequences may unlock Compound Actions/Routines that execute many known steps as one planned action, including eventually a high-level **Rescue Wren/Kestrel** sequence;
+- compression never means the physical event became permanently complete. Costs, prerequisites, risks and current-loop consequences still occur unless the fiction and mechanics explicitly remove them;
+- the player may always revisit and manually play earlier areas/routes when they want to investigate, train, pursue another method, interact with people, or exploit newly learned capabilities.
+
+The intended long-term feeling is not “I start in Act 3 now.” It is “I can solve the first two Acts so efficiently that Act 3 now fits inside the same life.”
 
 ---
 
@@ -328,14 +346,14 @@ Before the first observed catastrophe, the UI may show ordinary day/time but sho
 Knowledge should progress roughly as:
 
 1. **Unknown** — the protagonist knows only the kidnapping, amulet, loop and personally discovered clues.
-2. **Observed once** — the protagonist remembers that something catastrophic happens late on Day 2 under the current world state.
-3. **Investigated** — evidence improves the estimate and begins to connect Vane's work to worsening magical instability.
-4. **Act 1 intervention** — rescuing Wren/Kestrel prevents Vane's accelerating ritual. The old expected catastrophe moment passes without the world ending, proving that the protagonist changed something real.
-5. **Observed later** — the world still ends at a later time. This proves Vane was accelerating the failure rather than causing the underlying problem.
+2. **Observed once** — the protagonist remembers an approximate catastrophe time from one loop under the current world state, not a universal exact timestamp. Controlled variation means one observation establishes a window, not perfect certainty.
+3. **Repeated observation / investigation** — additional loops and evidence improve the estimated window and begin to connect Vane's work to worsening magical instability. Wren/Kestrel's earlier local death deadline is learned and tracked separately from the apocalypse.
+4. **Act 1 intervention** — rescuing Wren/Kestrel before their local deadline prevents Vane's accelerating ritual. The old expected catastrophe window passes without the world ending, proving that the protagonist changed something real.
+5. **Observed later** — the world still ends at a much later time. This proves Vane was accelerating the failure rather than causing the underlying problem and establishes a new, initially uncertain world-state window.
 6. **Act 2 understanding** — targeted magical research identifies an ancient planetary binding and the imprisoned entity breaking it.
-7. **Act 2 intervention** — the protagonist learns enough Glyphcraft to reinforce the failing seal and buys another discrete extension.
+7. **Act 2 intervention** — the protagonist learns enough Glyphcraft to reinforce the failing seal and buys another, still larger discrete extension needed to reach Act 3 content.
 
-The HUD must track what the protagonist actually knows about the **current** world-state deadline. After a successful intervention, a previously precise deadline becomes historical evidence, not automatic knowledge of the new one.
+The HUD must track what the protagonist actually knows about the **current** world-state deadline. A displayed time should therefore be an estimate/range until the protagonist has earned greater precision. After a successful intervention, a previously precise deadline becomes historical evidence, not automatic knowledge of the new one. Local deadlines such as Wren/Kestrel's death may become precise independently of the catastrophe clock if the protagonist has learned them.
 
 The catastrophe is not the Act 1 victory condition. It is the bridge to the larger plot.
 
@@ -404,7 +422,7 @@ That later catastrophe proves two things at once:
 - rescuing Wren/Kestrel genuinely bought time;
 - Vane's ritual was not the root cause.
 
-Wren/Kestrel physically resets with the world and is kidnapped again on the next loop. The rescue therefore remains part of later-loop planning rather than becoming permanently completed world state. Repetition should transform it from a major expedition into a highly optimized route and, if later Story/Gameplay approves it, eventually an earned delegation/automation problem. Do not move the loop anchor merely to erase this consequence.
+Wren/Kestrel physically resets with the world and is kidnapped again on the next loop. The rescue therefore remains part of every later loop rather than becoming permanently completed world state. Repetition should transform it from a major expedition into a highly optimized route and eventually an earned Compound Action/Routine once the sequence is sufficiently understood and reliable. By Act 3, the player should be able to represent a thoroughly solved rescue as a high-level combined action that saves substantial real loop time, while still being free to enter Act 1 areas and perform the route manually. Do not move the loop anchor merely to erase this consequence.
 
 Act 1 areas remain relevant after the rescue. In a loop where Wren/Kestrel has been saved, they can re-enter the Hollow/Bellhollow story as an active character. Bellhollow NPCs still reset, but because they have known the protagonist since childhood, accumulated proof and mastered conversation routes should let the protagonist convince them of the loop increasingly quickly. Once convinced in that loop, the community may treat the protagonist as a local hero and credible witness rather than a random child making impossible claims.
 
@@ -418,7 +436,7 @@ These are canonical story-direction constraints, not immediate implementation wa
 
 `docs/gameplay/magic.md` is the detailed mechanics contract for formal magical education and the seven-school progression. `docs/gameplay/skill.md` defines the general Skills that those Aptitudes can unlock.
 
-Act 1 buys enough additional time for the protagonist to reach substantially farther into the human world. Act 2 is not primarily a library quest; it is the long process of becoming educated enough for the library to be useful.
+Act 1 buys enough additional time for the protagonist to reach substantially farther into the human world. That time is not permanently banked across resets: on every Act 2-capable loop, the protagonist must first rescue Wren/Kestrel and prevent Vane's ritual again, increasingly using compressed routes/Routines to recreate the longer world state cheaply. Act 2 is not primarily a library quest; it is the long process of becoming educated enough for the library to be useful.
 
 Magic should be **exceptionally difficult to learn**. Bellhollow can provide practical foundations and introductions, but formal competence belongs to major schools. Ordinary mages can spend an entire lifetime mastering one school. The protagonist's exceptional path is not faster because they are a chosen prodigy: they use repeated death and retained experience to attempt training that responsible magical education normally stretches across years or decades.
 
@@ -450,7 +468,7 @@ Act 2 ends at/through the Glyph school. The protagonist finally learns enough bi
 
 ## 10.2 Act 3 — Portals, Arenthia and the source of magic
 
-By Act 3 the protagonist is a genuinely competent magic user. The game should return strongly to exploration, now transformed by magical capability. Old Act 1/2 locations remain relevant because newly learned magic can expose routes, meanings and ancient structures that were always present but previously incomprehensible.
+By Act 3 the protagonist is a genuinely competent magic user, but each reset still begins before the earlier victories have been recreated. The protagonist must still rescue Wren/Kestrel and re-establish the causal gains from Acts 1 and 2; the difference is that mature knowledge, Mastery, Skills, Methods and Routine Compression can collapse what once consumed days or weeks of player attention into a small number of reliable high-level actions. The game should return strongly to exploration, now transformed by magical capability. Old Act 1/2 locations remain relevant because newly learned magic can expose routes, meanings and ancient structures that were always present but previously incomprehensible.
 
 Act 3 opens around the lost ancient **transporter portal network**. Portal structures exist at least at:
 
@@ -627,7 +645,7 @@ Scope:
 - rescue Wren/Kestrel through accumulated knowledge, skill and mastery;
 - prevent Vane's ritual and let the previously expected catastrophe deadline pass;
 - later reveal within the same loop that the world still ends, but later than before;
-- preserve the physical reset: Wren/Kestrel is kidnapped again next loop and the rescue becomes an optimization problem;
+- preserve the physical reset: Wren/Kestrel is kidnapped again next loop, dies on an earlier local deadline if not reached, and the rescue becomes an optimization/compression problem rather than permanent completion;
 - establish the post-Act-1 question of what Vane was actually disturbing and how to stop the deeper catastrophe;
 - full Act 1 rebalance/playtest.
 
@@ -641,7 +659,9 @@ Measure:
 - loops to successful Wren/Kestrel rescue;
 - total fresh-player Act 1 duration;
 - whether later objectives become reachable primarily because earlier routes became cheaper;
-- how much additional time preventing Vane's ritual buys, and whether that extension opens meaningful new choices rather than trivializing time pressure.
+- the initial catastrophe-window distribution and whether its controlled variation creates uncertainty without making planning feel arbitrary;
+- Wren/Kestrel's local death deadline relative to the catastrophe window;
+- how much additional time preventing Vane's ritual buys — provisionally on the order of several weeks — and whether that extension opens meaningful new choices rather than trivializing time pressure.
 
 Target a first successful Act 1 rescue at roughly **12–20 loops**, subject to playtest rather than scripted deaths.
 
@@ -681,7 +701,7 @@ A fresh player should be able to experience all of this without external explana
 - save Wren/Kestrel as the Act 1 victory and prevent the accelerating ritual;
 - reach the previously expected catastrophe moment and discover that it no longer ends the world;
 - later experience that the world still ends, proving the rescue bought time rather than solved the root cause;
-- begin later loops knowing Wren/Kestrel must physically be rescued again, while the route becomes dramatically cheaper through knowledge and mastery;
+- begin later loops knowing Wren/Kestrel must physically be rescued again before their earlier local deadline, while the route becomes dramatically cheaper through knowledge, Skill, Mastery, Methods and eventually Routine Compression;
 - leave Act 1 with a clear larger question: what was Vane actually disturbing, and what causes the later catastrophe?;
 - feel that reaching farther content is possible because early-loop tasks became dramatically cheaper **and** because a major story intervention earned additional time;
 - enter Act 2 with the expectation that each formal magic school is itself a long discovery, travel, hazard and admission project rather than a trainer destination;
@@ -728,9 +748,11 @@ Review in depth:
 - what prevents the sentry from being an infinite optimal training dummy;
 - what loop-time budgets later regions should demand;
 - when solved atomic actions become eligible for Compound Actions/Routines, how much time compression comes from shared setup/route optimization versus explicit routine familiarity, and what prevents compression from bypassing meaningful decisions;
-- how discrete story-caused catastrophe extensions coexist with the normal rule that skill/mastery improve efficiency rather than loop length;
-- how much time Act 1 and Act 2 interventions should buy without making earlier routing choices irrelevant;
-- how repeated rescue of Wren/Kestrel is compressed mechanically while remaining a real per-loop physical outcome;
+- how modest per-loop catastrophe variation is generated and communicated without making planning arbitrary or leaking hidden timing;
+- how local deadlines such as Wren/Kestrel's death interact with the later catastrophe deadline;
+- how discrete story-caused catastrophe extensions coexist with the normal rule that skill/mastery improve efficiency rather than directly moving the catastrophe;
+- how much time Act 1 and Act 2 interventions should buy without making earlier routing choices irrelevant, using the plan's illustrative several-week Act 1 extension only as a starting scale rather than a locked number;
+- how repeated rescue of Wren/Kestrel is compressed mechanically while remaining a real per-loop physical outcome, including when the full route becomes eligible for a high-level Compound Action/Routine and how manual replay remains available;
 - how school discovery routes, traps/hazards, age/credibility barriers, admission/study and portal research avoid becoming mandatory linear grinds;
 - how lethal looper-training compresses lifetime-scale magical education without turning repeated suicide into optimal XP farming;
 - how Health, supplies, monsters, failed stealth and dangerous magic make death informative while preserving the cost of losing the rest of a loop.
@@ -746,7 +768,7 @@ The initial UX review establishes the following implementation-facing contract:
 - action surfaces should prioritize method, resulting time/cost, availability and meaningful learning state; detailed task/group multiplier decomposition should move behind progressive disclosure where space is needed;
 - self-taught Skill learning must visibly move through useful learning → slowing learning → self-taught plateau → known need for instruction → renewed learning potential after instruction, without naming undiscovered teachers or sources; exact Mastery may continue to improve while broad Skill learning is plateaued, and feedback must make that divergence understandable;
 - sentry-specific familiarity may reveal only observations the protagonist has witnessed or validly inferred. Do not leak future moves, total pattern counts, undiscovered methods or hidden remaining knowledge through denominators, empty slots or completion bars;
-- catastrophe HUD states are knowledge-gated: ordinary time while completely unknown → approximate remembered timing after witnessing → better estimates through evidence → precise deadline only when learned → old expected deadline visibly disproven by intervention → later deadline unknown until new evidence earns precision. No countdown-derived colour/progress signal may leak the hidden deadline early;
+- catastrophe HUD states are knowledge-gated and compatible with controlled timing variation: ordinary time while completely unknown → approximate remembered window after witnessing → better estimates through repeated observation/evidence → precise information only when actually learned → old expected window visibly disproven by intervention → later world-state window unknown until new evidence earns precision. Local deadlines such as Wren/Kestrel's death are tracked separately when learned. No countdown-derived colour/progress signal may leak hidden timing early;
 - affected World/HUD/Map/Journal/Learning/action-method surfaces must remain usable around 400 CSS px at 1.3× in-game text scaling. Additions must be paid for through removal/consolidation rather than indefinite card stacking; consider compacting the persistent character panel outside World on narrow screens;
 - important state must not rely on colour alone, and optimizing players must retain access to resulting action time/cost even when detailed multiplier math is progressively disclosed.
 
