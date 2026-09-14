@@ -26,7 +26,8 @@ Detailed gameplay contracts now live under `docs/gameplay/`:
 
 - `skill.md` — the hidden prerequisite graph, learning ceilings, persistent curricula, Skill math, Act gates and old-area reinterpretation;
 - `survival.md` — Health/Hydration/Satiety, combat and hazard damage, supplies, recovery, productive death and persistence presentation;
-- `magic.md` — lifetime-scale magical education, lethal looper training, the seven schools, school discovery/admission journeys and school-specific risks.
+- `magic.md` — lifetime-scale magical education, lethal looper training, the seven schools, school discovery/admission journeys and school-specific risks;
+- `combined_Task.md` — Compound Actions, Routine Compression, unlock requirements, believable multitasking, preserved costs/risks and finite routine familiarity.
 
 These documents expand the mechanics summarized in this plan. They are design contracts, not claims that the systems are already implemented.
 
@@ -54,6 +55,8 @@ The player should not substantially solve the Hollow in one pass. The area shoul
 - how a solved early region becomes a cheap launch sequence for farther goals.
 
 The west sentry is the Hollow's main graduation wall. Several failed attempts are expected on a normal combat route. That is a feature, not a balance defect.
+
+As repeated execution becomes solved, Loopbound should also compress routine work. `docs/gameplay/combined_Task.md` defines how mastered atomic actions become Compound Actions and larger Routines. Compression is earned through persistent knowledge, Skills, Methods, exact Mastery and route familiarity; it preserves physical costs and risks while removing redundant travel/setup and enabling believable multitasking. A mature protagonist should not need the player to manually click every solved provisioning step forever.
 
 ## 1.2 Saving Wren/Kestrel is the Act 1 goal
 
@@ -569,6 +572,8 @@ Scope:
 
 Acceptance must prove that repeated sentry fights rapidly improve that fight, only slowly improve combat generally, and eventually reach a sentry-specific plateau that cannot be farmed forever.
 
+This wave should also define the content/model vocabulary needed for authored Compound Actions and Routines from `docs/gameplay/combined_Task.md`, even if broad routine content is staged later. Combined tasks must reference real component actions/methods and must not become a parallel rule engine.
+
 ## Wave 3 — Survival + Hollow graduation
 
 **Goal:** finish the Hollow as the complete tutorial sandbox using the Survival contract in `docs/gameplay/survival.md`.
@@ -601,7 +606,8 @@ Scope:
 - jobs/economy/food/water/equipment where they create decisions;
 - teacher availability and lesson tradeoffs;
 - magical and mundane shortcuts;
-- multiple credible sentry/route solutions.
+- multiple credible sentry/route solutions;
+- first authored Routine Compression slice, such as a mastered Hollow provisioning/departure sequence, proving that solved actions can combine without bypassing their underlying costs or risks.
 
 ## Wave 5 — Wren/Kestrel rescue + failed-salvation reveal + Act 1 acceptance
 
@@ -693,7 +699,7 @@ Remaining Story questions include:
 
 ## Agent 20 — Gameplay Mechanics & Balance
 
-Treat `docs/gameplay/skill.md`, `docs/gameplay/survival.md`, and `docs/gameplay/magic.md` as the detailed mechanics briefs owned by Gameplay and keep them synchronized with this plan.
+Treat `docs/gameplay/skill.md`, `docs/gameplay/survival.md`, `docs/gameplay/magic.md`, and `docs/gameplay/combined_Task.md` as the detailed mechanics briefs owned by Gameplay and keep them synchronized with this plan.
 
 Review in depth:
 
@@ -707,6 +713,7 @@ Review in depth:
 - when Health/Hydration/Satiety become visible;
 - what prevents the sentry from being an infinite optimal training dummy;
 - what loop-time budgets later regions should demand;
+- when solved atomic actions become eligible for Compound Actions/Routines, how much time compression comes from shared setup/route optimization versus explicit routine familiarity, and what prevents compression from bypassing meaningful decisions;
 - how discrete story-caused catastrophe extensions coexist with the normal rule that skill/mastery improve efficiency rather than loop length;
 - how much time Act 1 and Act 2 interventions should buy without making earlier routing choices irrelevant;
 - how repeated rescue of Wren/Kestrel is compressed mechanically while remaining a real per-loop physical outcome;
