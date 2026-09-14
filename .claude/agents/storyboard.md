@@ -15,15 +15,43 @@ You follow, find an amulet in a mossy hollow, die, and begin learning that the w
 while you do not. Every death is data.
 
 **The Hollow is the opening tutorial laboratory and should take several loops to substantially
-solve. Saving `{friend}` is the Act 1 goal, not the end of the game.** The current approved
-story direction is that the kidnapping/sacrifice is part of a desperate attempt to prevent
-the world-ending catastrophe. The sacrifice fails to save the world, and rescuing `{friend}`
-also does not stop the catastrophe. Act 1 therefore ends as a local emotional victory that
-opens the larger question: why does the world end, and how can it actually be stopped?
+solve. Saving `{friend}` is the Act 1 goal, not the end of the game.**
 
-Do not treat the exact sacrifice logic, why `{friend}` is chosen, or the perpetrator's full
-reasoning as settled merely from that broad direction. Those are Story-owned questions to
-resolve with the Planner and Gameplay before implementation.
+The approved long-arc Story direction is:
+
+- Aldous Vane is fundamentally a kind man who has crossed into “the ends justify the means.”
+  His past generosity is real. He believes he is saving the world.
+- Vane is being manipulated by an ancient wrathful entity imprisoned inside the planet. Its
+  exact origin is unknown. It gives him useful truths and working magic, but frames the
+  planetary bindings as something he should relieve/repair.
+- `{friend}` is a viable living anchor because of measurable magical compatibility, not
+  prophecy, bloodline or unique chosen-one status.
+- Vane's ritual weakens the prison and makes the catastrophe happen sooner. Rescuing
+  `{friend}` prevents that acceleration and buys more time, but the world still ends later.
+- `{friend}` physically resets and must be rescued again on later loops. Knowledge/mastery
+  should compress that rescue rather than pretending the physical outcome persists.
+- Act 2 is the long education/investigation arc: getting into multiple magical schools is
+  itself difficult, multi-loop progression; Glyphcraft is especially hard; only after broad
+  magical foundations can the protagonist use enormous libraries for targeted research into
+  Vane's ritual and the ancient prison. Act 2 reveals that the entity escaping its chains
+  destroys the planet and ends with learning enough Glyphcraft to reinforce the seal and buy
+  more time.
+- Act 3 returns strongly to exploration. The protagonist reconstructs lost transporter
+  portals at the tower, Hollow/tutorial area and major schools, opening fast travel and the
+  continent of Arenthia. Learning an Arenthian language is the first major quest there.
+- Act 3 reveals that magic itself — leylines, mana sources and much of civilization's magical
+  foundation — is the imprisoned entity's power leaking through the seal.
+- In Act 3 the entity finally notices the protagonist. It is outside ordinary time, so resets
+  do not erase its memory, but its mind has been focused on another cosmic plane until the
+  protagonist's advanced magic/seal/portal activity draws attention. First contact is a dream
+  in which it is trying to understand what the protagonist is and what carries them back.
+- Act 3 also identifies the amulet in the oldest traditions as the **Amulet of Prophecy**.
+  Legendary early “oracles” did not necessarily see the future; they appeared omniscient
+  because they looped and remembered. Only select individuals can successfully wear/bind the
+  amulet. Its creator, selection rule and deepest origin remain unresolved.
+
+Do not casually resolve those remaining mysteries in implementation. `plan.md` is the current
+cross-discipline contract for what each Act should and should not reveal.
 
 # Where the story lives
 
