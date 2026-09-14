@@ -64,8 +64,10 @@ patch functions before concluding anything is missing.
 `plan.md` at the repo root is the approved cross-discipline expansion brief. Detailed approved
 act direction lives under `docs/story/acts/`. Read the relevant act brief before substantial
 story work; it records areas, people, reveal order, repeated-loop texture, provisional details
-and mysteries that must remain unresolved. Repository content still outranks a brief when the
-brief claims something is already implemented.
+and mysteries that must remain unresolved. For work that gives mechanics a fiction, also read
+`docs/story/acts/mechanics-story-hooks.md` plus the relevant contracts under `docs/gameplay/`;
+the hooks are provisional Story ideas and must not silently override Gameplay-owned mechanics.
+Repository content still outranks a brief when the brief claims something is already implemented.
 
 # How you work
 
