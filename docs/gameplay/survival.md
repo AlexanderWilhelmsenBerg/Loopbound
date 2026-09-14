@@ -384,7 +384,7 @@ Mastery grants -20% hunger
 
 If a mastered task takes one fifth the time, it already consumes approximately one fifth the time-based survival cost. Do not stack a second generic metabolism discount on top.
 
-The baseline catastrophe loop remains **48 in-loop hours**. Survival progression, route knowledge and Mastery reclaim portions of that fixed budget; ordinary survival progression does not extend it.
+The baseline uncorrected catastrophe state remains **48 in-loop hours**. Survival progression, route knowledge and Mastery reclaim portions of that budget; ordinary progression does not extend it. The separately approved Act 1 causal intervention may replace the current-loop deadline with the corrected **absolute 120-hour-from-loop-start** state because the physical cause changed. That exception is a world-state transition, not Survival progression, and reset restores the 48-hour state.
 
 ## 13. Survival complexity arrives because the player succeeds
 

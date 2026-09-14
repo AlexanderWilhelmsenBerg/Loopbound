@@ -63,6 +63,17 @@ Canonical relationship:
 
 Group Mastery does not have teachers, curricula or learning ceilings and does **not** directly feed Skill XP. The same action may independently produce exact Mastery, group Mastery and Skill practice, but each reward is calculated by its own rules. Broad Mastery should not become a second player-facing Skill tree that duplicates the same progression fantasy.
 
+### Minimum relationship to action performance
+
+Formal Skill is not only a progression gate. A higher relevant Skill must improve meaningful action performance even when exact Mastery is zero, so competence transfers to unfamiliar problems.
+
+- **Method** chooses the authored solution profile: prerequisites, base costs/time, risks and possible outcomes.
+- **Skill** provides broad competence. Depending on the action family it may affect capability/eligibility, success reliability, quality, risk control and/or an appropriate share of execution efficiency.
+- **Exact Mastery** provides bounded familiarity/efficiency for the exact action, route or encounter and stops improving at its authored cap.
+- **Group Mastery** remains the shipped modest execution-familiarity transfer across closely related repeated work. It does not gain teachers/curricula/capability tiers and must not become a second transferable Skill curve.
+
+These are independent inputs, not conversion paths. A skilled swordsman should approach a new opponent better than a novice even with zero opponent Mastery. Conversely, a novice can become fully familiar with one sentry yet still execute with novice-level general technique. Skill does not raise exact-Mastery capacity, and no rule requires all progression layers to reduce the same duration number.
+
 ## 3. General Skill learning curve
 
 General Skills use a saturating curve toward a **current learning ceiling**.

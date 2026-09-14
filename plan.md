@@ -74,8 +74,8 @@ The approved Story direction is now more specific:
 - **Vane knows the terminal coupling will kill the anchor by the time he orders the abduction.** Earlier work may have sought a nonlethal solution, but he knowingly crosses the moral line because he believes one death can prevent millions.
 - **Vane's ritual is based on real symptoms and can produce real local increases in magical flow.** The failure is ontological, not one arithmetic mistake: Vane mistakes restraints for obstructed channels and does not understand the system boundary, topology, energy source or long-term boundary conditions. The apparent local success therefore reinforces a model that is fundamentally wrong.
 - **The sacrifice accelerates the catastrophe.** Completing the ritual weakens containment; stopping it prevents that acceleration, but the deeper system was already failing and the world still ends later.
-- **Wren/Kestrel has a deterministic 36-hour current-loop terminal-coupling deadline.** If the protagonist fails to prevent the coupling, Wren/Kestrel dies and the accelerated world state becomes irreversible for that loop; the loop itself continues until the catastrophe so failure can still teach the player.
-- **Rescuing Wren/Kestrel matters materially.** A qualifying intervention before that deadline prevents the acceleration and establishes the approved post-rescue world state for the remainder of that loop.
+- **Wren/Kestrel has a deterministic 36-hour current-loop terminal-coupling deadline.** The engine boundary is strict: a qualifying prevention transition must **complete while elapsed loop time is `< 36h`**. Merely starting an intervention before 36h is insufficient. At exactly 36h, unresolved terminal coupling wins; a completion timestamped at that same boundary is too late. Intermediate preparation/progress does not buy partial time unless an authored step is itself explicitly defined as the qualifying prevention transition. If coupling occurs, Wren/Kestrel dies and the accelerated world state becomes irreversible for that loop; the loop itself continues until the catastrophe so failure can still teach the player.
+- **Rescuing Wren/Kestrel matters materially.** Once a qualifying prevention transition has completed before 36h, terminal coupling can no longer fire in that loop and the corrected world state is established. This is engine/world truth; the player-facing UI may expose the 36-hour precision only after the protagonist has legitimately learned it.
 
 The rescue is therefore both emotionally real and strategically transformative. It does not solve the apocalypse; it changes the conditions under which the protagonist can investigate it.
 
@@ -101,9 +101,13 @@ The player cannot grind ordinary stats to make the apocalypse wait. Skill and ma
 
 The baseline Act 1 catastrophe remains the existing **fixed 48-hour** world-state deadline. The protagonist's *knowledge* of that deadline is not fixed at omniscient precision: before witnessing/evidence, the HUD shows ordinary world time only; after witnessing it can record only what the protagonist can reasonably remember; later evidence may justify greater precision. Hidden timing must never leak through colours, bars or warning states.
 
-The Act 1 intervention now has an approved Gameplay contract. The uncorrected world state ends at **48 in-loop hours**. Preventing Wren/Kestrel's terminal coupling before the 36-hour local deadline creates the corrected current-loop world state with a **fixed 120-hour catastrophe deadline, measured absolutely from loop start**. This is a discrete causal consequence of stopping Vane's acceleration, not an additive “+72 hours” stat bonus and not a reward that Skill, Mastery, Survival or grinding can reproduce. On reset the physical world returns to the uncorrected 48-hour state, so the protagonist must recreate the rescue/intervention each loop to regain the 120-hour window.
+The Act 1 intervention now has an approved Gameplay contract. Keep three layers distinct:
 
-The protagonist does not automatically know either deadline with engine precision. A learned 48-hour forecast becomes historical/invalid once the intervention changes the world state; the 120-hour deadline must be learned through observation/evidence in that corrected state before the UI may present it precisely. Later Acts may establish additional discrete causal deadline changes, but those remain separate Story + Gameplay decisions.
+- **Engine truth:** the uncorrected catastrophe deadline is **48 in-loop hours from loop start**. A qualifying prevention transition completed at elapsed time `< 36h` replaces the current-loop catastrophe deadline with **120 in-loop hours from loop start**. This is an absolute deadline assignment, not `+72h`; repeated or duplicate firing must be idempotent and cannot stack extensions. At elapsed time exactly 36h, unresolved terminal coupling resolves first and the qualifying prevention is too late.
+- **Physical world state:** before the qualifying transition, the loop is in the uncorrected/accelerated state. Once prevention completes in time, that loop enters the corrected state and remains there. Partial/intermediate steps do not create fractional extensions unless a future separately approved mechanic explicitly defines such a state. On reset, physical state returns to the uncorrected 48-hour baseline, so the rescue/intervention must be recreated.
+- **Player knowledge:** engine precision is not automatically UI knowledge. A learned 48-hour forecast becomes historical/invalid once the intervention changes the world state; the 120-hour deadline must be learned through observation/evidence in that corrected state before the UI may present it precisely. The same knowledge gate applies to the exact 36-hour coupling boundary.
+
+This is a discrete causal consequence of stopping Vane's acceleration, not a stat bonus and not a reward that Skill, Mastery, Survival or grinding can reproduce. Later Acts may establish additional discrete causal deadline changes, but those remain separate Story + Gameplay decisions.
 
 ## 1.4 Later Acts compress earlier Acts; they do not replace them
 
@@ -157,6 +161,18 @@ General skills are broad capabilities such as Swordsmanship, Tracking, First Aid
 Using a related action can improve the relevant broad skill, but slowly. Fighting the sentry should make the protagonist somewhat better at combat generally, yet nowhere near as quickly as it teaches the protagonist how that exact sentry behaves.
 
 General skills should matter against new problems. A player who has learned solid sword fundamentals should start a later fight better prepared than a complete novice, even though the new opponent still has to be learned.
+
+### Minimum Skill → action-performance contract
+
+Agent 40 must not choose what a higher Skill value means during implementation. The minimum Gameplay-owned relationship is:
+
+- **Method chooses the solution profile**: what the protagonist is attempting, including its authored prerequisites, base time/cost, risks and possible outcomes. A Method is not itself a generic progression multiplier.
+- **Skill is the primary transferable competence layer.** Relevant Skill must improve performance on unfamiliar as well as familiar problems. Depending on the authored action, that can mean capability/eligibility, success reliability, quality, risk control and/or an appropriate share of execution efficiency. At least one meaningful performance dimension must improve when relevant Skill rises; Skill cannot exist only as an XP/lock bar.
+- **Exact Mastery is bounded familiarity with this exact action/route/encounter.** It improves familiar execution within its authored finite endpoint. It may reclaim time or improve reliable exploitation of known openings, but it does not substitute for broad competence and Skill never raises its cap.
+- **Broad group Mastery remains the shipped modest execution-familiarity transfer.** Preserve its existing role unless separately changed; do not give it teacher ceilings, capability gates or another full transferable performance curve that duplicates Skill.
+- **The systems combine without auto-feeding each other.** A high-Skill protagonist facing an unfamiliar problem (zero exact Mastery) must perform better than a novice; a low-Skill protagonist with high exact Mastery may know a familiar problem extremely well yet still lack broader technique; Methods can change which Skill/Knowledge requirements and performance profile apply.
+
+Do not assume every layer must multiply the same time number. The implementation may preserve existing Mastery timing semantics while Skills affect the broader performance dimensions approved for each action family. Exact formulas and balance constants remain Agent-20 tuning, but these distinct roles are canonical.
 
 ## 3.2 Self-teaching has soft limits
 
@@ -282,6 +298,20 @@ General Skills still require explicit persistent semantics of their own where ge
 New reusable Skill/Survival semantics should not primarily exist as ad-hoc runtime mutation in `src/content/index.ts`. When touched functionality becomes author-facing, prefer validated content primitives and the existing content/event framework. This is a constraint against duplication, not a mandate to refactor unrelated working content.
 
 Agent 40 owns migration implementation, state shape and repair mechanics after the design semantics are approved. Agent 20 owns what historical progress *means* mechanically. Agent 10 owns what remembered story knowledge means. Do not use migration code to invent either answer.
+
+### Dynamic catastrophe deadline architecture constraint
+
+The shipped `doomClock.totalDurationSec` is a useful foundation, but the approved 48h→120h transition makes the current-loop catastrophe deadline meaningfully mutable. Agent 40 owns the implementation shape, but the implementation must satisfy these semantics:
+
+- represent deadline replacement through a **generic, validated content/state primitive** where appropriate, not story-ID conditionals embedded in `Game.ts`;
+- the corrected transition **sets the absolute deadline to 120h from loop start**; it must not implement an additive `+72h` operation;
+- applying the same transition repeatedly is idempotent and cannot stack extensions;
+- save/restore preserves the active current-loop deadline/world state;
+- `repair()`/migration handles legacy or malformed mutable-deadline state safely, without granting a corrected state merely because persistent knowledge says the player has achieved it before;
+- reset restores the authored uncorrected 48h physical state and tests prove the corrected 120h state does not leak across loops;
+- story-specific catastrophe narration remains authored/content-driven and must not stay hard-coded to phrases such as “dusk, day 2” once more than one physical deadline can exist.
+
+This constrains semantics, not TypeScript API names or class structure.
 
 ---
 
@@ -596,10 +626,10 @@ Acceptance: authored actions can express the semantics needed by later learning/
 - hard-cap exact action/encounter Mastery;
 - award zero exact progress after cap;
 - keep broad group familiarity behavior intact unless explicitly changed;
-- add sentry acceptance proving it cannot be farmed for infinite exact progress;
-- keep broad Skill practice independently challenge-relevant so a solved/trivial sentry does not remain the optimal broad-combat training target.
+- add sentry acceptance proving it cannot be farmed for infinite **exact-Mastery** progress;
+- present “fully understood” truthfully without leaking undiscovered encounter structure, future moves, hidden Methods or hidden denominators.
 
-Acceptance: exact Mastery has a literal finite endpoint, “fully understood” is observable without leaking undiscovered encounter information, and a solved sentry is not an infinite optimal training target.
+Acceptance: exact Mastery has a literal finite endpoint, “fully understood” is observable without leaking undiscovered encounter information, broad group Mastery remains intact under its existing rules, and the sentry cannot be farmed for infinite exact progress. Formal Skill learning/challenge relevance is not required by this slice.
 
 ## Slice 4 — General Skill foundation
 
@@ -609,18 +639,20 @@ Acceptance: exact Mastery has a literal finite endpoint, “fully understood” 
 - add conditions/effects/validation/repair defaults needed for Skill references;
 - do not convert historical broad Mastery into Skill without a separately approved rule.
 
-Acceptance: one inert/test Skill can persist, migrate safely and be referenced by content without changing existing gameplay balance.
+Acceptance: Skill persistence, migration/`repair()` defaults, validation and content references are proven without changing existing gameplay balance. Use either a real future Skill definition (for example Swordsmanship) with **no production earning route yet**, or keep synthetic Skills entirely in automated tests/fixtures. Do not persist a production `test_skill`/throwaway Skill that later needs save-format cleanup.
 
 ## Slice 5 — Applied Skill learning + self-taught plateau
 
 **Primary implementation owner:** Agent 40. **Design gate:** Agent 20; presentation gate Agent 30.
 
 - prove one Act 1 Skill through real relevant practice;
+- implement the minimum Skill→action-performance contract: Skill improves transferable performance, exact Mastery improves bounded familiarity with the exact problem, existing broad group Mastery remains modest execution familiarity, and Method selects the solution profile rather than acting as another generic progression multiplier;
 - implement diminishing learning toward the current ceiling;
 - stop productive broad learning at the plateau with no banked overflow;
-- keep exact Mastery able to progress independently until its own cap.
+- keep exact Mastery able to progress independently until its own cap;
+- apply challenge relevance to Skill practice so a solved/trivial sentry ceases to be an optimal source of broad Swordsmanship learning even though the encounter remains physically repeatable.
 
-Acceptance: the player can understand “I am still learning this exact problem, but this is no longer teaching me broader technique,” or the reverse, when those states diverge.
+Acceptance: the player can understand “I am still learning this exact problem, but this is no longer teaching me broader technique,” or the reverse, when those states diverge; a higher relevant Skill has a real transferable performance effect even at zero exact Mastery; and a trivialized sentry is not an infinite optimal broad-Skill training target.
 
 ## Slice 6 — First teacher-raised ceiling vertical slice
 
@@ -683,8 +715,8 @@ Acceptance: the Hollow evolves from dangerous uncertainty into a compact, effici
 
 - complete the bandit/tower evidence chain;
 - establish the Relief Anchor model: Vane's sincere but immoral failed-salvation theory, terminal-coupling culpability, and Wren/Kestrel's non-unique low-phase-drift compatibility;
-- enforce the learned 36-hour rescue/terminal-coupling deadline and the binary corrected-vs-accelerated world-state consequence;
-- rescue Wren/Kestrel through accumulated knowledge/capability and establish the corrected 120-hour current-loop catastrophe state without leaking its precision before earned;
+- enforce the 36-hour terminal-coupling engine boundary exactly: the qualifying prevention transition must complete at elapsed time `< 36h`; starting earlier is insufficient, exact-36h/same-boundary completion loses to coupling, and intermediate progress buys no partial extension unless separately authored as the qualifying transition; expose that precision to the player only once learned;
+- rescue Wren/Kestrel through accumulated knowledge/capability and establish the corrected **absolute 120-hour-from-loop-start** current-loop catastrophe state through the generic deadline/world-state primitive, without leaking its precision before earned; repeated transition firing must not stack;
 - preserve the deeper catastrophe and the approved Act 1 reveal boundary: Act 1 disproves Vane's model but does not reveal the full imprisoned-entity/prison/source-of-magic cosmology;
 - preserve physical reset semantics: Wren/Kestrel resets and the world returns to the 48-hour state, while knowledge/capability/routing persist;
 - retain manual replay of earlier content even if later Routine Compression makes the rescue cheaper.
@@ -812,6 +844,8 @@ The architecture advisory review is accepted. Implementation should reuse `Persi
 Agent 40 owns the implementation shape: TypeScript structures, persistence defaults, `repair()`/migration mechanics, validators, internal APIs, function/test decomposition and cross-lane integration. Persisted model changes must work for old saves; historical Mastery/progress must not become Skill competence without an Agent-20-approved semantic conversion rule.
 
 Do not make `src/content/index.ts` runtime mutation the primary authoring mechanism for new Skill/Survival/story truth. When touched behavior is reusable authoring surface, prefer validated content primitives and the existing content/event framework. This is a scoped architectural constraint, not a mandate for broad refactoring.
+
+For catastrophe timing, this specifically means the 48h→120h causal transition must use a generic validated content/state mechanism rather than story-ID branches in `Game.ts`; preserve the active current-loop deadline across save/restore, make replacement idempotent and absolute-from-loop-start, restore 48h on reset, and keep deadline-specific narration in authored content. Agent 40 chooses the API/state shape that satisfies those constraints.
 
 ## Agent 50 — Code Reviewer / Game Acceptance
 

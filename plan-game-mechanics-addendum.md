@@ -374,7 +374,37 @@ Survival, Skill, Mastery and ordinary progression must not extend that clock.
 
 Only approved discrete story/world interventions may alter the catastrophe deadline by physically changing its cause.
 
-## 9. Existing-save semantic policy
+## 9. Final implementation clarifications
+
+### 9.1 Exact 36-hour terminal-coupling boundary
+
+The accepted Gameplay boundary is based on **completion of the qualifying prevention transition**, not action start time.
+
+- The transition succeeds only when it completes at elapsed loop time **`< 36h`**.
+- Starting before 36h and completing at or after 36h does not prevent terminal coupling.
+- At exactly 36h, if prevention has not already completed, terminal coupling resolves; a completion timestamped on that same boundary is too late. This removes `<` versus `<=` and same-tick ordering ambiguity.
+- Intermediate preparation/progress does not create a partial extension. It matters only if an authored intermediate step is explicitly the qualifying prevention transition.
+- Once prevention has completed in time, coupling cannot subsequently fire in that loop.
+
+Keep engine truth, player knowledge and physical state separate: the engine enforces the boundary regardless of whether the protagonist knows its precision; the UI reveals precision only when earned; and reset recreates the uncorrected physical state.
+
+### 9.2 Minimum Skill → execution/performance contract
+
+Skill must have a real transferable performance meaning; it is not only a learning bar or content key.
+
+- **Method** selects the authored solution profile: prerequisites, base time/cost, risk and possible outcomes.
+- **Skill** is the primary transferable competence layer and improves meaningful performance on unfamiliar as well as familiar problems. Depending on the action family, that may be capability/eligibility, success reliability, quality, risk control and/or an appropriate share of execution efficiency.
+- **Exact Mastery** is bounded familiarity with the exact task/route/encounter and improves familiar execution only within its finite authored endpoint. Skill never raises that endpoint.
+- **Broad group Mastery** keeps its shipped role as modest execution-familiarity transfer. It must not acquire teacher ceilings/curricula or another full transferable performance curve that duplicates Skill.
+- These systems may all apply to one action without feeding each other's progression. A high-Skill character with zero exact Mastery must still outperform a novice on a new relevant problem; a low-Skill character may fully understand one exact problem yet still lack broad technique.
+
+No rule requires Skill, exact Mastery and broad Mastery to multiply the same duration value. Preserve distinct semantics first; exact formulas and balance constants remain tuning.
+
+### 9.3 Corrected catastrophe deadline semantics
+
+The successful Act 1 prevention changes the current-loop catastrophe deadline from the uncorrected **48h** state to an absolute **120h from loop start** corrected state. It is deadline replacement, not `+72h`; repeated application cannot stack. Save/restore must preserve the current-loop state, while loop reset restores the uncorrected 48h physical state. The implementation should expose this through generic validated content/state semantics rather than story-ID conditionals in the engine.
+
+## 10. Existing-save semantic policy
 
 When general Skills are introduced, existing save data should preserve what it already means rather than being reinterpreted into convenient new levels.
 
@@ -414,7 +444,7 @@ It should not imply an arbitrary starting Swordsmanship level.
 
 > **Existing players retain every accomplishment they actually earned, but receive no inferred general-Skill levels from unrelated historical counters.**
 
-## 10. Implementation acceptance criteria
+## 11. Implementation acceptance criteria
 
 Before implementation is accepted, tests and playtesting should demonstrate at least the following:
 
@@ -433,7 +463,7 @@ Before implementation is accepted, tests and playtesting should demonstrate at l
 
 Passing unit tests alone is not enough. Agent 20 acceptance must also taste the actual pacing across several loops.
 
-## 11. Tuning status
+## 12. Tuning status
 
 The following are **canonical design rules** and should not be casually altered during implementation:
 
@@ -467,7 +497,7 @@ The following are **provisional tuning** and are expected to change after playte
 
 The design should be implemented so these values can be tuned without changing the semantic contract.
 
-## 12. Remaining cross-discipline ownership
+## 13. Remaining cross-discipline ownership
 
 ### Agent 10 — Story & Worldbuilding
 

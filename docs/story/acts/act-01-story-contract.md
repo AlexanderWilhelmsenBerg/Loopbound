@@ -254,7 +254,7 @@ Eventually the protagonist may legitimately know the exact 48-hour opening deadl
 
 After an intervention changes the causal world state, the old 48-hour prediction becomes historical evidence. The UI may show that the expected moment has passed; it must not invent precision for the new world state before evidence earns it.
 
-Whether Wren/Kestrel also needs a separate local death deadline is **not a Story decision** and is not established by current shipped story. Agent 20 must decide whether it is mechanically necessary; Agent 00 must ratify it if adopted.
+Gameplay/Agent 00 have now ratified a separate **36-hour terminal-coupling boundary** for Wren/Kestrel. Story's obligation is to provide a legitimate evidence/reveal path for that urgency without granting the protagonist engine precision prematurely. The physical rule is strict: prevention must already have completed before the 36-hour boundary; Story must not imply that merely beginning the rescue before that point is sufficient.
 
 ---
 
@@ -365,30 +365,27 @@ None of those changes are implemented by this documentation PR.
 
 ### Agent 20 — Gameplay Mechanics & Balance
 
-Agent 20 must decide, with real in-loop numbers and dominant-strategy analysis:
+Agent 20 has resolved the Act 1 timing/learning questions relevant to this Story contract:
 
-- with the fixed 48-hour opening baseline preserved, what catastrophe timing applies after the Act 1 intervention;
-- what evidence/mechanic earns precise HUD countdown knowledge in each world state;
-- whether Wren/Kestrel needs a separate local deadline at all, and if so what physical event defines it and how the protagonist learns it;
-- how much usable time stopping Vane buys and whether partial intervention can buy partial time;
-- how the engine/UI invalidates a previously precise catastrophe forecast after a causal intervention;
-- whether observation can contribute to exact sentry familiarity or whether exact Mastery requires execution/practice;
+- uncorrected catastrophe: 48h from loop start; corrected post-prevention catastrophe: absolute 120h from loop start;
+- Wren/Kestrel terminal coupling: qualifying prevention must complete at `< 36h`; exact-boundary completion is too late; intermediate progress buys no partial extension;
+- observation can grant sentry Knowledge, while exact Mastery requires execution/practice;
+- Skill and exact/group Mastery remain mechanically distinct.
+
+Remaining Gameplay/Story coordination concerns are:
+
+- what authored evidence earns precise HUD knowledge of the 36h, 48h and 120h timings;
 - when a rescue/interception sequence becomes eligible for a Compound Action/Routine and what failure/risk remains visible;
-- whether repeated physical rescue creates enough late-game maintenance burden to require earlier interception and/or delegation.
+- whether repeated physical rescue creates enough late-game maintenance burden to justify later delegation, if delegation is approved.
 
 ### Agent 00 — Planner / Game Director
 
 Agent 00 must make the final cross-discipline rulings on:
 
-- whether the Relief Anchor model becomes canonical PR #33 direction or remains Story's recommendation;
-- which physical-reset/rescue model becomes canonical, including route migration, Routine Compression and later delegation;
-- whether and when delegation is permitted;
+- whether and when later delegation of a solved rescue is permitted;
 - whether moving the loop anchor is ever an allowed future story intervention;
-- whether a separate Wren/Kestrel local deadline is accepted after Agent 20's analysis;
-- how much of Acts 2–3 PR #33 should lock as canon versus reserve as direction;
+- how much of later-Act implementation detail should remain reserved while Acts 2–3 stay approved long-arc direction;
 - whether Vane becomes a recurring reluctant collaborator after Act 1;
-- whether earlier regions/routes remain manually playable after high-level compression;
-- whether the long-term catastrophe should currently be treated as one ultimately solvable physical cause or leave room for later loop/causality redefinition;
-- whether PR #33 is implementation-ready after these decisions or requires one final specialist reconciliation pass.
+- whether the long-term catastrophe should ultimately be treated as one solvable physical cause or leave room for later loop/causality redefinition.
 
-Until those decisions are made, implementation must not silently choose answers on Story's behalf.
+The settled Relief Anchor, physical reset, manual replay, 36h coupling and 48h→120h Act 1 timing contracts must not be reopened by implementation.
