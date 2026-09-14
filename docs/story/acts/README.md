@@ -25,9 +25,17 @@ Loopbound is currently expected to span roughly **5–8 acts**, but only Acts 1�
 - `act-02-the-schools-and-the-prison.md`
 - `act-03-arenthia-and-the-source-of-magic.md`
 - `mechanics-story-hooks.md` — provisional Story ideas surrounding the approved Skill, Survival, Magic, and Routine Compression contracts
+- `../areas/README.md` — the nine-part area Story contract and rules for skill-gated discovery
+- `../areas/act-01-gazetteer.md` — expanded Act 1 locations and skill-gated exploration
+- `../areas/act-02-gazetteer.md` — wider human-world exploration, school regions, towns and field sites
+- `../areas/act-03-arenthia-gazetteer.md` — Arenthian history, peoples and major exploration areas
+- `../areas/arenthian-languages.md` — Kethra-first language progression and regional language structure
+- `../areas/cross-act-evolution.md` — how old areas gain new meaning in later Acts
 - `ACT_TEMPLATE.md`
 
-## Mechanics and story
+## Areas, mechanics and story
+
+Detailed area/worldbuilding contracts live under `docs/story/areas/`. Major areas use the same nine-part contract: narrative role, discovery/access, first impression, ordinary life, people, loop evolution, secrets/reinterpretation, reveal boundaries/later relevance, and story hooks for mechanics.
 
 Detailed mechanics live under `docs/gameplay/`. `mechanics-story-hooks.md` records cross-cutting narrative opportunities created by those mechanics: teacher motivations, safety histories, survival relationships, remembered pain, lethal looper training, Routine Compression as character behavior, and the Act 3 consequences of an opponent who also remembers. Those hooks are provisional until promoted into an approved act brief.
 

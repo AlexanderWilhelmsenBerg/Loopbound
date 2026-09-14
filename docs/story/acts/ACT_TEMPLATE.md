@@ -16,14 +16,19 @@ Describe the intended first-loop experience, middle-loop transformation and late
 
 ## 3. Areas
 
-For each meaningful area record:
+For substantial acts, create/update a companion gazetteer under `docs/story/areas/`. Every meaningful area uses the same nine-part Story contract:
 
-- narrative role;
-- what a newcomer can know;
-- what repeated exploration reveals;
-- important people/routines;
-- what later skills/magic make newly legible;
-- whether it remains useful in later acts.
+1. **Narrative role** — why the place exists in the act.
+2. **Discovery and access** — whether it is known immediately and which Skill/Knowledge/Aptitude, route clue, social permission or equipment makes it reachable/actionable.
+3. **First impression** — what a newcomer can reasonably perceive.
+4. **Ordinary life** — routines, work, wildlife, trade and relationships independent of the main plot.
+5. **People** — recurring characters/groups and the small histories that affect present behaviour.
+6. **Loop evolution** — first visit → repeated understanding → optimized/routine use.
+7. **Secrets and reinterpretations** — what later capability makes newly legible.
+8. **Reveal boundaries and later relevance** — what must remain unknown here and why the player returns in later Acts.
+9. **Story hooks for mechanics** — schedules, hazards, routes, social problems and opportunities Gameplay can express without Story owning numbers.
+
+A location may physically exist before it is an available destination. Prefer unknown → suspected → known but inaccessible → reachable but unreadable → usable → routine over arbitrary level-locked doors.
 
 ## 4. People
 
