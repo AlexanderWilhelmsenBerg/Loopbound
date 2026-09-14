@@ -102,6 +102,8 @@ The fixed loop duration should create meaningful prioritization.
 
 Skill and mastery should generally make the player more efficient rather than arbitrarily extending the loop.
 
+Ordinary progression does not extend the catastrophe deadline. Only explicitly approved causal world-state interventions may replace one fixed deadline with another.
+
 The in-loop clock advancing only while the player acts, travels or studies is load-bearing behavior unless an explicitly approved design changes it.
 
 ## Knowledge and execution are separate
