@@ -93,6 +93,10 @@
       },
       "conditions": [
         {
+          "type": "region",
+          "regionId": "amulet_hollow"
+        },
+        {
           "type": "flag",
           "flag": "wore_amulet_once",
           "equals": true
@@ -131,6 +135,10 @@
         "sec": 10800
       },
       "conditions": [
+        {
+          "type": "region",
+          "regionId": "amulet_hollow"
+        },
         {
           "type": "flag",
           "flag": "wore_amulet_once",
@@ -247,7 +255,7 @@
         },
         {
           "speaker": "narration",
-          "text": "Next time: hide before the sweep, or put the sentry down first.",
+          "text": "Next time: hide before the sweep, be somewhere else when it comes, or put the sentry down first.",
           "choices": [
             {
               "text": "Wake up.",

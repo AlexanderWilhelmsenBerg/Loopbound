@@ -191,6 +191,8 @@
             "id": "poi_hollow_west_watch",
             "title": "The Western Watch Route",
             "hint": "You have watched the sentry's beat long enough to time it, and the camp's behind him.",
+            "requires": "a way of moving you have not been taught",
+            "requiresClearedBy": "skill_shadowstep_known",
             "effects": [
               {
                 "type": "grantJournal",
@@ -807,7 +809,7 @@
           "equals": true
         }
       ],
-      "unlockHint": "Sit with the amulet. Actually listen to it.",
+      "unlockHint": "Find a channeling tutor or manual. The amulet itself is not a teacher.",
       "studyActionLabel": "Breathing & channeling drills",
       "studyXpPerLoopSec": 0.02,
       "estimatedLoopsToMaxTier": 10,
@@ -1609,7 +1611,7 @@
         },
         {
           "speaker": "player",
-          "text": "I didn't have to fight him at all."
+          "text": "There is a way past him that costs nothing. I just don't know how to move like that."
         }
       ]
     }

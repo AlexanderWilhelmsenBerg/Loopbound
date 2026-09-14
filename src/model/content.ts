@@ -12,7 +12,8 @@ export type Condition =
   | { type: "journalTopic"; topicId: string }
   | { type: "loopNumberAtLeast"; loop: number }
   | { type: "resourceAtLeast"; resourceId: string; amount: number }
-  | { type: "journalTopicCountAtLeast"; prefix: string; count: number };
+  | { type: "journalTopicCountAtLeast"; prefix: string; count: number }
+  | { type: "region"; regionId: string };
 
 export type Trigger =
   | { type: "loopStart" }
@@ -113,6 +114,12 @@ export interface ActionMethod {
   id: string;
   label: string;
   requirements?: Condition[];
+  /** Names the capability this method is waiting on, in the vocabulary of
+   *  `ExplorationMilestone.requires`: a sentence, not a requirement expression.
+   *  Setting it is also what makes the method *visible* while it is locked —
+   *  without one a locked method stays hidden, as every method always has, so
+   *  nothing starts advertising itself by accident. */
+  lockedHint?: string;
   primaryStat: string;
   animationCategory: string;
   baseTimeCostSec: number;
@@ -171,6 +178,11 @@ export interface ExplorationMilestone {
    *  pointing at an action that cannot exist: the POI chip then reads as
    *  locked, and says what is missing rather than teasing a button. */
   requires?: string;
+  /** The flag that ends that wait. Without it a `requires` chip reads locked
+   *  forever — including after the capability ships, which turns a truthful
+   *  "you cannot do this yet" into a lie on the day the feature starts
+   *  working. Omit only for a capability no flag will ever grant. */
+  requiresClearedBy?: string;
   effects: Effect[];
 }
 
