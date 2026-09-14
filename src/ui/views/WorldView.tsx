@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { game, useGameRev } from "../gameInstance";
 import { fmt, fmtLoopTime, D } from "../../engine/num";
 import {
@@ -16,14 +17,15 @@ import {
 } from "../../engine/modifiers";
 import { allConditionsMet } from "../../engine/conditions";
 import type { ActionDef, ActionMethod, GeneratorDef } from "../../model/content";
+import type { LogEntry, LogEntryKind } from "../../model/types";
 
 export function WorldView() {
   useGameRev();
-  const g = game();
-  const newestFirst = [...g.state.loop.log].reverse();
 
   return (
     <div className="view">
+      <StoryLog />
+
       <RegionKnowledge />
 
       <div className="card">
@@ -33,29 +35,138 @@ export function WorldView() {
       </div>
 
       <Generators />
+    </div>
+  );
+}
 
-      <div className="card">
-        <h3>Story & Activity Log</h3>
-        <div className="dim" style={{ marginBottom: 8 }}>
-          Latest first. Dialogue, choices, story events, lore, journal discoveries, travel and actions are recorded here.
-        </div>
-        <div className="log rich-log" aria-live="polite">
-          {newestFirst.map((entry, i) => (
-            <div key={`${entry.atLoopSec}-${newestFirst.length - i}`} className={`log-entry log-${entry.kind ?? "system"}`}>
-              <div className="log-meta">
-                <span className="at">{fmtLoopTime(entry.atLoopSec)}</span>
-                {entry.kind && <span className="log-kind">{entry.kind}</span>}
-                {entry.title && <strong>{g.template(entry.title)}</strong>}
-              </div>
-              <div className="log-text">
-                {entry.speaker && !entry.title && <strong>{entry.speaker}: </strong>}
-                {g.template(entry.text)}
-              </div>
-            </div>
-          ))}
-          {g.state.loop.log.length === 0 && <div className="dim">Nothing has happened yet.</div>}
-        </div>
+/** The two halves of LogEntryKind. The transcript is the story first: promoting
+ *  it to the top of World without this split would file "Foraged herbs" beside
+ *  the kidnapping. Everything else — including old entries with no kind — is
+ *  bookkeeping, and waits behind the toggle. */
+const NARRATIVE_KINDS = new Set<LogEntryKind>(["story", "dialogue", "choice", "event", "lore", "journal"]);
+
+function isNarrative(entry: LogEntry): boolean {
+  return NARRATIVE_KINDS.has(entry.kind ?? "system");
+}
+
+/** How much of the transcript the card shows at rest.
+ *
+ *  Story leads World, so what is left for Actions is whatever this card does
+ *  not take. Measured against a 17a6fcc worktree: one entry keeps the top of
+ *  the first action button inside the scroll area at 880x600 and 900x800, both
+ *  freshly out of the prologue and after play; two entries push it out again
+ *  at 880x600.
+ *
+ *  At 400x700 no count works. The scroll area is 552px once the topbar wraps —
+ *  which it does the moment the doom clock ticks from "2d 0h" to "1d 23h", one
+ *  character wider — the card's own chrome is 106px of that, and a single
+ *  phone-width entry is 99px more.
+ *
+ *  Not zero, and not a tunable that can reach zero: `slice(-0)` returns the
+ *  whole array, which would quietly show everything. */
+const COLLAPSED_ENTRIES = 1;
+
+/** The loop's transcript, and the first thing on the screen. The dialogue
+ *  overlay is a popup: without this card a line tapped past is gone for the
+ *  loop, and the best writing in the game is the part players see least. */
+function StoryLog() {
+  const g = game();
+  // Both reset every loop, and neither is persisted: the card should open the
+  // same way each time rather than remembering a choice made three loops ago.
+  const [expanded, setExpanded] = useState(false);
+  const [showActivity, setShowActivity] = useState(false);
+
+  const log = g.state.loop.log;
+  // Carry each entry's index in the full log. It is the only stable identity a
+  // LogEntry has, and a stable key is what stops the collapsed live region
+  // re-announcing all three lines every time a fourth arrives.
+  const indexed = log.map((entry, at) => ({ entry, at }));
+  const narrative = indexed.filter(({ entry }) => isNarrative(entry));
+  const activityCount = log.length - narrative.length;
+
+  // Activity is a detail of the full transcript, not a third view: three slots
+  // spent on "Foraged herbs" is exactly what the split exists to prevent, so
+  // the activity toggle only exists once the player has asked to read.
+  const pool = expanded && showActivity ? indexed : narrative;
+  const shown = [...(expanded ? pool : pool.slice(-COLLAPSED_ENTRIES))].reverse();
+  const unshown = narrative.length - Math.min(narrative.length, COLLAPSED_ENTRIES);
+  const canExpand = unshown > 0 || activityCount > 0;
+
+  const list =
+    shown.length > 0 ? (
+      shown.map(({ entry, at }) => <LogRow key={at} entry={entry} />)
+    ) : (
+      <div className="dim">
+        {log.length === 0 ? "Nothing has happened yet." : "Nothing has happened yet this loop worth telling."}
       </div>
+    );
+
+  return (
+    <div className="card">
+      {/* No explanatory line under the heading: it cost 47px, which at 880x600
+          is the whole difference between Actions landing above the fold and
+          below it. The heading and the expander's own label say enough. */}
+      <h3 style={{ marginBottom: 8 }}>Story</h3>
+
+      {/* Two elements rather than one with switched attributes: expanding swaps
+          the whole list, and mutating a live region's children like that makes
+          a screen reader read the entire transcript aloud. Destroying the live
+          region instead announces nothing, and aria-expanded reports the change. */}
+      {expanded ? (
+        <div className="rich-log" id="story-log" role="region" aria-label="Full transcript this loop">
+          {list}
+        </div>
+      ) : (
+        <div className="rich-log rich-log-recent" id="story-log" aria-live="polite">
+          {list}
+        </div>
+      )}
+
+      {canExpand && (
+        <div className="log-controls">
+          <button
+            className="small"
+            aria-expanded={expanded}
+            aria-controls="story-log"
+            onClick={() => setExpanded((on) => !on)}
+          >
+            {expanded
+              ? "Show less"
+              : unshown > 0
+                ? `Read the full transcript (${unshown} more)`
+                : "Read the full transcript"}
+          </button>
+          {expanded && activityCount > 0 && (
+            <button className="small" aria-pressed={showActivity} onClick={() => setShowActivity((on) => !on)}>
+              {showActivity ? "Hide activity" : `Show activity (${activityCount})`}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LogRow({ entry }: { entry: LogEntry }) {
+  const g = game();
+  const kind = entry.kind ?? "system";
+  const spoken = kind === "dialogue" || kind === "choice";
+  // Narration is the book's voice, not a character's. It arrives with no
+  // speaker and is set as prose; the kind chip would only repeat what the
+  // stripe and the italics already say.
+  const narration = kind === "dialogue" && !entry.speaker;
+
+  return (
+    <div
+      className={`log-entry log-${kind}${narration ? " log-narration" : ""}${isNarrative(entry) ? "" : " log-activity"}`}
+    >
+      <div className="log-meta">
+        <span className="at">{fmtLoopTime(entry.atLoopSec)}</span>
+        {entry.kind && !spoken && <span className="log-kind">{entry.kind}</span>}
+        {entry.title && <strong>{g.template(entry.title)}</strong>}
+        {entry.speaker && spoken && <span className="log-speaker">{entry.speaker}</span>}
+      </div>
+      <div className="log-text">{g.template(entry.text)}</div>
     </div>
   );
 }
@@ -114,17 +225,25 @@ function RegionKnowledge() {
       </div>
 
       <div className="poi-chips">
-        {found.map((milestone) => (
-          <span
-            key={milestone.id}
-            className={milestone.requires ? "poi-chip locked" : "poi-chip"}
-            title={g.template(milestone.hint)}
-          >
-            <span aria-hidden="true">{milestone.requires ? "🔒" : "◈"}</span>{" "}
-            {g.template(milestone.title)}
-            {milestone.requires && <span className="dim"> — needs {milestone.requires}</span>}
-          </span>
-        ))}
+        {found.map((milestone) => {
+          // A chip stays locked only while the capability is still missing.
+          // Rendering the lock off `requires` alone kept it on forever, so the
+          // one milestone wired to a real unlock would have started lying on
+          // the day that unlock shipped.
+          const locked =
+            !!milestone.requires &&
+            (!milestone.requiresClearedBy || g.state.flags[milestone.requiresClearedBy] !== true);
+          return (
+            <span
+              key={milestone.id}
+              className={locked ? "poi-chip locked" : "poi-chip"}
+              title={g.template(milestone.hint)}
+            >
+              <span aria-hidden="true">{locked ? "🔒" : "◈"}</span> {g.template(milestone.title)}
+              {locked && <span className="dim"> — needs {milestone.requires}</span>}
+            </span>
+          );
+        })}
         {surveyed ? (
           <span className="poi-chip surveyed">
             <span aria-hidden="true">✓</span> surveyed
@@ -203,6 +322,7 @@ function ActionRow({ action }: { action: ActionDef }) {
   const busy = g.state.loop.activeTask !== null;
   const methods = action.methods.filter((m) => g.methodAvailable(m));
   const lockedMethods = action.methods.filter((m) => !g.methodAvailable(m));
+  const namedLocked = g.shownLockedMethods(action);
   const blocked = g.actionBlockedReason(action);
 
   return (
@@ -217,7 +337,15 @@ function ActionRow({ action }: { action: ActionDef }) {
           {methods.map((m) => (
             <MethodButton key={m.id} action={action} method={m} busy={busy} blocked={blocked} />
           ))}
-          {methods.length === 0 && lockedMethods.length > 0 && (
+          {namedLocked.map((m) => (
+            <button key={m.id} className="locked" disabled title={m.lockedHint}>
+              <div>
+                <span aria-hidden="true">🔒</span> {m.label}{" "}
+                <span className="dim">— needs {m.lockedHint}</span>
+              </div>
+            </button>
+          ))}
+          {methods.length === 0 && lockedMethods.some((m) => !m.lockedHint) && (
             <span className="hint">No available approach yet — check what you have learned.</span>
           )}
         </div>
