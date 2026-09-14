@@ -12,6 +12,18 @@ Repeated loops should transform uncertainty into knowledge, knowledge into plann
 
 The current repository state still outranks this document when describing what is already implemented. This plan defines the intended player experience and the order of future work from the post-PR-28 baseline.
 
+## Detailed act briefs
+
+`docs/story/acts/` contains the author-facing narrative brief for each approved act. `plan.md` keeps the cross-discipline overview and implementation sequencing; the act briefs expand that direction into areas, people, character texture, reveal order, repeated-loop evolution and protected mysteries.
+
+Current detailed briefs:
+
+- `docs/story/acts/act-01-the-hollow.md`;
+- `docs/story/acts/act-02-the-schools-and-the-prison.md`;
+- `docs/story/acts/act-03-arenthia-and-the-source-of-magic.md`.
+
+Loopbound is currently expected to span roughly **5–8 acts**, but Acts 4–8 are deliberately not filled with invented canon yet. `docs/story/acts/ACT_TEMPLATE.md` defines the structure future approved acts should use.
+
 ---
 
 # 1. Approved product direction

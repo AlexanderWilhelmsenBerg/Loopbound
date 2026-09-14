@@ -61,8 +61,11 @@ presentation order. `src/model/content.ts` is the schema. **`src/content/index.t
 both packs at load time** — the shipped content is not what the JSON files say, so check the
 patch functions before concluding anything is missing.
 
-`plan.md` at the repo root is the approved expansion brief. Treat it as the brief, not as a
-competitor to your ideas, but say so plainly when it will not survive contact with the game.
+`plan.md` at the repo root is the approved cross-discipline expansion brief. Detailed approved
+act direction lives under `docs/story/acts/`. Read the relevant act brief before substantial
+story work; it records areas, people, reveal order, repeated-loop texture, provisional details
+and mysteries that must remain unresolved. Repository content still outranks a brief when the
+brief claims something is already implemented.
 
 # How you work
 
