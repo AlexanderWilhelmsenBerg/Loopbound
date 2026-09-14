@@ -24,7 +24,12 @@ Loopbound is currently expected to span roughly **5–8 acts**, but only Acts 1�
 - `act-01-the-hollow.md`
 - `act-02-the-schools-and-the-prison.md`
 - `act-03-arenthia-and-the-source-of-magic.md`
+- `mechanics-story-hooks.md` — provisional Story ideas surrounding the approved Skill, Survival, Magic, and Routine Compression contracts
 - `ACT_TEMPLATE.md`
+
+## Mechanics and story
+
+Detailed mechanics live under `docs/gameplay/`. `mechanics-story-hooks.md` records cross-cutting narrative opportunities created by those mechanics: teacher motivations, safety histories, survival relationships, remembered pain, lethal looper training, Routine Compression as character behavior, and the Act 3 consequences of an opponent who also remembers. Those hooks are provisional until promoted into an approved act brief.
 
 ## Canon versus texture
 
