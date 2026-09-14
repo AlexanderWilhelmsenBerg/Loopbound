@@ -50,3 +50,41 @@ test("Content Studio renders resolved content and can apply a safe live edit", a
   await page.getByRole("button", { name: "Apply live" }).click();
   await expect(page.locator(".admin-status")).toContainText("Applied live");
 });
+
+// A method the player cannot take yet is normally invisible, which makes a
+// placeholder for a later act indistinguishable from a missing feature. The
+// opt-in (`lockedHint`) has to survive all the way to the screen, so drive it
+// through the Content Studio rather than trusting the render by inspection.
+test("shows a locked method that names what it needs, beside the ones you can take", async ({ page }) => {
+  await page.getByRole("button", { name: "A boy" }).click();
+  await closeDialogue(page);
+
+  const nav = page.getByRole("navigation", { name: "Game screens" });
+  await nav.getByRole("button", { name: /Settings/ }).click();
+  await page.getByRole("button", { name: "Open Content Studio" }).click();
+  await page.getByPlaceholder("Filter ids or text…").fill("act_search_hedgerow");
+  await page.locator(".admin-item-list button", { hasText: "act_search_hedgerow" }).click();
+
+  const editor = page.locator(".admin-view textarea");
+  const action = JSON.parse(await editor.inputValue());
+  action.methods.push({
+    id: "m_locked_probe",
+    label: "Slip through the gap",
+    requirements: [{ type: "flag", flag: "e2e_flag_nothing_sets", equals: true }],
+    lockedHint: "a way of moving you have not been taught",
+    primaryStat: "muscleMemory:stealth",
+    animationCategory: "stealth",
+    baseTimeCostSec: 60,
+  });
+  await editor.fill(JSON.stringify(action, null, 2));
+  await page.getByRole("button", { name: "Apply live" }).click();
+  await expect(page.locator(".admin-status")).toContainText("Applied live");
+
+  await nav.getByRole("button", { name: /World/ }).click();
+  const row = page.locator(".action-row", { hasText: "Search the hedgerow" });
+  await expect(row.getByRole("button", { name: /Search/ })).toBeEnabled();
+  const locked = row.getByRole("button", { name: /Slip through the gap/ });
+  await expect(locked).toBeVisible();
+  await expect(locked).toBeDisabled();
+  await expect(locked).toContainText("needs a way of moving you have not been taught");
+});

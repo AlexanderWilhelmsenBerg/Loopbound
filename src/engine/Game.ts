@@ -34,6 +34,7 @@ import {
   xpMultiplier,
   yieldMultiplier,
 } from "./modifiers";
+import { appendActivityLog } from "./activityLog";
 import { deserializeGameState, SAVE_VERSION, serializeGameState } from "./serialize";
 import type { SaveAdapter } from "../platform/saveAdapter";
 
@@ -88,6 +89,20 @@ export class Game {
   private sinceAutosaveSec = 0;
   private toastSeq = 0;
   private listeners = new Set<() => void>();
+  /** Dialogue lines already written to this loop's transcript, keyed
+   *  `dialogueId:lineIndex`. enqueueDialogue() queues a conversation that is
+   *  already running rather than dropping it, so the same exchange can be
+   *  entered twice; without this the log prints a scene the player read once.
+   *
+   *  The key carries no play counter, which assumes no dialogue is meant to be
+   *  *read* twice in one loop. That holds for shipped content: every
+   *  non-repeatable event fires at most once per loop, and the one repeatable
+   *  event that shows dialogue (evt_backfire) ends the loop on its only choice.
+   *  A scene authored to replay within a loop would need a counter here.
+   *
+   *  Runtime-only: the transcript is saved with the loop, so a restored save
+   *  must not replay, and a restored dialogue resumes without re-logging. */
+  private loggedDialogueLines = new Set<string>();
   private saveChain: Promise<void> = Promise.resolve();
 
   constructor(content: ContentIndex) {
@@ -127,6 +142,7 @@ export class Game {
     this.summary = null;
     this.activeDialogue = null;
     this.dialogueQueue = [];
+    this.loggedDialogueLines.clear();
 
     if (state.loop.ended) {
       // The rewards were banked by settleLoop before the save, so the next loop
@@ -406,9 +422,7 @@ export class Game {
   }
 
   log(text: string): void {
-    const loop = this.state.loop;
-    loop.log.push({ atLoopSec: loop.inLoopClockSec, text });
-    if (loop.log.length > 120) loop.log.splice(0, loop.log.length - 120);
+    appendActivityLog(this.state, { text });
   }
 
   // ---- actions ---------------------------------------------------------------
@@ -446,6 +460,15 @@ export class Game {
 
   methodAvailable(method: ActionMethod): boolean {
     return allConditionsMet(this.state, method.requirements);
+  }
+
+  /** Locked methods the player should still be shown, named and untakeable.
+   *  Hiding a locked method is right when the answer is "train the school you
+   *  can already see"; it is wrong when the answer is a capability that does
+   *  not exist yet, because then a placeholder and a missing feature look
+   *  identical. Opting in is `lockedHint`, so nothing else starts advertising. */
+  shownLockedMethods(action: ActionDef): ActionMethod[] {
+    return action.methods.filter((m) => m.lockedHint !== undefined && !this.methodAvailable(m));
   }
 
   /** Deposit-aware readiness: a picked-over patch yields nothing until you
@@ -529,7 +552,7 @@ export class Game {
     if (kind === "travel") {
       this.state.loop.currentRegionId = id;
       const region = this.content.regions[id];
-      this.log(`Arrived: ${region?.displayName ?? id}`);
+      this.logArrival(id);
       if (region?.musicCue) this.currentMusicCue = region.musicCue;
       evaluateEvents(this.ctx(), { kind: "location", regionId: id });
       return;
@@ -604,8 +627,28 @@ export class Game {
    *  before events run, so a loopStart event asking about a flag a backfilled
    *  POI sets sees the settled world rather than yesterday's. */
   private onLoopStart(): void {
+    this.loggedDialogueLines.clear();
+    // Before the milestones and the loopStart events: the place is introduced,
+    // and then things happen in it. The guard is for a transcript that already
+    // has an opening line — today every caller arrives here holding a loop
+    // straight out of createLoopState, but nothing in the signature says so.
+    if (this.state.loop.log.length === 0) this.logArrival(this.state.loop.currentRegionId);
     this.resolveStandingMilestones();
     evaluateEvents(this.ctx(), { kind: "loopStart" });
+  }
+
+  /** The region's own prose, as the first line of being somewhere. It is the
+   *  only place the world gets described now that the character panel is a
+   *  status strip, so it has to land on a fresh loop as well as on arrival —
+   *  standing in the region a loop starts you in is not a travel completion. */
+  private logArrival(regionId: string): void {
+    const region = this.content.regions[regionId];
+    if (!region) return;
+    appendActivityLog(this.state, {
+      kind: "lore",
+      title: region.displayName,
+      text: this.template(region.description),
+    });
   }
 
   /** Resolve every milestone the player already stands past but has never had
@@ -797,6 +840,7 @@ export class Game {
     }
     this.activeDialogue = { def, lineIndex: 0 };
     if (def.musicCue) this.currentMusicCue = def.musicCue;
+    this.logDialogueLine();
     this.syncPendingDialogue();
     this.notify();
   }
@@ -845,6 +889,31 @@ export class Game {
     return this.content.npcs[speaker]?.name ?? speaker;
   }
 
+  /** Write the line now on screen into the transcript — the dialogue overlay is
+   *  a popup, and a line the player taps past is otherwise gone for the loop.
+   *
+   *  Called on the transition *into* a line rather than on the way out of it, so
+   *  the last line of a conversation is recorded even though nothing advances
+   *  past it, and a loop that ends mid-dialogue keeps what the player read. The
+   *  restore path in adoptState() deliberately does not call this: the line was
+   *  logged before the save, and the log is saved with the loop. */
+  private logDialogueLine(): void {
+    const ad = this.activeDialogue;
+    const line = ad?.def.lines[ad.lineIndex];
+    if (!ad || !line) return;
+    const key = `${ad.def.id}:${ad.lineIndex}`;
+    if (this.loggedDialogueLines.has(key)) return;
+    this.loggedDialogueLines.add(key);
+    // Empty for narration — the transcript renders those as prose rather than
+    // attributing three quarters of the story to a character called "narration".
+    const speaker = this.speakerName(line.speaker);
+    appendActivityLog(this.state, {
+      kind: "dialogue",
+      text: this.dialogueLineText(),
+      speaker: speaker || undefined,
+    });
+  }
+
   advanceDialogue(choiceIndex?: number): void {
     const ad = this.activeDialogue;
     if (!ad) return;
@@ -853,10 +922,17 @@ export class Game {
       const visible = line.choices.filter((c) => allConditionsMet(this.state, c.conditions));
       const choice = visible[choiceIndex ?? 0];
       if (!choice) return;
+      // Before the effects, so the transcript reads as decision-then-consequence.
+      appendActivityLog(this.state, {
+        kind: "choice",
+        text: this.template(choice.text),
+        speaker: "You",
+      });
       if (choice.effects) applyEffects(this.ctx(), choice.effects, ad.def.id);
     }
     if (ad.lineIndex + 1 < ad.def.lines.length && !this.state.loop.ended) {
       ad.lineIndex += 1;
+      this.logDialogueLine();
       this.syncPendingDialogue();
     } else {
       this.activeDialogue = null;

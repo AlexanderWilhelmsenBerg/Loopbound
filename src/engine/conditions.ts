@@ -25,6 +25,8 @@ export function conditionMet(state: GameState, c: Condition): boolean {
       return (
         state.persistent.journal.topics.filter((t) => t.startsWith(c.prefix)).length >= c.count
       );
+    case "region":
+      return state.loop.currentRegionId === c.regionId;
     default:
       return false;
   }

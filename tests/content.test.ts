@@ -11,7 +11,11 @@ describe("content pack integrity", () => {
   const content = loadContent();
 
   it("loads the manifest packs plus the prologue extension", () => {
-    expect(content.packs).toEqual(["core", "act1_kidnapping", "prologue_expansion"]);
+    expect(content.packs).toEqual([
+      "core",
+      "act1_kidnapping",
+      "prologue_expansion",
+    ]);
   });
 
   it("defines all seven schools", () => {
@@ -20,17 +24,29 @@ describe("content pack integrity", () => {
 
   it("actions reference existing regions and resources", () => {
     for (const action of Object.values(content.actions)) {
-      expect(content.regions[action.regionId], `${action.id} region`).toBeDefined();
+      expect(
+        content.regions[action.regionId],
+        `${action.id} region`,
+      ).toBeDefined();
       for (const m of action.methods) {
         for (const c of m.costs ?? []) {
-          expect(content.resources[c.resourceId], `${action.id} cost`).toBeDefined();
+          expect(
+            content.resources[c.resourceId],
+            `${action.id} cost`,
+          ).toBeDefined();
         }
         for (const grant of m.grants ?? []) {
           if (grant.type === "resource") {
-            expect(content.resources[grant.resourceId], `${action.id} grant`).toBeDefined();
+            expect(
+              content.resources[grant.resourceId],
+              `${action.id} grant`,
+            ).toBeDefined();
           }
           if (grant.type === "aptitudeXp") {
-            expect(content.schools[grant.school], `${action.id} school`).toBeDefined();
+            expect(
+              content.schools[grant.school],
+              `${action.id} school`,
+            ).toBeDefined();
           }
         }
       }
@@ -40,7 +56,10 @@ describe("content pack integrity", () => {
   it("deposit-backed actions line up with their deposits", () => {
     for (const dep of Object.values(content.deposits)) {
       expect(content.regions[dep.regionId], `${dep.id} region`).toBeDefined();
-      expect(content.resources[dep.resourceId], `${dep.id} resource`).toBeDefined();
+      expect(
+        content.resources[dep.resourceId],
+        `${dep.id} resource`,
+      ).toBeDefined();
       expect(dep.discoveredFlag, `${dep.id} discoveredFlag`).toBeTruthy();
     }
 
@@ -49,14 +68,19 @@ describe("content pack integrity", () => {
       // need not pretend there is a harvestable resource deposit underneath it.
       if (!action.depositId) continue;
 
-      expect(action.actionKind, `${action.id} deposit actionKind`).toBeDefined();
+      expect(
+        action.actionKind,
+        `${action.id} deposit actionKind`,
+      ).toBeDefined();
       const dep = content.deposits[action.depositId];
       expect(dep, `${action.id} -> ${action.depositId}`).toBeDefined();
       expect(dep.regionId, `${action.id} region`).toBe(action.regionId);
 
       if (action.actionKind === "gather") {
         const pays = action.methods.some((m) =>
-          (m.grants ?? []).some((gr) => gr.type === "resource" && gr.resourceId === dep.resourceId)
+          (m.grants ?? []).some(
+            (gr) => gr.type === "resource" && gr.resourceId === dep.resourceId,
+          ),
         );
         expect(pays, `${action.id} grants ${dep.resourceId}`).toBe(true);
       }
@@ -65,14 +89,16 @@ describe("content pack integrity", () => {
 
   it("every resource deposit can be discovered and then worked", () => {
     for (const dep of Object.values(content.deposits)) {
-      const forDep = Object.values(content.actions).filter((a) => a.depositId === dep.id);
+      const forDep = Object.values(content.actions).filter(
+        (a) => a.depositId === dep.id,
+      );
       expect(
         forDep.some((a) => a.actionKind === "search"),
-        `${dep.id} has no search action`
+        `${dep.id} has no search action`,
       ).toBe(true);
       expect(
         forDep.some((a) => a.actionKind === "gather"),
-        `${dep.id} has no gather action`
+        `${dep.id} has no gather action`,
       ).toBe(true);
     }
   });
@@ -80,10 +106,16 @@ describe("content pack integrity", () => {
   it("travel edges point at existing regions", () => {
     for (const region of Object.values(content.regions)) {
       for (const edge of region.travelEdges) {
-        expect(content.regions[edge.toRegionId], `${region.id} -> ${edge.toRegionId}`).toBeDefined();
+        expect(
+          content.regions[edge.toRegionId],
+          `${region.id} -> ${edge.toRegionId}`,
+        ).toBeDefined();
       }
       for (const genId of region.generatorsAvailable) {
-        expect(content.generators[genId], `${region.id} generator ${genId}`).toBeDefined();
+        expect(
+          content.generators[genId],
+          `${region.id} generator ${genId}`,
+        ).toBeDefined();
       }
     }
   });
@@ -92,19 +124,34 @@ describe("content pack integrity", () => {
     for (const evt of content.storyEvents) {
       for (const eff of evt.effects) {
         if (eff.type === "showDialogue") {
-          expect(content.dialogues[eff.dialogueId], `${evt.id} dialogue`).toBeDefined();
+          expect(
+            content.dialogues[eff.dialogueId],
+            `${evt.id} dialogue`,
+          ).toBeDefined();
         }
         if (eff.type === "grantJournal") {
-          expect(content.journalTopics[eff.topicId], `${evt.id} topic`).toBeDefined();
+          expect(
+            content.journalTopics[eff.topicId],
+            `${evt.id} topic`,
+          ).toBeDefined();
         }
         if (eff.type === "grantLore") {
-          expect(content.loreFragments[eff.loreId], `${evt.id} lore`).toBeDefined();
+          expect(
+            content.loreFragments[eff.loreId],
+            `${evt.id} lore`,
+          ).toBeDefined();
         }
         if (eff.type === "unlockAction") {
-          expect(content.actions[eff.actionId], `${evt.id} action`).toBeDefined();
+          expect(
+            content.actions[eff.actionId],
+            `${evt.id} action`,
+          ).toBeDefined();
         }
         if (eff.type === "unlockRegion") {
-          expect(content.regions[eff.regionId], `${evt.id} region`).toBeDefined();
+          expect(
+            content.regions[eff.regionId],
+            `${evt.id} region`,
+          ).toBeDefined();
         }
       }
     }
@@ -116,7 +163,10 @@ describe("content pack integrity", () => {
         for (const choice of line.choices ?? []) {
           for (const eff of choice.effects ?? []) {
             if (eff.type === "unlockAction") {
-              expect(content.actions[eff.actionId], `${dlg.id} unlock`).toBeDefined();
+              expect(
+                content.actions[eff.actionId],
+                `${dlg.id} unlock`,
+              ).toBeDefined();
             }
           }
         }
@@ -128,10 +178,16 @@ describe("content pack integrity", () => {
     for (const school of Object.values(content.schools)) {
       for (const tier of school.tiers) {
         for (const a of tier.unlocksActions ?? []) {
-          expect(content.actions[a], `${school.id} tier ${tier.tier} action ${a}`).toBeDefined();
+          expect(
+            content.actions[a],
+            `${school.id} tier ${tier.tier} action ${a}`,
+          ).toBeDefined();
         }
         for (const gen of tier.unlocksGenerators ?? []) {
-          expect(content.generators[gen], `${school.id} tier ${tier.tier} gen ${gen}`).toBeDefined();
+          expect(
+            content.generators[gen],
+            `${school.id} tier ${tier.tier} gen ${gen}`,
+          ).toBeDefined();
         }
       }
     }
@@ -141,22 +197,42 @@ describe("content pack integrity", () => {
   // exploration block that reveals nothing is worse than no block at all: it
   // charges hours of lived time for a rising number.
   it("gives every explorable region enough to find, with payloads that do something", () => {
-    const explorable = Object.values(content.regions).filter((r) => r.exploration);
+    const explorable = Object.values(content.regions).filter(
+      (r) => r.exploration,
+    );
     expect(explorable.length).toBeGreaterThan(0);
 
     for (const region of explorable) {
       const milestones = region.exploration!.milestones;
-      expect(milestones.length, `${region.id} milestones`).toBeGreaterThanOrEqual(4);
+      expect(
+        milestones.length,
+        `${region.id} milestones`,
+      ).toBeGreaterThanOrEqual(4);
 
       let previous = 0;
       for (const milestone of milestones) {
-        expect(milestone.percent, `${region.id}/${milestone.id}`).toBeGreaterThan(previous);
-        expect(milestone.percent, `${region.id}/${milestone.id}`).toBeLessThanOrEqual(100);
+        expect(
+          milestone.percent,
+          `${region.id}/${milestone.id}`,
+        ).toBeGreaterThan(previous);
+        expect(
+          milestone.percent,
+          `${region.id}/${milestone.id}`,
+        ).toBeLessThanOrEqual(100);
         previous = milestone.percent;
 
-        expect(milestone.title, `${region.id}/${milestone.id} title`).toBeTruthy();
-        expect(milestone.hint, `${region.id}/${milestone.id} hint`).toBeTruthy();
-        expect(milestone.effects.length, `${region.id}/${milestone.id} effects`).toBeGreaterThan(0);
+        expect(
+          milestone.title,
+          `${region.id}/${milestone.id} title`,
+        ).toBeTruthy();
+        expect(
+          milestone.hint,
+          `${region.id}/${milestone.id} hint`,
+        ).toBeTruthy();
+        expect(
+          milestone.effects.length,
+          `${region.id}/${milestone.id} effects`,
+        ).toBeGreaterThan(0);
       }
     }
   });
@@ -181,11 +257,15 @@ describe("content pack integrity", () => {
   it("gives every explorable region exactly one Explore action to walk it with", () => {
     for (const region of Object.values(content.regions)) {
       const explore = Object.values(content.actions).filter(
-        (a) => a.regionId === region.id && a.actionKind === "explore"
+        (a) => a.regionId === region.id && a.actionKind === "explore",
       );
-      expect(explore.length, `${region.id} explore actions`).toBe(region.exploration ? 1 : 0);
+      expect(explore.length, `${region.id} explore actions`).toBe(
+        region.exploration ? 1 : 0,
+      );
       if (!region.exploration) continue;
-      expect(explore[0].methods[0].baseTimeCostSec).toBe(region.exploration.sweepBaseTimeSec);
+      expect(explore[0].methods[0].baseTimeCostSec).toBe(
+        region.exploration.sweepBaseTimeSec,
+      );
       expect(explore[0].taskRepGain, `${region.id} task reps`).toBe(0);
     }
   });
@@ -207,7 +287,7 @@ describe("content pack integrity", () => {
       // duplicates; everything a POI *introduces* carries the prefix.
       expect(
         topicId.startsWith("poi_") || topicId.startsWith("topic_"),
-        `${topicId} namespace`
+        `${topicId} namespace`,
       ).toBe(true);
     }
     // The hazard is the overlap, not the spelling: whatever prefix an authored
@@ -221,7 +301,10 @@ describe("content pack integrity", () => {
       }
       if (!node || typeof node !== "object") return;
       const record = node as Record<string, unknown>;
-      if (record.type === "journalTopicCountAtLeast" && typeof record.prefix === "string") {
+      if (
+        record.type === "journalTopicCountAtLeast" &&
+        typeof record.prefix === "string"
+      ) {
         countedPrefixes.add(record.prefix);
       }
       Object.values(record).forEach(collectPrefixes);
@@ -238,12 +321,14 @@ describe("content pack integrity", () => {
       content.schools,
     ]);
 
-    expect(countedPrefixes.size, "authored topic-count gates").toBeGreaterThan(0);
+    expect(countedPrefixes.size, "authored topic-count gates").toBeGreaterThan(
+      0,
+    );
     for (const prefix of countedPrefixes) {
       for (const topicId of milestoneTopics) {
         expect(
           topicId.startsWith(prefix),
-          `${topicId} would count toward the "${prefix}" gate`
+          `${topicId} would count toward the "${prefix}" gate`,
         ).toBe(false);
       }
     }
@@ -254,11 +339,16 @@ describe("content pack integrity", () => {
       for (const milestone of region.exploration?.milestones ?? []) {
         const where = `${region.id}/${milestone.id}`;
         for (const eff of milestone.effects) {
-          if (eff.type === "grantJournal") expect(content.journalTopics[eff.topicId], where).toBeDefined();
-          if (eff.type === "grantLore") expect(content.loreFragments[eff.loreId], where).toBeDefined();
-          if (eff.type === "showDialogue") expect(content.dialogues[eff.dialogueId], where).toBeDefined();
-          if (eff.type === "unlockAction") expect(content.actions[eff.actionId], where).toBeDefined();
-          if (eff.type === "unlockRegion") expect(content.regions[eff.regionId], where).toBeDefined();
+          if (eff.type === "grantJournal")
+            expect(content.journalTopics[eff.topicId], where).toBeDefined();
+          if (eff.type === "grantLore")
+            expect(content.loreFragments[eff.loreId], where).toBeDefined();
+          if (eff.type === "showDialogue")
+            expect(content.dialogues[eff.dialogueId], where).toBeDefined();
+          if (eff.type === "unlockAction")
+            expect(content.actions[eff.actionId], where).toBeDefined();
+          if (eff.type === "unlockRegion")
+            expect(content.regions[eff.regionId], where).toBeDefined();
         }
       }
     }
@@ -274,25 +364,97 @@ describe("content pack integrity", () => {
       if (!exploration) continue;
       const revealed = exploration.milestones.some((m) =>
         m.effects.some(
-          (e) => e.type === "setFlag" && e.flag === dep.discoveredFlag && e.value === true
-        )
+          (e) =>
+            e.type === "setFlag" &&
+            e.flag === dep.discoveredFlag &&
+            e.value === true,
+        ),
       );
-      expect(revealed, `${dep.id} is revealed by no milestone in ${dep.regionId}`).toBe(true);
+      expect(
+        revealed,
+        `${dep.id} is revealed by no milestone in ${dep.regionId}`,
+      ).toBe(true);
     }
+  });
+
+  // A locked POI chip is a promise that the wait ends. Rendering the lock off
+  // `requires` alone made it permanent — so the one milestone wired to a real
+  // capability would have gone on reading "you cannot do this yet" on the very
+  // day the capability shipped.
+  it("lets every locked point of interest name the flag that unlocks it", () => {
+    const milestones = Object.values(content.regions)
+      .flatMap((r) => r.exploration?.milestones ?? [])
+      .filter((m) => m.requires);
+
+    expect(milestones.length).toBeGreaterThan(0);
+    for (const m of milestones) {
+      if (!m.requiresClearedBy) continue;
+      // The flag has to be one the game actually knows about, or the chip is
+      // locked forever by a typo rather than by design.
+      const known = Object.values(content.actions).some((a) =>
+        a.methods.some((method) =>
+          (method.requirements ?? []).some(
+            (c) => c.type === "flag" && c.flag === m.requiresClearedBy,
+          ),
+        ),
+      );
+      expect(
+        known,
+        `${m.id} clears on "${m.requiresClearedBy}", which nothing gates on`,
+      ).toBe(true);
+    }
+  });
+
+  // The chip and the method it advertises are authored in two different files.
+  // If they drift, one screen names one capability two ways.
+  it("keeps the western watch chip and the route it points at on the same flag", () => {
+    const milestone = content.regions[
+      "amulet_hollow"
+    ].exploration!.milestones.find((m) => m.id === "poi_hollow_west_watch")!;
+    const slip = content.actions["act_fight_bandit_sentry"].methods.find(
+      (m) => m.id === "method_slip_past",
+    )!;
+
+    const gate = (slip.requirements ?? []).find((c) => c.type === "flag");
+    expect(gate, "method_slip_past no longer gates on a flag").toBeDefined();
+    expect(milestone.requiresClearedBy).toBe(
+      gate!.type === "flag" ? gate!.flag : undefined,
+    );
+    // And they should describe the missing capability with the same words.
+    expect(slip.lockedHint).toBe(milestone.requires);
+  });
+
+  // Two of this action's three routes never draw a blade. A heading reading
+  // "Attack the Hollow sentry" above a locked "Slip past him" told the player
+  // the opposite of what the action offers.
+  it("does not command an attack on an action that offers a way past", () => {
+    const action = content.actions["act_fight_bandit_sentry"];
+    expect(action.displayName).not.toMatch(/attack/i);
+    expect(action.description).toBeTruthy();
+    // The sword's cost is still disclosed — it just no longer speaks for the
+    // whole encounter.
+    expect(action.description).toMatch(/blade/i);
   });
 
   // The spendable Memory tree is gone: settleLoop zeroed the points every loop
   // and nothing ever awarded them, so every upgrade and every requirement on
   // one was unreachable. Authoring JSON must not reintroduce either.
   it("keeps the removed spendable Memory tree out of the authoring JSON", () => {
-    const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "content");
+    const dir = join(
+      dirname(fileURLToPath(import.meta.url)),
+      "..",
+      "src",
+      "content",
+    );
     const files = readdirSync(dir, { recursive: true, encoding: "utf8" })
       .filter((name) => name.endsWith(".json"))
       .map((name) => join(dir, name));
 
     expect(files.length).toBeGreaterThan(5);
     for (const file of files) {
-      expect(readFileSync(file, "utf8"), file).not.toContain("muscleMemoryUpgrade");
+      expect(readFileSync(file, "utf8"), file).not.toContain(
+        "muscleMemoryUpgrade",
+      );
     }
   });
 });

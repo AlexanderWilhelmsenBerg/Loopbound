@@ -353,9 +353,10 @@ function patchedAct1Pack(): ContentPack {
   const sentryAction = pack.actions?.find((action) => action.id === "act_fight_bandit_sentry");
   const swordMethod = sentryAction?.methods.find((method) => method.id === "method_sword");
   if (sentryAction && swordMethod) {
-    sentryAction.displayName = "Attack the Hollow sentry";
-    sentryAction.description =
-      "He is much better than you. The fight is measured in hours, but each death leaves the timing in your hands.";
+    // The name and blurb stay route-neutral: this action now offers a way past
+    // him that never draws a blade, and a heading reading "Attack" sat directly
+    // above a locked "Slip past him" told the player the opposite of the truth.
+    // What is specific to the sword belongs to the sword.
     swordMethod.primaryStat = "combatAptitude:swordplay";
     swordMethod.baseTimeCostSec = 13_500;
     swordMethod.committed = true;
@@ -396,15 +397,6 @@ function patchedAct1Pack(): ContentPack {
       (condition) =>
         !(condition.type === "flag" && condition.flag.startsWith("sentry_attempt_")) &&
         !(condition.type === "loopFlag" && condition.flag === "sentry_attempt_resolved")
-    );
-  }
-
-  const examinedAmulet = pack.storyEvents.find((event) => event.id === "evt_examined_amulet");
-  if (examinedAmulet) {
-    examinedAmulet.effects = examinedAmulet.effects.filter(
-      (effect) =>
-        !(effect.type === "setFlag" && effect.flag === "school_manaControl_known") &&
-        !(effect.type === "grantAptitudeXp" && effect.school === "manaControl")
     );
   }
 

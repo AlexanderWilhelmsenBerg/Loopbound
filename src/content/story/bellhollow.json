@@ -123,15 +123,31 @@
       "effects": [
         {
           "type": "grantJournal",
-          "topicId": "topic_bandit_movements"
-        },
-        {
-          "type": "grantJournal",
           "topicId": "topic_amulet_lore"
         },
         {
           "type": "grantLore",
           "loreId": "lore_bellhollow_bells"
+        }
+      ]
+    },
+    {
+      "id": "evt_gossip_patrols",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_listen_gossip"
+      },
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "bandit_wall_cleared",
+          "equals": true
+        }
+      ],
+      "effects": [
+        {
+          "type": "grantJournal",
+          "topicId": "topic_bandit_movements"
         }
       ]
     },

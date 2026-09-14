@@ -149,12 +149,32 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
     expect(g.schoolUnlocked("evocation")).toBe(false);
     expect(g.startStudy("evocation")).toBe(false);
 
-    const examined = g.content.storyEvents.find((event) => event.id === "evt_examined_amulet");
-    expect(examined?.effects).not.toContainEqual({
-      type: "setFlag",
-      flag: "school_manaControl_known",
-      value: true,
-    });
+    // The amulet is a loop device, not a tutor. That used to be enforced by
+    // stripping one event's effects at load time; the event is gone, so assert
+    // the property itself — walk the resolved content for anything at all that
+    // claims to teach the school, and expect only the manual on Sema's shelf.
+    const flag = "school_manaControl_known";
+    const setters: string[] = [];
+    for (const event of g.content.storyEvents) {
+      if (event.effects.some((e) => e.type === "setFlag" && e.flag === flag)) setters.push(event.id);
+    }
+    for (const dialogue of Object.values(g.content.dialogues)) {
+      for (const line of dialogue.lines) {
+        for (const choice of line.choices ?? []) {
+          if ((choice.effects ?? []).some((e) => e.type === "setFlag" && e.flag === flag)) {
+            setters.push(`${dialogue.id}/"${choice.text}"`);
+          }
+        }
+      }
+    }
+    for (const action of Object.values(g.content.actions)) {
+      for (const method of action.methods) {
+        if ((method.grants ?? []).some((gr) => gr.type === "setFlag" && gr.flag === flag)) {
+          setters.push(`${action.id}/${method.id}`);
+        }
+      }
+    }
+    expect(setters).toEqual(["act_rare_magic_shelf/m_learn_manaControl_tier_1"]);
   });
 
   it("requires a real book/tutor source before a school can be practiced", () => {
