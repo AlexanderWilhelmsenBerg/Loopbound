@@ -69,12 +69,13 @@ That is not the final goal of Loopbound.
 The approved Story direction is now more specific:
 
 - **Aldous Vane is fundamentally a kind man who has crossed into “the ends justify the means.”** Bellhollow's memories of his generosity and healing are true. He believes he is preventing a catastrophe large enough to justify an atrocity.
-- **Vane is being manipulated by an ancient imprisoned entity of unknown origin.** The entity gives him useful truths, working magical techniques and a persuasive but deliberately incomplete model of the world's failing mana/ley structure. It should not read as an obvious devil whispering cartoonishly evil instructions.
-- **Wren/Kestrel is a viable living anchor, not a chosen one.** Their magical pattern is unusually compatible with the local working, but they are not unique, prophesied or secretly cosmologically central. Vane selects them because they fit the requirement and can be acquired in time.
-- **Vane's ritual is based on real symptoms and produces real local effects, but it weakens an ancient planetary prison.** He believes he is relieving a dangerous blockage or stabilizing magical flow. In reality he is helping break one of the bindings holding the entity inside the planet.
-- **The sacrifice accelerates the catastrophe.** If Vane completes the working, the imprisoned entity escapes earlier and the world is destroyed sooner.
-- **Wren/Kestrel has an earlier local deadline than the apocalypse.** If the protagonist does not reach them in time, they die before the current world-state catastrophe. Their rescue is therefore a recurring early-loop obligation, not merely an end-of-Act cutscene.
-- **Rescuing Wren/Kestrel matters materially.** Preventing the ritual stops that acceleration and therefore buys a much larger amount of usable loop time, but the underlying prison is still failing and the world still ends later.
+- **The canonical failed-salvation model is the Relief Anchor model.** An unknown ancient intelligence earns Vane's trust with useful truths, correct predictions and working techniques, then gives him a fundamentally false interpretation of the planetary magical structure. Act 1 may prove Vane's model is wrong; it must not reveal the full imprisoned-entity/prison/source-of-magic cosmology that belongs to later Acts.
+- **Wren/Kestrel is a viable living anchor, not a chosen one.** Their relevant property is unusually low phase drift under an imposed magical field. Other viable candidates exist; Wren/Kestrel is selected because they meet the threshold, are healthy, nearby and can be abducted in time. The instruction to deliver them living and undamaged is technical because injury would worsen field instability.
+- **Vane knows the terminal coupling will kill the anchor by the time he orders the abduction.** Earlier work may have sought a nonlethal solution, but he knowingly crosses the moral line because he believes one death can prevent millions.
+- **Vane's ritual is based on real symptoms and can produce real local increases in magical flow.** The failure is ontological, not one arithmetic mistake: Vane mistakes restraints for obstructed channels and does not understand the system boundary, topology, energy source or long-term boundary conditions. The apparent local success therefore reinforces a model that is fundamentally wrong.
+- **The sacrifice accelerates the catastrophe.** Completing the ritual weakens containment; stopping it prevents that acceleration, but the deeper system was already failing and the world still ends later.
+- **Wren/Kestrel has a deterministic 36-hour current-loop terminal-coupling deadline.** If the protagonist fails to prevent the coupling, Wren/Kestrel dies and the accelerated world state becomes irreversible for that loop; the loop itself continues until the catastrophe so failure can still teach the player.
+- **Rescuing Wren/Kestrel matters materially.** A qualifying intervention before that deadline prevents the acceleration and establishes the approved post-rescue world state for the remainder of that loop.
 
 The rescue is therefore both emotionally real and strategically transformative. It does not solve the apocalypse; it changes the conditions under which the protagonist can investigate it.
 
@@ -100,7 +101,9 @@ The player cannot grind ordinary stats to make the apocalypse wait. Skill and ma
 
 The baseline Act 1 catastrophe remains the existing **fixed 48-hour** world-state deadline. The protagonist's *knowledge* of that deadline is not fixed at omniscient precision: before witnessing/evidence, the HUD shows ordinary world time only; after witnessing it can record only what the protagonist can reasonably remember; later evidence may justify greater precision. Hidden timing must never leak through colours, bars or warning states.
 
-If a later approved story victory changes the physical cause of the catastrophe, that can establish a different world-state deadline. The exact amount and whether Act 1 itself changes the deadline are **not** part of the Skill, Mastery or Survival contract and must be explicitly approved by Story + Gameplay before implementation. Such a change is a causal story victory, never a grindable extension.
+The Act 1 intervention now has an approved Gameplay contract. The uncorrected world state ends at **48 in-loop hours**. Preventing Wren/Kestrel's terminal coupling before the 36-hour local deadline creates the corrected current-loop world state with a **fixed 120-hour catastrophe deadline, measured absolutely from loop start**. This is a discrete causal consequence of stopping Vane's acceleration, not an additive “+72 hours” stat bonus and not a reward that Skill, Mastery, Survival or grinding can reproduce. On reset the physical world returns to the uncorrected 48-hour state, so the protagonist must recreate the rescue/intervention each loop to regain the 120-hour window.
+
+The protagonist does not automatically know either deadline with engine precision. A learned 48-hour forecast becomes historical/invalid once the intervention changes the world state; the 120-hour deadline must be learned through observation/evidence in that corrected state before the UI may present it precisely. Later Acts may establish additional discrete causal deadline changes, but those remain separate Story + Gameplay decisions.
 
 ## 1.4 Later Acts compress earlier Acts; they do not replace them
 
@@ -178,7 +181,7 @@ The UX must distinguish these states without reducing them to “XP capped — f
 
 Exact Mastery represents finite familiarity with one authored action, route, routine or encounter. It grows faster than broad Skill because the protagonist is learning a narrow repeated problem.
 
-The sentry is the model case. Repeated attempts can teach his opening, cadence, positioning, recovery and observed reactions. This exact progress has an **authored finite cap**. Once the cap is reached:
+The sentry is the model case. **Observation grants Knowledge; execution/practice grants exact Mastery.** Watching or surviving long enough to witness an attack can record that attack, tell or phase as legitimate knowledge even if the protagonist fails to counter it, but passive observation alone does not award opponent-specific execution Mastery. Repeated attempts can then teach how to exploit his opening, cadence, positioning, recovery and observed reactions. This exact progress has an **authored finite cap**. Once the cap is reached:
 
 - further repetitions award **zero additional exact-Mastery progress** for that target;
 - the existing exact-Mastery execution benefit remains available;
@@ -212,7 +215,7 @@ Skills and magic should increasingly create **shortcuts in the story and route**
 
 Before Survival and the full learning model expand, actions need explicit **orthogonal content/schema semantics** rather than relying on action IDs, naming conventions, animation categories or runtime guesswork. Category, exertion and persistence describe different dimensions and must not be coupled merely for convenience. Where these semantics become reusable authoring surface, they need validation rather than hidden conventions.
 
-Recommended categories include:
+Canonical action categories are:
 
 - Explore
 - Search
@@ -221,12 +224,16 @@ Recommended categories include:
 - Combat
 - Craft
 - Study
+- Train
 - Social
 - Stealth
 - Travel
 - Rest
 - Consume
+- Treat
 - Utility
+
+`Train` covers deliberate physical practice that should not masquerade as Study or real Combat. `Treat` covers healing/first-aid actions with Survival consequences. `Utility` is a legitimate fallback, not a dumping ground for undesigned semantics.
 
 Each action should also be able to express exertion:
 
@@ -236,12 +243,12 @@ Each action should also be able to express exertion:
 - Heavy
 - Extreme
 
-And persistence/progress behavior:
+And persistence/progress behavior. These semantics are **combinable**, not mutually exclusive:
 
-- **Loop-local progress** — physical work resets with the world.
-- **Persistent progress** — accumulated knowledge/training/investigation survives.
-- **Persistent completion** — once learned/discovered, remains learned/discovered.
-- **Repeatable execution** — physical result resets, execution gets faster through mastery.
+- **Loop-local physical outcome** — physical state/work resets with the world.
+- **Persistent progress** — accumulated understanding/training/investigation survives.
+- **Persistent completion** — an achieved knowledge/capability milestone remains complete.
+- **Repeatable physical execution with persistent Mastery** — the physical result must be recreated, while execution familiarity survives.
 
 Rule of thumb:
 
@@ -274,28 +281,33 @@ General Skills still require explicit persistent semantics of their own where ge
 
 New reusable Skill/Survival semantics should not primarily exist as ad-hoc runtime mutation in `src/content/index.ts`. When touched functionality becomes author-facing, prefer validated content primitives and the existing content/event framework. This is a constraint against duplication, not a mandate to refactor unrelated working content.
 
+Agent 40 owns migration implementation, state shape and repair mechanics after the design semantics are approved. Agent 20 owns what historical progress *means* mechanically. Agent 10 owns what remembered story knowledge means. Do not use migration code to invent either answer.
+
 ---
 
 # 5. Exploration
 
-Exploration is the normal entry point to an unfamiliar area.
+Exploration remains a persistent **region knowledge track** that is separate from deposit search and execution.
 
-The player should initially see only what a newcomer could reasonably know. Exploration persistently reveals points of interest without exposing hidden facts in advance.
+The current shipped exploration direction from PR #26 remains sound:
 
-The current exploration framework is a strong foundation and should be extended rather than replaced.
+- Explore discovers that things exist;
+- Search improves or resolves how to exploit a known opportunity;
+- Gather/Hunt/etc. execute the physical outcome;
+- exploration progress persists;
+- physical resources reset;
+- milestones can reveal POIs, routes, evidence or journal topics;
+- the UI can show progress toward understanding a region without naming undiscovered POIs.
 
-The Hollow remains the model region. Planned/available knowledge includes:
+Expansion goals:
 
-- root hollow / shelter;
-- spring;
-- deadwood;
-- herb/berry resources;
-- old hunter campsite;
-- game trail;
-- shrine stones;
-- western sentry observation route.
+- add more authored POIs and useful intermediate milestones;
+- use exploration to reveal alternate routes and methods;
+- support skill-gated understanding of already discovered things;
+- preserve old-region relevance when later skills/magic make new details interpretable;
+- keep discovery meaningful rather than turning every region into a generic completion bar.
 
-The intended transition is:
+The target feeling is that the Hollow evolves from:
 
 > “There must be something useful here.”
 
@@ -372,9 +384,9 @@ Knowledge should progress roughly as:
 
 1. **Unknown** — the protagonist knows only the kidnapping, amulet, loop and personally discovered clues.
 2. **Observed once** — the protagonist remembers an approximate time from one witnessed catastrophe. The underlying baseline may be fixed, but one traumatic observation does not automatically grant stopwatch precision.
-3. **Repeated observation / investigation** — additional loops and evidence improve the estimated window and begin to connect Vane's work to worsening magical instability. Wren/Kestrel's earlier local death deadline is learned and tracked separately from the apocalypse.
-4. **Act 1 intervention** — rescuing Wren/Kestrel before their local deadline prevents Vane's accelerating ritual. The old expected catastrophe window passes without the world ending, proving that the protagonist changed something real.
-5. **Observed later** — the world still ends at a much later time. This proves Vane was accelerating the failure rather than causing the underlying problem and establishes a new, initially uncertain world-state window.
+3. **Repeated observation / investigation** — additional loops and evidence improve the estimated 48-hour window and begin to connect Vane's work to worsening magical instability. Wren/Kestrel's separate 36-hour terminal-coupling deadline is learned and tracked only once the protagonist has evidence for it.
+4. **Act 1 intervention** — preventing Wren/Kestrel's terminal coupling before 36 hours prevents Vane's accelerating ritual and changes the physical world state. Any precise 48-hour forecast is now historical evidence, not a valid countdown.
+5. **Observed later** — in the corrected state the world still ends at 120 hours from loop start. This proves Vane was accelerating the failure rather than causing the underlying problem. The UI must initially treat that later deadline as unknown/approximate until the protagonist earns evidence for its precision; the engine knowing 120 hours is not player knowledge.
 6. **Act 2 understanding** — targeted magical research identifies an ancient planetary binding and the imprisoned entity breaking it.
 7. **Act 2 intervention** — the protagonist learns enough Glyphcraft to reinforce the failing seal and buys another, still larger discrete extension needed to reach Act 3 content.
 
@@ -455,108 +467,88 @@ Act 1 areas remain relevant after the rescue. In a loop where Wren/Kestrel has b
 
 # 10. Approved longer arc: Acts 2 and 3
 
-These are canonical story-direction constraints, not immediate implementation waves. Act 1 remains the current delivery focus. Later implementation must re-verify repository state and receive its own Story/Gameplay/UX planning before code is written.
-
 ## 10.1 Act 2 — The schools, the library and the prison
 
-`docs/gameplay/magic.md` is the detailed mechanics contract for formal magical education and the seven-school progression. `docs/gameplay/skill.md` defines the general Skills that those Aptitudes can unlock.
+Act 2 uses the extra time created by the Act 1 intervention.
 
-Act 1 buys enough additional time for the protagonist to reach substantially farther into the human world. That time is not permanently banked across resets: on every Act 2-capable loop, the protagonist must first rescue Wren/Kestrel and prevent Vane's ritual again, increasingly using compressed routes/Routines to recreate the longer world state cheaply. Act 2 is not primarily a library quest; it is the long process of becoming educated enough for the library to be useful.
+The protagonist's strategic problem changes from “survive long enough to save one person” to “become educated enough to understand a magical system no living specialist sees whole.”
 
-Magic should be **exceptionally difficult to learn**. Bellhollow can provide practical foundations and introductions, but formal competence belongs to major schools. Ordinary mages can spend an entire lifetime mastering one school. The protagonist's exceptional path is not faster because they are a chosen prodigy: they use repeated death and retained experience to attempt training that responsible magical education normally stretches across years or decades.
+The currently approved direction is:
 
-Reaching each school is itself a substantial multi-loop sequence: discovering that it exists and where it is, finding/optimizing the route, surviving traps/wards/hazards, learning access windows, and reaching the actual entrance. Admission is a separate sequence shaped by that institution's values, prerequisites, politics, costs, sponsorship and demonstrations of aptitude. The protagonist is still physically about fourteen and nearing fifteen, so faculty skepticism, safety rules, age restrictions and demands for credible sponsorship/evidence are real barriers. Do not turn schools into shops that exchange gold for completed spell levels.
+- formal magical schools are geographically separated institutions with real travel, admission and study friction;
+- each school should require discovery, a journey, credibility/admission and repeated study rather than being a trainer button;
+- magic is intentionally difficult and ordinary masters spend decades in one discipline;
+- the protagonist's loop makes dangerous accelerated learning possible because persistent knowledge can survive lethal training failures;
+- Glyphcraft is especially difficult and ancient work requires foundations across several schools;
+- the great archive cannot be brute-forced: useful research requires **specific questions** generated by field evidence, prior understanding and cross-school concepts;
+- Act 2 gradually identifies the planetary bindings and the ancient imprisoned entity but does **not** yet reveal that all magic comes from it;
+- Act 2 culminates in reinforcing a failing seal through Glyphcraft, creating another discrete extension of usable loop time.
 
-At the first formal school, an old mage should eventually recognize/prove that the protagonist is in a time loop. That discovery reframes magical education: the conventional safe curriculum cannot solve the crisis in time, so the mage exposes the protagonist to a lethal looper-training path in which catastrophic failure can reset the body while meaningful learned control persists. Exact character/dialogue belongs to Story, but the repeatable proof route and lethal-learning mechanic are part of the gameplay contract.
-
-The schools should interlock rather than form a simple linear checklist. Progress in one discipline may provide the sponsor, terminology, technique or proof needed to gain access to another. The player should increasingly optimize entire admission/study routes across loops.
-
-**Glyphcraft is harder still.** Ancient glyphs are not a symbol-substitution cipher. Their meaning depends on structure, orientation, reference, magical context and grammar. Serious old-world research should require foundations across several schools before the protagonist can correctly interpret Vane's material and the oldest sources.
-
-Act 2 contains enormous libraries and archives, but they must not be brute-force exposition machines. A vast archive is nearly useless without a research lead. Field evidence and partial magical understanding should unlock **specific research questions/terms**, which then reveal new terminology, sources and field targets. The intended investigation loop is:
-
-> evidence → hypothesis → targeted research → interpretation → new evidence
-
-A generic “search the library until the apocalypse is explained” route is explicitly out of scope.
-
-Act 2 gradually establishes that:
-
-- Vane's mysterious source is an ancient wrathful entity imprisoned inside the planet;
-- its exact origin is unknown;
-- the prison is built from ancient bindings/chains that intersect structures modern scholars interpret as ley architecture;
-- Vane has been manipulated into weakening those bindings while believing he is repairing the world's magical flow;
-- the catastrophe occurs when the entity breaks enough of its prison to escape, and that escape physically destroys the planet.
-
-Act 2 should **not** yet reveal that essentially all magic originates from the imprisoned entity. At this point the best model is that the prison and ley system are deeply connected. The larger truth belongs to Act 3.
-
-Act 2 ends at/through the Glyph school. The protagonist finally learns enough binding grammar and practical Glyphcraft to tighten or reinforce the failing seal. This does not solve the prison permanently; it buys another substantial, discrete extension of the catastrophe deadline and proves that the protagonist can now affect the true underlying mechanism.
+The emotional centre is no longer only Wren/Kestrel's rescue. It is the burden of becoming someone who has to understand enough of the world to keep saving it, while still recreating the people/conditions that make that longer loop possible.
 
 ## 10.2 Act 3 — Portals, Arenthia and the source of magic
 
-By Act 3 the protagonist is a genuinely competent magic user, but each reset still begins before the earlier victories have been recreated. The protagonist must still rescue Wren/Kestrel and re-establish the causal gains from Acts 1 and 2; the difference is that mature knowledge, Mastery, Skills, Methods and Routine Compression can collapse what once consumed days or weeks of player attention into a small number of reliable high-level actions. The game should return strongly to exploration, now transformed by magical capability. Old Act 1/2 locations remain relevant because newly learned magic can expose routes, meanings and ancient structures that were always present but previously incomprehensible.
+Act 3 begins with a protagonist who is finally a **competent mage** rather than a novice collecting school access.
 
-Act 3 opens around the lost ancient **transporter portal network**. Portal structures exist at least at:
+The player discovers/reconstructs a lost network of transporter nodes. Important nodes include:
 
+- the Hollow;
 - Vane's tower;
-- the Hollow/tutorial area;
-- each major magical school.
+- the major magical schools;
+- remote nodes that lead beyond the familiar human world.
 
-Modern knowledge of how to operate them has been lost. Their presence may be known archaeologically, but reliable transport is not. Learning to read, address and safely activate the network is the opening Act 3 progression challenge. The first solved links should teach the system using already familiar locations before the network becomes a major fast-travel layer.
+This is not free convenience travel. Portal restoration should itself require exploration, Glyphcraft, cross-school understanding, dangerous site work and evidence.
 
-Portal knowledge is strategic progression at world scale: a route that once consumed hours or was impossible inside the catastrophe window can become nearly immediate once the player has earned the required understanding.
+When restored, the network opens access to **Arenthia**, an old continent with cultures that evolved around ancient infrastructure humans no longer understand. It includes goblins, drakes and several reptilian humanoid cultures rather than a single exotic “monster civilization.”
 
-The restored network opens access to **Arenthia**, a new continent inhabited by drakes, goblins and other reptilian humanoid peoples. The protagonist initially cannot communicate with them. Learning an Arenthian language is the first major quest there and should itself use Loopbound's knowledge model: repeated encounters build persistent vocabulary, grammar, cultural context and eventually real conversational capability rather than instantly granting a translation effect.
+The first major Arenthian progression problem is **language**. The protagonist should not receive instant translation. Language learning should use persistent vocabulary, grammar, literacy, cultural knowledge and regional languages. Repeated loops create an unusual advantage because the protagonist can revisit the same conversations while remembering prior interpretation.
 
-Arenthian magical traditions should not merely reproduce human school categories with different species. Comparing genuinely different cultural models of the same phenomena is part of how the protagonist eventually realizes that human magical theory is only one interpretation.
-
-The central Act 3 cosmological revelation is:
-
-> **Magic is the imprisoned entity's power leaking through its prison.**
-
-Leylines, mana sources and the magical foundations on which civilizations depend are manifestations of that leakage. The world has spent ages building healing, travel, scholarship, technology, economies and cultures on the escaping power of a wrathful god-like being sealed inside the planet.
-
-This should complicate the ultimate solution. Perfectly sealing or destroying the entity may not be harmless if civilization and ecosystems have become dependent on its power. Act 3 reveals the dependency; it does not need to resolve it.
+The language direction is defined in `docs/story/areas/arenthian-languages.md`, including the provisional Kethra trade language and the archaic evidential `vae` that later becomes one strand of evidence for prior loopers.
 
 ## 10.3 Act 3 — The entity notices the looper
 
-The imprisoned entity is **outside ordinary time** in a way mortal NPCs are not. World resets do not erase its memory. Its consciousness is primarily turned toward another cosmic plane, so it does not notice the protagonist during the early loops.
+Act 3 reveals the deeper source-of-magic truth:
 
-Act 3 changes that. The protagonist's increasingly advanced magic, seal manipulation and/or use of the ancient portal network makes the anomaly difficult to ignore. For the first time, an opposing intelligence becomes aware that the same mortal keeps returning with knowledge they should not possess.
+- leylines, mana sources and magical practice draw from power leaking out of the imprisoned ancient entity;
+- the planetary binding is not merely a prison built around an unrelated magical world; it is the reason magic exists in the current form;
+- the entity exists outside ordinary time strongly enough to remember across resets;
+- the protagonist's repeated interventions eventually cause it to notice them.
 
-The first contact should come as a dream or intrusion, not an exposition speech. The entity is initially trying to understand the protagonist and the amulet. It should not immediately know what the amulet is. Example intent rather than final dialogue:
-
-> “You were here.”
->
-> “No. You were *there*.”
->
-> “What carries you back?”
-
-This is a major structural escalation: until Act 3, repetition primarily advantages the protagonist because everyone else resets. From this point onward, the old entity can remember prior encounters across loops as well.
+This creates the first opponent who shares the protagonist's cross-loop advantage. It must not become omniscient immediately; the entity should learn the protagonist over repeated contacts just as the protagonist learns the world.
 
 ## 10.4 Act 3 — The Amulet of Prophecy
 
-Act 3 also begins to uncover the amulet's historical identity.
+Act 3 identifies the artifact as the **Amulet of Prophecy**.
 
-The object is known in the oldest surviving traditions as the **Amulet of Prophecy**. It appears near the beginning of recorded history in stories surrounding legendary rulers, wanderers, sages or oracles. Only select individuals have been able to wear/bind it successfully. The exact selection rule remains unresolved.
+The working hypothesis is that some ancient “oracles” were not predicting the future from nowhere. They may have been loopers whose remembered experience looked like prophecy to people living linearly.
 
-The crucial reinterpretation is that the ancient “oracles” were not necessarily receiving supernatural visions of the future. They knew impossible things because they were looping. Their apparent prophecy was accumulated memory from repeated attempts, observation and failure.
+This should be proved through multiple strands:
 
-The amulet therefore reframes one of the world's oldest myths:
+- archaeological evidence;
+- old magical records;
+- language/evidential grammar;
+- portal-era history;
+- inconsistencies in traditional prophecy accounts;
+- the amulet's own behavior.
 
-> prophecy may have been remembered experience.
+Do not use one convenient inscription to solve the mystery.
 
-Act 3 should provide evidence for this without yet answering every question. The amulet's creator, ultimate origin, why only certain individuals can bind it, whether there have been multiple bearers or one continuous artifact, and its deepest relationship to time/the imprisoned entity remain later-story mysteries unless separately approved.
+The exact origin of the amulet, why it binds only some people and whether earlier loopers succeeded or failed remain later-act mysteries.
 
 ---
 
 # 11. Current implementation status
 
-From the accepted post-PR-28 baseline:
+The current shipped game already contains useful foundations:
 
-- generic persistent progress exists and is used by exploration;
-- exploration is substantially implemented for selected meaningful regions;
-- Mastery is a real system;
-- Bellhollow is accessible pre-sentry and magical instruction is useful;
+- the 48-hour catastrophe clock exists;
+- the amulet/reset loop exists;
+- exploration is implemented as a persistent region knowledge track;
+- Bellhollow is reachable after the amulet rather than after defeating the sentry;
+- the west sentry already has repeated-action mastery and an authored-but-locked slip-past method;
+- `ActionMethod` exists;
+- current conditions/effects can express many gates/outcomes;
+- `PersistentProgress.progress` already provides a generic persistent ledger;
 - the sentry already demonstrates repeated practice and persistent mastery;
 - formal mundane Skills with teacher-gated soft caps do **not** yet exist;
 - Survival does **not** yet exist as Health/Satiety/Hydration;
@@ -570,6 +562,8 @@ Do not treat planned systems as implemented merely because related flags or cont
 ---
 
 # 12. Revised development roadmap
+
+**Ownership rule for every slice:** Agent 00 owns sequencing/cross-discipline adjudication; Agent 10 owns story/reveal/character causality; Agent 20 owns gameplay rules and tuning; Agent 30 owns interaction/presentation/accessibility; Agent 40 owns architecture/schema/persistence/migrations and implementation after the design contract is approved; Agent 50 independently accepts the result. The “primary implementation owner” below therefore does not transfer design authority to Agent 40.
 
 Each slice must leave the game playable, include its own tests/acceptance, and preserve save compatibility. **Agent 40 is the implementation owner** once the relevant design owners have approved the contract; design agents remain discipline gates rather than being asked to invent TypeScript architecture. Agent 50 provides independent acceptance, and Agent 00 owns sequencing/cross-discipline adjudication.
 
@@ -602,9 +596,10 @@ Acceptance: authored actions can express the semantics needed by later learning/
 - hard-cap exact action/encounter Mastery;
 - award zero exact progress after cap;
 - keep broad group familiarity behavior intact unless explicitly changed;
-- add sentry acceptance proving it cannot be farmed for infinite exact progress.
+- add sentry acceptance proving it cannot be farmed for infinite exact progress;
+- keep broad Skill practice independently challenge-relevant so a solved/trivial sentry does not remain the optimal broad-combat training target.
 
-Acceptance: exact Mastery has a literal finite endpoint and “fully understood” is observable without leaking undiscovered encounter information.
+Acceptance: exact Mastery has a literal finite endpoint, “fully understood” is observable without leaking undiscovered encounter information, and a solved sentry is not an infinite optimal training target.
 
 ## Slice 4 — General Skill foundation
 
@@ -687,10 +682,11 @@ Acceptance: the Hollow evolves from dangerous uncertainty into a compact, effici
 **Primary implementation owner:** Agent 40. **Story gate:** Agent 10. **Gameplay gate:** Agent 20. **UX gate:** Agent 30.
 
 - complete the bandit/tower evidence chain;
-- establish Vane's sincere but immoral failed-salvation theory and Wren/Kestrel's non-unique compatibility;
-- rescue Wren/Kestrel through accumulated knowledge/capability;
-- preserve the deeper catastrophe and the approved reveal boundary;
-- preserve physical reset semantics: Wren/Kestrel resets, while knowledge/capability/routing persist;
+- establish the Relief Anchor model: Vane's sincere but immoral failed-salvation theory, terminal-coupling culpability, and Wren/Kestrel's non-unique low-phase-drift compatibility;
+- enforce the learned 36-hour rescue/terminal-coupling deadline and the binary corrected-vs-accelerated world-state consequence;
+- rescue Wren/Kestrel through accumulated knowledge/capability and establish the corrected 120-hour current-loop catastrophe state without leaking its precision before earned;
+- preserve the deeper catastrophe and the approved Act 1 reveal boundary: Act 1 disproves Vane's model but does not reveal the full imprisoned-entity/prison/source-of-magic cosmology;
+- preserve physical reset semantics: Wren/Kestrel resets and the world returns to the 48-hour state, while knowledge/capability/routing persist;
 - retain manual replay of earlier content even if later Routine Compression makes the rescue cheaper.
 
 Acceptance: saving Wren/Kestrel is clearly the Act 1 victory, not the end of Loopbound, and Agent 50 can independently verify story, progression, persistence and UI truthfulness.
@@ -750,7 +746,6 @@ The high-level Story review has resolved the core long-arc contract recorded in 
 Remaining Story questions include:
 
 - What exact evidence first earns Vane's trust in the manipulating entity, and how does each compromise move him toward the sacrifice without making him abruptly unrecognizable?
-- What exact measurable property makes Wren/Kestrel a strong living-anchor candidate, while preserving the settled rule that they are compatible but not unique/chosen?
 - Which half-truths from the entity are objectively correct, and which crucial framing step is false?
 - Which exact late-Act-1 clues may hint that Vane's model is incomplete without revealing the ancient prison/entity that belongs to Act 2?
 - How does the protagonist repeatedly convince Vane and Bellhollow of loop knowledge without giving NPCs persistent memory they do not have?
@@ -773,12 +768,9 @@ The canonical Gameplay decisions are now recorded in Sections 2–4 and 6: Skill
 - expected loops to first sentry success on a normal sword route without scripting deaths;
 - stealth/equipment/magic investment and payoff;
 - when Health/Hydration/Satiety become visible;
-- what prevents the sentry from being an infinite optimal training dummy;
 - what loop-time budgets later regions should demand;
 - when solved atomic actions become eligible for Compound Actions/Routines, how much time compression comes from shared setup/route optimization versus explicit routine familiarity, and what prevents compression from bypassing meaningful decisions;
-- how local deadlines such as Wren/Kestrel's death interact with the later catastrophe deadline;
-- how discrete story-caused catastrophe extensions coexist with the normal rule that skill/mastery improve efficiency rather than directly moving the catastrophe;
-- if/when a story-caused deadline change is implemented, its exact amount and downstream route budget; this is separate from the fixed 48-hour baseline Skill/Survival contract;
+- later-Act deadline changes after the approved 48h→120h Act 1 transition, including their exact amounts and downstream route budgets;
 - how repeated rescue of Wren/Kestrel is compressed mechanically while remaining a real per-loop physical outcome, including when the full route becomes eligible for a high-level Compound Action/Routine and how manual replay remains available;
 - how school discovery routes, traps/hazards, age/credibility barriers, admission/study and portal research avoid becoming mandatory linear grinds;
 - how lethal looper-training compresses lifetime-scale magical education without turning repeated suicide into optimal XP farming;
@@ -797,7 +789,7 @@ The initial UX review establishes the following implementation-facing contract:
 - action surfaces should prioritize method, resulting time/cost, availability and meaningful learning state; detailed task/group multiplier decomposition should move behind progressive disclosure where space is needed;
 - self-taught Skill learning must visibly move through useful learning → slowing learning → self-taught plateau → known need for instruction → renewed learning potential after instruction, without naming undiscovered teachers or sources; exact Mastery may continue to improve while broad Skill learning is plateaued, and feedback must make that divergence understandable;
 - sentry-specific familiarity may reveal only observations the protagonist has witnessed or validly inferred. Do not leak future moves, total pattern counts, undiscovered methods or hidden remaining knowledge through denominators, empty slots or completion bars;
-- catastrophe HUD states are knowledge-gated: ordinary world time while completely unknown → approximate remembered timing after witnessing → better estimates through evidence → precise deadline only when legitimately learned. A fixed underlying 48-hour baseline is not permission for the UI to reveal precision the protagonist lacks. If a later story intervention establishes a new deadline, old knowledge becomes historical evidence rather than automatic knowledge of the new state. Local deadlines are tracked separately when learned. No countdown-derived colour/progress signal may leak hidden timing early;
+- catastrophe HUD states are knowledge-gated: ordinary world time while completely unknown → approximate remembered timing after witnessing → better estimates through evidence → precise deadline only when legitimately learned. The engine's 48-hour uncorrected and 120-hour corrected Act 1 deadlines are not permission for the UI to reveal precision the protagonist lacks. After the intervention, old 48-hour knowledge becomes historical/invalid and 120-hour precision must be learned separately. The 36-hour Wren/Kestrel deadline is likewise shown only after it is legitimately learned. No countdown-derived colour/progress signal may leak hidden timing early;
 - affected World/HUD/Map/Journal/Learning/action-method surfaces must remain usable around 400 CSS px at 1.3× in-game text scaling. Additions must be paid for through removal/consolidation rather than indefinite card stacking; consider compacting the persistent character panel outside World on narrow screens;
 - important state must not rely on colour alone, and optimizing players must retain access to resulting action time/cost even when detailed multiplier math is progressively disclosed.
 - current premature doom countdown/warn/critical styling must be removed from the unknown-catastrophe state; ordinary clock/day information replaces it until catastrophe knowledge is earned;
@@ -815,18 +807,11 @@ Further UX review should refine:
 
 ## Agent 40 — Coder / Implementation Owner
 
-Use **advisory mode only** after Story/Gameplay/UX feedback.
+The architecture advisory review is accepted. Implementation should reuse `PersistentProgress.progress`, existing task/group Mastery, conditions/effects, `ActionMethod` and exploration milestones where their semantics already match. Formal transferable Skills, learning ceilings/teacher raises, finite exact-Mastery caps, explicit action semantics and Survival require explicit model/schema support rather than being faked through IDs or UI state.
 
-Report:
+Agent 40 owns the implementation shape: TypeScript structures, persistence defaults, `repair()`/migration mechanics, validators, internal APIs, function/test decomposition and cross-lane integration. Persisted model changes must work for old saves; historical Mastery/progress must not become Skill competence without an Agent-20-approved semantic conversion rule.
 
-- what can reuse `PersistentProgress.progress`, existing mastery, conditions and action methods;
-- what genuinely new schema/state primitives are needed;
-- persistence/repair/migration implications;
-- whether current per-task/group mastery can express the proposed plateaus;
-- smallest implementation slices that each leave the game playable and green;
-- conflicts with content-loader mutation or existing progression gates.
-
-Do not implement during the plan review.
+Do not make `src/content/index.ts` runtime mutation the primary authoring mechanism for new Skill/Survival/story truth. When touched behavior is reusable authoring surface, prefer validated content primitives and the existing content/event framework. This is a scoped architectural constraint, not a mandate for broad refactoring.
 
 ## Agent 50 — Code Reviewer / Game Acceptance
 
@@ -848,19 +833,19 @@ Collect the reviews, surface Story/Gameplay disagreements for discussion, and up
 
 ---
 
-
 # 15. Implementation-contract status and protected open decisions
 
 The progression contract is now sufficiently precise for Agent 40 to implement the numbered slices without choosing what Skill, Mastery, Method, plateau, teacher instruction or Survival persistence mean. Agent 40 still owns TypeScript structure, migrations/`repair()`, validator organization, API/function decomposition and test organization.
 
+The following cross-discipline decisions are now canonical and are **not** open to implementation reinterpretation: the Relief Anchor model; Wren/Kestrel's low-phase-drift/non-chosen compatibility; Vane's knowing acceptance of lethal terminal coupling; the 36-hour local coupling deadline; the 48-hour uncorrected catastrophe state; the 120-hour corrected current-loop catastrophe state after a qualifying rescue/intervention; reset back to the 48-hour world state; observation→Knowledge versus execution→exact Mastery for the sentry; and repeated physical rescue with later compression rather than permanent completion.
+
 Genuine open decisions that remain protected from implementation are:
 
 - exact Skill rates, ceilings and sentry balance numbers after playtest;
-- the exact fiction/property that makes Wren/Kestrel anchor-compatible, within the non-chosen/non-unique rule;
 - exact sentry identity/status and the story-supported set of later Methods;
-- exact late-Act-1 prison hints versus Act-2-only revelations;
-- whether/when a solved recurring rescue becomes delegable or a high-level Routine; the physical rescue itself does not become permanently complete;
-- whether a later story victory changes the catastrophe deadline, by how much, and how that affects later route budgets; this does not alter the current fixed 48-hour baseline implementation contract;
+- exact authored wording/images used for late-Act-1 containment hints, within the locked boundary that Act 1 may falsify Vane's model but may not reveal the full imprisoned-entity/prison/source-of-magic cosmology;
+- when a solved recurring rescue becomes eligible for a high-level Routine and whether later delegation is permitted; physical rescue remains a real current-loop outcome, manual replay remains available, and route migration toward earlier interception is allowed;
+- deadline changes **after** the approved Act 1 48h→120h corrected-state transition, including Act 2+ amounts and route budgets; ordinary progression never moves a catastrophe deadline;
 - later-Act school geography/names, detailed admissions, archive evidence chain, portal/entity interaction and post-Act-3 mysteries already marked provisional/open in the Story briefs.
 
 A final Agent 50 independent consistency review is required before merge because this PR now serves as the cross-discipline contract for persisted model work and player-facing terminology.
@@ -869,7 +854,6 @@ A final Agent 50 independent consistency review is required before merge because
 
 # 16. Principle to preserve into later Acts
 
-
 Every meaningful region should answer:
 
 1. **What can I discover here?**
@@ -877,15 +861,3 @@ Every meaningful region should answer:
 3. **What can I repeatedly exploit or overcome here?**
 4. **How does knowing this place change future loops?**
 5. **What earlier problem had to become cheaper before I could afford the time to reach this one?**
-
-If a region cannot answer those questions, it is probably a corridor rather than a meaningful Loopbound location.
-
-The Hollow is the first demonstration of this structure, not the whole game.
-
-At the act scale, each major chapter should also overturn one important assumption the protagonist previously held:
-
-- **Act 1:** rescuing Wren/Kestrel is not the whole problem; Vane is accelerating something deeper.
-- **Act 2:** Vane's ritual is not the fundamental catastrophe; an ancient imprisoned entity is breaking planetary bindings.
-- **Act 3:** magic is not simply a natural resource of the world; leylines and mana are power leaking from the imprisoned entity.
-
-Later Acts should preserve this pattern only when it creates real gameplay/research consequences; revelation for revelation's sake is not enough.
