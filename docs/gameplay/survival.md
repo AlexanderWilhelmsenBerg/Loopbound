@@ -18,9 +18,9 @@ Survival begins with three values, each conceptually normalized to `0–100`:
 - **Hydration** — the faster expedition clock;
 - **Satiety** — the slower expedition clock.
 
-All three are **loop-local physical state**. They reset with the world.
+All three are **loop-local physical state**. They reset with the world. Ordinary progression should not permanently raise their maxima, grant generic permanent metabolism reductions, or otherwise turn the protagonist's resetting body into a traditional permanent-stat treadmill.
 
-Knowledge of springs, wells, caches, food sources, monster behavior, treatment methods, safe routes, teachers, and related Skills persists.
+Knowledge of springs, wells, caches, food sources, monster behavior, treatment Methods, safe routes, teachers, and related Skills persists. Persistent survival progression is primarily **better preparation and execution**, not a larger permanent body.
 
 This distinction is fundamental:
 
@@ -193,7 +193,7 @@ Suggested bands:
 | 1–15 | Severe | meaningful danger / stronger penalties |
 | 0 | Critical | Health loss begins |
 
-Exact penalties require playtest. Avoid stacking so many multipliers that low Hydration becomes an unrecoverable death spiral before the player can react.
+At `0`, Hydration enters a critical state and begins ongoing Health loss; reaching zero is not an arbitrary instant-death trigger. Exact damage/penalty values require playtest. Avoid stacking so many multipliers that low Hydration becomes an unrecoverable death spiral before the player can react.
 
 ## 7. Satiety is the slower expedition clock
 
@@ -231,7 +231,7 @@ Suggested bands:
 | 1–15 | Starving | stronger danger |
 | 0 | Critical | slower Health loss than dehydration |
 
-Hydration should be the sharper immediate pressure. Satiety should shape longer expeditions and preparation.
+At `0`, Satiety begins slower ongoing Health loss than critical dehydration rather than killing instantly. Hydration should be the sharper immediate pressure. Satiety should shape longer expeditions and preparation.
 
 ## 8. Supplies are found, carried, and automatically consumed
 
@@ -382,17 +382,19 @@ Avoid generic rules such as:
 Mastery grants -20% hunger
 ```
 
-If a mastered task takes one fifth the time, it already consumes approximately one fifth the time-based survival cost.
+If a mastered task takes one fifth the time, it already consumes approximately one fifth the time-based survival cost. Do not stack a second generic metabolism discount on top.
+
+The baseline catastrophe loop remains **48 in-loop hours**. Survival progression, route knowledge and Mastery reclaim portions of that fixed budget; ordinary survival progression does not extend it.
 
 ## 13. Survival complexity arrives because the player succeeds
 
 Do not overwhelm the first minutes with three flashing meters.
 
-Desired introduction order:
+Desired introduction order is relevance-driven rather than tied to an arbitrary loop number:
 
-1. **Health** becomes meaningful through the sentry and other danger;
-2. **Hydration** becomes noticeable as the player survives and travels for longer;
-3. **Satiety** matters once long expeditions become normal;
+1. **Health** becomes visible/meaningful when credible bodily danger first arrives through the sentry and other hazards;
+2. **Hydration** becomes visible/noticeable as the player survives and travels for long enough that water planning can change a route;
+3. **Satiety** matters once long expeditions become normal enough that food planning creates a real decision;
 4. healing supplies and preparation become part of route planning;
 5. dangerous magic and large-monster hunting later turn death itself into deliberate learning strategy.
 
@@ -461,7 +463,7 @@ Do not color the entire action as if the physical completion itself survives the
 
 Later implementation must support or explicitly design around:
 
-- Health/Hydration/Satiety as loop-local state;
+- Health/Hydration/Satiety as loop-local state with no ordinary permanent-max/metabolism progression;
 - continuous time/exertion-based Hydration/Satiety drain;
 - continuous or staged encounter damage where appropriate;
 - combat transitions from failed stealth;
@@ -485,7 +487,7 @@ A fresh player should be able to:
 - survive longer on later attempts because of learning, not hidden rubber-banding;
 - recover Health using an authored treatment choice rather than free passive regeneration;
 - find and automatically consume ordinary water/food supplies;
-- experience Hydration as faster pressure than Satiety;
+- experience Hydration as faster pressure than Satiety, with critical zero states causing Health loss rather than arbitrary instant death;
 - discover remembered supply locations that improve later routes;
 - fail a Bandit Camp stealth approach and transition into combat;
 - die during a hunt or dangerous experiment while retaining meaningful learning;
