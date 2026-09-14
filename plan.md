@@ -8,7 +8,7 @@ The central fantasy remains:
 
 > **Every death teaches the player something.**
 
-Repeated loops should transform uncertainty into knowledge, knowledge into planning, and planning into mastery. The shipped implementation currently uses an exact 48 in-loop hour catastrophe deadline, but that round constant is a temporary implementation detail rather than the target time contract. The intended catastrophe timing is slightly variable between loops within a given world state: a fresh-loop catastrophe might occur around three days and several hours after the anchor, not at one perfectly repeatable round timestamp. Ordinary progression does **not** make the apocalypse wait: skills, mastery, knowledge and route planning reclaim time by making the player more efficient. Rare, major story interventions can change the physical cause of failure and therefore move the catastrophe into a much later time window. Those extensions are world-state victories, not level-up rewards.
+Repeated loops should transform uncertainty into knowledge, knowledge into planning, and planning into mastery. The current Act 1 implementation contract keeps the **fixed 48 in-loop hour catastrophe deadline** as the baseline world-state clock. Ordinary progression does **not** make the apocalypse wait: Skills, Mastery, Knowledge, Methods and route planning reclaim time by making solved work cheaper. A later story intervention may move the catastrophe only when Story and Gameplay explicitly establish that the protagonist changed the physical cause of failure; such a deadline change is a discrete world-state consequence, not a stat, Survival or level-up reward. PR #33 does not authorize per-loop random deadline variation.
 
 The current repository state still outranks this document when describing what is already implemented. This plan defines the intended player experience and the order of future work from the post-PR-28 baseline.
 
@@ -98,11 +98,9 @@ Most progression still reaches them because earlier problems become cheaper:
 
 The player cannot grind ordinary stats to make the apocalypse wait. Skill and mastery should generally reduce time cost rather than extend the loop.
 
-The catastrophe clock is a **causal world-state deadline**, not one globally fixed number. Within the same world state it should have modest controlled variation between loops so the apocalypse does not always arrive at an exact round timestamp. The variation must be small enough that route planning remains meaningful and large enough that the protagonist cannot treat an unearned timestamp as omniscient certainty. An illustrative early-loop result might be around **3 days, 5 hours and 43 minutes** after the anchor; that example is not a locked balance value.
+The baseline Act 1 catastrophe remains the existing **fixed 48-hour** world-state deadline. The protagonist's *knowledge* of that deadline is not fixed at omniscient precision: before witnessing/evidence, the HUD shows ordinary world time only; after witnessing it can record only what the protagonist can reasonably remember; later evidence may justify greater precision. Hidden timing must never leak through colours, bars or warning states.
 
-Major story breakthroughs can change the physical cause of the catastrophe and thereby create a **discrete later deadline window**. Preventing Vane's ritual in Act 1 is the first example. It should buy time on the order of **several additional weeks** — for example roughly 3 weeks, 2 days, 16 hours and 23 minutes of additional opportunity before the later catastrophe, subject to Gameplay balancing and the same controlled uncertainty. Reinforcing the ancient seal at the end of Act 2 creates a still larger window needed for Act 3, and later causal victories may extend it farther again.
-
-These extensions must feel like world-changing victories earned through understanding, not passive progression bonuses. A larger time window should open new destinations, obligations and routing pressure rather than remove the importance of time.
+If a later approved story victory changes the physical cause of the catastrophe, that can establish a different world-state deadline. The exact amount and whether Act 1 itself changes the deadline are **not** part of the Skill, Mastery or Survival contract and must be explicitly approved by Story + Gameplay before implementation. Such a change is a causal story victory, never a grindable extension.
 
 ## 1.4 Later Acts compress earlier Acts; they do not replace them
 
@@ -121,20 +119,25 @@ The intended long-term feeling is not “I start in Act 3 now.” It is “I can
 
 ---
 
-# 2. Four progression axes
+# 2. Canonical progression vocabulary
 
-Keep these systems distinct.
+Keep the player-facing concepts mechanically distinct without turning them into separate management dashboards.
 
-1. **Discovery** — what the protagonist knows exists.
-2. **Skills** — what the protagonist knows how to do.
-3. **Mastery** — how efficiently the protagonist executes through repetition.
-4. **Survival** — how long the protagonist can keep acting during the current loop.
+1. **Discovery** — what the protagonist knows exists: places, people, routes, resources, hazards and opportunities.
+2. **Skill** — broad, transferable competence: what the protagonist generally knows how to do.
+3. **Mastery** — narrow familiarity and execution efficiency for an exact action, route, routine or encounter.
+4. **Method** — one particular known way to solve a problem.
+5. **Survival** — loop-local physical state and expedition pressure: Health, Hydration and Satiety.
+
+**Knowledge** is the remembered facts, concepts, clues and theories that support Discovery, Methods and story inference. It remains important, but it does not need another top-level progression dashboard. Magical **Aptitudes** also remain their existing separate progression domain rather than being folded into mundane Skills.
 
 A useful rule is:
 
-> Discovery tells you what exists. Skills tell you what you can do. Mastery tells you how efficiently you do it. Survival determines how long you can keep doing it this loop.
+> Discovery tells you what exists. Skill tells you what you broadly know how to do. Mastery tells you how efficiently you execute this familiar thing. Method tells you which solution you are using. Survival tells you what this body can still sustain this loop.
 
-Do not collapse these concepts for implementation convenience.
+The currently shipped task/group Mastery system is **not** the future general Skills system. Exact task Mastery remains useful. Existing broad Mastery groups may continue to supply their current familiarity/transfer modifiers until deliberately migrated or retired, but they must not be renamed or treated as Skill progression. No historical task/group Mastery is converted into Skill competence unless Agent 20 later approves an explicit conversion rule.
+
+Player-facing terminology must follow the same distinction. The current screen labelled **Skills** shows Mastery and must be renamed accordingly before formal mundane Skills ship.
 
 ---
 
@@ -154,42 +157,40 @@ General skills should matter against new problems. A player who has learned soli
 
 ## 3.2 Self-teaching has soft limits
 
-Practice, observation, experimentation and basic reading should not provide unlimited progression.
+A general Skill has a persistent **current learning ceiling** representing the limit of what the protagonist can reliably teach themself from the sources and concepts presently available. Practice below that ceiling improves the Skill according to the Gameplay-owned learning curve and challenge relevance. As competence approaches the ceiling, useful learning slows; at the plateau, additional practice from the same insufficient source produces **no banked overflow** for a future lesson.
 
-A general skill should reach a **soft self-taught plateau**. Moving beyond it requires a believable better source of understanding, such as:
+Reaching a plateau does not mean the action itself becomes impossible and does not freeze exact Mastery. It means this route of broad learning has stopped producing new general competence.
+
+A believable better source can raise future learning potential, for example:
 
 - a teacher or mentor;
 - a school;
 - an advanced manual;
 - guided practice;
-- a specialist quest/investigation;
-- another in-world source appropriate to the skill.
+- a specialist investigation;
+- another in-world source appropriate to the Skill.
 
-Instruction should normally change what the player can learn next rather than simply sell completed levels.
+Instruction normally changes the **ceiling, practice quality, available curriculum and/or Methods**. Raising a ceiling does **not** directly increase current Skill competence. After instruction, the protagonist still has to practice and demonstrate the new understanding. Exact numerical ceilings/rates remain Gameplay tuning unless a dedicated contract locks them.
 
-A teacher may:
+The UX must distinguish these states without reducing them to “XP capped — find trainer”: productive practice → slowing learning → self-taught plateau → discovery that better instruction exists → access to an appropriate source → instruction → renewed learning potential → further practice. An undiscovered teacher or source must not be named by the interface.
 
-- raise the current learning ceiling;
-- unlock the next tier;
-- reveal a new method;
-- correct a bad habit;
-- make future practice more productive.
+## 3.3 Exact action/encounter Mastery grows quickly and has a hard endpoint
 
-## 3.3 Exact action/encounter mastery grows quickly and caps
+Exact Mastery represents finite familiarity with one authored action, route, routine or encounter. It grows faster than broad Skill because the protagonist is learning a narrow repeated problem.
 
-Repeatedly executing the same action should produce much faster improvement because the protagonist is memorizing a narrow problem.
+The sentry is the model case. Repeated attempts can teach his opening, cadence, positioning, recovery and observed reactions. This exact progress has an **authored finite cap**. Once the cap is reached:
 
-The sentry is the model case. Repeated fights teach:
+- further repetitions award **zero additional exact-Mastery progress** for that target;
+- the existing exact-Mastery execution benefit remains available;
+- broad Skill may still improve independently **only** if the encounter remains a meaningfully relevant challenge and the Skill itself is below its current learning ceiling;
+- encounter Knowledge/Methods can still change if genuinely new authored information becomes available;
+- there is no hidden overflow bank that converts later into exact Mastery.
 
-- his preferred opening;
-- where he overcommits;
-- his guard cadence;
-- his recovery timing;
-- how he reacts to familiar approaches.
+“Fully understood” means the exact-Mastery system has exhausted the encounter-specific familiarity it represents. It does **not** mean the protagonist automatically possesses every broad fighting technique needed to exploit that knowledge, nor that all possible Methods have been discovered.
 
-Eventually there is nothing meaningful left to learn about this particular easy opponent. Sentry-specific mastery therefore has a finite ceiling. Farming the first sentry forever must not remain the optimal way to become better at combat.
+**Skill never raises the exact-Mastery cap.** Better Swordsmanship can make the protagonist more capable of exploiting a fully observed opponent and can unlock Methods or improve general execution, but it does not create additional sentry-specific facts to memorize. This keeps knowledge of *what the sentry does* separate from broad competence in *how to fight well*.
 
-The useful exact-mastery ceiling may itself depend on broad skill. A novice can learn what the sentry does but still lack the technique to exploit everything they have observed. Better instruction can raise that effective ceiling. Even then, the encounter has an absolute cap once all relevant patterns are known.
+The sentry must therefore stop being an infinite optimal training target twice over: exact sentry Mastery terminates at its hard cap, and broad Skill learning falls away as the encounter becomes trivial or otherwise ceases to provide meaningful challenge.
 
 ## 3.4 Methods are different from both skill and mastery
 
@@ -209,7 +210,7 @@ Skills and magic should increasingly create **shortcuts in the story and route**
 
 # 4. Action semantics and persistence
 
-Before Survival and the full learning model expand, actions need explicit semantics rather than relying on IDs or animations.
+Before Survival and the full learning model expand, actions need explicit **orthogonal content/schema semantics** rather than relying on action IDs, naming conventions, animation categories or runtime guesswork. Category, exertion and persistence describe different dimensions and must not be coupled merely for convenience. Where these semantics become reusable authoring surface, they need validation rather than hidden conventions.
 
 Recommended categories include:
 
@@ -258,6 +259,20 @@ Examples:
 | Kill the sentry | No | No | Yes |
 | Learn where the spring is | Yes | Yes | Yes |
 | Fill a waterskin | No | No | Yes |
+
+## 4.1 Reuse existing primitives; do not create parallel rule systems
+
+Implementation should extend the existing architecture where the semantics match:
+
+- conditions and effects for content-driven gates/outcomes;
+- `ActionMethod` for alternate solutions;
+- `PersistentProgress.progress` for generic persistent progress where appropriate;
+- exploration milestones for persistent discovery;
+- existing task/group Mastery for the familiarity semantics they already own.
+
+General Skills still require explicit persistent semantics of their own where generic progress is insufficient. Survival physical meters require explicit loop-local state. Persisted model changes must define old-save defaults and `repair()` behavior. Existing broad Mastery must not silently seed Skill competence without an Agent-20-approved conversion rule.
+
+New reusable Skill/Survival semantics should not primarily exist as ad-hoc runtime mutation in `src/content/index.ts`. When touched functionality becomes author-facing, prefer validated content primitives and the existing content/event framework. This is a constraint against duplication, not a mandate to refactor unrelated working content.
 
 ---
 
@@ -312,6 +327,8 @@ Death can still produce persistent learning. The sentry, dangerous hunts, school
 
 Survival complexity should arrive because the player is succeeding: Health first, Hydration as longer routes emerge, Satiety once deep expeditions become normal, and increasingly deliberate risk/recovery planning later.
 
+All three physical meters are **loop-local and reset with the body**. Their drain is driven by lived action/travel time and exertion; they do not alter the fixed 48-hour baseline deadline. Faster execution reduces Survival cost naturally because less lived time/exposure is spent. Ordinary Skill/Mastery progression must not extend the loop clock directly.
+
 Persistent-progress activities must receive a distinct UI treatment using more than color alone. Mixed actions must communicate separately that the physical outcome resets while learning persists.
 
 ---
@@ -331,7 +348,15 @@ Planned roles include:
 - **Old Sema** — glyphs, wards, history and formal magical learning;
 - innkeeper / market / smith / watch — food, work, equipment, rumours and conflicting local knowledge.
 
-Teacher value comes from opening learning ceilings, tiers and methods. Avoid turning instructors into XP shops.
+Teacher value comes from opening learning ceilings, tiers and Methods. Avoid turning instructors into XP shops.
+
+The canonical teacher contract is:
+
+- **Gameplay:** instruction may raise a Skill's learning ceiling, improve practice quality, unlock curriculum/tier access or reveal a Method; it normally does not grant completed broad Skill levels.
+- **Story:** the teacher must have a believable reason to possess that knowledge, a reason to teach this protagonist, and an authored demonstration/access path where appropriate.
+- **UX:** the lesson previews what changes in learning potential and what still requires practice afterward; it must read as instruction, correction or access rather than a merchant transaction.
+
+A lesson can legitimately teach a discrete Method immediately when the fiction supports that, but broad competence still requires practice.
 
 Bellhollow should also provide concrete survival and economy reasons to return: safe water, food, work, equipment and information.
 
@@ -346,7 +371,7 @@ Before the first observed catastrophe, the UI may show ordinary day/time but sho
 Knowledge should progress roughly as:
 
 1. **Unknown** — the protagonist knows only the kidnapping, amulet, loop and personally discovered clues.
-2. **Observed once** — the protagonist remembers an approximate catastrophe time from one loop under the current world state, not a universal exact timestamp. Controlled variation means one observation establishes a window, not perfect certainty.
+2. **Observed once** — the protagonist remembers an approximate time from one witnessed catastrophe. The underlying baseline may be fixed, but one traumatic observation does not automatically grant stopwatch precision.
 3. **Repeated observation / investigation** — additional loops and evidence improve the estimated window and begin to connect Vane's work to worsening magical instability. Wren/Kestrel's earlier local death deadline is learned and tracked separately from the apocalypse.
 4. **Act 1 intervention** — rescuing Wren/Kestrel before their local deadline prevents Vane's accelerating ritual. The old expected catastrophe window passes without the world ending, proving that the protagonist changed something real.
 5. **Observed later** — the world still ends at a much later time. This proves Vane was accelerating the failure rather than causing the underlying problem and establishes a new, initially uncertain world-state window.
@@ -536,7 +561,7 @@ From the accepted post-PR-28 baseline:
 - formal mundane Skills with teacher-gated soft caps do **not** yet exist;
 - Survival does **not** yet exist as Health/Satiety/Hydration;
 - action semantics are incomplete (`actionKind` covers only part of the needed vocabulary);
-- catastrophe timing is currently exposed too early and must become earned knowledge;
+- the fixed 48-hour catastrophe timing is currently exposed too early and must become earned knowledge in the UI;
 - current progression can make the sentry irrelevant on later loops after reaching the camp once, which conflicts with the intended tutorial role unless replaced by an explicit learned bypass;
 - the current UI still risks collapsing Mastery into “Skills” terminology.
 
@@ -546,124 +571,129 @@ Do not treat planned systems as implemented merely because related flags or cont
 
 # 12. Revised development roadmap
 
-## Wave 1 — Hollow tutorial truth and progression contract
+Each slice must leave the game playable, include its own tests/acceptance, and preserve save compatibility. **Agent 40 is the implementation owner** once the relevant design owners have approved the contract; design agents remain discipline gates rather than being asked to invent TypeScript architecture. Agent 50 provides independent acceptance, and Agent 00 owns sequencing/cross-discipline adjudication.
 
-**Goal:** make the existing opening consistently teach the loop and the sentry's intended role.
+## Slice 1 — Hollow truth, terminology and current tutorial corrections
 
-Ownership:
+**Primary implementation owner:** Agent 40. **Design gates:** Agent 10 + Agent 30; Agent 20 for progression truth.
 
-- Agent 10 — reveal order and repeated-loop narrative;
-- Agent 20 — first-reset/sentry pacing and progression gates;
-- Agent 30 — truthful HUD, terminology and mobile/accessibility behavior;
-- Agent 00 — resolve conflicts and approve the cross-agent contract;
-- Agent 40 — implementation after approval;
-- Agent 50 — independent fresh-player acceptance.
+- rename the current player-facing Skills/Mastery surface truthfully;
+- remove the premature catastrophe countdown and any derived warning leak;
+- preserve current discovery/reveal order and sentry tutorial role;
+- fix affected 400px / 1.3× text-scale behavior, including making the text-scale setting actually affect the UI;
+- do not add formal Skills yet.
 
-Scope:
+Acceptance: the current game tells the truth about what the protagonist knows and what the shipped Mastery system represents.
 
-- preserve the sentry as a deliberate multi-loop wall;
-- hide catastrophe/tower knowledge until earned;
-- ensure the first reset is actually taught;
-- stop “reached camp once” from silently erasing the sentry unless an explicit learned route justifies it;
-- rename the current player-facing **Skills** destination/screen to **Mastery** because the shipped screen represents exact/group familiarity rather than the future general Skills system; when formal Skills arrive, prefer consolidating Skill and Mastery into one progressively disclosed **Learning** surface rather than adding another primary navigation destination;
-- keep **Methods** contextual to the action/problem they solve and keep **Discovery** primarily in World/Routes/Journal rather than creating separate progression dashboards;
-- remove the always-visible task/group multiplier decomposition from default action buttons where necessary to make room for more meaningful action state; keep resulting time/cost visible and expose detailed multiplier math through inspection/progressive disclosure;
-- make catastrophe HUD precision strictly knowledge-gated: before observation show ordinary world time only, after observation show no more precision than the protagonist has earned, and after an intervention disproves the old deadline show that the remembered expectation has passed rather than leaking a new hidden deadline;
-- ensure sentry familiarity exposes only observed/inferred information: no undiscovered moves, total pattern counts, empty future slots, hidden-method lists or completion bars whose denominator leaks remaining encounter knowledge;
-- make Skill plateau feedback distinguish broad learning from exact Mastery: approaching a plateau should communicate slowing learning, reaching it should communicate a self-taught limit, known instruction may point toward a discovered source, and instruction should visibly restore learning potential while exact Mastery can continue independently;
-- consolidate or remove existing UI where needed rather than stacking new cards, including considering a compact character/status treatment outside World on narrow screens;
-- repair relevant 400px/text-scale truthfulness issues while those surfaces are touched and acceptance-test the affected progression/action/HUD flows around 400 CSS px at 1.3× in-game text scaling.
+## Slice 2 — Action semantics
 
-Non-goals:
+**Primary implementation owner:** Agent 40. **Design gate:** Agent 20; UX review by Agent 30 where surfaced.
 
-- no full skill tree;
-- no Survival system;
-- no Act 2 content.
+- add/complete orthogonal category, exertion and persistence semantics as validated content/schema primitives;
+- preserve existing conditions/effects/ActionMethod behavior;
+- avoid ID/animation-name inference and avoid a second rule engine.
 
-## Wave 2 — Action semantics + capped learning foundation
+Acceptance: authored actions can express the semantics needed by later learning/Survival without story-specific engine exceptions.
 
-**Goal:** build the reusable learning vocabulary described in `docs/gameplay/skill.md`.
+## Slice 3 — Finite exact-Mastery endpoint
 
-Scope:
+**Primary implementation owner:** Agent 40. **Design gate:** Agent 20; presentation gate Agent 30.
 
-- complete action category/exertion/persistence semantics;
-- formal general Skills;
-- soft self-learning caps;
-- teacher/mentor cap raising or tier unlocking;
-- fast exact-action mastery with finite ceilings;
-- slower broad transferable improvement;
-- one end-to-end sentry learning slice proving the distinction.
+- hard-cap exact action/encounter Mastery;
+- award zero exact progress after cap;
+- keep broad group familiarity behavior intact unless explicitly changed;
+- add sentry acceptance proving it cannot be farmed for infinite exact progress.
 
-Acceptance must prove that repeated sentry fights rapidly improve that fight, only slowly improve combat generally, and eventually reach a sentry-specific plateau that cannot be farmed forever.
+Acceptance: exact Mastery has a literal finite endpoint and “fully understood” is observable without leaking undiscovered encounter information.
 
-This wave should also define the content/model vocabulary needed for authored Compound Actions and Routines from `docs/gameplay/combined_Task.md`, even if broad routine content is staged later. Combined tasks must reference real component actions/methods and must not become a parallel rule engine.
+## Slice 4 — General Skill foundation
 
-## Wave 3 — Survival + Hollow graduation
+**Primary implementation owner:** Agent 40. **Design gate:** Agent 20.
 
-**Goal:** finish the Hollow as the complete tutorial sandbox using the Survival contract in `docs/gameplay/survival.md`.
+- add formal persistent mundane Skill state/definitions separately from Mastery and magical Aptitude;
+- add conditions/effects/validation/repair defaults needed for Skill references;
+- do not convert historical broad Mastery into Skill without a separately approved rule.
 
-Scope:
+Acceptance: one inert/test Skill can persist, migrate safely and be referenced by content without changing existing gameplay balance.
 
-- Health first, then Hydration and Satiety;
-- time/exertion-based drain, with Hydration faster than Satiety;
-- no meaningful free passive Health regeneration;
-- automatic routine consumption of found/carried food and water supplies;
-- bandages, first-aid kits, health potions and other authored recovery sources;
-- spring/food/healing interactions;
-- Hollow POIs needed to exercise the systems;
-- sentry combat using real Health and persistent learning from dangerous attempts;
-- at least one non-combat sentry shortcut;
-- failed stealth capable of transitioning into combat where appropriate;
-- demonstrate that mastery naturally reduces survival cost by reducing action/exposure time;
-- distinct accessible presentation for persistent versus loop-local progress.
+## Slice 5 — Applied Skill learning + self-taught plateau
 
-The Hollow should finish this wave feeling dangerous and mysterious to a new player but routine and efficient to an experienced one.
+**Primary implementation owner:** Agent 40. **Design gate:** Agent 20; presentation gate Agent 30.
 
-## Wave 4 — Bellhollow teachers, community and shortcut economy
+- prove one Act 1 Skill through real relevant practice;
+- implement diminishing learning toward the current ceiling;
+- stop productive broad learning at the plateau with no banked overflow;
+- keep exact Mastery able to progress independently until its own cap.
 
-**Goal:** make the village the first believable learning/social hub.
+Acceptance: the player can understand “I am still learning this exact problem, but this is no longer teaching me broader technique,” or the reverse, when those states diverge.
 
-Scope:
+## Slice 6 — First teacher-raised ceiling vertical slice
 
-- mundane teachers with wants/flaws;
-- village exploration and useful POIs;
-- jobs/economy/food/water/equipment where they create decisions;
-- teacher availability and lesson tradeoffs;
-- magical and mundane shortcuts;
-- multiple credible sentry/route solutions;
-- first authored Routine Compression slice, such as a mastered Hollow provisioning/departure sequence, proving that solved actions can combine without bypassing their underlying costs or risks.
+**Primary implementation owner:** Agent 40. **Design gates:** Agent 20 mechanics, Agent 10 teacher fiction, Agent 30 interaction.
 
-## Wave 5 — Wren/Kestrel rescue + failed-salvation reveal + Act 1 acceptance
+- use one believable Bellhollow teacher/curriculum chain;
+- earn access through authored prerequisites/demonstration;
+- lesson raises learning potential and/or unlocks approved curriculum/Method;
+- lesson does not grant completed Skill competence;
+- practice afterward proves renewed learning.
 
-**Goal:** complete Act 1 as a local victory that launches the larger story.
+Acceptance: the full need → source → instruction → renewed-practice loop works across resets and does not resemble buying XP levels.
 
-Scope:
+## Slice 7 — Method integration
 
-- bandit/tower investigation needed for the rescue;
-- establish Vane's sincere world-saving motive, moral collapse and manipulation without revealing the full imprisoned-god truth;
-- establish Wren/Kestrel as a viable living anchor without chosen-one framing;
-- rescue Wren/Kestrel through accumulated knowledge, skill and mastery;
-- prevent Vane's ritual and let the previously expected catastrophe deadline pass;
-- later reveal within the same loop that the world still ends, but later than before;
-- preserve the physical reset: Wren/Kestrel is kidnapped again next loop, dies on an earlier local deadline if not reached, and the rescue becomes an optimization/compression problem rather than permanent completion;
-- establish the post-Act-1 question of what Vane was actually disturbing and how to stop the deeper catastrophe;
-- full Act 1 rebalance/playtest.
+**Primary implementation owner:** Agent 40. **Design gates:** Agent 20 + Agent 30; Story approval for method fiction.
 
-Measure:
+- keep Methods on the action/problem they solve;
+- distinguish undiscovered, discovered-but-unusable, available and mastered/familiar approaches without exposing hidden alternatives;
+- prove at least one sentry alternative using existing `ActionMethod` rather than a parallel solver system.
 
-- loops to first reset understanding;
-- loops to first sentry breakthrough;
-- loops to first teacher-raised skill ceiling;
-- time saved by exact sentry mastery versus broad combat skill;
-- loops to first observed catastrophe;
-- loops to successful Wren/Kestrel rescue;
-- total fresh-player Act 1 duration;
-- whether later objectives become reachable primarily because earlier routes became cheaper;
-- the initial catastrophe-window distribution and whether its controlled variation creates uncertainty without making planning feel arbitrary;
-- Wren/Kestrel's local death deadline relative to the catastrophe window;
-- how much additional time preventing Vane's ritual buys — provisionally on the order of several weeks — and whether that extension opens meaningful new choices rather than trivializing time pressure.
+Acceptance: the player can reason about alternatives without a global method spreadsheet.
 
-Target a first successful Act 1 rescue at roughly **12–20 loops**, subject to playtest rather than scripted deaths.
+## Slice 8 — Health
+
+**Primary implementation owner:** Agent 40. **Design gate:** Agent 20; UX gate Agent 30.
+
+- add loop-local Health and authored danger/recovery;
+- integrate the sentry as the first visible physical-risk lesson;
+- no passive always-on recovery;
+- preserve persistent learning from meaningful dangerous attempts.
+
+Acceptance: Health matters before Hydration/Satiety are introduced, and reset semantics are unambiguous.
+
+## Slice 9 — Hydration, Satiety and exertion
+
+**Primary implementation owner:** Agent 40. **Design gate:** Agent 20; UX gate Agent 30.
+
+- add loop-local Hydration and Satiety;
+- drain with lived action/travel time and exertion;
+- Hydration becomes relevant before Satiety;
+- routine supplies may auto-consume according to the approved Survival contract;
+- ordinary Survival/learning never changes the fixed 48-hour baseline deadline.
+
+Acceptance: longer successful routes create preparation pressure without three bars dominating the opening minutes.
+
+## Slice 10 — Wider Hollow/Bellhollow content
+
+**Primary implementation owner:** Agent 40. **Content/story gate:** Agent 10; mechanics/balance gate Agent 20; UX gate Agent 30.
+
+- author the smallest set of POIs, teacher interactions, supplies, shortcuts and alternate Methods needed to exercise the systems above;
+- reuse validated content primitives rather than expanding `src/content/index.ts` into the primary authoring layer;
+- keep Bellhollow a community rather than a trainer menu.
+
+Acceptance: the Hollow evolves from dangerous uncertainty into a compact, efficient launch route through learned systems rather than raw stat grind.
+
+## Slice 11 — Rescue / failed-salvation reveal / Act 1 acceptance
+
+**Primary implementation owner:** Agent 40. **Story gate:** Agent 10. **Gameplay gate:** Agent 20. **UX gate:** Agent 30.
+
+- complete the bandit/tower evidence chain;
+- establish Vane's sincere but immoral failed-salvation theory and Wren/Kestrel's non-unique compatibility;
+- rescue Wren/Kestrel through accumulated knowledge/capability;
+- preserve the deeper catastrophe and the approved reveal boundary;
+- preserve physical reset semantics: Wren/Kestrel resets, while knowledge/capability/routing persist;
+- retain manual replay of earlier content even if later Routine Compression makes the rescue cheaper.
+
+Acceptance: saving Wren/Kestrel is clearly the Act 1 victory, not the end of Loopbound, and Agent 50 can independently verify story, progression, persistence and UI truthfulness.
 
 ---
 
@@ -720,9 +750,9 @@ The high-level Story review has resolved the core long-arc contract recorded in 
 Remaining Story questions include:
 
 - What exact evidence first earns Vane's trust in the manipulating entity, and how does each compromise move him toward the sacrifice without making him abruptly unrecognizable?
-- What measurable property makes Wren/Kestrel a strong living-anchor candidate, and what evidence proves they are not cosmologically unique?
+- What exact measurable property makes Wren/Kestrel a strong living-anchor candidate, while preserving the settled rule that they are compatible but not unique/chosen?
 - Which half-truths from the entity are objectively correct, and which crucial framing step is false?
-- Exactly how much of the prison should the player infer in Act 1 versus learn through Act 2 schools and research?
+- Which exact late-Act-1 clues may hint that Vane's model is incomplete without revealing the ancient prison/entity that belongs to Act 2?
 - How does the protagonist repeatedly convince Vane and Bellhollow of loop knowledge without giving NPCs persistent memory they do not have?
 - What distinct cultures, barriers and teaching philosophies make each Act 2 school a multi-loop story rather than another trainer interface?
 - What clues make targeted library research possible while preventing generic archive grinding?
@@ -730,17 +760,15 @@ Remaining Story questions include:
 - What historical evidence identifies the Amulet of Prophecy and proves that ancient “oracles” were loopers rather than clairvoyants?
 - Which facts about the amulet remain deliberately unresolved after Act 3?
 - How should Arenthian peoples, languages and magical traditions differ from human assumptions without becoming exotic set dressing?
+- Wren/Kestrel physically resets and the rescue recurs; what remains open is **when, if ever, that already-solved rescue becomes delegable/compound/routine execution** rather than personally stepped through, and what prerequisites preserve its emotional/story meaning?
 
 ## Agent 20 — Gameplay Mechanics & Balance
 
 Treat `docs/gameplay/skill.md`, `docs/gameplay/survival.md`, `docs/gameplay/magic.md`, and `docs/gameplay/combined_Task.md` as the detailed mechanics briefs owned by Gameplay and keep them synchronized with this plan.
 
-Review in depth:
+The canonical Gameplay decisions are now recorded in Sections 2–4 and 6: Skill is separate from Mastery; exact Mastery has a hard cap; Skill does not raise that cap; self-taught plateaus do not bank overflow; teachers raise future learning potential rather than completed levels; and category/exertion/persistence are orthogonal. Remaining Gameplay tuning/review includes:
 
-- exact relationship between general Skill, exact Mastery and Method knowledge;
-- where self-taught soft caps sit;
-- what teachers do mechanically to raise them;
-- whether broad skill raises exact-mastery ceiling, gain rate, or both;
+- numeric self-taught ceilings and learning-rate classes;
 - sentry-specific curve versus broad Combat/Swordsmanship curve;
 - expected loops to first sentry success on a normal sword route without scripting deaths;
 - stealth/equipment/magic investment and payoff;
@@ -748,10 +776,9 @@ Review in depth:
 - what prevents the sentry from being an infinite optimal training dummy;
 - what loop-time budgets later regions should demand;
 - when solved atomic actions become eligible for Compound Actions/Routines, how much time compression comes from shared setup/route optimization versus explicit routine familiarity, and what prevents compression from bypassing meaningful decisions;
-- how modest per-loop catastrophe variation is generated and communicated without making planning arbitrary or leaking hidden timing;
 - how local deadlines such as Wren/Kestrel's death interact with the later catastrophe deadline;
 - how discrete story-caused catastrophe extensions coexist with the normal rule that skill/mastery improve efficiency rather than directly moving the catastrophe;
-- how much time Act 1 and Act 2 interventions should buy without making earlier routing choices irrelevant, using the plan's illustrative several-week Act 1 extension only as a starting scale rather than a locked number;
+- if/when a story-caused deadline change is implemented, its exact amount and downstream route budget; this is separate from the fixed 48-hour baseline Skill/Survival contract;
 - how repeated rescue of Wren/Kestrel is compressed mechanically while remaining a real per-loop physical outcome, including when the full route becomes eligible for a high-level Compound Action/Routine and how manual replay remains available;
 - how school discovery routes, traps/hazards, age/credibility barriers, admission/study and portal research avoid becoming mandatory linear grinds;
 - how lethal looper-training compresses lifetime-scale magical education without turning repeated suicide into optimal XP farming;
@@ -763,14 +790,21 @@ Agent 20 should use real in-loop numbers, name dominant/dominated strategies and
 
 The initial UX review establishes the following implementation-facing contract:
 
+- canonical player-facing terms are **Discovery**, **Skill**, **Mastery**, **Method** and **Survival**; use **Knowledge/Memory/Journal** for remembered facts rather than another stat dashboard;
+
 - the current player-facing **Skills** destination/screen is actually shipped Mastery and should be renamed **Mastery**; when formal Skills arrive, prefer a single progressively disclosed **Learning** destination for Skill + Mastery rather than another primary navigation tab;
 - **Methods** remain contextual to actions/problems, while **Discovery** remains primarily World/Routes/Journal knowledge; do not create dedicated dashboards merely because each concept has a distinct mechanical meaning;
 - action surfaces should prioritize method, resulting time/cost, availability and meaningful learning state; detailed task/group multiplier decomposition should move behind progressive disclosure where space is needed;
 - self-taught Skill learning must visibly move through useful learning → slowing learning → self-taught plateau → known need for instruction → renewed learning potential after instruction, without naming undiscovered teachers or sources; exact Mastery may continue to improve while broad Skill learning is plateaued, and feedback must make that divergence understandable;
 - sentry-specific familiarity may reveal only observations the protagonist has witnessed or validly inferred. Do not leak future moves, total pattern counts, undiscovered methods or hidden remaining knowledge through denominators, empty slots or completion bars;
-- catastrophe HUD states are knowledge-gated and compatible with controlled timing variation: ordinary time while completely unknown → approximate remembered window after witnessing → better estimates through repeated observation/evidence → precise information only when actually learned → old expected window visibly disproven by intervention → later world-state window unknown until new evidence earns precision. Local deadlines such as Wren/Kestrel's death are tracked separately when learned. No countdown-derived colour/progress signal may leak hidden timing early;
+- catastrophe HUD states are knowledge-gated: ordinary world time while completely unknown → approximate remembered timing after witnessing → better estimates through evidence → precise deadline only when legitimately learned. A fixed underlying 48-hour baseline is not permission for the UI to reveal precision the protagonist lacks. If a later story intervention establishes a new deadline, old knowledge becomes historical evidence rather than automatic knowledge of the new state. Local deadlines are tracked separately when learned. No countdown-derived colour/progress signal may leak hidden timing early;
 - affected World/HUD/Map/Journal/Learning/action-method surfaces must remain usable around 400 CSS px at 1.3× in-game text scaling. Additions must be paid for through removal/consolidation rather than indefinite card stacking; consider compacting the persistent character panel outside World on narrow screens;
 - important state must not rely on colour alone, and optimizing players must retain access to resulting action time/cost even when detailed multiplier math is progressively disclosed.
+- current premature doom countdown/warn/critical styling must be removed from the unknown-catastrophe state; ordinary clock/day information replaces it until catastrophe knowledge is earned;
+- current per-method `task × group` multiplier text should be demoted from the default button surface to details/inspection;
+- the current **Skills** heading/tab becomes **Mastery** in the pre-Skill game; when formal Skills ship, Skill + Mastery may share a progressively disclosed **Learning** destination, while Methods stay contextual and Discovery stays in World/Map/Journal;
+- a teacher surface should describe the conceptual correction/access gained, show increased **learning potential**, and explicitly state that practice is still required; it should not present a price-for-level transaction;
+- Survival meters should appear only as their systems become relevant: Health first, then Hydration, then Satiety. Compact warning summaries should collapse on narrow screens rather than permanently reserving three full-width bars.
 
 Further UX review should refine:
 
@@ -814,7 +848,27 @@ Collect the reviews, surface Story/Gameplay disagreements for discussion, and up
 
 ---
 
-# 15. Principle to preserve into later Acts
+
+# 15. Implementation-contract status and protected open decisions
+
+The progression contract is now sufficiently precise for Agent 40 to implement the numbered slices without choosing what Skill, Mastery, Method, plateau, teacher instruction or Survival persistence mean. Agent 40 still owns TypeScript structure, migrations/`repair()`, validator organization, API/function decomposition and test organization.
+
+Genuine open decisions that remain protected from implementation are:
+
+- exact Skill rates, ceilings and sentry balance numbers after playtest;
+- the exact fiction/property that makes Wren/Kestrel anchor-compatible, within the non-chosen/non-unique rule;
+- exact sentry identity/status and the story-supported set of later Methods;
+- exact late-Act-1 prison hints versus Act-2-only revelations;
+- whether/when a solved recurring rescue becomes delegable or a high-level Routine; the physical rescue itself does not become permanently complete;
+- whether a later story victory changes the catastrophe deadline, by how much, and how that affects later route budgets; this does not alter the current fixed 48-hour baseline implementation contract;
+- later-Act school geography/names, detailed admissions, archive evidence chain, portal/entity interaction and post-Act-3 mysteries already marked provisional/open in the Story briefs.
+
+A final Agent 50 independent consistency review is required before merge because this PR now serves as the cross-discipline contract for persisted model work and player-facing terminology.
+
+---
+
+# 16. Principle to preserve into later Acts
+
 
 Every meaningful region should answer:
 
