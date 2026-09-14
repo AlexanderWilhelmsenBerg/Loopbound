@@ -121,7 +121,7 @@
     {
       "id": "act_fight_bandit_sentry",
       "displayName": "Deal with the bandit sentry",
-      "description": "One sentry watches the west trail. Past him: the path, the camp, the answers.",
+      "description": "One sentry watches the west trail. Past him: the path, the camp, the answers. With a blade he is far better than you, and the fight is measured in hours.",
       "regionId": "amulet_hollow",
       "repeatable": false,
       "visibleIf": [
@@ -194,34 +194,45 @@
               "value": true
             }
           ]
-        }
-      ]
-    },
-    {
-      "id": "act_examine_amulet",
-      "displayName": "Sit with the amulet",
-      "description": "Stop fighting it for one hour. Listen to how the mana moves through it.",
-      "regionId": "amulet_hollow",
-      "repeatable": false,
-      "visibleIf": [
-        {
-          "type": "loopNumberAtLeast",
-          "loop": 2
         },
         {
-          "type": "flag",
-          "flag": "school_manaControl_known",
-          "equals": false
-        }
-      ],
-      "methods": [
-        {
-          "id": "m_listen",
-          "label": "Listen",
-          "primaryStat": "aptitude:manaControl",
-          "animationCategory": "study_solo",
-          "baseTimeCostSec": 1200,
-          "grants": []
+          "id": "method_slip_past",
+          "label": "Slip past him",
+          "requirements": [
+            {
+              "type": "journalTopic",
+              "topicId": "topic_bandit_movements"
+            },
+            {
+              "type": "flag",
+              "flag": "skill_shadowstep_known",
+              "equals": true
+            }
+          ],
+          "lockedHint": "a way of moving you have not been taught",
+          "primaryStat": "muscleMemory:stealth",
+          "animationCategory": "stealth",
+          "baseTimeCostSec": 660,
+          "mastery": {
+            "groupId": "stealth"
+          },
+          "grants": [
+            {
+              "type": "muscleMemoryReps",
+              "repId": "rep_stealth",
+              "amount": 2
+            },
+            {
+              "type": "setLoopFlag",
+              "flag": "sentry_down",
+              "value": true
+            },
+            {
+              "type": "setLoopFlag",
+              "flag": "sentry_slipped",
+              "value": true
+            }
+          ]
         }
       ]
     }
@@ -364,7 +375,7 @@
         },
         {
           "type": "notable",
-          "text": "The west sentry went down."
+          "text": "You are past the west sentry."
         },
         {
           "type": "log",
@@ -383,6 +394,11 @@
           "type": "flag",
           "flag": "first_sentry_win",
           "equals": false
+        },
+        {
+          "type": "loopFlag",
+          "flag": "sentry_slipped",
+          "equals": false
         }
       ],
       "priority": 10,
@@ -399,30 +415,6 @@
         {
           "type": "showDialogue",
           "dialogueId": "dlg_sentry_down"
-        }
-      ]
-    },
-    {
-      "id": "evt_examined_amulet",
-      "trigger": {
-        "type": "actionPerformed",
-        "actionId": "act_examine_amulet"
-      },
-      "effects": [
-        {
-          "type": "setFlag",
-          "flag": "school_manaControl_known",
-          "value": true
-        },
-        {
-          "type": "grantAptitudeXp",
-          "school": "manaControl",
-          "amount": 30,
-          "sourceType": "instruction"
-        },
-        {
-          "type": "showDialogue",
-          "dialogueId": "dlg_examine_amulet"
         }
       ]
     }
@@ -572,19 +564,6 @@
         {
           "speaker": "narration",
           "text": "Your body was rebuilt from nothing tonight, same as every night. Whatever is carrying your skill across the deaths — it isn't muscle. But it lives in the muscle all the same."
-        }
-      ]
-    },
-    {
-      "id": "dlg_examine_amulet",
-      "lines": [
-        {
-          "speaker": "narration",
-          "text": "For a whole hour you stop asking the amulet what it is and start asking how it breathes. Mana moves through it in slow tides — in, held, out. Your own mana, you realize, is doing the same thing, badly."
-        },
-        {
-          "speaker": "narration",
-          "text": "There is a school for this. It has no fireballs in it at all. It might be the most important one."
         }
       ]
     }

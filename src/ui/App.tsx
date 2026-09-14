@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { game, useGameRev } from "./gameInstance";
 import { fmt, fmtLoopTime } from "../engine/num";
 import { Sprite } from "./Sprite";
@@ -26,6 +26,19 @@ export function App() {
   useGameRev();
   const [tab, setTab] = useState<Tab>("world");
   const g = game();
+
+  // A journal topic announces itself with a toast, and a toast a player misses
+  // is a piece of story they never learn exists. The count is not persisted:
+  // an unread marker that survives a reload would need a per-loop state field
+  // and a repair() default, which is more than a tab badge is worth.
+  const journalFound = g.state.loop.journalGainedThisLoop.length;
+  const [journalSeen, setJournalSeen] = useState(0);
+  useEffect(() => {
+    // min() for the loop reset, when the count drops back to zero beneath us.
+    setJournalSeen((seen) =>
+      tab === "journal" ? journalFound : Math.min(seen, journalFound),
+    );
+  }, [tab, journalFound]);
 
   if (!g.state.meta.protagonistGender) {
     return <CharacterSelect />;
@@ -59,6 +72,14 @@ export function App() {
           >
             <span className="glyph">{t.glyph}</span>
             <span>{t.label}</span>
+            {t.id === "journal" && journalFound > journalSeen && (
+              <span
+                className="badge"
+                aria-label={`${journalFound - journalSeen} unread`}
+              >
+                {journalFound - journalSeen}
+              </span>
+            )}
           </button>
         ))}
       </nav>
@@ -75,21 +96,31 @@ function CharacterPanel() {
   const loop = g.state.loop;
   const region = g.content.regions[loop.currentRegionId];
   const task = loop.activeTask;
-  const taskMethod = task?.kind === "action"
-    ? g.content.actions[task.id]?.methods.find((m) => m.id === task.methodId) ?? g.content.actions[task.id]?.methods[0]
-    : null;
-  const canStopTask = task?.kind === "study" || task?.kind === "travel" || !taskMethod?.committed;
+  const taskMethod =
+    task?.kind === "action"
+      ? (g.content.actions[task.id]?.methods.find(
+          (m) => m.id === task.methodId,
+        ) ?? g.content.actions[task.id]?.methods[0])
+      : null;
+  const canStopTask =
+    task?.kind === "study" || task?.kind === "travel" || !taskMethod?.committed;
 
   return (
-    <div className="card">
+    <div className="card status-strip">
       <div className="region-head">
         <Sprite />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="region-title">{region?.displayName}</div>
-          <div className="dim">{g.template(region?.description ?? "")}</div>
 
           {task ? (
-            <div style={{ marginTop: 12, display: "flex", gap: 8, alignItems: "center" }}>
+            <div
+              style={{
+                marginTop: 12,
+                display: "flex",
+                gap: 8,
+                alignItems: "center",
+              }}
+            >
               <div className="task-bar" style={{ flex: 1 }}>
                 <div
                   className="fill"
@@ -102,11 +133,18 @@ function CharacterPanel() {
                 />
                 <div className="label">
                   {task.label}
-                  {task.totalLoopSec > 0 ? ` — ${fmtLoopTime(task.remainingLoopSec)} left` : " (ongoing)"}
+                  {task.totalLoopSec > 0
+                    ? ` — ${fmtLoopTime(task.remainingLoopSec)} left`
+                    : " (ongoing)"}
                 </div>
               </div>
               {canStopTask ? (
-                <button className="small" onClick={() => (task.kind === "study" ? g.stopStudy() : g.cancelTask())}>
+                <button
+                  className="small"
+                  onClick={() =>
+                    task.kind === "study" ? g.stopStudy() : g.cancelTask()
+                  }
+                >
                   Stop
                 </button>
               ) : (
@@ -115,7 +153,8 @@ function CharacterPanel() {
             </div>
           ) : (
             <div className="hint" style={{ marginTop: 10 }}>
-              ⏸ Time is waiting. The loop clock only moves while you act, travel or study.
+              ⏸ Time is waiting. The loop clock only moves while you act, travel
+              or study.
             </div>
           )}
         </div>
@@ -124,10 +163,13 @@ function CharacterPanel() {
       {g.offlineReport && (
         <div className="offline-banner" style={{ marginTop: 10 }}>
           <span>
-            While you were away ({fmtLoopTime(g.offlineReport.awayRealSec)} real), your active task advanced{" "}
+            While you were away ({fmtLoopTime(g.offlineReport.awayRealSec)}{" "}
+            real), your active task advanced{" "}
             {fmtLoopTime(g.offlineReport.loopSecAdvanced)}.
           </span>
-          <button className="small" onClick={() => g.dismissOfflineReport()}>OK</button>
+          <button className="small" onClick={() => g.dismissOfflineReport()}>
+            OK
+          </button>
         </div>
       )}
     </div>
@@ -139,14 +181,20 @@ function TopBar() {
   const g = game();
   const loop = g.state.loop;
   const remaining = loop.doomClock.totalDurationSec - loop.doomClock.elapsedSec;
-  const pct = loop.doomClock.totalDurationSec > 0 ? remaining / loop.doomClock.totalDurationSec : 1;
+  const pct =
+    loop.doomClock.totalDurationSec > 0
+      ? remaining / loop.doomClock.totalDurationSec
+      : 1;
   const doomClass = pct > 0.25 ? "calm" : pct > 0.1 ? "warn" : "critical";
-  const firstBoundLoop = loop.loopNumber === 1 && g.state.flags["wore_amulet_once"] === true;
+  const firstBoundLoop =
+    loop.loopNumber === 1 && g.state.flags["wore_amulet_once"] === true;
 
   return (
     <header className="topbar">
       {Object.values(g.content.resources)
-        .filter((r) => r.showFromStart || (loop.resources[r.id]?.gt(0) ?? false))
+        .filter(
+          (r) => r.showFromStart || (loop.resources[r.id]?.gt(0) ?? false),
+        )
         .map((r) => (
           <span className="res-chip" key={r.id} title={r.displayName}>
             <span className="icon">{r.icon}</span>
@@ -164,16 +212,23 @@ function TopBar() {
         <button
           className="small danger"
           disabled={firstBoundLoop}
-          title={firstBoundLoop
-            ? "The first bound loop must end in death before voluntary resets make sense."
-            : "Voluntary reset — keep retained experience, magic aptitude and knowledge"}
+          title={
+            firstBoundLoop
+              ? "The first bound loop must end in death before voluntary resets make sense."
+              : "Voluntary reset — keep retained experience, magic aptitude and knowledge"
+          }
           onClick={() => {
-            if (window.confirm("Let go of this loop? Retained experience, magic aptitude and learned knowledge survive; resources and position reset.")) {
+            if (
+              window.confirm(
+                "Let go of this loop? Retained experience, magic aptitude and learned knowledge survive; resources and position reset.",
+              )
+            ) {
               g.voluntaryReset();
             }
           }}
+          aria-label="Voluntary reset"
         >
-          ↺ Reset
+          ↺
         </button>
       </div>
     </header>
@@ -187,8 +242,9 @@ function CharacterSelect() {
     <div className="charselect">
       <h1>LOOPBOUND</h1>
       <p className="tagline">
-        Your best friend has been taken. In the woods there is an amulet, and the amulet is patient.
-        Every death is data. Every loop, you come back knowing more.
+        Your best friend has been taken. In the woods there is an amulet, and
+        the amulet is patient. Every death is data. Every loop, you come back
+        knowing more.
       </p>
       <p className="dim">Who are you?</p>
       <div className="genders">
@@ -200,7 +256,8 @@ function CharacterSelect() {
         </button>
       </div>
       <p className="hint">
-        Your best friend will be {"—"} well. You'll meet them. Briefly, the first time.
+        Your best friend will be {"—"} well. You'll meet them. Briefly, the
+        first time.
       </p>
     </div>
   );

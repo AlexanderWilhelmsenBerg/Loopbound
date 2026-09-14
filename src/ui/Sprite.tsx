@@ -291,7 +291,7 @@ function currentCategory(): string {
   return task?.animationCategory ?? "idle";
 }
 
-export function Sprite({ caption }: { caption?: boolean }) {
+export function Sprite() {
   useGameRev();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const frameRef = useRef(0);
@@ -332,17 +332,9 @@ export function Sprite({ caption }: { caption?: boolean }) {
     return () => clearInterval(interval);
   }, [category, totalLoops, gender, reduceMotion]);
 
-  const label =
-    category === "idle"
-      ? totalLoops >= 20
-        ? "Older than this night should allow"
-        : "Waiting"
-      : (g.state.loop.activeTask?.label ?? category.replace(/_/g, " "));
-
   return (
     <div className="sprite-dock">
       <canvas ref={canvasRef} width={12} height={14} />
-      {caption !== false && <div className="caption">{label}</div>}
     </div>
   );
 }
