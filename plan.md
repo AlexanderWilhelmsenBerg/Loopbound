@@ -22,6 +22,14 @@ Current detailed briefs:
 - `docs/story/acts/act-02-the-schools-and-the-prison.md`;
 - `docs/story/acts/act-03-arenthia-and-the-source-of-magic.md`.
 
+Detailed gameplay contracts now live under `docs/gameplay/`:
+
+- `skill.md` — the hidden prerequisite graph, learning ceilings, persistent curricula, Skill math, Act gates and old-area reinterpretation;
+- `survival.md` — Health/Hydration/Satiety, combat and hazard damage, supplies, recovery, productive death and persistence presentation;
+- `magic.md` — lifetime-scale magical education, lethal looper training, the seven schools, school discovery/admission journeys and school-specific risks.
+
+These documents expand the mechanics summarized in this plan. They are design contracts, not claims that the systems are already implemented.
+
 Loopbound is currently expected to span roughly **5–8 acts**, but Acts 4–8 are deliberately not filled with invented canon yet. `docs/story/acts/ACT_TEMPLATE.md` defines the structure future approved acts should use.
 
 ---
@@ -110,6 +118,10 @@ Do not collapse these concepts for implementation convenience.
 ---
 
 # 3. Learning model: broad skill vs exact mastery
+
+`docs/gameplay/skill.md` is the detailed mechanics contract for the Skill tree, learning math, hidden prerequisite graph, multi-loop curricula, teacher/book access, Act gates and old-area reinterpretation. The summary below remains the cross-discipline rule.
+
+Meaningful Skills are **persistent multi-loop learning projects**, not single lessons or purchases. A typical chain is: need → discover source → satisfy prerequisites → earn access → instruction → practice → demonstration → competence → plateau → better source. Some later Skills require specific magical Aptitudes or formal school access before the protagonist can even formulate the discipline.
 
 ## 3.1 General skills grow slowly and transfer
 
@@ -261,32 +273,25 @@ Not every corridor or one-use set piece needs a full exploration bar. Exploratio
 
 # 6. Survival
 
-Survival arrives gradually because the player is succeeding and living longer.
+`docs/gameplay/survival.md` is the detailed Survival contract.
 
-## Health
+Survival exists to make danger, preparation, route planning and productive death interact. The three loop-local resources are:
 
-- resets each loop;
-- affected by combat, injury, dangerous failures, starvation and dehydration;
-- restored through rest, first aid, food/herbs and later magic.
+- **Health** — immediate bodily condition; lost through combat, monsters, failed hunts, traps, hazardous magic and critical deprivation;
+- **Hydration** — the faster expedition clock; drains with lived action time and exertion;
+- **Satiety** — the slower expedition clock; drains with lived action time and exertion.
 
-Health should matter first through the sentry and other hazards.
+Health does not receive meaningful free passive regeneration. Recovery comes from deliberate Rest (slow and time-expensive), bandages, first-aid kits, health potions, herbal treatment and later Life magic.
 
-## Hydration
+Routine water and food supplies are discovered/carried and automatically consumed at sensible thresholds so Survival remains a planning system rather than click maintenance. Physical supplies reset; knowledge of springs, wells, caches, shops, hunting routes and treatment sources persists.
 
-- resets each loop;
-- drains with lived action time;
-- exertion increases drain;
-- becomes relevant while the player spends longer exploring and travelling.
+Combat and dangerous actions can damage Health while they occur. Failed stealth may transition directly into combat; the Bandit Camp is the model case. Monsters and dangerous animals throughout the world can make hunting/exploration lethal.
 
-## Satiety
+Death can still produce persistent learning. The sentry, dangerous hunts, school hazards and magical experiments may award exact Mastery, Skill practice, Knowledge or curriculum progress when the attempt exposed something meaningful. Repeating an already-understood failure must eventually teach little or nothing, so intentional suicide is not an infinite training exploit.
 
-- resets each loop;
-- drains with lived action time;
-- becomes more important once the player regularly survives deep into the two-day loop.
+Survival complexity should arrive because the player is succeeding: Health first, Hydration as longer routes emerge, Satiety once deep expeditions become normal, and increasingly deliberate risk/recovery planning later.
 
-Survival drain should be time/exertion based rather than a flat completion tax. This lets mastery naturally reduce both time cost and survival cost.
-
-Do not dump three bars on the player at minute one.
+Persistent-progress activities must receive a distinct UI treatment using more than color alone. Mixed actions must communicate separately that the physical outcome resets while learning persists.
 
 ---
 
@@ -408,9 +413,15 @@ These are canonical story-direction constraints, not immediate implementation wa
 
 ## 10.1 Act 2 — The schools, the library and the prison
 
+`docs/gameplay/magic.md` is the detailed mechanics contract for formal magical education and the seven-school progression. `docs/gameplay/skill.md` defines the general Skills that those Aptitudes can unlock.
+
 Act 1 buys enough additional time for the protagonist to reach substantially farther into the human world. Act 2 is not primarily a library quest; it is the long process of becoming educated enough for the library to be useful.
 
-Magic should be **exceptionally difficult to learn**. Bellhollow can provide practical foundations and introductions, but formal competence belongs to major schools. Admission to each relevant school should itself be a substantial, multi-loop sequence shaped by that institution's values, prerequisites, politics, costs, sponsorship or demonstrations of aptitude. Do not turn schools into shops that exchange gold for completed spell levels.
+Magic should be **exceptionally difficult to learn**. Bellhollow can provide practical foundations and introductions, but formal competence belongs to major schools. Ordinary mages can spend an entire lifetime mastering one school. The protagonist's exceptional path is not faster because they are a chosen prodigy: they use repeated death and retained experience to attempt training that responsible magical education normally stretches across years or decades.
+
+Reaching each school is itself a substantial multi-loop sequence: discovering that it exists and where it is, finding/optimizing the route, surviving traps/wards/hazards, learning access windows, and reaching the actual entrance. Admission is a separate sequence shaped by that institution's values, prerequisites, politics, costs, sponsorship and demonstrations of aptitude. The protagonist is still physically about fourteen and nearing fifteen, so faculty skepticism, safety rules, age restrictions and demands for credible sponsorship/evidence are real barriers. Do not turn schools into shops that exchange gold for completed spell levels.
+
+At the first formal school, an old mage should eventually recognize/prove that the protagonist is in a time loop. That discovery reframes magical education: the conventional safe curriculum cannot solve the crisis in time, so the mage exposes the protagonist to a lethal looper-training path in which catastrophic failure can reset the body while meaningful learned control persists. Exact character/dialogue belongs to Story, but the repeatable proof route and lethal-learning mechanic are part of the gameplay contract.
 
 The schools should interlock rather than form a simple linear checklist. Progress in one discipline may provide the sponsor, terminology, technique or proof needed to gain access to another. The player should increasingly optimize entire admission/study routes across loops.
 
@@ -544,7 +555,7 @@ Non-goals:
 
 ## Wave 2 — Action semantics + capped learning foundation
 
-**Goal:** build the reusable learning vocabulary.
+**Goal:** build the reusable learning vocabulary described in `docs/gameplay/skill.md`.
 
 Scope:
 
@@ -560,17 +571,22 @@ Acceptance must prove that repeated sentry fights rapidly improve that fight, on
 
 ## Wave 3 — Survival + Hollow graduation
 
-**Goal:** finish the Hollow as the complete tutorial sandbox.
+**Goal:** finish the Hollow as the complete tutorial sandbox using the Survival contract in `docs/gameplay/survival.md`.
 
 Scope:
 
 - Health first, then Hydration and Satiety;
-- time/exertion-based drain;
+- time/exertion-based drain, with Hydration faster than Satiety;
+- no meaningful free passive Health regeneration;
+- automatic routine consumption of found/carried food and water supplies;
+- bandages, first-aid kits, health potions and other authored recovery sources;
 - spring/food/healing interactions;
 - Hollow POIs needed to exercise the systems;
-- sentry combat using real Health;
+- sentry combat using real Health and persistent learning from dangerous attempts;
 - at least one non-combat sentry shortcut;
-- demonstrate that mastery naturally reduces survival cost by reducing action time.
+- failed stealth capable of transitioning into combat where appropriate;
+- demonstrate that mastery naturally reduces survival cost by reducing action/exposure time;
+- distinct accessible presentation for persistent versus loop-local progress.
 
 The Hollow should finish this wave feeling dangerous and mysterious to a new player but routine and efficient to an experienced one.
 
@@ -632,7 +648,10 @@ A fresh player should be able to experience all of this without external explana
 - see an exact repeated action improve much faster than the broad skill;
 - reach a finite exact-mastery ceiling for the sentry rather than farm him forever;
 - use magic/skills/equipment/observation as shortcuts and alternate methods;
-- manage survival during longer routes;
+- manage Health, faster-draining Hydration and slower-draining Satiety during longer routes;
+- use found/carried food and water supplies without repetitive manual consumption;
+- recover from injury through time/resources rather than free passive regeneration;
+- experience dangerous failure as a potential source of persistent learning without discovering an infinite suicide-training exploit;
 - beat or bypass the sentry through at least two substantially different approaches;
 - observe the catastrophe without advance omniscient countdown knowledge;
 - gain increasingly accurate catastrophe knowledge later;
@@ -644,7 +663,9 @@ A fresh player should be able to experience all of this without external explana
 - later experience that the world still ends, proving the rescue bought time rather than solved the root cause;
 - begin later loops knowing Wren/Kestrel must physically be rescued again, while the route becomes dramatically cheaper through knowledge and mastery;
 - leave Act 1 with a clear larger question: what was Vane actually disturbing, and what causes the later catastrophe?;
-- feel that reaching farther content is possible because early-loop tasks became dramatically cheaper **and** because a major story intervention earned additional time.
+- feel that reaching farther content is possible because early-loop tasks became dramatically cheaper **and** because a major story intervention earned additional time;
+- enter Act 2 with the expectation that each formal magic school is itself a long discovery, travel, hazard and admission project rather than a trainer destination;
+- understand that ordinary magical mastery takes years/decades and that the protagonist's loop enables a uniquely lethal accelerated curriculum.
 
 ---
 
@@ -672,6 +693,8 @@ Remaining Story questions include:
 
 ## Agent 20 — Gameplay Mechanics & Balance
 
+Treat `docs/gameplay/skill.md`, `docs/gameplay/survival.md`, and `docs/gameplay/magic.md` as the detailed mechanics briefs owned by Gameplay and keep them synchronized with this plan.
+
 Review in depth:
 
 - exact relationship between general Skill, exact Mastery and Method knowledge;
@@ -687,7 +710,9 @@ Review in depth:
 - how discrete story-caused catastrophe extensions coexist with the normal rule that skill/mastery improve efficiency rather than loop length;
 - how much time Act 1 and Act 2 interventions should buy without making earlier routing choices irrelevant;
 - how repeated rescue of Wren/Kestrel is compressed mechanically while remaining a real per-loop physical outcome;
-- how school admission/study and portal research avoid becoming mandatory linear grinds.
+- how school discovery routes, traps/hazards, age/credibility barriers, admission/study and portal research avoid becoming mandatory linear grinds;
+- how lethal looper-training compresses lifetime-scale magical education without turning repeated suicide into optimal XP farming;
+- how Health, supplies, monsters, failed stealth and dangerous magic make death informative while preserving the cost of losing the rest of a loop.
 
 Agent 20 should use real in-loop numbers, name dominant/dominated strategies and distinguish shipped curves from proposed curves.
 
