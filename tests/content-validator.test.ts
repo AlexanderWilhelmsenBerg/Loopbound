@@ -152,4 +152,49 @@ describe("content-schema/validate.mjs", () => {
     expect(output).toContain('unknown journalTopic "topic_bandit_movments"');
     expect(output).toContain('unknown resource "manna"');
   });
+
+  it("rejects duplicate and malformed Skill definitions", () => {
+    patchPack("src/content/core.json", (pack) => {
+      pack.skills.push({ ...pack.skills[0] });
+      pack.skills.push({ id: "", name: "", description: 12 });
+    });
+
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("duplicate id across packs: skills:swordsmanship");
+    expect(output).toContain("id must be a non-empty string");
+    expect(output).toContain("name must be a non-blank string");
+    expect(output).toContain("description must be a non-blank string");
+  });
+
+  it("rejects unknown Skill references and invalid skillAtLeast thresholds", () => {
+    patchPack("src/content/core.json", (pack) => {
+      const gather = pack.actions.find((a: { id: string }) => a.id === "act_gather_wood");
+      gather.visibleIf = [
+        { type: "skillAtLeast", skillId: "missing_skill", competence: 1 },
+        { type: "skillAtLeast", skillId: "swordsmanship", competence: 0 },
+        { type: "skillAtLeast", skillId: "swordsmanship", competence: -1 },
+        { type: "skillAtLeast", skillId: "swordsmanship", competence: "1" },
+      ];
+    });
+
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain('unknown Skill "missing_skill"');
+    expect(output).toContain("skillAtLeast competence must be a finite number greater than zero");
+  });
+
+  it("rejects a non-finite skillAtLeast threshold", () => {
+    const file = join(sandbox, "src/content/core.json");
+    const pack = JSON.parse(readFileSync(file, "utf8"));
+    const gather = pack.actions.find((a: { id: string }) => a.id === "act_gather_wood");
+    gather.visibleIf = [{ type: "skillAtLeast", skillId: "swordsmanship", competence: 123456789 }];
+    let raw = JSON.stringify(pack, null, 2);
+    raw = raw.replace('"competence": 123456789', '"competence": 1e9999');
+    writeFileSync(file, raw);
+
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("skillAtLeast competence must be a finite number greater than zero");
+  });
 });
