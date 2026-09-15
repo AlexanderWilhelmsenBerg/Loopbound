@@ -6,14 +6,9 @@ This file is the live implementation ledger. `plan.md` remains the canonical cro
 
 Status synchronized from `main` at:
 
-`0e7016e56741fac756507ded2b6db9b0309d0943`
+`542df1b2d5560131a210564fbf4a4fb13ee3d09c`
 
-That baseline includes:
-
-- PR #35 — Slice 1 implementation;
-- PR #36 — canonical Slice-2 Gameplay tables;
-- PR #37 — Slice 2 implementation;
-- PR #38 — accepted Slice-3 Gameplay, UX and integration planning.
+That baseline includes the merged Slice-3 implementation (PR #39) and accepted Slice-4 planning contract (PR #40). Slice-5 planning is separate on PR #41.
 
 ## Delivered
 
@@ -27,45 +22,27 @@ Player-facing shipped progression is named **Mastery**, premature catastrophe ti
 
 **Status:** shipped.
 
-Repository-owned actions now have explicit category, exertion and persistence semantics, with method inheritance/approved overrides, compatibility defaults for legacy/external content, and validation that keeps those semantics descriptive rather than a second execution rules engine.
-
-## Active
+Repository-owned actions have explicit category, exertion and persistence semantics, with method inheritance/approved overrides and validation.
 
 ### Slice 3 — Finite exact-Mastery endpoint
 
-**Status:** implementation complete on PR #39; awaiting independent Agent 50 acceptance and merge.
+**Status:** shipped via PR #39.
 
-The accepted implementation contract is versioned in:
+Applicable exact task/local-route familiarity has a finite endpoint, broad Mastery remains separate, and `✓ Fully familiar` continues to mean exact-Mastery completion only.
 
-- `slice planning/slice 3/gameplay.md`;
-- `slice planning/slice 3/Visual.md`;
-- `slice planning/slice 3/integration.md`.
-
-PR #39 now implements the finite exact endpoint, authoritative exact-gain/effective-familiarity rules, sentry/local-route acceptance, old-save over-cap behavior, `✓ Fully familiar` presentation, Content Studio consistency and the narrow MapView hidden-Method truthfulness repair. Repository JSON and runtime/editable content both validate the task hard cap. Exact-targeted authored repetition grants use the same clamp as lived practice, while broad Mastery remains independent.
-
-The implementation is complete on the PR branch but is **not shipped/merged** until Agent 50 independently accepts the exact implementation HEAD and required CI is green.
-
-## Next planning
+## Active
 
 ### Slice 4 — General Skill foundation
 
-**Status:** next implementation foundation; specialist planning may proceed in parallel, but Slice-4 mechanics are not part of PR #39.
+**Status:** implemented in PR #42 on `feature/slice-4-general-skill-foundation`; awaiting Agent 50 acceptance and merge.
 
-All Slice-4 planning inputs, specialist reports, integration notes and handoffs must live under:
+The PR #42 implementation introduces the formal mundane `SkillDef` content primitive, persistent sparse competence storage, safe old-save/malformed-state defaults, fail-closed read-only `skillAtLeast`, and repository/editable-content validation. Production defines only `swordsmanship`. The foundation is mechanically inert: there is no Skill earning/mutation path, no performance effect, no Skill UI, and no Mastery/Aptitude/history conversion.
 
-`sprint-planning/slice 4/`
-
-Slice 4 establishes persistent mundane Skill definitions/state separately from Mastery and magical Aptitude, with validation, conditions/effects and save-repair/default behavior, but no production earning route or balance change unless separately approved by the accepted planning contract.
+Applied Skill learning, self-taught plateaus, challenge relevance, teachers and performance effects remain future Slice-5+ work.
 
 ## Documentation synchronization
 
-Slice 3 synchronizes the current-state documentation that had fallen behind the shipped slices:
-
-- `plan.md` records Slice 1/2 as shipped, Slice 3 as the active implementation slice, and Slice 4 as the next implementation foundation;
-- `README.md` reflects the hidden-until-learned catastrophe deadline, player-facing Mastery identity and split `src/content/story/*.json` architecture;
-- `CONTENT_AUTHORING.md` documents the finite exact-Mastery endpoint, both validation lanes, authored exact-grant clamping and over-cap save compatibility.
-
-Design-history documents remain design history rather than being rewritten merely for style.
+`CONTENT_AUTHORING.md` documents the Slice-4 authoring primitive and both validation lanes. `docs/gameplay/skill.md` distinguishes the implemented Slice-4 foundation from future Slice-5+ applied learning. `plan.md` records Slice 3 as shipped, Slice 4 as implemented in PR #42 pending final independent acceptance/merge, and Slice 5 as separate future work.
 
 ## Workflow
 

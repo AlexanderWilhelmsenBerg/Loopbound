@@ -1,10 +1,33 @@
 # Loopbound Skills — Tree, Learning Math, and Act Gates
 
-**Status:** gameplay design contract for PR #33; not implemented.  
+**Status:** Slice-4 foundation implemented in PR #42 pending final independent acceptance/merge; the applied-learning design below remains future Slice-5+ work.  
 **Owner:** Agent 20 — Gameplay Mechanics & Balance.  
 **Related:** `plan.md`, `docs/story/acts/act-01-the-hollow.md`, `act-02-the-schools-and-the-prison.md`, `act-03-arenthia-and-the-source-of-magic.md`.
 
-Formal mundane Skills do not exist in the current game yet. Existing **Mastery** and magical **Aptitude** are real systems and must remain separate.
+## Current implementation boundary — Slice 4
+
+Implemented in Slice 4:
+
+- formal mundane `SkillDef` with stable ID, display name, and description/domain;
+- sparse persistent Skill competence on `PersistentProgress.progress`;
+- safe zero defaults plus repair/fail-closed handling for missing or malformed competence;
+- read-only `skillAtLeast`;
+- exactly one production Skill: `swordsmanship` / **Swordsmanship**;
+- no current player-facing Skill UI, production earning path, or current mechanical effect.
+
+Existing Mastery, magical Aptitude, historical progress, sentry content, and `rep_swordplay` do not seed or convert into Swordsmanship competence.
+
+Future Slice-5+ design only:
+
+- applied Skill learning and ordinary Skill practice/earning;
+- self-taught plateaus and learning ceilings;
+- teachers and curriculum;
+- challenge relevance;
+- Skill performance effects;
+- Skill-based Methods;
+- Survival interactions and other future integrations.
+
+The detailed design below describes that future applied-learning system and must not be read as shipped Slice-4 behavior.
 
 ## 1. Core learning contract
 

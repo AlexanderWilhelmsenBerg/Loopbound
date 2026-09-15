@@ -621,6 +621,8 @@ Acceptance: authored actions can express the semantics needed by later learning/
 
 ## Slice 3 — Finite exact-Mastery endpoint
 
+**Delivery status:** shipped via PR #39.
+
 **Primary implementation owner:** Agent 40. **Design gate:** Agent 20; presentation gate Agent 30.
 
 - hard-cap applicable exact action/task, route/travel-familiarity and encounter Mastery wherever those exact forms currently exist;
@@ -635,6 +637,8 @@ Acceptance: applicable exact action/task Mastery, local route/travel familiarity
 
 ## Slice 4 — General Skill foundation
 
+**Delivery status:** implemented in PR #42 on `feature/slice-4-general-skill-foundation`; pending final independent Agent-50 acceptance and merge.
+
 **Primary implementation owner:** Agent 40. **Design gate:** Agent 20.
 
 - add formal persistent mundane Skill state/definitions separately from Mastery and magical Aptitude;
@@ -644,6 +648,8 @@ Acceptance: applicable exact action/task Mastery, local route/travel familiarity
 Acceptance: Skill persistence, migration/`repair()` defaults, validation and content references are proven without changing existing gameplay balance. Use either a real future Skill definition (for example Swordsmanship) with **no production earning route yet**, or keep synthetic Skills entirely in automated tests/fixtures. Do not persist a production `test_skill`/throwaway Skill that later needs save-format cleanup.
 
 ## Slice 5 — Applied Skill learning + self-taught plateau
+
+**Delivery status:** separate future work; planning is tracked independently and is not part of Slice 4 / PR #42.
 
 **Primary implementation owner:** Agent 40. **Design gate:** Agent 20; presentation gate Agent 30.
 
@@ -817,7 +823,6 @@ Agent 20 should use real in-loop numbers, name dominant/dominated strategies and
 The initial UX review establishes the following implementation-facing contract:
 
 - canonical player-facing terms are **Discovery**, **Skill**, **Mastery**, **Method** and **Survival**; use **Knowledge/Memory/Journal** for remembered facts rather than another stat dashboard;
-
 - the current player-facing **Skills** destination/screen is actually shipped Mastery and should be renamed **Mastery**; when formal Skills arrive, prefer a single progressively disclosed **Learning** destination for Skill + Mastery rather than another primary navigation tab;
 - **Methods** remain contextual to actions/problems, while **Discovery** remains primarily World/Routes/Journal knowledge; do not create dedicated dashboards merely because each concept has a distinct mechanical meaning;
 - action surfaces should prioritize method, resulting time/cost, availability and meaningful learning state; detailed task/group multiplier decomposition should move behind progressive disclosure where space is needed;

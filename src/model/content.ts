@@ -12,6 +12,7 @@ export type Condition =
   | { type: "journalTopic"; topicId: string }
   | { type: "loopNumberAtLeast"; loop: number }
   | { type: "resourceAtLeast"; resourceId: string; amount: number }
+  | { type: "skillAtLeast"; skillId: string; competence: number }
   | { type: "journalTopicCountAtLeast"; prefix: string; count: number }
   | { type: "region"; regionId: string };
 
@@ -421,12 +422,22 @@ export interface BalanceConfig {
   loopHistoryCap: number;
 }
 
+export interface SkillDef {
+  /** Stable content identifier. */
+  id: string;
+  /** Player-facing display name. */
+  name: string;
+  /** Broad transferable mundane competence domain. */
+  description: string;
+}
+
 export interface ContentPack {
   packId: string;
   version: number;
   minEngineVersion?: number;
   npcs?: NpcDef[];
   resources?: ResourceDef[];
+  skills?: SkillDef[];
   regions?: RegionDef[];
   actions?: ActionDef[];
   generators?: GeneratorDef[];
@@ -448,6 +459,7 @@ export interface ContentIndex {
   balance: BalanceConfig;
   npcs: Record<string, NpcDef>;
   resources: Record<string, ResourceDef>;
+  skills: Record<string, SkillDef>;
   regions: Record<string, RegionDef>;
   actions: Record<string, ActionDef>;
   generators: Record<string, GeneratorDef>;

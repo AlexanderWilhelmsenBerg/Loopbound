@@ -1,6 +1,7 @@
 import { Decimal, D } from "./num";
 import type { GameState, SchoolId } from "../model/types";
 import { ALL_SCHOOLS, emptyPersistent } from "../model/types";
+import { repairSkillCompetenceProgress } from "./skills";
 
 export const SAVE_VERSION = 1;
 
@@ -71,6 +72,7 @@ function repair(state: GameState): void {
   // Spreading `blank` only fills a *missing* key, so an imported `progress: null`
   // survives it and the first exploration sweep throws while writing into it.
   state.persistent.progress = { ...blank.progress, ...state.persistent.progress };
+  repairSkillCompetenceProgress(state.persistent.progress);
   for (const s of ALL_SCHOOLS) {
     if (!state.persistent.aptitude[s as SchoolId]) {
       state.persistent.aptitude[s as SchoolId] = { level: 0, xp: D(0), studyTimeInvestedSec: 0 };

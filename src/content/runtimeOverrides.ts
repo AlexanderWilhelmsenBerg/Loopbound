@@ -12,6 +12,37 @@ const actionCategories = new Set<string>(ACTION_CATEGORIES);
 const actionExertions = new Set<string>(ACTION_EXERTIONS);
 const actionPersistence = new Set<string>(ACTION_PERSISTENCE_SEMANTICS);
 
+function validateSkillConditionReferences(
+  node: unknown,
+  skills: Record<string, unknown>,
+  where = "Content"
+): void {
+  if (Array.isArray(node)) {
+    node.forEach((child, index) => validateSkillConditionReferences(child, skills, `${where}[${index}]`));
+    return;
+  }
+  if (!node || typeof node !== "object") return;
+  const record = node as Record<string, unknown>;
+  if (record.type === "skillAtLeast") {
+    if (typeof record.skillId !== "string" || record.skillId.trim().length === 0) {
+      throw new Error(`${where} skillAtLeast needs a non-empty skillId.`);
+    }
+    if (!(record.skillId in skills)) {
+      throw new Error(`${where} references unknown Skill: ${record.skillId}`);
+    }
+    if (
+      typeof record.competence !== "number" ||
+      !Number.isFinite(record.competence) ||
+      record.competence <= 0
+    ) {
+      throw new Error(`${where} skillAtLeast competence must be a finite number greater than zero.`);
+    }
+  }
+  for (const [key, child] of Object.entries(record)) {
+    validateSkillConditionReferences(child, skills, `${where}.${key}`);
+  }
+}
+
 function validateSemantics(value: ActionSemanticsDef, where: string): void {
   if (value.category !== undefined && !actionCategories.has(value.category)) {
     throw new Error(`${where} has invalid category: ${String(value.category)}`);
@@ -41,6 +72,9 @@ export function validateEditableContent(value: unknown): ContentIndex {
   const content = value as Partial<ContentIndex>;
   if (!content.balance || typeof content.balance !== "object") throw new Error("Missing balance object.");
   if (!content.regions || typeof content.regions !== "object") throw new Error("Missing regions object.");
+  if (!content.skills || typeof content.skills !== "object" || Array.isArray(content.skills)) {
+    throw new Error("Missing skills object.");
+  }
   if (!content.actions || typeof content.actions !== "object") throw new Error("Missing actions object.");
   if (!content.schools || typeof content.schools !== "object") throw new Error("Missing schools object.");
   if (!Array.isArray(content.storyEvents)) throw new Error("storyEvents must be an array.");
@@ -53,10 +87,27 @@ export function validateEditableContent(value: unknown): ContentIndex {
     throw new Error("balance.mastery.task.hardCapReps must be a finite number greater than zero.");
   }
 
+  for (const [id, skill] of Object.entries(content.skills)) {
+    if (!skill || typeof skill !== "object") throw new Error(`Skill ${id} must be an object.`);
+    if (skill.id !== id) throw new Error(`Skill key/id mismatch: ${id}`);
+    if (typeof skill.id !== "string" || skill.id.trim().length === 0) {
+      throw new Error(`Skill ${id} has invalid id.`);
+    }
+    if (typeof skill.name !== "string" || skill.name.trim().length === 0) {
+      throw new Error(`Skill ${id} needs a non-blank name.`);
+    }
+    if (typeof skill.description !== "string" || skill.description.trim().length === 0) {
+      throw new Error(`Skill ${id} needs a non-blank description.`);
+    }
+  }
+  validateSkillConditionReferences(content, content.skills);
+
   for (const [id, region] of Object.entries(content.regions)) {
     if (!region || region.id !== id) throw new Error(`Region key/id mismatch: ${id}`);
     if (!Array.isArray(region.travelEdges)) throw new Error(`Region ${id} has no travelEdges array.`);
-    for (const edge of region.travelEdges) validateSemantics(edge, `Region ${id} travel edge to ${edge.toRegionId}`);
+    for (const edge of region.travelEdges) {
+      validateSemantics(edge, `Region ${id} travel edge to ${edge.toRegionId}`);
+    }
   }
   for (const [id, action] of Object.entries(content.actions)) {
     if (!action || action.id !== id) throw new Error(`Action key/id mismatch: ${id}`);
