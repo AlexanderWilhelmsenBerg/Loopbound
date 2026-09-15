@@ -1,0 +1,43 @@
+.method-option {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.method-option > button {
+  width: 100%;
+}
+.progression-detail {
+  font-size: 0.82em;
+  color: var(--muted);
+  padding: 0 4px 4px;
+}
+.progression-detail summary {
+  cursor: pointer;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+}
+.progression-detail[open] > div {
+  margin-top: 2px;
+}
+.skill-learning-state {
+  font-weight: 650;
+}
+.skill-limit-copy {
+  margin-top: 4px;
+  color: var(--muted);
+}
+.learning-section-title {
+  margin-top: 18px;
+}
+@media (max-width: 440px) {
+  .method-option,
+  .method-option > button,
+  .progression-detail {
+    width: 100%;
+    min-width: 0;
+  }
+  .mastery-row {
+    flex-wrap: wrap;
+  }
+}
