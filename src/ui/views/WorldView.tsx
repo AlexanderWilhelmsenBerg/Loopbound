@@ -3,6 +3,7 @@ import { game, useGameRev } from "../gameInstance";
 import { fmt, fmtLoopTime, D } from "../../engine/num";
 import {
   actionMasteryBreakdown,
+  actionProgressionBreakdown,
   actionSpeedMultiplier,
   depositCap,
   depositRemaining,
@@ -16,6 +17,7 @@ import {
   takenThisLoop,
 } from "../../engine/modifiers";
 import { allConditionsMet } from "../../engine/conditions";
+import { isSkillKnown } from "../../engine/skills";
 import type { ActionDef, ActionMethod, GeneratorDef } from "../../model/content";
 import type { LogEntry, LogEntryKind } from "../../model/types";
 
@@ -103,15 +105,7 @@ function StoryLog() {
 
   return (
     <div className="card">
-      {/* No explanatory line under the heading: it cost 47px, which at 880x600
-          is the whole difference between Actions landing above the fold and
-          below it. The heading and the expander's own label say enough. */}
       <h3 style={{ marginBottom: 8 }}>Story</h3>
-
-      {/* Two elements rather than one with switched attributes: expanding swaps
-          the whole list, and mutating a live region's children like that makes
-          a screen reader read the entire transcript aloud. Destroying the live
-          region instead announces nothing, and aria-expanded reports the change. */}
       {expanded ? (
         <div className="rich-log" id="story-log" role="region" aria-label="Full transcript this loop">
           {list}
@@ -151,9 +145,6 @@ function LogRow({ entry }: { entry: LogEntry }) {
   const g = game();
   const kind = entry.kind ?? "system";
   const spoken = kind === "dialogue" || kind === "choice";
-  // Narration is the book's voice, not a character's. It arrives with no
-  // speaker and is set as prose; the kind chip would only repeat what the
-  // stripe and the italics already say.
   const narration = kind === "dialogue" && !entry.speaker;
 
   return (
@@ -180,28 +171,13 @@ function actionGroup(action: ActionDef): string {
   return "Other";
 }
 
-/** What the player knows about the place they are standing in. Lives here
- *  rather than in CharacterPanel because region knowledge is about the region,
- *  and CharacterPanel follows the player onto every other screen.
- *
- *  The asymmetry is the mechanic: the bar records where discoveries happened
- *  and that unwalked ground remains, and refuses to say how much is left or
- *  what is in it. So notches are drawn only for milestones already reached —
- *  drawing the ones ahead would let anyone count the discoveries they have
- *  not made yet. */
 function RegionKnowledge() {
   const g = game();
   const region = g.content.regions[g.state.loop.currentRegionId];
   if (!region?.exploration) return null;
-  // The same gate the generated Explore action carries. Without it the Hollow
-  // announces "0% surveyed" — and the tier hint about the clearing you woke in
-  // — during the prologue, before the character has woken there and while the
-  // walk itself is still withheld.
   if (!explorationVisible(g.state, g.content, region.id)) return null;
 
   const progress = explorationProgress(g.state, region.id);
-  // The 100% marker is not a place; the "surveyed" chip below already is its
-  // presentation, and listing both says the same thing twice.
   const found = revealedMilestones(g.state, g.content, region.id).filter((m) => m.percent < 100);
   const hint = explorationTierHint(g.state, g.content, region.id);
   const surveyed = progress >= 100;
@@ -226,10 +202,6 @@ function RegionKnowledge() {
 
       <div className="poi-chips">
         {found.map((milestone) => {
-          // A chip stays locked only while the capability is still missing.
-          // Rendering the lock off `requires` alone kept it on forever, so the
-          // one milestone wired to a real unlock would have started lying on
-          // the day that unlock shipped.
           const locked =
             !!milestone.requires &&
             (!milestone.requiresClearedBy || g.state.flags[milestone.requiresClearedBy] !== true);
@@ -370,34 +342,45 @@ function MethodButton({
   const effSec = effectiveActionTimeSec(g.state, g.content, action, method);
   const speed = actionSpeedMultiplier(g.state, g.content, action, method);
   const mastery = actionMasteryBreakdown(g.state, g.content, action, method);
+  const progression = actionProgressionBreakdown(g.state, g.content, action, method);
   const affordable = g.canAffordMethod(method);
   const groupName = mastery.groupId
     ? g.content.balance.mastery.groups[mastery.groupId]?.displayName ?? mastery.groupId
     : null;
+  const skill = method.skillRelationship ? g.content.skills[method.skillRelationship.skillId] : undefined;
+  const showSkill = !!skill && isSkillKnown(g.state, skill.id) && method.skillRelationship?.performance === "time";
 
   return (
-    <button
-      disabled={busy || !affordable || blocked !== null}
-      onClick={() => g.performAction(action.id, method.id)}
-      title={blocked ?? (affordable ? `${mastery.taskSpeed.toFixed(2)}× task${groupName ? ` · ${mastery.groupSpeed.toFixed(2)}× ${groupName}` : ""}` : "Can't afford the cost")}
-    >
-      <div>
-        {method.label}{" "}
-        <span className="time-cost">{fmtLoopTime(effSec)} · {speed.toFixed(2)}×</span>
-      </div>
-      {groupName && (
-        <div className="mastery-tag">
-          task {mastery.taskSpeed.toFixed(2)}× · {groupName} {mastery.groupSpeed.toFixed(2)}×
+    <div className="method-option">
+      <button
+        disabled={busy || !affordable || blocked !== null}
+        onClick={() => g.performAction(action.id, method.id)}
+        aria-describedby={`progression-${action.id}-${method.id}`}
+      >
+        <div>
+          {method.label}{" "}
+          <span className="time-cost">{fmtLoopTime(effSec)} · {speed.toFixed(2)}×</span>
         </div>
-      )}
-      {(method.costs ?? []).length > 0 && (
-        <div className="cost-tag">
-          {(method.costs ?? [])
-            .map((c) => `${c.amount} ${g.content.resources[c.resourceId]?.displayName ?? c.resourceId}`)
-            .join(", ")}
+        {(method.costs ?? []).length > 0 && (
+          <div className="cost-tag">
+            {(method.costs ?? [])
+              .map((c) => `${c.amount} ${g.content.resources[c.resourceId]?.displayName ?? c.resourceId}`)
+              .join(", ")}
+          </div>
+        )}
+        {!affordable && <div className="hint">Can't afford the cost</div>}
+        {blocked && <div className="hint">{blocked}</div>}
+      </button>
+      <details className="progression-detail" id={`progression-${action.id}-${method.id}`}>
+        <summary>Why this time?</summary>
+        <div className="hint">
+          Exact familiarity {mastery.taskSpeed.toFixed(2)}×
+          {groupName ? ` · ${groupName} familiarity ${mastery.groupSpeed.toFixed(2)}×` : ""}
+          {showSkill ? ` · ${skill.name} ${progression.skillSpeed.toFixed(2)}×` : ""}
+          {showSkill ? ` · progression ${progression.totalSpeed.toFixed(2)}×` : ""}
         </div>
-      )}
-    </button>
+      </details>
+    </div>
   );
 }
 
