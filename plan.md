@@ -637,7 +637,7 @@ Acceptance: applicable exact action/task Mastery, local route/travel familiarity
 
 ## Slice 4 — General Skill foundation
 
-**Delivery status:** implemented in PR #42 on `feature/slice-4-general-skill-foundation`; pending final independent Agent-50 acceptance and merge.
+**Delivery status:** shipped via merged PR #42 (`86adac30edc5c777564ddfe5245fcf0ee10975e5`).
 
 **Primary implementation owner:** Agent 40. **Design gate:** Agent 20.
 
@@ -649,7 +649,7 @@ Acceptance: Skill persistence, migration/`repair()` defaults, validation and con
 
 ## Slice 5 — Applied Skill learning + self-taught plateau
 
-**Delivery status:** separate future work; planning is tracked independently and is not part of Slice 4 / PR #42.
+**Delivery status:** implemented on PR #44 (`feature/slice-5-applied-skill-learning`); pending independent Agent-50 acceptance and merge.
 
 **Primary implementation owner:** Agent 40. **Design gate:** Agent 20; presentation gate Agent 30.
 
