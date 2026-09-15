@@ -24,7 +24,10 @@
             { "type": "muscleMemoryReps", "repId": "rep_resolve", "amount": 1 }
           ]
         }
-      ]
+      ],
+      "category": "Travel",
+      "exertion": "Heavy",
+      "persistence": []
     },
     {
       "id": "act_give_up_chase",
@@ -45,7 +48,10 @@
           "baseTimeCostSec": 120,
           "grants": []
         }
-      ]
+      ],
+      "category": "Utility",
+      "exertion": "None",
+      "persistence": []
     },
     {
       "id": "act_read_creek_trail",
@@ -66,7 +72,10 @@
             { "type": "setLoopFlag", "flag": "trail_found", "value": true }
           ]
         }
-      ]
+      ],
+      "category": "Search",
+      "exertion": "Light",
+      "persistence": ["persistentCompletion"]
     }
   ],
   "regions": [
@@ -81,8 +90,8 @@
       "unlockHint": "Follow the bandits before the trail goes cold.",
       "musicCue": "stealth_theme",
       "travelEdges": [
-        { "toRegionId": "orchard_row", "baseTimeCostSec": 300 },
-        { "toRegionId": "briar_lane", "baseTimeCostSec": 420 }
+        { "toRegionId": "orchard_row", "baseTimeCostSec": 300, "category": "Travel", "exertion": "Light", "persistence": ["loopLocalPhysicalOutcome", "persistentMastery"] },
+        { "toRegionId": "briar_lane", "baseTimeCostSec": 420, "category": "Travel", "exertion": "Light", "persistence": ["loopLocalPhysicalOutcome", "persistentMastery"] }
       ],
       "generatorsAvailable": []
     },
@@ -97,8 +106,8 @@
       "unlockHint": "Reach the old stile and keep moving.",
       "musicCue": "stealth_theme",
       "travelEdges": [
-        { "toRegionId": "orchard_gate", "baseTimeCostSec": 420 },
-        { "toRegionId": "creek_ford", "baseTimeCostSec": 540 }
+        { "toRegionId": "orchard_gate", "baseTimeCostSec": 420, "category": "Travel", "exertion": "Light", "persistence": ["loopLocalPhysicalOutcome", "persistentMastery"] },
+        { "toRegionId": "creek_ford", "baseTimeCostSec": 540, "category": "Travel", "exertion": "Light", "persistence": ["loopLocalPhysicalOutcome", "persistentMastery"] }
       ],
       "generatorsAvailable": []
     },
@@ -113,8 +122,8 @@
       "unlockHint": "The chase runs through Briar Lane.",
       "musicCue": "stealth_theme",
       "travelEdges": [
-        { "toRegionId": "briar_lane", "baseTimeCostSec": 540 },
-        { "toRegionId": "fallen_oak", "baseTimeCostSec": 420 }
+        { "toRegionId": "briar_lane", "baseTimeCostSec": 540, "category": "Travel", "exertion": "Light", "persistence": ["loopLocalPhysicalOutcome", "persistentMastery"] },
+        { "toRegionId": "fallen_oak", "baseTimeCostSec": 420, "category": "Travel", "exertion": "Light", "persistence": ["loopLocalPhysicalOutcome", "persistentMastery"] }
       ],
       "generatorsAvailable": []
     },
@@ -129,8 +138,8 @@
       "unlockHint": "Find where the bandits left the creek.",
       "musicCue": "stealth_theme",
       "travelEdges": [
-        { "toRegionId": "creek_ford", "baseTimeCostSec": 420 },
-        { "toRegionId": "amulet_hollow", "baseTimeCostSec": 360 }
+        { "toRegionId": "creek_ford", "baseTimeCostSec": 420, "category": "Travel", "exertion": "Light", "persistence": ["loopLocalPhysicalOutcome", "persistentMastery"] },
+        { "toRegionId": "amulet_hollow", "baseTimeCostSec": 360, "category": "Travel", "exertion": "Light", "persistence": ["loopLocalPhysicalOutcome", "persistentMastery"] }
       ],
       "generatorsAvailable": []
     }

@@ -24,6 +24,12 @@
             }
           ]
         }
+      ],
+      "category": "Social",
+      "exertion": "None",
+      "persistence": [
+        "persistentCompletion",
+        "persistentMastery"
       ]
     },
     {
@@ -53,6 +59,13 @@
             }
           ]
         }
+      ],
+      "category": "Study",
+      "exertion": "None",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion",
+        "persistentMastery"
       ]
     },
     {
@@ -81,6 +94,14 @@
             }
           ]
         }
+      ],
+      "category": "Study",
+      "exertion": "Light",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentProgress",
+        "persistentCompletion",
+        "persistentMastery"
       ]
     },
     {
@@ -110,6 +131,13 @@
             }
           ]
         }
+      ],
+      "category": "Study",
+      "exertion": "Light",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion",
+        "persistentMastery"
       ]
     }
   ],

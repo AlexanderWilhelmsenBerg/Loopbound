@@ -46,7 +46,13 @@ Regions have the usual route graph plus an optional map position:
   "description": "A game trail through the woods.",
   "mapPosition": { "x": 825, "y": 195 },
   "travelEdges": [
-    { "toRegionId": "bandit_camp", "baseTimeCostSec": 600 }
+    {
+      "toRegionId": "bandit_camp",
+      "baseTimeCostSec": 600,
+      "category": "Travel",
+      "exertion": "Light",
+      "persistence": ["loopLocalPhysicalOutcome", "persistentMastery"]
+    }
   ],
   "generatorsAvailable": []
 }
@@ -123,7 +129,21 @@ the event would then never fire at all.
 
 ## Actions and mastery
 
-The canonical Gameplay-owned category, exertion and persistence mappings — including legacy compatibility defaults and method overrides — live in [`docs/gameplay/gameplay-tables.md`](docs/gameplay/gameplay-tables.md). Repository-owned shipped actions should be explicitly classified there; do not infer these semantics from IDs, labels, stats, animations, story context or `actionKind`.
+The canonical Gameplay-owned category, exertion and persistence mappings — including legacy compatibility defaults and method overrides — live in [`docs/gameplay/gameplay-tables.md`](docs/gameplay/gameplay-tables.md). Repository-owned shipped actions must implement that table explicitly; do not infer these semantics from IDs, labels, stats, animations, story context or `actionKind`.
+
+Every repository-authored action declares three independent semantic fields:
+
+- `category`: one of `Explore`, `Search`, `Gather`, `Hunt`, `Combat`, `Craft`, `Study`, `Train`, `Social`, `Stealth`, `Travel`, `Rest`, `Consume`, `Treat`, or `Utility`;
+- `exertion`: one of `None`, `Light`, `Moderate`, `Heavy`, or `Extreme`;
+- `persistence`: an array containing any combination of `loopLocalPhysicalOutcome`, `persistentProgress`, `persistentCompletion`, and `persistentMastery`. An explicit empty array is valid.
+
+These fields are descriptive metadata, not effects. They do not spend resources, grant progress, reset physical state, award Mastery or apply Survival drain. Existing conditions, grants/effects, timing and Mastery settings remain authoritative for those behaviors. In particular, **exertion does not drain Survival meters in Slice 2**.
+
+`ActionMethod`s inherit all three dimensions from their parent action. A method may explicitly override `category` and/or `exertion` when the canonical Gameplay table says the approach genuinely changes them. Methods do not override `persistence`; no shipped method does so. Do not add an override just because a method has a different animation, stat or label.
+
+Older imported/browser-override content may omit semantic fields. Resolution then uses the compatibility defaults `Utility`, `None`, and `[]`. Those defaults are for compatibility only: repository-owned JSON, generated Explore actions, load-time constructed actions, system study definitions and travel edges are validated/covered as explicit shipped content.
+
+Continuous school study and route traversal are not `ActionDef`s. School definitions carry `studySemantics` (`Study` / `None` / persistent progress), while each `TravelEdge` carries `Travel` / `Light` / loop-local physical outcome + persistent Mastery. Generator interactions remain generator behavior and should not be turned into fake actions to reuse the taxonomy.
 
 Every action has an exact-task familiarity. Related actions can additionally share a broad mastery family:
 
@@ -132,6 +152,9 @@ Every action has an exact-task familiarity. Related actions can additionally sha
   "id": "act_pick_berries",
   "displayName": "Pick berries",
   "regionId": "forest_path",
+  "category": "Gather",
+  "exertion": "Light",
+  "persistence": ["loopLocalPhysicalOutcome", "persistentMastery"],
   "actionKind": "gather",
   "masteryGroup": "gathering",
   "taskRepGain": 1,

@@ -25,6 +25,13 @@
             }
           ]
         }
+      ],
+      "category": "Search",
+      "exertion": "Light",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentCompletion",
+        "persistentMastery"
       ]
     },
     {
@@ -61,6 +68,12 @@
             }
           ]
         }
+      ],
+      "category": "Gather",
+      "exertion": "Light",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentMastery"
       ]
     },
     {
@@ -85,6 +98,13 @@
             }
           ]
         }
+      ],
+      "category": "Search",
+      "exertion": "Light",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentCompletion",
+        "persistentMastery"
       ]
     },
     {
@@ -121,6 +141,12 @@
             }
           ]
         }
+      ],
+      "category": "Gather",
+      "exertion": "Moderate",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentMastery"
       ]
     },
     {
@@ -144,7 +170,12 @@
           ]
         }
       ],
-      "repeatable": true
+      "repeatable": true,
+      "category": "Social",
+      "exertion": "Light",
+      "persistence": [
+        "persistentMastery"
+      ]
     },
     {
       "id": "act_follow_bandits",
@@ -168,6 +199,12 @@
             }
           ]
         }
+      ],
+      "category": "Stealth",
+      "exertion": "Moderate",
+      "persistence": [
+        "persistentCompletion",
+        "persistentMastery"
       ]
     }
   ],
@@ -181,7 +218,13 @@
       "travelEdges": [
         {
           "toRegionId": "amulet_hollow",
-          "baseTimeCostSec": 1800
+          "baseTimeCostSec": 1800,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": [
+            "loopLocalPhysicalOutcome",
+            "persistentMastery"
+          ]
         }
       ],
       "generatorsAvailable": []

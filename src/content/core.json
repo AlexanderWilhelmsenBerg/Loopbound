@@ -230,11 +230,23 @@
       "travelEdges": [
         {
           "toRegionId": "forest_path",
-          "baseTimeCostSec": 900
+          "baseTimeCostSec": 900,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": [
+            "loopLocalPhysicalOutcome",
+            "persistentMastery"
+          ]
         },
         {
           "toRegionId": "village_bellhollow",
-          "baseTimeCostSec": 1500
+          "baseTimeCostSec": 1500,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": [
+            "loopLocalPhysicalOutcome",
+            "persistentMastery"
+          ]
         }
       ],
       "generatorsAvailable": [
@@ -349,19 +361,43 @@
       "travelEdges": [
         {
           "toRegionId": "amulet_hollow",
-          "baseTimeCostSec": 900
+          "baseTimeCostSec": 900,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": [
+            "loopLocalPhysicalOutcome",
+            "persistentMastery"
+          ]
         },
         {
           "toRegionId": "bandit_camp",
-          "baseTimeCostSec": 600
+          "baseTimeCostSec": 600,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": [
+            "loopLocalPhysicalOutcome",
+            "persistentMastery"
+          ]
         },
         {
           "toRegionId": "village_bellhollow",
-          "baseTimeCostSec": 1200
+          "baseTimeCostSec": 1200,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": [
+            "loopLocalPhysicalOutcome",
+            "persistentMastery"
+          ]
         },
         {
           "toRegionId": "wizard_tower_outer",
-          "baseTimeCostSec": 2400
+          "baseTimeCostSec": 2400,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": [
+            "loopLocalPhysicalOutcome",
+            "persistentMastery"
+          ]
         }
       ],
       "generatorsAvailable": []
@@ -382,7 +418,13 @@
       "travelEdges": [
         {
           "toRegionId": "forest_path",
-          "baseTimeCostSec": 600
+          "baseTimeCostSec": 600,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": [
+            "loopLocalPhysicalOutcome",
+            "persistentMastery"
+          ]
         }
       ],
       "generatorsAvailable": []
@@ -493,11 +535,23 @@
       "travelEdges": [
         {
           "toRegionId": "amulet_hollow",
-          "baseTimeCostSec": 1500
+          "baseTimeCostSec": 1500,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": [
+            "loopLocalPhysicalOutcome",
+            "persistentMastery"
+          ]
         },
         {
           "toRegionId": "forest_path",
-          "baseTimeCostSec": 1200
+          "baseTimeCostSec": 1200,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": [
+            "loopLocalPhysicalOutcome",
+            "persistentMastery"
+          ]
         }
       ],
       "generatorsAvailable": [
@@ -612,11 +666,23 @@
       "travelEdges": [
         {
           "toRegionId": "forest_path",
-          "baseTimeCostSec": 2400
+          "baseTimeCostSec": 2400,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": [
+            "loopLocalPhysicalOutcome",
+            "persistentMastery"
+          ]
         },
         {
           "toRegionId": "wizard_tower_inner",
-          "baseTimeCostSec": 300
+          "baseTimeCostSec": 300,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": [
+            "loopLocalPhysicalOutcome",
+            "persistentMastery"
+          ]
         }
       ],
       "generatorsAvailable": [
@@ -639,7 +705,13 @@
       "travelEdges": [
         {
           "toRegionId": "wizard_tower_outer",
-          "baseTimeCostSec": 300
+          "baseTimeCostSec": 300,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": [
+            "loopLocalPhysicalOutcome",
+            "persistentMastery"
+          ]
         }
       ],
       "generatorsAvailable": [
@@ -698,7 +770,14 @@
           "title": "Sunspear",
           "unlockText": "The biggest fireball. It will not be enough, and knowing that matters."
         }
-      ]
+      ],
+      "studySemantics": {
+        "category": "Study",
+        "exertion": "None",
+        "persistence": [
+          "persistentProgress"
+        ]
+      }
     },
     {
       "id": "glyphs",
@@ -746,7 +825,14 @@
           "title": "Authorship",
           "unlockText": "You could have written the ritual. Better."
         }
-      ]
+      ],
+      "studySemantics": {
+        "category": "Study",
+        "exertion": "None",
+        "persistence": [
+          "persistentProgress"
+        ]
+      }
     },
     {
       "id": "magitek",
@@ -794,7 +880,14 @@
           "title": "Wright",
           "unlockText": "You can build anything the tower can. Smaller, and honest."
         }
-      ]
+      ],
+      "studySemantics": {
+        "category": "Study",
+        "exertion": "None",
+        "persistence": [
+          "persistentProgress"
+        ]
+      }
     },
     {
       "id": "manaControl",
@@ -839,7 +932,14 @@
           "title": "Sea",
           "unlockText": "You could sustain a ritual-disruption sequence alone. You may have to."
         }
-      ]
+      ],
+      "studySemantics": {
+        "category": "Study",
+        "exertion": "None",
+        "persistence": [
+          "persistentProgress"
+        ]
+      }
     },
     {
       "id": "life",
@@ -887,7 +987,14 @@
           "title": "Bloom",
           "unlockText": "You understand exactly what the anchor is for. And how to be wrong about it."
         }
-      ]
+      ],
+      "studySemantics": {
+        "category": "Study",
+        "exertion": "None",
+        "persistence": [
+          "persistentProgress"
+        ]
+      }
     },
     {
       "id": "manaFusion",
@@ -940,7 +1047,14 @@
           "title": "Unison",
           "unlockText": "All seven schools, one motion."
         }
-      ]
+      ],
+      "studySemantics": {
+        "category": "Study",
+        "exertion": "None",
+        "persistence": [
+          "persistentProgress"
+        ]
+      }
     },
     {
       "id": "transmutation",
@@ -988,7 +1102,14 @@
           "title": "Law",
           "unlockText": "You know what matter is owed, and what it collects."
         }
-      ]
+      ],
+      "studySemantics": {
+        "category": "Study",
+        "exertion": "None",
+        "persistence": [
+          "persistentProgress"
+        ]
+      }
     }
   ],
   "generators": [
@@ -1220,6 +1341,12 @@
             }
           ]
         }
+      ],
+      "category": "Search",
+      "exertion": "Light",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentMastery"
       ]
     },
     {
@@ -1251,6 +1378,12 @@
             }
           ]
         }
+      ],
+      "category": "Search",
+      "exertion": "Light",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentMastery"
       ]
     },
     {
@@ -1287,7 +1420,13 @@
         }
       ],
       "depositId": "dep_hollow_herbs",
-      "actionKind": "gather"
+      "actionKind": "gather",
+      "category": "Gather",
+      "exertion": "Light",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentMastery"
+      ]
     },
     {
       "id": "act_gather_wood",
@@ -1323,7 +1462,13 @@
       ],
       "description": "The windfall you already scouted. Stack it and go.",
       "depositId": "dep_hollow_wood",
-      "actionKind": "gather"
+      "actionKind": "gather",
+      "category": "Gather",
+      "exertion": "Moderate",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentMastery"
+      ]
     },
     {
       "id": "act_train_swordplay",
@@ -1356,6 +1501,11 @@
             }
           ]
         }
+      ],
+      "category": "Train",
+      "exertion": "Moderate",
+      "persistence": [
+        "persistentMastery"
       ]
     },
     {
@@ -1397,6 +1547,12 @@
             }
           ]
         }
+      ],
+      "category": "Train",
+      "exertion": "Light",
+      "persistence": [
+        "persistentProgress",
+        "persistentMastery"
       ]
     },
     {
@@ -1438,6 +1594,13 @@
             }
           ]
         }
+      ],
+      "category": "Train",
+      "exertion": "Heavy",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentProgress",
+        "persistentMastery"
       ]
     },
     {
@@ -1479,6 +1642,12 @@
             }
           ]
         }
+      ],
+      "category": "Craft",
+      "exertion": "Light",
+      "persistence": [
+        "persistentProgress",
+        "persistentMastery"
       ]
     },
     {
@@ -1511,6 +1680,12 @@
             }
           ]
         }
+      ],
+      "category": "Social",
+      "exertion": "None",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentMastery"
       ]
     },
     {
@@ -1546,6 +1721,13 @@
             }
           ]
         }
+      ],
+      "category": "Gather",
+      "exertion": "Light",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentProgress",
+        "persistentMastery"
       ]
     }
   ],

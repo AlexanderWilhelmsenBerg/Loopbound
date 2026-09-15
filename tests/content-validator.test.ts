@@ -13,10 +13,19 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 let sandbox: string;
 
 function validate(): { status: number | null; output: string } {
-  const run = spawnSync(process.execPath, [join(sandbox, "content-schema/validate.mjs")], {
+  const structural = spawnSync(process.execPath, [join(sandbox, "content-schema/validate.mjs")], {
     encoding: "utf8",
   });
-  return { status: run.status, output: `${run.stdout}${run.stderr}` };
+  if (structural.status !== 0) {
+    return { status: structural.status, output: `${structural.stdout}${structural.stderr}` };
+  }
+  const semantics = spawnSync(process.execPath, [join(sandbox, "content-schema/validate-action-semantics.mjs")], {
+    encoding: "utf8",
+  });
+  return {
+    status: semantics.status,
+    output: `${structural.stdout}${structural.stderr}${semantics.stdout}${semantics.stderr}`,
+  };
 }
 
 function patchPack(relPath: string, patch: (pack: any) => void): void {
@@ -60,6 +69,51 @@ describe("content-schema/validate.mjs", () => {
     const { status, output } = validate();
     expect(status).toBe(1);
     expect(output).toContain('unknown region "amulet_hollw"');
+  });
+
+  it("rejects invalid action category, exertion and persistence semantics", () => {
+    patchPack("src/content/core.json", (pack) => {
+      const gather = pack.actions.find((a: { id: string }) => a.id === "act_gather_wood");
+      gather.category = "Danger";
+      gather.exertion = "Risky";
+      gather.persistence = ["persistentMastery", "forever"];
+    });
+
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain('unknown category "Danger"');
+    expect(output).toContain('unknown exertion "Risky"');
+    expect(output).toContain('unknown persistence semantic "forever"');
+  });
+
+  it("requires explicit semantics on repository-authored actions, travel and study", () => {
+    patchPack("src/content/core.json", (pack) => {
+      delete pack.actions[0].category;
+      delete pack.regions[0].travelEdges[0].exertion;
+      delete pack.schools[0].studySemantics.persistence;
+    });
+
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("missing category");
+    expect(output).toContain("missing exertion");
+    expect(output).toContain("missing persistence[]");
+  });
+
+  it("allows category/exertion method overrides but rejects persistence overrides", () => {
+    patchPack("src/content/story/hollow.json", (pack) => {
+      const sentry = pack.actions.find((a: { id: string }) => a.id === "act_fight_bandit_sentry");
+      const sword = sentry.methods.find((m: { id: string }) => m.id === "method_sword");
+      sword.category = "Combat";
+      sword.exertion = "Heavy";
+      sword.persistence = ["persistentMastery"];
+    });
+
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("methods cannot override persistence semantics");
+    expect(output).not.toContain("unknown category");
+    expect(output).not.toContain("unknown exertion");
   });
 
   it("rejects journalTopic and resourceAtLeast conditions naming ids that do not exist", () => {
