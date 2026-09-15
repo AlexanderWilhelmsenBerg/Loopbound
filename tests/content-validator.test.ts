@@ -124,7 +124,7 @@ describe("content-schema/validate.mjs", () => {
 
   it("allows category/exertion method overrides but rejects persistence overrides", () => {
     patchPack("src/content/story/hollow.json", (pack) => {
-      const sentry = pack.actions.find((a: { id: string }) => e.id === "act_fight_bandit_sentry");
+      const sentry = pack.actions.find((a: { id: string }) => a.id === "act_fight_bandit_sentry");
       const sword = sentry.methods.find((m: { id: string }) => m.id === "method_sword");
       sword.category = "Combat";
       sword.exertion = "Heavy";
