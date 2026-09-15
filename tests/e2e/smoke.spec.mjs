@@ -91,7 +91,7 @@ test("shows a locked method that names what it needs, beside the ones you can ta
   await expect(locked).toContainText("needs a way of moving you have not been taught");
 });
 
-test("text scale affects the game UI and remains usable at 400px", async ({ page }) => {
+test("completed Mastery remains truthful and readable at 400px with 1.3× text", async ({ page }) => {
   await page.setViewportSize({ width: 400, height: 800 });
   await page.getByRole("button", { name: "A boy" }).click();
   await closeDialogue(page);
@@ -99,9 +99,31 @@ test("text scale affects the game UI and remains usable at 400px", async ({ page
   const nav = page.getByRole("navigation", { name: "Game screens" });
   await nav.getByRole("button", { name: /Settings/ }).click();
   await page.getByLabel("Text size").selectOption("1.3");
-
   await expect(page.locator(".app")).toHaveCSS("font-size", "19.5px");
-  await expect(nav.getByRole("button", { name: /Mastery/ })).toBeVisible();
+
+  // Make the exact endpoint tiny through the real editable-content path so a
+  // shipped action reaches completion immediately without exposing the actual
+  // production cap in player UI or coupling this test to its tuning value.
+  await page.getByRole("button", { name: "Open Content Studio" }).click();
+  await page.locator(".admin-browser select").selectOption("balance");
+  const editor = page.locator(".admin-view textarea");
+  const balance = JSON.parse(await editor.inputValue());
+  balance.mastery.task.hardCapReps = 0.01;
+  await editor.fill(JSON.stringify(balance, null, 2));
+  await page.getByRole("button", { name: "Apply live" }).click();
+  await expect(page.locator(".admin-status")).toContainText("Applied live");
+
+  await nav.getByRole("button", { name: /World/ }).click();
+  const row = page.locator(".action-row", { hasText: "Search the hedgerow" });
+  await row.getByRole("button", { name: /Search/ }).click();
+  await page.waitForTimeout(500);
+
+  await nav.getByRole("button", { name: /Mastery/ }).click();
+  const completedRow = page.locator(".mastery-row", { hasText: "Fully familiar" }).first();
+  await expect(completedRow).toContainText("✓ Fully familiar");
+  await expect(completedRow.locator(".val")).toBeVisible();
+  await expect(completedRow).not.toContainText("0.01");
+
   const noHorizontalOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth <= window.innerWidth,
   );
