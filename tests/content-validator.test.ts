@@ -13,10 +13,19 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 let sandbox: string;
 
 function validate(): { status: number | null; output: string } {
-  const run = spawnSync(process.execPath, [join(sandbox, "content-schema/validate.mjs")], {
+  const structural = spawnSync(process.execPath, [join(sandbox, "content-schema/validate.mjs")], {
     encoding: "utf8",
   });
-  return { status: run.status, output: `${run.stdout}${run.stderr}` };
+  if (structural.status !== 0) {
+    return { status: structural.status, output: `${structural.stdout}${structural.stderr}` };
+  }
+  const semantics = spawnSync(process.execPath, [join(sandbox, "content-schema/validate-action-semantics.mjs")], {
+    encoding: "utf8",
+  });
+  return {
+    status: semantics.status,
+    output: `${structural.stdout}${structural.stderr}${semantics.stdout}${semantics.stderr}`,
+  };
 }
 
 function patchPack(relPath: string, patch: (pack: any) => void): void {
