@@ -8,6 +8,7 @@ import type {
 } from "../model/content";
 import type { GameState, SchoolId } from "../model/types";
 import { allConditionsMet } from "./conditions";
+import { skillPerformanceSpeed } from "./skills";
 
 // ---------------------------------------------------------------------------
 // Automatic mastery
@@ -204,6 +205,30 @@ export function actionMasterySpeedMultiplier(
   return actionMasteryBreakdown(state, content, action, method).totalSpeed;
 }
 
+export interface ActionProgressionBreakdown {
+  mastery: ActionMasteryBreakdown;
+  skillSpeed: number;
+  totalSpeed: number;
+}
+
+/** Mastery keeps its own cap. A relevant mundane Skill then combines with
+ * that finished Mastery result under the separate progression cap. */
+export function actionProgressionBreakdown(
+  state: GameState,
+  content: ContentIndex,
+  action: ActionDef,
+  method: ActionMethod
+): ActionProgressionBreakdown {
+  const mastery = actionMasteryBreakdown(state, content, action, method);
+  const skillSpeed = skillPerformanceSpeed(state, content, method);
+  const cap = Math.max(1, content.balance.skillLearning?.combinedProgressionMaxSpeed ?? 8);
+  return {
+    mastery,
+    skillSpeed,
+    totalSpeed: Math.min(cap, mastery.totalSpeed * skillSpeed),
+  };
+}
+
 /** Combat aptitude is visible combat experience, not a purchased rank. */
 export function combatPracticeReps(state: GameState, skill = "swordplay", includeThisLoop = true): number {
   const exact = practiceReps(state, `rep_task_${skill}`, includeThisLoop);
@@ -398,9 +423,9 @@ export function effectiveActionTimeSec(
     method.onceSolvedFlag && state.flags[method.onceSolvedFlag] === true
       ? (method.onceSolvedTimeCostSec ?? method.baseTimeCostSec)
       : method.baseTimeCostSec;
-  const mastery = actionMasterySpeedMultiplier(state, content, action, method);
+  const progression = actionProgressionBreakdown(state, content, action, method);
   const methodFactor = methodTimeMultiplier(state, content, method);
-  let effective = Math.max(1, (solvedBase * methodFactor) / mastery);
+  let effective = Math.max(1, (solvedBase * methodFactor) / progression.totalSpeed);
 
   if (action.actionKind === "search" && action.depositId) {
     const growth = content.balance.search?.timeGrowth ?? 1.6;
