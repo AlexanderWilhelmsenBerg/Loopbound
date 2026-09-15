@@ -104,6 +104,9 @@ describe("Slice 4 mundane Skill foundation", () => {
     delete g.state.persistent.progress[SWORDSMANSHIP_KEY];
     expect(conditionMet(g.state, { type: "skillAtLeast", skillId: SWORDSMANSHIP, competence: 0.5 })).toBe(false);
     expect(conditionMet(g.state, { type: "skillAtLeast", skillId: "", competence: 1 } as never)).toBe(false);
+    g.state.persistent.progress[skillCompetenceKey(" ")] = 5;
+    expect(conditionMet(g.state, { type: "skillAtLeast", skillId: " ", competence: 1 } as never)).toBe(false);
+    expect(getSkillCompetence(g.state, " ")).toBe(0);
     expect(conditionMet(g.state, { type: "skillAtLeast", skillId: SWORDSMANSHIP, competence: Number.NaN } as never)).toBe(false);
   });
 

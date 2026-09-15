@@ -10,7 +10,7 @@ export function skillCompetenceKey(skillId: string): string {
 
 /** Skill competence is persistent, sparse, non-negative and finite. Malformed values fail closed. */
 export function getSkillCompetence(state: Pick<GameState, "persistent">, skillId: string): number {
-  if (typeof skillId !== "string" || skillId.length === 0) return 0;
+  if (typeof skillId !== "string" || skillId.trim().length === 0) return 0;
   const value = state.persistent.progress?.[skillCompetenceKey(skillId)] as unknown;
   return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : 0;
 }
