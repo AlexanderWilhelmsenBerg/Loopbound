@@ -1,5 +1,6 @@
 import type { Condition } from "../model/content";
 import type { GameState } from "../model/types";
+import { getSkillCompetence } from "./skills";
 
 /** Generic condition evaluator shared by events, dialogue choices, action
  *  requirements, region unlocks and method requirements. */
@@ -21,6 +22,15 @@ export function conditionMet(state: GameState, c: Condition): boolean {
       const r = state.loop.resources[c.resourceId];
       return !!r && r.gte(c.amount);
     }
+    case "skillAtLeast":
+      return (
+        typeof c.skillId === "string" &&
+        c.skillId.length > 0 &&
+        typeof c.competence === "number" &&
+        Number.isFinite(c.competence) &&
+        c.competence > 0 &&
+        getSkillCompetence(state, c.skillId) >= c.competence
+      );
     case "journalTopicCountAtLeast":
       return (
         state.persistent.journal.topics.filter((t) => t.startsWith(c.prefix)).length >= c.count
