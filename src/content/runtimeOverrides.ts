@@ -63,6 +63,147 @@ function validateSemantics(value: ActionSemanticsDef, where: string): void {
   }
 }
 
+function finiteNumber(
+  value: unknown,
+  where: string,
+  options: { min?: number; max?: number; exclusiveMin?: boolean } = {}
+): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new Error(`${where} must be a finite number.`);
+  }
+  if (options.min !== undefined) {
+    const invalid = options.exclusiveMin ? value <= options.min : value < options.min;
+    if (invalid) throw new Error(`${where} must be ${options.exclusiveMin ? ">" : ">="} ${options.min}.`);
+  }
+  if (options.max !== undefined && value > options.max) {
+    throw new Error(`${where} must be <= ${options.max}.`);
+  }
+  return value;
+}
+
+function validateSkillLearning(content: Partial<ContentIndex>): void {
+  const learning = content.balance?.skillLearning;
+  if (!learning || typeof learning !== "object") {
+    throw new Error("Missing balance.skillLearning configuration.");
+  }
+  const competenceMax = finiteNumber(
+    learning.competenceMax,
+    "balance.skillLearning.competenceMax",
+    { min: 0, max: 100, exclusiveMin: true }
+  );
+  finiteNumber(
+    learning.baseRatePerEffectiveHour,
+    "balance.skillLearning.baseRatePerEffectiveHour",
+    { min: 0, exclusiveMin: true }
+  );
+  finiteNumber(learning.plateauSnap, "balance.skillLearning.plateauSnap", {
+    min: 0,
+    max: competenceMax,
+  });
+  finiteNumber(
+    learning.performancePerCompetence,
+    "balance.skillLearning.performancePerCompetence",
+    { min: 0 }
+  );
+  finiteNumber(learning.performanceMaxSpeed, "balance.skillLearning.performanceMaxSpeed", {
+    min: 1,
+  });
+  finiteNumber(
+    learning.combinedProgressionMaxSpeed,
+    "balance.skillLearning.combinedProgressionMaxSpeed",
+    { min: 1 }
+  );
+  if (
+    !learning.challengeProfiles ||
+    typeof learning.challengeProfiles !== "object" ||
+    Array.isArray(learning.challengeProfiles)
+  ) {
+    throw new Error("balance.skillLearning.challengeProfiles must be an object.");
+  }
+  for (const [id, profile] of Object.entries(learning.challengeProfiles)) {
+    if (!profile || typeof profile !== "object") {
+      throw new Error(`Skill challenge profile ${id} must be an object.`);
+    }
+    if (profile.kind === "adaptive") continue;
+    if (profile.kind !== "fixedCapability") {
+      throw new Error(`Skill challenge profile ${id} has invalid kind.`);
+    }
+    if (
+      typeof profile.masteryGroupId !== "string" ||
+      !content.balance?.mastery?.groups?.[profile.masteryGroupId]
+    ) {
+      throw new Error(
+        `Skill challenge profile ${id} references unknown mastery group: ${String(profile.masteryGroupId)}`
+      );
+    }
+    const full = finiteNumber(
+      profile.fullRelevanceAtOrBelow,
+      `Skill challenge profile ${id} fullRelevanceAtOrBelow`
+    );
+    const zero = finiteNumber(
+      profile.zeroRelevanceAtOrAbove,
+      `Skill challenge profile ${id} zeroRelevanceAtOrAbove`
+    );
+    if (zero <= full) {
+      throw new Error(
+        `Skill challenge profile ${id} zeroRelevanceAtOrAbove must be greater than fullRelevanceAtOrBelow.`
+      );
+    }
+    finiteNumber(profile.exactMasteryWeight, `Skill challenge profile ${id} exactMasteryWeight`, {
+      min: 0,
+    });
+    finiteNumber(profile.broadMasteryWeight, `Skill challenge profile ${id} broadMasteryWeight`, {
+      min: 0,
+    });
+  }
+}
+
+function validateMethodSkillRelationship(
+  method: Record<string, unknown>,
+  skills: Record<string, unknown>,
+  challengeProfiles: Record<string, unknown>,
+  where: string
+): void {
+  if (method.skillRelationship === undefined) return;
+  if (
+    !method.skillRelationship ||
+    typeof method.skillRelationship !== "object" ||
+    Array.isArray(method.skillRelationship)
+  ) {
+    throw new Error(`${where} skillRelationship must be an object.`);
+  }
+  const relationship = method.skillRelationship as Record<string, unknown>;
+  if (typeof relationship.skillId !== "string" || !(relationship.skillId in skills)) {
+    throw new Error(
+      `${where} skillRelationship references unknown Skill: ${String(relationship.skillId)}`
+    );
+  }
+  if (relationship.performance !== "time" && relationship.performance !== "none") {
+    throw new Error(`${where} skillRelationship performance must be "time" or "none".`);
+  }
+  if (relationship.practice === undefined) return;
+  if (
+    !relationship.practice ||
+    typeof relationship.practice !== "object" ||
+    Array.isArray(relationship.practice)
+  ) {
+    throw new Error(`${where} skillRelationship practice must be an object.`);
+  }
+  const practice = relationship.practice as Record<string, unknown>;
+  finiteNumber(practice.quality, `${where} skillRelationship practice quality`, {
+    min: 0,
+    exclusiveMin: true,
+  });
+  if (
+    typeof practice.challengeProfileId !== "string" ||
+    !(practice.challengeProfileId in challengeProfiles)
+  ) {
+    throw new Error(
+      `${where} references unknown Skill challenge profile: ${String(practice.challengeProfileId)}`
+    );
+  }
+}
+
 export function cloneContent(content: ContentIndex): ContentIndex {
   return JSON.parse(JSON.stringify(content)) as ContentIndex;
 }
@@ -87,6 +228,8 @@ export function validateEditableContent(value: unknown): ContentIndex {
     throw new Error("balance.mastery.task.hardCapReps must be a finite number greater than zero.");
   }
 
+  validateSkillLearning(content);
+
   for (const [id, skill] of Object.entries(content.skills)) {
     if (!skill || typeof skill !== "object") throw new Error(`Skill ${id} must be an object.`);
     if (skill.id !== id) throw new Error(`Skill key/id mismatch: ${id}`);
@@ -98,6 +241,13 @@ export function validateEditableContent(value: unknown): ContentIndex {
     }
     if (typeof skill.description !== "string" || skill.description.trim().length === 0) {
       throw new Error(`Skill ${id} needs a non-blank description.`);
+    }
+    if (skill.selfTaughtCeiling !== undefined) {
+      finiteNumber(skill.selfTaughtCeiling, `Skill ${id} selfTaughtCeiling`, {
+        min: 0,
+        max: content.balance.skillLearning.competenceMax,
+        exclusiveMin: true,
+      });
     }
   }
   validateSkillConditionReferences(content, content.skills);
@@ -120,6 +270,12 @@ export function validateEditableContent(value: unknown): ContentIndex {
       if ("persistence" in method) {
         throw new Error(`Action ${id} method ${method.id} cannot override persistence semantics.`);
       }
+      validateMethodSkillRelationship(
+        method as unknown as Record<string, unknown>,
+        content.skills,
+        content.balance.skillLearning.challengeProfiles,
+        `Action ${id} method ${method.id}`
+      );
     }
   }
   for (const [id, school] of Object.entries(content.schools)) {
@@ -171,10 +327,10 @@ export function loadStoredContentOverride(base: ContentIndex): ContentIndex {
 
 export function saveStoredContentOverride(content: ContentIndex): void {
   if (typeof localStorage === "undefined") throw new Error("Browser localStorage is unavailable.");
-  const checked = validateEditableContent(content);
-  localStorage.setItem(CONTENT_OVERRIDE_KEY, JSON.stringify(checked));
+  localStorage.setItem(CONTENT_OVERRIDE_KEY, JSON.stringify(validateEditableContent(content)));
 }
 
 export function clearStoredContentOverride(): void {
-  if (typeof localStorage !== "undefined") localStorage.removeItem(CONTENT_OVERRIDE_KEY);
+  if (typeof localStorage === "undefined") return;
+  localStorage.removeItem(CONTENT_OVERRIDE_KEY);
 }
