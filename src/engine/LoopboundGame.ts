@@ -288,6 +288,12 @@ export class LoopboundGame extends Game {
         title: "New learning",
         text: `${name} — repeated practice is becoming transferable technique.`,
       });
+    } else if (result.gain > 0) {
+      appendActivityLog(this.state, {
+        kind: "skill",
+        title: `${name} improved`,
+        text: `Meaningful practice added ${result.gain.toFixed(2)} broader competence.`,
+      });
     }
     if (result.reason === "selfTaughtLimit") {
       appendActivityLog(this.state, {
