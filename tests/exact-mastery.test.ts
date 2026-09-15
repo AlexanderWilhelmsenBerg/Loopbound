@@ -80,6 +80,36 @@ describe("Slice 3 finite exact Mastery", () => {
     expect(effectiveExactReps(37, curve)).toBe(curve.hardCapReps);
   });
 
+  it("clamps ordinary proportional practice at the endpoint even when the action is cancelled", () => {
+    const g = veteranTestGame();
+    const action = g.content.actions.act_search_hollow_herbs;
+    const method = action.methods[0];
+    const curve = g.content.balance.mastery.task;
+    const mastery = actionMasteryBreakdown(g.state, g.content, action, method);
+    const groupRepId = mastery.groupRepId!;
+    g.state.flags.found_hollow_herbs = true;
+    g.state.persistent.muscleMemory.lifetimeReps[mastery.taskRepId] = curve.hardCapReps - 0.05;
+    const broadBefore = practiceReps(g.state, groupRepId);
+
+    expect(g.performAction(action.id, method.id)).toBe(true);
+    const partialDuration = g.state.loop.activeTask!.totalLoopSec * 0.25;
+    g.advanceLoop(partialDuration);
+
+    expect(exactPracticeReps(g.state, mastery.taskRepId, curve)).toBeCloseTo(curve.hardCapReps, 10);
+    expect(g.state.loop.repsThisLoop[mastery.taskRepId]).toBeCloseTo(0.05, 10);
+    expect(practiceReps(g.state, groupRepId)).toBeGreaterThan(broadBefore);
+
+    g.cancelTask();
+    expect(g.state.loop.activeTask).toBeNull();
+    const broadAfterCancel = practiceReps(g.state, groupRepId);
+
+    expect(g.performAction(action.id, method.id)).toBe(true);
+    g.advanceLoop(Math.min(30, g.state.loop.activeTask!.remainingLoopSec / 2));
+    expect(exactPracticeReps(g.state, mastery.taskRepId, curve)).toBeCloseTo(curve.hardCapReps, 10);
+    expect(g.state.loop.repsThisLoop[mastery.taskRepId]).toBeCloseTo(0.05, 10);
+    expect(practiceReps(g.state, groupRepId)).toBeGreaterThan(broadAfterCancel);
+  });
+
   it("clamps authored exact muscleMemoryReps grants but preserves non-exact authored grants", () => {
     const g = veteranTestGame();
     const curve = g.content.balance.mastery.task;
