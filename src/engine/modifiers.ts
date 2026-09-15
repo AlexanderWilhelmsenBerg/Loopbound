@@ -2,6 +2,7 @@ import type {
   ActionDef,
   ActionMethod,
   ContentIndex,
+  ExactMasteryCurveConfig,
   ExplorationMilestone,
   MasteryCurveConfig,
 } from "../model/content";
@@ -28,6 +29,47 @@ export function practiceReps(
     (state.persistent.muscleMemory.lifetimeReps[repId] ?? 0) +
     (includeThisLoop ? (state.loop.repsThisLoop[repId] ?? 0) : 0)
   );
+}
+
+export function isExactPracticeRepId(repId: string): boolean {
+  return repId.startsWith("rep_task_") || repId.startsWith("rep_travel_");
+}
+
+/** Exact familiarity has a literal endpoint. Raw historical ledgers remain
+ * untouched so old saves round-trip, while mechanics consume this derived value. */
+export function effectiveExactReps(rawReps: number, curve: ExactMasteryCurveConfig): number {
+  return Math.min(Math.max(0, rawReps), curve.hardCapReps);
+}
+
+export function exactPracticeReps(
+  state: GameState,
+  repId: string,
+  curve: ExactMasteryCurveConfig,
+  includeThisLoop = true
+): number {
+  return effectiveExactReps(practiceReps(state, repId, includeThisLoop), curve);
+}
+
+export function exactFamiliarityComplete(
+  state: GameState,
+  repId: string,
+  curve: ExactMasteryCurveConfig
+): boolean {
+  return isExactPracticeRepId(repId) && exactPracticeReps(state, repId, curve) >= curve.hardCapReps;
+}
+
+/** Clamp a requested practice award only when it targets a shipped exact ledger.
+ * Broad/legacy ledgers deliberately retain their existing unlimited award behavior. */
+export function clampExactPracticeGain(
+  state: GameState,
+  repId: string,
+  requestedGain: number,
+  curve: ExactMasteryCurveConfig
+): number {
+  if (!isExactPracticeRepId(repId)) return requestedGain;
+  if (!Number.isFinite(requestedGain) || requestedGain <= 0) return 0;
+  const remaining = Math.max(0, curve.hardCapReps - exactPracticeReps(state, repId, curve));
+  return Math.min(requestedGain, remaining);
 }
 
 export function masteryCurveSpeed(reps: number, curve: MasteryCurveConfig): number {
@@ -114,7 +156,7 @@ export function actionMasteryBreakdown(
   const groupRepId = groupId ? groupPracticeRepId(groupId) : null;
   const groupCfg = groupId ? cfg.groups[groupId] : undefined;
 
-  const taskReps = practiceReps(state, taskRepId);
+  const taskReps = exactPracticeReps(state, taskRepId, cfg.task);
   const groupReps = groupRepId ? practiceReps(state, groupRepId) : 0;
   const taskSpeed = masteryCurveSpeed(taskReps, cfg.task);
   const groupSpeed = groupRepId
@@ -407,7 +449,7 @@ export function travelSpeedMultiplier(
   if (!content?.balance.mastery) return masterySpeedMultiplier(state, travelPracticeRepId(originRegionId));
   const cfg = content.balance.mastery;
   const groupCfg = cfg.groups.travel;
-  const local = masteryCurveSpeed(practiceReps(state, travelPracticeRepId(originRegionId)), cfg.task);
+  const local = masteryCurveSpeed(exactPracticeReps(state, travelPracticeRepId(originRegionId), cfg.task), cfg.task);
   const broad = masteryCurveSpeed(practiceReps(state, TRAVEL_GROUP_REP), {
     maxSpeed: groupCfg?.maxSpeed ?? cfg.group.maxSpeed,
     softCapReps: groupCfg?.softCapReps ?? cfg.group.softCapReps,
