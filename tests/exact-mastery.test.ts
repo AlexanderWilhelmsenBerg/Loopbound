@@ -116,6 +116,13 @@ describe("Slice 3 finite exact Mastery", () => {
     expect(after.groupRepId).toBe("rep_group_combat");
     expect(after.groupReps).toBeGreaterThan(0);
     expect(g.state.loop.activeTask?.id).toBe(action.id);
+
+    g.voluntaryReset();
+    g.beginNextLoop();
+    expect(exactPracticeReps(g.state, before.taskRepId, curve)).toBe(curve.hardCapReps);
+    expect(g.state.loop.worldState.sentry_down).not.toBe(true);
+    g.state.loop.worldState.has_sword = true;
+    expect(g.performAction(action.id, method.id)).toBe(true);
   });
 
   it("clamps eligible offline exact practice while broad practice continues", () => {
@@ -173,11 +180,11 @@ describe("Slice 3 finite exact Mastery", () => {
     const curve = g.content.balance.mastery.task;
     g.state.persistent.muscleMemory.lifetimeReps[repId] = curve.hardCapReps;
     const flagsBefore = JSON.stringify(g.state.flags);
-    const unlocksBefore = JSON.stringify(g.state.loop.unlockedRegions);
+    const unlocksBefore = JSON.stringify(g.state.persistent.unlockedRegions);
 
     expect(exactFamiliarityComplete(g.state, repId, curve)).toBe(true);
     expect(JSON.stringify(g.state.flags)).toBe(flagsBefore);
-    expect(JSON.stringify(g.state.loop.unlockedRegions)).toBe(unlocksBefore);
+    expect(JSON.stringify(g.state.persistent.unlockedRegions)).toBe(unlocksBefore);
   });
 
   it("round-trips historical over-cap exact ledgers unchanged while resolving them mechanically at the endpoint", () => {
