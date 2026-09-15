@@ -36,13 +36,13 @@ Applicable exact task/local-route familiarity has a finite endpoint, broad Maste
 
 **Status:** implemented in PR #42 on `feature/slice-4-general-skill-foundation`; awaiting Agent 50 acceptance and merge.
 
-The PR #42 implementation introduces the formal mundane `SkillDef` content primitive, persistent sparse competence storage, safe old-save/malformed-state defaults, `skillAtLeast`, and repository/editable-content validation. Production defines only `swordsmanship`. The foundation is mechanically inert: there is no Skill earning/mutation path, no performance effect, no Skill UI, and no Mastery/Aptitude/history conversion.
+The PR #42 implementation introduces the formal mundane `SkillDef` content primitive, persistent sparse competence storage, safe old-save/malformed-state defaults, fail-closed read-only `skillAtLeast`, and repository/editable-content validation. Production defines only `swordsmanship`. The foundation is mechanically inert: there is no Skill earning/mutation path, no performance effect, no Skill UI, and no Mastery/Aptitude/history conversion.
 
 Applied Skill learning, self-taught plateaus, challenge relevance, teachers and performance effects remain future Slice-5+ work.
 
 ## Documentation synchronization
 
-`CONTENT_AUTHORING.md` documents the Slice-4 authoring primitive and both validation lanes. `docs/gameplay/skill.md` now distinguishes the implemented foundation from its future applied-learning design. `plan.md` records Slice 3 as shipped and Slice 4 as implemented in PR #42 pending acceptance/merge, without pulling Slice-5 mechanics forward.
+`CONTENT_AUTHORING.md` documents the Slice-4 authoring primitive and both validation lanes. `docs/gameplay/skill.md` distinguishes the implemented Slice-4 foundation from future Slice-5+ applied learning. `plan.md` records Slice 3 as shipped, Slice 4 as implemented in PR #42 pending final independent acceptance/merge, and Slice 5 as separate future work.
 
 ## Workflow
 
