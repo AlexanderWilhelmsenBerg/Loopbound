@@ -6,17 +6,28 @@
 
 ## Current implementation boundary — Slice 4
 
-The repository now has the formal mundane Skill foundation:
+Implemented in Slice 4:
 
-- minimal `SkillDef` content definitions with stable ID, display name, and description/domain;
-- sparse persistent Skill competence stored on `PersistentProgress.progress`;
-- safe zero defaults and repair/fail-closed behavior for missing or malformed competence;
-- read-only `skillAtLeast` conditions;
-- exactly one production Skill: `swordsmanship` / **Swordsmanship**.
+- formal mundane `SkillDef` with stable ID, display name, and description/domain;
+- sparse persistent Skill competence on `PersistentProgress.progress`;
+- safe zero defaults plus repair/fail-closed handling for missing or malformed competence;
+- read-only `skillAtLeast`;
+- exactly one production Skill: `swordsmanship` / **Swordsmanship**;
+- no current player-facing Skill UI, production earning path, or current mechanical effect.
 
-That foundation is intentionally player-invisible and mechanically inert. There is currently **no** production Skill earning/practice path, Skill mutation effect, player-facing Skill/Learning UI, or Skill-based performance effect. Existing Mastery, magical Aptitude, historical progress, sentry content, and `rep_swordplay` do not seed or convert into Swordsmanship competence.
+Existing Mastery, magical Aptitude, historical progress, sentry content, and `rep_swordplay` do not seed or convert into Swordsmanship competence.
 
-Everything below about applied practice, learning curves, self-taught plateaus, learning ceilings, teachers, curricula, challenge relevance, performance effects, Skill-based Methods, Survival interaction, and later Skill trees is **future Slice-5+ design**, not shipped Slice-4 behavior.
+Future Slice-5+ design only:
+
+- applied Skill learning and ordinary Skill practice/earning;
+- self-taught plateaus and learning ceilings;
+- teachers and curriculum;
+- challenge relevance;
+- Skill performance effects;
+- Skill-based Methods;
+- Survival interactions and other future integrations.
+
+The detailed design below describes that future applied-learning system and must not be read as shipped Slice-4 behavior.
 
 ## 1. Core learning contract
 
@@ -102,385 +113,494 @@ Let:
 Proposed update:
 
 ```text
-ΔS = (C - S) * (1 - exp(-R * H * Q * I / C))
-S' = min(C, S + ΔS)
+S_new = C - (C - S) * exp(-(R * Q * I * H) / C)
 ```
 
-This keeps Skill growth intuitive:
+Equivalent instantaneous rate:
 
-- progress is faster when competence is far below the current ceiling;
-- practice quality and challenge relevance matter;
-- progress naturally slows near the current ceiling;
-- the ceiling remains a real stop rather than a display label.
+```text
+dS/dH = R * Q * I * (1 - S/C)
+```
 
-Recommended prototype rates:
+This gives rapid early learning and naturally diminishing returns near the current ceiling.
 
-| Rate class | R |
-| --- | ---: |
-| Slow | 0.30 |
-| Standard | 0.45 |
-| Fast | 0.65 |
+### Prototype self-taught Swordsmanship
 
 Swordsmanship is intentionally a **Slow** Skill. Meaningful sword use can establish crude Swordsmanship once the protagonist understands what they are attempting; formal instruction is not required for the first point of competence. Serah/another credible teacher becomes important for getting beyond self-taught habits.
 
-Example at a self-taught ceiling `C=20`, `R=0.30`, full challenge relevance and `I=1.0`:
+For deliberate self-practice with `S=0`, `C=25`, `R=3.5`, `Q=1`, `I=1`:
 
 | Effective practice | Skill |
-| --- | ---: |
-| 15 min | 1.5 |
-| 1 hour | 5.2 |
-| 4 hours | 13.4 |
-| 12 hours | 19.5 |
+| ---: | ---: |
+| 1 h | ~3.3 |
+| 2 h | ~6.1 |
+| 4 h | ~10.7 |
+| 8 h | ~16.8 |
+| 12 h | ~20.3 |
+| 20 h | ~23.5 |
 
 Unguided dangerous fighting uses a lower prototype quality (`I≈0.75`). At full challenge relevance that is approximately `+0.5` Skill for 12 minutes of lived exposure, `+1.9` for 45 minutes, `+4.7` for 2 hours, and `+8.6` for 4 hours from a starting Skill of zero. A few sentry deaths therefore create visible broad learning without remotely making the protagonist an expert swordsman.
 
-The first prototype uses the continuous equation above. If later balance testing shows that short actions need discrete minimum-learning quanta or hidden accumulation, Agent 20 should specify that separately rather than letting implementation invent it.
+The player improves visibly at first, then approaches the current learning ceiling and gains less from repeating the same mistakes.
 
-### Productive practice quality
+## 4. Sources raise learning potential
+
+A source can change any combination of:
+
+- `C` — raise the learning ceiling;
+- `I` — improve practice quality;
+- Methods — reveal techniques/solutions;
+- interpretation — make old evidence legible;
+- curriculum access — expose the next learning project.
 
 Prototype general-Skill practice quality:
 
-| Practice source | I |
+| Source | `I` |
 | --- | ---: |
-| Passive exposure / observation only | 0.00 |
-| Routine use below challenge | 0.20 |
-| Unguided dangerous use | 0.75 |
-| Deliberate relevant practice | 1.00 |
-| Competent guided instruction | 1.30 |
-| Exceptional specialist instruction | 1.60 |
+| unguided trial and error | 0.75 |
+| normal self-practice | 1.00 |
+| useful manual/exercises | 1.10 |
+| competent teacher/guided practice | 1.30 |
+| specialist facilities + expert teaching | 1.50 |
 
-These multipliers are starting points, not guaranteed final balance constants.
+Prototype ceiling vocabulary:
 
-### Challenge relevance
+| Learning source reached | Typical ceiling |
+| --- | ---: |
+| raw observation/experimentation | 10–20 |
+| basic self-teaching | 20–30 |
+| local instruction/manual | 35–50 |
+| competent specialist | 50–65 |
+| formal institution | 65–85 |
+| master-level sources + experience | 85–100 |
 
-`Q` describes whether the action still presents meaningful transferable learning for the current Skill.
+A teacher raising `C=25` to `C=55` does **not** move `S` merely because the lesson was purchased/completed. Future practice simply becomes productive again.
 
-Prototype bands:
-
-- `1.0` — genuinely difficult/new problem;
-- `0.6` — still instructive but partly solved;
-- `0.25` — routine repetition with little transferable learning;
-- `0.0` — trivial/fully solved for general-Skill purposes.
-
-Challenge relevance must not be inferred solely from exact Mastery. Content context, opponent difficulty, Method, equipment and current Skill may all matter. Agent 20 owns the eventual formula/authoring primitive.
-
-## 4. Learning ceilings and plateaus
-
-Every general Skill has a persistent **current learning ceiling**.
+### No hidden XP banking beyond the ceiling
 
 When `S` reaches the current ceiling `C`, related practice produces **zero additional broad Skill progress** until a better source raises that ceiling. Do not accumulate latent XP behind the cap. Otherwise the optimal strategy becomes grinding a solved action while capped and receiving an instant multi-tier jump after one later conversation.
 
-Raising a ceiling does **not** directly increase `S`. It raises the space in which later practice can produce learning.
+Capped practice can still be worthwhile for other reasons: exact Mastery may be unfinished, group Mastery may still advance, the physical action may still be necessary, and a Method may still need practice. Those rewards remain independent.
 
-Teachers, schools, books and discoveries may:
+### What teachers normally do
 
-- raise the current ceiling;
-- improve practice quality;
-- unlock more advanced practice opportunities;
-- unlock Methods, Knowledge or demonstrations;
-- reveal future learning sources.
+Instruction primarily changes **what can be learned next**, not how many completed levels the player can buy. A normal lesson can combine:
 
-They should not normally grant finished Skill levels directly.
+- a higher learning ceiling / unlocked curriculum tier;
+- persistent Knowledge that corrects a bad habit or explains a principle;
+- one or more newly available Methods/techniques;
+- improved practice quality for **genuine guided practice performed during the lesson**.
 
 If part of a lesson is real practice, that practice may produce ordinary Skill progress using the same learning equation at an appropriate `I` (prototype competent teacher `I=1.30`). This is not a flat XP purchase. Direct finished-level awards should be exceptional and justified by the fiction/mechanic rather than the default teacher contract.
 
-## 5. Teacher/source model
+## 5. Trivial practice stops teaching
 
-A teacher is not a shop item. Access should arise through the world.
-
-A credible learning source may require:
-
-- knowing the teacher exists;
-- reaching the region;
-- social trust/reputation;
-- payment or service;
-- prerequisite Skill/Knowledge/Aptitude;
-- a prior demonstration;
-- the right loop timing;
-- a discovered book/manual or school access.
-
-The source then changes what the protagonist can learn, not what the player can purchase instantly.
-
-Prototype curriculum source structure:
+Use challenge relevance so weak enemies and easy actions eventually stop being useful training:
 
 ```text
-skillId
-requires
-ceilingAfterInstruction
-practiceQuality
-unlocksMethods
-unlocksKnowledge
-repeatable?
+Q = 1 / (1 + exp((S - D) / W))
 ```
 
-The actual authoring primitive should remain generic and validated when implemented.
+- `D` = learning difficulty of the action/encounter;
+- `W` = width of the useful challenge band.
 
-## 6. Sentry example: exact Mastery vs Swordsmanship
+Prototype west-sentry broad Swordsmanship values:
 
-The bandit sentry is the canonical vertical-slice example.
+```text
+D = 30
+W = 6
+```
 
-The encounter should support distinct persistent layers:
+| Swordsmanship | sentry `Q` |
+| ---: | ---: |
+| 0 | ~0.99 |
+| 15 | ~0.92 |
+| 25 | ~0.70 |
+| 30 | 0.50 |
+| 40 | ~0.16 |
+| 50 | ~0.03 |
+| 60 | <0.01 |
 
-1. **Knowledge** — tells, phases, habits, observed attacks.
-2. **Exact Mastery** — familiarity with this exact sentry fight.
-3. **Swordsmanship** — broad transferable technique.
-4. **Methods** — sword fight, stealth bypass, magic, equipment-assisted options, etc.
+The sentry remains a physical obstacle but eventually stops being a useful combat teacher. Exact sentry Mastery also needs a true finite cap.
 
-Repeatedly fighting the sentry:
+## 6. Exact Mastery has a finite endpoint
 
-- teaches exact sentry Mastery rapidly until that exact endpoint is exhausted;
-- may still give Swordsmanship practice only while the encounter remains challenge-relevant and the Skill is below its current learning ceiling;
-- can reveal Knowledge when new attacks/tells are legitimately observed;
-- must not become an infinite optimal general-Skill trainer after the encounter is trivialized.
+Exact task, local route/travel-familiarity and encounter Mastery use a **literal finite effective-practice cap**. The current shipped diminishing-return task curve is a useful foundation, including the local travel-familiarity path that reuses it, but an authored exact task, route or encounter must eventually reach a point where further repetitions grant **no additional exact-Mastery/familiarity benefit**. Repetition counters may continue for telemetry/history if implementation needs them; effective exact Mastery does not. Route discovery/Knowledge remains separate: the finite route endpoint describes execution familiarity with an available route, not whether the protagonist knows that route exists.
+
+For the west sentry, a provisional design seed is:
+
+```text
+exact useful familiarity cap ≈ 12 units
+current task curve foundation: maxSpeed = 4, softCapReps = 8
+```
+
+Using the current task curve only as a pacing prototype gives approximately:
+
+| Useful sentry familiarity | Exact speed | 13,500 s fight after exact layer only |
+| ---: | ---: | ---: |
+| 0 | 1.00× | 3h 45m |
+| 2 | ~1.66× | ~2h 15m |
+| 4 | ~2.18× | ~1h 43m |
+| 6 | ~2.58× | ~1h 27m |
+| 8 | ~2.90× | ~1h 17m |
+| 10 | ~3.14× | ~1h 12m |
+| 12 | ~3.33× | ~1h 08m |
+
+These are **playtest seeds**, not production tuning. The canonical rule is the finite endpoint, not the number 12.
+
+At full familiarity:
+
+- the sentry grants no further exact sentry-Mastery benefit;
+- the UI may truthfully report **fully understood/mastered** without having exposed the hidden denominator earlier;
+- fighting him may still give Swordsmanship practice only while the encounter remains challenge-relevant and the Skill is below its current learning ceiling;
+- broad Combat group Mastery may still progress under its own diminishing curve;
+- the physical encounter remains executable when story/routing calls for it.
 
 The amount of sentry-specific knowledge is **independent of Swordsmanship**. Better Skill does not raise the exact-Mastery cap. It lets the protagonist exploit the same learned tells more effectively through better positioning, defence, techniques and Methods.
 
+This is the core two-speed contract: the protagonist should become familiar with **this sentry** roughly 4–8× faster in player-visible terms than they become broadly competent with swords. A typical Hollow trajectory should reach full/near-full sentry familiarity while Swordsmanship is still in the single digits or low teens, not after the protagonist has become a general combat expert.
+
 ## 7. Skill learning-rate classes
 
-Use broad rate classes rather than arbitrary per-Skill decimals unless balance testing demands exceptions.
+| Class | Prototype `R` | Use |
+| --- | ---: | --- |
+| Fast | 7.0/h | obvious practical fundamentals |
+| Standard | 5.0/h | ordinary trainable competence |
+| Slow | 3.5/h | technical/judgement-heavy |
+| Difficult | 2.0/h | advanced/interdisciplinary |
+| Exceptional | 1.0/h | late-game synthesis |
 
-### Slow
+Prerequisites and ceiling access matter at least as much as raw `R`.
 
-Physical or conceptual disciplines where transferable competence should take substantial repeated use.
+## 8. Hidden prerequisite graph
 
-Examples:
+The complete tree is an authoring structure. The player should only see branches they have enough context to conceive of.
 
-- Swordsmanship
-- Archery
-- Heavy Armour
-- Ritual Theory
+Suggested player-facing states:
 
-### Standard
+```text
+Unknown → Suspected → Available to pursue → Learning → Practiced → Plateaued
+```
 
-Skills where focused practice and field use should create steady improvement.
+Do not show Act 3 Portal Archaeology as a greyed-out node during Act 1.
 
-Examples:
+## 9. Act 1 — practical foundations
 
-- Tracking
-- Woodcraft
-- First Aid
-- Bartering
-- Lockpicking
+```text
+FIELDCRAFT
+Observation
+├── Foraging
+│   └── Herbalism
+├── Tracking
+│   ├── Wayfinding
+│   ├── Hunting
+│   │   └── Field Dressing
+│   └── Trapping ─────────────┐
+└── Stealth                   │
+                              │
+PRACTICAL                     │
+Tool Use                      │
+├── Woodcraft                 │
+└── Mechanisms ───────────────┘
 
-### Fast
+COMBAT
+Footwork
+└── Swordsmanship
 
-Skills with narrower scope or high-quality feedback where learning can accelerate quickly.
+CARE
+First Aid
+└── Herbal Treatment ← Herbalism
+```
 
-Examples:
-
-- local navigation conventions
-- basic tool maintenance
-- simple trade etiquette
-
-Do not use Fast for a system that effectively becomes a one-loop purchase.
-
-## 8. Proposed Act-1 mundane Skill set
-
-The final number of Skills should remain small enough that each one changes routing or interpretation rather than merely filling a tree.
+### Act 1 initial tuning
 
 | Skill | Access / demonstration | Rate | First meaningful ceiling |
 | --- | --- | ---: | ---: |
-| Swordsmanship | dangerous sword use; later credible teacher | Slow | ~20 self-taught |
-| Tracking | field signs + hunt/bandit evidence | Standard | ~25 self-taught |
-| Woodcraft | repeated gathering/campcraft needs | Standard | ~30 self-taught |
-| First Aid | injury need + healer/herbalist access | Standard | ~15 unguided, higher with teacher |
-| Bartering | Bellhollow trade/social exposure | Standard | ~20 self-taught |
-| Lockpicking | lock/tool discovery + practice hardware | Standard | ~10 unguided, higher with tutor/manual |
+| Observation | Wren/Hollow observation | Fast 7.0 | 25 |
+| Foraging | Observation + careful gathering + Maren | Standard 5.0 | 20 self / 45 Maren |
+| First Aid | assist with real treatment + Maren | Standard 5.0 | 15 self / 50 Maren |
+| Tool Use | practical task + Poll | Fast 7.0 | 20 self / 50 Poll |
+| Tracking | Observation + spoor curriculum + trail demonstration | Standard 5.0 | 15 self / 50 Toren |
+| Footwork | sentry/combat need + Serah drills | Standard 5.0 | 10 self / 50 Serah |
+| Swordsmanship | meaningful sword use; Serah later formalizes Footwork/safe handling | Slow 3.5 | 25 self / 55 Serah |
+| Herbalism | Foraging + plant-identification milestones | Slow 3.5 | 10 self / 50 Maren |
+| Woodcraft | Tool Use + build a useful item | Standard 5.0 | 25 self / 55 Poll |
+| Mechanisms | Tool Use + inspect/repair mechanism | Slow 3.5 | 15 self / 55 Poll |
+| Stealth | observation + successful unnoticed movement | Standard 5.0 | 30 self |
+| Wayfinding | Observation + Tracking + route discoveries | Slow 3.5 | 30 self / 55 specialist |
+| Hunting | Tracking threshold + `tracked_first_animal` | Slow 3.5 | requires curriculum / 50 Toren |
+| Field Dressing | Hunting + successful recovery | Standard 5.0 | 40 Toren |
+| Trapping | Tracking + Mechanisms + guided placement | Slow 3.5 | 45 combined curriculum |
+| Herbal Treatment | First Aid + Herbalism + treatment demonstration | Slow 3.5 | 50 Maren |
 
-These ceilings are design targets for future implementation, not current shipped constants.
+These are prototype balance targets for later playtest, not implementation already present in `main`.
 
-## 9. Hidden curriculum graph
-
-The player should not receive a giant future-tech tree at the beginning.
-
-Internally, content may have a dependency graph, but presentation is progressive.
-
-Example internal graph:
-
-```text
-Tracking
-  -> Hunting
-  -> Monster Ecology
-
-Woodcraft
-  -> Trapping
-  -> Field Engineering
-
-First Aid
-  -> Surgery
-  -> Alchemical Treatment
-
-Bartering
-  -> Negotiation
-  -> Court Etiquette
-
-Swordsmanship
-  -> advanced sword Methods
-  -> magical weapon techniques (with relevant Aptitude)
-```
-
-The UI reveals only what the protagonist has discovered or has a believable reason to anticipate.
-
-## 10. Books/manuals
-
-Books should not be repeatable Skill-XP dispensers.
-
-A book/manual can:
-
-- reveal a Skill or technique;
-- satisfy a Knowledge prerequisite;
-- raise a learning ceiling;
-- improve practice quality for a related practice source;
-- unlock a new Method or curriculum step;
-- explain a demonstration requirement.
-
-Rereading the same source should normally produce no new broad Skill unless the fiction/content specifically gives a new interpretation after another prerequisite is met.
-
-## 11. Teacher lesson contract
-
-A teacher interaction should communicate:
-
-1. why the current technique is limited;
-2. what the protagonist now understands differently;
-3. what kind of practice should follow;
-4. what new potential/method has opened.
-
-The result is renewed learning opportunity, not purchased XP.
-
-A useful lesson outcome might be:
+## 10. Model curriculum: Tracking → Hunting
 
 ```text
-+ Knowledge: "Keep the point on line"
-Swordsmanship ceiling 20 -> 35
-+ unlock deliberate drill action
-+ unlock Method prerequisite marker
+discover game trail
+→ realize tracks exist but cannot be interpreted
+→ find Toren
+→ earn his attention through Observation / a field task
+→ learn basic spoor concepts
+→ practice on persistent field investigations
+→ successfully track an animal
+→ persistent milestone: tracked_first_animal
+→ Hunting curriculum becomes available
+→ learn wind/approach/stalking
+→ guided hunt
+→ independent practice
+→ successful hunt demonstration
+→ Hunting foundation established
 ```
 
-Current Swordsmanship remains unchanged until later practice.
+Toren should not teach Hunting until the player proves they can locate an animal.
 
-## 12. Demonstrations
-
-Competence should sometimes require proof, not only a number.
-
-Examples:
-
-- win a duel with a qualifying Method;
-- stabilize a serious wound;
-- track prey across multiple terrain types;
-- craft a field shelter under pressure;
-- negotiate a specific trade outcome;
-- solve a lock without destroying it.
-
-Demonstrations are persistent curriculum facts. They prevent pure low-risk grinding from substituting for meaningful application.
-
-## 13. Knowledge/Skill/Aptitude prerequisites
-
-A curriculum step can require several independent prerequisites.
-
-Example:
+## 11. Model curriculum: Swordsmanship
 
 ```text
-Advanced Warding
-requires:
-  Knowledge: glyph grammar
-  Skill: Ritual Theory >= 25
-  Aptitude: Abjuration >= 3
-  Demonstration: stabilize a ward under load
+find old sword
+→ use it badly / meet sentry wall
+→ self-taught Swordsmanship begins at a low ceiling
+→ exact sentry familiarity rises much faster than broad Swordsmanship
+→ broad learning slows toward the self-taught plateau
+→ identify need for instruction
+→ earn Serah's training access
+→ Footwork / safe-handling correction + guided practice
+→ persistent curriculum milestone raises Swordsmanship ceiling (prototype 25 → 55)
+→ return to real practice; broad learning becomes productive again
+→ sentry exact Mastery eventually reaches its independent finite cap
+→ later, harder sources/challenges are required for further Swordsmanship
 ```
 
-This does not merge magical Aptitude into mundane Skill. It combines separate systems at a content gate.
+Serah raises learning potential and may provide ordinary progress for real guided drills. She does not instantly make the protagonist a swordsman, and practice performed while previously capped is not released as banked XP after the lesson.
+
+## 12. Books are persistent learning sources, not XP consumables
+
+Books/manuals should have access and interpretation requirements.
+
+A useful pattern is:
+
+```text
+find or earn access to book
+→ understand only basic material
+→ prerequisite Skill/Knowledge makes a chapter legible
+→ persistent study project reveals a principle
+→ field demonstration proves understanding
+→ ceiling/method/reveal state changes
+→ later competence makes advanced chapters useful
+```
+
+The same book can therefore become more useful in later Acts without changing physically.
+
+## 13. Magic remains a separate, harder Aptitude system
+
+Magic should **not** use the mundane Skill curve as a replacement for the existing seven-school Aptitude system.
+
+Current schools in `src/content/core.json`:
+
+- Evocation;
+- Glyphs;
+- Magitek;
+- Mana Control;
+- Life;
+- Mana Fusion;
+- Transmutation.
+
+The current Aptitude threshold is exponential:
+
+```text
+XP_next(level) = xpBase * xpGrowth^level
+```
+
+Current `src/content/balance.json` values:
+
+```text
+xpBase = 100
+xpGrowth = 3
+```
+
+Current learning-source multipliers:
+
+```text
+instruction      2.5
+dedicatedStudy   1.5
+appliedUse       1.0
+passiveExposure  0.25
+```
+
+This exponential structure is appropriate for magic. Later competence should become dramatically harder.
+
+The longer story should make magic harder mainly through **access and curriculum gates**, not by simply inflating XP again.
+
+A magical tier may require:
+
+```text
+aptitude XP threshold
+AND specific lesson/spell/knowledge source
+AND school/access milestone
+AND prerequisite aptitude(s)
+AND practical demonstration where appropriate
+```
+
+### Bellhollow foundations versus Act 2 formal schools
+
+| School | Act 1 | Act 2 formal progression |
+| --- | --- | --- |
+| Evocation | Spark/basic practice | Ashcourt / approved equivalent |
+| Glyphs | Sema: letters/simple wards | Glyph school / Scriptoria |
+| Magitek | Poll: apprentice concepts | Brasswater Works |
+| Mana Control | breathing/channeling foundations | Stillwater House |
+| Life | Maren: practical foundations | Green Cloister |
+| Transmutation | concept/early experimentation when discovered | Glass College |
+| Mana Fusion | concept / very limited experimentation | Concordance or equivalent |
+
+The current prototype can unlock Mana Fusion from Evocation 1 + Mana Control 1. In the long-arc design, that combination should at most reveal that deliberate fusion is possible. Formal Mana Fusion should require serious interdisciplinary competence and institutional access.
 
 ## 14. Act 2 — school-gated Skills
 
-Act 2 can introduce Skills that only become meaningful once magical education exists.
+```text
+Observation / Tracking + Mana Control
+└── Arcane Tracking
 
-Examples:
+Swordsmanship + Footwork + Evocation + Mana Control
+└── Battlecasting
+
+First Aid + Life
+└── Magical Medicine
+
+Tool Use + Mechanisms + Magitek
+└── Arcane Instrumentation
+
+Tool Use + Transmutation
+└── Material Analysis
+
+Research Practice
+└── Archival Research
+
+Research Practice + Glyphs + Life + Mana Control
+└── Binding Analysis
+
+Binding Analysis + Archival Research
++ Mana Fusion + Transmutation + advanced Glyphs
+└── Ritual Systems Analysis
+```
 
 | Skill | Magical gate | Other prerequisite | Rate |
 | --- | --- | --- | ---: |
-| Ritual Theory | school access + relevant Aptitude | glyph Knowledge | Slow |
-| Mana Instrumentation | Divination/Aether concepts | tool access | Standard |
-| Magical Herbcraft | Life Aptitude | Woodcraft/First Aid | Standard |
-| Enchanted Smithing | Evocation/Abjuration concepts | Crafting domain Skill | Slow |
-| Runic Engineering | Abjuration/Transmutation concepts | Ritual Theory | Slow |
+| Research Practice | none | formal institution + real research problem | Slow 3.5 |
+| Arcane Tracking | Mana Control | Tracking ~30 + mana-flow evidence | Difficult 2.0 |
+| Battlecasting | Evocation + Mana Control | Footwork + Swordsmanship | Difficult 2.0 |
+| Magical Medicine | Life | First Aid + treatment milestones | Difficult 2.0 |
+| Arcane Instrumentation | Magitek | Tool Use + Mechanisms | Difficult 2.0 |
+| Material Analysis | Transmutation | Tool Use + transformed-material evidence | Difficult 2.0 |
+| Archival Research | none | Research Practice + archive access | Slow 3.5 |
+| Binding Analysis | Glyphs + Life + Mana Control | Research Practice + Vane/anchor evidence | Exceptional 1.0 |
+| Ritual Systems Analysis | advanced Glyphs + Mana Fusion + Transmutation | Binding Analysis + Archival Research | Exceptional 1.0 |
 
 These advanced Skills should have little or no meaningful self-taught ceiling before their magical prerequisites exist. The protagonist cannot brute-force a discipline they lack the concepts to formulate.
 
 ## 15. Act 3 — synthesis Skills
 
-Act 3 should reward combinations of prior mundane Skill, Knowledge and magic rather than replacing them.
+```text
+Archival Research
++ Glyphs + Magitek + Mana Control + Transmutation
+└── Portal Archaeology
 
-Examples:
+Tracking or Herbalism
++ Life + Mana Control
+└── Ley Ecology
+
+Research Practice
++ interdisciplinary magic
++ Arenthian language/cultural knowledge
++ exposure to Arenthian magical practice
+└── Comparative Magic
+```
 
 | Skill | Rate | Role |
 | --- | ---: | --- |
-| Ley Surveying | Slow | combine map knowledge + magical sensing |
-| Arcane Logistics | Standard | move people/material through magical constraints |
-| Dimensional Navigation | Slow | traverse unstable spaces |
-| Ritual Command | Slow | coordinate multi-person high-stakes magic |
+| Portal Archaeology | Exceptional 1.0 | turns ancient nodes into earned fast travel |
+| Ley Ecology | Difficult 2.0 | reads ecological effects of mana leakage |
+| Comparative Magic | Exceptional 1.0 | compares cultural models instead of treating human schools as universal law |
+
+Portal Archaeology should require only schools that answer a real part of the portal problem. Do not require all seven schools merely to lengthen progression.
 
 ## 16. Language is persistent Knowledge, not one generic Skill number
 
-Languages should not normally be represented as a single 0–100 Skill.
+Arenthian language should accumulate persistent components such as:
 
-Instead use persistent Knowledge milestones such as:
+- vocabulary;
+- grammar;
+- pronunciation/listening;
+- written forms;
+- idioms;
+- cultural concepts.
 
-- recognizes script;
-- basic spoken comprehension;
-- working vocabulary;
-- ritual vocabulary;
-- fluent reading;
-- dialect/cultural context.
-
-A language-learning activity may still use curriculum structure, but the player-facing result is remembered Knowledge capability rather than “Language Skill 63.”
+Memorized phrases can unlock Methods before fluency. Language/cultural knowledge later becomes a prerequisite for Comparative Magic and targeted research.
 
 ## 17. Skills and Knowledge reinterpret old areas
 
-Old locations should gain new meaning when later competence exists.
+Content needs a conceptual distinction between:
 
-A mature location can have layered interpretation:
+```text
+reveal condition
+execution condition
+```
 
-1. **Discovered** — the thing exists.
-2. **Observed** — the protagonist has seen enough to record facts.
-3. **Interpretable** — required Knowledge/Aptitude exists.
-4. **Executable/interpretable** — required Skill + Knowledge + Method conditions are met.
-5. **Optimized** — exact Mastery makes this known solution efficient.
+Suggested states:
 
-Examples:
+1. **Hidden** — the protagonist has no basis for conceiving the action/fact.
+2. **Visible but not understood/actionable** — something is present, but capability is missing.
+3. **Executable/interpretable** — required Skill + Knowledge + Method conditions are met.
 
-- a track seen in the Hollow becomes meaningful after Tracking;
-- herbs become medically relevant after First Aid/Life concepts;
-- a crude lock becomes a shortcut after Lockpicking;
-- sentry posture becomes tactically useful after Swordsmanship Knowledge/Skill;
-- old glyphs gain deeper meaning after school training.
+### Hollow shrine example
 
-This is a core reason to revisit old areas.
+- Act 1: weathered stones; some markings may be deliberate.
+- basic Glyph knowledge: repeated marks are structured.
+- formal Glyph grammar: the marks are instructions rather than prayer.
+- Binding Analysis: the text describes maintaining a restraint.
+- Portal Archaeology: part of the structure matches transporter addressing geometry.
 
-## 18. Act emphasis
+The place did not change. The protagonist did.
+
+The same rule should apply to Tracking, Herbalism, Swordsmanship, Magitek, Life, Mana Control, and language knowledge.
+
+## 18. Availability by Act
 
 | Act | Skill emphasis |
 | --- | --- |
-| Act 1 | basic mundane survival/field/trade/combat competence |
-| Act 2 | formal magical education unlocks advanced hybrid disciplines |
-| Act 3 | synthesis across Skills, Knowledge, Aptitudes and route mastery |
+| Act 1 early | Observation, Foraging, First Aid, Tool Use |
+| Act 1 middle | Tracking, Footwork, Swordsmanship, Herbalism, Woodcraft, Mechanisms, Stealth |
+| Act 1 late | Wayfinding, Hunting, Field Dressing, Trapping |
+| Act 2 early | Research Practice, Arcane Tracking, Battlecasting, Magical Medicine, Arcane Instrumentation, Material Analysis |
+| Act 2 middle | Archival Research, Binding Analysis |
+| Act 2 late | Ritual Systems Analysis |
+| Act 3 early | Portal Archaeology |
+| Act 3 middle | Ley Ecology, Arenthian language/cultural knowledge |
+| Act 3 late | Comparative Magic |
 
-The intent is not to replace prior Skills every Act. Later Acts should combine and reinterpret them.
+## 19. Grind and dominant-strategy protections
 
-## 19. Anti-grind rules
+The design fails if any of these becomes optimal:
 
-Do not:
-
+- farm the tutorial sentry forever for general Swordsmanship;
 - grind practice while Skill-capped to bank hidden XP for a later teacher unlock;
 - reread one book forever for Skill;
 - buy Skills from teachers as soon as gold permits;
-- infer general Skill solely from broad Mastery;
-- keep a trivial solved encounter as an optimal broad-Skill source forever;
-- reveal a giant undiscovered future Skill tree in the UI;
+- idle one safe practice action until an entire discipline is mastered;
+- gain advanced magic without school/knowledge prerequisites;
+- reveal the complete future tree at game start;
+- require every magic school for every late-game synthesis;
 - put all new Skill interactions only in new regions so old areas become obsolete.
 
-## 20. Old-save migration rule
+Practice remains valuable while it exposes a real lesson or challenge. When it no longer does, learning value should collapse.
+
+## 20. Existing-save semantic policy
 
 Introducing general Skills must preserve what old progress **actually meant** rather than manufacture a new history for existing saves.
+
+Canonical migration semantics:
 
 - historical **task Mastery** remains exact/repeated execution familiarity; it does not convert into Skill competence;
 - historical **group Mastery** remains broad execution familiarity; it does not convert into Skill competence merely because a group is named `combat`, `travel`, etc.;
@@ -488,39 +608,46 @@ Introducing general Skills must preserve what old progress **actually meant** ra
 - existing **exploration/progress** remains Discovery/Knowledge and may make a newly introduced Skill/source immediately discoverable where appropriate, but does not grant arbitrary competence;
 - existing **flags/accomplishments** may satisfy future factual demonstrations when they unambiguously prove the player already did the thing (for example, a recorded prior sentry victory), but they do not imply an invented Skill level.
 
-Canonical migration principle:
+Rule:
 
 > Existing players keep every accomplishment they actually earned, but new general-Skill levels are not retroactively inferred from unrelated counters.
 
-## 21. Implementation requirements for the future Skill system
+This avoids double-paying veteran saves while preserving genuine historical achievements.
 
-When the full learning system is implemented, it requires:
+## 21. Implementation-facing constraints
 
-- stable Skill IDs;
+This document does not lock a schema, but later implementation must preserve:
+
 - persistent Skill competence;
+- persistent curriculum/access milestones;
 - current ceiling per Skill or a ceiling derived from unlocked sources;
 - content-driven Skill/Knowledge/Aptitude prerequisites;
-- persistent demonstration/curriculum milestones;
-- challenge relevance and practice quality;
-- a generic practice/learning application path;
+- separate reveal and execution conditions where needed;
+- authored learning chains/events in content rather than hard-coded story rules;
+- old-save defaults and `repair()` behavior for persisted fields;
 - validator support for Skill IDs, references, prerequisites, and circular dependency mistakes;
 - Mastery remaining separate, including the shipped broad group layer as execution familiarity rather than Skill;
+- literal finite effective-practice caps for authored exact Mastery where the design requires a true endpoint;
 - no hidden Skill-XP banking beyond the current learning ceiling;
-- authoring support for sources/teachers/books/Methods as content, not story-ID engine conditionals.
+- magical Aptitude remaining separate.
 
-## 22. Acceptance scenarios for later Skill slices
+The smallest implementation slice should prove one full Act 1 chain end-to-end, preferably **Tracking → Hunting** or **Footwork → Swordsmanship**, before the entire graph is authored.
 
-The full system should eventually prove that the player can:
+## 22. Acceptance contract
 
+A fresh player should be able to:
+
+- encounter something they cannot yet understand;
 - discover a relevant Skill through the world, not a complete menu;
-- learn slowly through meaningful practice;
-- plateau when self-teaching stops being productive;
-- find a believable source that raises future learning potential without directly granting levels;
-- practice again and continue improving;
-- carry general competence into a new problem with zero exact Mastery;
+- earn access to a believable source;
+- practice across several loops;
+- feel useful early improvement and a natural plateau without silently banking XP beyond it;
+- receive instruction that raises future learning potential rather than simply buying completed levels;
+- satisfy a real demonstration milestone;
 - unlock a prerequisite-dependent Skill such as Hunting from Tracking;
+- revisit an old place and gain new information/actions because their understanding changed;
 - reach Act 2 and encounter Skills that could not meaningfully exist before formal magical education;
 - distinguish Skill, exact/group Mastery, Knowledge, and Method in play;
-- retain progress across death while loop-local resources reset;
+- fully exhaust an exact encounter's useful Mastery while that encounter can still be physically repeated;
 - see broad Skill practice from a solved encounter collapse when the Skill ceiling or challenge relevance makes it unproductive;
-- preserve old-save achievements without silently converting historical Mastery/Aptitude into Skill competence.
+- experience magic as substantially harder because of exponential Aptitude growth, access, schools, prerequisites, research, and practice rather than because every magical action merely has a huge timer.

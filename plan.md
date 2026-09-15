@@ -1,42 +1,126 @@
-# Loopbound — Cross-discipline development plan
+# Loopbound Expansion Plan
 
-This is the canonical cross-discipline design, sequencing and acceptance plan for Loopbound.
+## Purpose
 
-Current repository state, merged implementation and accepted specialist contracts outrank stale text in this file. When implementation changes meaningfully, synchronize this plan rather than allowing it to become historical fiction.
+This is the canonical development brief for Loopbound's opening chapter and the progression systems that must carry into the larger game.
+
+The central fantasy remains:
+
+> **Every death teaches the player something.**
+
+Repeated loops should transform uncertainty into knowledge, knowledge into planning, and planning into mastery. The current Act 1 implementation contract keeps the **fixed 48 in-loop hour catastrophe deadline** as the baseline world-state clock. Ordinary progression does **not** make the apocalypse wait: Skills, Mastery, Knowledge, Methods and route planning reclaim time by making solved work cheaper. A later story intervention may move the catastrophe only when Story and Gameplay explicitly establish that the protagonist changed the physical cause of failure; such a deadline change is a discrete world-state consequence, not a stat, Survival or level-up reward. PR #33 does not authorize per-loop random deadline variation.
+
+The current repository state still outranks this document when describing what is already implemented. This plan defines the intended player experience and the order of future work from the post-PR-28 baseline.
+
+## Detailed act briefs
+
+`docs/story/acts/` contains the author-facing narrative brief for each approved act. `plan.md` keeps the cross-discipline overview and implementation sequencing; the act briefs expand that direction into areas, people, character texture, reveal order, repeated-loop evolution and protected mysteries.
+
+Current detailed briefs:
+
+- `docs/story/acts/act-01-the-hollow.md`;
+- `docs/story/acts/act-02-the-schools-and-the-prison.md`;
+- `docs/story/acts/act-03-arenthia-and-the-source-of-magic.md`.
+
+Detailed gameplay contracts now live under `docs/gameplay/`:
+
+- `skill.md` — the hidden prerequisite graph, learning ceilings, persistent curricula, Skill math, Act gates and old-area reinterpretation;
+- `survival.md` — Health/Hydration/Satiety, combat and hazard damage, supplies, recovery, productive death and persistence presentation;
+- `magic.md` — lifetime-scale magical education, lethal looper training, the seven schools, school discovery/admission journeys and school-specific risks;
+- `combined_Task.md` — Compound Actions, Routine Compression, unlock requirements, believable multitasking, preserved costs/risks and finite routine familiarity.
+
+These documents expand the mechanics summarized in this plan. They are design contracts, not claims that the systems are already implemented.
+
+Loopbound is currently expected to span roughly **5–8 acts**, but Acts 4–8 are deliberately not filled with invented canon yet. `docs/story/acts/ACT_TEMPLATE.md` defines the structure future approved acts should use.
 
 ---
 
-# 1. Product identity and intended experience
+# 1. Approved product direction
 
-Loopbound is a medieval-fantasy time-loop incremental/idle game where **every death teaches the protagonist something**.
+## 1.1 The Hollow is the tutorial laboratory
 
-The core progression fantasy is:
+The Hollow is not disposable onboarding. It is the first compact sandbox where the player learns the rules of the world and the Groundhog Day structure by repeating the same place across several loops.
 
-> uncertainty → knowledge → planning → mastery
+The player should not substantially solve the Hollow in one pass. The area should teach:
 
-The player should begin each loop with the same body and world state but increasingly better information, techniques, routes, habits and long-term competence.
+- death/reset and what persists;
+- exploration and persistent discovery;
+- search versus gathering/execution;
+- action-specific mastery;
+- slower broad skill growth;
+- self-taught learning plateaus and the value of teachers;
+- survival pressure as the player begins living longer;
+- route planning;
+- multiple methods for one obstacle;
+- how a solved early region becomes a cheap launch sequence for farther goals.
 
-A successful loop is not necessarily one where the protagonist survives longest. It is one where the player converts limited time into useful permanent understanding.
+The west sentry is the Hollow's main graduation wall. Several failed attempts are expected on a normal combat route. That is a feature, not a balance defect.
 
-The game should reward:
+As repeated execution becomes solved, Loopbound should also compress routine work. `docs/gameplay/combined_Task.md` defines how mastered atomic actions become Compound Actions and larger Routines. Compression is earned through persistent knowledge, Skills, Methods, exact Mastery and route familiarity; it preserves physical costs and risks while removing redundant travel/setup and enabling believable multitasking. A mature protagonist should not need the player to manually click every solved provisioning step forever. This compression eventually applies to whole solved early-act routes as well: a later-game protagonist may execute a highly familiar rescue sequence as one combined high-level action, but the underlying physical rescue still happens in that loop and the original areas/actions remain available for manual play.
 
-- noticing patterns;
-- testing hypotheses;
-- learning from failure;
-- choosing what not to do;
-- finding more efficient routes;
-- turning prior knowledge into deliberate execution;
-- revisiting old locations with new understanding.
+## 1.2 Saving Wren/Kestrel is the Act 1 goal
 
-The game should avoid:
+Act 1 is emotionally about rescuing the protagonist's best friend.
 
-- repetition that exists only to inflate numbers;
-- hidden optimal grinding that teaches nothing new;
-- progression layers that duplicate one another;
-- large management dashboards before the fiction/player has discovered the systems they represent;
-- permanent progression that erases meaningful time pressure.
+> **Act 1 asks: How do I save Wren/Kestrel?**
 
-The fixed catastrophe deadline is a primary strategic resource. Ordinary Skill/Mastery progression should increase efficiency and capability, not arbitrarily extend the loop. Only explicitly approved causal world-state interventions may replace one fixed physical deadline with another.
+That is not the final goal of Loopbound.
+
+The approved Story direction is now more specific:
+
+- **Aldous Vane is fundamentally a kind man who has crossed into “the ends justify the means.”** Bellhollow's memories of his generosity and healing are true. He believes he is preventing a catastrophe large enough to justify an atrocity.
+- **The canonical failed-salvation model is the Relief Anchor model.** An unknown ancient intelligence earns Vane's trust with useful truths, correct predictions and working techniques, then gives him a fundamentally false interpretation of the planetary magical structure. Act 1 may prove Vane's model is wrong; it must not reveal the full imprisoned-entity/prison/source-of-magic cosmology that belongs to later Acts.
+- **Wren/Kestrel is a viable living anchor, not a chosen one.** Their relevant property is unusually low phase drift under an imposed magical field. Other viable candidates exist; Wren/Kestrel is selected because they meet the threshold, are healthy, nearby and can be abducted in time. The instruction to deliver them living and undamaged is technical because injury would worsen field instability.
+- **Vane knows the terminal coupling will kill the anchor by the time he orders the abduction.** Earlier work may have sought a nonlethal solution, but he knowingly crosses the moral line because he believes one death can prevent millions.
+- **Vane's ritual is based on real symptoms and can produce real local increases in magical flow.** The failure is ontological, not one arithmetic mistake: Vane mistakes restraints for obstructed channels and does not understand the system boundary, topology, energy source or long-term boundary conditions. The apparent local success therefore reinforces a model that is fundamentally wrong.
+- **The sacrifice accelerates the catastrophe.** Completing the ritual weakens containment; stopping it prevents that acceleration, but the deeper system was already failing and the world still ends later.
+- **Wren/Kestrel has a deterministic 36-hour current-loop terminal-coupling deadline.** The engine boundary is strict: a qualifying prevention transition must **complete while elapsed loop time is `< 36h`**. Merely starting an intervention before 36h is insufficient. At exactly 36h, unresolved terminal coupling wins; a completion timestamped at that same boundary is too late. Intermediate preparation/progress does not buy partial time unless an authored step is itself explicitly defined as the qualifying prevention transition. If coupling occurs, Wren/Kestrel dies and the accelerated world state becomes irreversible for that loop; the loop itself continues until the catastrophe so failure can still teach the player.
+- **Rescuing Wren/Kestrel matters materially.** Once a qualifying prevention transition has completed before 36h, terminal coupling can no longer fire in that loop and the corrected world state is established. This is engine/world truth; the player-facing UI may expose the 36-hour precision only after the protagonist has legitimately learned it.
+
+The rescue is therefore both emotionally real and strategically transformative. It does not solve the apocalypse; it changes the conditions under which the protagonist can investigate it.
+
+> **Later Acts ask: What was Vane actually disturbing, what is imprisoned beneath the world, and how can the catastrophe truly be delayed or prevented?**
+
+Do not collapse Vane into either “secretly evil” or “innocent puppet.” He is manipulated, but he remains morally responsible for deciding that sacrificing a child is acceptable if enough other lives might be saved.
+
+## 1.3 Progress farther by reclaiming and earning time
+
+Later regions should demand more travel, preparation, investigation and execution time than earlier ones.
+
+Most progression still reaches them because earlier problems become cheaper:
+
+- known routes replace wandering;
+- mastered actions replace slow attempts;
+- teachers raise learning ceilings;
+- broader skills improve unfamiliar actions;
+- magic opens shortcuts and alternate methods;
+- equipment removes preparation bottlenecks;
+- solved hazards stop consuming large parts of the loop.
+
+The player cannot grind ordinary stats to make the apocalypse wait. Skill and mastery should generally reduce time cost rather than extend the loop.
+
+The baseline Act 1 catastrophe remains the existing **fixed 48-hour** world-state deadline. The protagonist's *knowledge* of that deadline is not fixed at omniscient precision: before witnessing/evidence, the HUD shows ordinary world time only; after witnessing it can record only what the protagonist can reasonably remember; later evidence may justify greater precision. Hidden timing must never leak through colours, bars or warning states.
+
+The Act 1 intervention now has an approved Gameplay contract. Keep three layers distinct:
+
+- **Engine truth:** the uncorrected catastrophe deadline is **48 in-loop hours from loop start**. A qualifying prevention transition completed at elapsed time `< 36h` replaces the current-loop catastrophe deadline with **120 in-loop hours from loop start**. This is an absolute deadline assignment, not `+72h`; repeated or duplicate firing must be idempotent and cannot stack extensions. At elapsed time exactly 36h, unresolved terminal coupling resolves first and the qualifying prevention is too late.
+- **Physical world state:** before the qualifying transition, the loop is in the uncorrected/accelerated state. Once prevention completes in time, that loop enters the corrected state and remains there. Partial/intermediate steps do not create fractional extensions unless a future separately approved mechanic explicitly defines such a state. On reset, physical state returns to the uncorrected 48-hour baseline, so the rescue/intervention must be recreated.
+- **Player knowledge:** engine precision is not automatically UI knowledge. A learned 48-hour forecast becomes historical/invalid once the intervention changes the world state; the 120-hour deadline must be learned through observation/evidence in that corrected state before the UI may present it precisely. The same knowledge gate applies to the exact 36-hour coupling boundary.
+
+This is a discrete causal consequence of stopping Vane's acceleration, not a stat bonus and not a reward that Skill, Mastery, Survival or grinding can reproduce. Later Acts may establish additional discrete causal deadline changes, but those remain separate Story + Gameplay decisions.
+
+## 1.4 Later Acts compress earlier Acts; they do not replace them
+
+Acts describe how far the protagonist can reliably progress through a loop, not alternate starting chapters. Unless a future explicitly approved story change moves the loop anchor, every reset returns the protagonist to the same early chronology.
+
+That means:
+
+- an Act 2-capable protagonist still begins with Wren/Kestrel kidnapped and must rescue them again before their local deadline to recreate the post-Act-1 world state and its longer catastrophe window;
+- an Act 3-capable protagonist still has to recreate the important Act 1 and Act 2 causal victories before they can use the time those victories buy;
+- persistent knowledge, Skill, Mastery, Methods, equipment plans and route familiarity make those repeated obligations progressively cheaper;
+- sufficiently solved sequences may unlock Compound Actions/Routines that execute many known steps as one planned action, including eventually a high-level **Rescue Wren/Kestrel** sequence;
+- compression never means the physical event became permanently complete. Costs, prerequisites, risks and current-loop consequences still occur unless the fiction and mechanics explicitly remove them;
+- the player may always revisit and manually play earlier areas/routes when they want to investigate, train, pursue another method, interact with people, or exploit newly learned capabilities.
 
 The intended long-term feeling is not “I start in Act 3 now.” It is “I can solve the first two Acts so efficiently that Act 3 now fits inside the same life.”
 
@@ -167,7 +251,7 @@ Canonical action categories are:
 
 `Train` covers deliberate physical practice that should not masquerade as Study or real Combat. `Treat` covers healing/first-aid actions with Survival consequences. `Utility` is a legitimate fallback, not a dumping ground for undesigned semantics.
 
-Canonical exertion levels are:
+Each action should also be able to express exertion:
 
 - None
 - Light
@@ -175,27 +259,29 @@ Canonical exertion levels are:
 - Heavy
 - Extreme
 
-Exertion is a Survival input. It is not another action category.
+And persistence/progress behavior. These semantics are **combinable**, not mutually exclusive:
 
-Canonical persistence descriptors are:
+- **Loop-local physical outcome** — physical state/work resets with the world.
+- **Persistent progress** — accumulated understanding/training/investigation survives.
+- **Persistent completion** — an achieved knowledge/capability milestone remains complete.
+- **Repeatable physical execution with persistent Mastery** — the physical result must be recreated, while execution familiarity survives.
 
-- loop-local physical outcome;
-- persistent knowledge/progress;
-- content change/unlock;
-- Mastery/Skill practice.
+Rule of thumb:
 
-These are descriptors of what an action *can affect*, not direct execution code. One action may legitimately combine several persistence semantics.
+> Knowledge work persists. Physical outcomes usually reset.
 
 Examples:
 
-| Action | Loop-local physical | Persistent knowledge/progress | Content/world unlock | Mastery/Skill practice |
-| --- | --- | --- | --- | --- |
-| Search the Hollow | No | No | Yes | No |
-| Gather known herbs | Yes | No | No | Yes |
-| Train swordplay | No | No | No | Yes |
-| Tend garden | Yes | Yes | Yes | Yes |
-| Read a unique manual | No | Yes | Yes | No |
-| Fill a waterskin | No | No | Yes | Yes |
+| Activity | Progress carries? | Completion carries? | Exact mastery carries? |
+| --- | --- | --- | --- |
+| Explore the Hollow | Yes | Yes | Yes |
+| Learn Tracking | Yes | Yes | N/A / skill progression |
+| Search a game trail | Yes | Yes | Yes |
+| Hunt an animal | No | No | Yes |
+| Gather berries | No | No | Yes |
+| Kill the sentry | No | No | Yes |
+| Learn where the spring is | Yes | Yes | Yes |
+| Fill a waterskin | No | No | Yes |
 
 ## 4.1 Reuse existing primitives; do not create parallel rule systems
 
@@ -289,155 +375,245 @@ Persistent-progress activities must receive a distinct UI treatment using more t
 
 ---
 
-# 7. Action availability and route planning
+# 7. Bellhollow as the first teacher hub
 
-The game should increasingly reward choosing between several legitimate methods rather than asking whether one linear action is unlocked.
+Bellhollow should remain reachable before the sentry is solved. Its purpose is partly to give the player believable ways to progress beyond self-taught plateaus.
 
-Examples:
+It should become a community, not a menu of trainers.
 
-- direct combat vs stealth bypass vs magic;
-- slow safe route vs fast dangerous route;
-- gather locally vs travel to a better source;
-- spend this loop learning vs exploit already-known routes;
-- use time on recovery vs accept a productive death.
+Planned roles include:
 
-Action availability should normally come from authored conditions and discovered Methods, not from engine-level story ID exceptions.
+- **Maren** — foraging, edible plants, first aid, herbal treatment, Life-school bridge;
+- **Toren Vale** (provisional) — Tracking, small game, field dressing, traps;
+- **Serah Rook** (provisional) — footwork, Swordsmanship, guarding;
+- **Poll** — tools, woodcraft, traps/mechanisms, Magitek bridge;
+- **Old Sema** — glyphs, wards, history and formal magical learning;
+- innkeeper / market / smith / watch — food, work, equipment, rumours and conflicting local knowledge.
 
-When a Method is hidden, the UI must not reveal its name, exact future requirements or undiscovered story information merely because the engine knows it exists.
+Teacher value comes from opening learning ceilings, tiers and Methods. Avoid turning instructors into XP shops.
 
----
+The canonical teacher contract is:
 
-# 8. UI / information architecture
+- **Gameplay:** instruction may raise a Skill's learning ceiling, improve practice quality, unlock curriculum/tier access or reveal a Method; it normally does not grant completed broad Skill levels.
+- **Story:** the teacher must have a believable reason to possess that knowledge, a reason to teach this protagonist, and an authored demonstration/access path where appropriate.
+- **UX:** the lesson previews what changes in learning potential and what still requires practice afterward; it must read as instruction, correction or access rather than a merchant transaction.
 
-The UI should teach the player what persists and what does not without exposing every future system from the beginning.
+A lesson can legitimately teach a discrete Method immediately when the fiction supports that, but broad competence still requires practice.
 
-Preferred information architecture:
-
-- **World** — current location, actions, routes, loop-local physical state and immediate opportunities;
-- **Map** — discovered geography/routes and route planning;
-- **Memory / Learning** — persistent knowledge, discovered curriculum, Skills, Mastery and related progression, progressively disclosed as those concepts become legitimate;
-- **Schools** — magical Aptitude and known school curriculum only after magical learning is established;
-- **Admin** — content/debug tooling, not normal player progression.
-
-Do not create one permanent top-level navigation tab per progression system merely because the engine has separate models.
-
-## 8.1 Progressive disclosure
-
-A player should not see a complete Skill tree, all future teachers or all possible Methods before discovering them.
-
-Reveal information when the protagonist has a believable reason to know it.
-
-Examples:
-
-- show `Swordsmanship` after meaningful sword use or instruction makes it a known learning domain;
-- show “you are no longer learning much from this” once the player has enough context to understand a plateau;
-- show a teacher/source only after they are discovered;
-- show exact Mastery completion without revealing hidden encounter phases/Methods that have not been learned.
-
-## 8.2 Mobile requirement
-
-Every primary screen must remain usable around a 400px-wide phone viewport.
-
-Important state must not rely on color alone.
-
-Costs, locks and persistence outcomes should be visible before committing to an action when they materially affect planning.
+Bellhollow should also provide concrete survival and economy reasons to return: safe water, food, work, equipment and information.
 
 ---
 
-# 9. Narrative integration
+# 8. The hidden catastrophe
 
-Story reveals should increasingly create future gameplay decisions rather than only journal text.
+Never show information the protagonist has not learned.
 
-Examples:
+Before the first observed catastrophe, the UI may show ordinary day/time but should not show an omniscient apocalypse countdown.
 
-- learning that a hidden path exists changes routing;
-- observing an enemy tell creates Knowledge that later combines with Skill/Method;
-- meeting a teacher creates a future curriculum opportunity;
-- understanding ritual structure creates new ways to investigate or disrupt it;
-- learning why the catastrophe occurs eventually creates a causal intervention that changes the physical deadline.
+Knowledge should progress roughly as:
 
-NPCs generally reset each loop unless the fiction explicitly establishes otherwise. Persistent protagonist knowledge must not automatically become NPC knowledge or reputation.
+1. **Unknown** — the protagonist knows only the kidnapping, amulet, loop and personally discovered clues.
+2. **Observed once** — the protagonist remembers an approximate time from one witnessed catastrophe. The underlying baseline may be fixed, but one traumatic observation does not automatically grant stopwatch precision.
+3. **Repeated observation / investigation** — additional loops and evidence improve the estimated 48-hour window and begin to connect Vane's work to worsening magical instability. Wren/Kestrel's separate 36-hour terminal-coupling deadline is learned and tracked only once the protagonist has evidence for it.
+4. **Act 1 intervention** — preventing Wren/Kestrel's terminal coupling before 36 hours prevents Vane's accelerating ritual and changes the physical world state. Any precise 48-hour forecast is now historical evidence, not a valid countdown.
+5. **Observed later** — in the corrected state the world still ends at 120 hours from loop start. This proves Vane was accelerating the failure rather than causing the underlying problem. The UI must initially treat that later deadline as unknown/approximate until the protagonist earns evidence for its precision; the engine knowing 120 hours is not player knowledge.
+6. **Act 2 understanding** — targeted magical research identifies an ancient planetary binding and the imprisoned entity breaking it.
+7. **Act 2 intervention** — the protagonist learns enough Glyphcraft to reinforce the failing seal and buys another, still larger discrete extension needed to reach Act 3 content.
 
-Repeated encounters should support variants that acknowledge what the protagonist knows through available dialogue/actions without making NPCs remember prior loops.
+The HUD must track what the protagonist actually knows about the **current** world-state deadline. A displayed time should therefore be an estimate/range until the protagonist has earned greater precision. After a successful intervention, a previously precise deadline becomes historical evidence, not automatic knowledge of the new one. Local deadlines such as Wren/Kestrel's death may become precise independently of the catastrophe clock if the protagonist has learned them.
 
----
-
-# 10. Persistence and save compatibility
-
-Persistent systems include intended long-term progression such as:
-
-- Discovery/Knowledge;
-- journal facts;
-- Skill competence/curriculum state;
-- Mastery;
-- magical Aptitude;
-- permanent accomplishments explicitly authored as persistent.
-
-Current-loop state includes:
-
-- physical resources;
-- current location/body state;
-- Survival meters;
-- temporary buffs/status;
-- loop-local world outcomes;
-- current physical catastrophe deadline/world-state variant.
-
-Every persisted model change must define:
-
-- fresh-save default;
-- old-save repair/migration;
-- malformed-state behavior;
-- reset behavior;
-- serialization round-trip behavior.
-
-Do not increase save version merely because a sparse/defaulted field can be safely introduced through repair. Do increase/migrate when the existing meaning cannot be safely inferred.
+The catastrophe is not the Act 1 victory condition. It is the bridge to the larger plot.
 
 ---
 
-# 11. Content authoring principles
+# 9. Act 1 progression rhythm
 
-Prefer data-driven content over engine story exceptions.
+This is a target rhythm, not a rigid route.
 
-New reusable content primitives require:
+## Beat 1 — Ordinary world and kidnapping
 
-- model/type definition;
-- runtime semantics;
-- static repository validation;
-- reference validation;
-- editable/runtime override validation where relevant;
-- tests;
-- `CONTENT_AUTHORING.md` documentation;
-- persistence consideration if the primitive changes saved meaning.
+Establish the protagonist and Wren/Kestrel before the kidnapping. The chase is played, not summarized.
 
-Do not author throwaway production IDs such as `test_skill` that later pollute saves.
+## Beat 2 — Hollow, amulet and first reset
 
-Keep stable IDs stable once they become persistent references.
+The protagonist reaches the Hollow, binds the amulet and experiences the first meaningful reset. The first reset is a major tutorial reveal and should not be trivially avoidable for an entire full-length loop.
+
+## Beat 3 — The Hollow becomes a laboratory
+
+The player explores, finds useful resources and the old sword, meets the sentry wall, fails, returns and notices that repeated exact actions improve.
+
+## Beat 4 — Practice reaches a plateau
+
+The player realizes:
+
+- they are learning this sentry quickly;
+- they are becoming a better fighter in general only slowly;
+- self-practice alone is no longer the best answer.
+
+New goals appear: find a teacher, observe the patrol, improve equipment, learn stealth, learn magic, or improve survival.
+
+## Beat 5 — Bellhollow opens the learning game
+
+The village introduces teachers, practical economy, equipment, rumours, local history and the first practical contact with magical traditions. Bellhollow is not a substitute for the formal magical schools of Act 2; its lessons are foundations, local expertise and bridges toward deeper study.
+
+## Beat 6 — Sentry graduation
+
+A normal combat route should require several meaningful attempts before first success. Other routes may invest in stealth, equipment, observation or magic instead.
+
+Once the sentry is understood, he becomes an early-loop problem the player can solve cheaply rather than an infinite source of improvement.
+
+## Beat 7 — First catastrophe
+
+As execution and survival improve, the player eventually lives long enough to see the world end unexpectedly.
+
+The perceived goal expands.
+
+## Beat 8 — Bandit investigation
+
+The player investigates the kidnapping, supply chain and the belief that Wren/Kestrel is part of a desperate attempt to stop something larger.
+
+## Beat 9 — Rescue approach
+
+The player identifies where Wren/Kestrel is being held, understands enough of the planned sacrifice to act, and prepares a route using accumulated knowledge, skills and mastery.
+
+## Beat 10 — Act 1 resolution
+
+The player rescues Wren/Kestrel and prevents Vane's living-anchor ritual.
+
+The catastrophe does **not** occur at the time the protagonist has learned to expect. For the first time, the player reaches hours they have never lived before. This is the Act 1 victory: the friend is alive and Vane is no longer accelerating the prison's failure.
+
+The world still ends later.
+
+That later catastrophe proves two things at once:
+
+- rescuing Wren/Kestrel genuinely bought time;
+- Vane's ritual was not the root cause.
+
+Wren/Kestrel physically resets with the world and is kidnapped again on the next loop. The rescue therefore remains part of every later loop rather than becoming permanently completed world state. Repetition should transform it from a major expedition into a highly optimized route and eventually an earned Compound Action/Routine once the sequence is sufficiently understood and reliable. By Act 3, the player should be able to represent a thoroughly solved rescue as a high-level combined action that saves substantial real loop time, while still being free to enter Act 1 areas and perform the route manually. Do not move the loop anchor merely to erase this consequence.
+
+Act 1 areas remain relevant after the rescue. In a loop where Wren/Kestrel has been saved, they can re-enter the Hollow/Bellhollow story as an active character. Bellhollow NPCs still reset, but because they have known the protagonist since childhood, accumulated proof and mastered conversation routes should let the protagonist convince them of the loop increasingly quickly. Once convinced in that loop, the community may treat the protagonist as a local hero and credible witness rather than a random child making impossible claims.
 
 ---
 
-# 12. Implementation sequence
+# 10. Approved longer arc: Acts 2 and 3
 
-The repository should evolve through narrow vertical slices that leave the game coherent after each merge.
+## 10.1 Act 2 — The schools, the library and the prison
+
+Act 2 uses the extra time created by the Act 1 intervention.
+
+The protagonist's strategic problem changes from “survive long enough to save one person” to “become educated enough to understand a magical system no living specialist sees whole.”
+
+The currently approved direction is:
+
+- formal magical schools are geographically separated institutions with real travel, admission and study friction;
+- each school should require discovery, a journey, credibility/admission and repeated study rather than being a trainer button;
+- magic is intentionally difficult and ordinary masters spend decades in one discipline;
+- the protagonist's loop makes dangerous accelerated learning possible because persistent knowledge can survive lethal training failures;
+- Glyphcraft is especially difficult and ancient work requires foundations across several schools;
+- the great archive cannot be brute-forced: useful research requires **specific questions** generated by field evidence, prior understanding and cross-school concepts;
+- Act 2 gradually identifies the planetary bindings and the ancient imprisoned entity but does **not** yet reveal that all magic comes from it;
+- Act 2 culminates in reinforcing a failing seal through Glyphcraft, creating another discrete extension of usable loop time.
+
+The emotional centre is no longer only Wren/Kestrel's rescue. It is the burden of becoming someone who has to understand enough of the world to keep saving it, while still recreating the people/conditions that make that longer loop possible.
+
+## 10.2 Act 3 — Portals, Arenthia and the source of magic
+
+Act 3 begins with a protagonist who is finally a **competent mage** rather than a novice collecting school access.
+
+The player discovers/reconstructs a lost network of transporter nodes. Important nodes include:
+
+- the Hollow;
+- Vane's tower;
+- the major magical schools;
+- remote nodes that lead beyond the familiar human world.
+
+This is not free convenience travel. Portal restoration should itself require exploration, Glyphcraft, cross-school understanding, dangerous site work and evidence.
+
+When restored, the network opens access to **Arenthia**, an old continent with cultures that evolved around ancient infrastructure humans no longer understand. It includes goblins, drakes and several reptilian humanoid cultures rather than a single exotic “monster civilization.”
+
+The first major Arenthian progression problem is **language**. The protagonist should not receive instant translation. Language learning should use persistent vocabulary, grammar, literacy, cultural knowledge and regional languages. Repeated loops create an unusual advantage because the protagonist can revisit the same conversations while remembering prior interpretation.
+
+The language direction is defined in `docs/story/areas/arenthian-languages.md`, including the provisional Kethra trade language and the archaic evidential `vae` that later becomes one strand of evidence for prior loopers.
+
+## 10.3 Act 3 — The entity notices the looper
+
+Act 3 reveals the deeper source-of-magic truth:
+
+- leylines, mana sources and magical practice draw from power leaking out of the imprisoned ancient entity;
+- the planetary binding is not merely a prison built around an unrelated magical world; it is the reason magic exists in the current form;
+- the entity exists outside ordinary time strongly enough to remember across resets;
+- the protagonist's repeated interventions eventually cause it to notice them.
+
+This creates the first opponent who shares the protagonist's cross-loop advantage. It must not become omniscient immediately; the entity should learn the protagonist over repeated contacts just as the protagonist learns the world.
+
+## 10.4 Act 3 — The Amulet of Prophecy
+
+Act 3 identifies the artifact as the **Amulet of Prophecy**.
+
+The working hypothesis is that some ancient “oracles” were not predicting the future from nowhere. They may have been loopers whose remembered experience looked like prophecy to people living linearly.
+
+This should be proved through multiple strands:
+
+- archaeological evidence;
+- old magical records;
+- language/evidential grammar;
+- portal-era history;
+- inconsistencies in traditional prophecy accounts;
+- the amulet's own behavior.
+
+Do not use one convenient inscription to solve the mystery.
+
+The exact origin of the amulet, why it binds only some people and whether earlier loopers succeeded or failed remain later-act mysteries.
+
+---
+
+# 11. Current implementation status
+
+The current shipped game already contains useful foundations:
+
+- the 48-hour catastrophe clock exists;
+- the amulet/reset loop exists;
+- exploration is implemented as a persistent region knowledge track;
+- Bellhollow is reachable after the amulet rather than after defeating the sentry;
+- the west sentry already has repeated-action mastery and an authored-but-locked slip-past method;
+- `ActionMethod` exists;
+- current conditions/effects can express many gates/outcomes;
+- `PersistentProgress.progress` already provides a generic persistent ledger;
+- the sentry already demonstrates repeated practice and persistent mastery;
+- formal mundane Skills with teacher-gated soft caps do **not** yet exist;
+- Survival does **not** yet exist as Health/Satiety/Hydration;
+- action semantics are incomplete (`actionKind` covers only part of the needed vocabulary);
+- the fixed 48-hour catastrophe timing is currently exposed too early and must become earned knowledge in the UI;
+- current progression can make the sentry irrelevant on later loops after reaching the camp once, which conflicts with the intended tutorial role unless replaced by an explicit learned bypass;
+- the current UI still risks collapsing Mastery into “Skills” terminology.
+
+Do not treat planned systems as implemented merely because related flags or content already exist.
+
+---
+
+# 12. Revised development roadmap
+
+**Ownership rule for every slice:** Agent 00 owns sequencing/cross-discipline adjudication; Agent 10 owns story/reveal/character causality; Agent 20 owns gameplay rules and tuning; Agent 30 owns interaction/presentation/accessibility; Agent 40 owns architecture/schema/persistence/migrations and implementation after the design contract is approved; Agent 50 independently accepts the result. The “primary implementation owner” below therefore does not transfer design authority to Agent 40.
+
+Each slice must leave the game playable, include its own tests/acceptance, and preserve save compatibility. **Agent 40 is the implementation owner** once the relevant design owners have approved the contract; design agents remain discipline gates rather than being asked to invent TypeScript architecture. Agent 50 provides independent acceptance, and Agent 00 owns sequencing/cross-discipline adjudication.
 
 ## Slice 1 — Hollow truth, terminology and current tutorial corrections
 
-**Primary implementation owner:** Agent 40. **Design gates:** Agent 00/10/20/30 as needed.
+**Primary implementation owner:** Agent 40. **Design gates:** Agent 10 + Agent 30; Agent 20 for progression truth.
 
-- correct terminology and obvious narrative/UX contradictions around the early Hollow experience;
-- ensure current-loop deadline information is not leaked before it is narratively known;
-- preserve ordinary time visibility needed for planning;
-- keep Mastery player-facing identity truthful;
-- fix narrow-screen/text-scaling regressions in the touched surfaces.
+- rename the current player-facing Skills/Mastery surface truthfully;
+- remove the premature catastrophe countdown and any derived warning leak;
+- preserve current discovery/reveal order and sentry tutorial role;
+- fix affected 400px / 1.3× text-scale behavior, including making the text-scale setting actually affect the UI;
+- do not add formal Skills yet.
 
-Acceptance: the opening loop tells the truth about what the protagonist knows, what persists, and what the player can currently act on.
+Acceptance: the current game tells the truth about what the protagonist knows and what the shipped Mastery system represents.
 
-## Slice 2 — Explicit action semantics
+## Slice 2 — Action semantics
 
-**Primary implementation owner:** Agent 40. **Design gate:** Agent 20.
+**Primary implementation owner:** Agent 40. **Design gate:** Agent 20; UX review by Agent 30 where surfaced.
 
-- add explicit category/exertion/persistence semantics to repository-owned actions and method overrides where needed;
-- preserve existing action behavior;
-- validate authored semantics;
+- add/complete orthogonal category, exertion and persistence semantics as validated content/schema primitives;
 - preserve existing conditions/effects/ActionMethod behavior;
 - avoid ID/animation-name inference and avoid a second rule engine.
 
@@ -500,104 +676,229 @@ Acceptance: the full need → source → instruction → renewed-practice loop w
 
 ## Slice 7 — Method integration
 
-**Primary implementation owner:** Agent 40. **Design gates:** Agent 20 mechanics, Agent 10 fiction, Agent 30 presentation.
+**Primary implementation owner:** Agent 40. **Design gates:** Agent 20 + Agent 30; Story approval for method fiction.
 
-- make one later Skill/Knowledge combination reveal or unlock a genuinely different Method;
-- preserve hidden-until-known behavior;
-- ensure Method changes route/problem-solving rather than adding another generic percentage bonus.
+- keep Methods on the action/problem they solve;
+- distinguish undiscovered, discovered-but-unusable, available and mastered/familiar approaches without exposing hidden alternatives;
+- prove at least one sentry alternative using existing `ActionMethod` rather than a parallel solver system.
 
-Acceptance: later competence reopens an older problem with a new viable strategy.
+Acceptance: the player can reason about alternatives without a global method spreadsheet.
 
-## Slice 8 — Survival foundation
-
-**Primary implementation owner:** Agent 40. **Design gate:** Agent 20; UX gate Agent 30.
-
-- add loop-local Health with explicit damage/recovery semantics;
-- make at least one existing dangerous action meaningfully interact with Health;
-- preserve productive learning on failure where justified;
-- establish authoring/state primitives for later Hydration/Satiety without necessarily shipping all three at once.
-
-Acceptance: danger can end a loop before the catastrophe, but a failed dangerous attempt can still be strategically valuable through persistent learning.
-
-## Slice 9 — Hydration + Satiety expedition pressure
+## Slice 8 — Health
 
 **Primary implementation owner:** Agent 40. **Design gate:** Agent 20; UX gate Agent 30.
 
-- add automatic use of carried food/water where appropriate;
-- drain through lived time/exertion;
-- add discovered supply sources/caches;
-- keep meters loop-local;
-- avoid click-maintenance.
+- add loop-local Health and authored danger/recovery;
+- integrate the sentry as the first visible physical-risk lesson;
+- no passive always-on recovery;
+- preserve persistent learning from meaningful dangerous attempts.
 
-Acceptance: route preparation and expedition depth matter without turning the game into constant meter babysitting.
+Acceptance: Health matters before Hydration/Satiety are introduced, and reset semantics are unambiguous.
 
-## Slice 10 — Dynamic catastrophe intervention vertical slice
+## Slice 9 — Hydration, Satiety and exertion
 
-**Primary implementation owner:** Agent 40. **Design gates:** Agent 10/20; UX gate Agent 30.
+**Primary implementation owner:** Agent 40. **Design gate:** Agent 20; UX gate Agent 30.
 
-- implement the first causal correction that replaces the 48h catastrophe deadline with the intended 120h corrected deadline;
-- preserve same-loop causality rather than permanent inherited correction;
-- update story narration/content to reflect the active physical state;
-- validate reset/save behavior.
+- add loop-local Hydration and Satiety;
+- drain with lived action/travel time and exertion;
+- Hydration becomes relevant before Satiety;
+- routine supplies may auto-consume according to the approved Survival contract;
+- ordinary Survival/learning never changes the fixed 48-hour baseline deadline.
 
-Acceptance: changing the cause changes the current loop's physical deadline, but death resets the world and the next loop begins uncorrected again.
+Acceptance: longer successful routes create preparation pressure without three bars dominating the opening minutes.
 
----
+## Slice 10 — Wider Hollow/Bellhollow content
 
-# 13. Validation expectations
+**Primary implementation owner:** Agent 40. **Content/story gate:** Agent 10; mechanics/balance gate Agent 20; UX gate Agent 30.
 
-Every implementation slice should run the checks in `CI_CHECKS.md` appropriate to its touched areas.
+- author the smallest set of POIs, teacher interactions, supplies, shortcuts and alternate Methods needed to exercise the systems above;
+- reuse validated content primitives rather than expanding `src/content/index.ts` into the primary authoring layer;
+- keep Bellhollow a community rather than a trainer menu.
 
-At minimum, substantial gameplay/system changes normally require:
+Acceptance: the Hollow evolves from dangerous uncertainty into a compact, efficient launch route through learned systems rather than raw stat grind.
 
-- `npm run typecheck`;
-- `npm run lint`;
-- `npm run validate:content`;
-- `npm test`;
-- `npm run test:e2e`;
-- `npm run build`;
-- formatting check;
-- production dependency audit;
-- resolved-content validation.
+## Slice 11 — Rescue / failed-salvation reveal / Act 1 acceptance
 
-Passing automation is necessary but not sufficient. Agent 50 must also review:
+**Primary implementation owner:** Agent 40. **Story gate:** Agent 10. **Gameplay gate:** Agent 20. **UX gate:** Agent 30.
 
-- player experience;
-- persistence/migration;
-- progression integrity;
-- narrative consistency;
-- usability;
-- regression risk.
+- complete the bandit/tower evidence chain;
+- establish the Relief Anchor model: Vane's sincere but immoral failed-salvation theory, terminal-coupling culpability, and Wren/Kestrel's non-unique low-phase-drift compatibility;
+- enforce the 36-hour terminal-coupling engine boundary exactly: the qualifying prevention transition must complete at elapsed time `< 36h`; starting earlier is insufficient, exact-36h/same-boundary completion loses to coupling, and intermediate progress buys no partial extension unless separately authored as the qualifying transition; expose that precision to the player only once learned;
+- rescue Wren/Kestrel through accumulated knowledge/capability and establish the corrected **absolute 120-hour-from-loop-start** current-loop catastrophe state through the generic deadline/world-state primitive, without leaking its precision before earned; repeated transition firing must not stack;
+- preserve the deeper catastrophe and the approved Act 1 reveal boundary: Act 1 disproves Vane's model but does not reveal the full imprisoned-entity/prison/source-of-magic cosmology;
+- preserve physical reset semantics: Wren/Kestrel resets and the world returns to the 48-hour state, while knowledge/capability/routing persist;
+- retain manual replay of earlier content even if later Routine Compression makes the rescue cheaper.
 
-A changed implementation HEAD requires fresh independent acceptance.
+Acceptance: saving Wren/Kestrel is clearly the Act 1 victory, not the end of Loopbound, and Agent 50 can independently verify story, progression, persistence and UI truthfulness.
 
 ---
 
-# 14. Documentation maintenance
+# 13. Act 1 acceptance
 
-Keep the following synchronized when touched semantics change:
+A fresh player should be able to experience all of this without external explanation:
 
-- `plan.md` — cross-discipline roadmap/current slice contract;
-- `docs/development-status.md` — live delivered/active ledger;
-- `CONTENT_AUTHORING.md` — author-facing reusable primitive rules;
-- relevant `docs/gameplay/*.md` — detailed mechanics contracts;
-- relevant sprint-planning integration notes — immutable accepted slice contract/history.
-
-Do not rewrite historical planning merely for style. Preserve useful design history while clearly distinguishing what is shipped, what is implemented-but-unmerged, and what remains future design.
+- understand that death/reset preserves intended learning;
+- spend several loops turning the Hollow from uncertainty into a known route;
+- see exploration progress persist;
+- discover a problem that requires a capability they do not yet have;
+- improve a broad skill through practice until self-teaching plateaus;
+- find a believable teacher/source that raises the learning ceiling;
+- see an exact repeated action improve much faster than the broad skill;
+- reach a finite exact-mastery ceiling for the sentry rather than farm him forever;
+- use magic/skills/equipment/observation as shortcuts and alternate methods;
+- manage Health, faster-draining Hydration and slower-draining Satiety during longer routes;
+- use found/carried food and water supplies without repetitive manual consumption;
+- recover from injury through time/resources rather than free passive regeneration;
+- experience dangerous failure as a potential source of persistent learning without discovering an infinite suicide-training exploit;
+- beat or bypass the sentry through at least two substantially different approaches;
+- observe the catastrophe without advance omniscient countdown knowledge: before it is witnessed, the HUD exposes ordinary world time only and does not leak the hidden deadline through a countdown, percentage, progress bar, warning colour or equivalent derived signal;
+- gain increasingly accurate catastrophe knowledge later, with displayed precision never exceeding protagonist knowledge; after a story intervention disproves the remembered deadline, the UI communicates that the expected moment has passed without revealing a new hidden deadline until evidence earns it;
+- distinguish **Discovery**, **Skill**, **Mastery** and **Method** in normal play without requiring four progression dashboards: Discovery answers what is known to exist, Skill what is broadly known how to do, Mastery how efficiently familiar execution is performed, and Method which particular solution is known for a problem;
+- see the shipped player-facing **Skills** terminology corrected to **Mastery** before/general alongside formal Skills implementation, with Skill and Mastery preferably consolidated into one progressively disclosed **Learning** surface rather than another permanent primary-navigation tab;
+- encounter a self-taught Skill plateau whose UI first communicates slowing learning, then a self-taught limit, then the need for instruction without naming an undiscovered teacher/source; after instruction, the UI clearly communicates that practice can teach the protagonist again;
+- see broad Skill learning and exact Mastery report independently when they diverge, including cases where broad learning is plateaued while exact sentry familiarity still improves;
+- learn sentry-specific observations only after they are witnessed or validly inferred, without the interface leaking future moves, the total number of patterns, undiscovered methods or remaining hidden knowledge through denominators, empty slots or completion bars;
+- discover Methods in context on the relevant action/problem; undiscovered methods remain absent, while known-but-unavailable methods may be shown with a truthful prerequisite/lock explanation;
+- retain access to actionable numeric information such as resulting action time/cost without requiring every action button to permanently display the full task/group multiplier decomposition;
+- use the affected World/HUD/Map/Journal/Learning/action-method interfaces at approximately 400 CSS px width and 1.3× in-game text scaling with no horizontal overflow, readable/wrapping labels, usable touch targets and no pathological card stacking; important plateau, catastrophe and encounter states are understandable without colour alone;
+- understand Bellhollow as a community rather than a trainer menu;
+- learn that Vane intends Wren/Kestrel as a living anchor in what he sincerely believes is a world-saving working;
+- understand enough of Vane's character to see both the good man he was and the “ends justify the means” choice he has made;
+- save Wren/Kestrel as the Act 1 victory and prevent the accelerating ritual;
+- reach the previously expected catastrophe moment and discover that it no longer ends the world;
+- later experience that the world still ends, proving the rescue bought time rather than solved the root cause;
+- begin later loops knowing Wren/Kestrel must physically be rescued again before their earlier local deadline, while the route becomes dramatically cheaper through knowledge, Skill, Mastery, Methods and eventually Routine Compression;
+- leave Act 1 with a clear larger question: what was Vane actually disturbing, and what causes the later catastrophe?;
+- feel that reaching farther content is possible because early-loop tasks became dramatically cheaper **and** because a major story intervention earned additional time;
+- enter Act 2 with the expectation that each formal magic school is itself a long discovery, travel, hazard and admission project rather than a trainer destination;
+- understand that ordinary magical mastery takes years/decades and that the protagonist's loop enables a uniquely lethal accelerated curriculum.
 
 ---
 
-# 15. Near-term coordination rule
+# 14. Required agent review before implementation
 
-Specialist planning may proceed one slice ahead while implementation is underway, but future planning must not silently mutate the current implementation boundary.
+This plan fixes the high-level direction but deliberately leaves discipline-owned questions open. No implementation wave should silently decide them.
 
-The default flow is:
+## Agent 10 — Story & Worldbuilding
 
-1. Agent 00 frames the next slice.
-2. Agent 10/20/30 provide only the specialist input actually required.
-3. Agent 00 reconciles into one accepted implementation contract.
-4. Agent 40 implements that contract on one branch/PR.
-5. Agent 50 independently accepts the exact implementation HEAD.
-6. Only then merge.
+The high-level Story review has resolved the core long-arc contract recorded in Sections 1, 8, 9 and 10. Further Story work should refine rather than casually replace these approved beats.
 
-If implementation reveals a real contradiction in the accepted plan, stop and route the decision back to the owning discipline rather than silently improvising.
+Remaining Story questions include:
+
+- What exact evidence first earns Vane's trust in the manipulating entity, and how does each compromise move him toward the sacrifice without making him abruptly unrecognizable?
+- Which half-truths from the entity are objectively correct, and which crucial framing step is false?
+- Which exact late-Act-1 clues may hint that Vane's model is incomplete without revealing the ancient prison/entity that belongs to Act 2?
+- How does the protagonist repeatedly convince Vane and Bellhollow of loop knowledge without giving NPCs persistent memory they do not have?
+- What distinct cultures, barriers and teaching philosophies make each Act 2 school a multi-loop story rather than another trainer interface?
+- What clues make targeted library research possible while preventing generic archive grinding?
+- What is the first Act 3 dream with the entity, and how does its persistent memory change subsequent loops without immediately making it omniscient?
+- What historical evidence identifies the Amulet of Prophecy and proves that ancient “oracles” were loopers rather than clairvoyants?
+- Which facts about the amulet remain deliberately unresolved after Act 3?
+- How should Arenthian peoples, languages and magical traditions differ from human assumptions without becoming exotic set dressing?
+- Wren/Kestrel physically resets and the rescue recurs; what remains open is **when, if ever, that already-solved rescue becomes delegable/compound/routine execution** rather than personally stepped through, and what prerequisites preserve its emotional/story meaning?
+
+## Agent 20 — Gameplay Mechanics & Balance
+
+Treat `docs/gameplay/skill.md`, `docs/gameplay/survival.md`, `docs/gameplay/magic.md`, and `docs/gameplay/combined_Task.md` as the detailed mechanics briefs owned by Gameplay and keep them synchronized with this plan.
+
+The canonical Gameplay decisions are now recorded in Sections 2–4 and 6: Skill is separate from Mastery; exact Mastery has a hard cap; Skill does not raise that cap; self-taught plateaus do not bank overflow; teachers raise future learning potential rather than completed levels; and category/exertion/persistence are orthogonal. Remaining Gameplay tuning/review includes:
+
+- numeric self-taught ceilings and learning-rate classes;
+- sentry-specific curve versus broad Combat/Swordsmanship curve;
+- expected loops to first sentry success on a normal sword route without scripting deaths;
+- stealth/equipment/magic investment and payoff;
+- when Health/Hydration/Satiety become visible;
+- what loop-time budgets later regions should demand;
+- when solved atomic actions become eligible for Compound Actions/Routines, how much time compression comes from shared setup/route optimization versus explicit routine familiarity, and what prevents compression from bypassing meaningful decisions;
+- later-Act deadline changes after the approved 48h→120h Act 1 transition, including their exact amounts and downstream route budgets;
+- how repeated rescue of Wren/Kestrel is compressed mechanically while remaining a real per-loop physical outcome, including when the full route becomes eligible for a high-level Compound Action/Routine and how manual replay remains available;
+- how school discovery routes, traps/hazards, age/credibility barriers, admission/study and portal research avoid becoming mandatory linear grinds;
+- how lethal looper-training compresses lifetime-scale magical education without turning repeated suicide into optimal XP farming;
+- how Health, supplies, monsters, failed stealth and dangerous magic make death informative while preserving the cost of losing the rest of a loop.
+
+Agent 20 should use real in-loop numbers, name dominant/dominated strategies and distinguish shipped curves from proposed curves.
+
+## Agent 30 — UX / UI / Visual Design
+
+The initial UX review establishes the following implementation-facing contract:
+
+- canonical player-facing terms are **Discovery**, **Skill**, **Mastery**, **Method** and **Survival**; use **Knowledge/Memory/Journal** for remembered facts rather than another stat dashboard;
+- the current player-facing **Skills** destination/screen is actually shipped Mastery and should be renamed **Mastery**; when formal Skills arrive, prefer a single progressively disclosed **Learning** destination for Skill + Mastery rather than another primary navigation tab;
+- **Methods** remain contextual to actions/problems, while **Discovery** remains primarily World/Routes/Journal knowledge; do not create dedicated dashboards merely because each concept has a distinct mechanical meaning;
+- action surfaces should prioritize method, resulting time/cost, availability and meaningful learning state; detailed task/group multiplier decomposition should move behind progressive disclosure where space is needed;
+- self-taught Skill learning must visibly move through useful learning → slowing learning → self-taught plateau → known need for instruction → renewed learning potential after instruction, without naming undiscovered teachers or sources; exact Mastery may continue to improve while broad Skill learning is plateaued, and feedback must make that divergence understandable;
+- sentry-specific familiarity may reveal only observations the protagonist has witnessed or validly inferred. Do not leak future moves, total pattern counts, undiscovered methods or hidden remaining knowledge through denominators, empty slots or completion bars;
+- catastrophe HUD states are knowledge-gated: ordinary world time while completely unknown → approximate remembered timing after witnessing → better estimates through evidence → precise deadline only when legitimately learned. The engine's 48-hour uncorrected and 120-hour corrected Act 1 deadlines are not permission for the UI to reveal precision the protagonist lacks. After the intervention, old 48-hour knowledge becomes historical/invalid and 120-hour precision must be learned separately. The 36-hour Wren/Kestrel deadline is likewise shown only after it is legitimately learned. No countdown-derived colour/progress signal may leak hidden timing early;
+- affected World/HUD/Map/Journal/Learning/action-method surfaces must remain usable around 400 CSS px at 1.3× in-game text scaling. Additions must be paid for through removal/consolidation rather than indefinite card stacking; consider compacting the persistent character panel outside World on narrow screens;
+- important state must not rely on colour alone, and optimizing players must retain access to resulting action time/cost even when detailed multiplier math is progressively disclosed.
+- current premature doom countdown/warn/critical styling must be removed from the unknown-catastrophe state; ordinary clock/day information replaces it until catastrophe knowledge is earned;
+- current per-method `task × group` multiplier text should be demoted from the default button surface to details/inspection;
+- the current **Skills** heading/tab becomes **Mastery** in the pre-Skill game; when formal Skills ship, Skill + Mastery may share a progressively disclosed **Learning** destination, while Methods stay contextual and Discovery stays in World/Map/Journal;
+- a teacher surface should describe the conceptual correction/access gained, show increased **learning potential**, and explicitly state that practice is still required; it should not present a price-for-level transaction;
+- Survival meters should appear only as their systems become relevant: Health first, then Hydration, then Satiety. Compact warning summaries should collapse on narrow screens rather than permanently reserving three full-width bars.
+
+Further UX review should refine:
+
+- how Act 2 school/research prerequisites communicate “you cannot yet understand this” without leaking the answer;
+- how Act 3 language learning and portal knowledge surface persistent understanding without becoming separate dashboard spam;
+- the final qualitative vocabulary, if any, for encounter familiarity stages;
+- whether the eventual combined Skill/Mastery destination is named **Learning** or retains another approved label.
+
+## Agent 40 — Coder / Implementation Owner
+
+The architecture advisory review is accepted. Implementation should reuse `PersistentProgress.progress`, existing task/group Mastery, conditions/effects, `ActionMethod` and exploration milestones where their semantics already match. Formal transferable Skills, learning ceilings/teacher raises, finite exact-Mastery caps, explicit action semantics and Survival require explicit model/schema support rather than being faked through IDs or UI state.
+
+Agent 40 owns the implementation shape: TypeScript structures, persistence defaults, `repair()`/migration mechanics, validators, internal APIs, function/test decomposition and cross-lane integration. Persisted model changes must work for old saves; historical Mastery/progress must not become Skill competence without an Agent-20-approved semantic conversion rule.
+
+Do not make `src/content/index.ts` runtime mutation the primary authoring mechanism for new Skill/Survival/story truth. When touched behavior is reusable authoring surface, prefer validated content primitives and the existing content/event framework. This is a scoped architectural constraint, not a mandate for broad refactoring.
+
+For catastrophe timing, this specifically means the 48h→120h causal transition must use a generic validated content/state mechanism rather than story-ID branches in `Game.ts`; preserve the active current-loop deadline across save/restore, make replacement idempotent and absolute-from-loop-start, restore 48h on reset, and keep deadline-specific narration in authored content. Agent 40 chooses the API/state shape that satisfies those constraints.
+
+## Agent 50 — Code Reviewer / Game Acceptance
+
+Review this plan PR as a consistency gate.
+
+Verify:
+
+- it reflects current `main`, not stale pre-#25/#26/#27 assumptions;
+- it does not confuse the current Mastery system with the future Skills system;
+- the Hollow/sentry tutorial contract is testable;
+- the failed-salvation premise identifies conflicts with already-authored story instead of silently rewriting history;
+- the approved Act 1–3 Story contract is represented without pretending those later Acts are implemented;
+- remaining post-Act-3 mysteries are explicitly deferred;
+- no feature implementation is included in the documentation PR.
+
+## Agent 00 — Planner / Game Director
+
+Collect the reviews, surface Story/Gameplay disagreements for discussion, and update the approved cross-agent contract before assigning implementation. Do not average conflicting designs into an ambiguous compromise.
+
+---
+
+# 15. Implementation-contract status and protected open decisions
+
+The progression contract is now sufficiently precise for Agent 40 to implement the numbered slices without choosing what Skill, Mastery, Method, plateau, teacher instruction or Survival persistence mean. Agent 40 still owns TypeScript structure, migrations/`repair()`, validator organization, API/function decomposition and test organization.
+
+The following cross-discipline decisions are now canonical and are **not** open to implementation reinterpretation: the Relief Anchor model; Wren/Kestrel's low-phase-drift/non-chosen compatibility; Vane's knowing acceptance of lethal terminal coupling; the 36-hour local coupling deadline; the 48-hour uncorrected catastrophe state; the 120-hour corrected current-loop catastrophe state after a qualifying rescue/intervention; reset back to the 48-hour world state; observation→Knowledge versus execution→exact Mastery for the sentry; and repeated physical rescue with later compression rather than permanent completion.
+
+Genuine open decisions that remain protected from implementation are:
+
+- exact Skill rates, ceilings and sentry balance numbers after playtest;
+- exact sentry identity/status and the story-supported set of later Methods;
+- exact authored wording/images used for late-Act-1 containment hints, within the locked boundary that Act 1 may falsify Vane's model but may not reveal the full imprisoned-entity/prison/source-of-magic cosmology;
+- when a solved recurring rescue becomes eligible for a high-level Routine and whether later delegation is permitted; physical rescue remains a real current-loop outcome, manual replay remains available, and route migration toward earlier interception is allowed;
+- deadline changes **after** the approved Act 1 48h→120h corrected-state transition, including Act 2+ amounts and route budgets; ordinary progression never moves a catastrophe deadline;
+- later-Act school geography/names, detailed admissions, archive evidence chain, portal/entity interaction and post-Act-3 mysteries already marked provisional/open in the Story briefs.
+
+A final Agent 50 independent consistency review is required before merge because this PR now serves as the cross-discipline contract for persisted model work and player-facing terminology.
+
+---
+
+# 16. Principle to preserve into later Acts
+
+Every meaningful region should answer:
+
+1. **What can I discover here?**
+2. **What can I learn here?**
+3. **What can I repeatedly exploit or overcome here?**
+4. **How does knowing this place change future loops?**
+5. **What earlier problem had to become cheaper before I could afford the time to reach this one?**
