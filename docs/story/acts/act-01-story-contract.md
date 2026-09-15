@@ -5,7 +5,7 @@
 **Purpose:** resolve Story-owned implementation questions before Gameplay and Agent 00 make the remaining cross-discipline decisions.  
 **Authority:** current shipped story and repository state outrank this document when it describes what already exists. Where this document conflicts with current authored Act 1 endings, the conflict is intentional and listed under **Shipped-story migration work** rather than silently treated as already implemented.
 
-This document does **not** implement content, choose gameplay numbers, move the loop anchor, or decide the final post-rescue reset mechanic.
+This document does **not** implement content, choose gameplay numbers, move the loop anchor, or claim that Story unilaterally decided the post-rescue reset mechanic. The final cross-discipline reset ruling is now settled and recorded later in this document: Wren/Kestrel physically resets, the rescue must be recreated in later loops, and learned knowledge/Mastery/Methods/route migration/Routine Compression progressively compress that obligation rather than making the physical rescue persist.
 
 ---
 

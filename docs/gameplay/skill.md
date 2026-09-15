@@ -38,7 +38,7 @@ New Skills, magical Aptitudes, and Knowledge can reveal new information, actions
 - **Discovery** — what exists.
 - **Knowledge** — facts, concepts, clues, language, theories, remembered information.
 - **Skill** — broad transferable competence.
-- **Mastery** — persistent execution familiarity gained through repetition. It has an exact task/encounter layer and the shipped broad-group execution layer.
+- **Mastery** — persistent execution familiarity gained through repetition. It has an exact task/route/encounter layer and the shipped broad-group execution layer.
 - **Method** — one particular solution or technique.
 
 Example:
@@ -202,7 +202,7 @@ The sentry remains a physical obstacle but eventually stops being a useful comba
 
 ## 6. Exact Mastery has a finite endpoint
 
-Exact task/encounter Mastery uses a **literal finite effective-practice cap**. The current shipped diminishing-return task curve is a useful foundation, but an authored exact encounter must eventually reach a point where further repetitions grant **no additional exact-Mastery benefit**. Repetition counters may continue for telemetry/history if implementation needs them; effective Mastery does not.
+Exact task, local route/travel-familiarity and encounter Mastery use a **literal finite effective-practice cap**. The current shipped diminishing-return task curve is a useful foundation, including the local travel-familiarity path that reuses it, but an authored exact task, route or encounter must eventually reach a point where further repetitions grant **no additional exact-Mastery/familiarity benefit**. Repetition counters may continue for telemetry/history if implementation needs them; effective exact Mastery does not. Route discovery/Knowledge remains separate: the finite route endpoint describes execution familiarity with an available route, not whether the protagonist knows that route exists.
 
 For the west sentry, a provisional design seed is:
 

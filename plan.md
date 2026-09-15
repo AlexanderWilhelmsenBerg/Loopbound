@@ -193,7 +193,7 @@ Instruction normally changes the **ceiling, practice quality, available curricul
 
 The UX must distinguish these states without reducing them to “XP capped — find trainer”: productive practice → slowing learning → self-taught plateau → discovery that better instruction exists → access to an appropriate source → instruction → renewed learning potential → further practice. An undiscovered teacher or source must not be named by the interface.
 
-## 3.3 Exact action/encounter Mastery grows quickly and has a hard endpoint
+## 3.3 Exact action/route/encounter Mastery grows quickly and has a hard endpoint
 
 Exact Mastery represents finite familiarity with one authored action, route, routine or encounter. It grows faster than broad Skill because the protagonist is learning a narrow repeated problem.
 
@@ -623,13 +623,15 @@ Acceptance: authored actions can express the semantics needed by later learning/
 
 **Primary implementation owner:** Agent 40. **Design gate:** Agent 20; presentation gate Agent 30.
 
-- hard-cap exact action/encounter Mastery;
-- award zero exact progress after cap;
-- keep broad group familiarity behavior intact unless explicitly changed;
+- hard-cap applicable exact action/task, route/travel-familiarity and encounter Mastery wherever those exact forms currently exist;
+- award zero additional exact-Mastery/familiarity progress or execution benefit after the authored endpoint;
+- keep broad group familiarity behavior intact unless explicitly changed, including the existing broad travel group;
+- keep Skill from raising any exact action/task, route or encounter endpoint;
 - add sentry acceptance proving it cannot be farmed for infinite **exact-Mastery** progress;
-- present “fully understood” truthfully without leaking undiscovered encounter structure, future moves, hidden Methods or hidden denominators.
+- add route/travel acceptance proving repeated travel reaches a literal finite local-familiarity endpoint rather than only approaching an asymptote;
+- present “fully understood” truthfully where appropriate without leaking undiscovered encounter structure, future moves, hidden Methods, hidden denominators, or undiscovered route/Knowledge information.
 
-Acceptance: exact Mastery has a literal finite endpoint, “fully understood” is observable without leaking undiscovered encounter information, broad group Mastery remains intact under its existing rules, and the sentry cannot be farmed for infinite exact progress. Formal Skill learning/challenge relevance is not required by this slice.
+Acceptance: applicable exact action/task Mastery, local route/travel familiarity and exact encounter Mastery each have a literal finite endpoint with zero further exact gain after that endpoint; tests cover the shipped route/travel-familiarity path rather than silently omitting it; Skill does not raise those exact endpoints; “fully understood” is observable where appropriate without leaking undiscovered encounter or route information; broad group Mastery remains intact under its existing rules; and the sentry cannot be farmed for infinite exact progress. Discovery/Knowledge still determines whether a route exists or is understood informationally, while exact route Mastery/familiarity represents repeated execution of an already available route. Formal Skill learning/challenge relevance is not required by this slice.
 
 ## Slice 4 — General Skill foundation
 

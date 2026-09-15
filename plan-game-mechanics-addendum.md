@@ -34,11 +34,11 @@ Broad Mastery groups must not become a second player-facing Skill tree.
 
 ### No automatic Mastery-to-Skill feeding
 
-Task Mastery and broad Mastery do not automatically convert into or feed general Skill progress.
+Exact task/route/encounter Mastery and broad Mastery do not automatically convert into or feed general Skill progress.
 
 One action may independently grant:
 
-- exact task/encounter Mastery;
+- exact task/route/encounter Mastery;
 - a small amount of broad group Mastery;
 - relevant general Skill practice;
 
@@ -46,7 +46,7 @@ but each reward is governed by its own mechanics.
 
 ## 2. Exact Mastery has a finite useful endpoint
 
-Exact task and encounter Mastery uses a **literal finite effective-practice cap**.
+Exact task, local route/travel-familiarity and encounter Mastery use a **literal finite effective-practice cap**.
 
 Once that cap is reached:
 
@@ -127,7 +127,7 @@ As competence approaches the current ceiling:
 
 - general Skill growth slows;
 - the UI should communicate diminishing new learning qualitatively;
-- exact Mastery may continue if the exact task/encounter is not yet fully understood.
+- exact Mastery may continue if the exact task/route/encounter is not yet fully understood.
 
 ### At the plateau
 
@@ -410,7 +410,7 @@ When general Skills are introduced, existing save data should preserve what it a
 
 ### Task Mastery
 
-Retain as task/encounter Mastery.
+Retain as exact task/route/encounter Mastery, including the shipped local travel-familiarity layer where applicable.
 
 Do not convert into general Skill competence.
 
