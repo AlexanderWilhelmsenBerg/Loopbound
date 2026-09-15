@@ -24,7 +24,10 @@
             { "type": "muscleMemoryReps", "repId": "rep_resolve", "amount": 1 }
           ]
         }
-      ]
+      ],
+      "category": "Travel",
+      "exertion": "Heavy",
+      "persistence": []
     },
     {
       "id": "act_give_up_chase",
@@ -45,7 +48,10 @@
           "baseTimeCostSec": 120,
           "grants": []
         }
-      ]
+      ],
+      "category": "Utility",
+      "exertion": "None",
+      "persistence": []
     },
     {
       "id": "act_read_creek_trail",
@@ -66,7 +72,10 @@
             { "type": "setLoopFlag", "flag": "trail_found", "value": true }
           ]
         }
-      ]
+      ],
+      "category": "Search",
+      "exertion": "Light",
+      "persistence": ["persistentCompletion"]
     }
   ],
   "regions": [
@@ -81,8 +90,20 @@
       "unlockHint": "Follow the bandits before the trail goes cold.",
       "musicCue": "stealth_theme",
       "travelEdges": [
-        { "toRegionId": "orchard_row", "baseTimeCostSec": 300 },
-        { "toRegionId": "briar_lane", "baseTimeCostSec": 420 }
+        {
+          "toRegionId": "orchard_row",
+          "baseTimeCostSec": 300,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": ["loopLocalPhysicalOutcome", "persistentMastery"]
+        },
+        {
+          "toRegionId": "briar_lane",
+          "baseTimeCostSec": 420,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": ["loopLocalPhysicalOutcome", "persistentMastery"]
+        }
       ],
       "generatorsAvailable": []
     },
@@ -97,8 +118,20 @@
       "unlockHint": "Reach the old stile and keep moving.",
       "musicCue": "stealth_theme",
       "travelEdges": [
-        { "toRegionId": "orchard_gate", "baseTimeCostSec": 420 },
-        { "toRegionId": "creek_ford", "baseTimeCostSec": 540 }
+        {
+          "toRegionId": "orchard_gate",
+          "baseTimeCostSec": 420,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": ["loopLocalPhysicalOutcome", "persistentMastery"]
+        },
+        {
+          "toRegionId": "creek_ford",
+          "baseTimeCostSec": 540,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": ["loopLocalPhysicalOutcome", "persistentMastery"]
+        }
       ],
       "generatorsAvailable": []
     },
@@ -113,8 +146,20 @@
       "unlockHint": "The chase runs through Briar Lane.",
       "musicCue": "stealth_theme",
       "travelEdges": [
-        { "toRegionId": "briar_lane", "baseTimeCostSec": 540 },
-        { "toRegionId": "fallen_oak", "baseTimeCostSec": 420 }
+        {
+          "toRegionId": "briar_lane",
+          "baseTimeCostSec": 540,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": ["loopLocalPhysicalOutcome", "persistentMastery"]
+        },
+        {
+          "toRegionId": "fallen_oak",
+          "baseTimeCostSec": 420,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": ["loopLocalPhysicalOutcome", "persistentMastery"]
+        }
       ],
       "generatorsAvailable": []
     },
@@ -129,8 +174,20 @@
       "unlockHint": "Find where the bandits left the creek.",
       "musicCue": "stealth_theme",
       "travelEdges": [
-        { "toRegionId": "creek_ford", "baseTimeCostSec": 420 },
-        { "toRegionId": "amulet_hollow", "baseTimeCostSec": 360 }
+        {
+          "toRegionId": "creek_ford",
+          "baseTimeCostSec": 420,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": ["loopLocalPhysicalOutcome", "persistentMastery"]
+        },
+        {
+          "toRegionId": "amulet_hollow",
+          "baseTimeCostSec": 360,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": ["loopLocalPhysicalOutcome", "persistentMastery"]
+        }
       ],
       "generatorsAvailable": []
     }
@@ -139,31 +196,21 @@
     {
       "id": "evt_run_for_help",
       "trigger": { "type": "actionPerformed", "actionId": "act_run_for_help" },
-      "conditions": [
-        { "type": "flag", "flag": "wore_amulet_once", "equals": false }
-      ],
+      "conditions": [{ "type": "flag", "flag": "wore_amulet_once", "equals": false }],
       "priority": 95,
-      "effects": [
-        { "type": "showDialogue", "dialogueId": "dlg_ran_for_help" }
-      ]
+      "effects": [{ "type": "showDialogue", "dialogueId": "dlg_ran_for_help" }]
     },
     {
       "id": "evt_give_up_chase",
       "trigger": { "type": "actionPerformed", "actionId": "act_give_up_chase" },
-      "conditions": [
-        { "type": "flag", "flag": "wore_amulet_once", "equals": false }
-      ],
+      "conditions": [{ "type": "flag", "flag": "wore_amulet_once", "equals": false }],
       "priority": 95,
-      "effects": [
-        { "type": "showDialogue", "dialogueId": "dlg_gave_up_chase" }
-      ]
+      "effects": [{ "type": "showDialogue", "dialogueId": "dlg_gave_up_chase" }]
     },
     {
       "id": "evt_chase_started",
       "trigger": { "type": "actionPerformed", "actionId": "act_follow_bandits" },
-      "conditions": [
-        { "type": "flag", "flag": "wore_amulet_once", "equals": false }
-      ],
+      "conditions": [{ "type": "flag", "flag": "wore_amulet_once", "equals": false }],
       "priority": 90,
       "effects": [
         { "type": "setLoopFlag", "flag": "chase_started", "value": true },
@@ -174,9 +221,7 @@
     {
       "id": "evt_old_stile",
       "trigger": { "type": "location", "regionId": "orchard_gate" },
-      "conditions": [
-        { "type": "flag", "flag": "wore_amulet_once", "equals": false }
-      ],
+      "conditions": [{ "type": "flag", "flag": "wore_amulet_once", "equals": false }],
       "priority": 70,
       "effects": [
         { "type": "setLoopFlag", "flag": "left_orchard", "value": true },
@@ -186,20 +231,14 @@
     {
       "id": "evt_briar_lane",
       "trigger": { "type": "location", "regionId": "briar_lane" },
-      "conditions": [
-        { "type": "flag", "flag": "wore_amulet_once", "equals": false }
-      ],
+      "conditions": [{ "type": "flag", "flag": "wore_amulet_once", "equals": false }],
       "priority": 60,
-      "effects": [
-        { "type": "showDialogue", "dialogueId": "dlg_briar_lane" }
-      ]
+      "effects": [{ "type": "showDialogue", "dialogueId": "dlg_briar_lane" }]
     },
     {
       "id": "evt_creek_ford",
       "trigger": { "type": "location", "regionId": "creek_ford" },
-      "conditions": [
-        { "type": "flag", "flag": "wore_amulet_once", "equals": false }
-      ],
+      "conditions": [{ "type": "flag", "flag": "wore_amulet_once", "equals": false }],
       "priority": 60,
       "effects": [
         { "type": "showDialogue", "dialogueId": "dlg_creek_ford" },
@@ -218,9 +257,7 @@
     {
       "id": "evt_fallen_oak",
       "trigger": { "type": "location", "regionId": "fallen_oak" },
-      "conditions": [
-        { "type": "flag", "flag": "wore_amulet_once", "equals": false }
-      ],
+      "conditions": [{ "type": "flag", "flag": "wore_amulet_once", "equals": false }],
       "priority": 80,
       "effects": [
         { "type": "setLoopFlag", "flag": "amulet_drop_seen", "value": true },
@@ -237,9 +274,7 @@
         { "type": "loopFlag", "flag": "amulet_drop_seen", "equals": false }
       ],
       "priority": 75,
-      "effects": [
-        { "type": "showDialogue", "dialogueId": "dlg_chase_lost" }
-      ]
+      "effects": [{ "type": "showDialogue", "dialogueId": "dlg_chase_lost" }]
     }
   ],
   "dialogues": [
@@ -253,14 +288,7 @@
         {
           "speaker": "narration",
           "text": "You missed the way the bandits took your friend. You will never find them.",
-          "choices": [
-            {
-              "text": "Start again.",
-              "effects": [
-                { "type": "endLoop", "cause": "voluntary_reset", "headline": "You ran for help and lost the only trail." }
-              ]
-            }
-          ]
+          "choices": [{ "text": "Start again.", "effects": [{ "type": "endLoop", "cause": "voluntary_reset", "headline": "You ran for help and lost the only trail." }] }]
         }
       ]
     },
@@ -273,14 +301,7 @@
         {
           "speaker": "narration",
           "text": "You are not the hero of the story.",
-          "choices": [
-            {
-              "text": "Start again.",
-              "effects": [
-                { "type": "endLoop", "cause": "voluntary_reset", "headline": "You chose not to follow." }
-              ]
-            }
-          ]
+          "choices": [{ "text": "Start again.", "effects": [{ "type": "endLoop", "cause": "voluntary_reset", "headline": "You chose not to follow." }] }]
         }
       ]
     },
@@ -347,14 +368,7 @@
         {
           "speaker": "player",
           "text": "...",
-          "choices": [
-            {
-              "text": "Start again.",
-              "effects": [
-                { "type": "endLoop", "cause": "death", "headline": "You lost the trail in the woods. Next time, remember where it turns." }
-              ]
-            }
-          ]
+          "choices": [{ "text": "Start again.", "effects": [{ "type": "endLoop", "cause": "death", "headline": "You lost the trail in the woods. Next time, remember where it turns." }] }]
         }
       ]
     }
