@@ -150,12 +150,14 @@ test("recognized Swordsmanship becomes Learning and stays usable at 400px / 1.3x
   const download = await downloadPromise;
   const downloadPath = await download.path();
   if (!downloadPath) throw new Error("Exported save had no local path");
-  const save = JSON.parse(readFileSync(downloadPath, "utf8"));
+  const exported = readFileSync(downloadPath, "utf8").trim();
+  const save = JSON.parse(Buffer.from(exported, "base64").toString("utf8"));
   save.persistent.progress ??= {};
   save.persistent.progress["skill:swordsmanship:competence"] = 10;
   save.persistent.progress["skill:swordsmanship:known"] = 1;
 
-  await page.getByPlaceholder("Paste an exported save here to import…").fill(JSON.stringify(save));
+  const editedExport = Buffer.from(JSON.stringify(save), "utf8").toString("base64");
+  await page.getByPlaceholder("Paste an exported save here to import…").fill(editedExport);
   await page.getByRole("button", { name: "Import save" }).click();
   await expect(page.getByText("Save imported.")).toBeVisible();
 
