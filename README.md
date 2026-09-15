@@ -138,16 +138,16 @@ mobile OSes may kill the app at any time.
 
 ---
 
-## Architecture (matches GAME_SPEC.md)
+## Architecture
 
 ```
 src/
   engine/     GameClock+orchestrator (Game.ts), LoopManager (reset/carryover),
               EventEngine (generic trigger/condition/effect evaluator),
-              modifiers (skill-driven time compression), serialize (saves+migrations)
+              modifiers (Mastery, timing, yield and progression), serialize (saves+migrations)
   model/      GameState types (PersistentProgress vs LoopState) + content-pack schema
-  content/    JSON content packs: balance.json, core.json (world/schools/generators/
-              muscle-memory tree), act1.json (the entire Act 1 story), manifest.json
+  content/    JSON content packs: balance.json, core.json, prologue-expansion.json,
+              framework.json, manifest.json, plus story/*.json area/story packs
   ui/         React views (World, Routes, Schools, Memory, Journal, Settings),
               dialogue + loop-summary overlays, canvas pixel-sprite
   platform/   SaveAdapter interface: IndexedDB (web+Tauri webview),
@@ -161,23 +161,23 @@ tests/           vitest: loop/reset model, Act 1 story flow, content integrity
 ### The two rules that hold everything together
 
 1. **`LoopState` is wiped and rebuilt from `PersistentProgress` on every reset** —
-   `LoopManager.createLoopState()` is the only place a loop is constructed. Muscle Memory,
-   Aptitude, Journal, lore, unlocked regions and persistent flags survive; everything else dies
-   with you.
+   `LoopManager.createLoopState()` is the only place a loop is constructed. Persistent Mastery
+   ledgers, Aptitude, Journal, lore, unlocked regions and persistent flags survive; everything
+   else dies with you.
 2. **Content is data.** Regions, actions (with multi-method resolution + `sourceType` XP rates +
-   once-solved puzzle flags), generators, schools/tiers, the muscle-memory tree, NPCs, story
-   events, dialogue (with loop-count variants) and journal topics are all JSON evaluated by a
-   generic trigger/condition/effect engine. Adding Act 2 = a new pack file + a manifest entry +
-   one import line in `src/content/index.ts`. New primitives, if ever needed, are single registry
-   additions in `EventEngine.ts` / `conditions.ts`.
+   once-solved puzzle flags), generators, schools/tiers, Mastery configuration, NPCs, story
+   events, dialogue (with loop-count variants) and journal topics are data-driven and evaluated
+   by the shared content/event machinery. Story packs are composed under `src/content/story/`;
+   new engine primitives belong in the existing registries rather than one-off story code.
 
 ### Core systems
 
-- **Doom clock (§6.3):** every loop is the same fixed length (2 in-loop days ≈ 48 real minutes at
-  the default 60× time scale). Skill never extends it — it compresses your action/travel time
-  (§6.7) so you fit more into the same budget. Always visible in the top bar.
-- **Muscle Memory (fast axis):** action reps → points at loop end (sqrt curve per loop, lifetime
-  diminishing returns) → permanent efficiency tree.
+- **Fixed loop budget:** every loop has the same underlying catastrophe deadline. Ordinary world
+  time remains visible, but the catastrophe countdown is not exposed before the protagonist has
+  learned it. Progression makes solved work faster rather than arbitrarily extending the loop.
+- **Mastery:** repeated execution builds persistent familiarity. Exact task and local-route
+  familiarity have a finite endpoint; broad Mastery groups continue under their own diminishing-
+  return curves. Full exact familiarity never makes the physical action unavailable.
 - **Aptitude (slow axis):** 7 schools, persistent XP/tiers; XP source matters
   (instruction 2.5× > dedicated study 1.5× > applied use 1× > exposure 0.25×).
 - **Route graph (§6.6):** regions with travel-time edges drawn from the doom-clock budget;
@@ -194,11 +194,11 @@ tests/           vitest: loop/reset model, Act 1 story flow, content integrity
 
 ### Content authoring
 
-See `src/content/act1.json` for the full working example (the orchard prologue → kidnapping →
-amulet → bandit wall → wizard-ritual climax with two endings). Run `npm run validate:content`
-after editing — it checks structure *and* resolves cross-pack references (travel edges, dialogue
-and journal targets, deposit/action pairings, tier unlocks); further engine-level checks run in
-`npm test` (tests/content.test.ts).
+The shipped story is split across `src/content/story/*.json`, with shared world/system content in
+`core.json`, `prologue-expansion.json`, `balance.json` and `framework.json`. Run
+`npm run validate:content` after editing — it checks structure *and* resolves cross-pack
+references (travel edges, dialogue and journal targets, deposit/action pairings, tier unlocks);
+further engine-level checks run in `npm test`.
 
 Two region flags decide where a loop starts: `startingRegion` is where every loop after the first
 resets to, and `prologueStartingRegion` is where loop 1 opens, before the amulet is ever worn.
