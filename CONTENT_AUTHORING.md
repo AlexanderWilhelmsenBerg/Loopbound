@@ -123,6 +123,8 @@ the event would then never fire at all.
 
 ## Actions and mastery
 
+The canonical Gameplay-owned category, exertion and persistence mappings — including legacy compatibility defaults and method overrides — live in [`docs/gameplay/gameplay-tables.md`](docs/gameplay/gameplay-tables.md). Repository-owned shipped actions should be explicitly classified there; do not infer these semantics from IDs, labels, stats, animations, story context or `actionKind`.
+
 Every action has an exact-task familiarity. Related actions can additionally share a broad mastery family:
 
 ```json
