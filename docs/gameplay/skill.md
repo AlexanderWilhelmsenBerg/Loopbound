@@ -1,33 +1,32 @@
 # Loopbound Skills — Tree, Learning Math, and Act Gates
 
-**Status:** Slice-4 foundation implemented in PR #42 pending final independent acceptance/merge; the applied-learning design below remains future Slice-5+ work.  
+**Status:** Slice-5 applied Swordsmanship learning is implemented on PR #44 and remains unmerged pending independent acceptance. Slice 6+ teacher/instruction routes remain future work.  
 **Owner:** Agent 20 — Gameplay Mechanics & Balance.  
 **Related:** `plan.md`, `docs/story/acts/act-01-the-hollow.md`, `act-02-the-schools-and-the-prison.md`, `act-03-arenthia-and-the-source-of-magic.md`.
 
-## Current implementation boundary — Slice 4
+## Current implementation boundary — Slice 5
 
-Implemented in Slice 4:
+Implemented by Slice 4/5:
 
-- formal mundane `SkillDef` with stable ID, display name, and description/domain;
-- sparse persistent Skill competence on `PersistentProgress.progress`;
-- safe zero defaults plus repair/fail-closed handling for missing or malformed competence;
-- read-only `skillAtLeast`;
-- exactly one production Skill: `swordsmanship` / **Swordsmanship**;
-- no current player-facing Skill UI, production earning path, or current mechanical effect.
+- formal mundane `SkillDef` and sparse persistent competence;
+- exactly one production mundane Skill: `swordsmanship` / **Swordsmanship**;
+- persistent current Skill ceiling and persistent known marker, with safe sparse old-save resolution;
+- explicit `ActionMethod.skillRelationship` metadata for Skill performance and practice;
+- lived-time applied learning with diminishing gain, an exact finite self-taught plateau, and no overflow/banked practice;
+- authored challenge relevance for the fixed west-sentry sword problem;
+- transferable Swordsmanship time performance that stacks with, but does not alter, exact/broad Mastery;
+- recognition only after a resolved positive qualifying practice episode;
+- the existing **Mastery** destination becoming **Learning** only after recognition, while Mastery/Familiarity remains separately visible.
 
-Existing Mastery, magical Aptitude, historical progress, sentry content, and `rep_swordplay` do not seed or convert into Swordsmanship competence.
+Production practice sources are only the deliberate sword drill and the west sentry's sword Method. Historical Mastery, Aptitude, sentry/story history, equipment ownership, Combat category, IDs, labels and animations do not seed or infer Swordsmanship.
 
-Future Slice-5+ design only:
+Not implemented in Slice 5:
 
-- applied Skill learning and ordinary Skill practice/earning;
-- self-taught plateaus and learning ceilings;
-- teachers and curriculum;
-- challenge relevance;
-- Skill performance effects;
-- Skill-based Methods;
-- Survival interactions and other future integrations.
+- any teacher-raised ceiling route, named teacher/location, curriculum, lesson or next-ceiling disclosure;
+- generalized trainers or Method-discovery progression;
+- Survival meters/interactions.
 
-The detailed design below describes that future applied-learning system and must not be read as shipped Slice-4 behavior.
+The later curriculum sections describe future direction; they are not evidence that those sources exist in current gameplay.
 
 ## 1. Core learning contract
 
@@ -99,49 +98,38 @@ These are independent inputs, not conversion paths. A skilled swordsman should a
 
 ## 3. General Skill learning curve
 
-General Skills use a saturating curve toward a **current learning ceiling**.
+General Skills learn toward a **current finite learning ceiling**. Slice 5 uses one closed-form update over qualifying lived execution time.
 
 Let:
 
-- `S` = current competence, 0–100;
-- `C` = current learning ceiling, 0–100;
-- `R` = base learning rate in skill-points per effective in-loop hour;
-- `H` = effective practice time in hours;
-- `Q` = challenge relevance, 0–1;
-- `I` = instruction/practice quality multiplier.
+- `S` = current competence;
+- `C` = resolved current learning ceiling;
+- `R` = base learning rate per effective in-loop hour;
+- `Q` = challenge relevance in `[0,1]`;
+- `I` = positive practice-quality multiplier;
+- `H` = qualifying lived in-loop hours.
 
-Proposed update:
-
-```text
-S_new = C - (C - S) * exp(-(R * Q * I * H) / C)
-```
-
-Equivalent instantaneous rate:
+When `S < C`, `Q > 0`, `I > 0`, and `H > 0`:
 
 ```text
-dS/dH = R * Q * I * (1 - S/C)
+candidate = C - (C - S) * exp(-(R * Q * I * H) / C)
+clamped   = min(C, max(S, candidate))
+
+if C - clamped <= plateauSnap:
+    S_new = C
+else:
+    S_new = clamped
 ```
 
-This gives rapid early learning and naturally diminishing returns near the current ceiling.
+Otherwise Skill gain is exactly zero. Slice-5 production values are `R = 3.5` competence/effective hour and `plateauSnap = 0.05`. There is no completion bonus. Repeated bounded execution steps are equivalent to the same closed form for the actually lived time, and no time beyond an action's simulated execution is credited.
 
-### Prototype self-taught Swordsmanship
+### Self-taught Swordsmanship
 
-Swordsmanship is intentionally a **Slow** Skill. Meaningful sword use can establish crude Swordsmanship once the protagonist understands what they are attempting; formal instruction is not required for the first point of competence. Serah/another credible teacher becomes important for getting beyond self-taught habits.
+Swordsmanship starts with a self-taught ceiling of `25`. The deliberate drill uses `Q=1` while below that ceiling and quality `I=1.00`; the west sentry sword Method uses quality `I=0.75` plus its fixed-problem relevance model. Early practice therefore teaches visibly, but broad learning slows as competence rises.
 
-For deliberate self-practice with `S=0`, `C=25`, `R=3.5`, `Q=1`, `I=1`:
+The plateau is literal: when the snap boundary is crossed the stored value becomes exactly the current ceiling, and all excess is discarded. At `S >= C`, further qualifying practice awards zero broad Skill gain. There is no hidden XP, banked hours, pending overflow, or later payout if a future source raises the ceiling. Competence already above a resolved ceiling is preserved rather than reduced.
 
-| Effective practice | Skill |
-| ---: | ---: |
-| 1 h | ~3.3 |
-| 2 h | ~6.1 |
-| 4 h | ~10.7 |
-| 8 h | ~16.8 |
-| 12 h | ~20.3 |
-| 20 h | ~23.5 |
-
-Unguided dangerous fighting uses a lower prototype quality (`I≈0.75`). At full challenge relevance that is approximately `+0.5` Skill for 12 minutes of lived exposure, `+1.9` for 45 minutes, `+4.7` for 2 hours, and `+8.6` for 4 hours from a starting Skill of zero. A few sentry deaths therefore create visible broad learning without remotely making the protagonist an expert swordsman.
-
-The player improves visibly at first, then approaches the current learning ceiling and gains less from repeating the same mistakes.
+Learning-state presentation uses the remaining fraction `(C-S)/C`: above `35%` remaining is **Learning through practice**; `10–35%` is **Learning more slowly**; `0–10%` is **Near the limit of self-teaching**; `S >= C` is **Self-taught limit reached**. This classification is engine-owned, not recalculated in React.
 
 ## 4. Sources raise learning potential
 
@@ -195,33 +183,28 @@ If part of a lesson is real practice, that practice may produce ordinary Skill p
 
 ## 5. Trivial practice stops teaching
 
-Use challenge relevance so weak enemies and easy actions eventually stop being useful training:
+Challenge relevance controls **broad Skill learning only**. Slice 5 deliberately does not use current weakness, equipment sabotage, deliberately slow execution, death count, or Method switching as a proxy for challenge. The west sentry uses retained capability against one fixed problem.
+
+Let:
 
 ```text
-Q = 1 / (1 + exp((S - D) / W))
+S_eff = clamp(S, 0, 100)
+E = clamp(exactTaskReps / exactHardCapReps, 0, 1)
+G = clamp((combatGroupSpeed - 1) / (combatGroupMaxSpeed - 1), 0, 1)
+P = S_eff + 6 * E + 4 * G
 ```
 
-- `D` = learning difficulty of the action/encounter;
-- `W` = width of the useful challenge band.
-
-Prototype west-sentry broad Swordsmanship values:
+Then:
 
 ```text
-D = 30
-W = 6
+P <= 8   -> Q = 1
+P >= 24  -> Q = 0
+otherwise -> Q = (24 - P) / 16
 ```
 
-| Swordsmanship | sentry `Q` |
-| ---: | ---: |
-| 0 | ~0.99 |
-| 15 | ~0.92 |
-| 25 | ~0.70 |
-| 30 | 0.50 |
-| 40 | ~0.16 |
-| 50 | ~0.03 |
-| 60 | <0.01 |
+Increasing retained Swordsmanship, exact sentry familiarity, or broad Combat familiarity can only keep relevance equal or make it lower. Once `P >= 24`, the sentry grants literally zero further broad Swordsmanship even if the encounter is still repeatable and exact/broad Mastery can independently change. Evocation and slip-past have no Swordsmanship practice relationship, so switching Methods cannot reset this relevance.
 
-The sentry remains a physical obstacle but eventually stops being a useful combat teacher. Exact sentry Mastery also needs a true finite cap.
+This fixed-problem model is authored through the `fixed_west_sentry` challenge profile rather than inferred from the Combat category. Other problems may use different explicit profiles; absence of Skill metadata means no Skill relevance.
 
 ## 6. Exact Mastery has a finite endpoint
 
