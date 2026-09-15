@@ -96,7 +96,7 @@ describe("Slice 5 Skill learning sources and formula", () => {
     const g = sentryFixture();
     expect(g.performAction("act_fight_bandit_sentry", "method_sword")).toBe(true);
     g.advanceLoop(2_000);
-    expect(g.state.loop.ended).toBe(true);
+    expect(g.state.loop.ended).toMatchObject({ cause: "death" });
     expect(getSkillCompetence(g.state, SKILL)).toBeGreaterThan(0);
     expect(isSkillKnown(g.state, SKILL)).toBe(true);
     expect(g.state.persistent.muscleMemory.lifetimeReps.rep_task_act_fight_bandit_sentry ?? 0).toBeGreaterThan(0);
