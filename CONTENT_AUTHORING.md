@@ -288,6 +288,31 @@ The World screen contains **Story & Activity Log**, newest first. It records:
 
 The log is meant to be readable history, not merely a debug console. If a dialogue or lore popup was missed, the important text should still be recoverable there.
 
+
+## Mundane Skill definitions
+
+Slice 4 adds the content foundation for broad mundane Skills. A `SkillDef` is normal content-pack data with exactly these required fields:
+
+```json
+{
+  "id": "swordsmanship",
+  "name": "Swordsmanship",
+  "description": "Broad transferable mundane competence in fighting effectively with swords."
+}
+```
+
+Skill IDs are stable references. They must be unique across loaded packs and use a non-empty string ID, non-blank display name, and non-blank description/domain. The Slice-4 implementation defines `swordsmanship`; definition existence alone does not mean the protagonist knows it, can see it, or can earn it. Skills are distinct from exact/broad **Mastery** and from magical **Aptitude**.
+
+Content may use the read-only condition:
+
+```json
+{ "type": "skillAtLeast", "skillId": "swordsmanship", "competence": 1.5 }
+```
+
+`competence` must be a finite number strictly greater than zero, and `skillId` must reference a defined Skill. Repository JSON validation rejects duplicate/malformed Skill definitions, invalid thresholds, and undefined references. `validateEditableContent()` applies the same Skill-definition/reference/threshold rules to resolved Content Studio/import/browser-override content so cloning/import does not silently discard Skills or Skill conditions.
+
+There is deliberately **no production Skill mutation or earning primitive yet**. Do not invent an effect/grant, XP field, teacher, learning ceiling, or practice reward to make a Skill advance; applied Skill learning belongs to Slice 5+.
+
 ## Testing content changes
 
 A normal pull request now runs GitHub Actions with:
