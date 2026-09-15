@@ -22,12 +22,14 @@ test("boots, selects a character, and navigates the main screens", async ({ page
   const nav = page.getByRole("navigation", { name: "Game screens" });
   await expect(nav).toBeVisible();
   await expect(page.getByText("Time is waiting", { exact: false })).toBeVisible();
+  await expect(page.locator(".world-clock")).toHaveText("Day 1 · 00:00");
+  await expect(page.locator(".doom")).toHaveCount(0);
 
   await nav.getByRole("button", { name: /Routes/ }).click();
   await expect(page.getByRole("heading", { name: "Routes" })).toBeVisible();
 
-  await nav.getByRole("button", { name: /Skills/ }).click();
-  await expect(page.getByRole("heading", { name: "Skills" })).toBeVisible();
+  await nav.getByRole("button", { name: /Mastery/ }).click();
+  await expect(page.getByRole("heading", { name: "Mastery" })).toBeVisible();
 
   await nav.getByRole("button", { name: /Journal/ }).click();
   await expect(page.getByRole("heading", { name: "Journal" })).toBeVisible();
@@ -87,4 +89,21 @@ test("shows a locked method that names what it needs, beside the ones you can ta
   await expect(locked).toBeVisible();
   await expect(locked).toBeDisabled();
   await expect(locked).toContainText("needs a way of moving you have not been taught");
+});
+
+test("text scale affects the game UI and remains usable at 400px", async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 800 });
+  await page.getByRole("button", { name: "A boy" }).click();
+  await closeDialogue(page);
+
+  const nav = page.getByRole("navigation", { name: "Game screens" });
+  await nav.getByRole("button", { name: /Settings/ }).click();
+  await page.getByLabel("Text size").selectOption("1.3");
+
+  await expect(page.locator(".app")).toHaveCSS("font-size", "19.5px");
+  await expect(nav.getByRole("button", { name: /Mastery/ })).toBeVisible();
+  const noHorizontalOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth,
+  );
+  expect(noHorizontalOverflow).toBe(true);
 });
