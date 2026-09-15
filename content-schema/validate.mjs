@@ -37,7 +37,7 @@ const EFFECT_TYPES = new Set([
 const CONDITION_TYPES = new Set([
   "flag", "loopFlag", "aptitudeAtLeast", "aptitudeBelow", "journalTopic",
   "loopNumberAtLeast", "resourceAtLeast", "journalTopicCountAtLeast",
-  "region",
+  "region", "skillAtLeast",
 ]);
 const SOURCE_TYPES = new Set(["instruction", "dedicatedStudy", "appliedUse", "passiveExposure"]);
 const SCHOOLS = new Set([
@@ -49,6 +49,12 @@ function checkConditions(file, where, conditions) {
     if (!CONDITION_TYPES.has(c.type)) err(file, `${where}: unknown condition type "${c.type}"`);
     if ((c.type === "aptitudeAtLeast" || c.type === "aptitudeBelow") && !SCHOOLS.has(c.school)) {
       err(file, `${where}: unknown school "${c.school}"`);
+    }
+    if (c.type === "skillAtLeast") {
+      if (typeof c.skillId !== "string" || c.skillId.trim().length === 0) err(file, `${where}: skillAtLeast needs non-empty skillId`);
+      if (typeof c.competence !== "number" || !Number.isFinite(c.competence) || c.competence <= 0) {
+        err(file, `${where}: skillAtLeast competence must be a finite number greater than zero`);
+      }
     }
   }
 }
@@ -67,6 +73,13 @@ function checkPack(file, pack) {
   if (!pack) return;
   if (typeof pack.packId !== "string") err(file, "missing packId");
   if (typeof pack.version !== "number") err(file, "missing version");
+
+  for (const skill of pack.skills ?? []) {
+    const where = `skill ${String(skill?.id ?? "?")}`;
+    if (!skill || typeof skill.id !== "string" || skill.id.trim().length === 0) err(file, `${where}: id must be a non-empty string`);
+    if (typeof skill?.name !== "string" || skill.name.trim().length === 0) err(file, `${where}: name must be a non-blank string`);
+    if (typeof skill?.description !== "string" || skill.description.trim().length === 0) err(file, `${where}: description must be a non-blank string`);
+  }
 
   for (const action of pack.actions ?? []) {
     const where = `action ${action.id}`;
@@ -219,7 +232,7 @@ function checkPack(file, pack) {
 function checkReferences(packs) {
   const all = (key) => packs.flatMap(([, p]) => p?.[key] ?? []);
   const ids = (key) => new Set(all(key).map((x) => x.id));
-  const regions = ids("regions"), resources = ids("resources"), actions = ids("actions");
+  const regions = ids("regions"), resources = ids("resources"), actions = ids("actions"), skills = ids("skills");
   const dialogues = ids("dialogues"), topics = ids("journalTopics"), lore = ids("loreFragments");
   const generators = ids("generators"), deposits = ids("deposits");
 
@@ -252,6 +265,7 @@ function checkReferences(packs) {
       if (node.type === "region") need(regions, node.regionId, file, where, "region");
       if (node.type === "journalTopic") need(topics, node.topicId, file, where, "journalTopic");
       if (node.type === "resourceAtLeast") need(resources, node.resourceId, file, where, "resource");
+      if (node.type === "skillAtLeast") need(skills, node.skillId, file, where, "Skill");
       for (const value of Object.values(node)) refConditions(where, value);
     };
     for (const [key, label] of [
@@ -386,7 +400,7 @@ function loadValidatedPack(file) {
   const pack = load(file);
   checkPack(file, pack);
   loadedPacks.push([file, pack]);
-  for (const list of ["actions", "regions", "generators", "storyEvents", "dialogues", "journalTopics", "loreFragments", "deposits", "resources"]) {
+  for (const list of ["actions", "regions", "generators", "storyEvents", "dialogues", "journalTopics", "loreFragments", "deposits", "resources", "skills"]) {
     for (const item of pack?.[list] ?? []) {
       const key = `${list}:${item.id}`;
       if (seenIds.has(key)) err(file, `duplicate id across packs: ${key}`);
