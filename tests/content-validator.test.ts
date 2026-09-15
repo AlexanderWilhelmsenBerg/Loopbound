@@ -58,6 +58,28 @@ describe("content-schema/validate.mjs", () => {
     expect(status).toBe(0);
   });
 
+  it.each(["missing", "non-numeric", "non-finite", "zero", "negative"])(
+    "rejects %s task hardCapReps in repository content",
+    (kind) => {
+      const file = join(sandbox, "src/content/balance.json");
+      if (kind === "non-finite") {
+        const raw = readFileSync(file, "utf8").replace('"hardCapReps": 12', '"hardCapReps": 1e9999');
+        writeFileSync(file, raw);
+      } else {
+        patchPack("src/content/balance.json", (pack) => {
+          if (kind === "missing") delete pack.mastery.task.hardCapReps;
+          if (kind === "non-numeric") pack.mastery.task.hardCapReps = "12";
+          if (kind === "zero") pack.mastery.task.hardCapReps = 0;
+          if (kind === "negative") pack.mastery.task.hardCapReps = -1;
+        });
+      }
+
+      const { status, output } = validate();
+      expect(status).toBe(1);
+      expect(output).toContain("hardCapReps");
+    },
+  );
+
   it("rejects a region condition naming a region that does not exist", () => {
     patchPack("src/content/story/bandit-camp.json", (pack) => {
       const ambush = pack.storyEvents.find((e: { id: string }) => e.id === "evt_bandit_ambush");

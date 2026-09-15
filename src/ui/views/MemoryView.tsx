@@ -1,5 +1,7 @@
 import { game, useGameRev } from "../gameInstance";
 import {
+  exactFamiliarityComplete,
+  exactPracticeReps,
   masteryCurveSpeed,
   masterySpeedMultiplier,
   practiceReps,
@@ -18,16 +20,32 @@ function taskLabel(taskId: string): string {
   return action?.displayName ?? taskId.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-function PracticeRow({ label, repId, speed }: { label: string; repId: string; speed: number }) {
+function PracticeRow({
+  label,
+  repId,
+  speed,
+  fullyFamiliar = false,
+}: {
+  label: string;
+  repId: string;
+  speed: number;
+  fullyFamiliar?: boolean;
+}) {
   const g = game();
   const total = practiceReps(g.state, repId);
   const thisLoop = g.state.loop.repsThisLoop[repId] ?? 0;
   return (
-    <div className="summary-row" style={{ alignItems: "center" }}>
-      <span>
+    <div className="summary-row mastery-row">
+      <span className="mastery-row-main">
         <strong>{label}</strong>
-        <span className="dim"> · {formatPractice(total)} practice</span>
-        {thisLoop > 0 && <span className="done-tag" style={{ marginLeft: 7 }}>+{formatPractice(thisLoop)} this loop</span>}
+        {fullyFamiliar ? (
+          <span className="mastery-complete"> · ✓ Fully familiar</span>
+        ) : (
+          <>
+            <span className="dim"> · {formatPractice(total)} practice</span>
+            {thisLoop > 0 && <span className="done-tag mastery-loop-gain">+{formatPractice(thisLoop)} this loop</span>}
+          </>
+        )}
       </span>
       <span className="val"><strong>{speed.toFixed(2)}×</strong></span>
     </div>
@@ -68,7 +86,8 @@ export function MemoryView() {
       <p className="dim">
         Mastery is retained familiarity from doing the work. Each action develops a fast exact-task
         familiarity and, when applicable, a slower broad familiarity shared with related work. Both
-        curves have diminishing returns and are editable in Admin → Balance.
+        curves have diminishing returns and are editable in Admin → Balance. Exact task and local-route
+        familiarity can become fully familiar while broad familiarity continues improving.
       </p>
 
       {!hasAnything && (
@@ -81,7 +100,7 @@ export function MemoryView() {
         <div className="card">
           <h3>Exact tasks</h3>
           <div className="dim" style={{ marginBottom: 8 }}>
-            Fast learning, capped at {cfg.task.maxSpeed.toFixed(1)}× before broad familiarity is added.
+            Fast familiarity with one specific task. Fully familiar tasks stay repeatable, but repeating that exact task no longer increases its exact familiarity.
           </div>
           {taskIds.map((repId) => {
             const taskId = repId.slice("rep_task_".length);
@@ -90,7 +109,8 @@ export function MemoryView() {
                 key={repId}
                 repId={repId}
                 label={taskLabel(taskId)}
-                speed={masteryCurveSpeed(practiceReps(g.state, repId), cfg.task)}
+                speed={masteryCurveSpeed(exactPracticeReps(g.state, repId, cfg.task), cfg.task)}
+                fullyFamiliar={exactFamiliarityComplete(g.state, repId, cfg.task)}
               />
             );
           })}
@@ -124,7 +144,7 @@ export function MemoryView() {
 
       {travelIds.length > 0 && (
         <div className="card">
-          <h3>Local route knowledge</h3>
+          <h3>Local route familiarity</h3>
           {travelIds.map((repId) => {
             const regionId = repId.slice("rep_travel_".length);
             const region = g.content.regions[regionId];
@@ -133,7 +153,8 @@ export function MemoryView() {
                 key={repId}
                 repId={repId}
                 label={`Routes around ${region?.displayName ?? regionId}`}
-                speed={masteryCurveSpeed(practiceReps(g.state, repId), cfg.task)}
+                speed={masteryCurveSpeed(exactPracticeReps(g.state, repId, cfg.task), cfg.task)}
+                fullyFamiliar={exactFamiliarityComplete(g.state, repId, cfg.task)}
               />
             );
           })}
@@ -152,6 +173,14 @@ export function MemoryView() {
               speed={masterySpeedMultiplier(g.state, repId)}
             />
           ))}
+        </div>
+      )}
+
+      {(taskIds.length > 0 || travelIds.length > 0) && (
+        <div className="card mastery-explanation">
+          <span className="hint">
+            <strong>Fully familiar</strong> means repeating that exact task or local route will not make it more familiar. You can still do it again.
+          </span>
         </div>
       )}
 

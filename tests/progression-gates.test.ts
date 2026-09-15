@@ -22,6 +22,8 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
     expect(method.practice?.repId).toBe("rep_swordplay");
     expect(method.committed).toBe(true);
 
+    const exactCap = g.content.balance.mastery.task.hardCapReps;
+    const groupRepId = actionMasteryBreakdown(g.state, g.content, action, method).groupRepId!;
     let deaths = 0;
     let previousStartTime = effectiveActionTimeSec(g.state, g.content, action, method);
     expect(previousStartTime).toBe(13_500);
@@ -30,6 +32,7 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
       g.state.loop.worldState.has_sword = true;
       const taskRep = taskPracticeRepId(action, method);
       const beforeLifetime = g.state.persistent.muscleMemory.lifetimeReps[taskRep] ?? 0;
+      const beforeBroadLifetime = g.state.persistent.muscleMemory.lifetimeReps[groupRepId] ?? 0;
       const startTime = effectiveActionTimeSec(g.state, g.content, action, method);
       expect(startTime).toBeLessThanOrEqual(previousStartTime);
 
@@ -43,8 +46,16 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
         deaths += 1;
         expect(g.state.loop.ended.cause).toBe("death");
         const afterLifetime = g.state.persistent.muscleMemory.lifetimeReps[taskRep] ?? 0;
-        expect(afterLifetime).toBeGreaterThan(beforeLifetime);
-        expect(g.summary?.muscleMemory.perAction.some((row) => row.repId === taskRep)).toBe(true);
+        const afterBroadLifetime = g.state.persistent.muscleMemory.lifetimeReps[groupRepId] ?? 0;
+        if (beforeLifetime < exactCap) {
+          expect(afterLifetime).toBeGreaterThan(beforeLifetime);
+          expect(afterLifetime).toBeLessThanOrEqual(exactCap);
+          expect(g.summary?.muscleMemory.perAction.some((row) => row.repId === taskRep)).toBe(true);
+        } else {
+          expect(afterLifetime).toBe(beforeLifetime);
+          expect(g.summary?.muscleMemory.perAction.some((row) => row.repId === taskRep)).toBe(false);
+        }
+        expect(afterBroadLifetime).toBeGreaterThan(beforeBroadLifetime);
 
         previousStartTime = startTime;
         g.beginNextLoop();

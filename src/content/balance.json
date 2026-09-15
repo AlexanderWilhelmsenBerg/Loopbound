@@ -21,7 +21,8 @@
   "mastery": {
     "task": {
       "maxSpeed": 4,
-      "softCapReps": 8
+      "softCapReps": 8,
+      "hardCapReps": 12
     },
     "group": {
       "maxSpeed": 2,

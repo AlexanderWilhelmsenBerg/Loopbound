@@ -4,11 +4,14 @@ import { fmtLoopTime } from "../../engine/num";
 import { allConditionsMet } from "../../engine/conditions";
 import { regionKnown, regionUnlocked } from "../../engine/LoopManager";
 import { effectiveTravelTimeSec, travelSpeedMultiplier } from "../../engine/modifiers";
-import type { ActionDef } from "../../model/content";
+import { resolveActionSemantics, type ActionDef, type ActionMethod } from "../../model/content";
 
 interface Point { x: number; y: number }
 
-const ACTION_TYPE_ORDER = ["Search", "Gather", "Social", "Stealth", "Combat", "Study", "Magic", "Craft", "Travel", "Explore"];
+const ACTION_TYPE_ORDER = [
+  "Explore", "Search", "Gather", "Hunt", "Combat", "Craft", "Study", "Train",
+  "Social", "Stealth", "Travel", "Rest", "Consume", "Treat", "Utility",
+];
 
 function fallbackPoint(index: number): Point {
   const col = index % 5;
@@ -34,25 +37,9 @@ function pointOnQuadratic(a: Point, c: Point, b: Point, t: number): Point {
   };
 }
 
-function actionTypes(action: ActionDef): string[] {
-  if (action.actionKind === "search") return ["Search"];
-  if (action.actionKind === "gather") return ["Gather"];
-
-  const types = new Set<string>();
-  for (const method of action.methods) {
-    const category = method.animationCategory.toLowerCase();
-    const stat = method.primaryStat.toLowerCase();
-    if (stat.includes("haggling")) types.add("Social");
-    else if (category.includes("combat")) types.add("Combat");
-    else if (category.includes("stealth")) types.add("Stealth");
-    else if (category.includes("spellcast")) types.add("Magic");
-    else if (category.includes("craft")) types.add("Craft");
-    else if (category.includes("study") || category.includes("puzzle")) types.add("Study");
-    else if (category.includes("travel")) types.add("Travel");
-    else if (stat.startsWith("aptitude:")) types.add("Study");
-    else types.add("Explore");
-  }
-  return [...types];
+function actionTypes(action: ActionDef, visibleMethods: ActionMethod[]): string[] {
+  if (visibleMethods.length === 0) return [resolveActionSemantics(action).category];
+  return [...new Set(visibleMethods.map((method) => resolveActionSemantics(action, method).category))];
 }
 
 export function MapView() {
@@ -100,9 +87,17 @@ export function MapView() {
         return true;
       })
     : [];
-  const availableTypes = [...new Set(knownActions.flatMap(actionTypes))].sort(
-    (a, b) => ACTION_TYPE_ORDER.indexOf(a) - ACTION_TYPE_ORDER.indexOf(b)
-  );
+  const availableTypes = [
+    ...new Set(
+      knownActions.flatMap((action) => {
+        const visibleMethods = action.methods.filter((method) => g.methodAvailable(method));
+        for (const method of g.shownLockedMethods(action)) {
+          if (!visibleMethods.includes(method)) visibleMethods.push(method);
+        }
+        return actionTypes(action, visibleMethods);
+      })
+    ),
+  ].sort((a, b) => ACTION_TYPE_ORDER.indexOf(a) - ACTION_TYPE_ORDER.indexOf(b));
 
   let travelDot: Point | null = null;
   let travelPercent = 0;

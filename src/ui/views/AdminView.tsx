@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { game, useGameRev } from "../gameInstance";
 import type { ContentIndex } from "../../model/content";
-import { masteryCurveSpeed } from "../../engine/modifiers";
+import { effectiveExactReps, masteryCurveSpeed } from "../../engine/modifiers";
 import {
   clearStoredContentOverride,
   cloneContent,
@@ -185,7 +185,7 @@ export function AdminView() {
 
   const mastery = draft.balance.mastery;
   const groupCfg = mastery.groups[simGroup];
-  const taskSpeed = masteryCurveSpeed(taskReps, mastery.task);
+  const taskSpeed = masteryCurveSpeed(effectiveExactReps(taskReps, mastery.task), mastery.task);
   const broadSpeed = masteryCurveSpeed(groupReps, {
     maxSpeed: groupCfg?.maxSpeed ?? mastery.group.maxSpeed,
     softCapReps: groupCfg?.softCapReps ?? mastery.group.softCapReps,
@@ -198,8 +198,8 @@ export function AdminView() {
       <div className="card">
         <h3>Framework authoring</h3>
         <div className="dim">
-          The repository baseline is ordinary JSON: <code>core.json</code>, <code>act1.json</code>,{" "}
-          <code>prologue-expansion.json</code>, <code>balance.json</code> and <code>framework.json</code>.
+          The repository baseline is ordinary JSON: <code>core.json</code>, <code>prologue-expansion.json</code>,{" "}
+          <code>story/*.json</code>, <code>balance.json</code> and <code>framework.json</code>.
           This studio edits the resolved content the engine is currently using, so locations, routes,
           actions, timings, mastery groups, events, dialogue, lore, schools and generators can all be
           changed without rebuilding first.
@@ -225,8 +225,8 @@ export function AdminView() {
       <div className="card">
         <h3>Diminishing-return simulator</h3>
         <div className="dim" style={{ marginBottom: 8 }}>
-          Exact-task familiarity grows quickly; broad family familiarity grows slowly. Their speeds multiply,
-          then stop at the total cap. Edit the actual curves under Balance & mastery.
+          Exact-task familiarity grows quickly and stops improving at its finite endpoint; broad family familiarity grows slowly. Their speeds multiply,
+          then stop at the total speed cap. Edit the actual curves under Balance & mastery.
         </div>
         <div className="admin-sim-grid">
           <label>Task reps<input type="number" min="0" step="0.25" value={taskReps} onChange={(e) => setTaskReps(Number(e.target.value))} /></label>

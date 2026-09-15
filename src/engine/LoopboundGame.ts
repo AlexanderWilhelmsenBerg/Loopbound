@@ -3,6 +3,7 @@ import type { ContentIndex } from "../model/content";
 import type { SchoolId } from "../model/types";
 import {
   actionMasteryBreakdown,
+  clampExactPracticeGain,
   generatorLearned,
   travelPracticeRepId,
   TRAVEL_GROUP_REP,
@@ -263,7 +264,14 @@ export class LoopboundGame extends Game {
 
   private addPractice(repId: string, amount: number): void {
     if (!Number.isFinite(amount) || amount <= 0) return;
+    const granted = clampExactPracticeGain(
+      this.state,
+      repId,
+      amount,
+      this.content.balance.mastery.task
+    );
+    if (granted <= 0) return;
     this.state.loop.repsThisLoop[repId] =
-      (this.state.loop.repsThisLoop[repId] ?? 0) + amount;
+      (this.state.loop.repsThisLoop[repId] ?? 0) + granted;
   }
 }
