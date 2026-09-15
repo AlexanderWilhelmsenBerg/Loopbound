@@ -174,11 +174,19 @@ Every action has an exact-task familiarity. Related actions can additionally sha
 }
 ```
 
-The exact task learns quickly. The broad family learns much more slowly. This means:
+The exact task learns quickly and has a literal finite familiarity endpoint. The broad family learns much more slowly and remains independently open-ended under its existing diminishing-return curve. This means:
 
-- picking the same herbs repeatedly can become very fast;
-- that experience also makes the character somewhat better at gathering berries, food, wood, etc.;
+- picking the same herbs repeatedly can become very fast and eventually **fully familiar**;
+- once fully familiar, repeating that exact task grants zero further exact familiarity but remains physically repeatable;
+- that repetition may still improve the applicable broad family under its normal rules;
+- broad experience also makes the character somewhat better at gathering berries, food, wood, etc.;
 - it does **not** make a brand-new gathering task instantly as fast as the practiced herb task.
+
+Exact task ledgers use `rep_task_*`. Local route familiarity uses the existing `rep_travel_<originRegionId>` ledger. Both use `balance.mastery.task.hardCapReps`; broad ledgers such as `rep_group_*`, `rep_foraging`, `rep_woodcraft` and `rep_swordplay` do not inherit that cap merely because they also use repetition curves.
+
+For exact task/local-route mechanics, the effective familiarity is derived as `min(max(0, rawReps), hardCapReps)`. Historical saves are not rewritten when their raw exact ledgers exceed the endpoint: the raw value remains loadable/serializable, execution benefit resolves at the endpoint, and further exact awards are zero. Awards that cross the endpoint are clamped to the remaining capacity, including fractional crossings; excess is never banked in `loop.repsThisLoop`.
+
+Authored `muscleMemoryReps` grants remain legal. When their `repId` targets `rep_task_*` or `rep_travel_*`, the engine applies the same exact-award clamp. Non-exact authored repetition grants retain their previous behavior. Completion is derived from the authoritative exact-familiarity helper; authors should not add a persisted `fullyFamiliar` flag or couple completion to Discovery, Knowledge, Method visibility, story flags or route visibility.
 
 The final action speed is approximately:
 
@@ -196,7 +204,7 @@ You normally do not need to calculate this manually. **Admin → Content Studio 
 
 ```json
 "mastery": {
-  "task": { "maxSpeed": 4, "softCapReps": 8 },
+  "task": { "maxSpeed": 4, "softCapReps": 8, "hardCapReps": 12 },
   "group": { "maxSpeed": 2, "softCapReps": 30 },
   "totalMaxSpeed": 6,
   "defaultTaskRepGain": 1,
@@ -211,6 +219,8 @@ You normally do not need to calculate this manually. **Admin → Content Studio 
   }
 }
 ```
+
+`mastery.task.hardCapReps` is required and must be a finite number greater than zero. Both `content-schema/validate.mjs` (repository JSON) and `validateEditableContent()` (Content Studio/import/browser-resolved content) enforce the same rule. The current value `12` is tuning; the existence and semantics of the finite exact endpoint are the contract. Broad group curves and group overrides do not require `hardCapReps`. Admin → Content Studio → Diminishing-return simulator clamps exact task input to this endpoint while leaving broad-group simulation unchanged.
 
 Actions can override their gains, and an individual method can override the action:
 

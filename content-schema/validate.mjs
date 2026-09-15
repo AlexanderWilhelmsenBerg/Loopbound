@@ -335,6 +335,10 @@ if (balance) {
   for (const key of ["timeScale", "doomClockTotalSec", "offlineCapRealSec", "autosaveIntervalRealSec", "xpSourceMultipliers", "aptitude", "muscleMemory", "search", "exploration", "loopHistoryCap"]) {
     if (!(key in balance)) err("balance.json", `missing "${key}"`);
   }
+  const taskHardCapReps = balance.mastery?.task?.hardCapReps;
+  if (typeof taskHardCapReps !== "number" || !Number.isFinite(taskHardCapReps) || taskHardCapReps <= 0) {
+    err("balance.json", "mastery.task.hardCapReps must be a finite number greater than zero");
+  }
   if (balance.exploration) {
     const ex = balance.exploration;
     if (typeof ex.sweepYieldPercent !== "number" || ex.sweepYieldPercent <= 0 || ex.sweepYieldPercent > 100) {

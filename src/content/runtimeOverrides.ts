@@ -48,6 +48,10 @@ export function validateEditableContent(value: unknown): ContentIndex {
   if (!content.loreFragments || typeof content.loreFragments !== "object") throw new Error("Missing loreFragments object.");
   if (!content.journalTopics || typeof content.journalTopics !== "object") throw new Error("Missing journalTopics object.");
   if (!content.balance.mastery) throw new Error("Missing balance.mastery configuration.");
+  const hardCapReps = content.balance.mastery.task?.hardCapReps;
+  if (typeof hardCapReps !== "number" || !Number.isFinite(hardCapReps) || hardCapReps <= 0) {
+    throw new Error("balance.mastery.task.hardCapReps must be a finite number greater than zero.");
+  }
 
   for (const [id, region] of Object.entries(content.regions)) {
     if (!region || region.id !== id) throw new Error(`Region key/id mismatch: ${id}`);
