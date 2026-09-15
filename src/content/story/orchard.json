@@ -25,6 +25,13 @@
             }
           ]
         }
+      ],
+      "category": "Search",
+      "exertion": "Light",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentCompletion",
+        "persistentMastery"
       ]
     },
     {
@@ -61,6 +68,12 @@
             }
           ]
         }
+      ],
+      "category": "Gather",
+      "exertion": "Light",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentMastery"
       ]
     },
     {
@@ -85,6 +98,13 @@
             }
           ]
         }
+      ],
+      "category": "Search",
+      "exertion": "Light",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentCompletion",
+        "persistentMastery"
       ]
     },
     {
@@ -121,6 +141,12 @@
             }
           ]
         }
+      ],
+      "category": "Gather",
+      "exertion": "Moderate",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentMastery"
       ]
     },
     {
@@ -144,7 +170,12 @@
           ]
         }
       ],
-      "repeatable": true
+      "repeatable": true,
+      "category": "Social",
+      "exertion": "Light",
+      "persistence": [
+        "persistentMastery"
+      ]
     },
     {
       "id": "act_follow_bandits",
@@ -168,6 +199,12 @@
             }
           ]
         }
+      ],
+      "category": "Stealth",
+      "exertion": "Moderate",
+      "persistence": [
+        "persistentCompletion",
+        "persistentMastery"
       ]
     }
   ],
@@ -181,7 +218,13 @@
       "travelEdges": [
         {
           "toRegionId": "amulet_hollow",
-          "baseTimeCostSec": 1800
+          "baseTimeCostSec": 1800,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": [
+            "loopLocalPhysicalOutcome",
+            "persistentMastery"
+          ]
         }
       ],
       "generatorsAvailable": []
@@ -212,238 +255,102 @@
   "storyEvents": [
     {
       "id": "evt_opening",
-      "trigger": {
-        "type": "loopStart"
-      },
+      "trigger": { "type": "loopStart" },
       "conditions": [
-        {
-          "type": "flag",
-          "flag": "wore_amulet_once",
-          "equals": false
-        }
+        { "type": "flag", "flag": "wore_amulet_once", "equals": false }
       ],
       "priority": 100,
       "effects": [
-        {
-          "type": "playMusicCue",
-          "cueId": "forest_theme"
-        },
-        {
-          "type": "showDialogue",
-          "dialogueId": "dlg_orchard_evening"
-        },
-        {
-          "type": "log",
-          "text": "Harvest evening. {friend} wanted to walk the hedgerow before the light went."
-        }
+        { "type": "playMusicCue", "cueId": "forest_theme" },
+        { "type": "showDialogue", "dialogueId": "dlg_orchard_evening" },
+        { "type": "log", "text": "Harvest evening. {friend} wanted to walk the hedgerow before the light went." }
       ]
     },
     {
       "id": "evt_wren_teaches",
-      "trigger": {
-        "type": "flagSet",
-        "flag": "found_orchard_herbs"
-      },
+      "trigger": { "type": "flagSet", "flag": "found_orchard_herbs" },
       "effects": [
-        {
-          "type": "showDialogue",
-          "dialogueId": "dlg_wren_teaches"
-        },
-        {
-          "type": "grantJournal",
-          "topicId": "topic_reading_ground"
-        }
+        { "type": "showDialogue", "dialogueId": "dlg_wren_teaches" },
+        { "type": "grantJournal", "topicId": "topic_reading_ground" }
       ]
     },
     {
       "id": "evt_orchard_raid",
-      "trigger": {
-        "type": "inLoopTimeAtLeast",
-        "sec": 2700
-      },
+      "trigger": { "type": "inLoopTimeAtLeast", "sec": 2700 },
       "conditions": [
-        {
-          "type": "flag",
-          "flag": "wore_amulet_once",
-          "equals": false
-        }
+        { "type": "flag", "flag": "wore_amulet_once", "equals": false }
       ],
       "priority": 80,
       "effects": [
-        {
-          "type": "setFlag",
-          "flag": "prologue_played",
-          "value": true
-        },
-        {
-          "type": "playMusicCue",
-          "cueId": "stealth_theme"
-        },
-        {
-          "type": "showDialogue",
-          "dialogueId": "dlg_opening"
-        },
-        {
-          "type": "setLoopFlag",
-          "flag": "raid_happened",
-          "value": true
-        },
-        {
-          "type": "unlockAction",
-          "actionId": "act_follow_bandits"
-        },
-        {
-          "type": "notable",
-          "text": "They took {friend}."
-        },
-        {
-          "type": "log",
-          "text": "They took {friend}. The torches are already at the treeline — follow, into the woods."
-        }
+        { "type": "setFlag", "flag": "prologue_played", "value": true },
+        { "type": "playMusicCue", "cueId": "stealth_theme" },
+        { "type": "showDialogue", "dialogueId": "dlg_opening" },
+        { "type": "setLoopFlag", "flag": "raid_happened", "value": true },
+        { "type": "unlockAction", "actionId": "act_follow_bandits" },
+        { "type": "notable", "text": "They took {friend}." },
+        { "type": "log", "text": "They took {friend}. The torches are already at the treeline — follow, into the woods." }
       ]
     },
     {
       "id": "evt_orchard_stranded",
-      "trigger": {
-        "type": "inLoopTimeAtLeast",
-        "sec": 14400
-      },
+      "trigger": { "type": "inLoopTimeAtLeast", "sec": 14400 },
       "conditions": [
-        {
-          "type": "flag",
-          "flag": "wore_amulet_once",
-          "equals": false
-        },
-        {
-          "type": "loopFlag",
-          "flag": "raid_happened",
-          "equals": true
-        }
+        { "type": "flag", "flag": "wore_amulet_once", "equals": false },
+        { "type": "loopFlag", "flag": "raid_happened", "equals": true }
       ],
       "effects": [
-        {
-          "type": "showDialogue",
-          "dialogueId": "dlg_lost_the_trail"
-        }
+        { "type": "showDialogue", "dialogueId": "dlg_lost_the_trail" }
       ]
     },
     {
       "id": "evt_walk_talk_crows",
-      "trigger": {
-        "type": "actionPerformed",
-        "actionId": "act_walk_with_wren"
-      },
+      "trigger": { "type": "actionPerformed", "actionId": "act_walk_with_wren" },
       "conditions": [
-        {
-          "type": "loopFlag",
-          "flag": "walk_talk_1",
-          "equals": false
-        }
+        { "type": "loopFlag", "flag": "walk_talk_1", "equals": false }
       ],
       "priority": 40,
       "effects": [
-        {
-          "type": "setLoopFlag",
-          "flag": "walk_talk_1",
-          "value": true
-        },
-        {
-          "type": "showDialogue",
-          "dialogueId": "dlg_walk_crows"
-        }
+        { "type": "setLoopFlag", "flag": "walk_talk_1", "value": true },
+        { "type": "showDialogue", "dialogueId": "dlg_walk_crows" }
       ]
     },
     {
       "id": "evt_walk_talk_boots",
-      "trigger": {
-        "type": "actionPerformed",
-        "actionId": "act_walk_with_wren"
-      },
+      "trigger": { "type": "actionPerformed", "actionId": "act_walk_with_wren" },
       "conditions": [
-        {
-          "type": "loopFlag",
-          "flag": "walk_talk_1",
-          "equals": true
-        },
-        {
-          "type": "loopFlag",
-          "flag": "walk_talk_2",
-          "equals": false
-        }
+        { "type": "loopFlag", "flag": "walk_talk_1", "equals": true },
+        { "type": "loopFlag", "flag": "walk_talk_2", "equals": false }
       ],
       "priority": 41,
       "effects": [
-        {
-          "type": "setLoopFlag",
-          "flag": "walk_talk_2",
-          "value": true
-        },
-        {
-          "type": "showDialogue",
-          "dialogueId": "dlg_walk_boots"
-        }
+        { "type": "setLoopFlag", "flag": "walk_talk_2", "value": true },
+        { "type": "showDialogue", "dialogueId": "dlg_walk_boots" }
       ]
     },
     {
       "id": "evt_walk_talk_turnips",
-      "trigger": {
-        "type": "actionPerformed",
-        "actionId": "act_walk_with_wren"
-      },
+      "trigger": { "type": "actionPerformed", "actionId": "act_walk_with_wren" },
       "conditions": [
-        {
-          "type": "loopFlag",
-          "flag": "walk_talk_2",
-          "equals": true
-        },
-        {
-          "type": "loopFlag",
-          "flag": "walk_talk_3",
-          "equals": false
-        }
+        { "type": "loopFlag", "flag": "walk_talk_2", "equals": true },
+        { "type": "loopFlag", "flag": "walk_talk_3", "equals": false }
       ],
       "priority": 42,
       "effects": [
-        {
-          "type": "setLoopFlag",
-          "flag": "walk_talk_3",
-          "value": true
-        },
-        {
-          "type": "showDialogue",
-          "dialogueId": "dlg_walk_turnips"
-        }
+        { "type": "setLoopFlag", "flag": "walk_talk_3", "value": true },
+        { "type": "showDialogue", "dialogueId": "dlg_walk_turnips" }
       ]
     },
     {
       "id": "evt_walk_talk_pace",
-      "trigger": {
-        "type": "actionPerformed",
-        "actionId": "act_walk_with_wren"
-      },
+      "trigger": { "type": "actionPerformed", "actionId": "act_walk_with_wren" },
       "conditions": [
-        {
-          "type": "loopFlag",
-          "flag": "walk_talk_3",
-          "equals": true
-        },
-        {
-          "type": "loopFlag",
-          "flag": "walk_talk_4",
-          "equals": false
-        }
+        { "type": "loopFlag", "flag": "walk_talk_3", "equals": true },
+        { "type": "loopFlag", "flag": "walk_talk_4", "equals": false }
       ],
       "priority": 43,
       "effects": [
-        {
-          "type": "setLoopFlag",
-          "flag": "walk_talk_4",
-          "value": true
-        },
-        {
-          "type": "showDialogue",
-          "dialogueId": "dlg_walk_pace"
-        }
+        { "type": "setLoopFlag", "flag": "walk_talk_4", "value": true },
+        { "type": "showDialogue", "dialogueId": "dlg_walk_pace" }
       ]
     }
   ],
@@ -453,22 +360,10 @@
       "pausesSim": true,
       "musicCue": "stealth_theme",
       "lines": [
-        {
-          "speaker": "narration",
-          "text": "The bells of Bellhollow were still ringing for harvest when the bandits came through the orchard row — quick, quiet, professional."
-        },
-        {
-          "speaker": "narration",
-          "text": "They took {friend}. Not the miller's strongbox, not the horses. Just {friend}, hooded and slung over a saddle like cargo that mattered."
-        },
-        {
-          "speaker": "best_friend",
-          "text": "— run! Don't you dare follow me, don't—"
-        },
-        {
-          "speaker": "narration",
-          "text": "You dared. You are fourteen years old, you are unarmed, and you are already moving."
-        }
+        { "speaker": "narration", "text": "The bells of Bellhollow were still ringing for harvest when the bandits came through the orchard row — quick, quiet, professional." },
+        { "speaker": "narration", "text": "They took {friend}. Not the miller's strongbox, not the horses. Just {friend}, hooded and slung over a saddle like cargo that mattered." },
+        { "speaker": "best_friend", "text": "— run! Don't you dare follow me, don't—" },
+        { "speaker": "narration", "text": "You dared. You are fourteen years old, you are unarmed, and you are already moving." }
       ]
     },
     {
@@ -476,40 +371,19 @@
       "pausesSim": true,
       "musicCue": "forest_theme",
       "lines": [
-        {
-          "speaker": "narration",
-          "text": "The bells of Bellhollow are ringing for harvest, and the light over the orchard row has gone the colour of weak tea."
-        },
-        {
-          "speaker": "best_friend",
-          "text": "Come on. An hour. You're always inside, and the good stems are only good for about a week."
-        },
-        {
-          "speaker": "narration",
-          "text": "{friend} is already over the stile and walking, which is how {friend} wins most arguments."
-        },
-        {
-          "speaker": "best_friend",
-          "text": "Don't just grab at things, though. Look first — properly look. You'll find twice as much and take half the time picking it."
-        }
+        { "speaker": "narration", "text": "The bells of Bellhollow are ringing for harvest, and the light over the orchard row has gone the colour of weak tea." },
+        { "speaker": "best_friend", "text": "Come on. An hour. You're always inside, and the good stems are only good for about a week." },
+        { "speaker": "narration", "text": "{friend} is already over the stile and walking, which is how {friend} wins most arguments." },
+        { "speaker": "best_friend", "text": "Don't just grab at things, though. Look first — properly look. You'll find twice as much and take half the time picking it." }
       ]
     },
     {
       "id": "dlg_wren_teaches",
       "pausesSim": true,
       "lines": [
-        {
-          "speaker": "narration",
-          "text": "You part the grass and there they are — a whole bank of them, where a second ago there was only hedge."
-        },
-        {
-          "speaker": "best_friend",
-          "text": "See? It was all there the whole time. You just hadn't looked yet."
-        },
-        {
-          "speaker": "best_friend",
-          "text": "Search again and you'll find more still. Takes longer each time, mind — the easy stuff goes first. But the picking? The picking's nothing, once you know."
-        }
+        { "speaker": "narration", "text": "You part the grass and there they are — a whole bank of them, where a second ago there was only hedge." },
+        { "speaker": "best_friend", "text": "See? It was all there the whole time. You just hadn't looked yet." },
+        { "speaker": "best_friend", "text": "Search again and you'll find more still. Takes longer each time, mind — the easy stuff goes first. But the picking? The picking's nothing, once you know." }
       ]
     },
     {
@@ -517,10 +391,7 @@
       "pausesSim": true,
       "musicCue": "stinger_death",
       "lines": [
-        {
-          "speaker": "narration",
-          "text": "You stand in the orchard until the torchlight is a rumour, and then until it isn't even that."
-        },
+        { "speaker": "narration", "text": "You stand in the orchard until the torchlight is a rumour, and then until it isn't even that." },
         {
           "speaker": "narration",
           "text": "By the time you move, there is no trail left to follow — only a long walk home to tell them you watched.",
@@ -528,11 +399,7 @@
             {
               "text": "...",
               "effects": [
-                {
-                  "type": "endLoop",
-                  "cause": "death",
-                  "headline": "You waited too long in the orchard. Some things you only get to lose once — unless you get to lose them again."
-                }
+                { "type": "endLoop", "cause": "death", "headline": "You waited too long in the orchard. Some things you only get to lose once — unless you get to lose them again." }
               ]
             }
           ]
@@ -543,72 +410,36 @@
       "id": "dlg_walk_crows",
       "pausesSim": true,
       "lines": [
-        {
-          "speaker": "best_friend",
-          "text": "Crows can count. Up to four, and after that it's just — lots. Somebody tested it."
-        },
-        {
-          "speaker": "player",
-          "text": "Tested it how?"
-        },
-        {
-          "speaker": "best_friend",
-          "text": "With crows, obviously. Keep up."
-        }
+        { "speaker": "best_friend", "text": "Crows can count. Up to four, and after that it's just — lots. Somebody tested it." },
+        { "speaker": "player", "text": "Tested it how?" },
+        { "speaker": "best_friend", "text": "With crows, obviously. Keep up." }
       ]
     },
     {
       "id": "dlg_walk_boots",
       "pausesSim": true,
       "lines": [
-        {
-          "speaker": "best_friend",
-          "text": "My brother has started leaving his boots in the doorway. Both of them. In the doorway. Where the door is."
-        },
-        {
-          "speaker": "best_friend",
-          "text": "I have moved them twice. Tomorrow they go in the well."
-        },
-        {
-          "speaker": "narration",
-          "text": "You point out that the well is for water. {friend} says that is exactly everyone's problem."
-        }
+        { "speaker": "best_friend", "text": "My brother has started leaving his boots in the doorway. Both of them. In the doorway. Where the door is." },
+        { "speaker": "best_friend", "text": "I have moved them twice. Tomorrow they go in the well." },
+        { "speaker": "narration", "text": "You point out that the well is for water. {friend} says that is exactly everyone's problem." }
       ]
     },
     {
       "id": "dlg_walk_turnips",
       "pausesSim": true,
       "lines": [
-        {
-          "speaker": "best_friend",
-          "text": "Two farmers bring the same cart of turnips to Bellhollow market on the same morning."
-        },
-        {
-          "speaker": "narration",
-          "text": "There is a pause while {friend} works out how the rest of it goes."
-        },
-        {
-          "speaker": "best_friend",
-          "text": "— and one of them was better at turnips. It was funnier when Sema told it."
-        }
+        { "speaker": "best_friend", "text": "Two farmers bring the same cart of turnips to Bellhollow market on the same morning." },
+        { "speaker": "narration", "text": "There is a pause while {friend} works out how the rest of it goes." },
+        { "speaker": "best_friend", "text": "— and one of them was better at turnips. It was funnier when Sema told it." }
       ]
     },
     {
       "id": "dlg_walk_pace",
       "pausesSim": true,
       "lines": [
-        {
-          "speaker": "best_friend",
-          "text": "You walk like somebody is marching you somewhere. Slow down."
-        },
-        {
-          "speaker": "player",
-          "text": "Slow down to get where?"
-        },
-        {
-          "speaker": "best_friend",
-          "text": "Nowhere. That is the entire point of a walk."
-        }
+        { "speaker": "best_friend", "text": "You walk like somebody is marching you somewhere. Slow down." },
+        { "speaker": "player", "text": "Slow down to get where?" },
+        { "speaker": "best_friend", "text": "Nowhere. That is the entire point of a walk." }
       ]
     }
   ],
