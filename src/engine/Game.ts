@@ -21,6 +21,7 @@ import { applyEffects, evaluateEvents, type EffectContext } from "./EventEngine"
 import { createLoopState, regionUnlocked, settleLoop, xpForNextLevel } from "./LoopManager";
 import {
   canSearchAgain,
+  clampExactPracticeGain,
   canSweepAgain,
   depositCap,
   depositDiscoveredBySearch,
@@ -30,6 +31,7 @@ import {
   explorationKey,
   explorationMilestoneKey,
   explorationProgress,
+  isExactPracticeRepId,
   milestoneResolved,
   xpMultiplier,
   yieldMultiplier,
@@ -683,9 +685,20 @@ export class Game {
     const loop = this.state.loop;
     switch (grant.type) {
       case "muscleMemoryReps": {
+        const exactTarget = isExactPracticeRepId(grant.repId);
+        const actualAmount = exactTarget
+          ? clampExactPracticeGain(
+              this.state,
+              grant.repId,
+              grant.amount,
+              this.content.balance.mastery.task
+            )
+          : grant.amount;
+        if (exactTarget && actualAmount <= 0) break;
+
         const before = loop.repsThisLoop[grant.repId] ?? 0;
-        loop.repsThisLoop[grant.repId] = before + grant.amount;
-        // Surface accrual in-loop (spec §11.3), without toast spam.
+        loop.repsThisLoop[grant.repId] = before + actualAmount;
+        // Surface actual accrual in-loop (spec §11.3), without toast spam.
         if (before === 0) this.toast(`Muscle memory forming: ${grant.repId.replace(/^rep_/, "").replace(/_/g, " ")}`);
         break;
       }
