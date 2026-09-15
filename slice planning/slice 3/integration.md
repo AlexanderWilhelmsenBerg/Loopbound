@@ -3,7 +3,7 @@
 **Owner:** Agent 00 — Planner / Game Director  
 **Implementation owner:** Agent 40 — Coder / Implementation Owner  
 **Review owner:** Agent 50 — Code Reviewer / Game Acceptance  
-**Status:** Integration repairs recorded; Gameplay repair remains separately owned by Agent 20  
+**Status:** All known readiness findings repaired; focused re-review required before implementation  
 **Scope:** Slice 3 — Finite exact-Mastery endpoint
 
 This note records the Agent-00-owned clarifications from the independent Slice-3 planning-readiness review of PR #38. It supplements, rather than replaces, the specialist contracts in `gameplay.md` and `Visual.md`.
@@ -113,7 +113,7 @@ Do not allow the existence of authored hidden method metadata to become evidence
 
 ## Architecture contract for Agent 40
 
-After the remaining Agent-20 Gameplay repair is incorporated, the smallest coherent Slice-3 architecture is:
+With the Agent-20 exact-ledger write-path repair now incorporated, the smallest coherent Slice-3 architecture is:
 
 - one authoritative exact-specific rule/helper for **effective exact familiarity**;
 - one authoritative derived rule/helper for **exact completion**;
@@ -145,7 +145,7 @@ Therefore:
 - UI completion derives from effective exact truth;
 - no new persisted completion flag is required solely for Slice 3.
 
-Agent 20 separately owns the readiness repair for direct authored `muscleMemoryReps` writes targeting exact `rep_task_*` / `rep_travel_*` ledgers. PR #38 is not implementation-ready until that Gameplay-owned omission is resolved in the specialist contract.
+Agent 20 has now incorporated the readiness repair for direct authored `muscleMemoryReps` writes targeting exact `rep_task_*` / `rep_travel_*` ledgers. The Gameplay contract explicitly requires the authoritative exact-gain clamp for that path, keeps exact-targeted grants legal, forbids banking excess, preserves legacy/non-exact behavior, and requires focused regression coverage. This closes the remaining Gameplay-owned MAJOR from the independent review.
 
 ## Scope guard
 
@@ -174,4 +174,6 @@ The two Agent-00-owned findings from the independent review are resolved by this
 
 The MapView truthfulness scope is also explicitly adjudicated and remains in Slice 3.
 
-Final implementation readiness still depends on Agent 20 incorporating the separate exact-ledger authored-grant rule into the Gameplay contract. After that repair, PR #38 should receive a focused re-review before Agent 40 starts Slice 3.
+Agent 20 has now incorporated the exact-ledger authored-grant rule into the Gameplay contract. All 0 BLOCKER / 2 MAJOR / 1 MINOR findings from the independent readiness review therefore have documented repairs on PR #38.
+
+PR #38 should now receive a **focused re-review of the repaired planning contract**. Agent 40 should not begin Slice 3 until that re-review returns planning acceptance; the repair commits themselves do not self-approve the contract.
