@@ -8,6 +8,7 @@ import { detectSaveAdapter } from "./platform/saveAdapter";
 import { setGame } from "./ui/gameInstance";
 import "./ui/styles.css";
 import "./ui/admin.css";
+import "./ui/slice5.css";
 
 async function boot() {
   const content = prepareEditableContent(loadContent());
