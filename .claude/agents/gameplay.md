@@ -25,8 +25,9 @@ costs nothing. Actions, travel and study spend lived time. That is deliberate an
 1. **Discovery** — what the character knows exists (persistent flags, `map_known_*`, deposit
    `discoveredFlag`, journal topics).
 2. **Skills** — broad transferable competence: what they know how to do across related problems.
-3. **Mastery** — execution familiarity from repetition. The shipped model has exact task/encounter
-   familiarity plus broad execution groups (to 4x and ~2x respectively, 6x total cap today).
+3. **Mastery** — execution familiarity from repetition. The shipped model has exact task/route/encounter
+   familiarity — including local route/travel familiarity — plus broad execution groups (to 4x and ~2x
+   respectively, 6x total cap today).
 4. **Survival** — how long the resetting body can keep going this loop. Not yet built.
 
 **Knowledge** (facts/tells/theories/language) and **Methods** (particular solutions/techniques) are
@@ -35,10 +36,12 @@ concepts is the most common way to break this game's design.
 
 # Standing learning model
 
-- **Specific action/encounter Mastery grows fast and has a literal finite useful endpoint.**
-  The sentry is the model case: repeated fights quickly teach that exact opponent. Once the
-  authored exact cap is reached, further repetitions grant no additional sentry-specific
-  Mastery benefit. The cap is independent of broad Skill.
+- **Specific action/route/encounter Mastery grows fast and has a literal finite useful endpoint.**
+  This includes the shipped local route/travel-familiarity layer: route Discovery/Knowledge determines
+  whether the protagonist knows a route exists, while repeated execution builds familiarity with that
+  available route. The sentry is the model encounter case: repeated fights quickly teach that exact
+  opponent. Once an authored exact cap is reached, further repetitions grant no additional exact
+  Mastery/familiarity benefit. The cap is independent of broad Skill.
 - **Existing broad Mastery groups remain execution familiarity, not future Skills.** `combat`,
   `travel`, `searching`, etc. provide modest execution transfer and do not have teachers,
   curricula or learning ceilings. Group reps do not directly convert into Skill progress.

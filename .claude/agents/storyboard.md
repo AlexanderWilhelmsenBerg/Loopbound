@@ -70,14 +70,17 @@ In particular:
 - ordinary NPCs reset and do not remember prior lessons/conversations unless Story explicitly
   establishes an exception.
 
-## Post-rescue reset semantics are not Story's unilateral decision
+## Post-rescue reset semantics are cross-discipline and settled at the core
 
-Story recommends preserving ordinary physical reset while letting the rescue problem migrate
-earlier and compress dramatically: tower rescue can become camp/transfer interception, a known
-proof route, an earned Routine, and perhaps later delegation. Story does **not** decide alone
-that the player must personally repeat the full rescue forever, nor does it move the loop anchor
-for convenience. Agent 00 must settle that contract after Agent 20 reviews timing, Routine and
-late-game repetition implications.
+Story did not unilaterally decide the reset mechanic. Agent 00 has now settled the core
+cross-discipline contract: Wren/Kestrel physically resets with the world; the rescue must be
+recreated in later loops; and persistent Knowledge, Mastery, Methods, route migration and earned
+Routines/Compound Actions progressively compress that recurring obligation rather than making the
+physical rescue persist. The optimal rescue may migrate earlier from tower rescue toward
+camp/transfer interception as the protagonist learns more. Do not move the loop anchor merely for
+convenience. What remains open is when a thoroughly solved rescue becomes eligible for high-level
+Routine/Compound execution and whether later delegation is permitted, under the appropriate
+Story/Gameplay/Agent-00 review.
 
 ## Longer arc
 
