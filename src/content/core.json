@@ -1,1 +1,1931 @@
-{"packId":"core","version":1,"minEngineVersion":1,"resources":[{"id":"mana","displayName":"Mana","icon":"✦","showFromStart":true},{"id":"herbs","displayName":"Herbs","icon":"☘","showFromStart":true},{"id":"wood","displayName":"Wood","icon":"🪵","showFromStart":true},{"id":"ore","displayName":"Ore","icon":"⛏"},{"id":"gold","displayName":"Gold","icon":"⬤"}],"regions":[{"id":"amulet_hollow","displayName":"The Hollow","description":"A mossy clearing deep in the woods. This is where you found the amulet — where every loop begins.","startingRegion":true,"musicCue":"forest_theme","exploration":{"sweepBaseTimeSec":2400,"label":"Walk the Hollow","description":"Quarter the ground and learn it properly — the banks, the deadfall, the ways out. Slow work. It keeps.","visibleIf":[{"type":"flag","flag":"wore_amulet_once","equals":true}],"tierHints":[{"atPercent":0,"text":"You know the clearing you woke in and almost nothing past the first ring of trees."},{"atPercent":15,"text":"The Hollow has a rough shape now. Water here, treeline there. Most of it is still guesswork."},{"atPercent":45,"text":"This is becoming a map rather than a feeling. You could describe the place to someone who had never seen it."},{"atPercent":75,"text":"You could walk this wood in the dark. Some nights you have had to."},{"atPercent":100,"text":"There is nothing left in the Hollow you have not stood in front of."}],"milestones":[{"percent":15,"id":"poi_hollow_spring","title":"The Cold Spring","hint":"A spring comes up cold and clean under the north bank.","effects":[{"type":"grantJournal","topicId":"poi_hollow_spring"},{"type":"notable","text":"You found the cold spring under the Hollow's north bank."}]},{"percent":25,"id":"poi_hollow_deadfall","title":"The Storm Deadfall","hint":"Storm-dropped limbs along the eastern treeline, dry and unburied.","effects":[{"type":"setFlag","flag":"found_hollow_wood","value":true},{"type":"grantJournal","topicId":"poi_hollow_deadfall"},{"type":"notable","text":"You found the Hollow's storm deadfall."}]},{"percent":35,"id":"poi_hollow_herb_banks","title":"The Herb Banks","hint":"The good stems grow on the damp banks below the spring.","effects":[{"type":"setFlag","flag":"found_hollow_herbs","value":true},{"type":"grantJournal","topicId":"poi_hollow_herb_banks"},{"type":"notable","text":"You found the Hollow's herb banks."}]},{"percent":45,"id":"poi_hollow_campsite","title":"The Old Hunter's Campsite","hint":"A stone ring, a rotted pack — and something with an edge under the roots.","effects":[{"type":"setFlag","flag":"hollow_campsite_known","value":true},{"type":"grantJournal","topicId":"poi_hollow_campsite"},{"type":"showDialogue","dialogueId":"dlg_hollow_campsite_found"}]},{"percent":60,"id":"poi_hollow_game_trail","title":"The Deer Trail","hint":"Something heavy uses the western bracken every night. You can see the prints perfectly well.","requires":"tracking you have never been taught","effects":[{"type":"grantJournal","topicId":"poi_hollow_game_trail"},{"type":"notable","text":"You found a game trail through the western bracken."}]},{"percent":75,"id":"poi_hollow_shrine","title":"The Shrine Stones","hint":"Three standing stones, cut with marks that weather does not make.","requires":"letters you cannot read","effects":[{"type":"grantJournal","topicId":"poi_hollow_shrine"},{"type":"notable","text":"You found three cut standing stones in the Hollow's west."}]},{"percent":90,"id":"poi_hollow_west_watch","title":"The Western Watch Route","hint":"You have watched the sentry's beat long enough to time it, and the camp's behind him.","requires":"a way of moving you have not been taught","requiresClearedBy":"skill_shadowstep_known","effects":[{"type":"grantJournal","topicId":"topic_bandit_movements"},{"type":"grantJournal","topicId":"poi_hollow_west_watch"},{"type":"showDialogue","dialogueId":"dlg_hollow_watch_route"}]},{"percent":100,"id":"poi_hollow_surveyed","title":"The Hollow, Surveyed","hint":"Every bank, every trail, every stone.","effects":[{"type":"setFlag","flag":"explored_amulet_hollow","value":true},{"type":"notable","text":"You have surveyed every part of the Hollow."}]}]},"travelEdges":[{"toRegionId":"forest_path","baseTimeCostSec":900,"category":"Travel","exertion":"Light","persistence":["loopLocalPhysicalOutcome","persistentMastery"]},{"toRegionId":"village_bellhollow","baseTimeCostSec":1500,"category":"Travel","exertion":"Light","persistence":["loopLocalPhysicalOutcome","persistentMastery"]}],"generatorsAvailable":["gen_mana_well","gen_herb_garden"]},{"id":"forest_path","displayName":"Forest Path","description":"A game trail winding toward the bandits' territory. Fast, but you are very visible.","unlockCondition":[{"type":"loopFlag","flag":"path_open","equals":true}],"unlockHint":"Deal with the bandit sentry first.","musicCue":"stealth_theme","exploration":{"sweepBaseTimeSec":1800,"label":"Walk the Forest Path","description":"The trail is fast and it is watched. Its bends, blinds and side-cuts are the difference between fast and seen.","tierHints":[{"atPercent":0,"text":"You know the trail. Only the trail, and only the middle of it."},{"atPercent":25,"text":"You have started stepping off the path on purpose, and coming back to it."},{"atPercent":75,"text":"You could get from the Hollow to the camp without once standing in the open."},{"atPercent":100,"text":"The Forest Path holds nothing you have not already walked around."}],"milestones":[{"percent":25,"id":"poi_forest_path_blind","title":"The Bracken Blind","hint":"A stand of bracken off the second bend, thick enough to lie in all day.","effects":[{"type":"grantJournal","topicId":"poi_forest_path_blind"},{"type":"notable","text":"You found a blind off the Forest Path's second bend."}]},{"percent":50,"id":"poi_forest_path_sidecut","title":"The Sidecut","hint":"A cut through the ridge that skips the trail's most open stretch.","effects":[{"type":"grantJournal","topicId":"poi_forest_path_sidecut"},{"type":"notable","text":"You found a sidecut around the Forest Path's open stretch."}]},{"percent":75,"id":"poi_forest_path_snare_line","title":"The Old Snare Line","hint":"Abandoned snares along the north slope, still set after all this time.","requires":"trapcraft nobody has shown you","effects":[{"type":"grantJournal","topicId":"poi_forest_path_snare_line"},{"type":"notable","text":"You found an abandoned snare line on the north slope."}]},{"percent":100,"id":"poi_forest_path_surveyed","title":"The Forest Path, Surveyed","hint":"Every bend, every blind, every way around.","effects":[{"type":"setFlag","flag":"explored_forest_path","value":true},{"type":"notable","text":"You have surveyed every part of the Forest Path."}]}]},"travelEdges":[{"toRegionId":"amulet_hollow","baseTimeCostSec":900,"category":"Travel","exertion":"Light","persistence":["loopLocalPhysicalOutcome","persistentMastery"]},{"toRegionId":"bandit_camp","baseTimeCostSec":600,"category":"Travel","exertion":"Light","persistence":["loopLocalPhysicalOutcome","persistentMastery"]},{"toRegionId":"village_bellhollow","baseTimeCostSec":1200,"category":"Travel","exertion":"Light","persistence":["loopLocalPhysicalOutcome","persistentMastery"]},{"toRegionId":"wizard_tower_outer","baseTimeCostSec":2400,"category":"Travel","exertion":"Light","persistence":["loopLocalPhysicalOutcome","persistentMastery"]}],"generatorsAvailable":[]},{"id":"bandit_camp","displayName":"Bandit Camp","description":"Tents, a fire pit, stolen crates. {friend} was here. The trail doesn't end here.","unlockCondition":[{"type":"loopFlag","flag":"path_open","equals":true}],"unlockHint":"Reachable via the Forest Path.","musicCue":"stealth_theme","travelEdges":[{"toRegionId":"forest_path","baseTimeCostSec":600,"category":"Travel","exertion":"Light","persistence":["loopLocalPhysicalOutcome","persistentMastery"]}],"generatorsAvailable":[]},{"id":"village_bellhollow","displayName":"Bellhollow","description":"A market village of bells and gossip. Safe. Its study hall teaches more in an hour than a week alone in the woods.","unlockCondition":[{"type":"flag","flag":"wore_amulet_once","equals":true}],"unlockHint":"The village comes later. Tonight, follow the trail.","musicCue":"village_theme","exploration":{"sweepBaseTimeSec":3600,"label":"Walk Bellhollow","description":"Learn the village the way its own people know it: which lanes connect, whose door is whose, and who is worth standing near.","tierHints":[{"atPercent":0,"text":"You know the market square and the road you came in on. That is a visitor's Bellhollow."},{"atPercent":20,"text":"You can find the study hall without asking twice now."},{"atPercent":70,"text":"You are a face people nod at rather than a stranger in the square."},{"atPercent":100,"text":"There is not a lane, yard or back door in Bellhollow you have not used."}],"milestones":[{"percent":20,"id":"poi_bellhollow_back_lanes","title":"The Back Lanes","hint":"The lanes behind the cooperage cut straight through the village.","effects":[{"type":"grantJournal","topicId":"poi_bellhollow_back_lanes"},{"type":"notable","text":"You learned Bellhollow's back lanes."}]},{"percent":45,"id":"poi_bellhollow_bell_loft","title":"The Bell Loft","hint":"The loft under the bells looks north over the whole treeline.","effects":[{"type":"grantJournal","topicId":"poi_bellhollow_bell_loft"},{"type":"notable","text":"You found the way up into Bellhollow's bell loft."}]},{"percent":70,"id":"poi_bellhollow_carters_yard","title":"The Carter's Yard","hint":"A wagon ledger nailed to the yard wall, and nobody minds you reading it.","effects":[{"type":"grantJournal","topicId":"poi_bellhollow_carters_yard"},{"type":"notable","text":"You found the carter's wagon ledger."}]},{"percent":100,"id":"poi_bellhollow_surveyed","title":"Bellhollow, Surveyed","hint":"Every lane, every yard, every back door.","effects":[{"type":"setFlag","flag":"explored_village_bellhollow","value":true},{"type":"notable","text":"You have surveyed every part of Bellhollow."}]}]},"travelEdges":[{"toRegionId":"amulet_hollow","baseTimeCostSec":1500,"category":"Travel","exertion":"Light","persistence":["loopLocalPhysicalOutcome","persistentMastery"]},{"toRegionId":"forest_path","baseTimeCostSec":1200,"category":"Travel","exertion":"Light","persistence":["loopLocalPhysicalOutcome","persistentMastery"]}],"generatorsAvailable":["gen_village_market","gen_magitek_collector","gen_herb_garden"]},{"id":"wizard_tower_outer","displayName":"Tower Approach","description":"A basalt spire ringed with glyph-light. The ritual's hum is a pressure behind your teeth.","unlockCondition":[{"type":"journalTopic","topicId":"topic_wizard_trail"}],"unlockHint":"Learn where the bandits delivered their captive.","musicCue":"tower_theme","exploration":{"sweepBaseTimeSec":3000,"label":"Walk the tower approach","description":"The basalt ring is not one wall. Where it is thin, where it is watched, and where the glyph-light does not reach — all of it costs daylight to learn.","tierHints":[{"atPercent":0,"text":"You have seen the gate and the hum has seen you. That is the whole of your knowledge."},{"atPercent":25,"text":"The approach has sides. You have started using them."},{"atPercent":75,"text":"You know this ground better than the people who built on it bothered to."},{"atPercent":100,"text":"Every stone of the approach is accounted for. Only the tower itself is still a stranger."}],"milestones":[{"percent":25,"id":"poi_tower_supply_track","title":"The Supply Track","hint":"A rutted service track up the eastern slope. Somebody delivers here.","effects":[{"type":"grantJournal","topicId":"poi_tower_supply_track"},{"type":"notable","text":"You found the tower's supply track."}]},{"percent":50,"id":"poi_tower_dry_cistern","title":"The Dry Cistern","hint":"A dry stone cistern behind the spire, deep enough to stand in unseen.","effects":[{"type":"grantJournal","topicId":"poi_tower_dry_cistern"},{"type":"notable","text":"You found a dry cistern behind the tower."}]},{"percent":75,"id":"poi_tower_glyph_seam","title":"The Seam in the Light","hint":"The glyph-light has a seam in it, and the seam has writing along its edge.","requires":"glyph-reading you do not have","effects":[{"type":"grantJournal","topicId":"poi_tower_glyph_seam"},{"type":"notable","text":"You found a seam in the tower's glyph-light."}]},{"percent":100,"id":"poi_tower_surveyed","title":"The Tower Approach, Surveyed","hint":"Every slope, every blind spot, every unwatched stone.","effects":[{"type":"setFlag","flag":"explored_wizard_tower_outer","value":true},{"type":"notable","text":"You have surveyed every part of the tower approach."}]}]},"travelEdges":[{"toRegionId":"forest_path","baseTimeCostSec":2400,"category":"Travel","exertion":"Light","persistence":["loopLocalPhysicalOutcome","persistentMastery"]},{"toRegionId":"wizard_tower_inner","baseTimeCostSec":300,"category":"Travel","exertion":"Light","persistence":["loopLocalPhysicalOutcome","persistentMastery"]}],"generatorsAvailable":["gen_transmuter"]},{"id":"wizard_tower_inner","displayName":"The Ritual Chamber","description":"Concentric rings of living glyphwork, and at their center — {friend}, suspended in amber light.","unlockCondition":[{"type":"loopFlag","flag":"gate_open","equals":true}],"unlockHint":"The tower gate is warded by a glyph lock.","musicCue":"ritual_theme","travelEdges":[{"toRegionId":"wizard_tower_outer","baseTimeCostSec":300,"category":"Travel","exertion":"Light","persistence":["loopLocalPhysicalOutcome","persistentMastery"]}],"generatorsAvailable":["gen_fusion_condenser"]}],"schools":[{"id":"evocation","displayName":"Evocation","color":"#e2574c","verb":"Release","description":"Direct energy magic. The amulet hums with it. Least relevant to arguments; most relevant to staying alive.","unlockCondition":[{"type":"flag","flag":"wore_amulet_once","equals":true}],"unlockHint":"Survive the amulet moment once.","studyActionLabel":"Practice evocation forms","studyXpPerLoopSec":0.02,"estimatedLoopsToMaxTier":12,"tiers":[{"tier":1,"title":"Spark","unlockText":"Firebolt — and enough control to fight the sentry with magic.","unlocksActions":["act_firebolt_drill","act_overchannel"],"unlocksGenerators":["gen_mana_well"]},{"tier":2,"title":"Flame","unlockText":"Sustained flame. Combat casting is 12% faster per tier."},{"tier":3,"title":"Torrent","unlockText":"Enough raw output to physically disrupt a ritual — if it comes to that."},{"tier":4,"title":"Storm","unlockText":"Multi-target evocation. Bandits stop being a threat entirely."},{"tier":5,"title":"Sunspear","unlockText":"The biggest fireball. It will not be enough, and knowing that matters."}],"studySemantics":{"category":"Study","exertion":"None","persistence":["persistentProgress"]}},{"id":"glyphs","displayName":"Glyphs","color":"#5aa9e6","verb":"Inscribe","description":"Programmable, persistent magic. The ritual itself is glyphwork — you cannot critique what you cannot read.","unlockCondition":[{"type":"flag","flag":"school_glyphs_known","equals":true}],"unlockHint":"Someone in Bellhollow teaches letters that glow.","studyActionLabel":"Copy glyph grammars","studyXpPerLoopSec":0.02,"estimatedLoopsToMaxTier":14,"tiers":[{"tier":1,"title":"Letters","unlockText":"Simple wards. You can carve a glyph that holds.","unlocksActions":["act_carve_ward"]},{"tier":2,"title":"Words","unlockText":"You can read working glyphwork — including a certain gate lock, and a ritual's outer ring."},{"tier":3,"title":"Sentences","unlockText":"You decipher a fragment of the ritual's grammar from memory."},{"tier":4,"title":"Arguments","unlockText":"Nested conditional glyphs. Automation-grade inscription."},{"tier":5,"title":"Authorship","unlockText":"You could have written the ritual. Better."}],"studySemantics":{"category":"Study","exertion":"None","persistence":["persistentProgress"]}},{"id":"magitek","displayName":"Magitek","color":"#d69a3c","verb":"Build","description":"Magic-infused engineering. Devices run while you're elsewhere — the clearest idle engine in your toolkit.","unlockCondition":[{"type":"flag","flag":"school_magitek_known","equals":true}],"unlockHint":"Bellhollow's tinker keeps a workshop.","studyActionLabel":"Tinker at the bench","studyXpPerLoopSec":0.02,"estimatedLoopsToMaxTier":14,"tiers":[{"tier":1,"title":"Apprentice","unlockText":"Resource collectors.","unlocksGenerators":["gen_magitek_collector"]},{"tier":2,"title":"Journeyman","unlockText":"Detection instruments — the kind that could measure a ritual's mana flow."},{"tier":3,"title":"Artificer","unlockText":"Analysis instruments precise enough to chart the anchor bindings."},{"tier":4,"title":"Engineer","unlockText":"Self-tuning devices of your own design. The tower's instruments no longer intimidate you."},{"tier":5,"title":"Wright","unlockText":"You can build anything the tower can. Smaller, and honest."}],"studySemantics":{"category":"Study","exertion":"None","persistence":["persistentProgress"]}},{"id":"manaControl","displayName":"Mana Control","color":"#8ed081","verb":"Channel","description":"Efficiency, capacity, regeneration. Not a weapon — the reason every other school works when it counts.","unlockCondition":[{"type":"flag","flag":"school_manaControl_known","equals":true}],"unlockHint":"Find a channeling tutor or manual. The amulet itself is not a teacher.","studyActionLabel":"Breathing & channeling drills","studyXpPerLoopSec":0.02,"estimatedLoopsToMaxTier":10,"tiers":[{"tier":1,"title":"Breath","unlockText":"You can overchannel without dying. This is not a metaphor."},{"tier":2,"title":"Current","unlockText":"You can trace mana flows through someone else's working."},{"tier":3,"title":"Reservoir","unlockText":"Deep reserves. Long castings stop being a gamble."},{"tier":4,"title":"Stillwater","unlockText":"Near-perfect efficiency. Channeling costs you almost nothing now."},{"tier":5,"title":"Sea","unlockText":"You could sustain a ritual-disruption sequence alone. You may have to."}],"studySemantics":{"category":"Study","exertion":"None","persistence":["persistentProgress"]}},{"id":"life","displayName":"Life","color":"#63c7b2","verb":"Tend","description":"Healing, biology, growth. The ritual uses a living anchor. Destroying it is easy; disentangling a person is not.","unlockCondition":[{"type":"flag","flag":"school_life_known","equals":true}],"unlockHint":"Bellhollow's herbalist tends more than gardens.","studyActionLabel":"Tend and observe living things","studyXpPerLoopSec":0.02,"estimatedLoopsToMaxTier":12,"tiers":[{"tier":1,"title":"Sprout","unlockText":"Gardens grow for you.","unlocksGenerators":["gen_herb_garden"]},{"tier":2,"title":"Pulse","unlockText":"You can read a living binding without touching it — even one wrapped around a friend."},{"tier":3,"title":"Mend","unlockText":"Serious healing. Death loses one of its faster doors."},{"tier":4,"title":"Weave","unlockText":"You can hold a life steady while something else is torn away from it."},{"tier":5,"title":"Bloom","unlockText":"You understand exactly what the anchor is for. And how to be wrong about it."}],"studySemantics":{"category":"Study","exertion":"None","persistence":["persistentProgress"]}},{"id":"manaFusion","displayName":"Mana Fusion","color":"#b48ce6","verb":"Combine","description":"Hybrid effects from combined schools. The winning argument is not one insight — it is several, fused.","unlockCondition":[{"type":"aptitudeAtLeast","school":"evocation","level":1},{"type":"aptitudeAtLeast","school":"manaControl","level":1}],"unlockHint":"Requires footing in Evocation and Mana Control first.","studyActionLabel":"Fuse known effects","studyXpPerLoopSec":0.0167,"estimatedLoopsToMaxTier":16,"tiers":[{"tier":1,"title":"Braid","unlockText":"Two-school hybrids.","unlocksGenerators":["gen_fusion_condenser"]},{"tier":2,"title":"Alloy","unlockText":"You can synthesize separate findings into one coherent proof."},{"tier":3,"title":"Chord","unlockText":"Three-school workings. The finishing spell becomes possible."},{"tier":4,"title":"Harmony","unlockText":"Stable fusion under pressure."},{"tier":5,"title":"Unison","unlockText":"All seven schools, one motion."}],"studySemantics":{"category":"Study","exertion":"None","persistence":["persistentProgress"]}},{"id":"transmutation","displayName":"Transmutation","color":"#e6a4c4","verb":"Transform","description":"Matter and state transformation. The ritual's fatal flaw is a transmutation-scale miscalculation. This school is how you see it.","unlockCondition":[{"type":"flag","flag":"school_transmutation_known","equals":true}],"unlockHint":"The tower's approach reeks of transmuted stone.","studyActionLabel":"Run conversion experiments","studyXpPerLoopSec":0.02,"estimatedLoopsToMaxTier":14,"tiers":[{"tier":1,"title":"Ratio","unlockText":"Simple converters.","unlocksGenerators":["gen_transmuter"]},{"tier":2,"title":"Balance","unlockText":"You can audit a conversion for waste heat and remainder."},{"tier":3,"title":"Scale","unlockText":"You can extrapolate a working from bench-size to continent-size. The numbers do not survive the trip."},{"tier":4,"title":"Phase","unlockText":"State changes at will."},{"tier":5,"title":"Law","unlockText":"You know what matter is owed, and what it collects."}],"studySemantics":{"category":"Study","exertion":"None","persistence":["persistentProgress"]}}],"generators":[{"id":"gen_mana_well","displayName":"Mana Well","description":"A charged hollow in the earth. Seeps mana while you do anything else.","school":"evocation","unlock":[{"type":"aptitudeAtLeast","school":"evocation","level":1}],"baseCost":[{"resourceId":"herbs","amount":15}],"costGrowth":1.6,"outputs":[{"resourceId":"mana","ratePerSec":0.02}],"boost":{"multiplier":3,"durationLoopSec":600,"label":"Channel"}},{"id":"gen_herb_garden","displayName":"Herb Garden","description":"Seeded rows that grow whether you watch them or not.","school":"life","unlock":[{"type":"aptitudeAtLeast","school":"life","level":1}],"baseCost":[{"resourceId":"wood","amount":10}],"costGrowth":1.5,"outputs":[{"resourceId":"herbs","ratePerSec":0.03}],"boost":{"multiplier":2,"durationLoopSec":900,"label":"Tend"}},{"id":"gen_magitek_collector","displayName":"Magitek Collector","description":"A clanking gatherer-automaton. Wood and ore, unattended.","school":"magitek","unlock":[{"type":"aptitudeAtLeast","school":"magitek","level":1}],"baseCost":[{"resourceId":"wood","amount":30},{"resourceId":"gold","amount":10}],"costGrowth":1.7,"outputs":[{"resourceId":"wood","ratePerSec":0.025},{"resourceId":"ore","ratePerSec":0.012}],"boost":{"multiplier":3,"durationLoopSec":600,"label":"Overwind"}},{"id":"gen_village_market","displayName":"Market Stall","description":"A rented stall in Bellhollow's square. Turns herbs into coin while you're away.","baseCost":[{"resourceId":"herbs","amount":25}],"costGrowth":1.6,"inputs":[{"resourceId":"herbs","ratePerSec":0.02}],"outputs":[{"resourceId":"gold","ratePerSec":0.015}]},{"id":"gen_transmuter","displayName":"Transmutation Circle","description":"A chalked ring that patiently turns wood to ore.","school":"transmutation","unlock":[{"type":"aptitudeAtLeast","school":"transmutation","level":1}],"baseCost":[{"resourceId":"mana","amount":20}],"costGrowth":1.7,"inputs":[{"resourceId":"wood","ratePerSec":0.03}],"outputs":[{"resourceId":"ore","ratePerSec":0.018}]},{"id":"gen_fusion_condenser","displayName":"Fusion Condenser","description":"Braids herb-essence and mana into concentrated gold-backed charge.","school":"manaFusion","unlock":[{"type":"aptitudeAtLeast","school":"manaFusion","level":1}],"baseCost":[{"resourceId":"mana","amount":40},{"resourceId":"ore","amount":15}],"costGrowth":1.8,"inputs":[{"resourceId":"mana","ratePerSec":0.02},{"resourceId":"herbs","ratePerSec":0.02}],"outputs":[{"resourceId":"gold","ratePerSec":0.03}]}],"actions":[{"id":"act_search_hollow_herbs","displayName":"Search the Hollow for herbs","description":"Read the ground the way {friend} showed you. The longer you look, the more this place will give up.","regionId":"amulet_hollow","visibleIf":[{"type":"flag","flag":"found_hollow_herbs","equals":true}],"depositId":"dep_hollow_herbs","actionKind":"search","methods":[{"id":"m_search_herbs","label":"Search","primaryStat":"muscleMemory:foraging","animationCategory":"search","baseTimeCostSec":600,"grants":[{"type":"muscleMemoryReps","repId":"rep_foraging","amount":1}]}],"category":"Search","exertion":"Light","persistence":["loopLocalPhysicalOutcome","persistentMastery"]},{"id":"act_search_hollow_wood","displayName":"Search the Hollow for deadfall","description":"Storm-dropped limbs, dry and unburied. You have to walk the treeline to know where.","regionId":"amulet_hollow","visibleIf":[{"type":"flag","flag":"found_hollow_wood","equals":true}],"depositId":"dep_hollow_wood","actionKind":"search","methods":[{"id":"m_search_wood","label":"Search","primaryStat":"muscleMemory:woodcraft","animationCategory":"search","baseTimeCostSec":600,"grants":[{"type":"muscleMemoryReps","repId":"rep_woodcraft","amount":1}]}],"category":"Search","exertion":"Light","persistence":["loopLocalPhysicalOutcome","persistentMastery"]},{"id":"act_forage_herbs","displayName":"Forage for herbs","description":"You know which banks the good stems grow on. Quick work, now.","regionId":"amulet_hollow","visibleIf":[{"type":"flag","flag":"found_hollow_herbs","equals":true}],"methods":[{"id":"m_forage","label":"Forage","primaryStat":"muscleMemory:foraging","animationCategory":"gather","baseTimeCostSec":240,"grants":[{"type":"resource","resourceId":"herbs","amount":6},{"type":"muscleMemoryReps","repId":"rep_foraging","amount":1}]}],"depositId":"dep_hollow_herbs","actionKind":"gather","category":"Gather","exertion":"Light","persistence":["loopLocalPhysicalOutcome","persistentMastery"]},{"id":"act_gather_wood","displayName":"Gather deadfall wood","regionId":"amulet_hollow","visibleIf":[{"type":"flag","flag":"found_hollow_wood","equals":true}],"methods":[{"id":"m_gather","label":"Gather","primaryStat":"muscleMemory:woodcraft","animationCategory":"gather","baseTimeCostSec":240,"grants":[{"type":"resource","resourceId":"wood","amount":6},{"type":"muscleMemoryReps","repId":"rep_woodcraft","amount":1}]}],"description":"The windfall you already scouted. Stack it and go.","depositId":"dep_hollow_wood","actionKind":"gather","category":"Gather","exertion":"Moderate","persistence":["loopLocalPhysicalOutcome","persistentMastery"]},{"id":"act_train_swordplay","displayName":"Drill with the scavenged sword","description":"Forms against a pine tree. The tree is winning, but less every loop.","regionId":"amulet_hollow","visibleIf":[{"type":"loopNumberAtLeast","loop":2},{"type":"loopFlag","flag":"has_sword","equals":true}],"methods":[{"id":"m_drill","label":"Drill","primaryStat":"muscleMemory:swordplay","animationCategory":"combat_melee","baseTimeCostSec":600,"grants":[{"type":"muscleMemoryReps","repId":"rep_swordplay","amount":1}]}],"category":"Train","exertion":"Moderate","persistence":["persistentMastery"]},{"id":"act_firebolt_drill","displayName":"Firebolt target practice","description":"Scorch marks on the same boulder, loop after loop. Applied use — real XP, slow lane.","regionId":"amulet_hollow","visibleIf":[{"type":"aptitudeAtLeast","school":"evocation","level":1}],"methods":[{"id":"m_cast","label":"Cast","primaryStat":"aptitude:evocation","animationCategory":"spellcast_evocation","baseTimeCostSec":480,"costs":[{"resourceId":"mana","amount":4}],"grants":[{"type":"aptitudeXp","school":"evocation","amount":10,"sourceType":"appliedUse"},{"type":"muscleMemoryReps","repId":"rep_casting","amount":1}]}],"category":"Train","exertion":"Light","persistence":["persistentProgress","persistentMastery"]},{"id":"act_overchannel","displayName":"Overchannel the amulet","description":"Pull more than you can hold. Huge mana, huge insight — if your body can take it.","regionId":"amulet_hollow","visibleIf":[{"type":"aptitudeAtLeast","school":"evocation","level":1}],"methods":[{"id":"m_overchannel","label":"Overchannel","primaryStat":"aptitude:manaControl","animationCategory":"spellcast_evocation","baseTimeCostSec":900,"grants":[{"type":"resource","resourceId":"mana","amount":40},{"type":"aptitudeXp","school":"evocation","amount":20,"sourceType":"appliedUse"},{"type":"aptitudeXp","school":"manaControl","amount":10,"sourceType":"appliedUse"}]}],"category":"Train","exertion":"Heavy","persistence":["loopLocalPhysicalOutcome","persistentProgress","persistentMastery"]},{"id":"act_carve_ward","displayName":"Carve a warding glyph","description":"A practice ward on bark. It holds for a few minutes — progress.","regionId":"amulet_hollow","visibleIf":[{"type":"aptitudeAtLeast","school":"glyphs","level":1}],"methods":[{"id":"m_carve","label":"Carve","primaryStat":"aptitude:glyphs","animationCategory":"puzzle_glyphwork","baseTimeCostSec":600,"costs":[{"resourceId":"wood","amount":3}],"grants":[{"type":"aptitudeXp","school":"glyphs","amount":12,"sourceType":"appliedUse"},{"type":"muscleMemoryReps","repId":"rep_glyphwork","amount":1}]}],"category":"Craft","exertion":"Light","persistence":["persistentProgress","persistentMastery"]},{"id":"act_sell_herbs","displayName":"Sell herbs at market","regionId":"village_bellhollow","methods":[{"id":"m_sell","label":"Sell","primaryStat":"muscleMemory:haggling","animationCategory":"gather","baseTimeCostSec":300,"costs":[{"resourceId":"herbs","amount":10}],"grants":[{"type":"resource","resourceId":"gold","amount":8},{"type":"muscleMemoryReps","repId":"rep_haggling","amount":1}]}],"category":"Social","exertion":"None","persistence":["loopLocalPhysicalOutcome","persistentMastery"]},{"id":"act_tend_commons_garden","displayName":"Tend the commons garden","description":"The herbalist watches you work. Applied Life practice, and she pays in cuttings.","regionId":"village_bellhollow","visibleIf":[{"type":"aptitudeAtLeast","school":"life","level":1}],"methods":[{"id":"m_tend","label":"Tend","primaryStat":"aptitude:life","animationCategory":"spellcast_life","baseTimeCostSec":600,"grants":[{"type":"resource","resourceId":"herbs","amount":8},{"type":"aptitudeXp","school":"life","amount":10,"sourceType":"appliedUse"}]}],"category":"Gather","exertion":"Light","persistence":["loopLocalPhysicalOutcome","persistentProgress","persistentMastery"]}],"storyEvents":[{"id":"evt_hollow_fully_surveyed","displayName":"The Hollow, end to end","trigger":{"type":"explorationAtLeast","regionId":"amulet_hollow","percent":100},"conditions":[{"type":"flag","flag":"noted_hollow_fully_surveyed","equals":false}],"effects":[{"type":"setFlag","flag":"noted_hollow_fully_surveyed","value":true},{"type":"achievement","id":"knows_every_root"}]}],"dialogues":[{"id":"dlg_hollow_campsite_found","pausesSim":true,"lines":[{"speaker":"narration","text":"The western hollow keeps its own weather. A ring of fire-stones, a pack gone to threads, a boot with nothing left in it."},{"speaker":"narration","text":"And under the roots, where a hand dropped it and never came back: a sword. Plain, pitted, and entirely real."},{"speaker":"player","text":"You were here every night. You just never walked this far."}]},{"id":"dlg_hollow_watch_route","pausesSim":true,"lines":[{"speaker":"narration","text":"You spend the last of the light lying in bracken above the west trail, counting. He walks to the split oak. He turns. Eleven minutes. Every time."},{"speaker":"narration","text":"Behind him the camp keeps the same discipline — and the same gap in it, an hour before dawn, when one watch is asleep and the next is not awake."},{"speaker":"player","text":"There is a way past him that costs nothing. I just don't know how to move like that."}]}],"journalTopics":[{"id":"poi_hollow_spring","category":"places","title":"The Cold Spring","entryText":"A spring rises under the Hollow's north bank, cold and clean even at the end of a dry autumn. Nothing else in this wood runs clear."},{"id":"poi_hollow_deadfall","category":"places","title":"The Storm Deadfall","entryText":"Last winter put half a dozen limbs down along the eastern treeline. Dry, unburied, and nobody else is coming for them."},{"id":"poi_hollow_herb_banks","category":"places","title":"The Herb Banks","entryText":"The good stems grow on the damp banks below the spring — the same ground {friend} crouched down and made you look at properly."},{"id":"poi_hollow_campsite","category":"places","title":"The Old Hunter's Campsite","entryText":"Hunters wintered in the western hollow and one of them left faster than he packed. A stone ring, a rotted pack, and steel under the roots."},{"id":"poi_hollow_game_trail","category":"places","title":"The Deer Trail","entryText":"Something heavy comes through the western bracken most nights. The prints are plain enough to see and mean nothing at all to you."},{"id":"poi_hollow_shrine","category":"places","title":"The Shrine Stones","entryText":"Three standing stones in a hollow of their own, cut with marks that weather does not make. Somebody wrote here, on purpose, a long time ago."},{"id":"poi_hollow_west_watch","category":"places","title":"The Western Watch Route","entryText":"The west sentry walks a beat and the beat has a rhythm: where he stands, when he turns, and the hour the whole camp's coverage thins to nothing."},{"id":"poi_bellhollow_back_lanes","category":"places","title":"Bellhollow's Back Lanes","entryText":"The market square is not the only way through the village. The lanes behind the cooperage cut a good ten minutes off any crossing."},{"id":"poi_bellhollow_bell_loft","category":"places","title":"The Bell Loft","entryText":"The loft under Bellhollow's bells looks north over the treeline. From up there the forest stops being a wall and starts having a shape."},{"id":"poi_bellhollow_carters_yard","category":"places","title":"The Carter's Yard","entryText":"Every wagon that passes Bellhollow is written in a ledger nailed to the yard wall — including the ones that were paid in tower coin."},{"id":"poi_forest_path_blind","category":"places","title":"The Bracken Blind","entryText":"A dense stand of bracken off the trail's second bend. You could lie in it all day with the path in plain sight and not be seen."},{"id":"poi_forest_path_sidecut","category":"places","title":"The Sidecut","entryText":"A deer-width cut through the ridge that skips the trail's most open stretch entirely. Slower on the legs, far kinder to the odds."},{"id":"poi_forest_path_snare_line","category":"places","title":"The Old Snare Line","entryText":"Somebody's snares, long abandoned and still set, strung along the north slope. The technique is right there in front of you and means nothing."},{"id":"poi_tower_supply_track","category":"places","title":"The Supply Track","entryText":"A rutted service track climbs the eastern slope to the tower. Somebody delivers here often enough to wear ruts into stone."},{"id":"poi_tower_dry_cistern","category":"places","title":"The Dry Cistern","entryText":"A stone cistern behind the spire, dry for years, deep enough to stand upright in and entirely invisible from the gate."},{"id":"poi_tower_glyph_seam","category":"places","title":"The Seam in the Light","entryText":"The glyph-light around the base is not continuous. There is a seam in it, and along the seam's edge there is writing."}],"deposits":[{"id":"dep_hollow_herbs","regionId":"amulet_hollow","resourceId":"herbs","displayName":"Hollow herbs","baseCapPerLoop":12,"capPerSearch":18,"maxSearchesPerLoop":4,"discoveredFlag":"found_hollow_herbs"},{"id":"dep_hollow_wood","regionId":"amulet_hollow","resourceId":"wood","displayName":"Deadfall wood","baseCapPerLoop":12,"capPerSearch":18,"maxSearchesPerLoop":4,"discoveredFlag":"found_hollow_wood"}],"flagsDefined":["found_hollow_herbs","found_hollow_wood","hollow_campsite_known","explored_amulet_hollow","noted_hollow_fully_surveyed","explored_village_bellhollow","explored_forest_path","explored_wizard_tower_outer"]}
+{
+  "packId": "core",
+  "version": 1,
+  "minEngineVersion": 1,
+  "resources": [
+    {
+      "id": "mana",
+      "displayName": "Mana",
+      "icon": "✦",
+      "showFromStart": true
+    },
+    {
+      "id": "herbs",
+      "displayName": "Herbs",
+      "icon": "☘",
+      "showFromStart": true
+    },
+    {
+      "id": "wood",
+      "displayName": "Wood",
+      "icon": "🪵",
+      "showFromStart": true
+    },
+    {
+      "id": "ore",
+      "displayName": "Ore",
+      "icon": "⛏"
+    },
+    {
+      "id": "gold",
+      "displayName": "Gold",
+      "icon": "⬤"
+    }
+  ],
+  "regions": [
+    {
+      "id": "amulet_hollow",
+      "displayName": "The Hollow",
+      "description": "A mossy clearing deep in the woods. This is where you found the amulet — where every loop begins.",
+      "startingRegion": true,
+      "musicCue": "forest_theme",
+      "exploration": {
+        "sweepBaseTimeSec": 2400,
+        "label": "Walk the Hollow",
+        "description": "Quarter the ground and learn it properly — the banks, the deadfall, the ways out. Slow work. It keeps.",
+        "visibleIf": [
+          {
+            "type": "flag",
+            "flag": "wore_amulet_once",
+            "equals": true
+          }
+        ],
+        "tierHints": [
+          {
+            "atPercent": 0,
+            "text": "You know the clearing you woke in and almost nothing past the first ring of trees."
+          },
+          {
+            "atPercent": 15,
+            "text": "The Hollow has a rough shape now. Water here, treeline there. Most of it is still guesswork."
+          },
+          {
+            "atPercent": 45,
+            "text": "This is becoming a map rather than a feeling. You could describe the place to someone who had never seen it."
+          },
+          {
+            "atPercent": 75,
+            "text": "You could walk this wood in the dark. Some nights you have had to."
+          },
+          {
+            "atPercent": 100,
+            "text": "There is nothing left in the Hollow you have not stood in front of."
+          }
+        ],
+        "milestones": [
+          {
+            "percent": 15,
+            "id": "poi_hollow_spring",
+            "title": "The Cold Spring",
+            "hint": "A spring comes up cold and clean under the north bank.",
+            "effects": [
+              {
+                "type": "grantJournal",
+                "topicId": "poi_hollow_spring"
+              },
+              {
+                "type": "notable",
+                "text": "You found the cold spring under the Hollow's north bank."
+              }
+            ]
+          },
+          {
+            "percent": 25,
+            "id": "poi_hollow_deadfall",
+            "title": "The Storm Deadfall",
+            "hint": "Storm-dropped limbs along the eastern treeline, dry and unburied.",
+            "effects": [
+              {
+                "type": "setFlag",
+                "flag": "found_hollow_wood",
+                "value": true
+              },
+              {
+                "type": "grantJournal",
+                "topicId": "poi_hollow_deadfall"
+              },
+              {
+                "type": "notable",
+                "text": "You found the Hollow's storm deadfall."
+              }
+            ]
+          },
+          {
+            "percent": 35,
+            "id": "poi_hollow_herb_banks",
+            "title": "The Herb Banks",
+            "hint": "The good stems grow on the damp banks below the spring.",
+            "effects": [
+              {
+                "type": "setFlag",
+                "flag": "found_hollow_herbs",
+                "value": true
+              },
+              {
+                "type": "grantJournal",
+                "topicId": "poi_hollow_herb_banks"
+              },
+              {
+                "type": "notable",
+                "text": "You found the Hollow's herb banks."
+              }
+            ]
+          },
+          {
+            "percent": 45,
+            "id": "poi_hollow_campsite",
+            "title": "The Old Hunter's Campsite",
+            "hint": "A stone ring, a rotted pack — and something with an edge under the roots.",
+            "effects": [
+              {
+                "type": "setFlag",
+                "flag": "hollow_campsite_known",
+                "value": true
+              },
+              {
+                "type": "grantJournal",
+                "topicId": "poi_hollow_campsite"
+              },
+              {
+                "type": "showDialogue",
+                "dialogueId": "dlg_hollow_campsite_found"
+              }
+            ]
+          },
+          {
+            "percent": 60,
+            "id": "poi_hollow_game_trail",
+            "title": "The Deer Trail",
+            "hint": "Something heavy uses the western bracken every night. You can see the prints perfectly well.",
+            "requires": "tracking you have never been taught",
+            "effects": [
+              {
+                "type": "grantJournal",
+                "topicId": "poi_hollow_game_trail"
+              },
+              {
+                "type": "notable",
+                "text": "You found a game trail through the western bracken."
+              }
+            ]
+          },
+          {
+            "percent": 75,
+            "id": "poi_hollow_shrine",
+            "title": "The Shrine Stones",
+            "hint": "Three standing stones, cut with marks that weather does not make.",
+            "requires": "letters you cannot read",
+            "effects": [
+              {
+                "type": "grantJournal",
+                "topicId": "poi_hollow_shrine"
+              },
+              {
+                "type": "notable",
+                "text": "You found three cut standing stones in the Hollow's west."
+              }
+            ]
+          },
+          {
+            "percent": 90,
+            "id": "poi_hollow_west_watch",
+            "title": "The Western Watch Route",
+            "hint": "You have watched the sentry's beat long enough to time it, and the camp's behind him.",
+            "requires": "a way of moving you have not been taught",
+            "requiresClearedBy": "skill_shadowstep_known",
+            "effects": [
+              {
+                "type": "grantJournal",
+                "topicId": "topic_bandit_movements"
+              },
+              {
+                "type": "grantJournal",
+                "topicId": "poi_hollow_west_watch"
+              },
+              {
+                "type": "showDialogue",
+                "dialogueId": "dlg_hollow_watch_route"
+              }
+            ]
+          },
+          {
+            "percent": 100,
+            "id": "poi_hollow_surveyed",
+            "title": "The Hollow, Surveyed",
+            "hint": "Every bank, every trail, every stone.",
+            "effects": [
+              {
+                "type": "setFlag",
+                "flag": "explored_amulet_hollow",
+                "value": true
+              },
+              {
+                "type": "notable",
+                "text": "You have surveyed every part of the Hollow."
+              }
+            ]
+          }
+        ]
+      },
+      "travelEdges": [
+        {
+          "toRegionId": "forest_path",
+          "baseTimeCostSec": 900,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": [
+            "loopLocalPhysicalOutcome",
+            "persistentMastery"
+          ]
+        },
+        {
+          "toRegionId": "village_bellhollow",
+          "baseTimeCostSec": 1500,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": [
+            "loopLocalPhysicalOutcome",
+            "persistentMastery"
+          ]
+        }
+      ],
+      "generatorsAvailable": [
+        "gen_mana_well",
+        "gen_herb_garden"
+      ]
+    },
+    {
+      "id": "forest_path",
+      "displayName": "Forest Path",
+      "description": "A game trail winding toward the bandits' territory. Fast, but you are very visible.",
+      "unlockCondition": [
+        {
+          "type": "loopFlag",
+          "flag": "path_open",
+          "equals": true
+        }
+      ],
+      "unlockHint": "Deal with the bandit sentry first.",
+      "musicCue": "stealth_theme",
+      "exploration": {
+        "sweepBaseTimeSec": 1800,
+        "label": "Walk the Forest Path",
+        "description": "The trail is fast and it is watched. Its bends, blinds and side-cuts are the difference between fast and seen.",
+        "tierHints": [
+          {
+            "atPercent": 0,
+            "text": "You know the trail. Only the trail, and only the middle of it."
+          },
+          {
+            "atPercent": 25,
+            "text": "You have started stepping off the path on purpose, and coming back to it."
+          },
+          {
+            "atPercent": 75,
+            "text": "You could get from the Hollow to the camp without once standing in the open."
+          },
+          {
+            "atPercent": 100,
+            "text": "The Forest Path holds nothing you have not already walked around."
+          }
+        ],
+        "milestones": [
+          {
+            "percent": 25,
+            "id": "poi_forest_path_blind",
+            "title": "The Bracken Blind",
+            "hint": "A stand of bracken off the second bend, thick enough to lie in all day.",
+            "effects": [
+              {
+                "type": "grantJournal",
+                "topicId": "poi_forest_path_blind"
+              },
+              {
+                "type": "notable",
+                "text": "You found a blind off the Forest Path's second bend."
+              }
+            ]
+          },
+          {
+            "percent": 50,
+            "id": "poi_forest_path_sidecut",
+            "title": "The Sidecut",
+            "hint": "A cut through the ridge that skips the trail's most open stretch.",
+            "effects": [
+              {
+                "type": "grantJournal",
+                "topicId": "poi_forest_path_sidecut"
+              },
+              {
+                "type": "notable",
+                "text": "You found a sidecut around the Forest Path's open stretch."
+              }
+            ]
+          },
+          {
+            "percent": 75,
+            "id": "poi_forest_path_snare_line",
+            "title": "The Old Snare Line",
+            "hint": "Abandoned snares along the north slope, still set after all this time.",
+            "requires": "trapcraft nobody has shown you",
+            "effects": [
+              {
+                "type": "grantJournal",
+                "topicId": "poi_forest_path_snare_line"
+              },
+              {
+                "type": "notable",
+                "text": "You found an abandoned snare line on the north slope."
+              }
+            ]
+          },
+          {
+            "percent": 100,
+            "id": "poi_forest_path_surveyed",
+            "title": "The Forest Path, Surveyed",
+            "hint": "Every bend, every blind, every way around.",
+            "effects": [
+              {
+                "type": "setFlag",
+                "flag": "explored_forest_path",
+                "value": true
+              },
+              {
+                "type": "notable",
+                "text": "You have surveyed every part of the Forest Path."
+              }
+            ]
+          }
+        ]
+      },
+      "travelEdges": [
+        {
+          "toRegionId": "amulet_hollow",
+          "baseTimeCostSec": 900,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": [
+            "loopLocalPhysicalOutcome",
+            "persistentMastery"
+          ]
+        },
+        {
+          "toRegionId": "bandit_camp",
+          "baseTimeCostSec": 600,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": [
+            "loopLocalPhysicalOutcome",
+            "persistentMastery"
+          ]
+        },
+        {
+          "toRegionId": "village_bellhollow",
+          "baseTimeCostSec": 1200,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": [
+            "loopLocalPhysicalOutcome",
+            "persistentMastery"
+          ]
+        },
+        {
+          "toRegionId": "wizard_tower_outer",
+          "baseTimeCostSec": 2400,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": [
+            "loopLocalPhysicalOutcome",
+            "persistentMastery"
+          ]
+        }
+      ],
+      "generatorsAvailable": []
+    },
+    {
+      "id": "bandit_camp",
+      "displayName": "Bandit Camp",
+      "description": "Tents, a fire pit, stolen crates. {friend} was here. The trail doesn't end here.",
+      "unlockCondition": [
+        {
+          "type": "loopFlag",
+          "flag": "path_open",
+          "equals": true
+        }
+      ],
+      "unlockHint": "Reachable via the Forest Path.",
+      "musicCue": "stealth_theme",
+      "travelEdges": [
+        {
+          "toRegionId": "forest_path",
+          "baseTimeCostSec": 600,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": [
+            "loopLocalPhysicalOutcome",
+            "persistentMastery"
+          ]
+        }
+      ],
+      "generatorsAvailable": []
+    },
+    {
+      "id": "village_bellhollow",
+      "displayName": "Bellhollow",
+      "description": "A market village of bells and gossip. Safe. Its study hall teaches more in an hour than a week alone in the woods.",
+      "unlockCondition": [
+        {
+          "type": "flag",
+          "flag": "wore_amulet_once",
+          "equals": true
+        }
+      ],
+      "unlockHint": "The village comes later. Tonight, follow the trail.",
+      "musicCue": "village_theme",
+      "exploration": {
+        "sweepBaseTimeSec": 3600,
+        "label": "Walk Bellhollow",
+        "description": "Learn the village the way its own people know it: which lanes connect, whose door is whose, and who is worth standing near.",
+        "tierHints": [
+          {
+            "atPercent": 0,
+            "text": "You know the market square and the road you came in on. That is a visitor's Bellhollow."
+          },
+          {
+            "atPercent": 20,
+            "text": "You can find the study hall without asking twice now."
+          },
+          {
+            "atPercent": 70,
+            "text": "You are a face people nod at rather than a stranger in the square."
+          },
+          {
+            "atPercent": 100,
+            "text": "There is not a lane, yard or back door in Bellhollow you have not used."
+          }
+        ],
+        "milestones": [
+          {
+            "percent": 20,
+            "id": "poi_bellhollow_back_lanes",
+            "title": "The Back Lanes",
+            "hint": "The lanes behind the cooperage cut straight through the village.",
+            "effects": [
+              {
+                "type": "grantJournal",
+                "topicId": "poi_bellhollow_back_lanes"
+              },
+              {
+                "type": "notable",
+                "text": "You learned Bellhollow's back lanes."
+              }
+            ]
+          },
+          {
+            "percent": 45,
+            "id": "poi_bellhollow_bell_loft",
+            "title": "The Bell Loft",
+            "hint": "The loft under the bells looks north over the whole treeline.",
+            "effects": [
+              {
+                "type": "grantJournal",
+                "topicId": "poi_bellhollow_bell_loft"
+              },
+              {
+                "type": "notable",
+                "text": "You found the way up into Bellhollow's bell loft."
+              }
+            ]
+          },
+          {
+            "percent": 70,
+            "id": "poi_bellhollow_carters_yard",
+            "title": "The Carter's Yard",
+            "hint": "A wagon ledger nailed to the yard wall, and nobody minds you reading it.",
+            "effects": [
+              {
+                "type": "grantJournal",
+                "topicId": "poi_bellhollow_carters_yard"
+              },
+              {
+                "type": "notable",
+                "text": "You found the carter's wagon ledger."
+              }
+            ]
+          },
+          {
+            "percent": 100,
+            "id": "poi_bellhollow_surveyed",
+            "title": "Bellhollow, Surveyed",
+            "hint": "Every lane, every yard, every back door.",
+            "effects": [
+              {
+                "type": "setFlag",
+                "flag": "explored_village_bellhollow",
+                "value": true
+              },
+              {
+                "type": "notable",
+                "text": "You have surveyed every part of Bellhollow."
+              }
+            ]
+          }
+        ]
+      },
+      "travelEdges": [
+        {
+          "toRegionId": "amulet_hollow",
+          "baseTimeCostSec": 1500,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": [
+            "loopLocalPhysicalOutcome",
+            "persistentMastery"
+          ]
+        },
+        {
+          "toRegionId": "forest_path",
+          "baseTimeCostSec": 1200,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": [
+            "loopLocalPhysicalOutcome",
+            "persistentMastery"
+          ]
+        }
+      ],
+      "generatorsAvailable": [
+        "gen_village_market",
+        "gen_magitek_collector",
+        "gen_herb_garden"
+      ]
+    },
+    {
+      "id": "wizard_tower_outer",
+      "displayName": "Tower Approach",
+      "description": "A basalt spire ringed with glyph-light. The ritual's hum is a pressure behind your teeth.",
+      "unlockCondition": [
+        {
+          "type": "journalTopic",
+          "topicId": "topic_wizard_trail"
+        }
+      ],
+      "unlockHint": "Learn where the bandits delivered their captive.",
+      "musicCue": "tower_theme",
+      "exploration": {
+        "sweepBaseTimeSec": 3000,
+        "label": "Walk the tower approach",
+        "description": "The basalt ring is not one wall. Where it is thin, where it is watched, and where the glyph-light does not reach — all of it costs daylight to learn.",
+        "tierHints": [
+          {
+            "atPercent": 0,
+            "text": "You have seen the gate and the hum has seen you. That is the whole of your knowledge."
+          },
+          {
+            "atPercent": 25,
+            "text": "The approach has sides. You have started using them."
+          },
+          {
+            "atPercent": 75,
+            "text": "You know this ground better than the people who built on it bothered to."
+          },
+          {
+            "atPercent": 100,
+            "text": "Every stone of the approach is accounted for. Only the tower itself is still a stranger."
+          }
+        ],
+        "milestones": [
+          {
+            "percent": 25,
+            "id": "poi_tower_supply_track",
+            "title": "The Supply Track",
+            "hint": "A rutted service track up the eastern slope. Somebody delivers here.",
+            "effects": [
+              {
+                "type": "grantJournal",
+                "topicId": "poi_tower_supply_track"
+              },
+              {
+                "type": "notable",
+                "text": "You found the tower's supply track."
+              }
+            ]
+          },
+          {
+            "percent": 50,
+            "id": "poi_tower_dry_cistern",
+            "title": "The Dry Cistern",
+            "hint": "A dry stone cistern behind the spire, deep enough to stand in unseen.",
+            "effects": [
+              {
+                "type": "grantJournal",
+                "topicId": "poi_tower_dry_cistern"
+              },
+              {
+                "type": "notable",
+                "text": "You found a dry cistern behind the tower."
+              }
+            ]
+          },
+          {
+            "percent": 75,
+            "id": "poi_tower_glyph_seam",
+            "title": "The Seam in the Light",
+            "hint": "The glyph-light has a seam in it, and the seam has writing along its edge.",
+            "requires": "glyph-reading you do not have",
+            "effects": [
+              {
+                "type": "grantJournal",
+                "topicId": "poi_tower_glyph_seam"
+              },
+              {
+                "type": "notable",
+                "text": "You found a seam in the tower's glyph-light."
+              }
+            ]
+          },
+          {
+            "percent": 100,
+            "id": "poi_tower_surveyed",
+            "title": "The Tower Approach, Surveyed",
+            "hint": "Every slope, every blind spot, every unwatched stone.",
+            "effects": [
+              {
+                "type": "setFlag",
+                "flag": "explored_wizard_tower_outer",
+                "value": true
+              },
+              {
+                "type": "notable",
+                "text": "You have surveyed every part of the tower approach."
+              }
+            ]
+          }
+        ]
+      },
+      "travelEdges": [
+        {
+          "toRegionId": "forest_path",
+          "baseTimeCostSec": 2400,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": [
+            "loopLocalPhysicalOutcome",
+            "persistentMastery"
+          ]
+        },
+        {
+          "toRegionId": "wizard_tower_inner",
+          "baseTimeCostSec": 300,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": [
+            "loopLocalPhysicalOutcome",
+            "persistentMastery"
+          ]
+        }
+      ],
+      "generatorsAvailable": [
+        "gen_transmuter"
+      ]
+    },
+    {
+      "id": "wizard_tower_inner",
+      "displayName": "The Ritual Chamber",
+      "description": "Concentric rings of living glyphwork, and at their center — {friend}, suspended in amber light.",
+      "unlockCondition": [
+        {
+          "type": "loopFlag",
+          "flag": "gate_open",
+          "equals": true
+        }
+      ],
+      "unlockHint": "The tower gate is warded by a glyph lock.",
+      "musicCue": "ritual_theme",
+      "travelEdges": [
+        {
+          "toRegionId": "wizard_tower_outer",
+          "baseTimeCostSec": 300,
+          "category": "Travel",
+          "exertion": "Light",
+          "persistence": [
+            "loopLocalPhysicalOutcome",
+            "persistentMastery"
+          ]
+        }
+      ],
+      "generatorsAvailable": [
+        "gen_fusion_condenser"
+      ]
+    }
+  ],
+  "schools": [
+    {
+      "id": "evocation",
+      "displayName": "Evocation",
+      "color": "#e2574c",
+      "verb": "Release",
+      "description": "Direct energy magic. The amulet hums with it. Least relevant to arguments; most relevant to staying alive.",
+      "unlockCondition": [
+        {
+          "type": "flag",
+          "flag": "wore_amulet_once",
+          "equals": true
+        }
+      ],
+      "unlockHint": "Survive the amulet moment once.",
+      "studyActionLabel": "Practice evocation forms",
+      "studyXpPerLoopSec": 0.02,
+      "estimatedLoopsToMaxTier": 12,
+      "tiers": [
+        {
+          "tier": 1,
+          "title": "Spark",
+          "unlockText": "Firebolt — and enough control to fight the sentry with magic.",
+          "unlocksActions": [
+            "act_firebolt_drill",
+            "act_overchannel"
+          ],
+          "unlocksGenerators": [
+            "gen_mana_well"
+          ]
+        },
+        {
+          "tier": 2,
+          "title": "Flame",
+          "unlockText": "Sustained flame. Combat casting is 12% faster per tier."
+        },
+        {
+          "tier": 3,
+          "title": "Torrent",
+          "unlockText": "Enough raw output to physically disrupt a ritual — if it comes to that."
+        },
+        {
+          "tier": 4,
+          "title": "Storm",
+          "unlockText": "Multi-target evocation. Bandits stop being a threat entirely."
+        },
+        {
+          "tier": 5,
+          "title": "Sunspear",
+          "unlockText": "The biggest fireball. It will not be enough, and knowing that matters."
+        }
+      ],
+      "studySemantics": {
+        "category": "Study",
+        "exertion": "None",
+        "persistence": [
+          "persistentProgress"
+        ]
+      }
+    },
+    {
+      "id": "glyphs",
+      "displayName": "Glyphs",
+      "color": "#5aa9e6",
+      "verb": "Inscribe",
+      "description": "Programmable, persistent magic. The ritual itself is glyphwork — you cannot critique what you cannot read.",
+      "unlockCondition": [
+        {
+          "type": "flag",
+          "flag": "school_glyphs_known",
+          "equals": true
+        }
+      ],
+      "unlockHint": "Someone in Bellhollow teaches letters that glow.",
+      "studyActionLabel": "Copy glyph grammars",
+      "studyXpPerLoopSec": 0.02,
+      "estimatedLoopsToMaxTier": 14,
+      "tiers": [
+        {
+          "tier": 1,
+          "title": "Letters",
+          "unlockText": "Simple wards. You can carve a glyph that holds.",
+          "unlocksActions": [
+            "act_carve_ward"
+          ]
+        },
+        {
+          "tier": 2,
+          "title": "Words",
+          "unlockText": "You can read working glyphwork — including a certain gate lock, and a ritual's outer ring."
+        },
+        {
+          "tier": 3,
+          "title": "Sentences",
+          "unlockText": "You decipher a fragment of the ritual's grammar from memory."
+        },
+        {
+          "tier": 4,
+          "title": "Arguments",
+          "unlockText": "Nested conditional glyphs. Automation-grade inscription."
+        },
+        {
+          "tier": 5,
+          "title": "Authorship",
+          "unlockText": "You could have written the ritual. Better."
+        }
+      ],
+      "studySemantics": {
+        "category": "Study",
+        "exertion": "None",
+        "persistence": [
+          "persistentProgress"
+        ]
+      }
+    },
+    {
+      "id": "magitek",
+      "displayName": "Magitek",
+      "color": "#d69a3c",
+      "verb": "Build",
+      "description": "Magic-infused engineering. Devices run while you're elsewhere — the clearest idle engine in your toolkit.",
+      "unlockCondition": [
+        {
+          "type": "flag",
+          "flag": "school_magitek_known",
+          "equals": true
+        }
+      ],
+      "unlockHint": "Bellhollow's tinker keeps a workshop.",
+      "studyActionLabel": "Tinker at the bench",
+      "studyXpPerLoopSec": 0.02,
+      "estimatedLoopsToMaxTier": 14,
+      "tiers": [
+        {
+          "tier": 1,
+          "title": "Apprentice",
+          "unlockText": "Resource collectors.",
+          "unlocksGenerators": [
+            "gen_magitek_collector"
+          ]
+        },
+        {
+          "tier": 2,
+          "title": "Journeyman",
+          "unlockText": "Detection instruments — the kind that could measure a ritual's mana flow."
+        },
+        {
+          "tier": 3,
+          "title": "Artificer",
+          "unlockText": "Analysis instruments precise enough to chart the anchor bindings."
+        },
+        {
+          "tier": 4,
+          "title": "Engineer",
+          "unlockText": "Self-tuning devices of your own design. The tower's instruments no longer intimidate you."
+        },
+        {
+          "tier": 5,
+          "title": "Wright",
+          "unlockText": "You can build anything the tower can. Smaller, and honest."
+        }
+      ],
+      "studySemantics": {
+        "category": "Study",
+        "exertion": "None",
+        "persistence": [
+          "persistentProgress"
+        ]
+      }
+    },
+    {
+      "id": "manaControl",
+      "displayName": "Mana Control",
+      "color": "#8ed081",
+      "verb": "Channel",
+      "description": "Efficiency, capacity, regeneration. Not a weapon — the reason every other school works when it counts.",
+      "unlockCondition": [
+        {
+          "type": "flag",
+          "flag": "school_manaControl_known",
+          "equals": true
+        }
+      ],
+      "unlockHint": "Find a channeling tutor or manual. The amulet itself is not a teacher.",
+      "studyActionLabel": "Breathing & channeling drills",
+      "studyXpPerLoopSec": 0.02,
+      "estimatedLoopsToMaxTier": 10,
+      "tiers": [
+        {
+          "tier": 1,
+          "title": "Breath",
+          "unlockText": "You can overchannel without dying. This is not a metaphor."
+        },
+        {
+          "tier": 2,
+          "title": "Current",
+          "unlockText": "You can trace mana flows through someone else's working."
+        },
+        {
+          "tier": 3,
+          "title": "Reservoir",
+          "unlockText": "Deep reserves. Long castings stop being a gamble."
+        },
+        {
+          "tier": 4,
+          "title": "Stillwater",
+          "unlockText": "Near-perfect efficiency. Channeling costs you almost nothing now."
+        },
+        {
+          "tier": 5,
+          "title": "Sea",
+          "unlockText": "You could sustain a ritual-disruption sequence alone. You may have to."
+        }
+      ],
+      "studySemantics": {
+        "category": "Study",
+        "exertion": "None",
+        "persistence": [
+          "persistentProgress"
+        ]
+      }
+    },
+    {
+      "id": "life",
+      "displayName": "Life",
+      "color": "#63c7b2",
+      "verb": "Tend",
+      "description": "Healing, biology, growth. The ritual uses a living anchor. Destroying it is easy; disentangling a person is not.",
+      "unlockCondition": [
+        {
+          "type": "flag",
+          "flag": "school_life_known",
+          "equals": true
+        }
+      ],
+      "unlockHint": "Bellhollow's herbalist tends more than gardens.",
+      "studyActionLabel": "Tend and observe living things",
+      "studyXpPerLoopSec": 0.02,
+      "estimatedLoopsToMaxTier": 12,
+      "tiers": [
+        {
+          "tier": 1,
+          "title": "Sprout",
+          "unlockText": "Gardens grow for you.",
+          "unlocksGenerators": [
+            "gen_herb_garden"
+          ]
+        },
+        {
+          "tier": 2,
+          "title": "Pulse",
+          "unlockText": "You can read a living binding without touching it — even one wrapped around a friend."
+        },
+        {
+          "tier": 3,
+          "title": "Mend",
+          "unlockText": "Serious healing. Death loses one of its faster doors."
+        },
+        {
+          "tier": 4,
+          "title": "Weave",
+          "unlockText": "You can hold a life steady while something else is torn away from it."
+        },
+        {
+          "tier": 5,
+          "title": "Bloom",
+          "unlockText": "You understand exactly what the anchor is for. And how to be wrong about it."
+        }
+      ],
+      "studySemantics": {
+        "category": "Study",
+        "exertion": "None",
+        "persistence": [
+          "persistentProgress"
+        ]
+      }
+    },
+    {
+      "id": "manaFusion",
+      "displayName": "Mana Fusion",
+      "color": "#b48ce6",
+      "verb": "Combine",
+      "description": "Hybrid effects from combined schools. The winning argument is not one insight — it is several, fused.",
+      "unlockCondition": [
+        {
+          "type": "aptitudeAtLeast",
+          "school": "evocation",
+          "level": 1
+        },
+        {
+          "type": "aptitudeAtLeast",
+          "school": "manaControl",
+          "level": 1
+        }
+      ],
+      "unlockHint": "Requires footing in Evocation and Mana Control first.",
+      "studyActionLabel": "Fuse known effects",
+      "studyXpPerLoopSec": 0.0167,
+      "estimatedLoopsToMaxTier": 16,
+      "tiers": [
+        {
+          "tier": 1,
+          "title": "Braid",
+          "unlockText": "Two-school hybrids.",
+          "unlocksGenerators": [
+            "gen_fusion_condenser"
+          ]
+        },
+        {
+          "tier": 2,
+          "title": "Alloy",
+          "unlockText": "You can synthesize separate findings into one coherent proof."
+        },
+        {
+          "tier": 3,
+          "title": "Chord",
+          "unlockText": "Three-school workings. The finishing spell becomes possible."
+        },
+        {
+          "tier": 4,
+          "title": "Harmony",
+          "unlockText": "Stable fusion under pressure."
+        },
+        {
+          "tier": 5,
+          "title": "Unison",
+          "unlockText": "All seven schools, one motion."
+        }
+      ],
+      "studySemantics": {
+        "category": "Study",
+        "exertion": "None",
+        "persistence": [
+          "persistentProgress"
+        ]
+      }
+    },
+    {
+      "id": "transmutation",
+      "displayName": "Transmutation",
+      "color": "#e6a4c4",
+      "verb": "Transform",
+      "description": "Matter and state transformation. The ritual's fatal flaw is a transmutation-scale miscalculation. This school is how you see it.",
+      "unlockCondition": [
+        {
+          "type": "flag",
+          "flag": "school_transmutation_known",
+          "equals": true
+        }
+      ],
+      "unlockHint": "The tower's approach reeks of transmuted stone.",
+      "studyActionLabel": "Run conversion experiments",
+      "studyXpPerLoopSec": 0.02,
+      "estimatedLoopsToMaxTier": 14,
+      "tiers": [
+        {
+          "tier": 1,
+          "title": "Ratio",
+          "unlockText": "Simple converters.",
+          "unlocksGenerators": [
+            "gen_transmuter"
+          ]
+        },
+        {
+          "tier": 2,
+          "title": "Balance",
+          "unlockText": "You can audit a conversion for waste heat and remainder."
+        },
+        {
+          "tier": 3,
+          "title": "Scale",
+          "unlockText": "You can extrapolate a working from bench-size to continent-size. The numbers do not survive the trip."
+        },
+        {
+          "tier": 4,
+          "title": "Phase",
+          "unlockText": "State changes at will."
+        },
+        {
+          "tier": 5,
+          "title": "Law",
+          "unlockText": "You know what matter is owed, and what it collects."
+        }
+      ],
+      "studySemantics": {
+        "category": "Study",
+        "exertion": "None",
+        "persistence": [
+          "persistentProgress"
+        ]
+      }
+    }
+  ],
+  "generators": [
+    {
+      "id": "gen_mana_well",
+      "displayName": "Mana Well",
+      "description": "A charged hollow in the earth. Seeps mana while you do anything else.",
+      "school": "evocation",
+      "unlock": [
+        {
+          "type": "aptitudeAtLeast",
+          "school": "evocation",
+          "level": 1
+        }
+      ],
+      "baseCost": [
+        {
+          "resourceId": "herbs",
+          "amount": 15
+        }
+      ],
+      "costGrowth": 1.6,
+      "outputs": [
+        {
+          "resourceId": "mana",
+          "ratePerSec": 0.02
+        }
+      ],
+      "boost": {
+        "multiplier": 3,
+        "durationLoopSec": 600,
+        "label": "Channel"
+      }
+    },
+    {
+      "id": "gen_herb_garden",
+      "displayName": "Herb Garden",
+      "description": "Seeded rows that grow whether you watch them or not.",
+      "school": "life",
+      "unlock": [
+        {
+          "type": "aptitudeAtLeast",
+          "school": "life",
+          "level": 1
+        }
+      ],
+      "baseCost": [
+        {
+          "resourceId": "wood",
+          "amount": 10
+        }
+      ],
+      "costGrowth": 1.5,
+      "outputs": [
+        {
+          "resourceId": "herbs",
+          "ratePerSec": 0.03
+        }
+      ],
+      "boost": {
+        "multiplier": 2,
+        "durationLoopSec": 900,
+        "label": "Tend"
+      }
+    },
+    {
+      "id": "gen_magitek_collector",
+      "displayName": "Magitek Collector",
+      "description": "A clanking gatherer-automaton. Wood and ore, unattended.",
+      "school": "magitek",
+      "unlock": [
+        {
+          "type": "aptitudeAtLeast",
+          "school": "magitek",
+          "level": 1
+        }
+      ],
+      "baseCost": [
+        {
+          "resourceId": "wood",
+          "amount": 30
+        },
+        {
+          "resourceId": "gold",
+          "amount": 10
+        }
+      ],
+      "costGrowth": 1.7,
+      "outputs": [
+        {
+          "resourceId": "wood",
+          "ratePerSec": 0.025
+        },
+        {
+          "resourceId": "ore",
+          "ratePerSec": 0.012
+        }
+      ],
+      "boost": {
+        "multiplier": 3,
+        "durationLoopSec": 600,
+        "label": "Overwind"
+      }
+    },
+    {
+      "id": "gen_village_market",
+      "displayName": "Market Stall",
+      "description": "A rented stall in Bellhollow's square. Turns herbs into coin while you're away.",
+      "baseCost": [
+        {
+          "resourceId": "herbs",
+          "amount": 25
+        }
+      ],
+      "costGrowth": 1.6,
+      "inputs": [
+        {
+          "resourceId": "herbs",
+          "ratePerSec": 0.02
+        }
+      ],
+      "outputs": [
+        {
+          "resourceId": "gold",
+          "ratePerSec": 0.015
+        }
+      ]
+    },
+    {
+      "id": "gen_transmuter",
+      "displayName": "Transmutation Circle",
+      "description": "A chalked ring that patiently turns wood to ore.",
+      "school": "transmutation",
+      "unlock": [
+        {
+          "type": "aptitudeAtLeast",
+          "school": "transmutation",
+          "level": 1
+        }
+      ],
+      "baseCost": [
+        {
+          "resourceId": "mana",
+          "amount": 20
+        }
+      ],
+      "costGrowth": 1.7,
+      "inputs": [
+        {
+          "resourceId": "wood",
+          "ratePerSec": 0.03
+        }
+      ],
+      "outputs": [
+        {
+          "resourceId": "ore",
+          "ratePerSec": 0.018
+        }
+      ]
+    },
+    {
+      "id": "gen_fusion_condenser",
+      "displayName": "Fusion Condenser",
+      "description": "Braids herb-essence and mana into concentrated gold-backed charge.",
+      "school": "manaFusion",
+      "unlock": [
+        {
+          "type": "aptitudeAtLeast",
+          "school": "manaFusion",
+          "level": 1
+        }
+      ],
+      "baseCost": [
+        {
+          "resourceId": "mana",
+          "amount": 40
+        },
+        {
+          "resourceId": "ore",
+          "amount": 15
+        }
+      ],
+      "costGrowth": 1.8,
+      "inputs": [
+        {
+          "resourceId": "mana",
+          "ratePerSec": 0.02
+        },
+        {
+          "resourceId": "herbs",
+          "ratePerSec": 0.02
+        }
+      ],
+      "outputs": [
+        {
+          "resourceId": "gold",
+          "ratePerSec": 0.03
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "id": "act_search_hollow_herbs",
+      "displayName": "Search the Hollow for herbs",
+      "description": "Read the ground the way {friend} showed you. The longer you look, the more this place will give up.",
+      "regionId": "amulet_hollow",
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "found_hollow_herbs",
+          "equals": true
+        }
+      ],
+      "depositId": "dep_hollow_herbs",
+      "actionKind": "search",
+      "methods": [
+        {
+          "id": "m_search_herbs",
+          "label": "Search",
+          "primaryStat": "muscleMemory:foraging",
+          "animationCategory": "search",
+          "baseTimeCostSec": 600,
+          "grants": [
+            {
+              "type": "muscleMemoryReps",
+              "repId": "rep_foraging",
+              "amount": 1
+            }
+          ]
+        }
+      ],
+      "category": "Search",
+      "exertion": "Light",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentMastery"
+      ]
+    },
+    {
+      "id": "act_search_hollow_wood",
+      "displayName": "Search the Hollow for deadfall",
+      "description": "Storm-dropped limbs, dry and unburied. You have to walk the treeline to know where.",
+      "regionId": "amulet_hollow",
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "found_hollow_wood",
+          "equals": true
+        }
+      ],
+      "depositId": "dep_hollow_wood",
+      "actionKind": "search",
+      "methods": [
+        {
+          "id": "m_search_wood",
+          "label": "Search",
+          "primaryStat": "muscleMemory:woodcraft",
+          "animationCategory": "search",
+          "baseTimeCostSec": 600,
+          "grants": [
+            {
+              "type": "muscleMemoryReps",
+              "repId": "rep_woodcraft",
+              "amount": 1
+            }
+          ]
+        }
+      ],
+      "category": "Search",
+      "exertion": "Light",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentMastery"
+      ]
+    },
+    {
+      "id": "act_forage_herbs",
+      "displayName": "Forage for herbs",
+      "description": "You know which banks the good stems grow on. Quick work, now.",
+      "regionId": "amulet_hollow",
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "found_hollow_herbs",
+          "equals": true
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_forage",
+          "label": "Forage",
+          "primaryStat": "muscleMemory:foraging",
+          "animationCategory": "gather",
+          "baseTimeCostSec": 240,
+          "grants": [
+            {
+              "type": "resource",
+              "resourceId": "herbs",
+              "amount": 6
+            },
+            {
+              "type": "muscleMemoryReps",
+              "repId": "rep_foraging",
+              "amount": 1
+            }
+          ]
+        }
+      ],
+      "depositId": "dep_hollow_herbs",
+      "actionKind": "gather",
+      "category": "Gather",
+      "exertion": "Light",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentMastery"
+      ]
+    },
+    {
+      "id": "act_gather_wood",
+      "displayName": "Gather deadfall wood",
+      "regionId": "amulet_hollow",
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "found_hollow_wood",
+          "equals": true
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_gather",
+          "label": "Gather",
+          "primaryStat": "muscleMemory:woodcraft",
+          "animationCategory": "gather",
+          "baseTimeCostSec": 240,
+          "grants": [
+            {
+              "type": "resource",
+              "resourceId": "wood",
+              "amount": 6
+            },
+            {
+              "type": "muscleMemoryReps",
+              "repId": "rep_woodcraft",
+              "amount": 1
+            }
+          ]
+        }
+      ],
+      "description": "The windfall you already scouted. Stack it and go.",
+      "depositId": "dep_hollow_wood",
+      "actionKind": "gather",
+      "category": "Gather",
+      "exertion": "Moderate",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentMastery"
+      ]
+    },
+    {
+      "id": "act_train_swordplay",
+      "displayName": "Drill with the scavenged sword",
+      "description": "Forms against a pine tree. The tree is winning, but less every loop.",
+      "regionId": "amulet_hollow",
+      "visibleIf": [
+        {
+          "type": "loopNumberAtLeast",
+          "loop": 2
+        },
+        {
+          "type": "loopFlag",
+          "flag": "has_sword",
+          "equals": true
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_drill",
+          "label": "Drill",
+          "primaryStat": "muscleMemory:swordplay",
+          "animationCategory": "combat_melee",
+          "baseTimeCostSec": 600,
+          "grants": [
+            {
+              "type": "muscleMemoryReps",
+              "repId": "rep_swordplay",
+              "amount": 1
+            }
+          ]
+        }
+      ],
+      "category": "Train",
+      "exertion": "Moderate",
+      "persistence": [
+        "persistentMastery"
+      ]
+    },
+    {
+      "id": "act_firebolt_drill",
+      "displayName": "Firebolt target practice",
+      "description": "Scorch marks on the same boulder, loop after loop. Applied use — real XP, slow lane.",
+      "regionId": "amulet_hollow",
+      "visibleIf": [
+        {
+          "type": "aptitudeAtLeast",
+          "school": "evocation",
+          "level": 1
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_cast",
+          "label": "Cast",
+          "primaryStat": "aptitude:evocation",
+          "animationCategory": "spellcast_evocation",
+          "baseTimeCostSec": 480,
+          "costs": [
+            {
+              "resourceId": "mana",
+              "amount": 4
+            }
+          ],
+          "grants": [
+            {
+              "type": "aptitudeXp",
+              "school": "evocation",
+              "amount": 10,
+              "sourceType": "appliedUse"
+            },
+            {
+              "type": "muscleMemoryReps",
+              "repId": "rep_casting",
+              "amount": 1
+            }
+          ]
+        }
+      ],
+      "category": "Train",
+      "exertion": "Light",
+      "persistence": [
+        "persistentProgress",
+        "persistentMastery"
+      ]
+    },
+    {
+      "id": "act_overchannel",
+      "displayName": "Overchannel the amulet",
+      "description": "Pull more than you can hold. Huge mana, huge insight — if your body can take it.",
+      "regionId": "amulet_hollow",
+      "visibleIf": [
+        {
+          "type": "aptitudeAtLeast",
+          "school": "evocation",
+          "level": 1
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_overchannel",
+          "label": "Overchannel",
+          "primaryStat": "aptitude:manaControl",
+          "animationCategory": "spellcast_evocation",
+          "baseTimeCostSec": 900,
+          "grants": [
+            {
+              "type": "resource",
+              "resourceId": "mana",
+              "amount": 40
+            },
+            {
+              "type": "aptitudeXp",
+              "school": "evocation",
+              "amount": 20,
+              "sourceType": "appliedUse"
+            },
+            {
+              "type": "aptitudeXp",
+              "school": "manaControl",
+              "amount": 10,
+              "sourceType": "appliedUse"
+            }
+          ]
+        }
+      ],
+      "category": "Train",
+      "exertion": "Heavy",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentProgress",
+        "persistentMastery"
+      ]
+    },
+    {
+      "id": "act_carve_ward",
+      "displayName": "Carve a warding glyph",
+      "description": "A practice ward on bark. It holds for a few minutes — progress.",
+      "regionId": "amulet_hollow",
+      "visibleIf": [
+        {
+          "type": "aptitudeAtLeast",
+          "school": "glyphs",
+          "level": 1
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_carve",
+          "label": "Carve",
+          "primaryStat": "aptitude:glyphs",
+          "animationCategory": "puzzle_glyphwork",
+          "baseTimeCostSec": 600,
+          "costs": [
+            {
+              "resourceId": "wood",
+              "amount": 3
+            }
+          ],
+          "grants": [
+            {
+              "type": "aptitudeXp",
+              "school": "glyphs",
+              "amount": 12,
+              "sourceType": "appliedUse"
+            },
+            {
+              "type": "muscleMemoryReps",
+              "repId": "rep_glyphwork",
+              "amount": 1
+            }
+          ]
+        }
+      ],
+      "category": "Craft",
+      "exertion": "Light",
+      "persistence": [
+        "persistentProgress",
+        "persistentMastery"
+      ]
+    },
+    {
+      "id": "act_sell_herbs",
+      "displayName": "Sell herbs at market",
+      "regionId": "village_bellhollow",
+      "methods": [
+        {
+          "id": "m_sell",
+          "label": "Sell",
+          "primaryStat": "muscleMemory:haggling",
+          "animationCategory": "gather",
+          "baseTimeCostSec": 300,
+          "costs": [
+            {
+              "resourceId": "herbs",
+              "amount": 10
+            }
+          ],
+          "grants": [
+            {
+              "type": "resource",
+              "resourceId": "gold",
+              "amount": 8
+            },
+            {
+              "type": "muscleMemoryReps",
+              "repId": "rep_haggling",
+              "amount": 1
+            }
+          ]
+        }
+      ],
+      "category": "Social",
+      "exertion": "None",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentMastery"
+      ]
+    },
+    {
+      "id": "act_tend_commons_garden",
+      "displayName": "Tend the commons garden",
+      "description": "The herbalist watches you work. Applied Life practice, and she pays in cuttings.",
+      "regionId": "village_bellhollow",
+      "visibleIf": [
+        {
+          "type": "aptitudeAtLeast",
+          "school": "life",
+          "level": 1
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_tend",
+          "label": "Tend",
+          "primaryStat": "aptitude:life",
+          "animationCategory": "spellcast_life",
+          "baseTimeCostSec": 600,
+          "grants": [
+            {
+              "type": "resource",
+              "resourceId": "herbs",
+              "amount": 8
+            },
+            {
+              "type": "aptitudeXp",
+              "school": "life",
+              "amount": 10,
+              "sourceType": "appliedUse"
+            }
+          ]
+        }
+      ],
+      "category": "Gather",
+      "exertion": "Light",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentProgress",
+        "persistentMastery"
+      ]
+    }
+  ],
+  "storyEvents": [
+    {
+      "id": "evt_hollow_fully_surveyed",
+      "displayName": "The Hollow, end to end",
+      "trigger": {
+        "type": "explorationAtLeast",
+        "regionId": "amulet_hollow",
+        "percent": 100
+      },
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "noted_hollow_fully_surveyed",
+          "equals": false
+        }
+      ],
+      "effects": [
+        {
+          "type": "setFlag",
+          "flag": "noted_hollow_fully_surveyed",
+          "value": true
+        },
+        {
+          "type": "achievement",
+          "id": "knows_every_root"
+        }
+      ]
+    }
+  ],
+  "dialogues": [
+    {
+      "id": "dlg_hollow_campsite_found",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "narration",
+          "text": "The western hollow keeps its own weather. A ring of fire-stones, a pack gone to threads, a boot with nothing left in it."
+        },
+        {
+          "speaker": "narration",
+          "text": "And under the roots, where a hand dropped it and never came back: a sword. Plain, pitted, and entirely real."
+        },
+        {
+          "speaker": "player",
+          "text": "You were here every night. You just never walked this far."
+        }
+      ]
+    },
+    {
+      "id": "dlg_hollow_watch_route",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "narration",
+          "text": "You spend the last of the light lying in bracken above the west trail, counting. He walks to the split oak. He turns. Eleven minutes. Every time."
+        },
+        {
+          "speaker": "narration",
+          "text": "Behind him the camp keeps the same discipline — and the same gap in it, an hour before dawn, when one watch is asleep and the next is not awake."
+        },
+        {
+          "speaker": "player",
+          "text": "There is a way past him that costs nothing. I just don't know how to move like that."
+        }
+      ]
+    }
+  ],
+  "journalTopics": [
+    {
+      "id": "poi_hollow_spring",
+      "category": "places",
+      "title": "The Cold Spring",
+      "entryText": "A spring rises under the Hollow's north bank, cold and clean even at the end of a dry autumn. Nothing else in this wood runs clear."
+    },
+    {
+      "id": "poi_hollow_deadfall",
+      "category": "places",
+      "title": "The Storm Deadfall",
+      "entryText": "Last winter put half a dozen limbs down along the eastern treeline. Dry, unburied, and nobody else is coming for them."
+    },
+    {
+      "id": "poi_hollow_herb_banks",
+      "category": "places",
+      "title": "The Herb Banks",
+      "entryText": "The good stems grow on the damp banks below the spring — the same ground {friend} crouched down and made you look at properly."
+    },
+    {
+      "id": "poi_hollow_campsite",
+      "category": "places",
+      "title": "The Old Hunter's Campsite",
+      "entryText": "Hunters wintered in the western hollow and one of them left faster than he packed. A stone ring, a rotted pack, and steel under the roots."
+    },
+    {
+      "id": "poi_hollow_game_trail",
+      "category": "places",
+      "title": "The Deer Trail",
+      "entryText": "Something heavy comes through the western bracken most nights. The prints are plain enough to see and mean nothing at all to you."
+    },
+    {
+      "id": "poi_hollow_shrine",
+      "category": "places",
+      "title": "The Shrine Stones",
+      "entryText": "Three standing stones in a hollow of their own, cut with marks that weather does not make. Somebody wrote here, on purpose, a long time ago."
+    },
+    {
+      "id": "poi_hollow_west_watch",
+      "category": "places",
+      "title": "The Western Watch Route",
+      "entryText": "The west sentry walks a beat and the beat has a rhythm: where he stands, when he turns, and the hour the whole camp's coverage thins to nothing."
+    },
+    {
+      "id": "poi_bellhollow_back_lanes",
+      "category": "places",
+      "title": "Bellhollow's Back Lanes",
+      "entryText": "The market square is not the only way through the village. The lanes behind the cooperage cut a good ten minutes off any crossing."
+    },
+    {
+      "id": "poi_bellhollow_bell_loft",
+      "category": "places",
+      "title": "The Bell Loft",
+      "entryText": "The loft under Bellhollow's bells looks north over the treeline. From up there the forest stops being a wall and starts having a shape."
+    },
+    {
+      "id": "poi_bellhollow_carters_yard",
+      "category": "places",
+      "title": "The Carter's Yard",
+      "entryText": "Every wagon that passes Bellhollow is written in a ledger nailed to the yard wall — including the ones that were paid in tower coin."
+    },
+    {
+      "id": "poi_forest_path_blind",
+      "category": "places",
+      "title": "The Bracken Blind",
+      "entryText": "A dense stand of bracken off the trail's second bend. You could lie in it all day with the path in plain sight and not be seen."
+    },
+    {
+      "id": "poi_forest_path_sidecut",
+      "category": "places",
+      "title": "The Sidecut",
+      "entryText": "A deer-width cut through the ridge that skips the trail's most open stretch entirely. Slower on the legs, far kinder to the odds."
+    },
+    {
+      "id": "poi_forest_path_snare_line",
+      "category": "places",
+      "title": "The Old Snare Line",
+      "entryText": "Somebody's snares, long abandoned and still set, strung along the north slope. The technique is right there in front of you and means nothing."
+    },
+    {
+      "id": "poi_tower_supply_track",
+      "category": "places",
+      "title": "The Supply Track",
+      "entryText": "A rutted service track climbs the eastern slope to the tower. Somebody delivers here often enough to wear ruts into stone."
+    },
+    {
+      "id": "poi_tower_dry_cistern",
+      "category": "places",
+      "title": "The Dry Cistern",
+      "entryText": "A stone cistern behind the spire, dry for years, deep enough to stand upright in and entirely invisible from the gate."
+    },
+    {
+      "id": "poi_tower_glyph_seam",
+      "category": "places",
+      "title": "The Seam in the Light",
+      "entryText": "The glyph-light around the base is not continuous. There is a seam in it, and along the seam's edge there is writing."
+    }
+  ],
+  "deposits": [
+    {
+      "id": "dep_hollow_herbs",
+      "regionId": "amulet_hollow",
+      "resourceId": "herbs",
+      "displayName": "Hollow herbs",
+      "baseCapPerLoop": 12,
+      "capPerSearch": 18,
+      "maxSearchesPerLoop": 4,
+      "discoveredFlag": "found_hollow_herbs"
+    },
+    {
+      "id": "dep_hollow_wood",
+      "regionId": "amulet_hollow",
+      "resourceId": "wood",
+      "displayName": "Deadfall wood",
+      "baseCapPerLoop": 12,
+      "capPerSearch": 18,
+      "maxSearchesPerLoop": 4,
+      "discoveredFlag": "found_hollow_wood"
+    }
+  ],
+  "flagsDefined": [
+    "found_hollow_herbs",
+    "found_hollow_wood",
+    "hollow_campsite_known",
+    "explored_amulet_hollow",
+    "noted_hollow_fully_surveyed",
+    "explored_village_bellhollow",
+    "explored_forest_path",
+    "explored_wizard_tower_outer"
+  ]
+}
