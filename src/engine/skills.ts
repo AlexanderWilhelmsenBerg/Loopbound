@@ -87,10 +87,12 @@ export function setSkillCompetence(state: Pick<GameState, "persistent">, skillId
 }
 
 function authoredSkillCeiling(skill: SkillDef, competenceMax: number): number {
-  return Number.isFinite(skill.selfTaughtCeiling) &&
-    skill.selfTaughtCeiling > 0 &&
-    skill.selfTaughtCeiling <= competenceMax
-    ? skill.selfTaughtCeiling
+  const authored = skill.selfTaughtCeiling;
+  return typeof authored === "number" &&
+    Number.isFinite(authored) &&
+    authored > 0 &&
+    authored <= competenceMax
+    ? authored
     : competenceMax;
 }
 
