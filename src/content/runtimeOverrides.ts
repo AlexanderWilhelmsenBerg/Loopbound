@@ -42,6 +42,7 @@ export function validateEditableContent(value: unknown): ContentIndex {
   if (!content.balance || typeof content.balance !== "object") throw new Error("Missing balance object.");
   if (!content.regions || typeof content.regions !== "object") throw new Error("Missing regions object.");
   if (!content.actions || typeof content.actions !== "object") throw new Error("Missing actions object.");
+  if (!content.schools || typeof content.schools !== "object") throw new Error("Missing schools object.");
   if (!Array.isArray(content.storyEvents)) throw new Error("storyEvents must be an array.");
   if (!content.dialogues || typeof content.dialogues !== "object") throw new Error("Missing dialogues object.");
   if (!content.loreFragments || typeof content.loreFragments !== "object") throw new Error("Missing loreFragments object.");
