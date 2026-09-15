@@ -32,15 +32,60 @@
     "defaultTaskRepGain": 1,
     "defaultGroupRepGain": 0.2,
     "groups": {
-      "gathering": {"displayName":"Gathering","maxSpeed":2,"softCapReps":35,"repGain":0.18},
-      "woodcraft": {"displayName":"Woodcraft","maxSpeed":2,"softCapReps":35,"repGain":0.18},
-      "searching": {"displayName":"Searching","maxSpeed":1.8,"softCapReps":40,"repGain":0.15},
-      "combat": {"displayName":"Combat","maxSpeed":2,"softCapReps":45,"repGain":0.12},
-      "stealth": {"displayName":"Stealth","maxSpeed":1.8,"softCapReps":40,"repGain":0.15},
-      "social": {"displayName":"Social","maxSpeed":1.6,"softCapReps":45,"repGain":0.12},
-      "study": {"displayName":"Study","maxSpeed":1.6,"softCapReps":50,"repGain":0.1},
-      "travel": {"displayName":"Travel","maxSpeed":2.5,"softCapReps":20,"repGain":0.25},
-      "exploration": {"displayName":"Exploration","maxSpeed":1.5,"softCapReps":25,"repGain":0.2}
+      "gathering": {
+        "displayName": "Gathering",
+        "maxSpeed": 2,
+        "softCapReps": 35,
+        "repGain": 0.18
+      },
+      "woodcraft": {
+        "displayName": "Woodcraft",
+        "maxSpeed": 2,
+        "softCapReps": 35,
+        "repGain": 0.18
+      },
+      "searching": {
+        "displayName": "Searching",
+        "maxSpeed": 1.8,
+        "softCapReps": 40,
+        "repGain": 0.15
+      },
+      "combat": {
+        "displayName": "Combat",
+        "maxSpeed": 2,
+        "softCapReps": 45,
+        "repGain": 0.12
+      },
+      "stealth": {
+        "displayName": "Stealth",
+        "maxSpeed": 1.8,
+        "softCapReps": 40,
+        "repGain": 0.15
+      },
+      "social": {
+        "displayName": "Social",
+        "maxSpeed": 1.6,
+        "softCapReps": 45,
+        "repGain": 0.12
+      },
+      "study": {
+        "displayName": "Study",
+        "maxSpeed": 1.6,
+        "softCapReps": 50,
+        "repGain": 0.1
+      },
+      "travel": {
+        "displayName": "Travel",
+        "maxSpeed": 2.5,
+        "softCapReps": 20,
+        "repGain": 0.25
+      },
+      "exploration": {
+        "displayName": "Exploration",
+        "maxSpeed": 1.5,
+        "softCapReps": 25,
+        "repGain": 0.2
+      }
     }
   },
   "skillLearning": {
@@ -51,18 +96,29 @@
     "performanceMaxSpeed": 1.75,
     "combinedProgressionMaxSpeed": 8,
     "challengeProfiles": {
-      "adaptive_self_practice": {"kind":"adaptive"},
+      "adaptive_self_practice": {
+        "kind": "adaptive"
+      },
       "fixed_west_sentry": {
-        "kind":"fixedCapability",
-        "masteryGroupId":"combat",
-        "fullRelevanceAtOrBelow":8,
-        "zeroRelevanceAtOrAbove":24,
-        "exactMasteryWeight":6,
-        "broadMasteryWeight":4
+        "kind": "fixedCapability",
+        "masteryGroupId": "combat",
+        "fullRelevanceAtOrBelow": 8,
+        "zeroRelevanceAtOrAbove": 24,
+        "exactMasteryWeight": 6,
+        "broadMasteryWeight": 4
       }
     }
   },
-  "search": {"timeGrowth":1.6,"defaultMaxSearchesPerLoop":4},
-  "exploration": {"sweepYieldPercent":10,"timeGrowth":1.5,"maxSweepsPerLoop":3,"crossLoopTimePenaltyDivisor":200,"masteryGroupId":"exploration"},
+  "search": {
+    "timeGrowth": 1.6,
+    "defaultMaxSearchesPerLoop": 4
+  },
+  "exploration": {
+    "sweepYieldPercent": 10,
+    "timeGrowth": 1.5,
+    "maxSweepsPerLoop": 3,
+    "crossLoopTimePenaltyDivisor": 200,
+    "masteryGroupId": "exploration"
+  },
   "loopHistoryCap": 60
 }
