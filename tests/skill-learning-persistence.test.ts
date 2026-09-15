@@ -98,6 +98,30 @@ describe("Slice 5 Skill persistence and runtime validation", () => {
     expect(actionProgressionBreakdown(g.state, g.content, action, absent).skillSpeed).toBe(1);
   });
 
+  it("separates performance relevance from practice relevance", () => {
+    const { g, action, method } = drillFixture();
+    setSkillCompetence(g.state, SKILL, 10);
+
+    const performanceOnly = {
+      ...method,
+      skillRelationship: { skillId: SKILL, performance: "time" as const },
+    };
+    expect(actionProgressionBreakdown(g.state, g.content, action, performanceOnly).skillSpeed).toBeCloseTo(1.1, 8);
+    expect(applySkillPractice(g.state, g.content, performanceOnly, 600, 1)).toBeNull();
+
+    const practiceOnly = {
+      ...method,
+      skillRelationship: {
+        ...method.skillRelationship!,
+        performance: "none" as const,
+      },
+    };
+    expect(actionProgressionBreakdown(g.state, g.content, action, practiceOnly).skillSpeed).toBe(1);
+    const before = getSkillCompetence(g.state, SKILL);
+    expect(applySkillPractice(g.state, g.content, practiceOnly, 600, 1)!.gain).toBeGreaterThan(0);
+    expect(getSkillCompetence(g.state, SKILL)).toBeGreaterThan(before);
+  });
+
   it("editable validation rejects bad Skill references, profiles, performance, quality, balance, and ceilings", () => {
     const base = applyFrameworkMetadata(loadContent());
     const mutations: Array<(content: ReturnType<typeof cloneContent>) => void> = [
