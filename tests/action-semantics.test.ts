@@ -292,9 +292,11 @@ describe("Slice 2 action semantics", () => {
 
   it("does not feed TravelEdge semantics into existing travel behavior", () => {
     const g = veteranTestGame();
-    const edge = g.content.regions.amulet_hollow.travelEdges[0];
+    const edge = g.content.regions.amulet_hollow.travelEdges.find(
+      (candidate) => candidate.toRegionId === "village_bellhollow",
+    )!;
     const before = effectiveTravelTimeSec(g.state, g.content, edge.baseTimeCostSec, "amulet_hollow");
-    g.state.flags["map_known_forest_path"] = true;
+    g.state.flags["map_known_village_bellhollow"] = true;
     edge.category = "Combat";
     edge.exertion = "Extreme";
     edge.persistence = [];
