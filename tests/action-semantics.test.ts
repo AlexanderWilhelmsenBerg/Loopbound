@@ -85,6 +85,29 @@ describe("Slice 2 action semantics", () => {
     ]);
   });
 
+  it("accepts every canonical category and exertion value", () => {
+    for (const category of ACTION_CATEGORIES) {
+      const content = cloneContent(loadContent());
+      content.actions.act_gather_wood.category = category;
+      expect(() => validateEditableContent(content), category).not.toThrow();
+    }
+    for (const exertion of ACTION_EXERTIONS) {
+      const content = cloneContent(loadContent());
+      content.actions.act_gather_wood.exertion = exertion;
+      expect(() => validateEditableContent(content), exertion).not.toThrow();
+    }
+  });
+
+  it("accepts independent persistence combinations, including an explicit empty set", () => {
+    const combinations = 1 << ACTION_PERSISTENCE_SEMANTICS.length;
+    for (let mask = 0; mask < combinations; mask += 1) {
+      const persistence = ACTION_PERSISTENCE_SEMANTICS.filter((_, index) => (mask & (1 << index)) !== 0);
+      const content = cloneContent(loadContent());
+      content.actions.act_gather_wood.persistence = [...persistence];
+      expect(() => validateEditableContent(content), persistence.join("+") || "empty").not.toThrow();
+    }
+  });
+
   it("resolves legacy content through compatibility defaults without inference", () => {
     const incidental = {
       id: "act_fight_bandit_sentry",
