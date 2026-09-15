@@ -40,7 +40,7 @@ The formal mundane `SkillDef`, sparse persistent competence storage, safe old-sa
 
 ### Slice 5 — Applied Skill learning + self-taught plateau
 
-**Status:** implemented on PR #44 (`feature/slice-5-applied-skill-learning`) and intentionally unmerged pending independent Agent-50 acceptance and exact-head CI.
+**Status:** implemented on PR #44 (`feature/slice-5-applied-skill-learning`) and intentionally unmerged pending independent Agent-50 acceptance and merge.
 
 Slice 5 activates Swordsmanship through two explicit practice sources: the deliberate drill and the west sentry sword Method. It adds lived-time diminishing learning, persistent current ceiling/known state, literal no-overflow self-taught plateau, fixed-problem sentry challenge relevance, transferable Skill execution speed, canonical recognition, and the Mastery→Learning presentation transition while preserving independent exact/broad Mastery.
 
