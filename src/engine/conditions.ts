@@ -9,7 +9,7 @@ export function conditionMet(state: GameState, c: Condition): boolean {
     case "flag":
       return (state.flags[c.flag] ?? false) === c.equals;
     case "loopFlag":
-      return (state.loop.flags[c.flag] ?? false) === c.equals;
+      return (state.loop.worldState[c.flag] ?? false) === c.equals;
     case "aptitudeAtLeast":
       return (state.persistent.aptitude[c.school]?.level ?? 0) >= c.level;
     case "aptitudeBelow":
@@ -17,7 +17,7 @@ export function conditionMet(state: GameState, c: Condition): boolean {
     case "journalTopic":
       return state.persistent.journal.topics.includes(c.topicId);
     case "loopNumberAtLeast":
-      return state.persistent.loopNumber >= c.loop;
+      return state.loop.loopNumber >= c.loop;
     case "resourceAtLeast": {
       const r = state.loop.resources[c.resourceId];
       return !!r && r.gte(c.amount);
@@ -40,4 +40,9 @@ export function conditionMet(state: GameState, c: Condition): boolean {
     default:
       return false;
   }
+}
+
+export function allConditionsMet(state: GameState, cs?: Condition[]): boolean {
+  if (!cs || cs.length === 0) return true;
+  return cs.every((c) => conditionMet(state, c));
 }
