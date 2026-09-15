@@ -44,6 +44,15 @@ export interface FixedChallengeCapability {
   broadGroupMaxSpeed: number;
 }
 
+export interface SkillLearningSnapshot {
+  skillId: string;
+  competence: number;
+  ceiling: number;
+  gainThisLoop: number;
+  state: SkillLearningState;
+}
+
+/** Authoritative persistent-progress key for one mundane Skill competence value. */
 export function skillCompetenceKey(skillId: string): string {
   return `${SKILL_PREFIX}${skillId}${SKILL_COMPETENCE_SUFFIX}`;
 }
@@ -64,6 +73,7 @@ export function skillPracticeEpisodeGainKey(actionId: string, methodId: string, 
   return `${SKILL_EPISODE_GAIN_PREFIX}${actionId}:${methodId}:${skillId}`;
 }
 
+/** Skill competence is persistent, sparse, non-negative and finite. Malformed values fail closed. */
 export function getSkillCompetence(state: Pick<GameState, "persistent">, skillId: string): number {
   if (typeof skillId !== "string" || skillId.trim().length === 0) return 0;
   const value = state.persistent.progress?.[skillCompetenceKey(skillId)] as unknown;
@@ -78,9 +88,9 @@ export function setSkillCompetence(state: Pick<GameState, "persistent">, skillId
 
 function authoredSkillCeiling(skill: SkillDef, competenceMax: number): number {
   return Number.isFinite(skill.selfTaughtCeiling) &&
-    (skill.selfTaughtCeiling ?? 0) > 0 &&
-    (skill.selfTaughtCeiling ?? competenceMax) <= competenceMax
-    ? (skill.selfTaughtCeiling as number)
+    skill.selfTaughtCeiling > 0 &&
+    skill.selfTaughtCeiling <= competenceMax
+    ? skill.selfTaughtCeiling
     : competenceMax;
 }
 
@@ -91,7 +101,10 @@ export function getSkillCeiling(
 ): number {
   const baseline = authoredSkillCeiling(skill, competenceMax);
   const stored = state.persistent.progress?.[skillCeilingKey(skill.id)] as unknown;
-  return typeof stored === "number" && Number.isFinite(stored) && stored >= baseline && stored <= competenceMax
+  return typeof stored === "number" &&
+    Number.isFinite(stored) &&
+    stored >= baseline &&
+    stored <= competenceMax
     ? stored
     : baseline;
 }
@@ -131,6 +144,30 @@ export function classifySkillLearningState(competence: number, ceiling: number):
   if (remainingFraction <= 0.1) return "Near the limit of self-teaching";
   if (remainingFraction <= 0.35) return "Learning more slowly";
   return "Learning through practice";
+}
+
+/** Engine-owned projection for player-facing Skill state. React consumes this
+ * instead of duplicating threshold or persistence rules. */
+export function getSkillLearningSnapshot(
+  state: GameState,
+  content: ContentIndex,
+  skillId: string
+): SkillLearningSnapshot | null {
+  const skill = content.skills[skillId];
+  if (!skill) return null;
+  const competence = getSkillCompetence(state, skillId);
+  const ceiling = getSkillCeiling(
+    state,
+    skill,
+    content.balance.skillLearning?.competenceMax ?? 100
+  );
+  return {
+    skillId,
+    competence,
+    ceiling,
+    gainThisLoop: getSkillGainThisLoop(state, skillId),
+    state: classifySkillLearningState(competence, ceiling),
+  };
 }
 
 export function skillPerformanceSpeed(
@@ -254,6 +291,7 @@ export function applySkillPractice(
   };
 }
 
+/** Repair only keys owned by the Skill namespace; other generic progress keeps its existing meaning. */
 export function repairSkillProgress(progress: Record<string, number>): void {
   for (const key of Object.keys(progress)) {
     if (!key.startsWith(SKILL_PREFIX)) continue;
@@ -272,4 +310,5 @@ export function repairSkillProgress(progress: Record<string, number>): void {
   }
 }
 
+/** Backward-compatible name retained for Slice-4 callers/tests. */
 export const repairSkillCompetenceProgress = repairSkillProgress;
