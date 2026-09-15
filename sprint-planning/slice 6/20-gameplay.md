@@ -20,7 +20,7 @@ This handoff was prepared after refreshing:
 
 At the reviewed `main`, Slice 4 is present but Slice 5 is not yet implemented. The accepted Slice-5 planning is therefore authoritative for the intended learning formula and state shape until Agent 00/40 can re-check the actual Slice-5 implementation.
 
-No `10-story.md` or `30-ux.md` had landed in `sprint-planning/slice 6/` at the cross-discipline refresh. Their absence is recorded in §16 rather than filled by Gameplay invention.
+During final reconciliation, both `sprint-planning/slice 6/10-story.md` and `sprint-planning/slice 6/30-ux.md` had landed on PR #43. Story selects **Serah Rook** and a controlled demonstration after the genuine plateau; UX independently requires contextual instruction, zero immediate competence, no trainer-shop presentation, and defaults to **no Method**. Those live handoffs are reconciled in §16.
 
 ---
 
@@ -573,38 +573,39 @@ After the lesson is permanently learned, that detour is no longer mandatory. Thi
 
 ## 16. Cross-discipline status / unresolved dependencies for Agent 00
 
-### Story
+### Story — reconciled
 
-No Slice-6 `10-story.md` had landed at the reviewed PR #43 HEAD.
+The landed `10-story.md` selects **Serah Rook** as the teacher/source and matches the mechanical chain cleanly:
 
-Gameplay therefore deliberately does **not** choose:
+- source significance is learned only **after** the genuine self-taught plateau by observing Serah correct an ordinary Bellhollow watch drill;
+- Serah's ordinary fiction is watch/road-guard work, not a trainer-menu role;
+- the protagonist must show the self-taught form they have actually practiced;
+- Serah diagnoses overreach/recovery/measure and teaches recovery to guard as an external standard for self-correction;
+- the lesson changes what the protagonist can notice during future practice rather than granting finished competence;
+- Story independently chooses **no new Method** in Slice 6;
+- Serah resets with the world, while the protagonist retains the learned principle and does not need to retake the permanent lesson.
 
-- teacher identity;
-- source-discovery flag/topic id;
-- why the teacher is credible;
-- demonstration fiction;
-- lesson prose/concept;
-- what Bellhollow dialogue reveals.
+Gameplay therefore binds its previously generic source prerequisite to the Story-authored retained fact that, after the watch-drill observation, **Serah Rook may be able to correct the protagonist's Swordsmanship**. Story still owns the exact content id/flag/topic representation. That discovery fact remains semantically separate from lesson completion.
 
-Story must provide one persistent legitimate “source known” fact or equivalent existing knowledge condition. Gameplay requires that fact to be semantically separate from lesson completion.
+No Story/Gameplay mismatch remains. The `25` plateau gate is consistent with Story's explicit requirement that Serah become a progression source only after the genuine self-taught limit is known. The required controlled demonstration is also directly supported by Story's fiction.
 
-Potential mismatch Agent 00 must check once Story lands: if Story proposes instruction **before** the player reaches the literal `25` plateau, that conflicts with this Gameplay gate and with the desired need → source loop.
+### UX — reconciled
 
-### UX
+The landed `30-ux.md` also matches the Gameplay contract:
 
-No Slice-6 `30-ux.md` had landed at the reviewed PR #43 HEAD.
+- teacher/source significance is contextual and must not leak before the authored reveal;
+- the demonstration and lesson must expose their time/cost before commitment;
+- lesson completion must say **learning potential is raised** while current competence is unchanged;
+- no positive Swordsmanship competence delta may be shown for the lesson;
+- the first later positive practice gain closes the loop with a compact renewed-learning acknowledgement;
+- challenge-irrelevant post-lesson practice remains truthfully zero-gain under Slice-5 rules;
+- repeating the lesson must not look useful or stackable;
+- no global teacher/training/curriculum UI is introduced;
+- UX independently defaults to **no Method** in Slice 6.
 
-Gameplay requires UX to present these truths without deriving formulas in React:
+Gameplay's internal target ceiling is `50`, but UX is correct that the normal player-facing surface should communicate the semantic outcome rather than expose a raw `25 → 50` purchase-style transaction. Exact ceiling values remain appropriate for engine tests/admin diagnostics.
 
-- lesson requires plateau/source/demo state;
-- demonstration costs 5 minutes;
-- lesson costs 30 minutes and no resource;
-- lesson raises current learning potential to `50` but grants zero competence;
-- competence remains `25` in the canonical immediate-after state;
-- post-lesson practice is what produces the next gain;
-- completed permanent instruction must not look like something the player needs to repurchase/replay each reset.
-
-Potential mismatch Agent 00 must check once UX lands: any copy that says `+25 Swordsmanship`, `gain 25 levels`, or otherwise presents the ceiling delta as competence would be mechanically false.
+No UX/Gameplay mismatch remains. Agent 00 only needs to bind the final Story ids/copy and the concrete Slice-5 result/state APIs after that implementation exists.
 
 ### Slice-5 implementation
 
@@ -734,6 +735,6 @@ The Gameplay contract itself is settled:
 - no replay is required after permanent instruction;
 - challenge relevance and all Slice-5 learning/Mastery formulas remain unchanged.
 
-Because the mandatory Story/UX handoffs and the actual Slice-5 implementation were not yet present at the final authoring refresh, this report must not be treated as proof that the integrated Slice 6 is implementation-ready. Agent 00 must reconcile those live artifacts once they land.
+Story and UX are now reconciled with no identified cross-discipline mismatch. The remaining integration dependency is the **actual Slice-5 implementation**, which still had not appeared on the remote implementation branch at the mandatory final refresh. Agent 00 must bind this contract to that accepted code before declaring the integrated Slice 6 implementation-ready.
 
 **GAMEPLAY READY**
