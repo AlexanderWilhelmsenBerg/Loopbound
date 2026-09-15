@@ -22,6 +22,8 @@ test("boots, selects a character, and navigates the main screens", async ({ page
   const nav = page.getByRole("navigation", { name: "Game screens" });
   await expect(nav).toBeVisible();
   await expect(page.getByText("Time is waiting", { exact: false })).toBeVisible();
+  await expect(nav.getByRole("button", { name: /Skills|Learning/ })).toHaveCount(0);
+  await expect(page.getByText("Swordsmanship", { exact: true })).toHaveCount(0);
   await expect(page.locator(".world-clock")).toHaveText("Day 1 · 00:00");
   await expect(page.locator(".doom")).toHaveCount(0);
 
