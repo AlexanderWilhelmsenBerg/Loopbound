@@ -151,6 +151,9 @@ button.small { min-height: 34px; padding: 4px 10px; font-size: 0.86em; }
   justify-content: center;
   position: relative; /* the badge above has been absolute since it was written, with nothing to be absolute against */
 }
+@media (max-width: 520px) {
+  .tabs button { min-width: 0; padding-left: 2px; padding-right: 2px; }
+}
 .tabs button .glyph { font-size: 1.35em; }
 .tabs button.active { color: var(--accent); }
 .tabs button .badge {
