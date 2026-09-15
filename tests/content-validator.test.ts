@@ -42,8 +42,6 @@ describe("content-schema/validate.mjs", () => {
     cpSync(join(root, "content-schema"), join(sandbox, "content-schema"), { recursive: true });
   });
 
-  // Each case breaks the content on purpose, so every case starts from a fresh
-  // copy rather than inheriting the previous one's damage.
   beforeEach(() => {
     cpSync(join(root, "src/content"), join(sandbox, "src/content"), { recursive: true });
   });
@@ -73,7 +71,6 @@ describe("content-schema/validate.mjs", () => {
           if (kind === "negative") pack.mastery.task.hardCapReps = -1;
         });
       }
-
       const { status, output } = validate();
       expect(status).toBe(1);
       expect(output).toContain("hardCapReps");
@@ -87,7 +84,6 @@ describe("content-schema/validate.mjs", () => {
         c.type === "region" ? { type: "region", regionId: "amulet_hollw" } : c
       );
     });
-
     const { status, output } = validate();
     expect(status).toBe(1);
     expect(output).toContain('unknown region "amulet_hollw"');
@@ -100,7 +96,6 @@ describe("content-schema/validate.mjs", () => {
       gather.exertion = "Risky";
       gather.persistence = ["persistentMastery", "forever"];
     });
-
     const { status, output } = validate();
     expect(status).toBe(1);
     expect(output).toContain('unknown category "Danger"');
@@ -114,7 +109,6 @@ describe("content-schema/validate.mjs", () => {
       delete pack.regions[0].travelEdges[0].exertion;
       delete pack.schools[0].studySemantics.persistence;
     });
-
     const { status, output } = validate();
     expect(status).toBe(1);
     expect(output).toContain("missing category");
@@ -130,7 +124,6 @@ describe("content-schema/validate.mjs", () => {
       sword.exertion = "Heavy";
       sword.persistence = ["persistentMastery"];
     });
-
     const { status, output } = validate();
     expect(status).toBe(1);
     expect(output).toContain("methods cannot override persistence semantics");
@@ -142,11 +135,8 @@ describe("content-schema/validate.mjs", () => {
     patchPack("src/content/story/bandit-camp.json", (pack) => {
       const raid = pack.actions.find((a: { id: string }) => a.id === "act_dawn_raid");
       raid.visibleIf = [{ type: "journalTopic", topicId: "topic_bandit_movments" }];
-      raid.methods[0].requirements = [
-        { type: "resourceAtLeast", resourceId: "manna", amount: 1 },
-      ];
+      raid.methods[0].requirements = [{ type: "resourceAtLeast", resourceId: "manna", amount: 1 }];
     });
-
     const { status, output } = validate();
     expect(status).toBe(1);
     expect(output).toContain('unknown journalTopic "topic_bandit_movments"');
@@ -158,7 +148,6 @@ describe("content-schema/validate.mjs", () => {
       pack.skills.push({ ...pack.skills[0] });
       pack.skills.push({ id: "", name: "", description: 12 });
     });
-
     const { status, output } = validate();
     expect(status).toBe(1);
     expect(output).toContain("duplicate id across packs: skills:swordsmanship");
@@ -177,7 +166,6 @@ describe("content-schema/validate.mjs", () => {
         { type: "skillAtLeast", skillId: "swordsmanship", competence: "1" },
       ];
     });
-
     const { status, output } = validate();
     expect(status).toBe(1);
     expect(output).toContain('unknown Skill "missing_skill"');
@@ -192,9 +180,43 @@ describe("content-schema/validate.mjs", () => {
     let raw = JSON.stringify(pack, null, 2);
     raw = raw.replace('"competence": 123456789', '"competence": 1e9999');
     writeFileSync(file, raw);
-
     const { status, output } = validate();
     expect(status).toBe(1);
     expect(output).toContain("skillAtLeast competence must be a finite number greater than zero");
+  });
+
+  it("rejects malformed repository Skill relationships and unknown challenge profiles", () => {
+    patchPack("src/content/core.json", (pack) => {
+      const drill = pack.actions.find((a: { id: string }) => a.id === "act_train_swordplay");
+      drill.methods[0].skillRelationship.skillId = "missing_skill";
+      drill.methods[0].skillRelationship.performance = "speed";
+      drill.methods[0].skillRelationship.practice.quality = 0;
+      drill.methods[0].skillRelationship.practice.challengeProfileId = "missing_profile";
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain('unknown Skill "missing_skill"');
+    expect(output).toContain('performance must be "time" or "none"');
+    expect(output).toContain("quality must be a finite number greater than zero");
+    expect(output).toContain('unknown Skill challenge profile "missing_profile"');
+  });
+
+  it("rejects invalid Skill learning balance, challenge thresholds, and self-taught ceiling", () => {
+    patchPack("src/content/balance.json", (pack) => {
+      pack.skillLearning.baseRatePerEffectiveHour = 0;
+      pack.skillLearning.plateauSnap = -1;
+      pack.skillLearning.challengeProfiles.fixed_west_sentry.zeroRelevanceAtOrAbove = 7;
+      pack.skillLearning.challengeProfiles.fixed_west_sentry.masteryGroupId = "missing_group";
+    });
+    patchPack("src/content/core.json", (pack) => {
+      pack.skills[0].selfTaughtCeiling = 101;
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("baseRatePerEffectiveHour");
+    expect(output).toContain("plateauSnap");
+    expect(output).toContain("zeroRelevanceAtOrAbove");
+    expect(output).toContain("missing_group");
+    expect(output).toContain("selfTaughtCeiling");
   });
 });
