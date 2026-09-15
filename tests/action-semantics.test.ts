@@ -1,0 +1,311 @@
+import { describe, expect, it } from "vitest";
+import { loadContent } from "../src/content";
+import {
+  ACTION_CATEGORIES,
+  ACTION_EXERTIONS,
+  ACTION_PERSISTENCE_SEMANTICS,
+  resolveActionSemantics,
+  type ActionCategory,
+  type ActionExertion,
+  type ActionPersistenceSemantic,
+} from "../src/model/content";
+import { cloneContent, validateEditableContent } from "../src/content/runtimeOverrides";
+import { actionMasteryBreakdown, effectiveActionTimeSec, effectiveTravelTimeSec } from "../src/engine/modifiers";
+import { veteranTestGame } from "./helpers";
+
+type ExpectedSemantics = readonly [
+  ActionCategory,
+  ActionExertion,
+  readonly ActionPersistenceSemantic[],
+];
+
+const expectedActions: Record<string, ExpectedSemantics> = {
+  act_search_hollow_herbs: ["Search", "Light", ["loopLocalPhysicalOutcome", "persistentMastery"]],
+  act_search_hollow_wood: ["Search", "Light", ["loopLocalPhysicalOutcome", "persistentMastery"]],
+  act_forage_herbs: ["Gather", "Light", ["loopLocalPhysicalOutcome", "persistentMastery"]],
+  act_gather_wood: ["Gather", "Moderate", ["loopLocalPhysicalOutcome", "persistentMastery"]],
+  act_train_swordplay: ["Train", "Moderate", ["persistentMastery"]],
+  act_firebolt_drill: ["Train", "Light", ["persistentProgress", "persistentMastery"]],
+  act_overchannel: ["Train", "Heavy", ["loopLocalPhysicalOutcome", "persistentProgress", "persistentMastery"]],
+  act_carve_ward: ["Craft", "Light", ["persistentProgress", "persistentMastery"]],
+  act_sell_herbs: ["Social", "None", ["loopLocalPhysicalOutcome", "persistentMastery"]],
+  act_tend_commons_garden: ["Gather", "Light", ["loopLocalPhysicalOutcome", "persistentProgress", "persistentMastery"]],
+  act_search_hedgerow: ["Search", "Light", ["loopLocalPhysicalOutcome", "persistentCompletion", "persistentMastery"]],
+  act_gather_hedgerow_herbs: ["Gather", "Light", ["loopLocalPhysicalOutcome", "persistentMastery"]],
+  act_search_windfall: ["Search", "Light", ["loopLocalPhysicalOutcome", "persistentCompletion", "persistentMastery"]],
+  act_gather_windfall_wood: ["Gather", "Moderate", ["loopLocalPhysicalOutcome", "persistentMastery"]],
+  act_walk_with_wren: ["Social", "Light", ["persistentMastery"]],
+  act_follow_bandits: ["Stealth", "Moderate", ["persistentCompletion", "persistentMastery"]],
+  act_search_hollow: ["Search", "Light", ["persistentCompletion"]],
+  act_wear_amulet: ["Utility", "None", ["persistentCompletion"]],
+  act_hide_in_hollow: ["Stealth", "None", ["loopLocalPhysicalOutcome", "persistentMastery"]],
+  act_scavenge_sword: ["Search", "Light", ["loopLocalPhysicalOutcome", "persistentCompletion", "persistentMastery"]],
+  act_fight_bandit_sentry: ["Combat", "Extreme", ["loopLocalPhysicalOutcome", "persistentCompletion", "persistentMastery"]],
+  act_scout_patrols: ["Stealth", "Light", ["persistentCompletion", "persistentMastery"]],
+  act_eavesdrop_camp: ["Stealth", "None", ["persistentCompletion", "persistentMastery"]],
+  act_dawn_raid: ["Stealth", "Moderate", ["loopLocalPhysicalOutcome", "persistentMastery"]],
+  act_listen_gossip: ["Social", "None", ["persistentCompletion", "persistentMastery"]],
+  act_lecture_glyphs: ["Study", "None", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
+  act_lecture_life: ["Study", "Light", ["loopLocalPhysicalOutcome", "persistentProgress", "persistentCompletion", "persistentMastery"]],
+  act_visit_tinker: ["Study", "Light", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
+  act_crack_tower_gate_lock: ["Craft", "Light", ["loopLocalPhysicalOutcome", "persistentProgress", "persistentCompletion", "persistentMastery"]],
+  act_study_ritual_rings: ["Study", "None", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
+  act_read_anchor_bindings: ["Study", "None", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
+  act_trace_mana_flows: ["Study", "None", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
+  act_run_scale_calculation: ["Study", "None", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
+  act_fuse_the_proof: ["Study", "None", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
+  act_confront_wizard: ["Social", "None", ["loopLocalPhysicalOutcome", "persistentMastery"]],
+  act_run_for_help: ["Travel", "Heavy", []],
+  act_give_up_chase: ["Utility", "None", []],
+  act_read_creek_trail: ["Search", "Light", ["persistentCompletion"]],
+  act_get_known_sword: ["Gather", "Light", ["loopLocalPhysicalOutcome", "persistentMastery"]],
+  act_search_command_tent: ["Search", "Light", ["persistentCompletion"]],
+  act_search_reliquary_tent: ["Search", "Light", ["persistentCompletion"]],
+  act_search_quartermaster_tent: ["Search", "Light", ["loopLocalPhysicalOutcome", "persistentCompletion"]],
+  act_get_better_sword: ["Gather", "Light", ["loopLocalPhysicalOutcome", "persistentMastery"]],
+  act_rare_magic_shelf: ["Study", "None", ["persistentCompletion"]],
+  act_stolen_grimoires: ["Study", "None", ["persistentCompletion"]],
+  act_tower_field_library: ["Study", "None", ["persistentCompletion"]],
+  act_vane_master_folios: ["Study", "None", ["persistentCompletion"]],
+  act_explore_amulet_hollow: ["Explore", "Light", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
+  act_explore_forest_path: ["Explore", "Light", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
+  act_explore_village_bellhollow: ["Explore", "Light", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
+  act_explore_wizard_tower_outer: ["Explore", "Light", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
+};
+
+describe("Slice 2 action semantics", () => {
+  it("supports exactly the canonical category, exertion and persistence vocabularies", () => {
+    expect(ACTION_CATEGORIES).toEqual([
+      "Explore", "Search", "Gather", "Hunt", "Combat", "Craft", "Study", "Train",
+      "Social", "Stealth", "Travel", "Rest", "Consume", "Treat", "Utility",
+    ]);
+    expect(ACTION_EXERTIONS).toEqual(["None", "Light", "Moderate", "Heavy", "Extreme"]);
+    expect(ACTION_PERSISTENCE_SEMANTICS).toEqual([
+      "loopLocalPhysicalOutcome", "persistentProgress", "persistentCompletion", "persistentMastery",
+    ]);
+  });
+
+  it("accepts every canonical category and exertion value", () => {
+    for (const category of ACTION_CATEGORIES) {
+      const content = cloneContent(loadContent());
+      content.actions.act_gather_wood.category = category;
+      expect(() => validateEditableContent(content), category).not.toThrow();
+    }
+    for (const exertion of ACTION_EXERTIONS) {
+      const content = cloneContent(loadContent());
+      content.actions.act_gather_wood.exertion = exertion;
+      expect(() => validateEditableContent(content), exertion).not.toThrow();
+    }
+  });
+
+  it("accepts independent persistence combinations, including an explicit empty set", () => {
+    const combinations = 1 << ACTION_PERSISTENCE_SEMANTICS.length;
+    for (let mask = 0; mask < combinations; mask += 1) {
+      const persistence = ACTION_PERSISTENCE_SEMANTICS.filter((_, index) => (mask & (1 << index)) !== 0);
+      const content = cloneContent(loadContent());
+      content.actions.act_gather_wood.persistence = [...persistence];
+      expect(() => validateEditableContent(content), persistence.join("+") || "empty").not.toThrow();
+    }
+  });
+
+  it("resolves legacy content through compatibility defaults without inference", () => {
+    const incidental = {
+      id: "act_fight_bandit_sentry",
+      displayName: "Obviously dangerous combat",
+      actionKind: "gather",
+      animationCategory: "combat_melee",
+      category: undefined,
+      exertion: undefined,
+      persistence: undefined,
+    };
+    expect(resolveActionSemantics(incidental)).toEqual({
+      category: "Utility",
+      exertion: "None",
+      persistence: [],
+    });
+  });
+
+  it("keeps category, exertion and persistence orthogonal", () => {
+    const base = {
+      category: "Study" as const,
+      exertion: "Light" as const,
+      persistence: ["persistentProgress", "persistentCompletion"] as ActionPersistenceSemantic[],
+    };
+    expect(resolveActionSemantics(base, { category: "Combat" })).toEqual({
+      category: "Combat",
+      exertion: "Light",
+      persistence: ["persistentProgress", "persistentCompletion"],
+    });
+    expect(resolveActionSemantics(base, { exertion: "Extreme" })).toEqual({
+      category: "Study",
+      exertion: "Extreme",
+      persistence: ["persistentProgress", "persistentCompletion"],
+    });
+    expect(resolveActionSemantics({ ...base, persistence: [] })).toEqual({
+      category: "Study",
+      exertion: "Light",
+      persistence: [],
+    });
+  });
+
+  it("classifies the complete 51-ActionDef shipped inventory exactly", () => {
+    const content = loadContent();
+    expect(Object.keys(expectedActions)).toHaveLength(51);
+    expect(Object.keys(content.actions).sort()).toEqual(Object.keys(expectedActions).sort());
+
+    for (const [id, [category, exertion, persistence]] of Object.entries(expectedActions)) {
+      const action = content.actions[id];
+      expect(action.category, `${id} category`).toBe(category);
+      expect(action.exertion, `${id} exertion`).toBe(exertion);
+      expect(action.persistence, `${id} persistence`).toEqual(persistence);
+      expect(resolveActionSemantics(action), `${id} resolved semantics`).toEqual({
+        category,
+        exertion,
+        persistence,
+      });
+    }
+  });
+
+  it("inherits ordinary method semantics and applies only the three shipped overrides", () => {
+    const content = loadContent();
+    const ordinary = content.actions.act_gather_wood;
+    expect(resolveActionSemantics(ordinary, ordinary.methods[0])).toEqual(resolveActionSemantics(ordinary));
+
+    const sentry = content.actions.act_fight_bandit_sentry;
+    const sword = sentry.methods.find((method) => method.id === "method_sword")!;
+    const evocation = sentry.methods.find((method) => method.id === "method_evocation")!;
+    const slip = sentry.methods.find((method) => method.id === "method_slip_past")!;
+    expect(resolveActionSemantics(sentry, sword)).toEqual({
+      category: "Combat", exertion: "Extreme",
+      persistence: ["loopLocalPhysicalOutcome", "persistentCompletion", "persistentMastery"],
+    });
+    expect(resolveActionSemantics(sentry, evocation)).toEqual({
+      category: "Combat", exertion: "Heavy",
+      persistence: ["loopLocalPhysicalOutcome", "persistentCompletion", "persistentMastery"],
+    });
+    expect(resolveActionSemantics(sentry, slip)).toEqual({
+      category: "Stealth", exertion: "Moderate",
+      persistence: ["loopLocalPhysicalOutcome", "persistentCompletion", "persistentMastery"],
+    });
+
+    const vane = content.actions.act_confront_wizard;
+    const force = vane.methods.find((method) => method.id === "m_disrupt_by_force")!;
+    expect(resolveActionSemantics(vane, force)).toEqual({
+      category: "Combat", exertion: "Heavy",
+      persistence: ["loopLocalPhysicalOutcome", "persistentMastery"],
+    });
+
+    const overrideMethods = Object.values(content.actions).flatMap((action) =>
+      action.methods
+        .filter((method) => method.category !== undefined || method.exertion !== undefined)
+        .map((method) => `${action.id}/${method.id}`),
+    );
+    expect(overrideMethods.sort()).toEqual([
+      "act_confront_wizard/m_disrupt_by_force",
+      "act_fight_bandit_sentry/method_evocation",
+      "act_fight_bandit_sentry/method_slip_past",
+    ]);
+  });
+
+  it("keeps generated Explore, system study and TravelEdge semantics on their existing primitives", () => {
+    const content = loadContent();
+    const explores = Object.values(content.actions).filter((action) => action.actionKind === "explore");
+    expect(explores.map((action) => action.id).sort()).toEqual([
+      "act_explore_amulet_hollow",
+      "act_explore_forest_path",
+      "act_explore_village_bellhollow",
+      "act_explore_wizard_tower_outer",
+    ]);
+    for (const action of explores) {
+      expect(resolveActionSemantics(action)).toEqual({
+        category: "Explore", exertion: "Light",
+        persistence: ["persistentProgress", "persistentCompletion", "persistentMastery"],
+      });
+    }
+
+    for (const school of Object.values(content.schools)) {
+      expect(resolveActionSemantics(school.studySemantics ?? {}), school.id).toEqual({
+        category: "Study", exertion: "None", persistence: ["persistentProgress"],
+      });
+    }
+    for (const region of Object.values(content.regions)) {
+      for (const edge of region.travelEdges) {
+        expect(resolveActionSemantics(edge), `${region.id} -> ${edge.toRegionId}`).toEqual({
+          category: "Travel", exertion: "Light",
+          persistence: ["loopLocalPhysicalOutcome", "persistentMastery"],
+        });
+      }
+    }
+    expect(Object.keys(content.actions).some((id) => id.includes("generator"))).toBe(false);
+  });
+
+  it("accepts legacy resolved overrides with missing semantics and rejects invalid declared values", () => {
+    const legacy = cloneContent(loadContent());
+    const action = legacy.actions.act_gather_wood;
+    delete action.category;
+    delete action.exertion;
+    delete action.persistence;
+    expect(validateEditableContent(legacy)).toBe(legacy);
+    expect(resolveActionSemantics(action)).toEqual({ category: "Utility", exertion: "None", persistence: [] });
+
+    const badCategory = cloneContent(loadContent()) as any;
+    badCategory.actions.act_gather_wood.category = "Danger";
+    expect(() => validateEditableContent(badCategory)).toThrow(/invalid category/i);
+
+    const badExertion = cloneContent(loadContent()) as any;
+    badExertion.actions.act_gather_wood.exertion = "Risky";
+    expect(() => validateEditableContent(badExertion)).toThrow(/invalid exertion/i);
+
+    const badPersistence = cloneContent(loadContent()) as any;
+    badPersistence.actions.act_gather_wood.persistence = ["persistentProgress", "forever"];
+    expect(() => validateEditableContent(badPersistence)).toThrow(/invalid persistence/i);
+  });
+
+  it("does not feed semantics into timing, costs, grants, Mastery or availability", () => {
+    const g = veteranTestGame();
+    const action = g.content.actions.act_fight_bandit_sentry;
+    const method = action.methods.find((candidate) => candidate.id === "method_sword")!;
+    g.state.loop.worldState.has_sword = true;
+    g.state.loop.worldState.sentry_down = false;
+
+    const beforeTime = effectiveActionTimeSec(g.state, g.content, action, method);
+    const beforeMastery = actionMasteryBreakdown(g.state, g.content, action, method);
+    const beforeCosts = method.costs;
+    const beforeGrants = method.grants;
+    const beforeReady = g.actionReady(action);
+
+    action.category = "Social";
+    action.exertion = "None";
+    action.persistence = [];
+    method.category = "Utility";
+    method.exertion = "Extreme";
+
+    expect(effectiveActionTimeSec(g.state, g.content, action, method)).toBe(beforeTime);
+    expect(actionMasteryBreakdown(g.state, g.content, action, method)).toEqual(beforeMastery);
+    expect(method.costs).toBe(beforeCosts);
+    expect(method.grants).toBe(beforeGrants);
+    expect(g.actionReady(action)).toBe(beforeReady);
+    expect(g.performAction(action.id, method.id)).toBe(true);
+    expect(g.state.loop.activeTask?.kind).toBe("action");
+    expect(g.state.loop.activeTask?.methodId).toBe(method.id);
+  });
+
+  it("does not feed TravelEdge semantics into existing travel behavior", () => {
+    const g = veteranTestGame();
+    const edge = g.content.regions.amulet_hollow.travelEdges.find(
+      (candidate) => candidate.toRegionId === "village_bellhollow",
+    )!;
+    const before = effectiveTravelTimeSec(g.state, g.content, edge.baseTimeCostSec, "amulet_hollow");
+    g.state.flags["map_known_village_bellhollow"] = true;
+    edge.category = "Combat";
+    edge.exertion = "Extreme";
+    edge.persistence = [];
+    expect(effectiveTravelTimeSec(g.state, g.content, edge.baseTimeCostSec, "amulet_hollow")).toBe(before);
+    expect(g.travelTo(edge.toRegionId)).toBe(true);
+    expect(g.state.loop.activeTask).toMatchObject({
+      kind: "travel",
+      id: edge.toRegionId,
+      totalLoopSec: before,
+    });
+  });
+});

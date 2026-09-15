@@ -1,6 +1,36 @@
-import type { ContentIndex } from "../model/content";
+import {
+  ACTION_CATEGORIES,
+  ACTION_EXERTIONS,
+  ACTION_PERSISTENCE_SEMANTICS,
+  type ActionSemanticsDef,
+  type ContentIndex,
+} from "../model/content";
 
 export const CONTENT_OVERRIDE_KEY = "loopbound-content-override-v1";
+
+const actionCategories = new Set<string>(ACTION_CATEGORIES);
+const actionExertions = new Set<string>(ACTION_EXERTIONS);
+const actionPersistence = new Set<string>(ACTION_PERSISTENCE_SEMANTICS);
+
+function validateSemantics(value: ActionSemanticsDef, where: string): void {
+  if (value.category !== undefined && !actionCategories.has(value.category)) {
+    throw new Error(`${where} has invalid category: ${String(value.category)}`);
+  }
+  if (value.exertion !== undefined && !actionExertions.has(value.exertion)) {
+    throw new Error(`${where} has invalid exertion: ${String(value.exertion)}`);
+  }
+  if (value.persistence !== undefined) {
+    if (!Array.isArray(value.persistence)) throw new Error(`${where} persistence must be an array.`);
+    const seen = new Set<string>();
+    for (const semantic of value.persistence) {
+      if (!actionPersistence.has(semantic)) {
+        throw new Error(`${where} has invalid persistence semantic: ${String(semantic)}`);
+      }
+      if (seen.has(semantic)) throw new Error(`${where} repeats persistence semantic: ${semantic}`);
+      seen.add(semantic);
+    }
+  }
+}
 
 export function cloneContent(content: ContentIndex): ContentIndex {
   return JSON.parse(JSON.stringify(content)) as ContentIndex;
@@ -12,6 +42,7 @@ export function validateEditableContent(value: unknown): ContentIndex {
   if (!content.balance || typeof content.balance !== "object") throw new Error("Missing balance object.");
   if (!content.regions || typeof content.regions !== "object") throw new Error("Missing regions object.");
   if (!content.actions || typeof content.actions !== "object") throw new Error("Missing actions object.");
+  if (!content.schools || typeof content.schools !== "object") throw new Error("Missing schools object.");
   if (!Array.isArray(content.storyEvents)) throw new Error("storyEvents must be an array.");
   if (!content.dialogues || typeof content.dialogues !== "object") throw new Error("Missing dialogues object.");
   if (!content.loreFragments || typeof content.loreFragments !== "object") throw new Error("Missing loreFragments object.");
@@ -21,14 +52,49 @@ export function validateEditableContent(value: unknown): ContentIndex {
   for (const [id, region] of Object.entries(content.regions)) {
     if (!region || region.id !== id) throw new Error(`Region key/id mismatch: ${id}`);
     if (!Array.isArray(region.travelEdges)) throw new Error(`Region ${id} has no travelEdges array.`);
+    for (const edge of region.travelEdges) validateSemantics(edge, `Region ${id} travel edge to ${edge.toRegionId}`);
   }
   for (const [id, action] of Object.entries(content.actions)) {
     if (!action || action.id !== id) throw new Error(`Action key/id mismatch: ${id}`);
     if (!Array.isArray(action.methods) || action.methods.length === 0) {
       throw new Error(`Action ${id} needs at least one method.`);
     }
+    validateSemantics(action, `Action ${id}`);
+    for (const method of action.methods) {
+      validateSemantics(method, `Action ${id} method ${method.id}`);
+      if ("persistence" in method) {
+        throw new Error(`Action ${id} method ${method.id} cannot override persistence semantics.`);
+      }
+    }
+  }
+  for (const [id, school] of Object.entries(content.schools)) {
+    if (!school || school.id !== id) throw new Error(`School key/id mismatch: ${id}`);
+    if (school.studySemantics !== undefined) validateSemantics(school.studySemantics, `School ${id} study`);
   }
   return content as ContentIndex;
+}
+
+export function validateRepositoryContentSemantics(content: ContentIndex): ContentIndex {
+  validateEditableContent(content);
+  const requireExplicit = (value: ActionSemanticsDef, where: string): void => {
+    if (value.category === undefined || value.exertion === undefined || value.persistence === undefined) {
+      throw new Error(`${where} must declare category, exertion and persistence semantics.`);
+    }
+  };
+
+  for (const action of Object.values(content.actions)) {
+    requireExplicit(action, `Action ${action.id}`);
+  }
+  for (const region of Object.values(content.regions)) {
+    for (const edge of region.travelEdges) {
+      requireExplicit(edge, `Region ${region.id} travel edge to ${edge.toRegionId}`);
+    }
+  }
+  for (const school of Object.values(content.schools)) {
+    if (!school.studySemantics) throw new Error(`School ${school.id} must declare study semantics.`);
+    requireExplicit(school.studySemantics, `School ${school.id} study`);
+  }
+  return content;
 }
 
 export function hasStoredContentOverride(): boolean {

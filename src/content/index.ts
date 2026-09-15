@@ -15,6 +15,7 @@ import balanceJson from "./balance.json";
 import manifestJson from "./manifest.json";
 import coreJson from "./core.json";
 import { composeAct1SourcePack } from "./story";
+import { validateRepositoryContentSemantics } from "./runtimeOverrides";
 import prologueExpansionJson from "./prologue-expansion.json";
 
 function clonePack(json: unknown): ContentPack {
@@ -152,6 +153,9 @@ function addExplorationActions(pack: ContentPack, balance: BalanceConfig): void 
       displayName: exploration.label ?? `Explore ${region.displayName}`,
       description: exploration.description,
       regionId: region.id,
+      category: "Explore",
+      exertion: "Light",
+      persistence: ["persistentProgress", "persistentCompletion", "persistentMastery"],
       actionKind: "explore",
       repeatable: true,
       visibleIf: exploration.visibleIf,
@@ -239,7 +243,13 @@ function patchedAct1Pack(): ContentPack {
 
   const orchard = pack.regions?.find((region) => region.id === "orchard_row");
   if (orchard) {
-    orchard.travelEdges = [{ toRegionId: "orchard_gate", baseTimeCostSec: 300 }];
+    orchard.travelEdges = [{
+      toRegionId: "orchard_gate",
+      baseTimeCostSec: 300,
+      category: "Travel",
+      exertion: "Light",
+      persistence: ["loopLocalPhysicalOutcome", "persistentMastery"],
+    }];
     orchard.mapKnownFromStart = true;
   }
 
@@ -328,6 +338,9 @@ function patchedAct1Pack(): ContentPack {
     displayName: "Get sword",
     description: "You know exactly where the abandoned hunter's sword lies. No searching this time.",
     regionId: "amulet_hollow",
+    category: "Gather",
+    exertion: "Light",
+    persistence: ["loopLocalPhysicalOutcome", "persistentMastery"],
     repeatable: false,
     visibleIf: [
       { type: "flag", flag: "wore_amulet_once", equals: true },
@@ -444,6 +457,9 @@ function patchedAct1Pack(): ContentPack {
     displayName: "Search the command tent",
     description: "Maps, payment notes, orders. If anyone wrote down where the captive went, it will be here.",
     regionId: "bandit_camp",
+    category: "Search",
+    exertion: "Light",
+    persistence: ["persistentCompletion"],
     actionKind: "search",
     repeatable: false,
     visibleIf: [{ type: "flag", flag: "camp_command_tent_searched", equals: false }],
@@ -467,6 +483,9 @@ function patchedAct1Pack(): ContentPack {
     displayName: "Search the stolen-goods tent",
     description: "Cheap charms, old jewellery, things taken from people who probably wanted them back.",
     regionId: "bandit_camp",
+    category: "Search",
+    exertion: "Light",
+    persistence: ["persistentCompletion"],
     actionKind: "search",
     repeatable: false,
     visibleIf: [{ type: "flag", flag: "camp_amulet_tent_searched", equals: false }],
@@ -487,6 +506,9 @@ function patchedAct1Pack(): ContentPack {
     displayName: "Search the quartermaster's tent",
     description: "Weapon racks, spare boots, whetstones. Better equipment than anything left in the Hollow.",
     regionId: "bandit_camp",
+    category: "Search",
+    exertion: "Light",
+    persistence: ["loopLocalPhysicalOutcome", "persistentCompletion"],
     actionKind: "search",
     repeatable: false,
     visibleIf: [{ type: "flag", flag: "camp_better_sword_known", equals: false }],
@@ -511,6 +533,9 @@ function patchedAct1Pack(): ContentPack {
     displayName: "Get the better sword",
     description: "You remember the quartermaster's rack and the balance of the best blade on it.",
     regionId: "bandit_camp",
+    category: "Gather",
+    exertion: "Light",
+    persistence: ["loopLocalPhysicalOutcome", "persistentMastery"],
     repeatable: false,
     visibleIf: [
       { type: "flag", flag: "camp_better_sword_known", equals: true },
@@ -611,6 +636,9 @@ function patchedAct1Pack(): ContentPack {
     description:
       "Bellhollow's study hall owns a tiny locked cabinet of real magical texts. Most villages have none. Sema keeps the key.",
     regionId: "village_bellhollow",
+    category: "Study",
+    exertion: "None",
+    persistence: ["persistentCompletion"],
     repeatable: true,
     visibleIf: [{ type: "flag", flag: "wore_amulet_once", equals: true }],
     methods: [
@@ -626,6 +654,9 @@ function patchedAct1Pack(): ContentPack {
     description:
       "Most are account books and cheap charms. A few volumes were stolen from people who knew what they were writing.",
     regionId: "bandit_camp",
+    category: "Study",
+    exertion: "None",
+    persistence: ["persistentCompletion"],
     repeatable: true,
     visibleIf: [{ type: "flag", flag: "camp_grimoires_found", equals: true }],
     methods: [
@@ -643,6 +674,9 @@ function patchedAct1Pack(): ContentPack {
     description:
       "Annotated working texts, not beginner manuals. The margins assume years of fundamentals you may or may not have.",
     regionId: "wizard_tower_outer",
+    category: "Study",
+    exertion: "None",
+    persistence: ["persistentCompletion"],
     repeatable: true,
     methods: ALL_SCHOOLS.map((school) => lessonMethod(school, 4, 3600)),
   });
@@ -653,6 +687,9 @@ function patchedAct1Pack(): ContentPack {
     description:
       "The sort of books kingdoms lock away: complete advanced forms, written by people who expected the reader to survive them.",
     regionId: "wizard_tower_inner",
+    category: "Study",
+    exertion: "None",
+    persistence: ["persistentCompletion"],
     repeatable: true,
     methods: ALL_SCHOOLS.map((school) => lessonMethod(school, 5, 4800)),
   });
@@ -715,5 +752,5 @@ export function loadContent(): ContentIndex {
     return pack;
   });
   packs.push(patchedProloguePack());
-  return buildContentIndex(balanceJson as BalanceConfig, packs);
+  return validateRepositoryContentSemantics(buildContentIndex(balanceJson as BalanceConfig, packs));
 }

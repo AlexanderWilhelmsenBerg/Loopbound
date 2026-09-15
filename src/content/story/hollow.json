@@ -25,6 +25,11 @@
             }
           ]
         }
+      ],
+      "category": "Search",
+      "exertion": "Light",
+      "persistence": [
+        "persistentCompletion"
       ]
     },
     {
@@ -43,6 +48,11 @@
           "baseTimeCostSec": 120,
           "grants": []
         }
+      ],
+      "category": "Utility",
+      "exertion": "None",
+      "persistence": [
+        "persistentCompletion"
       ]
     },
     {
@@ -82,6 +92,12 @@
             }
           ]
         }
+      ],
+      "category": "Stealth",
+      "exertion": "None",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentMastery"
       ]
     },
     {
@@ -116,6 +132,13 @@
             }
           ]
         }
+      ],
+      "category": "Search",
+      "exertion": "Light",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentCompletion",
+        "persistentMastery"
       ]
     },
     {
@@ -193,7 +216,8 @@
               "flag": "sentry_down",
               "value": true
             }
-          ]
+          ],
+          "exertion": "Heavy"
         },
         {
           "id": "method_slip_past",
@@ -232,8 +256,17 @@
               "flag": "sentry_slipped",
               "value": true
             }
-          ]
+          ],
+          "category": "Stealth",
+          "exertion": "Moderate"
         }
+      ],
+      "category": "Combat",
+      "exertion": "Extreme",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentCompletion",
+        "persistentMastery"
       ]
     }
   ],

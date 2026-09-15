@@ -24,6 +24,12 @@
             }
           ]
         }
+      ],
+      "category": "Stealth",
+      "exertion": "Light",
+      "persistence": [
+        "persistentCompletion",
+        "persistentMastery"
       ]
     },
     {
@@ -47,6 +53,12 @@
             }
           ]
         }
+      ],
+      "category": "Stealth",
+      "exertion": "None",
+      "persistence": [
+        "persistentCompletion",
+        "persistentMastery"
       ]
     },
     {
@@ -81,6 +93,12 @@
             }
           ]
         }
+      ],
+      "category": "Stealth",
+      "exertion": "Moderate",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentMastery"
       ]
     }
   ],

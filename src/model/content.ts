@@ -81,6 +81,70 @@ export interface Dialogue {
 
 export type XpSourceType = "instruction" | "dedicatedStudy" | "appliedUse" | "passiveExposure";
 
+export const ACTION_CATEGORIES = [
+  "Explore",
+  "Search",
+  "Gather",
+  "Hunt",
+  "Combat",
+  "Craft",
+  "Study",
+  "Train",
+  "Social",
+  "Stealth",
+  "Travel",
+  "Rest",
+  "Consume",
+  "Treat",
+  "Utility",
+] as const;
+
+export type ActionCategory = (typeof ACTION_CATEGORIES)[number];
+
+export const ACTION_EXERTIONS = ["None", "Light", "Moderate", "Heavy", "Extreme"] as const;
+
+export type ActionExertion = (typeof ACTION_EXERTIONS)[number];
+
+export const ACTION_PERSISTENCE_SEMANTICS = [
+  "loopLocalPhysicalOutcome",
+  "persistentProgress",
+  "persistentCompletion",
+  "persistentMastery",
+] as const;
+
+export type ActionPersistenceSemantic = (typeof ACTION_PERSISTENCE_SEMANTICS)[number];
+
+/** Passive metadata describing what an activity represents. It never mutates state by itself. */
+export interface ActionSemanticsDef {
+  category?: ActionCategory;
+  exertion?: ActionExertion;
+  persistence?: ActionPersistenceSemantic[];
+}
+
+export interface ResolvedActionSemantics {
+  category: ActionCategory;
+  exertion: ActionExertion;
+  persistence: ActionPersistenceSemantic[];
+}
+
+export const LEGACY_ACTION_SEMANTICS: Readonly<ResolvedActionSemantics> = {
+  category: "Utility",
+  exertion: "None",
+  persistence: [],
+};
+
+/** Resolve authored semantics without deriving meaning from ids, names, stats or existing actionKind. */
+export function resolveActionSemantics(
+  semantics: ActionSemanticsDef,
+  methodOverride?: Pick<ActionMethod, "category" | "exertion">
+): ResolvedActionSemantics {
+  return {
+    category: methodOverride?.category ?? semantics.category ?? LEGACY_ACTION_SEMANTICS.category,
+    exertion: methodOverride?.exertion ?? semantics.exertion ?? LEGACY_ACTION_SEMANTICS.exertion,
+    persistence: [...(semantics.persistence ?? LEGACY_ACTION_SEMANTICS.persistence)],
+  };
+}
+
 export type Grant =
   | { type: "muscleMemoryReps"; repId: string; amount: number }
   | { type: "aptitudeXp"; school: SchoolId; amount: number; sourceType: XpSourceType }
@@ -111,6 +175,9 @@ export interface MethodMasteryDef {
 }
 
 export interface ActionMethod {
+  /** Optional semantic overrides; persistence always inherits from the parent action. */
+  category?: ActionCategory;
+  exertion?: ActionExertion;
   id: string;
   label: string;
   requirements?: Condition[];
@@ -135,7 +202,7 @@ export interface ActionMethod {
   onceSolvedTimeCostSec?: number;
 }
 
-export interface ActionDef {
+export interface ActionDef extends ActionSemanticsDef {
   id: string;
   displayName: string;
   description?: string;
@@ -205,7 +272,7 @@ export interface RegionExplorationDef {
   milestones: ExplorationMilestone[];
 }
 
-export interface TravelEdge {
+export interface TravelEdge extends ActionSemanticsDef {
   toRegionId: string;
   baseTimeCostSec: number;
 }
@@ -270,6 +337,8 @@ export interface SchoolDef {
   unlockCondition?: Condition[];
   unlockHint?: string;
   studyActionLabel: string;
+  /** Semantics for the continuous system-study task; it is not an ActionDef. */
+  studySemantics?: ActionSemanticsDef;
   studyXpPerLoopSec: number;
   estimatedLoopsToMaxTier: number;
   tiers: SchoolTier[];
