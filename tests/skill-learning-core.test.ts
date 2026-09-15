@@ -1,0 +1,155 @@
+import { describe, expect, it } from "vitest";
+import { loadContent } from "../src/content";
+import { applyFrameworkMetadata } from "../src/content/editableContent";
+import { cloneContent } from "../src/content/runtimeOverrides";
+import { LoopboundGame } from "../src/engine/LoopboundGame";
+import { createLoopState } from "../src/engine/LoopManager";
+import {
+  applySkillPractice,
+  classifySkillLearningState,
+  getSkillCompetence,
+  getSkillGainThisLoop,
+  isSkillKnown,
+  setSkillCeiling,
+  setSkillCompetence,
+} from "../src/engine/skills";
+import { veteranTestGame } from "./helpers";
+
+const SKILL = "swordsmanship";
+
+function drillFixture() {
+  const g = veteranTestGame();
+  g.state.loop.currentRegionId = "amulet_hollow";
+  g.state.loop.worldState.has_sword = true;
+  const action = g.content.actions.act_train_swordplay;
+  const method = action.methods.find((m) => m.id === "m_drill")!;
+  return { g, action, method };
+}
+
+function sentryFixture(): LoopboundGame {
+  const content = cloneContent(applyFrameworkMetadata(loadContent()));
+  const action = content.actions.act_fight_bandit_sentry;
+  action.visibleIf = [];
+  action.repeatable = true;
+  const sword = action.methods.find((m) => m.id === "method_sword")!;
+  sword.requirements = [];
+  sword.costs = [];
+  const g = new LoopboundGame(content);
+  g.state = g.freshState();
+  g.state.meta.protagonistGender = "boy";
+  g.state.flags.wore_amulet_once = true;
+  g.state.loop = createLoopState(g.state, content, 2);
+  g.state.loop.currentRegionId = action.regionId;
+  return g;
+}
+
+describe("Slice 5 Skill learning sources and formula", () => {
+  it("authors exactly the deliberate drill and sentry sword Method as Swordsmanship practice", () => {
+    const content = loadContent();
+    const sources = Object.values(content.actions)
+      .flatMap((action) => action.methods.map((method) => ({ action, method })))
+      .filter(({ method }) => method.skillRelationship?.practice)
+      .map(({ action, method }) => `${action.id}/${method.id}`)
+      .sort();
+    expect(sources).toEqual([
+      "act_fight_bandit_sentry/method_sword",
+      "act_train_swordplay/m_drill",
+    ]);
+    expect(content.actions.act_train_swordplay.methods[0].skillRelationship).toEqual({
+      skillId: SKILL,
+      performance: "time",
+      practice: { quality: 1, challengeProfileId: "adaptive_self_practice" },
+    });
+    const sentry = content.actions.act_fight_bandit_sentry;
+    expect(sentry.methods.find((m) => m.id === "method_sword")!.skillRelationship).toEqual({
+      skillId: SKILL,
+      performance: "time",
+      practice: { quality: 0.75, challengeProfileId: "fixed_west_sentry" },
+    });
+    expect(sentry.methods.find((m) => m.id === "method_evocation")!.skillRelationship).toBeUndefined();
+    expect(sentry.methods.find((m) => m.id === "method_slip_past")!.skillRelationship).toBeUndefined();
+    expect(content.actions.act_scavenge_sword.methods.every((m) => !m.skillRelationship)).toBe(true);
+  });
+
+  it("learns from lived partial drill time, keeps earned competence on cancellation, and stays hidden", () => {
+    const { g } = drillFixture();
+    expect(g.performAction("act_train_swordplay", "m_drill")).toBe(true);
+    g.advanceLoop(120);
+    const learned = getSkillCompetence(g.state, SKILL);
+    expect(learned).toBeGreaterThan(0);
+    expect(getSkillGainThisLoop(g.state, SKILL)).toBeCloseTo(learned, 8);
+    g.cancelTask();
+    expect(getSkillCompetence(g.state, SKILL)).toBeCloseTo(learned, 8);
+    expect(isSkillKnown(g.state, SKILL)).toBe(false);
+  });
+
+  it("recognizes only a resolved positive episode and grants no completion bonus", () => {
+    const { g, action, method } = drillFixture();
+    const expected = 25 - 25 * Math.exp(-(3.5 * (600 / 3600)) / 25);
+    expect(g.performAction(action.id, method.id)).toBe(true);
+    g.advanceLoop(600);
+    expect(getSkillCompetence(g.state, SKILL)).toBeCloseTo(expected, 8);
+    expect(isSkillKnown(g.state, SKILL)).toBe(true);
+  });
+
+  it("retains pre-failure sentry learning and recognizes Swordsmanship on fatal resolution", () => {
+    const g = sentryFixture();
+    expect(g.performAction("act_fight_bandit_sentry", "method_sword")).toBe(true);
+    g.advanceLoop(2_000);
+    expect(g.state.loop.ended).toBe(true);
+    expect(getSkillCompetence(g.state, SKILL)).toBeGreaterThan(0);
+    expect(isSkillKnown(g.state, SKILL)).toBe(true);
+    expect(g.state.persistent.muscleMemory.lifetimeReps.rep_task_act_fight_bandit_sentry ?? 0).toBeGreaterThan(0);
+  });
+
+  it("allows safe offline drill learning only for elapsed simulation and keeps sentry offline-ineligible", () => {
+    const { g: drill } = drillFixture();
+    expect(drill.performAction("act_train_swordplay", "m_drill")).toBe(true);
+    drill.state.meta.lastSeenAt = Date.now() - 30_000;
+    drill.applyOfflineProgress();
+    expect(getSkillCompetence(drill.state, SKILL)).toBeGreaterThan(0);
+
+    const sentry = sentryFixture();
+    expect(sentry.performAction("act_fight_bandit_sentry", "method_sword")).toBe(true);
+    sentry.state.meta.lastSeenAt = Date.now() - 30_000;
+    sentry.applyOfflineProgress();
+    expect(getSkillCompetence(sentry.state, SKILL)).toBe(0);
+  });
+
+  it("diminishes, snaps exactly to 25, banks no overflow, and needs new practice after a raised ceiling", () => {
+    const { g, method } = drillFixture();
+    const first = applySkillPractice(g.state, g.content, method, 3_600, 1)!;
+    const second = applySkillPractice(g.state, g.content, method, 3_600, 1)!;
+    expect(first.gain).toBeGreaterThan(second.gain);
+
+    setSkillCompetence(g.state, SKILL, 24.96);
+    expect(applySkillPractice(g.state, g.content, method, 60, 1)!.after).toBe(25);
+    const plateau = applySkillPractice(g.state, g.content, method, 36_000, 1)!;
+    expect(plateau).toMatchObject({ before: 25, after: 25, gain: 0, reason: "selfTaughtLimit" });
+
+    expect(setSkillCeiling(g.state, g.content.skills[SKILL], 30, 100)).toBe(true);
+    expect(getSkillCompetence(g.state, SKILL)).toBe(25);
+    const renewed = applySkillPractice(g.state, g.content, method, 60, 1)!;
+    expect(renewed.gain).toBeGreaterThan(0);
+    expect(renewed.after).toBeLessThan(30);
+  });
+
+  it("preserves competence above the current ceiling and awards zero at S >= C", () => {
+    const { g, method } = drillFixture();
+    setSkillCompetence(g.state, SKILL, 26);
+    expect(applySkillPractice(g.state, g.content, method, 36_000, 1)).toMatchObject({
+      before: 26,
+      after: 26,
+      gain: 0,
+      reason: "selfTaughtLimit",
+    });
+    expect(getSkillCompetence(g.state, SKILL)).toBe(26);
+  });
+
+  it("uses the accepted engine-owned learning-state thresholds", () => {
+    expect(classifySkillLearningState(0, 25)).toBe("Learning through practice");
+    expect(classifySkillLearningState(17, 25)).toBe("Learning more slowly");
+    expect(classifySkillLearningState(23, 25)).toBe("Near the limit of self-teaching");
+    expect(classifySkillLearningState(25, 25)).toBe("Self-taught limit reached");
+  });
+});
