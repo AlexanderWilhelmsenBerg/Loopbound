@@ -6,126 +6,95 @@
 
 ## Verdict
 
-**SLICE 5 IMPLEMENTATION NOT READY**
+**SLICE 5 IMPLEMENTATION READY**
 
-The Story, Gameplay and UX contracts are now mutually compatible and can be implemented without Agent 40 inventing product rules. The remaining blocker is the Slice-4 dependency gate: PR #42 is still open, has not been independently accepted on GitHub, and has not been merged. This document therefore records the complete provisional Slice-5 integration against the latest exact Slice-4 implementation HEAD, but final implementation readiness remains withheld until the actual accepted Slice-4 implementation is rechecked.
+Story, Gameplay and UX are reconciled with no implementation-critical contradiction. The prerequisite Slice-4 foundation is merged and has been rechecked against this plan.
 
-Smallest repair:
+Agent 50 independently accepted Slice-4 HEAD `4191c70e78341fc20676901f87eff8812b8070de` with the required CI lanes green. PR #42 later received only narrow corrective/documentation commits and merged with final head `df65f52d728cc58978e718d870ee5190abd1d99c` as `main` merge commit `86adac30edc5c777564ddfe5245fcf0ee10975e5`.
 
-- **Responsible owner:** Agent 50 — Code Reviewer / Acceptance, followed by the normal merge owner.
-- **Required repair:** independently accept or reject the exact final Slice-4 implementation HEAD under the Slice-4 contract; if accepted, merge it, then have Agent 00 recheck the accepted/merged implementation contract against this integration.
-- **Re-review required:** yes. Agent 00 must refresh `main`, PR #42/final merge state, and the actual accepted Slice-4 implementation before changing this verdict to ready.
+Agent 00 reviewed that post-acceptance delta. The additional code only tightens blank Skill-ID fail-closed behavior and restores pre-existing non-Skill condition semantics that were briefly disturbed during the fix; the other changes synchronize documentation. The merged result does not alter the accepted Slice-4 Skill shape, competence persistence/repair, serialization, `skillAtLeast`, production `swordsmanship`, validation lanes, player visibility, or the deliberate absence of Slice-5 mechanics.
 
-There are no unresolved Story, Gameplay or UX blockers.
+Agent 40 can implement Slice 5 from this contract without inventing Gameplay, Story, UX, persistence or validation rules. PR #41 remains planning/documentation only.
 
 ---
 
-# 1. Exact reviewed state
+## 1. Exact reviewed state
 
-This integration was prepared after a fresh repository/PR review against:
+Final readiness review:
 
-- reviewed `main`: `542df1b2d5560131a210564fbf4a4fb13ee3d09c`;
-- reviewed PR #41 HEAD before this integration commit: `4e2d0bfb0ba1427d977493ff98f74e5474e31131`;
-- reviewed Slice-4 implementation PR #42 HEAD: `4191c70e78341fc20676901f87eff8812b8070de`;
-- PR #41: open, clean, branch `planning/slice-5-readiness`;
-- PR #42: open, clean, branch `feature/slice-4-general-skill-foundation`;
-- PR #42 independent GitHub reviews at final refresh: none;
-- Slice 4 accepted/merged: **no**.
+- `main`: `86adac30edc5c777564ddfe5245fcf0ee10975e5`;
+- PR #41 HEAD before this readiness update: `f3c0395d9137ee829dde81bcd07c09c713baa38e`;
+- Agent-50 accepted Slice-4 HEAD: `4191c70e78341fc20676901f87eff8812b8070de`;
+- final PR #42 head at merge: `df65f52d728cc58978e718d870ee5190abd1d99c`;
+- Slice-4 merge commit: `86adac30edc5c777564ddfe5245fcf0ee10975e5`;
+- PR #42: merged;
+- `10-story.md`: **STORY READY**;
+- `20-gameplay.md`: **GAMEPLAY READY**;
+- `30-ux.md`: **UX READY**.
 
-Repository state outranks this document if any of those facts change before implementation.
+Merged Slice-4 facts rechecked on `main`:
 
-All current Slice-5 specialist handoffs exist and are reconciled:
+- shared `SkillDef` and `ContentIndex.skills` exist;
+- production defines exactly one mundane Skill, `swordsmanship`;
+- competence uses sparse persistent Skill-owned storage behind helpers;
+- malformed/non-finite/negative competence fails closed and repair removes malformed Skill competence values;
+- serialization preserves persistent competence and invokes Skill repair;
+- `skillAtLeast` is read-only and validated;
+- repository/static and editable/import validation cover Skill definitions/references/thresholds;
+- non-zero Skill competence still has no action-time effect in Slice 4;
+- Slice 4 has no earning route, ceiling, challenge relevance, teacher path or Skill UI;
+- player-facing progression remains `Mastery` / `MemoryView` before legitimate Slice-5 recognition.
 
-- `10-story.md` — **STORY READY**;
-- `20-gameplay.md` — **GAMEPLAY READY**, subject to the Slice-4 implementation recheck;
-- `30-ux.md` — **UX READY**.
-
-The following implementation-facing repository facts were also checked at PR #42 HEAD:
-
-- `SkillDef` exists in the shared content model and `ContentIndex`;
-- production content defines exactly one mundane Skill: `swordsmanship`;
-- Skill competence uses the persistent sparse helper namespace `skill:<skillId>:competence`;
-- malformed/non-finite/negative competence fails closed to zero and malformed Skill-owned competence keys are repaired away;
-- serialization preserves generic persistent progress and invokes Skill repair;
-- `skillAtLeast` is implemented read-only through the normal condition evaluator;
-- repository validation and `validateEditableContent()` validate Skill definitions/references/thresholds;
-- artificial non-zero Swordsmanship has no timing/performance effect in Slice 4;
-- Slice 4 contains no production Skill earning path and no player-facing Skill UI;
-- the current player-facing progression destination remains `Mastery` / `MemoryView`.
-
-These facts are compatible with the Slice-5 architecture below. No Slice-5 code may be implemented on PR #41.
+Repository state outranks this document if it changes. Agent 40 must perform the normal implementation-start refresh required by `AGENTS.md`.
 
 ---
 
-# 2. Cross-discipline reconciliation
+## 2. Story / Gameplay / UX reconciliation
 
-## Story ↔ Gameplay — recognition
+### Canonical recognition
 
-Agent 10 explicitly accepts Agent 20's recognition rule. Canonical recognition is therefore:
+Agent 10 accepts Agent 20's recognition rule. Swordsmanship becomes legitimately known on:
 
-> **The first resolved qualifying Swordsmanship practice episode whose lived execution has credited positive broad Swordsmanship competence.**
+> **the first resolved qualifying Swordsmanship practice episode whose lived execution has credited positive broad Swordsmanship competence.**
 
-A qualifying resolved outcome is:
+Qualifying resolved outcomes are:
 
 - successful completion of `act_train_swordplay / m_drill` after positive credited learning; or
 - a truthful terminal outcome of `act_fight_bandit_sentry / method_sword`, including fatal failure after positive lived sword practice.
 
-A voluntary drill cancellation is not a recognition event, even though competence already earned from valid elapsed practice remains persistent.
+A voluntary drill cancellation may retain competence already earned from elapsed valid practice, but does **not** itself disclose Swordsmanship.
 
-Recognition itself grants no extra competence, no hidden Method, no sentry omniscience, no teacher knowledge and no curriculum knowledge.
+Recognition grants no bonus competence, hidden Method, hidden sentry information, teacher knowledge, curriculum knowledge or ceiling increase.
 
-## Story ↔ UX — disclosure
-
-The same recognition event is the only disclosure trigger. There is no UX-only threshold and no separate Story flag derived from history.
+### Disclosure
 
 Before recognition:
 
-- progression navigation remains `Mastery`;
-- there is no Skills section;
-- Swordsmanship is not shown;
-- existence of the Skill definition, sword ownership, old Mastery, old sentry victories or repaired save data reveals nothing.
+- navigation and screen remain `Mastery`;
+- no Skills section;
+- no Swordsmanship row;
+- no empty Learning surface;
+- Skill definition existence, sword ownership, old Mastery and historical sentry results reveal nothing.
 
 At/after recognition:
 
-- the same progression destination becomes player-facing `Learning`;
-- the destination remains in the same navigation position;
-- a Skills section appears with legitimately known `Swordsmanship`;
-- existing Mastery/Familiarity remains visible as a distinct progression layer;
-- no second permanent Skills tab is introduced.
+- the same progression destination becomes `Learning`;
+- it stays in the same navigation position;
+- a Skills section appears with Swordsmanship;
+- existing exact/broad/local-route Mastery remains present as separate Mastery/Familiarity information;
+- no second permanent Skills tab is added.
 
-## Gameplay ↔ UX — state ownership
+### State ownership
 
-Engine/model code owns all learning and reason state. React must consume authoritative results and must not recompute learning math, challenge relevance or reason precedence.
+Engine/model code owns learning math, recognition, challenge relevance, learning-state classification, zero-gain reasons and Skill performance. React consumes those authoritative results and must not recompute them.
 
-Required authoritative states include:
+If both global plateau and local challenge irrelevance apply, the primary reason is **Self-taught limit reached**.
 
-- positive credited Skill gain;
-- known/disclosed state;
-- learning-through-practice / slowing / near-limit / plateau classification;
-- zero-gain reason from global plateau versus local challenge irrelevance;
-- resulting Skill performance contribution;
-- independent exact/broad Mastery gain/state.
-
-If both global plateau and challenge irrelevance apply, the primary zero-gain reason is **self-taught limit reached**.
-
-## No contradiction remains
-
-Story, Gameplay and UX now agree on:
-
-- the recognition event;
-- cancellation behavior;
-- death/failure learning boundaries;
-- separation of Skill and Mastery;
-- temporary self-taught plateau semantics;
-- teacher/curriculum secrecy;
-- dynamic `Mastery` → `Learning` disclosure;
-- independent global plateau and local challenge-irrelevance feedback.
-
-No specialist repair is required before implementation, apart from the external Slice-4 acceptance gate.
+No Story, Gameplay or UX contradiction remains.
 
 ---
 
-# 3. Production Skill and practice-source contract
+## 3. Production Skill and explicit practice sources
 
 Slice 5 proves exactly one production mundane Skill:
 
@@ -133,44 +102,38 @@ Slice 5 proves exactly one production mundane Skill:
 swordsmanship
 ```
 
-No second mundane Skill is authorized.
+No second Skill is authorized.
 
-Skill relevance is explicit authored Method semantics. It must never be inferred from:
+Skill relevance is explicit authored Method semantics. Never infer it from Combat category, IDs, animation, equipment possession or descriptive text.
 
-- `Combat` category;
-- action or Method ID;
-- animation category;
-- presence/ownership of a sword;
-- descriptive text.
+Production practice sources are exhaustive for current reviewed Act-1 content:
 
-The reviewed production learning sources are exhaustive for current Act-1 content:
-
-| Action / Method | Swordsmanship practice | Practice quality | Challenge profile | Failure learning | Offline |
+| Action / Method | Practice | Quality | Challenge | Failure learning | Offline |
 |---|---:|---:|---|---|---|
-| `act_train_swordplay / m_drill` | yes | `1.00` | adaptive, `Q = 1` while below ceiling | no authored failure path | yes, only through existing safe simulated elapsed-time rules |
-| `act_fight_bandit_sentry / method_sword` | yes | `0.75` | fixed sentry profile | yes, lived pre-failure sword practice can teach | no |
-| sentry evocation Method | no | — | — | — | — |
-| sentry slip-past/stealth Method | no | — | — | — | — |
-| sword possession/retrieval | no | — | — | — | — |
+| `act_train_swordplay / m_drill` | yes | `1.00` | adaptive, `Q = 1` below ceiling | no authored failure path | yes, only existing safe simulated elapsed time |
+| `act_fight_bandit_sentry / method_sword` | yes | `0.75` | fixed sentry profile | yes, lived pre-failure practice can teach | no |
+| sentry evocation | no | — | — | — | — |
+| sentry slip-past/stealth | no | — | — | — | — |
+| sword acquisition/retrieval | no | — | — | — | — |
 | wizard magical force/disruption | no | — | — | — | — |
-| unrelated Combat actions | no unless explicitly authored in a future revised contract | — | — | — | — |
+| unrelated Combat Methods | no without explicit authored metadata | — | — | — | — |
 
-There is no completion XP bonus. Skill learning is credited continuously from qualifying lived execution time. Partial drill execution may therefore teach even if later cancelled, and fatal sentry sword practice may retain competence earned before failure.
+There is no completion XP bonus. Learning is credited continuously from qualifying lived execution time.
 
 ---
 
-# 4. Authoritative learning formula
+## 4. Authoritative learning formula
 
 Let:
 
-- `S` = current Swordsmanship competence;
-- `C` = current resolved learning ceiling;
-- `R` = base learning rate in competence points per effective in-loop hour;
-- `Q` = challenge relevance in `[0, 1]`;
-- `I` = authored practice-quality multiplier;
-- `H` = qualifying lived in-loop execution hours for the credited segment.
+- `S` = current competence;
+- `C` = resolved current ceiling;
+- `R` = base learning rate per effective in-loop hour;
+- `Q` = challenge relevance in `[0,1]`;
+- `I` = authored practice quality;
+- `H` = qualifying lived in-loop execution hours.
 
-For `S < C`, `Q > 0`, `I > 0`, and `H > 0`:
+For `S < C`, `Q > 0`, `I > 0`, `H > 0`:
 
 ```text
 candidate = C - (C - S) * exp(-(R * Q * I * H) / C)
@@ -191,7 +154,7 @@ S_new = S
 gain = 0
 ```
 
-Slice-5 implementation values:
+Implementation values:
 
 ```text
 R = 3.5 competence / effective in-loop hour
@@ -200,39 +163,35 @@ I_sentry_sword = 0.75
 plateauSnap = 0.05 competence
 ```
 
-The engine may evaluate this in the existing bounded action-execution steps and must re-read current competence/ceiling between credited segments. The safe adaptive drill may use the same closed form over actual simulated offline elapsed time because its `Q` is fixed at `1` below the ceiling.
-
-There is no Skill completion bonus.
+The engine may evaluate this through existing bounded action-execution steps and must re-read competence/ceiling between credited segments. Safe drill offline continuation may apply the same closed form only over elapsed time actually simulated by existing safe-offline rules.
 
 ---
 
-# 5. Self-taught ceiling and no overflow
+## 5. Self-taught ceiling and no overflow
 
-The intended general competence design scale is:
+General competence design scale:
 
 ```text
 0..100
 ```
 
-Initial authored Swordsmanship baseline:
+Initial authored Swordsmanship self-taught ceiling:
 
 ```text
-selfTaughtCeiling = 25
+25
 ```
 
-Slice 5 introduces persistent **current Skill ceiling** state so Slice 6 has a legitimate future state to raise without changing the Skill definition or releasing banked grind.
-
-Expected semantic namespace, hidden behind helpers:
+Slice 5 adds persistent current Skill ceiling state behind Skill helpers. Expected semantic namespace:
 
 ```text
 skill:<skillId>:ceiling
 ```
 
-Resolved ceiling semantics:
+Resolved ceiling:
 
 ```text
 baseline = authored selfTaughtCeiling
-persisted = stored Skill ceiling, if valid
+persisted = stored ceiling if valid
 
 C = persisted if finite and baseline <= persisted <= 100
     otherwise baseline
@@ -240,120 +199,84 @@ C = persisted if finite and baseline <= persisted <= 100
 
 Therefore:
 
-- missing ceiling → authored baseline;
-- non-number / `NaN` / infinite → baseline;
-- below-baseline → baseline;
-- above `100` → baseline as malformed;
-- valid future raised ceiling survives reset/save;
-- competence is not reduced when `S > C`;
-- Slice 5 has no teacher/content route that raises `C`.
+- missing/malformed/below-baseline/above-100 ceiling → authored baseline;
+- valid future raised ceiling persists;
+- competence above current ceiling is preserved, not truncated;
+- Slice 5 contains no route that raises the ceiling.
 
-## Literal plateau
-
-The exponential curve supplies diminishing learning; the explicit `0.05` snap supplies a finite plateau.
-
-At/above the ceiling:
+At or above the ceiling:
 
 ```text
 S >= C -> gain = 0
 ```
 
-There is no:
-
-- hidden XP;
-- banked practice time;
-- overflow counter;
-- pending reward;
-- delayed competence payout after a future ceiling increase.
-
-If a credited segment enters the snap distance, set competence exactly to `C` and discard excess requested learning. If Slice 6 later raises the ceiling, only **new future practice** may increase competence.
-
-This no-overflow rule is load-bearing acceptance behavior.
+There is no hidden XP, banked time, overflow counter, pending reward or delayed payout. Crossing the snap boundary stores exactly `C` and discards excess requested learning. A future ceiling raise releases nothing retroactively; only new practice can learn further.
 
 ---
 
-# 6. Challenge relevance and anti-farming rule
+## 6. Challenge relevance
 
-Challenge relevance answers only:
+Challenge relevance answers only how much broad Swordsmanship a fixed problem can still teach. It does not control repeatability or exact Mastery progression.
 
-> How much broad Swordsmanship can this fixed problem still teach this protagonist?
-
-It does not decide whether the encounter remains repeatable, whether exact Mastery can still grow, whether the player survives or whether a Method is known.
-
-## Adaptive drill
-
-For `m_drill`:
+### Adaptive drill
 
 ```text
 Q = 1 while S < C
 ```
 
-The self-taught ceiling, not opponent trivialization, ends productive broad learning from this adaptive practice source.
+The self-taught ceiling ends productive drill learning.
 
-## Fixed sentry problem
-
-For `act_fight_bandit_sentry / method_sword`:
+### Fixed sentry
 
 ```text
 S_eff = clamp(S, 0, 100)
 E = clamp(exactTaskReps / exactHardCapReps, 0, 1)
 G = clamp((combatGroupSpeed - 1) / (combatGroupMaxSpeed - 1), 0, 1)
 
-P = S_eff
-    + 6 * E
-    + 4 * G
+P = S_eff + 6 * E + 4 * G
 ```
 
-Relevance:
-
 ```text
-fullRelevanceAtOrBelow = 8
-zeroRelevanceAtOrAbove = 24
-
 if P <= 8:
     Q = 1
 else if P >= 24:
     Q = 0
 else:
-    Q = (24 - P) / (24 - 8)
+    Q = (24 - P) / 16
 ```
 
-Included retained-capability inputs:
+Included retained capability:
 
-- Swordsmanship competence;
+- Swordsmanship;
 - exact sentry Mastery;
 - broad Combat Mastery.
 
-Excluded inputs:
+Excluded:
 
-- equipment stats or deliberate unequipping;
+- equipment sabotage/unequipping;
 - temporary resources;
-- intentionally slower execution choices;
+- deliberately slow execution;
 - death count;
 - loop number;
 - hidden Methods/phases/information;
-- future teacher state.
+- teacher state.
 
 Consequences:
 
 - early sentry swordplay is productive;
-- relevance declines monotonically with retained capability;
-- `P >= 24` yields literal `Q = 0` and zero broad Swordsmanship from that sentry;
-- exact sentry Mastery may still grow independently below its cap;
-- deliberately self-nerfing equipment/execution cannot restore relevance;
-- death itself grants no bonus;
-- switching to evocation/stealth cannot bypass relevance because those Methods grant no Swordsmanship;
-- future multiple sword Methods for the same fixed problem must share the same challenge profile unless Gameplay explicitly establishes that they are genuinely different sword-learning challenges.
-
-This closes the suicide-training, self-nerf and Method-switching farm loops without introducing hidden encounter knowledge.
+- relevance declines monotonically;
+- `P >= 24` gives literal `Q = 0`;
+- exact sentry Mastery may still grow independently;
+- self-nerfing cannot restore relevance;
+- death grants no bonus;
+- switching to non-Swordsmanship Methods cannot bypass relevance;
+- future sword Methods against the same fixed problem share the same challenge profile unless Gameplay explicitly defines a genuinely different learning challenge.
 
 ---
 
-# 7. Transferable performance and stacking
+## 7. Transferable performance and stacking
 
-Swordsmanship first affects **execution time** on Methods explicitly authored as Swordsmanship-performance relevant.
-
-Performance uses:
+Swordsmanship affects execution time only on Methods explicitly authored as performance-relevant.
 
 ```text
 S_perf = clamp(S, 0, 100)
@@ -370,41 +293,30 @@ S = 25  -> 1.25x
 S >= 75 -> 1.75x cap
 ```
 
-Preserve the existing Mastery calculation unchanged:
+Existing Mastery remains unchanged:
 
 ```text
 masterySpeed = min(existingMasteryTotalMaxSpeed,
                    exactMasterySpeed * broadGroupMasterySpeed)
 ```
 
-Current Mastery total cap remains `6x`.
+Existing Mastery total cap remains `6x`.
 
-For a Method whose authored Skill relationship includes Swordsmanship time performance:
+For an explicitly Swordsmanship-time-relevant Method:
 
 ```text
 combinedProgressionSpeed = min(8.0, masterySpeed * skillSpeed)
 ```
 
-Apply this to the same execution-time basis where existing Mastery currently applies. Preserve independent search/exploration modifiers around that calculation rather than folding them into Skill.
-
-Required separation:
-
-- Skill does not raise exact Mastery hard caps;
-- Skill does not raise broad Mastery max speed;
-- exact Mastery remains valuable exact-problem familiarity;
-- broad Combat Mastery remains useful modest broad execution familiarity;
-- Skill is an independent transferable layer;
-- Method remains the contextual solution profile, not a third generic progression multiplier.
-
-A different/new explicitly relevant sword problem at exact Mastery `0` must execute strictly faster at `S = 10` than at `S = 0`, all else equal.
+Skill does not raise exact caps or broad Mastery caps and does not replace exact/broad Mastery. A different/new relevant sword problem at zero exact Mastery must execute faster at non-zero Swordsmanship.
 
 ---
 
-# 8. Method metadata contract
+## 8. Method metadata contract
 
-Do not create a parallel Skill-action mapping engine.
+Extend existing `ActionMethod`; do not create a parallel Skill-action mapping engine.
 
-Extend the existing `ActionMethod` content primitive with semantics capable of expressing:
+Required semantics:
 
 ```text
 skillRelationship:
@@ -415,358 +327,262 @@ skillRelationship:
     challengeProfileId: authored profile id
 ```
 
-Exact TypeScript field names/shapes are implementation-owned; these semantics are not.
-
-Required meaning:
+Exact TypeScript naming/shape is Agent-40 implementation detail; semantics are fixed:
 
 - absent relationship → no Skill relevance;
-- `performance: time` → the Skill may contribute to execution time;
-- `performance: none` → no performance contribution;
-- absent `practice` → Method may benefit from the Skill but does not teach it;
-- present `practice` → lived qualifying execution may teach using authored quality/challenge profile;
-- Method selection can therefore alter relevant Skill/performance/practice semantics;
-- Method does not gain its own XP.
+- `performance: time` → Skill may affect execution time;
+- `performance: none` → no Skill time contribution;
+- absent `practice` → may benefit from Skill but does not teach it;
+- present `practice` → lived execution may teach through the referenced profile;
+- Method remains the contextual solution profile and gains no XP of its own.
 
 Production intent:
 
 - sentry `method_sword`: Swordsmanship performance + practice + fixed sentry challenge profile;
-- sentry evocation: no Swordsmanship relationship;
-- sentry slip-past: no Swordsmanship relationship;
-- drill `m_drill`: Swordsmanship practice + adaptive challenge profile; no requirement to make it a performance showcase.
-
-No new Method-discovery system is authorized.
+- sentry evocation/slip-past: no Swordsmanship relationship;
+- drill `m_drill`: Swordsmanship practice + adaptive profile.
 
 ---
 
-# 9. Persistence and old-save semantics
+## 9. Persistence and old saves
 
 Slice 5 has three independent persistent Swordsmanship facts:
 
 ```text
-skill:swordsmanship:competence   # established by Slice 4
-skill:swordsmanship:ceiling      # Slice 5
-skill:swordsmanship:known        # Slice 5
+skill:swordsmanship:competence
+skill:swordsmanship:ceiling
+skill:swordsmanship:known
 ```
 
-Exact key strings must remain behind helpers. If the accepted Slice-4 implementation provides a cleaner equivalent helper/API, use it while preserving these semantics.
+Exact key strings remain behind helpers.
 
-## Competence
+### Competence
 
-- fractional, finite and non-negative;
-- persistent across loop reset;
-- missing/malformed pre-Slice-5 state resolves to zero under final Slice-4 behavior;
-- no retroactive award from Mastery/history.
+- finite, non-negative, fractional and persistent;
+- uses accepted Slice-4 safe read/repair behavior;
+- no historical conversion.
 
-## Ceiling
+### Ceiling
 
 - persistent current learning potential;
-- missing/malformed resolves to the authored baseline `25`;
-- sparse storage is acceptable; the baseline does not need to be eagerly serialized;
-- valid raised values are preserved for future Slice-6 compatibility;
-- competence above current ceiling is preserved rather than truncated.
+- missing/malformed → authored baseline `25`;
+- sparse storage is acceptable;
+- valid future raised values persist;
+- competence above ceiling is preserved.
 
-## Known marker
+### Known marker
 
-Expected semantic namespace:
+- missing/malformed → false;
+- set only by canonical recognition;
+- survives reset/save-load;
+- grants no competence, Method knowledge, challenge information or teacher knowledge.
 
-```text
-skill:<skillId>:known = 1
-```
+### Old saves
 
-- missing/malformed/other representation → false;
-- set once only by the canonical recognition event;
-- persists across loop reset/save-load;
-- grants no competence, Method knowledge, challenge data or teacher knowledge.
-
-## Old saves
-
-Explicit behavior:
-
-- pre-Slice-5 saves retain whatever valid Slice-4 Skill competence they already contain;
+- retain existing valid Slice-4 competence;
+- no retroactive Skill learning;
 - no historical sentry conversion;
-- no exact Mastery conversion;
-- no broad Combat Mastery conversion;
-- no Aptitude conversion;
-- no story/history/flag conversion;
-- no retroactive learning for elapsed historical practice;
-- missing ceiling → baseline `25`;
-- missing known marker → false;
-- an old/imported save with positive competence but no known marker remains hidden until a **new canonical resolved positive qualifying practice episode** occurs.
-
-This preserves sparse state and does not reinterpret the player's history.
+- no exact/broad Mastery conversion;
+- no Aptitude/story/history conversion;
+- missing ceiling → `25`;
+- missing known → hidden;
+- positive competence with no known marker remains hidden until a **new canonical resolved positive qualifying practice episode**.
 
 ---
 
-# 10. Learning UI and disclosure contract
+## 10. Learning UI and feedback
 
-## Before canonical recognition
+Before recognition preserve Slice 4 exactly: `Mastery`, no Skills section, no Swordsmanship row, no empty Learning UI.
 
-Preserve Slice 4 exactly:
+At canonical recognition:
 
-- bottom-nav label `Mastery`;
-- screen title `Mastery`;
-- no Skills section;
-- no Swordsmanship row;
-- no empty `Learning` UI;
-- no future Skill catalogue.
+- normal result/activity feedback makes discovery legible (for example `New learning: Swordsmanship` without teacher/curriculum implications);
+- persistent known marker is set;
+- player-facing destination changes from `Mastery` to `Learning`.
 
-## Recognition feedback
+After recognition `Learning` contains:
 
-On the first canonical resolved positive practice outcome, normal action-result/activity feedback should make the discovery legible, e.g. a concise `New learning: Swordsmanship` treatment. Exact wording remains UX implementation detail so long as it does not add teacher/curriculum information.
+1. **Skills** — Swordsmanship only;
+2. **Mastery / Familiarity** — existing exact, broad-group and local-route information.
 
-The same event persists the known marker and changes the existing progression destination's player-facing identity from `Mastery` to `Learning`.
+Preserve `✓ Fully familiar` exclusively for exact Mastery.
 
-## After recognition
+Required divergent states must remain understandable:
 
-`Learning` contains:
-
-1. **Skills** — Swordsmanship only in Slice 5;
-2. **Mastery / Familiarity** — all existing exact-task, broad-group and local-route information.
-
-The Swordsmanship row must communicate:
-
-- current competence with sensible stable precision;
-- current learning state;
-- positive gain this loop when useful;
-- plateau text when applicable.
-
-Do not show a denominator/progress bar that visually claims the current self-taught ceiling is final completion.
-
-Preserve `✓ Fully familiar` **only** for exact Mastery.
-
-The following divergent states must remain understandable:
-
-- Swordsmanship learns while exact Mastery is complete;
-- Swordsmanship is plateaued while exact Mastery still grows;
+- Skill learns / exact complete;
+- Skill plateaued / exact grows;
 - both grow;
-- both stop for independent reasons.
+- both stopped for independent reasons.
 
-## Action presentation
+Global plateau wording:
 
-Keep actionable resulting time/cost primary. Do not turn Method buttons into training spreadsheets.
+> **Self-taught limit reached**
 
-Any progression decomposition is secondary and must work on touch/keyboard, not hover-only.
+Supporting truth: self-practice cannot currently advance broader technique; new instruction or insight is needed.
 
-Responsive acceptance includes the existing `400 CSS px / 1.3×` text-scale lane with no horizontal overflow and non-color-only state communication.
+Do not reveal teacher identity/location, curriculum, next ceiling or tier count.
 
----
+Challenge irrelevance is a different authoritative reason: this particular opponent/problem is no longer sufficiently challenging to teach broader technique. React must not derive that reason.
 
-# 11. Plateau and challenge feedback
-
-These are different player truths and must use different authoritative reasons.
-
-## Global ceiling
-
-Canonical player-facing state:
-
-```text
-Self-taught limit reached
-```
-
-Supporting truth:
-
-> self-practice cannot currently advance broader technique; new instruction or insight is needed.
-
-Allowed understanding:
-
-- the protagonist has exhausted what they can currently identify/correct alone;
-- some new instruction or insight is needed for further broad development.
-
-Forbidden disclosure:
-
-- teacher identity;
-- teacher location;
-- curriculum;
-- next ceiling value;
-- number of instruction tiers.
-
-## Local challenge irrelevance
-
-If `S < C` but the current fixed problem has `Q = 0`, the Skill is **not** plateaued. The problem is simply no longer sufficiently challenging to teach broader technique.
-
-The UI/result layer must consume this authoritative reason rather than deriving it in React.
-
-If both conditions apply, global self-taught plateau is primary.
+Action surfaces keep resulting time/cost primary. Detailed progression decomposition is secondary, touch/keyboard accessible, and never hover-only. Acceptance includes approximately 400 CSS px at 1.3× text scale with no horizontal overflow and no color-only state communication.
 
 ---
 
-# 12. Validation and authoring lanes
+## 11. Validation and authoring lanes
 
-Extend existing validation lanes; do not create parallel validators.
+Extend existing validators rather than creating parallel validation systems.
 
-## Repository-authored content — `content-schema/validate.mjs`
+### Repository/static — `content-schema/validate.mjs`
 
-Extend the current Skill/reference traversal to reject at least:
+Reject at least:
 
-- unknown Skill IDs in Method Skill relationships;
-- unknown challenge profile references;
-- malformed performance relation/enum;
-- missing practice challenge profile;
-- non-finite or `<= 0` practice quality;
+- unknown Skill references;
+- unknown challenge profiles;
+- malformed performance relation;
+- practice with missing challenge profile;
+- non-finite/`<= 0` practice quality;
 - invalid per-Skill learning balance;
-- baseline ceiling `<= 0` or above `100`;
-- non-finite/invalid plateau snap or rate;
+- baseline ceiling `<= 0` or `> 100`;
+- invalid/non-finite rate or plateau snap;
 - non-finite challenge thresholds;
 - `zeroRelevanceAtOrAbove <= fullRelevanceAtOrBelow`;
-- negative/non-finite challenge weights.
+- negative/non-finite relevance weights.
 
-## Resolved/editable/import content — `validateEditableContent()`
+### Runtime/editable/import — `validateEditableContent()`
 
-Enforce equivalent rules and cross-reference existence so Content Studio/browser overrides/imported resolved JSON cannot bypass repository validation.
+Enforce equivalent semantic and cross-reference rules.
 
-## Runtime fail-closed behavior
-
-Even after validation:
+### Runtime fail closed
 
 - unknown/missing Skill relationship → no Skill effect/gain;
 - malformed practice quality/relevance → zero gain;
-- malformed competence → Slice-4 safe read;
+- malformed competence → accepted Slice-4 safe read;
 - malformed ceiling → authored baseline;
-- relevance → clamp `[0,1]`;
-- performance competence → clamp `0..100`;
+- relevance clamps `[0,1]`;
+- performance competence clamps `0..100`;
 - absent metadata never falls back to category/ID inference.
 
-## Documentation synchronization
-
-Implementation must update, as applicable:
-
-- `CONTENT_AUTHORING.md` for Method↔Skill relationship, practice/challenge-profile authoring and validation;
-- `docs/gameplay/skill.md` so future/prototype material does not contradict the implemented finite plateau model;
-- gameplay tables if they present the now-canonical Skill/Mastery/Method relationships;
-- current-state development documentation required by repository convention.
+Implementation synchronizes `CONTENT_AUTHORING.md`, `docs/gameplay/skill.md`, relevant gameplay tables and current-state development documentation when those contracts change.
 
 ---
 
-# 13. Balance seeds
+## 12. Balance seeds
 
-These values are implementation-authoritative for Slice 5. Most are provisional playtest tuning, but Agent 40 must not invent alternatives during implementation.
+These values are implementation-authoritative for Slice 5. Tuning-classified values remain provisional for later playtesting, but Agent 40 must not invent alternatives during implementation.
 
 | Parameter | Value | Classification |
 |---|---:|---|
-| Swordsmanship self-taught ceiling | `25` | provisional playtest seed |
-| Competence design scale | `0..100` | canonical normalization/validation scale |
-| Base learning rate `R` | `3.5 / effective in-loop hour` | provisional playtest seed |
-| Plateau snap | `0.05` | canonical Slice-5 finite-plateau rule |
-| Drill practice quality | `1.00` | provisional seed |
-| Sentry sword practice quality | `0.75` | provisional seed |
-| Sentry full relevance | `P <= 8` | provisional seed |
-| Sentry zero relevance | `P >= 24` | provisional seed |
-| Exact-Mastery capability weight | `6` | provisional seed |
-| Combat-group capability weight | `4` | provisional seed |
-| Skill performance gain | `+0.01x / competence` | provisional seed |
-| Skill speed cap | `1.75x` | implementation seed/contract |
-| Skill speed at self-taught plateau | `1.25x` | derived |
-| Combined Mastery × Skill speed cap | `8.0x` | provisional seed |
-| Existing exact Mastery task max | unchanged `4x` | preserve |
-| Existing broad Combat max | unchanged `2x` | preserve |
-| Existing Mastery total cap | unchanged `6x` | preserve |
-
-First playtest tuning should focus on time-to-first-visible-learning, time to meaningful slowdown and how long the sentry remains educational—not on aesthetically round values.
+| self-taught ceiling | `25` | provisional playtest seed |
+| competence scale | `0..100` | canonical normalization/validation scale |
+| base learning rate `R` | `3.5 / effective in-loop hour` | provisional |
+| plateau snap | `0.05` | canonical finite-plateau rule |
+| drill quality | `1.00` | provisional |
+| sentry sword quality | `0.75` | provisional |
+| full sentry relevance | `P <= 8` | provisional |
+| zero sentry relevance | `P >= 24` | provisional |
+| exact capability weight | `6` | provisional |
+| Combat-group weight | `4` | provisional |
+| Skill performance gain | `+0.01x / competence` | provisional |
+| Skill speed cap | `1.75x` | implementation contract seed |
+| Skill speed at ceiling 25 | `1.25x` | derived |
+| Mastery × Skill combined cap | `8.0x` | provisional |
+| exact Mastery max | unchanged `4x` | preserve |
+| broad Combat max | unchanged `2x` | preserve |
+| Mastery total cap | unchanged `6x` | preserve |
 
 ---
 
-# 14. Required implementation acceptance
+## 13. Required implementation acceptance
 
-Agent 40 must add deterministic coverage and Agent 50 must independently verify at least the following behaviors.
+Agent 40 must add deterministic coverage and Agent 50 must independently verify at least:
 
-## Skill learning
+### Skill learning
 
-- drill grants real positive fractional Swordsmanship below ceiling;
-- sentry sword grants real positive lived-time learning when `Q > 0`;
-- equal effective practice at higher competence gives smaller gain;
-- snap reaches exactly the ceiling;
-- post-plateau gain is exactly zero;
-- competence above ceiling is preserved but gains zero;
+- positive fractional drill learning;
+- positive sentry sword learning when `Q > 0`;
+- diminishing gain at higher competence;
+- exact snap to ceiling;
+- exact zero post-plateau gain;
+- competence above ceiling preserved with zero gain;
 - no completion bonus;
-- no overflow/banked XP/delayed award.
+- no overflow/banked XP/delayed payout.
 
-## Practice-source truth
+### Practice sources
 
 - drill teaches;
 - sentry sword teaches;
-- sentry evocation does not;
-- sentry stealth/slip-past does not;
+- sentry evocation and slip-past do not;
 - sword acquisition does not;
 - wizard magical force/disruption does not;
-- an unrelated Combat fixture without explicit metadata does not;
-- production source exhaustiveness remains explicit.
+- unrelated Combat fixture without metadata does not;
+- source mapping remains explicit.
 
-## Partial/failure/offline
+### Partial/failure/offline
 
-- partial drill execution teaches before completion;
-- cancelling drill retains earned competence but does not newly reveal Swordsmanship;
-- a later resolved positive practice can reveal it;
-- fatal sentry sword practice retains earned competence and may satisfy recognition;
-- dangerous sentry practice remains offline-ineligible;
-- safe drill can learn only from actually simulated offline elapsed time and stops exactly at plateau.
+- partial drill execution teaches;
+- cancellation retains earned competence but does not newly reveal;
+- later resolved positive practice can reveal;
+- fatal sentry sword practice retains earned competence and may recognize;
+- sentry remains offline-ineligible;
+- safe drill offline learns only from actually simulated time and stops exactly at plateau.
 
-## Challenge relevance / anti-farm
+### Challenge relevance / anti-farm
 
-- early sentry has `Q = 1`;
-- increasing Skill, exact sentry Mastery or Combat group Mastery never increases `Q`;
-- a middle fixture yields `0 < Q < 1` and reduced broad gain;
-- `P >= 24` yields literal `Q = 0`;
-- exact Mastery may still grow while Skill gain is zero;
-- equipment sabotage cannot restore relevance;
-- deliberate slow execution cannot restore relevance;
-- death count does not alter `Q`/gain directly;
-- switching to non-Swordsmanship Methods cannot bypass the rule.
+- early sentry `Q = 1`;
+- increasing Skill/exact/Combat familiarity never increases `Q`;
+- middle fixture gives `0 < Q < 1` and reduced gain;
+- `P >= 24` gives literal `Q = 0`;
+- exact Mastery may still grow at `Q = 0`;
+- equipment sabotage and deliberate slow execution cannot restore relevance;
+- death count does not directly affect `Q`;
+- non-Swordsmanship Method switching cannot bypass relevance.
 
-## Divergence
+### Divergence and transfer
 
-- exact grows while Skill does not because challenge is irrelevant;
-- exact grows while Skill does not because self-taught plateau is reached;
-- Skill grows while exact is at hard cap when `Q > 0`;
-- both may grow simultaneously;
-- exact and Skill may both stop for independent reasons.
-
-## Transfer
-
-- at exact Mastery `0` on a different/new relevant problem, `S = 10` produces strictly shorter execution time than `S = 0`;
-- unrelated Methods receive no Skill speed benefit;
-- `S = 25` gives `1.25x` Skill speed before combined cap;
+- exact grows while Skill does not from irrelevance;
+- exact grows while Skill does not from plateau;
+- Skill grows while exact is complete where `Q > 0`;
+- both can grow;
+- both can stop independently;
+- a new/different relevant problem at exact `0` is faster with `S = 10` than `S = 0`;
+- unrelated Methods get no Skill speed;
+- `S = 25` yields `1.25x` Skill speed;
 - Skill speed caps at `1.75x`;
-- Mastery × Skill stacks multiplicatively then caps at `8x`;
-- existing exact/broad Mastery caps remain unchanged.
+- Mastery × Skill stacks multiplicatively and caps at `8x`;
+- existing Mastery caps remain unchanged.
 
-## Persistence / old saves
+### Persistence / old saves
 
-- competence survives loop reset and save/load;
-- ceiling survives loop reset and save/load when explicitly persisted;
-- known marker survives loop reset and save/load;
-- missing old competence resolves under accepted Slice-4 behavior;
-- missing old ceiling resolves to `25`;
-- malformed ceiling resolves to baseline;
-- missing/malformed known marker resolves false;
-- no historical Mastery/sentry/Aptitude/story conversion;
-- old positive competence without known remains hidden until a new canonical recognition event.
+- competence, ceiling and known survive reset/save-load;
+- missing ceiling → `25`;
+- malformed ceiling → baseline;
+- missing/malformed known → false;
+- no historical conversion;
+- positive old competence without known stays hidden until a new canonical recognition event;
+- serialization round-trip preserves valid fractional competence/current ceiling/known.
 
-## Knowledge / UX
+### Knowledge / UX
 
-- Skill is hidden before canonical recognition;
-- first canonical recognition reveals only legitimate Swordsmanship concept/state;
+- hidden before recognition;
+- recognition reveals only legitimate Swordsmanship;
 - no teacher/Method/attack/challenge-number leak;
-- `Mastery` becomes `Learning` only at recognition;
-- Swordsmanship and Mastery remain distinct;
-- `✓ Fully familiar` remains exact-Mastery-only;
-- plateau wording is truthful;
-- challenge-irrelevance feedback is distinct/truthful;
-- actionable resulting time remains primary;
-- `400 CSS px / 1.3×` remains usable with no horizontal overflow;
-- required states are understandable without color and required detail is not hover-only.
+- `Mastery` → `Learning` only at recognition;
+- Skill and Mastery remain distinct;
+- `✓ Fully familiar` remains exact-only;
+- plateau and challenge-irrelevance feedback are truthful and distinct;
+- resulting action time remains directly visible;
+- 400 CSS px / 1.3× remains usable;
+- required states are not color-only or hover-only.
 
-## Validation
+### Validation
 
-- unknown Skill relationship references fail repository and editable validation;
+- unknown Skill relationship references fail both validation lanes;
 - unknown challenge profiles fail;
-- malformed performance semantics fail;
-- invalid practice quality fails;
-- invalid learning balance fails;
-- invalid challenge thresholds/weights fail;
+- malformed performance/practice/balance/threshold/weight semantics fail;
 - runtime malformed metadata fails closed;
 - no category/ID inference fallback exists.
 
-Required repository checks remain:
+Required repository checks:
 
 ```text
 npm run typecheck
@@ -777,56 +593,49 @@ npm run test:e2e
 npm run build
 ```
 
-Also preserve all applicable workflow lanes documented in `CI_CHECKS.md`. Passing automated checks is necessary but not sufficient; Agent 50 must independently inspect progression feel, knowledge boundaries, persistence and anti-farming behavior.
+Preserve all applicable lanes in `CI_CHECKS.md`. Passing checks is necessary but not sufficient; Agent 50 must also inspect player experience, persistence, knowledge boundaries and anti-farming behavior.
 
 ---
 
-# 15. Smallest coherent implementation architecture
-
-Slice 5 should extend the systems already present rather than introduce parallel progression machinery.
+## 14. Smallest coherent implementation architecture
 
 Use:
 
-- Slice-4 `SkillDef`, content indexing, competence helpers and `skillAtLeast` foundation;
-- current `ActionMethod` as the authored Skill relationship carrier;
-- current live action execution path for lived-time Skill accrual;
-- current exact/broad Mastery state and helpers for challenge relevance;
-- shared engine Skill-learning helpers for competence, ceiling, known, relevance, gain and performance;
-- balance/content data for Skill learning and challenge-profile constants;
-- engine/model-derived learning/reason state consumed by UI;
-- existing `MemoryView` destination evolved by presentation into `Learning` after disclosure.
+- merged Slice-4 `SkillDef`, content index, competence helpers and `skillAtLeast`;
+- current `ActionMethod` for authored Skill relationships;
+- current live action execution path for lived-time learning;
+- current exact/broad Mastery helpers for challenge relevance;
+- shared engine Skill helpers for competence, ceiling, known, gain, relevance and performance;
+- data-driven Skill learning/challenge-profile balance;
+- engine/model-derived learning/reason state;
+- existing `MemoryView` evolved by presentation into `Learning` after disclosure.
 
 Avoid:
 
-- a second progression engine;
-- hidden Skill XP pools;
+- second progression engine;
+- hidden Skill XP pool;
 - React learning formulas;
-- parallel sentry familiarity state;
-- global `Combat -> Swordsmanship` mapping;
+- parallel sentry state;
+- global Combat→Swordsmanship mapping;
 - ID/category/animation inference;
-- Story flags as the persistent Skill-known fact;
-- a new Method discovery system;
-- a separate permanent Skills navigation destination.
+- Story flags as the permanent Skill-known fact;
+- new Method-discovery system;
+- separate permanent Skills destination.
 
 ---
 
-# 16. Explicit Slice-6 exclusions
+## 15. Explicit Slice-6 exclusions
 
 Slice 5 must not implement or reveal:
 
-- a teacher-raised ceiling route;
-- named teacher;
-- teacher location;
+- teacher-raised ceiling route;
+- named teacher or teacher location;
 - Bellhollow curriculum;
-- lesson interaction;
-- instruction scene;
+- lesson interaction or instruction scene;
 - future lesson/tier structure;
 - next ceiling value;
 - second mundane Skill;
-- Health;
-- Hydration;
-- Satiety;
-- Survival drain;
+- Health, Hydration, Satiety or Survival drain;
 - broader Bellhollow expansion;
 - Routine Compression;
 - new Method-discovery system.
@@ -835,64 +644,42 @@ Slice 6 owns the first actual instruction source that raises learning potential.
 
 ---
 
-# 17. Unresolved owner-specific findings
+## 16. Resolved dependency and owner findings
 
-## Blocking — Slice-4 acceptance/merge gate
+### Slice 4 — resolved
 
-**Owner:** Agent 50 / normal merge owner  
-**Status:** blocking final Slice-5 readiness
+- Agent 50 accepted `4191c70e78341fc20676901f87eff8812b8070de` with required CI green;
+- PR #42 final head was `df65f52d728cc58978e718d870ee5190abd1d99c`;
+- PR #42 merged as `86adac30edc5c777564ddfe5245fcf0ee10975e5`;
+- Agent 00 checked the post-acceptance delta and merged contract;
+- the delta is contract-preserving for Slice 5.
 
-At the final refresh used for this integration:
-
-- PR #42 exact HEAD remained `4191c70e78341fc20676901f87eff8812b8070de`;
-- PR #42 remained open;
-- no independent GitHub review was recorded;
-- Slice 4 had therefore not satisfied its own merge gate and was not merged.
-
-The implementation reviewed provisionally is compatible with this Slice-5 design, including Skill shape, production `swordsmanship`, competence persistence/repair, serialization, `skillAtLeast`, repository validation and runtime/editable validation. That provisional compatibility is **not** a substitute for Agent-50 acceptance.
-
-Smallest repair:
-
-1. Agent 50 independently reviews the exact final PR #42 HEAD and runs/assesses the required acceptance lanes.
-2. If accepted, merge Slice 4 normally.
-3. Agent 00 refreshes current `main` and checks the exact accepted/merged implementation contract once more.
-4. If that contract remains materially compatible with this integration, change the Slice-5 verdict to implementation ready without reopening Story/Gameplay/UX unnecessarily.
-
-If PR #42 changes before acceptance, re-review its exact new HEAD. If acceptance identifies a material Skill-foundation change, reconcile only that changed dependency against this document.
-
-## Story
-
-No unresolved Story finding.
-
-## Gameplay
-
-No unresolved Gameplay finding beyond the same Slice-4 implementation recheck.
-
-## UX
-
-No unresolved UX finding.
+No unresolved Story finding.  
+No unresolved Gameplay finding.  
+No unresolved UX finding.  
+No unresolved persistence/validation finding.
 
 ---
 
-# 18. Final readiness statement
+## 17. Final readiness statement
 
-The integrated Slice-5 design is coherent and sufficiently specified for Agent 40 **once** Slice 4 is independently accepted and its final implementation contract is rechecked.
+The prerequisite foundation is merged, Story/Gameplay/UX are reconciled, persistence and old-save semantics are explicit, validation/authoring rules are explicit, implementation-facing balance seeds are fixed for this slice, and required acceptance coverage is defined.
 
 Agent 40 should not need to invent:
 
-- practice-source semantics;
+- Skill practice rules;
 - learning math;
 - plateau/no-overflow behavior;
 - challenge relevance;
-- Skill/Mastery stacking;
+- Skill performance stacking;
 - Skill recognition/disclosure;
 - Story knowledge boundaries;
 - persistent ceiling/known semantics;
 - old-save behavior;
 - validation rules;
 - Learning/Mastery UX behavior;
-- implementation-facing balance seeds.
+- implementation-facing numbers.
 
-However, the repository's own gate is explicit: Slice 5 is not finally implementation-ready until the actual accepted Slice-4 implementation is verified.
+Agent 40 must refresh current `main` and PR #41 before implementation and must not silently change these approved semantics while coding.
 
-**SLICE 5 IMPLEMENTATION NOT READY**
+**SLICE 5 IMPLEMENTATION READY**
