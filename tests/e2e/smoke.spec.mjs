@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
 
 async function closeDialogue(page) {
   for (let guard = 0; guard < 12; guard += 1) {
@@ -125,6 +126,73 @@ test("completed Mastery remains truthful and readable at 400px with 1.3× text",
   await expect(completedRow).toContainText("✓ Fully familiar");
   await expect(completedRow.locator(".val")).toBeVisible();
   await expect(completedRow).not.toContainText("0.01");
+
+  const noHorizontalOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth,
+  );
+  expect(noHorizontalOverflow).toBe(true);
+});
+
+
+test("recognized Swordsmanship becomes Learning and stays usable at 400px / 1.3x", async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 800 });
+  await page.getByRole("button", { name: "A boy" }).click();
+  await closeDialogue(page);
+
+  const nav = page.getByRole("navigation", { name: "Game screens" });
+  await nav.getByRole("button", { name: /Settings/ }).click();
+  await page.getByLabel("Text size").selectOption("1.3");
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export save" }).click();
+  const download = await downloadPromise;
+  const downloadPath = await download.path();
+  if (!downloadPath) throw new Error("Exported save had no local path");
+  const save = JSON.parse(readFileSync(downloadPath, "utf8"));
+  save.persistent.progress ??= {};
+  save.persistent.progress["skill:swordsmanship:competence"] = 10;
+  save.persistent.progress["skill:swordsmanship:known"] = 1;
+
+  await page.getByPlaceholder("Paste an exported save here to import…").fill(JSON.stringify(save));
+  await page.getByRole("button", { name: "Import save" }).click();
+  await expect(page.getByText("Save imported.")).toBeVisible();
+
+  const learningTab = nav.getByRole("button", { name: /Learning/ });
+  await expect(learningTab).toBeVisible();
+  await learningTab.click();
+  await expect(page.getByRole("heading", { name: "Learning" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Skills" })).toBeVisible();
+  await expect(page.getByText("Swordsmanship", { exact: true })).toBeVisible();
+  await expect(page.getByText(/10\.00 competence/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Mastery / Familiarity" })).toBeVisible();
+  await expect(page.getByText(/teacher|curriculum|Bellhollow/i)).toHaveCount(0);
+
+  // Use editable content only to make an already-visible synthetic method
+  // performance-relevant. This proves the touch/keyboard explanation without
+  // inventing a second production sword encounter.
+  await nav.getByRole("button", { name: /Settings/ }).click();
+  await page.getByRole("button", { name: "Open Content Studio" }).click();
+  await page.getByPlaceholder("Filter ids or text…").fill("act_search_hedgerow");
+  await page.locator(".admin-item-list button", { hasText: "act_search_hedgerow" }).click();
+  const editor = page.locator(".admin-view textarea");
+  const action = JSON.parse(await editor.inputValue());
+  action.methods[0].skillRelationship = { skillId: "swordsmanship", performance: "time" };
+  await editor.fill(JSON.stringify(action, null, 2));
+  await page.getByRole("button", { name: "Apply live" }).click();
+  await expect(page.locator(".admin-status")).toContainText("Applied live");
+
+  await nav.getByRole("button", { name: /World/ }).click();
+  const row = page.locator(".action-row", { hasText: "Search the hedgerow" });
+  const actionButton = row.getByRole("button", { name: /Search/ });
+  await expect(actionButton).toContainText(/×/);
+  const details = row.locator("details.progression-detail");
+  const summary = details.locator("summary");
+  await expect(summary).toHaveText("Why this time?");
+  await summary.focus();
+  await expect(summary).toBeFocused();
+  await summary.press("Enter");
+  await expect(details).toHaveAttribute("open", "");
+  await expect(details).toContainText("Swordsmanship 1.10×");
 
   const noHorizontalOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth <= window.innerWidth,
