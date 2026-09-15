@@ -1927,5 +1927,12 @@
     "explored_village_bellhollow",
     "explored_forest_path",
     "explored_wizard_tower_outer"
+  ],
+  "skills": [
+    {
+      "id": "swordsmanship",
+      "name": "Swordsmanship",
+      "description": "Broad transferable mundane competence in fighting effectively with swords."
+    }
   ]
 }
