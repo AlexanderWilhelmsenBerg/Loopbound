@@ -369,6 +369,11 @@ export interface MasteryCurveConfig {
   softCapReps: number;
 }
 
+export interface ExactMasteryCurveConfig extends MasteryCurveConfig {
+  /** Literal finite endpoint for exact task/local-route familiarity. */
+  hardCapReps: number;
+}
+
 export interface MasteryGroupConfig {
   displayName: string;
   maxSpeed?: number;
@@ -378,7 +383,7 @@ export interface MasteryGroupConfig {
 }
 
 export interface MasteryConfig {
-  task: MasteryCurveConfig;
+  task: ExactMasteryCurveConfig;
   group: MasteryCurveConfig;
   /** Hard cap after exact-task and broad-group speed are combined. */
   totalMaxSpeed: number;
