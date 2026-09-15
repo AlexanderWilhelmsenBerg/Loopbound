@@ -83,13 +83,7 @@ export function SchoolsView() {
                       (g.content.balance.xpSourceMultipliers.dedicatedStudy ?? 1) *
                       xpMultiplier(g.state, g.content, schoolId);
                     const etaLoopSec = next.sub(apt.xp).toNumber() / xpPerLoopSec;
-                    const doom = g.state.loop.doomClock;
-                    const loopLeft = doom.totalDurationSec - doom.elapsedSec;
-                    return etaLoopSec > loopLeft ? (
-                      <> — not reachable this loop</>
-                    ) : (
-                      <> — tier {apt.level + 1} in ≈{fmtLoopTime(etaLoopSec)} of study</>
-                    );
+                    return <> — tier {apt.level + 1} in ≈{fmtLoopTime(etaLoopSec)} of study</>;
                   })()}
                 </div>
                 <div className="xp-bar">

@@ -64,11 +64,11 @@ export function MemoryView() {
 
   return (
     <div className="view">
-      <h2 className="screen-title">Skills</h2>
+      <h2 className="screen-title">Mastery</h2>
       <p className="dim">
-        Doing the work is the upgrade. Each action develops a fast exact-task familiarity and, when
-        applicable, a slower broad familiarity shared with related work. Both curves have diminishing
-        returns and are editable in Admin → Balance.
+        Mastery is retained familiarity from doing the work. Each action develops a fast exact-task
+        familiarity and, when applicable, a slower broad familiarity shared with related work. Both
+        curves have diminishing returns and are editable in Admin → Balance.
       </p>
 
       {!hasAnything && (
