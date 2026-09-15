@@ -1,0 +1,179 @@
+import type { ActionDef, ActionMethod, ContentIndex } from "../model/content";
+import type { GameState } from "../model/types";
+import { actionMasteryBreakdown, masteryCurveSpeed } from "./modifiers";
+import {
+  applySkillPractice,
+  fixedSkillChallengeRelevance,
+  getSkillCompetence,
+  getSkillCeiling,
+  isSkillKnown,
+  setSkillKnown,
+  skillPracticeEpisodeGainKey,
+  type SkillLearningReason,
+  type SkillLearningResult,
+} from "./skills";
+
+const EPISODE_REASON_PREFIX = "skillPracticeReason:";
+
+function episodeReasonKey(actionId: string, methodId: string, skillId: string): string {
+  return `${EPISODE_REASON_PREFIX}${actionId}:${methodId}:${skillId}`;
+}
+
+function qualifyingRelationship(content: ContentIndex, method: ActionMethod) {
+  const relationship = method.skillRelationship;
+  if (!relationship?.practice) return null;
+  if (!content.skills[relationship.skillId]) return null;
+  return relationship;
+}
+
+export function beginSkillPracticeEpisode(
+  state: GameState,
+  content: ContentIndex,
+  action: ActionDef,
+  method: ActionMethod
+): void {
+  const relationship = qualifyingRelationship(content, method);
+  if (!relationship) return;
+  state.loop.worldState[
+    skillPracticeEpisodeGainKey(action.id, method.id, relationship.skillId)
+  ] = 0;
+  delete state.loop.worldState[episodeReasonKey(action.id, method.id, relationship.skillId)];
+}
+
+export function skillPracticeRelevance(
+  state: GameState,
+  content: ContentIndex,
+  action: ActionDef,
+  method: ActionMethod
+): number {
+  const relationship = qualifyingRelationship(content, method);
+  if (!relationship) return 0;
+  const profile = content.balance.skillLearning?.challengeProfiles[
+    relationship.practice!.challengeProfileId
+  ];
+  if (!profile) return 0;
+  if (profile.kind === "adaptive") return 1;
+
+  const mastery = actionMasteryBreakdown(state, content, action, method);
+  if (!mastery.groupId || mastery.groupId !== profile.masteryGroupId) return 0;
+  const groupConfig = content.balance.mastery.groups[profile.masteryGroupId];
+  const groupMaxSpeed = groupConfig?.maxSpeed ?? content.balance.mastery.group.maxSpeed;
+  const groupSoftCap = groupConfig?.softCapReps ?? content.balance.mastery.group.softCapReps;
+  const groupSpeed = mastery.groupRepId
+    ? masteryCurveSpeed(mastery.groupReps, {
+        maxSpeed: groupMaxSpeed,
+        softCapReps: groupSoftCap,
+      })
+    : 1;
+
+  return fixedSkillChallengeRelevance(profile, {
+    competence: getSkillCompetence(state, relationship.skillId),
+    exactTaskReps: mastery.taskReps,
+    exactHardCapReps: content.balance.mastery.task.hardCapReps,
+    broadGroupSpeed: groupSpeed,
+    broadGroupMaxSpeed: groupMaxSpeed,
+  });
+}
+
+export function creditSkillPractice(
+  state: GameState,
+  content: ContentIndex,
+  action: ActionDef,
+  method: ActionMethod,
+  livedLoopSec: number
+): SkillLearningResult | null {
+  const relationship = qualifyingRelationship(content, method);
+  if (!relationship) return null;
+  const result = applySkillPractice(
+    state,
+    content,
+    method,
+    livedLoopSec,
+    skillPracticeRelevance(state, content, action, method)
+  );
+  if (!result) return null;
+
+  const gainKey = skillPracticeEpisodeGainKey(action.id, method.id, relationship.skillId);
+  const priorGain = Number(state.loop.worldState[gainKey] ?? 0);
+  state.loop.worldState[gainKey] =
+    (Number.isFinite(priorGain) && priorGain > 0 ? priorGain : 0) + result.gain;
+
+  const reasonKey = episodeReasonKey(action.id, method.id, relationship.skillId);
+  const priorReason = state.loop.worldState[reasonKey];
+  if (result.reason === "selfTaughtLimit" || priorReason !== "selfTaughtLimit") {
+    state.loop.worldState[reasonKey] = result.reason;
+  }
+  return result;
+}
+
+export interface ResolvedSkillPracticeEpisode {
+  skillId: string;
+  recognizedNow: boolean;
+  gain: number;
+  reason: SkillLearningReason;
+  state: SkillLearningResult["state"];
+}
+
+/** Resolve a truthful terminal outcome. Cancellation deliberately does not call
+ * this: already-earned competence stays, but the Skill remains hidden until a
+ * later qualifying episode actually resolves. */
+export function resolveSkillPracticeEpisode(
+  state: GameState,
+  content: ContentIndex,
+  action: ActionDef,
+  method: ActionMethod
+): ResolvedSkillPracticeEpisode | null {
+  const relationship = qualifyingRelationship(content, method);
+  if (!relationship) return null;
+  const skill = content.skills[relationship.skillId];
+  const gainKey = skillPracticeEpisodeGainKey(action.id, method.id, skill.id);
+  const reasonKey = episodeReasonKey(action.id, method.id, skill.id);
+  const rawGain = Number(state.loop.worldState[gainKey] ?? 0);
+  const gain = Number.isFinite(rawGain) && rawGain > 0 ? rawGain : 0;
+  const competence = getSkillCompetence(state, skill.id);
+  const ceiling = getSkillCeiling(
+    state,
+    skill,
+    content.balance.skillLearning?.competenceMax ?? 100
+  );
+  const finalReason: SkillLearningReason =
+    competence >= ceiling
+      ? "selfTaughtLimit"
+      : state.loop.worldState[reasonKey] === "challengeIrrelevant"
+        ? "challengeIrrelevant"
+        : gain > 0
+          ? "learned"
+          : "notPractice";
+  const recognizedNow = gain > 0 && !isSkillKnown(state, skill.id)
+    ? setSkillKnown(state, skill.id)
+    : false;
+
+  delete state.loop.worldState[gainKey];
+  delete state.loop.worldState[reasonKey];
+
+  return {
+    skillId: skill.id,
+    recognizedNow,
+    gain,
+    reason: finalReason,
+    state: competence >= ceiling
+      ? "Self-taught limit reached"
+      : gain > 0
+        ? "Learning through practice"
+        : "Learning more slowly",
+  };
+}
+
+export function abandonSkillPracticeEpisode(
+  state: GameState,
+  content: ContentIndex,
+  action: ActionDef,
+  method: ActionMethod
+): void {
+  const relationship = qualifyingRelationship(content, method);
+  if (!relationship) return;
+  delete state.loop.worldState[
+    skillPracticeEpisodeGainKey(action.id, method.id, relationship.skillId)
+  ];
+  delete state.loop.worldState[episodeReasonKey(action.id, method.id, relationship.skillId)];
+}
