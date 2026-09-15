@@ -12,6 +12,7 @@ export function buildContentIndex(balance: BalanceConfig, packs: ContentPack[]):
     balance,
     npcs: {},
     resources: {},
+    skills: {},
     regions: {},
     actions: {},
     generators: {},
@@ -41,6 +42,7 @@ export function buildContentIndex(balance: BalanceConfig, packs: ContentPack[]):
     idx.packs.push(pack.packId);
     put(idx.npcs, pack.npcs, "npc", pack.packId);
     put(idx.resources, pack.resources, "resource", pack.packId);
+    put(idx.skills, pack.skills, "skill", pack.packId);
     put(idx.regions, pack.regions, "region", pack.packId);
     put(idx.actions, pack.actions, "action", pack.packId);
     put(idx.generators, pack.generators, "generator", pack.packId);
