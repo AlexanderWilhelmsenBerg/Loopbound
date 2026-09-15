@@ -3,6 +3,7 @@ import type { GameState } from "../model/types";
 import { actionMasteryBreakdown, masteryCurveSpeed } from "./modifiers";
 import {
   applySkillPractice,
+  classifySkillLearningState,
   fixedSkillChallengeRelevance,
   getSkillCompetence,
   getSkillCeiling,
@@ -156,11 +157,7 @@ export function resolveSkillPracticeEpisode(
     recognizedNow,
     gain,
     reason: finalReason,
-    state: competence >= ceiling
-      ? "Self-taught limit reached"
-      : gain > 0
-        ? "Learning through practice"
-        : "Learning more slowly",
+    state: classifySkillLearningState(competence, ceiling),
   };
 }
 
