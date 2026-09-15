@@ -113,6 +113,10 @@ Therefore:
 
 The gain path and execution-benefit path must both clamp. Implementing only one is insufficient.
 
+The exact-gain clamp is authoritative for **every awarded-practice write** to a shipped exact familiarity ledger, not only automatic action/travel progression. For Slice 3, exact ledgers are the existing `rep_task_*` and `rep_travel_*` families. Any engine/content path that awards practice to one of those ledgers must resolve the remaining exact capacity before writing. This explicitly includes authored `muscleMemoryReps` grants applied through `Game.applyGrant()`: an authored grant targeting an exact ledger is legal, but it grants only the remaining exact amount and grants literal `0` when the endpoint is already complete. Excess must not be stored in `loop.repsThisLoop`, banked for a later loop, or reported as exact learning.
+
+Legacy/non-exact practice IDs such as `rep_foraging`, `rep_woodcraft`, and `rep_swordplay`, plus broad `rep_group_*` ledgers, retain their existing award behavior. Slice 3 must not infer a hard endpoint for them merely because they use the same storage map.
+
 Do not make the generic diminishing-return curve globally hard-capped if broad groups also use it. Exact inputs should be clamped through exact-specific semantics before using the existing curve, or through a helper that clearly represents effective exact familiarity.
 
 ## Exact action/task Mastery
@@ -121,12 +125,13 @@ Exact action/task Mastery remains keyed through the existing exact-task identity
 
 The finite endpoint applies to the resulting exact task ledger only.
 
-Continuous partial progress must respect the endpoint. This includes:
+Continuous and authored exact progress must respect the endpoint. This includes:
 
 - ordinary actions that learn proportionally while time is being spent;
 - cancellation after partial execution;
 - dangerous continuous practice such as the west sentry;
-- offline progression for eligible deliberately active actions.
+- offline progression for eligible deliberately active actions;
+- authored `muscleMemoryReps` grants whose `repId` targets `rep_task_*` or `rep_travel_*`, even though `Game.applyGrant()` is a separate writable path from automatic practice accrual.
 
 If an action is already at its exact endpoint, performing it again remains legal whenever ordinary action/story conditions permit. It simply provides no more exact-task progress and no more exact-task execution-benefit growth.
 
@@ -316,18 +321,19 @@ Agent 40 should add/update tests covering at minimum:
 2. **Post-cap exact gain** — an exact task at the cap receives exactly zero further exact progress.
 3. **Exact execution clamp** — exact task speed at the cap equals exact task speed for a much larger raw historical value.
 4. **Broad independence** — broad-group progress still occurs when exact progress is partially or fully clamped.
-5. **Continuous practice** — sentry continuous practice can cross to the exact cap but cannot grow exact familiarity beyond it.
-6. **Sentry physical repeatability** — full exact sentry familiarity does not make the physical encounter unexecutable when ordinary conditions allow it.
-7. **Sentry exact-benefit freeze** — further sentry practice cannot increase the exact sentry execution component.
-8. **Sentry broad preservation** — Combat group behavior remains intact.
-9. **Offline action path** — eligible offline action progress obeys the same exact endpoint.
-10. **Local travel literal endpoint** — `amulet_hollow -> forest_path` reaches a literal finite local familiarity endpoint.
-11. **Post-cap local travel** — another completed trip grants zero local familiarity while broad Travel remains independent.
-12. **Local travel benefit freeze** — local exact travel benefit cannot grow beyond the endpoint.
-13. **Discovery separation** — reaching or importing full local familiarity does not discover/unlock a route or hidden Knowledge.
-14. **Old-save over-cap repair/use** — historical raw values above the endpoint remain loadable but resolve to capped exact effectiveness.
-15. **Serialization round-trip** — save/load preserves compatibility while retaining capped effective semantics.
-16. **Content validation** — missing, non-finite, zero, or negative exact hard-cap configuration is rejected; broad group curves are not accidentally required to have the exact cap.
+5. **Authored exact grant path** — exercise a real content-driven `muscleMemoryReps` grant through `Game.applyGrant()` targeting an exact ledger. With current exact reps at `11` and an authored amount of `5`, only `1` is written; at `12`, the same grant writes `0`. Assert that no excess appears in `loop.repsThisLoop`. Also prove a legacy/non-exact `muscleMemoryReps` target retains its existing uncapped behavior.
+6. **Continuous practice** — sentry continuous practice can cross to the exact cap but cannot grow exact familiarity beyond it.
+7. **Sentry physical repeatability** — full exact sentry familiarity does not make the physical encounter unexecutable when ordinary conditions allow it.
+8. **Sentry exact-benefit freeze** — further sentry practice cannot increase the exact sentry execution component.
+9. **Sentry broad preservation** — Combat group behavior remains intact.
+10. **Offline action path** — eligible offline action progress obeys the same exact endpoint.
+11. **Local travel literal endpoint** — `amulet_hollow -> forest_path` reaches a literal finite local familiarity endpoint.
+12. **Post-cap local travel** — another completed trip grants zero local familiarity while broad Travel remains independent.
+13. **Local travel benefit freeze** — local exact travel benefit cannot grow beyond the endpoint.
+14. **Discovery separation** — reaching or importing full local familiarity does not discover/unlock a route or hidden Knowledge.
+15. **Old-save over-cap repair/use** — historical raw values above the endpoint remain loadable but resolve to capped exact effectiveness.
+16. **Serialization round-trip** — save/load preserves compatibility while retaining capped effective semantics.
+17. **Content validation** — missing, non-finite, zero, or negative exact hard-cap configuration is rejected; broad group curves are not accidentally required to have the exact cap. Exact-targeted `muscleMemoryReps` remains legal content and is governed by the runtime exact-gain clamp rather than being rejected solely for its target family.
 
 Where implementation introduces a derived `fully familiar` state, test that it becomes true exactly at the endpoint and remains a knowledge-neutral statement.
 
