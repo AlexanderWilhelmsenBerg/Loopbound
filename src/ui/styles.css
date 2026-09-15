@@ -14,7 +14,6 @@
   --accent-soft: #8d7a45;
   --danger: #e2574c;
   --ok: #63c7b2;
-  --doom: #e2574c;
   --font: "Georgia", "Palatino Linotype", serif;
   --font-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
   --text-scale: 1;
@@ -25,7 +24,6 @@
 .cb-safe {
   --ok: #56b4e9;
   --danger: #e69f00;
-  --doom: #e69f00;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -62,6 +60,7 @@ button.small { min-height: 34px; padding: 4px 10px; font-size: 0.86em; }
 
 .app {
   height: 100%;
+  font-size: calc(15px * var(--text-scale));
   display: grid;
   grid-template-rows: auto 1fr auto;
   grid-template-areas: "topbar" "main" "tabs";
@@ -113,7 +112,7 @@ button.small { min-height: 34px; padding: 4px 10px; font-size: 0.86em; }
   font-family: var(--font);
 }
 .loop-widget .loopnum { color: var(--accent); font-weight: 700; white-space: nowrap; }
-.doom {
+.world-clock {
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   white-space: nowrap;
@@ -121,11 +120,6 @@ button.small { min-height: 34px; padding: 4px 10px; font-size: 0.86em; }
   border-radius: 8px;
   border: 1px solid var(--border);
 }
-.doom.calm { color: var(--text); }
-.doom.warn { color: var(--accent); border-color: var(--accent-soft); }
-.doom.critical { color: var(--doom); border-color: var(--doom); animation: doompulse 1.2s infinite; }
-@keyframes doompulse { 50% { background: rgba(226, 87, 76, 0.15); } }
-.reduce-motion .doom.critical { animation: none; }
 
 /* ---- tabs --------------------------------------------------------------- */
 
@@ -179,84 +173,68 @@ button.small { min-height: 34px; padding: 4px 10px; font-size: 0.86em; }
   .tabs button { flex: none; flex-direction: row; gap: 10px; justify-content: flex-start; padding: 0 18px; min-height: 46px; font-size: 0.95em; }
 }
 
-/* ---- main view ---------------------------------------------------------- */
+/* ---- main content ------------------------------------------------------- */
 
 .main {
   grid-area: main;
   overflow-y: auto;
   padding: 14px;
-  padding-bottom: calc(14px + env(safe-area-inset-bottom));
 }
-.view { max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+.view { max-width: 920px; margin: 0 auto; }
+.screen-title { font-family: var(--font); font-size: 1.35em; color: var(--accent); margin-bottom: 12px; }
 
 .card {
   background: var(--bg-raise);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 10px;
   padding: 14px;
+  margin-bottom: 12px;
 }
-.card h3 { font-family: var(--font); color: var(--accent); margin-bottom: 4px; }
-.card .dim { color: var(--text-dim); font-size: 0.9em; }
+.card h3 { font-family: var(--font); font-size: 1.05em; margin-bottom: 6px; }
+.card p + p { margin-top: 8px; }
+.dim { color: var(--text-dim); }
+.hint { color: var(--text-dim); font-size: 0.86em; }
 
-.region-head { display: flex; gap: 14px; align-items: flex-start; }
-.region-head .sprite-dock { flex-shrink: 0; }
-.region-title { font-family: var(--font); font-size: 1.35em; color: var(--accent); }
+/* ---- character strip --------------------------------------------------- */
 
-/* The character panel renders above every view on every tab, so its height is
-   charged to all six. .region-head is align-items: flex-start — its height is
-   max(dock, text), not the sum — which is why shrinking the sprite only pays
-   once the prose beside it has gone too. 6x rather than 4x: it is the smallest
-   integer scale that clears the deficit. */
-.status-strip { padding: 10px 14px; }
-.status-strip .sprite-dock canvas { width: 72px; height: 84px; }
+.status-strip { margin-bottom: 0; }
+.region-head { display: flex; gap: 13px; align-items: flex-start; }
+.region-title { font-family: var(--font); color: var(--accent); font-size: 1.12em; font-weight: 700; }
 
-/* ---- action rows ---------------------------------------------------------- */
+/* ---- action / list rows ------------------------------------------------- */
 
-.action-row {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 0;
-  border-top: 1px solid var(--border);
-}
+.action-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--border); }
 .action-row:first-of-type { border-top: none; }
-.action-name { font-weight: 600; }
-.action-desc { color: var(--text-dim); font-size: 0.88em; }
-.method-btns { display: flex; gap: 8px; flex-wrap: wrap; }
-/* A method you can name but cannot take yet, dotted like a locked POI chip. */
-button.locked { border-style: dotted; cursor: not-allowed; }
-.time-cost { font-size: 0.82em; color: var(--text-dim); font-variant-numeric: tabular-nums; }
-.time-cost .base { text-decoration: line-through; opacity: 0.6; margin-right: 4px; }
-.time-cost .eff { color: var(--ok); }
-/* A repeat search costs more than the last one — show that on the button,
-   before the player spends the daylight. */
-.time-cost .dearer { color: var(--accent); }
+.action-row > *:first-child { flex: 1; min-width: 0; }
+.action-row button { flex-shrink: 0; }
+.action-row .meta { font-size: 0.84em; color: var(--text-dim); margin-top: 2px; }
 
-.action-group {
-  margin: 10px 0 4px;
-  font-size: 0.78em;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-}
-.action-group:first-child { margin-top: 0; }
+.time-cost { color: var(--accent); font-size: 0.86em; }
+.mastery-tag { color: var(--text-dim); font-size: 0.76em; margin-top: 2px; }
+.cost-tag { color: var(--text-dim); font-size: 0.76em; margin-top: 2px; }
 
-.deposit-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+/* ---- search + region knowledge ------------------------------------------ */
+
+.search-shell { display: grid; gap: 10px; }
+.search-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.search-row > button { flex: 1 1 180px; }
+.search-row .hint { flex: 1 1 220px; }
+.search-progress { display: grid; gap: 5px; }
+.search-progress .meta { display: flex; justify-content: space-between; gap: 8px; font-size: 0.82em; color: var(--text-dim); }
+
+.deposit-grid { display: flex; gap: 7px; flex-wrap: wrap; }
 .deposit-chip {
-  display: inline-flex;
-  gap: 4px;
-  align-items: baseline;
-  padding: 2px 8px;
   border: 1px solid var(--border);
   border-radius: 999px;
-  font-size: 0.82em;
-  font-variant-numeric: tabular-nums;
+  padding: 4px 8px;
+  font-size: 0.8em;
 }
 .deposit-chip.spent { opacity: 0.55; border-style: dashed; }
 
 /* ---- region knowledge ------------------------------------------------------ */
 /* Every state here is carried by a glyph and by words. .cb-safe only remaps
-   --ok/--danger/--doom, so colour alone can never be the whole message. */
+   --ok/--danger, so colour alone can never be the whole message. */
 
 .region-knowledge h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
 .survey-pct { font-family: var(--font-ui); font-size: 0.72em; color: var(--text-dim); font-variant-numeric: tabular-nums; }
@@ -279,19 +257,14 @@ button.locked { border-style: dotted; cursor: not-allowed; }
   opacity: 0.85;
 }
 
-.poi-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.poi-list { display: flex; gap: 7px; flex-wrap: wrap; }
 .poi-chip {
-  display: inline-flex;
-  gap: 4px;
-  align-items: baseline;
-  padding: 2px 8px;
   border: 1px solid var(--border);
   border-radius: 999px;
-  font-size: 0.82em;
-  /* Long POI names must wrap rather than push the card past 400px. */
-  max-width: 100%;
+  padding: 4px 8px;
+  font-size: 0.8em;
 }
-.poi-chip.locked { border-style: dotted; opacity: 0.8; }
+.poi-chip.unknown { border-style: dotted; opacity: 0.8; }
 .poi-chip.unwalked { border-style: dashed; color: var(--text-dim); }
 .poi-chip.surveyed { border-color: var(--accent-soft); color: var(--accent); }
 .survey-hint { display: block; margin-top: 8px; }
@@ -518,10 +491,19 @@ button.locked { border-style: dotted; cursor: not-allowed; }
 .sprite-dock canvas { image-rendering: pixelated; width: 96px; height: 112px; }
 
 .offline-banner {
-  background: var(--bg-raise2); border: 1px solid var(--accent-soft); border-radius: 10px;
-  padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
-  font-size: 0.9em;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--text-dim);
+  font-size: 0.86em;
 }
 
-.hint { color: var(--text-dim); font-size: 0.85em; font-style: italic; }
-h2.screen-title { font-family: var(--font); color: var(--accent); }
+@media (max-width: 520px) {
+  .main { padding: 10px; }
+  .card { padding: 11px; }
+  .sprite-dock canvas { width: 72px; height: 84px; }
+  .summary-box { border-radius: 0; max-height: 100vh; }
+  .action-row { flex-direction: column; }
+  .action-row button { width: 100%; }
+}

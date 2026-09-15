@@ -17,7 +17,7 @@ const TABS: { id: Tab; glyph: string; label: string }[] = [
   { id: "world", glyph: "🌲", label: "World" },
   { id: "map", glyph: "🗺", label: "Routes" },
   { id: "schools", glyph: "✦", label: "Schools" },
-  { id: "memory", glyph: "⚔", label: "Skills" },
+  { id: "memory", glyph: "⚔", label: "Mastery" },
   { id: "journal", glyph: "📖", label: "Journal" },
   { id: "settings", glyph: "⚙", label: "Settings" },
 ];
@@ -176,16 +176,18 @@ function CharacterPanel() {
   );
 }
 
+function formatWorldClock(sec: number): string {
+  const elapsed = Math.max(0, Math.floor(sec));
+  const day = Math.floor(elapsed / 86400) + 1;
+  const hour = Math.floor((elapsed % 86400) / 3600);
+  const minute = Math.floor((elapsed % 3600) / 60);
+  return `Day ${day} · ${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+}
+
 function TopBar() {
   useGameRev();
   const g = game();
   const loop = g.state.loop;
-  const remaining = loop.doomClock.totalDurationSec - loop.doomClock.elapsedSec;
-  const pct =
-    loop.doomClock.totalDurationSec > 0
-      ? remaining / loop.doomClock.totalDurationSec
-      : 1;
-  const doomClass = pct > 0.25 ? "calm" : pct > 0.1 ? "warn" : "critical";
   const firstBoundLoop =
     loop.loopNumber === 1 && g.state.flags["wore_amulet_once"] === true;
 
@@ -204,10 +206,10 @@ function TopBar() {
       <div className="loop-widget">
         <span className="loopnum">Loop {loop.loopNumber}</span>
         <span
-          className={`doom ${doomClass}`}
-          title="Doom clock — advances while you act, travel or study; idle menu time does not count."
+          className="world-clock"
+          title="World time — advances while you act, travel or study; idle menu time does not count."
         >
-          ⏳ {fmtLoopTime(remaining)}
+          {formatWorldClock(loop.inLoopClockSec)}
         </span>
         <button
           className="small danger"
@@ -268,10 +270,10 @@ function Toasts() {
   const g = game();
   if (g.toasts.length === 0) return null;
   return (
-    <div className="toasts">
+    <div className="toasts" aria-live="polite">
       {g.toasts.map((t) => (
         <div className="toast" key={t.id}>
-          {g.template(t.text)}
+          {t.text}
         </div>
       ))}
     </div>
