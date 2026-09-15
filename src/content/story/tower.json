@@ -10,11 +10,7 @@
       "regionId": "wizard_tower_outer",
       "repeatable": false,
       "visibleIf": [
-        {
-          "type": "aptitudeAtLeast",
-          "school": "glyphs",
-          "level": 2
-        }
+        { "type": "aptitudeAtLeast", "school": "glyphs", "level": 2 }
       ],
       "methods": [
         {
@@ -26,20 +22,14 @@
           "onceSolvedFlag": "puzzle_tower_lock_solved",
           "onceSolvedTimeCostSec": 15,
           "grants": [
-            {
-              "type": "setLoopFlag",
-              "flag": "gate_open",
-              "value": true
-            },
-            {
-              "type": "aptitudeXp",
-              "school": "glyphs",
-              "amount": 25,
-              "sourceType": "appliedUse"
-            }
+            { "type": "setLoopFlag", "flag": "gate_open", "value": true },
+            { "type": "aptitudeXp", "school": "glyphs", "amount": 25, "sourceType": "appliedUse" }
           ]
         }
-      ]
+      ],
+      "category": "Craft",
+      "exertion": "Light",
+      "persistence": ["loopLocalPhysicalOutcome", "persistentProgress", "persistentCompletion", "persistentMastery"]
     },
     {
       "id": "act_study_ritual_rings",
@@ -48,11 +38,7 @@
       "regionId": "wizard_tower_inner",
       "repeatable": false,
       "visibleIf": [
-        {
-          "type": "aptitudeAtLeast",
-          "school": "glyphs",
-          "level": 2
-        }
+        { "type": "aptitudeAtLeast", "school": "glyphs", "level": 2 }
       ],
       "methods": [
         {
@@ -62,15 +48,13 @@
           "animationCategory": "puzzle_glyphwork",
           "baseTimeCostSec": 1800,
           "grants": [
-            {
-              "type": "aptitudeXp",
-              "school": "glyphs",
-              "amount": 30,
-              "sourceType": "appliedUse"
-            }
+            { "type": "aptitudeXp", "school": "glyphs", "amount": 30, "sourceType": "appliedUse" }
           ]
         }
-      ]
+      ],
+      "category": "Study",
+      "exertion": "None",
+      "persistence": ["persistentProgress", "persistentCompletion", "persistentMastery"]
     },
     {
       "id": "act_read_anchor_bindings",
@@ -79,11 +63,7 @@
       "regionId": "wizard_tower_inner",
       "repeatable": false,
       "visibleIf": [
-        {
-          "type": "aptitudeAtLeast",
-          "school": "life",
-          "level": 2
-        }
+        { "type": "aptitudeAtLeast", "school": "life", "level": 2 }
       ],
       "methods": [
         {
@@ -93,15 +73,13 @@
           "animationCategory": "spellcast_life",
           "baseTimeCostSec": 1800,
           "grants": [
-            {
-              "type": "aptitudeXp",
-              "school": "life",
-              "amount": 30,
-              "sourceType": "appliedUse"
-            }
+            { "type": "aptitudeXp", "school": "life", "amount": 30, "sourceType": "appliedUse" }
           ]
         }
-      ]
+      ],
+      "category": "Study",
+      "exertion": "None",
+      "persistence": ["persistentProgress", "persistentCompletion", "persistentMastery"]
     },
     {
       "id": "act_trace_mana_flows",
@@ -110,11 +88,7 @@
       "regionId": "wizard_tower_inner",
       "repeatable": false,
       "visibleIf": [
-        {
-          "type": "aptitudeAtLeast",
-          "school": "manaControl",
-          "level": 2
-        }
+        { "type": "aptitudeAtLeast", "school": "manaControl", "level": 2 }
       ],
       "methods": [
         {
@@ -124,15 +98,13 @@
           "animationCategory": "study_solo",
           "baseTimeCostSec": 1800,
           "grants": [
-            {
-              "type": "aptitudeXp",
-              "school": "manaControl",
-              "amount": 30,
-              "sourceType": "appliedUse"
-            }
+            { "type": "aptitudeXp", "school": "manaControl", "amount": 30, "sourceType": "appliedUse" }
           ]
         }
-      ]
+      ],
+      "category": "Study",
+      "exertion": "None",
+      "persistence": ["persistentProgress", "persistentCompletion", "persistentMastery"]
     },
     {
       "id": "act_run_scale_calculation",
@@ -141,11 +113,7 @@
       "regionId": "wizard_tower_inner",
       "repeatable": false,
       "visibleIf": [
-        {
-          "type": "aptitudeAtLeast",
-          "school": "transmutation",
-          "level": 3
-        }
+        { "type": "aptitudeAtLeast", "school": "transmutation", "level": 3 }
       ],
       "methods": [
         {
@@ -155,15 +123,13 @@
           "animationCategory": "study_solo",
           "baseTimeCostSec": 2400,
           "grants": [
-            {
-              "type": "aptitudeXp",
-              "school": "transmutation",
-              "amount": 40,
-              "sourceType": "appliedUse"
-            }
+            { "type": "aptitudeXp", "school": "transmutation", "amount": 40, "sourceType": "appliedUse" }
           ]
         }
-      ]
+      ],
+      "category": "Study",
+      "exertion": "None",
+      "persistence": ["persistentProgress", "persistentCompletion", "persistentMastery"]
     },
     {
       "id": "act_fuse_the_proof",
@@ -172,16 +138,8 @@
       "regionId": "wizard_tower_inner",
       "repeatable": false,
       "visibleIf": [
-        {
-          "type": "aptitudeAtLeast",
-          "school": "manaFusion",
-          "level": 2
-        },
-        {
-          "type": "journalTopicCountAtLeast",
-          "prefix": "evidence_",
-          "count": 3
-        }
+        { "type": "aptitudeAtLeast", "school": "manaFusion", "level": 2 },
+        { "type": "journalTopicCountAtLeast", "prefix": "evidence_", "count": 3 }
       ],
       "methods": [
         {
@@ -190,22 +148,15 @@
           "primaryStat": "aptitude:manaFusion",
           "animationCategory": "spellcast_fusion",
           "baseTimeCostSec": 2400,
-          "costs": [
-            {
-              "resourceId": "mana",
-              "amount": 30
-            }
-          ],
+          "costs": [{ "resourceId": "mana", "amount": 30 }],
           "grants": [
-            {
-              "type": "aptitudeXp",
-              "school": "manaFusion",
-              "amount": 40,
-              "sourceType": "appliedUse"
-            }
+            { "type": "aptitudeXp", "school": "manaFusion", "amount": 40, "sourceType": "appliedUse" }
           ]
         }
-      ]
+      ],
+      "category": "Study",
+      "exertion": "None",
+      "persistence": ["persistentProgress", "persistentCompletion", "persistentMastery"]
     },
     {
       "id": "act_confront_wizard",
@@ -218,58 +169,28 @@
           "id": "m_present_proof",
           "label": "Present the unified proof",
           "requirements": [
-            {
-              "type": "journalTopic",
-              "topicId": "evidence_unified_proof"
-            },
-            {
-              "type": "journalTopicCountAtLeast",
-              "prefix": "evidence_",
-              "count": 4
-            }
+            { "type": "journalTopic", "topicId": "evidence_unified_proof" },
+            { "type": "journalTopicCountAtLeast", "prefix": "evidence_", "count": 4 }
           ],
           "primaryStat": "aptitude:manaFusion",
           "animationCategory": "spellcast_fusion",
           "baseTimeCostSec": 1200,
-          "grants": [
-            {
-              "type": "setLoopFlag",
-              "flag": "confront_mode",
-              "value": "argue"
-            }
-          ]
+          "grants": [{ "type": "setLoopFlag", "flag": "confront_mode", "value": "argue" }]
         },
         {
           "id": "m_disrupt_by_force",
           "label": "Disrupt the ritual by force",
           "requirements": [
-            {
-              "type": "aptitudeAtLeast",
-              "school": "evocation",
-              "level": 3
-            },
-            {
-              "type": "aptitudeAtLeast",
-              "school": "manaFusion",
-              "level": 2
-            }
+            { "type": "aptitudeAtLeast", "school": "evocation", "level": 3 },
+            { "type": "aptitudeAtLeast", "school": "manaFusion", "level": 2 }
           ],
           "primaryStat": "aptitude:evocation",
           "animationCategory": "spellcast_evocation",
           "baseTimeCostSec": 1200,
-          "costs": [
-            {
-              "resourceId": "mana",
-              "amount": 60
-            }
-          ],
-          "grants": [
-            {
-              "type": "setLoopFlag",
-              "flag": "confront_mode",
-              "value": "fight"
-            }
-          ]
+          "costs": [{ "resourceId": "mana", "amount": 60 }],
+          "grants": [{ "type": "setLoopFlag", "flag": "confront_mode", "value": "fight" }],
+          "category": "Combat",
+          "exertion": "Heavy"
         },
         {
           "id": "m_plead",
@@ -277,293 +198,113 @@
           "primaryStat": "muscleMemory:resolve",
           "animationCategory": "idle",
           "baseTimeCostSec": 600,
-          "grants": [
-            {
-              "type": "setLoopFlag",
-              "flag": "confront_mode",
-              "value": "plead"
-            }
-          ]
+          "grants": [{ "type": "setLoopFlag", "flag": "confront_mode", "value": "plead" }]
         }
-      ]
+      ],
+      "category": "Social",
+      "exertion": "None",
+      "persistence": ["loopLocalPhysicalOutcome", "persistentMastery"]
     }
   ],
   "storyEvents": [
     {
       "id": "evt_tower_approach",
-      "trigger": {
-        "type": "location",
-        "regionId": "wizard_tower_outer"
-      },
-      "conditions": [
-        {
-          "type": "flag",
-          "flag": "school_transmutation_known",
-          "equals": false
-        }
-      ],
+      "trigger": { "type": "location", "regionId": "wizard_tower_outer" },
+      "conditions": [{ "type": "flag", "flag": "school_transmutation_known", "equals": false }],
       "effects": [
-        {
-          "type": "setFlag",
-          "flag": "school_transmutation_known",
-          "value": true
-        },
-        {
-          "type": "grantAptitudeXp",
-          "school": "transmutation",
-          "amount": 20,
-          "sourceType": "passiveExposure"
-        },
-        {
-          "type": "showDialogue",
-          "dialogueId": "dlg_tower_approach"
-        }
+        { "type": "setFlag", "flag": "school_transmutation_known", "value": true },
+        { "type": "grantAptitudeXp", "school": "transmutation", "amount": 20, "sourceType": "passiveExposure" },
+        { "type": "showDialogue", "dialogueId": "dlg_tower_approach" }
       ]
     },
     {
       "id": "evt_ritual_reveal",
-      "trigger": {
-        "type": "location",
-        "regionId": "wizard_tower_inner"
-      },
-      "conditions": [
-        {
-          "type": "flag",
-          "flag": "ritual_seen",
-          "equals": false
-        }
-      ],
+      "trigger": { "type": "location", "regionId": "wizard_tower_inner" },
+      "conditions": [{ "type": "flag", "flag": "ritual_seen", "equals": false }],
       "effects": [
-        {
-          "type": "setFlag",
-          "flag": "ritual_seen",
-          "value": true
-        },
-        {
-          "type": "grantJournal",
-          "topicId": "topic_ritual_anchor"
-        },
-        {
-          "type": "grantLore",
-          "loreId": "lore_ritual_purpose"
-        },
-        {
-          "type": "achievement",
-          "id": "eyes_open"
-        },
-        {
-          "type": "notable",
-          "text": "You saw the ritual chamber. {friend} is the anchor."
-        },
-        {
-          "type": "showDialogue",
-          "dialogueId": "dlg_ritual_reveal"
-        }
+        { "type": "setFlag", "flag": "ritual_seen", "value": true },
+        { "type": "grantJournal", "topicId": "topic_ritual_anchor" },
+        { "type": "grantLore", "loreId": "lore_ritual_purpose" },
+        { "type": "achievement", "id": "eyes_open" },
+        { "type": "notable", "text": "You saw the ritual chamber. {friend} is the anchor." },
+        { "type": "showDialogue", "dialogueId": "dlg_ritual_reveal" }
       ]
     },
     {
       "id": "evt_layout_memorized",
-      "trigger": {
-        "type": "actionPerformed",
-        "actionId": "act_study_ritual_rings"
-      },
-      "conditions": [
-        {
-          "type": "flag",
-          "flag": "ritual_layout_memorized",
-          "equals": false
-        }
-      ],
+      "trigger": { "type": "actionPerformed", "actionId": "act_study_ritual_rings" },
+      "conditions": [{ "type": "flag", "flag": "ritual_layout_memorized", "equals": false }],
       "priority": 10,
       "effects": [
-        {
-          "type": "setFlag",
-          "flag": "ritual_layout_memorized",
-          "value": true
-        },
-        {
-          "type": "grantJournal",
-          "topicId": "evidence_glyph_grammar"
-        },
-        {
-          "type": "grantAptitudeXp",
-          "school": "glyphs",
-          "amount": 120,
-          "sourceType": "instruction"
-        },
-        {
-          "type": "showDialogue",
-          "dialogueId": "dlg_layout_memorized"
-        }
+        { "type": "setFlag", "flag": "ritual_layout_memorized", "value": true },
+        { "type": "grantJournal", "topicId": "evidence_glyph_grammar" },
+        { "type": "grantAptitudeXp", "school": "glyphs", "amount": 120, "sourceType": "instruction" },
+        { "type": "showDialogue", "dialogueId": "dlg_layout_memorized" }
       ]
     },
     {
       "id": "evt_evidence_rings",
-      "trigger": {
-        "type": "actionPerformed",
-        "actionId": "act_study_ritual_rings"
-      },
-      "effects": [
-        {
-          "type": "grantJournal",
-          "topicId": "evidence_glyph_grammar"
-        }
-      ]
+      "trigger": { "type": "actionPerformed", "actionId": "act_study_ritual_rings" },
+      "effects": [{ "type": "grantJournal", "topicId": "evidence_glyph_grammar" }]
     },
     {
       "id": "evt_evidence_anchor",
-      "trigger": {
-        "type": "actionPerformed",
-        "actionId": "act_read_anchor_bindings"
-      },
+      "trigger": { "type": "actionPerformed", "actionId": "act_read_anchor_bindings" },
       "effects": [
-        {
-          "type": "grantJournal",
-          "topicId": "evidence_living_anchor"
-        },
-        {
-          "type": "log",
-          "text": "The bindings assume a vessel that doesn't breathe. {friend} breathes."
-        }
+        { "type": "grantJournal", "topicId": "evidence_living_anchor" },
+        { "type": "log", "text": "The bindings assume a vessel that doesn't breathe. {friend} breathes." }
       ]
     },
     {
       "id": "evt_evidence_flows",
-      "trigger": {
-        "type": "actionPerformed",
-        "actionId": "act_trace_mana_flows"
-      },
+      "trigger": { "type": "actionPerformed", "actionId": "act_trace_mana_flows" },
       "effects": [
-        {
-          "type": "grantJournal",
-          "topicId": "evidence_flow_imbalance"
-        },
-        {
-          "type": "log",
-          "text": "The intake never balances. The excess goes outward. Into everything."
-        }
+        { "type": "grantJournal", "topicId": "evidence_flow_imbalance" },
+        { "type": "log", "text": "The intake never balances. The excess goes outward. Into everything." }
       ]
     },
     {
       "id": "evt_evidence_scale",
-      "trigger": {
-        "type": "actionPerformed",
-        "actionId": "act_run_scale_calculation"
-      },
+      "trigger": { "type": "actionPerformed", "actionId": "act_run_scale_calculation" },
       "effects": [
-        {
-          "type": "grantJournal",
-          "topicId": "evidence_scale_error"
-        },
-        {
-          "type": "showDialogue",
-          "dialogueId": "dlg_scale_error"
-        }
+        { "type": "grantJournal", "topicId": "evidence_scale_error" },
+        { "type": "showDialogue", "dialogueId": "dlg_scale_error" }
       ]
     },
     {
       "id": "evt_evidence_proof",
-      "trigger": {
-        "type": "actionPerformed",
-        "actionId": "act_fuse_the_proof"
-      },
+      "trigger": { "type": "actionPerformed", "actionId": "act_fuse_the_proof" },
       "effects": [
-        {
-          "type": "grantJournal",
-          "topicId": "evidence_unified_proof"
-        },
-        {
-          "type": "notable",
-          "text": "The unified proof exists. Now it only has to be believed."
-        },
-        {
-          "type": "log",
-          "text": "Four threads, one braid. It is beautiful and it is damning."
-        }
+        { "type": "grantJournal", "topicId": "evidence_unified_proof" },
+        { "type": "notable", "text": "The unified proof exists. Now it only has to be believed." },
+        { "type": "log", "text": "Four threads, one braid. It is beautiful and it is damning." }
       ]
     },
     {
       "id": "evt_ending_plead",
-      "trigger": {
-        "type": "actionPerformed",
-        "actionId": "act_confront_wizard"
-      },
-      "conditions": [
-        {
-          "type": "loopFlag",
-          "flag": "confront_mode",
-          "equals": "plead"
-        }
-      ],
-      "effects": [
-        {
-          "type": "showDialogue",
-          "dialogueId": "dlg_ending_plead"
-        }
-      ]
+      "trigger": { "type": "actionPerformed", "actionId": "act_confront_wizard" },
+      "conditions": [{ "type": "loopFlag", "flag": "confront_mode", "equals": "plead" }],
+      "effects": [{ "type": "showDialogue", "dialogueId": "dlg_ending_plead" }]
     },
     {
       "id": "evt_ending_argue",
-      "trigger": {
-        "type": "actionPerformed",
-        "actionId": "act_confront_wizard"
-      },
-      "conditions": [
-        {
-          "type": "loopFlag",
-          "flag": "confront_mode",
-          "equals": "argue"
-        }
-      ],
-      "effects": [
-        {
-          "type": "showDialogue",
-          "dialogueId": "dlg_ending_argue"
-        }
-      ]
+      "trigger": { "type": "actionPerformed", "actionId": "act_confront_wizard" },
+      "conditions": [{ "type": "loopFlag", "flag": "confront_mode", "equals": "argue" }],
+      "effects": [{ "type": "showDialogue", "dialogueId": "dlg_ending_argue" }]
     },
     {
       "id": "evt_ending_fight",
-      "trigger": {
-        "type": "actionPerformed",
-        "actionId": "act_confront_wizard"
-      },
-      "conditions": [
-        {
-          "type": "loopFlag",
-          "flag": "confront_mode",
-          "equals": "fight"
-        }
-      ],
-      "effects": [
-        {
-          "type": "showDialogue",
-          "dialogueId": "dlg_ending_fight"
-        }
-      ]
+      "trigger": { "type": "actionPerformed", "actionId": "act_confront_wizard" },
+      "conditions": [{ "type": "loopFlag", "flag": "confront_mode", "equals": "fight" }],
+      "effects": [{ "type": "showDialogue", "dialogueId": "dlg_ending_fight" }]
     },
     {
       "id": "evt_doom_warning",
-      "trigger": {
-        "type": "inLoopTimeAtLeast",
-        "sec": 158400
-      },
-      "conditions": [
-        {
-          "type": "flag",
-          "flag": "wore_amulet_once",
-          "equals": true
-        }
-      ],
+      "trigger": { "type": "inLoopTimeAtLeast", "sec": 158400 },
+      "conditions": [{ "type": "flag", "flag": "wore_amulet_once", "equals": true }],
       "effects": [
-        {
-          "type": "playMusicCue",
-          "cueId": "ritual_theme"
-        },
-        {
-          "type": "log",
-          "text": "The sky over the tower has gone the color of a bruise. Four hours, maybe less."
-        }
+        { "type": "playMusicCue", "cueId": "ritual_theme" },
+        { "type": "log", "text": "The sky over the tower has gone the color of a bruise. Four hours, maybe less." }
       ]
     }
   ],
@@ -573,14 +314,8 @@
       "pausesSim": true,
       "musicCue": "tower_theme",
       "lines": [
-        {
-          "speaker": "narration",
-          "text": "The tower's base is transmuted bedrock — stone persuaded to be smoother, harder, prouder than stone. The air tastes like coins and thunderstorms."
-        },
-        {
-          "speaker": "narration",
-          "text": "Every surface hums with conversion residue. Whoever works here moves matter the way you move air. There is a school for this too, and its textbook is written on the landscape."
-        }
+        { "speaker": "narration", "text": "The tower's base is transmuted bedrock — stone persuaded to be smoother, harder, prouder than stone. The air tastes like coins and thunderstorms." },
+        { "speaker": "narration", "text": "Every surface hums with conversion residue. Whoever works here moves matter the way you move air. There is a school for this too, and its textbook is written on the landscape." }
       ]
     },
     {
@@ -588,59 +323,24 @@
       "pausesSim": true,
       "musicCue": "ritual_theme",
       "lines": [
-        {
-          "speaker": "narration",
-          "text": "The chamber is a cathedral of glyphwork — seven concentric rings turning at seven speeds, all of it alive, all of it beautiful."
-        },
-        {
-          "speaker": "narration",
-          "text": "And at the center, suspended in amber light, hair drifting like water: {friend}. Breathing. Held. Anchoring it."
-        },
-        {
-          "speaker": "vane",
-          "text": "(distant, to no one) Steady now. When the sea comes back, they'll ring every bell in Bellhollow. Steady."
-        },
-        {
-          "speaker": "narration",
-          "text": "He doesn't sound like a monster. That is the worst part."
-        }
+        { "speaker": "narration", "text": "The chamber is a cathedral of glyphwork — seven concentric rings turning at seven speeds, all of it alive, all of it beautiful." },
+        { "speaker": "narration", "text": "And at the center, suspended in amber light, hair drifting like water: {friend}. Breathing. Held. Anchoring it." },
+        { "speaker": "vane", "text": "(distant, to no one) Steady now. When the sea comes back, they'll ring every bell in Bellhollow. Steady." },
+        { "speaker": "narration", "text": "He doesn't sound like a monster. That is the worst part." }
       ]
     },
     {
       "id": "dlg_layout_memorized",
       "pausesSim": true,
       "lines": [
-        {
-          "speaker": "narration",
-          "text": "Ring by ring, clause by clause, you commit the working to memory — the kind of memory the amulet keeps."
-        },
-        {
-          "speaker": "narration",
-          "text": "It is masterwork glyphcraft. And its termination clause leans on a constant its author never defines. You have him. Part of him."
-        },
+        { "speaker": "narration", "text": "Ring by ring, clause by clause, you commit the working to memory — the kind of memory the amulet keeps." },
+        { "speaker": "narration", "text": "It is masterwork glyphcraft. And its termination clause leans on a constant its author never defines. You have him. Part of him." },
         {
           "speaker": "narration",
           "text": "There is nothing more this loop can teach you standing here. The layout is yours forever now.",
           "choices": [
-            {
-              "text": "Let the loop go. (End loop — objective complete)",
-              "effects": [
-                {
-                  "type": "endLoop",
-                  "cause": "objective_complete",
-                  "headline": "You memorized the ritual layout. It will be waiting in every loop to come."
-                }
-              ]
-            },
-            {
-              "text": "Stay a while longer.",
-              "effects": [
-                {
-                  "type": "log",
-                  "text": "You stay. The rings keep turning."
-                }
-              ]
-            }
+            { "text": "Let the loop go. (End loop — objective complete)", "effects": [{ "type": "endLoop", "cause": "objective_complete", "headline": "You memorized the ritual layout. It will be waiting in every loop to come." }] },
+            { "text": "Stay a while longer.", "effects": [{ "type": "log", "text": "You stay. The rings keep turning." }] }
           ]
         }
       ]
@@ -649,18 +349,9 @@
       "id": "dlg_scale_error",
       "pausesSim": true,
       "lines": [
-        {
-          "speaker": "narration",
-          "text": "You run Vane's conversion honestly, bench to continent, carrying every remainder he rounds away."
-        },
-        {
-          "speaker": "narration",
-          "text": "The remainder is not a rounding error. At full scale it is a body of energy the size of a mountain range, and the ritual's own grammar routes it outward — into soil, into rivers, into bells and orchards and everyone standing near them."
-        },
-        {
-          "speaker": "player",
-          "text": "He's not evil. He's wrong. He did the math at the wrong size."
-        }
+        { "speaker": "narration", "text": "You run Vane's conversion honestly, bench to continent, carrying every remainder he rounds away." },
+        { "speaker": "narration", "text": "The remainder is not a rounding error. At full scale it is a body of energy the size of a mountain range, and the ritual's own grammar routes it outward — into soil, into rivers, into bells and orchards and everyone standing near them." },
+        { "speaker": "player", "text": "He's not evil. He's wrong. He did the math at the wrong size." }
       ]
     },
     {
@@ -668,34 +359,10 @@
       "pausesSim": true,
       "musicCue": "ritual_theme",
       "lines": [
-        {
-          "speaker": "player",
-          "text": "Please. That's my best friend. Please stop."
-        },
-        {
-          "speaker": "vane",
-          "text": "And this ritual is everyone's best chance, child. One life held safely — I checked the bindings myself — against a mana-starved continent. You'd need to show me something truer than tears."
-        },
-        {
-          "speaker": "narration",
-          "text": "He isn't cruel about it. His apprentices are, a little."
-        },
-        {
-          "speaker": "narration",
-          "text": "You need evidence. His kind of evidence.",
-          "choices": [
-            {
-              "text": "Wake up.",
-              "effects": [
-                {
-                  "type": "endLoop",
-                  "cause": "death",
-                  "headline": "Pleading isn't proof. Out-arguing the ritual will take mastery you don't have yet."
-                }
-              ]
-            }
-          ]
-        }
+        { "speaker": "player", "text": "Please. That's my best friend. Please stop." },
+        { "speaker": "vane", "text": "And this ritual is everyone's best chance, child. One life held safely — I checked the bindings myself — against a mana-starved continent. You'd need to show me something truer than tears." },
+        { "speaker": "narration", "text": "He isn't cruel about it. His apprentices are, a little." },
+        { "speaker": "narration", "text": "You need evidence. His kind of evidence.", "choices": [{ "text": "Wake up.", "effects": [{ "type": "endLoop", "cause": "death", "headline": "Pleading isn't proof. Out-arguing the ritual will take mastery you don't have yet." }] }] }
       ]
     },
     {
@@ -703,58 +370,22 @@
       "pausesSim": true,
       "musicCue": "ritual_theme",
       "lines": [
-        {
-          "speaker": "player",
-          "text": "Master Vane. Your termination clause references an undefined scale constant. Your anchor math assumes a vessel that doesn't breathe. Your intake never balances. And your bench conversion, run honestly at continent scale, leaves a remainder the size of the Graywall mountains."
-        },
-        {
-          "speaker": "narration",
-          "text": "You hang the unified proof in the air between you — four threads of light, braided, turning. His own grammar. His own numbers. Airtight."
-        },
-        {
-          "speaker": "vane",
-          "text": "...The remainder term. I rounded the remainder term. Seventy years, and I rounded—"
-        },
-        {
-          "speaker": "narration",
-          "text": "He reads it twice. Then he sits down on the floor of his own cathedral like an old man at a graveside, and with four spoken syllables he unwinds seven rings of masterwork glyphcraft."
-        },
-        {
-          "speaker": "narration",
-          "text": "The amber light releases {friend} gently, like something being set down that was always meant to be carried home."
-        },
-        {
-          "speaker": "best_friend",
-          "text": "...you followed me. You absolute idiot. You followed me."
-        },
+        { "speaker": "player", "text": "Master Vane. Your termination clause references an undefined scale constant. Your anchor math assumes a vessel that doesn't breathe. Your intake never balances. And your bench conversion, run honestly at continent scale, leaves a remainder the size of the Graywall mountains." },
+        { "speaker": "narration", "text": "You hang the unified proof in the air between you — four threads of light, braided, turning. His own grammar. His own numbers. Airtight." },
+        { "speaker": "vane", "text": "...The remainder term. I rounded the remainder term. Seventy years, and I rounded—" },
+        { "speaker": "narration", "text": "He reads it twice. Then he sits down on the floor of his own cathedral like an old man at a graveside, and with four spoken syllables he unwinds seven rings of masterwork glyphcraft." },
+        { "speaker": "narration", "text": "The amber light releases {friend} gently, like something being set down that was always meant to be carried home." },
+        { "speaker": "best_friend", "text": "...you followed me. You absolute idiot. You followed me." },
         {
           "speaker": "narration",
           "text": "The doom clock stops. Not paused — stopped. For the first time since the clasp clicked shut, the night simply continues.",
           "choices": [
-            {
-              "text": "Walk home together.",
-              "effects": [
-                {
-                  "type": "setFlag",
-                  "flag": "campaignComplete",
-                  "value": true
-                },
-                {
-                  "type": "setFlag",
-                  "flag": "campaignEndingPeaceful",
-                  "value": true
-                },
-                {
-                  "type": "achievement",
-                  "id": "out_argued_the_end_of_the_world"
-                },
-                {
-                  "type": "endLoop",
-                  "cause": "objective_complete",
-                  "headline": "You out-argued the end of the world. Act 1 complete."
-                }
-              ]
-            }
+            { "text": "Walk home together.", "effects": [
+              { "type": "setFlag", "flag": "campaignComplete", "value": true },
+              { "type": "setFlag", "flag": "campaignEndingPeaceful", "value": true },
+              { "type": "achievement", "id": "out_argued_the_end_of_the_world" },
+              { "type": "endLoop", "cause": "objective_complete", "headline": "You out-argued the end of the world. Act 1 complete." }
+            ] }
           ]
         }
       ]
@@ -764,93 +395,27 @@
       "pausesSim": true,
       "musicCue": "ritual_theme",
       "lines": [
-        {
-          "speaker": "narration",
-          "text": "He doesn't believe you — or you never gave him the chance. Either way, the rings keep turning, so you stop them yourself."
-        },
-        {
-          "speaker": "narration",
-          "text": "Evocation for the outer rings. Fusion to hold the backlash in a shape that doesn't include {friend}. It is the hardest thing your body has ever done, and your body has died learning easier things."
-        },
-        {
-          "speaker": "vane",
-          "text": "You don't understand what you're — no. No, look at the flows. Look at what you're... oh. Oh, child. What was I building?"
-        },
-        {
-          "speaker": "narration",
-          "text": "The last ring dies as a ring of scorch-marks. {friend} drops three feet into your arms and immediately complains about it."
-        },
-        {
-          "speaker": "narration",
-          "text": "It worked. It cost more, and taught him less, but it worked.",
-          "choices": [
-            {
-              "text": "Carry your friend home.",
-              "effects": [
-                {
-                  "type": "setFlag",
-                  "flag": "campaignComplete",
-                  "value": true
-                },
-                {
-                  "type": "achievement",
-                  "id": "the_loud_solution"
-                },
-                {
-                  "type": "endLoop",
-                  "cause": "objective_complete",
-                  "headline": "You tore the ritual down by force. Act 1 complete."
-                }
-              ]
-            }
-          ]
-        }
+        { "speaker": "narration", "text": "He doesn't believe you — or you never gave him the chance. Either way, the rings keep turning, so you stop them yourself." },
+        { "speaker": "narration", "text": "Evocation for the outer rings. Fusion to hold the backlash in a shape that doesn't include {friend}. It is the hardest thing your body has ever done, and your body has died learning easier things." },
+        { "speaker": "vane", "text": "You don't understand what you're — no. No, look at the flows. Look at what you're... oh. Oh, child. What was I building?" },
+        { "speaker": "narration", "text": "The last ring dies as a ring of scorch-marks. {friend} drops three feet into your arms and immediately complains about it." },
+        { "speaker": "narration", "text": "It worked. It cost more, and taught him less, but it worked.", "choices": [{ "text": "Carry your friend home.", "effects": [
+          { "type": "setFlag", "flag": "campaignComplete", "value": true },
+          { "type": "achievement", "id": "the_loud_solution" },
+          { "type": "endLoop", "cause": "objective_complete", "headline": "You tore the ritual down by force. Act 1 complete." }
+        ] }] }
       ]
     }
   ],
   "journalTopics": [
-    {
-      "id": "topic_ritual_anchor",
-      "category": "people",
-      "title": "The Living Anchor",
-      "entryText": "Vane's ritual is anchored to a living person: {friend}. The amber suspension isn't a cage — it's a component."
-    },
-    {
-      "id": "evidence_glyph_grammar",
-      "category": "intel",
-      "title": "Evidence: Glyph Grammar",
-      "entryText": "The ritual's outer rings use a recursive grammar. Its termination clause references a scale constant defined nowhere in the working."
-    },
-    {
-      "id": "evidence_living_anchor",
-      "category": "intel",
-      "title": "Evidence: Anchor Strain",
-      "entryText": "The anchor bindings assume a static vessel. A living anchor drifts — heartbeat, breath — and the drift compounds."
-    },
-    {
-      "id": "evidence_flow_imbalance",
-      "category": "intel",
-      "title": "Evidence: Flow Imbalance",
-      "entryText": "Inflow exceeds the working's dissipation capacity within the first hour. The excess has to go somewhere. It goes outward."
-    },
-    {
-      "id": "evidence_scale_error",
-      "category": "intel",
-      "title": "Evidence: The Scale Error",
-      "entryText": "Vane's conversion math is correct at bench scale and catastrophically wrong at continent scale. The remainder term he discards is a mountain range."
-    },
-    {
-      "id": "evidence_unified_proof",
-      "category": "intel",
-      "title": "Evidence: The Unified Proof",
-      "entryText": "Fused into one demonstration: grammar flaw, anchor drift, flow excess, scale remainder. Performed as designed, the ritual consumes the continent. This is not an opinion. It is arithmetic."
-    }
+    { "id": "topic_ritual_anchor", "category": "people", "title": "The Living Anchor", "entryText": "Vane's ritual is anchored to a living person: {friend}. The amber suspension isn't a cage — it's a component." },
+    { "id": "evidence_glyph_grammar", "category": "intel", "title": "Evidence: Glyph Grammar", "entryText": "The ritual's outer rings use a recursive grammar. Its termination clause references a scale constant defined nowhere in the working." },
+    { "id": "evidence_living_anchor", "category": "intel", "title": "Evidence: Anchor Strain", "entryText": "The anchor bindings assume a static vessel. A living anchor drifts — heartbeat, breath — and the drift compounds." },
+    { "id": "evidence_flow_imbalance", "category": "intel", "title": "Evidence: Flow Imbalance", "entryText": "Inflow exceeds the working's dissipation capacity within the first hour. The excess has to go somewhere. It goes outward." },
+    { "id": "evidence_scale_error", "category": "intel", "title": "Evidence: The Scale Error", "entryText": "Vane's conversion math is correct at bench scale and catastrophically wrong at continent scale. The remainder term he discards is a mountain range." },
+    { "id": "evidence_unified_proof", "category": "intel", "title": "Evidence: The Unified Proof", "entryText": "Fused into one demonstration: grammar flaw, anchor drift, flow excess, scale remainder. Performed as designed, the ritual consumes the continent. This is not an opinion. It is arithmetic." }
   ],
   "loreFragments": [
-    {
-      "id": "lore_ritual_purpose",
-      "title": "The Ritual's Purpose",
-      "text": "Notes in Vane's hand: 'To pull the old ley-sea back to the surface, so no child of this land is ever born mana-starved again.' He is trying to help."
-    }
+    { "id": "lore_ritual_purpose", "title": "The Ritual's Purpose", "text": "Notes in Vane's hand: 'To pull the old ley-sea back to the surface, so no child of this land is ever born mana-starved again.' He is trying to help." }
   ]
 }
