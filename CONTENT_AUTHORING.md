@@ -289,29 +289,70 @@ The World screen contains **Story & Activity Log**, newest first. It records:
 The log is meant to be readable history, not merely a debug console. If a dialogue or lore popup was missed, the important text should still be recoverable there.
 
 
-## Mundane Skill definitions
+## Mundane Skills and Method relationships
 
-Slice 4 adds the content foundation for broad mundane Skills. A `SkillDef` is normal content-pack data with exactly these required fields:
+Slice 5 activates the broad mundane Skill foundation. `SkillDef` remains ordinary content-pack data; production currently defines only `swordsmanship`:
 
 ```json
 {
   "id": "swordsmanship",
   "name": "Swordsmanship",
-  "description": "Broad transferable mundane competence in fighting effectively with swords."
+  "description": "Broad transferable mundane competence in fighting effectively with swords.",
+  "selfTaughtCeiling": 25
 }
 ```
 
-Skill IDs are stable references. They must be unique across loaded packs and use a non-empty string ID, non-blank display name, and non-blank description/domain. The Slice-4 implementation defines `swordsmanship`; definition existence alone does not mean the protagonist knows it, can see it, or can earn it. Skills are distinct from exact/broad **Mastery** and from magical **Aptitude**.
+Skill IDs are stable references. They must be unique across loaded packs and use a non-empty ID, non-blank name and description. `selfTaughtCeiling`, when authored, must be finite, greater than zero and no greater than the configured competence maximum (`100` in Slice 5). Skill competence, the current ceiling and the persistent known marker are engine-owned state; content must not duplicate those facts as story flags or Mastery counters. Skills remain distinct from exact/broad **Mastery** and magical **Aptitude**.
 
-Content may use the read-only condition:
+Content may still use the read-only condition:
 
 ```json
 { "type": "skillAtLeast", "skillId": "swordsmanship", "competence": 1.5 }
 ```
 
-`competence` must be a finite number strictly greater than zero, and `skillId` must reference a defined Skill. Repository JSON validation rejects duplicate/malformed Skill definitions, invalid thresholds, and undefined references. `validateEditableContent()` applies the same Skill-definition/reference/threshold rules to resolved Content Studio/import/browser-override content so cloning/import does not silently discard Skills or Skill conditions.
+`competence` must be a finite number strictly greater than zero and `skillId` must reference a defined Skill.
 
-There is deliberately **no production Skill mutation or earning primitive yet**. Do not invent an effect/grant, XP field, teacher, learning ceiling, or practice reward to make a Skill advance; applied Skill learning belongs to Slice 5+.
+### Authoring Skill relevance on a Method
+
+Skill relevance is explicit on `ActionMethod.skillRelationship`; it is never inferred from action category, IDs, labels, animation, equipment, or sword-looking prose.
+
+```json
+{
+  "id": "m_drill",
+  "skillRelationship": {
+    "skillId": "swordsmanship",
+    "performance": "time",
+    "practice": {
+      "quality": 1.0,
+      "challengeProfileId": "adaptive_self_practice"
+    }
+  }
+}
+```
+
+Semantics:
+
+- no `skillRelationship` → the Method has no Skill relevance;
+- `performance: "time"` → that Skill may improve this Method's execution time;
+- `performance: "none"` → the relationship exists but contributes no time multiplier;
+- no `practice` → Skill may help performance but the Method does not teach it;
+- `practice` → qualifying **lived execution time** can teach the Skill; `quality` must be positive and finite, and `challengeProfileId` must reference an authored profile;
+- the Method itself does not gain XP/progression.
+
+Current production Swordsmanship practice sources are deliberately narrow:
+
+- `act_train_swordplay / m_drill`: quality `1.00`, `adaptive_self_practice`;
+- `act_fight_bandit_sentry / method_sword`: quality `0.75`, `fixed_west_sentry`.
+
+Sentry evocation, slip-past, sword acquisition, wizard force/disruption, and unrelated Combat Methods are non-sources unless they receive explicit metadata in a separately approved change. Do **not** add fallback relevance based on `Combat`, `primaryStat`, Method ID, equipment ownership, or animation.
+
+### Skill learning balance and challenge profiles
+
+`src/content/balance.json` owns the shared learning constants and named challenge profiles. Slice-5 production values are `3.5` competence per effective in-loop hour, plateau snap `0.05`, Skill performance `+0.01×` per competence capped at `1.75×`, and Mastery×Skill combined progression capped at `8×`.
+
+An `adaptive` challenge profile supplies full relevance while the Skill is below its current ceiling. A `fixedCapability` profile names the broad Mastery group and the retained-capability thresholds/weights used to decide whether one fixed problem still teaches broader technique. Challenge profiles affect broad Skill learning only; they do not gate action availability or exact/broad Mastery.
+
+Both repository validation (`content-schema/validate.mjs`) and runtime/editable validation (`validateEditableContent()`) reject unknown Skill/profile references, invalid performance values, non-positive/non-finite practice quality, invalid Skill balance, malformed ceilings, invalid challenge thresholds/weights, and unknown Mastery-group references. Runtime behavior additionally fails closed: malformed or absent Skill metadata produces no inferred Skill gain or performance.
 
 ## Testing content changes
 
