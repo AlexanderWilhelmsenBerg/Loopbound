@@ -1,0 +1,43 @@
+name: Slice 5 Acceptance Fix 2
+
+on:
+  push:
+    branches:
+      - feature/slice-5-applied-skill-learning
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: feature/slice-5-applied-skill-learning
+          fetch-depth: 0
+
+      - name: Apply scoped acceptance fixes
+        shell: bash
+        run: |
+          git apply --check .slice5-acceptance-fix2.patch
+          git apply .slice5-acceptance-fix2.patch
+          rm .slice5-acceptance-fix2.patch
+          rm .github/workflows/slice5-acceptance-fix2.yml
+          git diff --check
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- \
+            content-schema/validate.mjs \
+            src/content/runtimeOverrides.ts \
+            src/engine/LoopboundGame.ts \
+            src/engine/skillPractice.ts \
+            src/engine/skills.ts \
+            tests/content-validator.test.ts \
+            tests/skill-learning-core.test.ts \
+            tests/skill-learning-persistence.test.ts \
+            .slice5-acceptance-fix2.patch \
+            .github/workflows/slice5-acceptance-fix2.yml
+          git commit -m "fix(slice-5): close final acceptance findings"
+          git push origin HEAD:feature/slice-5-applied-skill-learning
