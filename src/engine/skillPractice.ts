@@ -49,9 +49,9 @@ export function skillPracticeRelevance(
 ): number {
   const relationship = qualifyingRelationship(content, method);
   if (!relationship) return 0;
-  const profile = content.balance.skillLearning?.challengeProfiles[
-    relationship.practice!.challengeProfileId
-  ];
+  const profiles = content.balance?.skillLearning?.challengeProfiles;
+  if (!profiles || typeof profiles !== "object") return 0;
+  const profile = profiles[relationship.practice!.challengeProfileId];
   if (!profile) return 0;
   if (profile.kind === "adaptive") return 1;
 

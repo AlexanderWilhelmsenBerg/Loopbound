@@ -1940,8 +1940,7 @@
     {
       "id": "swordsmanship",
       "name": "Swordsmanship",
-      "description": "Broad transferable mundane competence in fighting effectively with swords.",
-      "selfTaughtCeiling": 25
+      "description": "Broad transferable mundane competence in fighting effectively with swords."
     }
   ]
 }

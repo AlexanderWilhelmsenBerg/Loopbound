@@ -90,9 +90,12 @@ function resolvedPerSkillLearningConfig(
   content: ContentIndex,
   skillId: string
 ): PerSkillLearningConfig | null {
-  const cfg = content.balance.skillLearning;
+  const cfg = content.balance?.skillLearning;
+  if (!cfg || typeof cfg !== "object") return null;
   const competenceMax = cfg.competenceMax;
-  const learning = cfg.skills[skillId];
+  const tunings = cfg.skills;
+  if (!tunings || typeof tunings !== "object") return null;
+  const learning = tunings[skillId];
   if (!content.skills[skillId] || !learning) return null;
   if (
     !Number.isFinite(competenceMax) ||
@@ -224,6 +227,8 @@ export function fixedSkillChallengeRelevance(
   ];
   if (values.some((value) => !Number.isFinite(value))) return 0;
   if (
+    profile.fullRelevanceAtOrBelow < 0 ||
+    profile.zeroRelevanceAtOrAbove < 0 ||
     profile.zeroRelevanceAtOrAbove <= profile.fullRelevanceAtOrBelow ||
     profile.exactMasteryWeight < 0 ||
     profile.broadMasteryWeight < 0 ||
