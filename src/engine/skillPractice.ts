@@ -132,11 +132,7 @@ export function resolveSkillPracticeEpisode(
   const rawGain = Number(state.loop.worldState[gainKey] ?? 0);
   const gain = Number.isFinite(rawGain) && rawGain > 0 ? rawGain : 0;
   const competence = getSkillCompetence(state, skill.id);
-  const ceiling = getSkillCeiling(
-    state,
-    skill,
-    content.balance.skillLearning?.competenceMax ?? 100
-  );
+  const ceiling = getSkillCeiling(state, content, skill.id);
   const finalReason: SkillLearningReason =
     competence >= ceiling
       ? "selfTaughtLimit"
