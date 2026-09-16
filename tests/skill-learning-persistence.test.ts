@@ -31,25 +31,23 @@ function drillFixture() {
 describe("Slice 5 Skill persistence and runtime validation", () => {
   it("keeps competence, current ceiling, and known state across loop reset and save/load", () => {
     const { g } = drillFixture();
-    const skill = g.content.skills[SKILL];
-    expect(getSkillCeiling(g.state, skill, 100)).toBe(25);
+    expect(getSkillCeiling(g.state, g.content, SKILL)).toBe(25);
     expect(skillCeilingKey(SKILL) in g.state.persistent.progress).toBe(false);
     expect(isSkillKnown(g.state, SKILL)).toBe(false);
 
     setSkillCompetence(g.state, SKILL, 12.3456);
-    expect(setSkillCeiling(g.state, skill, 40, 100)).toBe(true);
+    expect(setSkillCeiling(g.state, g.content, SKILL, 40)).toBe(true);
     g.state.persistent.progress[skillKnownKey(SKILL)] = 1;
     g.voluntaryReset();
     g.beginNextLoop();
     const restored = deserializeGameState(serializeGameState(g.state));
     expect(getSkillCompetence(restored, SKILL)).toBe(12.3456);
-    expect(getSkillCeiling(restored, skill, 100)).toBe(40);
+    expect(getSkillCeiling(restored, g.content, SKILL)).toBe(40);
     expect(isSkillKnown(restored, SKILL)).toBe(true);
   });
 
   it("repairs malformed ceiling/known values and does not infer recognition from competence or history", () => {
     const { g } = drillFixture();
-    const skill = g.content.skills[SKILL];
     setSkillCompetence(g.state, SKILL, 8.5);
     g.state.persistent.muscleMemory.lifetimeReps.rep_group_combat = 999;
     g.state.flags.sentry_defeated = true;
@@ -58,7 +56,7 @@ describe("Slice 5 Skill persistence and runtime validation", () => {
 
     const restored = deserializeGameState(serializeGameState(g.state));
     expect(getSkillCompetence(restored, SKILL)).toBe(8.5);
-    expect(getSkillCeiling(restored, skill, 100)).toBe(25);
+    expect(getSkillCeiling(restored, g.content, SKILL)).toBe(25);
     expect(isSkillKnown(restored, SKILL)).toBe(false);
 
     g.state = restored;
@@ -71,14 +69,13 @@ describe("Slice 5 Skill persistence and runtime validation", () => {
 
   it("resolves malformed, below-baseline, and over-100 ceilings back to the authored baseline", () => {
     const { g } = drillFixture();
-    const skill = g.content.skills[SKILL];
     for (const malformed of [Number.NaN, -1, 10, 101, Number.POSITIVE_INFINITY]) {
       (g.state.persistent.progress as Record<string, unknown>)[skillCeilingKey(SKILL)] = malformed;
-      expect(getSkillCeiling(g.state, skill, 100)).toBe(25);
+      expect(getSkillCeiling(g.state, g.content, SKILL)).toBe(25);
     }
   });
 
-  it("fails closed in engine helpers for missing Skills, malformed quality, and absent relationships", () => {
+  it("fails closed for missing Skills/tuning, malformed quality, and absent relationships", () => {
     const { g, action, method } = drillFixture();
     const missingSkill = { ...method, skillRelationship: { ...method.skillRelationship!, skillId: "missing" } };
     expect(actionProgressionBreakdown(g.state, g.content, action, missingSkill).skillSpeed).toBe(1);
@@ -96,6 +93,11 @@ describe("Slice 5 Skill persistence and runtime validation", () => {
     const absent = { ...method, skillRelationship: undefined };
     expect(applySkillPractice(g.state, g.content, absent, 600, 1)).toBeNull();
     expect(actionProgressionBreakdown(g.state, g.content, action, absent).skillSpeed).toBe(1);
+
+    const missingTuning = cloneContent(g.content);
+    delete missingTuning.balance.skillLearning.skills[SKILL];
+    expect(actionProgressionBreakdown(g.state, missingTuning, action, method).skillSpeed).toBe(1);
+    expect(applySkillPractice(g.state, missingTuning, method, 600, 1)).toBeNull();
   });
 
   it("separates performance relevance from practice relevance", () => {
@@ -129,10 +131,17 @@ describe("Slice 5 Skill persistence and runtime validation", () => {
       (c) => { c.actions.act_train_swordplay.methods[0].skillRelationship!.performance = "speed" as never; },
       (c) => { c.actions.act_train_swordplay.methods[0].skillRelationship!.practice!.quality = 0; },
       (c) => { c.actions.act_train_swordplay.methods[0].skillRelationship!.practice!.challengeProfileId = "missing"; },
-      (c) => { c.balance.skillLearning.baseRatePerEffectiveHour = 0; },
-      (c) => { c.balance.skillLearning.plateauSnap = Number.NaN; },
+      (c) => { c.balance.skillLearning.skills[SKILL].baseRatePerEffectiveHour = 0; },
+      (c) => { c.balance.skillLearning.skills[SKILL].plateauSnap = Number.NaN; },
       (c) => { (c.balance.skillLearning.challengeProfiles.fixed_west_sentry as FixedCapabilitySkillChallengeProfile).zeroRelevanceAtOrAbove = 7; },
-      (c) => { c.skills[SKILL].selfTaughtCeiling = 101; },
+      (c) => { c.balance.skillLearning.skills[SKILL].selfTaughtCeiling = 101; },
+      (c) => { c.balance.skillLearning.competenceMax = 101; },
+      (c) => { c.balance.skillLearning.performanceMaxSpeed = 0.5; },
+      (c) => { c.balance.skillLearning.combinedProgressionMaxSpeed = 0.5; },
+      (c) => { c.balance.skillLearning.skills[SKILL].plateauSnap = 101; },
+      (c) => { delete c.balance.skillLearning.skills[SKILL]; },
+      (c) => { c.balance.skillLearning.skills.missing_skill = { selfTaughtCeiling: 25, baseRatePerEffectiveHour: 3.5, plateauSnap: 0.05 }; },
+      (c) => { (c.balance.skillLearning.challengeProfiles.fixed_west_sentry as FixedCapabilitySkillChallengeProfile).fullRelevanceAtOrBelow = -1; },
     ];
     for (const mutate of mutations) {
       const edited = cloneContent(base);
