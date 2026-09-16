@@ -427,10 +427,19 @@ export type SkillChallengeProfile =
   | AdaptiveSkillChallengeProfile
   | FixedCapabilitySkillChallengeProfile;
 
+export interface PerSkillLearningConfig {
+  /** Baseline ceiling reachable without instruction. */
+  selfTaughtCeiling: number;
+  /** Competence gained per effective in-loop hour before relevance/quality/diminishing returns. */
+  baseRatePerEffectiveHour: number;
+  /** Distance from the current ceiling that snaps to the literal plateau. */
+  plateauSnap: number;
+}
+
 export interface SkillLearningConfig {
   competenceMax: number;
-  baseRatePerEffectiveHour: number;
-  plateauSnap: number;
+  /** Learning tuning is owned per Skill so future Skills can progress at different rates. */
+  skills: Record<string, PerSkillLearningConfig>;
   performancePerCompetence: number;
   performanceMaxSpeed: number;
   combinedProgressionMaxSpeed: number;
@@ -474,8 +483,6 @@ export interface SkillDef {
   name: string;
   /** Broad transferable mundane competence domain. */
   description: string;
-  /** Baseline ceiling reachable without instruction. */
-  selfTaughtCeiling?: number;
 }
 
 export interface ContentPack {
