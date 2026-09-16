@@ -2,7 +2,7 @@ import type {
   ActionMethod,
   ContentIndex,
   FixedCapabilitySkillChallengeProfile,
-  SkillDef,
+  PerSkillLearningConfig,
 } from "../model/content";
 import type { GameState } from "../model/types";
 
@@ -86,23 +86,42 @@ export function setSkillCompetence(state: Pick<GameState, "persistent">, skillId
   state.persistent.progress[skillCompetenceKey(skillId)] = value;
 }
 
-function authoredSkillCeiling(skill: SkillDef, competenceMax: number): number {
-  const authored = skill.selfTaughtCeiling;
-  return typeof authored === "number" &&
-    Number.isFinite(authored) &&
-    authored > 0 &&
-    authored <= competenceMax
-    ? authored
-    : competenceMax;
+function resolvedPerSkillLearningConfig(
+  content: ContentIndex,
+  skillId: string
+): PerSkillLearningConfig | null {
+  const cfg = content.balance.skillLearning;
+  const competenceMax = cfg.competenceMax;
+  const learning = cfg.skills[skillId];
+  if (!content.skills[skillId] || !learning) return null;
+  if (
+    !Number.isFinite(competenceMax) ||
+    competenceMax <= 0 ||
+    competenceMax > 100 ||
+    !Number.isFinite(learning.selfTaughtCeiling) ||
+    learning.selfTaughtCeiling <= 0 ||
+    learning.selfTaughtCeiling > competenceMax ||
+    !Number.isFinite(learning.baseRatePerEffectiveHour) ||
+    learning.baseRatePerEffectiveHour <= 0 ||
+    !Number.isFinite(learning.plateauSnap) ||
+    learning.plateauSnap < 0 ||
+    learning.plateauSnap > competenceMax
+  ) {
+    return null;
+  }
+  return learning;
 }
 
 export function getSkillCeiling(
   state: Pick<GameState, "persistent">,
-  skill: SkillDef,
-  competenceMax = 100
+  content: ContentIndex,
+  skillId: string
 ): number {
-  const baseline = authoredSkillCeiling(skill, competenceMax);
-  const stored = state.persistent.progress?.[skillCeilingKey(skill.id)] as unknown;
+  const learning = resolvedPerSkillLearningConfig(content, skillId);
+  const competenceMax = content.balance.skillLearning.competenceMax;
+  if (!learning || !Number.isFinite(competenceMax)) return 0;
+  const baseline = learning.selfTaughtCeiling;
+  const stored = state.persistent.progress?.[skillCeilingKey(skillId)] as unknown;
   return typeof stored === "number" &&
     Number.isFinite(stored) &&
     stored >= baseline &&
@@ -113,13 +132,15 @@ export function getSkillCeiling(
 
 export function setSkillCeiling(
   state: Pick<GameState, "persistent">,
-  skill: SkillDef,
-  value: number,
-  competenceMax = 100
+  content: ContentIndex,
+  skillId: string,
+  value: number
 ): boolean {
-  const baseline = authoredSkillCeiling(skill, competenceMax);
-  if (!Number.isFinite(value) || value < baseline || value > competenceMax) return false;
-  state.persistent.progress[skillCeilingKey(skill.id)] = value;
+  const learning = resolvedPerSkillLearningConfig(content, skillId);
+  const competenceMax = content.balance.skillLearning.competenceMax;
+  if (!learning || !Number.isFinite(competenceMax)) return false;
+  if (!Number.isFinite(value) || value < learning.selfTaughtCeiling || value > competenceMax) return false;
+  state.persistent.progress[skillCeilingKey(skillId)] = value;
   return true;
 }
 
@@ -155,14 +176,9 @@ export function getSkillLearningSnapshot(
   content: ContentIndex,
   skillId: string
 ): SkillLearningSnapshot | null {
-  const skill = content.skills[skillId];
-  if (!skill) return null;
+  if (!content.skills[skillId] || !resolvedPerSkillLearningConfig(content, skillId)) return null;
   const competence = getSkillCompetence(state, skillId);
-  const ceiling = getSkillCeiling(
-    state,
-    skill,
-    content.balance.skillLearning?.competenceMax ?? 100
-  );
+  const ceiling = getSkillCeiling(state, content, skillId);
   return {
     skillId,
     competence,
@@ -180,6 +196,7 @@ export function skillPerformanceSpeed(
   const relationship = method.skillRelationship;
   if (!relationship || relationship.performance !== "time") return 1;
   if (!content.skills[relationship.skillId]) return 1;
+  if (!resolvedPerSkillLearningConfig(content, relationship.skillId)) return 1;
   const cfg = content.balance.skillLearning;
   if (!cfg || !Number.isFinite(cfg.performancePerCompetence) || cfg.performancePerCompetence < 0) return 1;
   if (!Number.isFinite(cfg.performanceMaxSpeed) || cfg.performanceMaxSpeed < 1) return 1;
@@ -245,9 +262,10 @@ export function applySkillPractice(
   const skill = relationship ? content.skills[relationship.skillId] : undefined;
   if (!relationship || !practice || !skill) return null;
 
-  const cfg = content.balance.skillLearning;
+  const learning = resolvedPerSkillLearningConfig(content, skill.id);
+  if (!learning) return null;
   const before = getSkillCompetence(state, skill.id);
-  const ceiling = getSkillCeiling(state, skill, cfg?.competenceMax ?? 100);
+  const ceiling = getSkillCeiling(state, content, skill.id);
   const stateLabel = classifySkillLearningState(before, ceiling);
   const safeRelevance = Number.isFinite(relevance) ? Math.min(1, Math.max(0, relevance)) : 0;
   const quality = practice.quality;
@@ -259,9 +277,6 @@ export function applySkillPractice(
     return { skillId: skill.id, before, after: before, gain: 0, ceiling, relevance: 0, state: stateLabel, reason: "challengeIrrelevant" };
   }
   if (
-    !cfg ||
-    !Number.isFinite(cfg.baseRatePerEffectiveHour) || cfg.baseRatePerEffectiveHour <= 0 ||
-    !Number.isFinite(cfg.plateauSnap) || cfg.plateauSnap < 0 ||
     !Number.isFinite(quality) || quality <= 0 ||
     !Number.isFinite(livedLoopSec) || livedLoopSec <= 0
   ) {
@@ -270,10 +285,10 @@ export function applySkillPractice(
 
   const hours = livedLoopSec / 3600;
   const candidate = ceiling - (ceiling - before) * Math.exp(
-    -(cfg.baseRatePerEffectiveHour * safeRelevance * quality * hours) / ceiling
+    -(learning.baseRatePerEffectiveHour * safeRelevance * quality * hours) / ceiling
   );
   const clamped = Math.min(ceiling, Math.max(before, candidate));
-  const after = ceiling - clamped <= cfg.plateauSnap ? ceiling : clamped;
+  const after = ceiling - clamped <= learning.plateauSnap ? ceiling : clamped;
   const gain = Math.max(0, after - before);
   if (gain > 0) {
     setSkillCompetence(state, skill.id, after);
