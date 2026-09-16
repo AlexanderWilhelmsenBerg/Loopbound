@@ -136,6 +136,49 @@ test("completed Mastery remains truthful and readable at 400px with 1.3× text",
 });
 
 
+test("loop-end summary surfaces first Swordsmanship recognition after a fatal outcome", async ({ page }) => {
+  await page.getByRole("button", { name: "A boy" }).click();
+  await closeDialogue(page);
+
+  const nav = page.getByRole("navigation", { name: "Game screens" });
+  await nav.getByRole("button", { name: /Settings/ }).click();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export save" }).click();
+  const download = await downloadPromise;
+  const downloadPath = await download.path();
+  if (!downloadPath) throw new Error("Exported save had no local path");
+  const exported = readFileSync(downloadPath, "utf8").trim();
+  const save = JSON.parse(Buffer.from(exported, "base64").toString("utf8"));
+
+  save.loop.ended = { cause: "death", headline: "The sentry cuts you down." };
+  save.pendingSummary = {
+    loopNumber: save.loop.loopNumber,
+    cause: "death",
+    headline: "The sentry cuts you down.",
+    flavor: "The loop pulls you back.",
+    inLoopDurationSec: 900,
+    muscleMemory: { total: { __dec: "0" }, perAction: [] },
+    aptitude: [],
+    lore: [],
+    journal: [],
+    newLearning: [{
+      title: "New learning",
+      text: "Swordsmanship recognized — repeated practice is becoming broader transferable technique. It is separate from familiarity with one exact task.",
+    }],
+    nextLoopNumber: save.loop.loopNumber + 1,
+  };
+
+  const editedExport = Buffer.from(JSON.stringify(save), "utf8").toString("base64");
+  await page.getByPlaceholder("Paste an exported save here to import…").fill(editedExport);
+  await page.getByRole("button", { name: "Import save" }).click();
+
+  const summary = page.locator(".summary-box");
+  await expect(summary.getByRole("heading", { name: "New learning recognized" })).toBeVisible();
+  await expect(summary.getByText(/Swordsmanship recognized.*broader transferable technique/i)).toBeVisible();
+  await expect(summary.getByText(/separate from familiarity with one exact task/i)).toBeVisible();
+  await expect(summary.getByText(/teacher|curriculum|Bellhollow|ceiling/i)).toHaveCount(0);
+});
+
 test("recognized Swordsmanship becomes Learning and stays usable at 400px / 1.3x", async ({ page }) => {
   await page.setViewportSize({ width: 400, height: 800 });
   await page.getByRole("button", { name: "A boy" }).click();
@@ -155,6 +198,7 @@ test("recognized Swordsmanship becomes Learning and stays usable at 400px / 1.3x
   save.persistent.progress ??= {};
   save.persistent.progress["skill:swordsmanship:competence"] = 10;
   save.persistent.progress["skill:swordsmanship:known"] = 1;
+  save.loop.worldState["skill:swordsmanship:gainThisLoop"] = 0.004;
 
   const editedExport = Buffer.from(JSON.stringify(save), "utf8").toString("base64");
   await page.getByPlaceholder("Paste an exported save here to import…").fill(editedExport);
@@ -168,6 +212,8 @@ test("recognized Swordsmanship becomes Learning and stays usable at 400px / 1.3x
   await expect(page.getByRole("heading", { name: "Skills" })).toBeVisible();
   await expect(page.getByText("Swordsmanship", { exact: true })).toBeVisible();
   await expect(page.getByText(/10\.00 competence/)).toBeVisible();
+  await expect(page.getByText("+<0.01 this loop", { exact: true })).toBeVisible();
+  await expect(page.getByText("+0.00 this loop", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Mastery / Familiarity" })).toBeVisible();
   await expect(page.getByText(/teacher|curriculum|Bellhollow/i)).toHaveCount(0);
 

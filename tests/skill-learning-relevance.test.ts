@@ -59,6 +59,36 @@ describe("Slice 5 challenge relevance and transfer", () => {
     expect(fixedSkillChallengeRelevance(p, { ...base, competence: 24 })).toBe(0);
   });
 
+  it("fails closed for owned null/malformed challenge profiles and malformed Mastery-group dependencies", () => {
+    const cases: unknown[] = [
+      null,
+      {},
+      {
+        kind: "fixedCapability",
+        masteryGroupId: "combat",
+        fullRelevanceAtOrBelow: 8,
+        zeroRelevanceAtOrAbove: 24,
+        exactMasteryWeight: 6,
+      },
+    ];
+
+    for (const malformed of cases) {
+      const g = sentryFixture();
+      const action = g.content.actions.act_fight_bandit_sentry;
+      const method = action.methods.find((m) => m.id === "method_sword")!;
+      (g.content.balance.skillLearning.challengeProfiles as unknown as Record<string, unknown>).fixed_west_sentry = malformed;
+      expect(() => skillPracticeRelevance(g.state, g.content, action, method)).not.toThrow();
+      expect(skillPracticeRelevance(g.state, g.content, action, method)).toBe(0);
+    }
+
+    const malformedGroup = sentryFixture();
+    const action = malformedGroup.content.actions.act_fight_bandit_sentry;
+    const method = action.methods.find((m) => m.id === "method_sword")!;
+    (malformedGroup.content.balance.mastery.groups as unknown as Record<string, unknown>).combat = null;
+    expect(() => skillPracticeRelevance(malformedGroup.state, malformedGroup.content, action, method)).not.toThrow();
+    expect(skillPracticeRelevance(malformedGroup.state, malformedGroup.content, action, method)).toBe(0);
+  });
+
   it("uses reduced middle relevance and lets exact Mastery grow when broad Skill relevance is zero", () => {
     const middleGame = sentryFixture();
     const action = middleGame.content.actions.act_fight_bandit_sentry;

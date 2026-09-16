@@ -9,6 +9,7 @@ import {
   TRAVEL_GROUP_REP,
 } from "./modifiers";
 import { appendActivityLog } from "./activityLog";
+import { formatPositiveSkillGain } from "./skills";
 import {
   abandonSkillPracticeEpisode,
   beginSkillPracticeEpisode,
@@ -290,13 +291,13 @@ export class LoopboundGame extends Game {
       appendActivityLog(this.state, {
         kind: "skill",
         title: "New learning",
-        text: `${name} — repeated practice is becoming transferable technique.`,
+        text: `${name} recognized — repeated practice is becoming broader transferable technique. It is separate from familiarity with one exact task.`,
       });
     } else if (result.gain > 0) {
       appendActivityLog(this.state, {
         kind: "skill",
         title: `${name} improved`,
-        text: `Meaningful practice added ${result.gain.toFixed(2)} broader competence.`,
+        text: `Meaningful practice added ${formatPositiveSkillGain(result.gain)} broader competence.`,
       });
     }
     if (result.reason === "selfTaughtLimit") {
