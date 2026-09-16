@@ -171,6 +171,23 @@ describe("Slice 5 Skill persistence and runtime validation", () => {
     },
   );
 
+  it.each(["", "   "])(
+    "editable validation rejects blank challengeProfileId %j even when that profile key exists",
+    (blankProfileId) => {
+      const edited = cloneContent(applyFrameworkMetadata(loadContent()));
+      Object.defineProperty(edited.balance.skillLearning.challengeProfiles, blankProfileId, {
+        value: { kind: "adaptive" },
+        enumerable: true,
+        configurable: true,
+        writable: true,
+      });
+      edited.actions.act_train_swordplay.methods[0].skillRelationship!.practice!.challengeProfileId =
+        blankProfileId;
+
+      expect(() => validateEditableContent(edited)).toThrow(/non-empty challengeProfileId/i);
+    },
+  );
+
   it("editable validation rejects bad Skill references, profiles, performance, quality, balance, and ceilings", () => {
     const base = applyFrameworkMetadata(loadContent());
     const mutations: Array<(content: ReturnType<typeof cloneContent>) => void> = [

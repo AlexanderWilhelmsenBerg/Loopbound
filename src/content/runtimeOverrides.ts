@@ -226,13 +226,12 @@ function validateMethodSkillRelationship(
     min: 0,
     exclusiveMin: true,
   });
-  if (
-    typeof practice.challengeProfileId !== "string" ||
-    !hasOwn(challengeProfiles, practice.challengeProfileId)
-  ) {
-    throw new Error(
-      `${where} references unknown Skill challenge profile: ${String(practice.challengeProfileId)}`
-    );
+  const challengeProfileId = practice.challengeProfileId;
+  if (typeof challengeProfileId !== "string" || challengeProfileId.trim().length === 0) {
+    throw new Error(`${where} skillRelationship practice needs non-empty challengeProfileId.`);
+  }
+  if (!hasOwn(challengeProfiles, challengeProfileId)) {
+    throw new Error(`${where} references unknown Skill challenge profile: ${challengeProfileId}`);
   }
 }
 

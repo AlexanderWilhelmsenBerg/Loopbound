@@ -201,6 +201,28 @@ describe("content-schema/validate.mjs", () => {
     expect(output).toContain('unknown Skill challenge profile "missing_profile"');
   });
 
+  it.each(["", "   "])(
+    "rejects blank challengeProfileId %j even when that profile key exists",
+    (blankProfileId) => {
+      patchPack("src/content/core.json", (pack) => {
+        const drill = pack.actions.find((a: { id: string }) => a.id === "act_train_swordplay");
+        drill.methods[0].skillRelationship.practice.challengeProfileId = blankProfileId;
+      });
+      patchPack("src/content/balance.json", (pack) => {
+        Object.defineProperty(pack.skillLearning.challengeProfiles, blankProfileId, {
+          value: { kind: "adaptive" },
+          enumerable: true,
+          configurable: true,
+          writable: true,
+        });
+      });
+
+      const { status, output } = validate();
+      expect(status).toBe(1);
+      expect(output).toContain("Skill practice needs non-empty challengeProfileId");
+    },
+  );
+
   it("rejects invalid per-Skill learning balance and challenge thresholds", () => {
     patchPack("src/content/balance.json", (pack) => {
       const sword = pack.skillLearning.skills.swordsmanship;
