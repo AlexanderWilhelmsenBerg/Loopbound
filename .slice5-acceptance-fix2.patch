@@ -1,0 +1,395 @@
+diff --git a/content-schema/validate.mjs b/content-schema/validate.mjs
+index 1120e40..761bdd3 100644
+--- a/content-schema/validate.mjs
++++ b/content-schema/validate.mjs
+@@ -13,6 +13,7 @@ import { dirname, join } from "node:path";
+ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+ const errors = [];
+ const err = (file, msg) => errors.push(`${file}: ${msg}`);
++const hasOwn = (record, key) => Object.prototype.hasOwnProperty.call(record, key);
+ 
+ function load(rel) {
+   try {
+@@ -311,7 +312,11 @@ function checkReferences(packs) {
+         if (m.skillRelationship) {
+           need(skills, m.skillRelationship.skillId, file, `action ${action.id}/${m.id}`, "Skill");
+           const profileId = m.skillRelationship.practice?.challengeProfileId;
+-          if (profileId !== undefined && !balance?.skillLearning?.challengeProfiles?.[profileId]) {
++          const challengeProfiles = balance?.skillLearning?.challengeProfiles;
++          if (
++            profileId !== undefined &&
++            (!challengeProfiles || typeof challengeProfiles !== "object" || !hasOwn(challengeProfiles, profileId))
++          ) {
+             err(file, `action ${action.id}/${m.id}: unknown Skill challenge profile "${profileId}"`);
+           }
+         }
+@@ -414,7 +419,12 @@ if (balance) {
+           err("balance.json", `${where}.kind must be "adaptive" or "fixedCapability"`);
+           continue;
+         }
+-        if (!balance.mastery?.groups?.[profile.masteryGroupId]) {
++        const masteryGroups = balance.mastery?.groups;
++        if (
++          typeof profile.masteryGroupId !== "string" ||
++          !masteryGroups ||
++          !hasOwn(masteryGroups, profile.masteryGroupId)
++        ) {
+           err("balance.json", `${where}.masteryGroupId "${profile.masteryGroupId}" is not a mastery group`);
+         }
+         const full = profile.fullRelevanceAtOrBelow;
+@@ -447,7 +457,12 @@ if (balance) {
+     if (typeof ex.crossLoopTimePenaltyDivisor !== "number" || ex.crossLoopTimePenaltyDivisor < 1) {
+       err("balance.json", "exploration.crossLoopTimePenaltyDivisor must be a number >= 1");
+     }
+-    if (!balance.mastery?.groups?.[ex.masteryGroupId]) {
++    const masteryGroups = balance.mastery?.groups;
++    if (
++      typeof ex.masteryGroupId !== "string" ||
++      !masteryGroups ||
++      !hasOwn(masteryGroups, ex.masteryGroupId)
++    ) {
+       err("balance.json", `exploration.masteryGroupId "${ex.masteryGroupId}" is not a mastery group`);
+     }
+   }
+@@ -506,7 +521,7 @@ if (balance?.skillLearning?.skills && typeof balance.skillLearning.skills === "o
+     }
+   }
+   for (const skillId of authoredSkills) {
+-    if (!(skillId in balance.skillLearning.skills)) {
++    if (!hasOwn(balance.skillLearning.skills, skillId)) {
+       err("balance.json", `missing skillLearning.skills.${skillId} tuning`);
+     }
+   }
+diff --git a/src/content/runtimeOverrides.ts b/src/content/runtimeOverrides.ts
+index 42abf32..fcb0b6d 100644
+--- a/src/content/runtimeOverrides.ts
++++ b/src/content/runtimeOverrides.ts
+@@ -12,6 +12,10 @@ const actionCategories = new Set<string>(ACTION_CATEGORIES);
+ const actionExertions = new Set<string>(ACTION_EXERTIONS);
+ const actionPersistence = new Set<string>(ACTION_PERSISTENCE_SEMANTICS);
+ 
++function hasOwn(record: object, key: PropertyKey): boolean {
++  return Object.prototype.hasOwnProperty.call(record, key);
++}
++
+ function validateSkillConditionReferences(
+   node: unknown,
+   skills: Record<string, unknown>,
+@@ -27,7 +31,7 @@ function validateSkillConditionReferences(
+     if (typeof record.skillId !== "string" || record.skillId.trim().length === 0) {
+       throw new Error(`${where} skillAtLeast needs a non-empty skillId.`);
+     }
+-    if (!(record.skillId in skills)) {
++    if (!hasOwn(skills, record.skillId)) {
+       throw new Error(`${where} references unknown Skill: ${record.skillId}`);
+     }
+     if (
+@@ -111,7 +115,7 @@ function validateSkillLearning(content: Partial<ContentIndex>): void {
+   const skills = content.skills ?? {};
+   for (const [skillId, tuning] of Object.entries(learning.skills)) {
+     const where = `balance.skillLearning.skills.${skillId}`;
+-    if (skillId.trim().length === 0 || !(skillId in skills)) {
++    if (skillId.trim().length === 0 || !hasOwn(skills, skillId)) {
+       throw new Error(`${where} references unknown Skill: ${skillId || "<blank>"}`);
+     }
+     if (!tuning || typeof tuning !== "object" || Array.isArray(tuning)) {
+@@ -132,7 +136,7 @@ function validateSkillLearning(content: Partial<ContentIndex>): void {
+     });
+   }
+   for (const skillId of Object.keys(skills)) {
+-    if (!(skillId in learning.skills)) {
++    if (!hasOwn(learning.skills, skillId)) {
+       throw new Error(`Missing balance.skillLearning.skills.${skillId} tuning.`);
+     }
+   }
+@@ -152,9 +156,11 @@ function validateSkillLearning(content: Partial<ContentIndex>): void {
+     if (profile.kind !== "fixedCapability") {
+       throw new Error(`Skill challenge profile ${id} has invalid kind.`);
+     }
++    const masteryGroups = content.balance?.mastery?.groups;
+     if (
+       typeof profile.masteryGroupId !== "string" ||
+-      !content.balance?.mastery?.groups?.[profile.masteryGroupId]
++      !masteryGroups ||
++      !hasOwn(masteryGroups, profile.masteryGroupId)
+     ) {
+       throw new Error(
+         `Skill challenge profile ${id} references unknown mastery group: ${String(profile.masteryGroupId)}`
+@@ -199,7 +205,7 @@ function validateMethodSkillRelationship(
+     throw new Error(`${where} skillRelationship must be an object.`);
+   }
+   const relationship = method.skillRelationship as Record<string, unknown>;
+-  if (typeof relationship.skillId !== "string" || !(relationship.skillId in skills)) {
++  if (typeof relationship.skillId !== "string" || !hasOwn(skills, relationship.skillId)) {
+     throw new Error(
+       `${where} skillRelationship references unknown Skill: ${String(relationship.skillId)}`
+     );
+@@ -222,7 +228,7 @@ function validateMethodSkillRelationship(
+   });
+   if (
+     typeof practice.challengeProfileId !== "string" ||
+-    !(practice.challengeProfileId in challengeProfiles)
++    !hasOwn(challengeProfiles, practice.challengeProfileId)
+   ) {
+     throw new Error(
+       `${where} references unknown Skill challenge profile: ${String(practice.challengeProfileId)}`
+diff --git a/src/engine/LoopboundGame.ts b/src/engine/LoopboundGame.ts
+index dc9ce5a..c13b3d6 100644
+--- a/src/engine/LoopboundGame.ts
++++ b/src/engine/LoopboundGame.ts
+@@ -98,9 +98,13 @@ export class LoopboundGame extends Game {
+         const step = Math.min(30, remaining, Math.max(0.001, task.remainingLoopSec));
+         const mastery = actionMasteryBreakdown(this.state, this.content, action, method);
+ 
+-        // Broad Skill learning rides the same bounded lived-time step as
+-        // Mastery. There is no second timer and no completion-only award.
+-        creditSkillPractice(this.state, this.content, action, method, step);
++        // Offline completion can leave remainingLoopSec <= 0 for the first
++        // live tick that finalizes the task. Only credit Skill practice for
++        // execution time that was still unlived when this tick began.
++        const livedSkillStep = Math.min(step, Math.max(0, task.remainingLoopSec));
++        if (livedSkillStep > 0) {
++          creditSkillPractice(this.state, this.content, action, method, livedSkillStep);
++        }
+ 
+         if (method.practice) {
+           // Long dangerous practice supplies a continuous task rate. The broad
+diff --git a/src/engine/skillPractice.ts b/src/engine/skillPractice.ts
+index 889a79d..a1c75b7 100644
+--- a/src/engine/skillPractice.ts
++++ b/src/engine/skillPractice.ts
+@@ -16,6 +16,10 @@ import {
+ 
+ const EPISODE_REASON_PREFIX = "skillPracticeReason:";
+ 
++function hasOwn(record: object, key: PropertyKey): boolean {
++  return Object.prototype.hasOwnProperty.call(record, key);
++}
++
+ function episodeReasonKey(actionId: string, methodId: string, skillId: string): string {
+   return `${EPISODE_REASON_PREFIX}${actionId}:${methodId}:${skillId}`;
+ }
+@@ -23,7 +27,7 @@ function episodeReasonKey(actionId: string, methodId: string, skillId: string):
+ function qualifyingRelationship(content: ContentIndex, method: ActionMethod) {
+   const relationship = method.skillRelationship;
+   if (!relationship?.practice) return null;
+-  if (!content.skills[relationship.skillId]) return null;
++  if (!hasOwn(content.skills, relationship.skillId)) return null;
+   return relationship;
+ }
+ 
+@@ -51,13 +55,16 @@ export function skillPracticeRelevance(
+   if (!relationship) return 0;
+   const profiles = content.balance?.skillLearning?.challengeProfiles;
+   if (!profiles || typeof profiles !== "object") return 0;
+-  const profile = profiles[relationship.practice!.challengeProfileId];
+-  if (!profile) return 0;
++  const profileId = relationship.practice!.challengeProfileId;
++  if (!hasOwn(profiles, profileId)) return 0;
++  const profile = profiles[profileId];
+   if (profile.kind === "adaptive") return 1;
+ 
+   const mastery = actionMasteryBreakdown(state, content, action, method);
+   if (!mastery.groupId || mastery.groupId !== profile.masteryGroupId) return 0;
+-  const groupConfig = content.balance.mastery.groups[profile.masteryGroupId];
++  const masteryGroups = content.balance.mastery.groups;
++  if (!hasOwn(masteryGroups, profile.masteryGroupId)) return 0;
++  const groupConfig = masteryGroups[profile.masteryGroupId];
+   const groupMaxSpeed = groupConfig?.maxSpeed ?? content.balance.mastery.group.maxSpeed;
+   const groupSoftCap = groupConfig?.softCapReps ?? content.balance.mastery.group.softCapReps;
+   const groupSpeed = mastery.groupRepId
+@@ -126,6 +133,7 @@ export function resolveSkillPracticeEpisode(
+ ): ResolvedSkillPracticeEpisode | null {
+   const relationship = qualifyingRelationship(content, method);
+   if (!relationship) return null;
++  if (!hasOwn(content.skills, relationship.skillId)) return null;
+   const skill = content.skills[relationship.skillId];
+   const gainKey = skillPracticeEpisodeGainKey(action.id, method.id, skill.id);
+   const reasonKey = episodeReasonKey(action.id, method.id, skill.id);
+diff --git a/src/engine/skills.ts b/src/engine/skills.ts
+index 7432e51..07d5913 100644
+--- a/src/engine/skills.ts
++++ b/src/engine/skills.ts
+@@ -6,6 +6,10 @@ import type {
+ } from "../model/content";
+ import type { GameState } from "../model/types";
+ 
++function hasOwn(record: object, key: PropertyKey): boolean {
++  return Object.prototype.hasOwnProperty.call(record, key);
++}
++
+ const SKILL_PREFIX = "skill:";
+ const SKILL_COMPETENCE_SUFFIX = ":competence";
+ const SKILL_CEILING_SUFFIX = ":ceiling";
+@@ -95,8 +99,8 @@ function resolvedPerSkillLearningConfig(
+   const competenceMax = cfg.competenceMax;
+   const tunings = cfg.skills;
+   if (!tunings || typeof tunings !== "object") return null;
++  if (!hasOwn(content.skills, skillId) || !hasOwn(tunings, skillId)) return null;
+   const learning = tunings[skillId];
+-  if (!content.skills[skillId] || !learning) return null;
+   if (
+     !Number.isFinite(competenceMax) ||
+     competenceMax <= 0 ||
+@@ -179,7 +183,7 @@ export function getSkillLearningSnapshot(
+   content: ContentIndex,
+   skillId: string
+ ): SkillLearningSnapshot | null {
+-  if (!content.skills[skillId] || !resolvedPerSkillLearningConfig(content, skillId)) return null;
++  if (!hasOwn(content.skills, skillId) || !resolvedPerSkillLearningConfig(content, skillId)) return null;
+   const competence = getSkillCompetence(state, skillId);
+   const ceiling = getSkillCeiling(state, content, skillId);
+   return {
+@@ -198,7 +202,7 @@ export function skillPerformanceSpeed(
+ ): number {
+   const relationship = method.skillRelationship;
+   if (!relationship || relationship.performance !== "time") return 1;
+-  if (!content.skills[relationship.skillId]) return 1;
++  if (!hasOwn(content.skills, relationship.skillId)) return 1;
+   if (!resolvedPerSkillLearningConfig(content, relationship.skillId)) return 1;
+   const cfg = content.balance.skillLearning;
+   if (!cfg || !Number.isFinite(cfg.performancePerCompetence) || cfg.performancePerCompetence < 0) return 1;
+@@ -264,7 +268,9 @@ export function applySkillPractice(
+ ): SkillLearningResult | null {
+   const relationship = method.skillRelationship;
+   const practice = relationship?.practice;
+-  const skill = relationship ? content.skills[relationship.skillId] : undefined;
++  const skill = relationship && hasOwn(content.skills, relationship.skillId)
++    ? content.skills[relationship.skillId]
++    : undefined;
+   if (!relationship || !practice || !skill) return null;
+ 
+   const learning = resolvedPerSkillLearningConfig(content, skill.id);
+diff --git a/tests/content-validator.test.ts b/tests/content-validator.test.ts
+index 798a57f..a66cac0 100644
+--- a/tests/content-validator.test.ts
++++ b/tests/content-validator.test.ts
+@@ -250,4 +250,36 @@ describe("content-schema/validate.mjs", () => {
+     expect(status).toBe(1);
+     expect(output).toContain("missing skillLearning.skills.swordsmanship tuning");
+   });
++
++  it.each(["toString", "constructor", "__proto__"])(
++    "rejects prototype-colliding unknown references and tuning key %s",
++    (prototypeId) => {
++      patchPack("src/content/core.json", (pack) => {
++        const drill = pack.actions.find((a: { id: string }) => a.id === "act_train_swordplay");
++        drill.visibleIf = [{ type: "skillAtLeast", skillId: prototypeId, competence: 1 }];
++        drill.methods[0].skillRelationship.skillId = prototypeId;
++        drill.methods[0].skillRelationship.practice.challengeProfileId = prototypeId;
++      });
++      patchPack("src/content/balance.json", (pack) => {
++        Object.defineProperty(pack.skillLearning.skills, prototypeId, {
++          value: {
++            selfTaughtCeiling: 25,
++            baseRatePerEffectiveHour: 3.5,
++            plateauSnap: 0.05,
++          },
++          enumerable: true,
++          configurable: true,
++          writable: true,
++        });
++        pack.skillLearning.challengeProfiles.fixed_west_sentry.masteryGroupId = prototypeId;
++      });
++
++      const { status, output } = validate();
++      expect(status).toBe(1);
++      expect(output).toContain(`unknown Skill "${prototypeId}"`);
++      expect(output).toContain(`unknown Skill challenge profile "${prototypeId}"`);
++      expect(output).toContain(`skillLearning.skills.${prototypeId} references unknown Skill`);
++      expect(output).toContain(`masteryGroupId "${prototypeId}" is not a mastery group`);
++    },
++  );
+ });
+diff --git a/tests/skill-learning-core.test.ts b/tests/skill-learning-core.test.ts
+index 1b0bf5c..b173f55 100644
+--- a/tests/skill-learning-core.test.ts
++++ b/tests/skill-learning-core.test.ts
+@@ -107,12 +107,27 @@ describe("Slice 5 Skill learning sources and formula", () => {
+     expect(g.state.persistent.muscleMemory.lifetimeReps.rep_task_act_fight_bandit_sentry ?? 0).toBeGreaterThan(0);
+   });
+ 
+-  it("allows safe offline drill learning only for elapsed simulation and keeps sentry offline-ineligible", () => {
++  it("allows exact safe offline drill learning and keeps sentry offline-ineligible", () => {
+     const { g: drill } = drillFixture();
+     expect(drill.performAction("act_train_swordplay", "m_drill")).toBe(true);
++    const task = drill.state.loop.activeTask;
++    if (!task || task.kind !== "action") throw new Error("expected active drill task");
++    const fullDuration = task.remainingLoopSec;
++    const beforeOffline = getSkillCompetence(drill.state, SKILL);
++
+     drill.state.meta.lastSeenAt = Date.now() - 30_000;
+     drill.applyOfflineProgress();
+-    expect(getSkillCompetence(drill.state, SKILL)).toBeGreaterThan(0);
++
++    const afterOffline = getSkillCompetence(drill.state, SKILL);
++    const expected = 25 - (25 - beforeOffline) * Math.exp(-(3.5 * (fullDuration / 3600)) / 25);
++    expect(afterOffline).toBeCloseTo(expected, 10);
++    expect(drill.state.loop.activeTask?.remainingLoopSec ?? 0).toBeLessThanOrEqual(0);
++
++    // Generic offline simulation leaves completion for the first live tick.
++    // That tick may finalize the task, but must not invent another 0.001s of practice.
++    drill.advanceLoop(1);
++    expect(getSkillCompetence(drill.state, SKILL)).toBeCloseTo(afterOffline, 12);
++    expect(isSkillKnown(drill.state, SKILL)).toBe(true);
+ 
+     const sentry = sentryFixture();
+     expect(sentry.performAction("act_fight_bandit_sentry", "method_sword")).toBe(true);
+diff --git a/tests/skill-learning-persistence.test.ts b/tests/skill-learning-persistence.test.ts
+index 7e737de..a4605d7 100644
+--- a/tests/skill-learning-persistence.test.ts
++++ b/tests/skill-learning-persistence.test.ts
+@@ -124,6 +124,53 @@ describe("Slice 5 Skill persistence and runtime validation", () => {
+     expect(getSkillCompetence(g.state, SKILL)).toBeGreaterThan(before);
+   });
+ 
++  it.each(["toString", "constructor", "__proto__"])(
++    "editable validation rejects prototype-colliding unknown references and tuning key %s",
++    (prototypeId) => {
++      const base = applyFrameworkMetadata(loadContent());
++      const expectRejected = (
++        mutate: (content: ReturnType<typeof cloneContent>) => void
++      ): void => {
++        const edited = cloneContent(base);
++        mutate(edited);
++        expect(() => validateEditableContent(edited)).toThrow(
++          /Skill|skill|profile|mastery group|tuning/i
++        );
++      };
++
++      expectRejected((content) => {
++        content.actions.act_train_swordplay.visibleIf = [
++          { type: "skillAtLeast", skillId: prototypeId, competence: 1 },
++        ];
++      });
++      expectRejected((content) => {
++        content.actions.act_train_swordplay.methods[0].skillRelationship!.skillId = prototypeId;
++      });
++      expectRejected((content) => {
++        Object.defineProperty(content.balance.skillLearning.skills, prototypeId, {
++          value: {
++            selfTaughtCeiling: 25,
++            baseRatePerEffectiveHour: 3.5,
++            plateauSnap: 0.05,
++          },
++          enumerable: true,
++          configurable: true,
++          writable: true,
++        });
++      });
++      expectRejected((content) => {
++        content.actions.act_train_swordplay.methods[0].skillRelationship!.practice!.challengeProfileId =
++          prototypeId;
++      });
++      expectRejected((content) => {
++        (
++          content.balance.skillLearning.challengeProfiles
++            .fixed_west_sentry as FixedCapabilitySkillChallengeProfile
++        ).masteryGroupId = prototypeId;
++      });
++    },
++  );
++
+   it("editable validation rejects bad Skill references, profiles, performance, quality, balance, and ceilings", () => {
+     const base = applyFrameworkMetadata(loadContent());
+     const mutations: Array<(content: ReturnType<typeof cloneContent>) => void> = [
