@@ -12,6 +12,10 @@ const actionCategories = new Set<string>(ACTION_CATEGORIES);
 const actionExertions = new Set<string>(ACTION_EXERTIONS);
 const actionPersistence = new Set<string>(ACTION_PERSISTENCE_SEMANTICS);
 
+function hasOwn(record: object, key: PropertyKey): boolean {
+  return Object.prototype.hasOwnProperty.call(record, key);
+}
+
 function validateSkillConditionReferences(
   node: unknown,
   skills: Record<string, unknown>,
@@ -27,7 +31,7 @@ function validateSkillConditionReferences(
     if (typeof record.skillId !== "string" || record.skillId.trim().length === 0) {
       throw new Error(`${where} skillAtLeast needs a non-empty skillId.`);
     }
-    if (!(record.skillId in skills)) {
+    if (!hasOwn(skills, record.skillId)) {
       throw new Error(`${where} references unknown Skill: ${record.skillId}`);
     }
     if (
@@ -111,7 +115,7 @@ function validateSkillLearning(content: Partial<ContentIndex>): void {
   const skills = content.skills ?? {};
   for (const [skillId, tuning] of Object.entries(learning.skills)) {
     const where = `balance.skillLearning.skills.${skillId}`;
-    if (skillId.trim().length === 0 || !(skillId in skills)) {
+    if (skillId.trim().length === 0 || !hasOwn(skills, skillId)) {
       throw new Error(`${where} references unknown Skill: ${skillId || "<blank>"}`);
     }
     if (!tuning || typeof tuning !== "object" || Array.isArray(tuning)) {
@@ -132,7 +136,7 @@ function validateSkillLearning(content: Partial<ContentIndex>): void {
     });
   }
   for (const skillId of Object.keys(skills)) {
-    if (!(skillId in learning.skills)) {
+    if (!hasOwn(learning.skills, skillId)) {
       throw new Error(`Missing balance.skillLearning.skills.${skillId} tuning.`);
     }
   }
@@ -152,9 +156,11 @@ function validateSkillLearning(content: Partial<ContentIndex>): void {
     if (profile.kind !== "fixedCapability") {
       throw new Error(`Skill challenge profile ${id} has invalid kind.`);
     }
+    const masteryGroups = content.balance?.mastery?.groups;
     if (
       typeof profile.masteryGroupId !== "string" ||
-      !content.balance?.mastery?.groups?.[profile.masteryGroupId]
+      !masteryGroups ||
+      !hasOwn(masteryGroups, profile.masteryGroupId)
     ) {
       throw new Error(
         `Skill challenge profile ${id} references unknown mastery group: ${String(profile.masteryGroupId)}`
@@ -199,7 +205,7 @@ function validateMethodSkillRelationship(
     throw new Error(`${where} skillRelationship must be an object.`);
   }
   const relationship = method.skillRelationship as Record<string, unknown>;
-  if (typeof relationship.skillId !== "string" || !(relationship.skillId in skills)) {
+  if (typeof relationship.skillId !== "string" || !hasOwn(skills, relationship.skillId)) {
     throw new Error(
       `${where} skillRelationship references unknown Skill: ${String(relationship.skillId)}`
     );
@@ -222,7 +228,7 @@ function validateMethodSkillRelationship(
   });
   if (
     typeof practice.challengeProfileId !== "string" ||
-    !(practice.challengeProfileId in challengeProfiles)
+    !hasOwn(challengeProfiles, practice.challengeProfileId)
   ) {
     throw new Error(
       `${where} references unknown Skill challenge profile: ${String(practice.challengeProfileId)}`

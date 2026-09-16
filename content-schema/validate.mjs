@@ -13,6 +13,7 @@ import { dirname, join } from "node:path";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const errors = [];
 const err = (file, msg) => errors.push(`${file}: ${msg}`);
+const hasOwn = (record, key) => Object.prototype.hasOwnProperty.call(record, key);
 
 function load(rel) {
   try {
@@ -311,7 +312,11 @@ function checkReferences(packs) {
         if (m.skillRelationship) {
           need(skills, m.skillRelationship.skillId, file, `action ${action.id}/${m.id}`, "Skill");
           const profileId = m.skillRelationship.practice?.challengeProfileId;
-          if (profileId !== undefined && !balance?.skillLearning?.challengeProfiles?.[profileId]) {
+          const challengeProfiles = balance?.skillLearning?.challengeProfiles;
+          if (
+            profileId !== undefined &&
+            (!challengeProfiles || typeof challengeProfiles !== "object" || !hasOwn(challengeProfiles, profileId))
+          ) {
             err(file, `action ${action.id}/${m.id}: unknown Skill challenge profile "${profileId}"`);
           }
         }
@@ -414,7 +419,12 @@ if (balance) {
           err("balance.json", `${where}.kind must be "adaptive" or "fixedCapability"`);
           continue;
         }
-        if (!balance.mastery?.groups?.[profile.masteryGroupId]) {
+        const masteryGroups = balance.mastery?.groups;
+        if (
+          typeof profile.masteryGroupId !== "string" ||
+          !masteryGroups ||
+          !hasOwn(masteryGroups, profile.masteryGroupId)
+        ) {
           err("balance.json", `${where}.masteryGroupId "${profile.masteryGroupId}" is not a mastery group`);
         }
         const full = profile.fullRelevanceAtOrBelow;
@@ -447,7 +457,12 @@ if (balance) {
     if (typeof ex.crossLoopTimePenaltyDivisor !== "number" || ex.crossLoopTimePenaltyDivisor < 1) {
       err("balance.json", "exploration.crossLoopTimePenaltyDivisor must be a number >= 1");
     }
-    if (!balance.mastery?.groups?.[ex.masteryGroupId]) {
+    const masteryGroups = balance.mastery?.groups;
+    if (
+      typeof ex.masteryGroupId !== "string" ||
+      !masteryGroups ||
+      !hasOwn(masteryGroups, ex.masteryGroupId)
+    ) {
       err("balance.json", `exploration.masteryGroupId "${ex.masteryGroupId}" is not a mastery group`);
     }
   }
@@ -506,7 +521,7 @@ if (balance?.skillLearning?.skills && typeof balance.skillLearning.skills === "o
     }
   }
   for (const skillId of authoredSkills) {
-    if (!(skillId in balance.skillLearning.skills)) {
+    if (!hasOwn(balance.skillLearning.skills, skillId)) {
       err("balance.json", `missing skillLearning.skills.${skillId} tuning`);
     }
   }

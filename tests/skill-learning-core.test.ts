@@ -107,12 +107,27 @@ describe("Slice 5 Skill learning sources and formula", () => {
     expect(g.state.persistent.muscleMemory.lifetimeReps.rep_task_act_fight_bandit_sentry ?? 0).toBeGreaterThan(0);
   });
 
-  it("allows safe offline drill learning only for elapsed simulation and keeps sentry offline-ineligible", () => {
+  it("allows exact safe offline drill learning and keeps sentry offline-ineligible", () => {
     const { g: drill } = drillFixture();
     expect(drill.performAction("act_train_swordplay", "m_drill")).toBe(true);
+    const task = drill.state.loop.activeTask;
+    if (!task || task.kind !== "action") throw new Error("expected active drill task");
+    const fullDuration = task.remainingLoopSec;
+    const beforeOffline = getSkillCompetence(drill.state, SKILL);
+
     drill.state.meta.lastSeenAt = Date.now() - 30_000;
     drill.applyOfflineProgress();
-    expect(getSkillCompetence(drill.state, SKILL)).toBeGreaterThan(0);
+
+    const afterOffline = getSkillCompetence(drill.state, SKILL);
+    const expected = 25 - (25 - beforeOffline) * Math.exp(-(3.5 * (fullDuration / 3600)) / 25);
+    expect(afterOffline).toBeCloseTo(expected, 10);
+    expect(drill.state.loop.activeTask?.remainingLoopSec ?? 0).toBeLessThanOrEqual(0);
+
+    // Generic offline simulation leaves completion for the first live tick.
+    // That tick may finalize the task, but must not invent another 0.001s of practice.
+    drill.advanceLoop(1);
+    expect(getSkillCompetence(drill.state, SKILL)).toBeCloseTo(afterOffline, 12);
+    expect(isSkillKnown(drill.state, SKILL)).toBe(true);
 
     const sentry = sentryFixture();
     expect(sentry.performAction("act_fight_bandit_sentry", "method_sword")).toBe(true);

@@ -6,6 +6,10 @@ import type {
 } from "../model/content";
 import type { GameState } from "../model/types";
 
+function hasOwn(record: object, key: PropertyKey): boolean {
+  return Object.prototype.hasOwnProperty.call(record, key);
+}
+
 const SKILL_PREFIX = "skill:";
 const SKILL_COMPETENCE_SUFFIX = ":competence";
 const SKILL_CEILING_SUFFIX = ":ceiling";
@@ -95,8 +99,8 @@ function resolvedPerSkillLearningConfig(
   const competenceMax = cfg.competenceMax;
   const tunings = cfg.skills;
   if (!tunings || typeof tunings !== "object") return null;
+  if (!hasOwn(content.skills, skillId) || !hasOwn(tunings, skillId)) return null;
   const learning = tunings[skillId];
-  if (!content.skills[skillId] || !learning) return null;
   if (
     !Number.isFinite(competenceMax) ||
     competenceMax <= 0 ||
@@ -179,7 +183,7 @@ export function getSkillLearningSnapshot(
   content: ContentIndex,
   skillId: string
 ): SkillLearningSnapshot | null {
-  if (!content.skills[skillId] || !resolvedPerSkillLearningConfig(content, skillId)) return null;
+  if (!hasOwn(content.skills, skillId) || !resolvedPerSkillLearningConfig(content, skillId)) return null;
   const competence = getSkillCompetence(state, skillId);
   const ceiling = getSkillCeiling(state, content, skillId);
   return {
@@ -198,7 +202,7 @@ export function skillPerformanceSpeed(
 ): number {
   const relationship = method.skillRelationship;
   if (!relationship || relationship.performance !== "time") return 1;
-  if (!content.skills[relationship.skillId]) return 1;
+  if (!hasOwn(content.skills, relationship.skillId)) return 1;
   if (!resolvedPerSkillLearningConfig(content, relationship.skillId)) return 1;
   const cfg = content.balance.skillLearning;
   if (!cfg || !Number.isFinite(cfg.performancePerCompetence) || cfg.performancePerCompetence < 0) return 1;
@@ -264,7 +268,9 @@ export function applySkillPractice(
 ): SkillLearningResult | null {
   const relationship = method.skillRelationship;
   const practice = relationship?.practice;
-  const skill = relationship ? content.skills[relationship.skillId] : undefined;
+  const skill = relationship && hasOwn(content.skills, relationship.skillId)
+    ? content.skills[relationship.skillId]
+    : undefined;
   if (!relationship || !practice || !skill) return null;
 
   const learning = resolvedPerSkillLearningConfig(content, skill.id);

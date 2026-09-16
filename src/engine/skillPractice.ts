@@ -16,6 +16,10 @@ import {
 
 const EPISODE_REASON_PREFIX = "skillPracticeReason:";
 
+function hasOwn(record: object, key: PropertyKey): boolean {
+  return Object.prototype.hasOwnProperty.call(record, key);
+}
+
 function episodeReasonKey(actionId: string, methodId: string, skillId: string): string {
   return `${EPISODE_REASON_PREFIX}${actionId}:${methodId}:${skillId}`;
 }
@@ -23,7 +27,7 @@ function episodeReasonKey(actionId: string, methodId: string, skillId: string): 
 function qualifyingRelationship(content: ContentIndex, method: ActionMethod) {
   const relationship = method.skillRelationship;
   if (!relationship?.practice) return null;
-  if (!content.skills[relationship.skillId]) return null;
+  if (!hasOwn(content.skills, relationship.skillId)) return null;
   return relationship;
 }
 
@@ -51,13 +55,16 @@ export function skillPracticeRelevance(
   if (!relationship) return 0;
   const profiles = content.balance?.skillLearning?.challengeProfiles;
   if (!profiles || typeof profiles !== "object") return 0;
-  const profile = profiles[relationship.practice!.challengeProfileId];
-  if (!profile) return 0;
+  const profileId = relationship.practice!.challengeProfileId;
+  if (!hasOwn(profiles, profileId)) return 0;
+  const profile = profiles[profileId];
   if (profile.kind === "adaptive") return 1;
 
   const mastery = actionMasteryBreakdown(state, content, action, method);
   if (!mastery.groupId || mastery.groupId !== profile.masteryGroupId) return 0;
-  const groupConfig = content.balance.mastery.groups[profile.masteryGroupId];
+  const masteryGroups = content.balance.mastery.groups;
+  if (!hasOwn(masteryGroups, profile.masteryGroupId)) return 0;
+  const groupConfig = masteryGroups[profile.masteryGroupId];
   const groupMaxSpeed = groupConfig?.maxSpeed ?? content.balance.mastery.group.maxSpeed;
   const groupSoftCap = groupConfig?.softCapReps ?? content.balance.mastery.group.softCapReps;
   const groupSpeed = mastery.groupRepId
@@ -126,6 +133,7 @@ export function resolveSkillPracticeEpisode(
 ): ResolvedSkillPracticeEpisode | null {
   const relationship = qualifyingRelationship(content, method);
   if (!relationship) return null;
+  if (!hasOwn(content.skills, relationship.skillId)) return null;
   const skill = content.skills[relationship.skillId];
   const gainKey = skillPracticeEpisodeGainKey(action.id, method.id, skill.id);
   const reasonKey = episodeReasonKey(action.id, method.id, skill.id);
