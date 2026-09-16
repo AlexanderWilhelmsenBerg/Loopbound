@@ -250,4 +250,36 @@ describe("content-schema/validate.mjs", () => {
     expect(status).toBe(1);
     expect(output).toContain("missing skillLearning.skills.swordsmanship tuning");
   });
+
+  it.each(["toString", "constructor", "__proto__"])(
+    "rejects prototype-colliding unknown references and tuning key %s",
+    (prototypeId) => {
+      patchPack("src/content/core.json", (pack) => {
+        const drill = pack.actions.find((a: { id: string }) => a.id === "act_train_swordplay");
+        drill.visibleIf = [{ type: "skillAtLeast", skillId: prototypeId, competence: 1 }];
+        drill.methods[0].skillRelationship.skillId = prototypeId;
+        drill.methods[0].skillRelationship.practice.challengeProfileId = prototypeId;
+      });
+      patchPack("src/content/balance.json", (pack) => {
+        Object.defineProperty(pack.skillLearning.skills, prototypeId, {
+          value: {
+            selfTaughtCeiling: 25,
+            baseRatePerEffectiveHour: 3.5,
+            plateauSnap: 0.05,
+          },
+          enumerable: true,
+          configurable: true,
+          writable: true,
+        });
+        pack.skillLearning.challengeProfiles.fixed_west_sentry.masteryGroupId = prototypeId;
+      });
+
+      const { status, output } = validate();
+      expect(status).toBe(1);
+      expect(output).toContain(`unknown Skill "${prototypeId}"`);
+      expect(output).toContain(`unknown Skill challenge profile "${prototypeId}"`);
+      expect(output).toContain(`skillLearning.skills.${prototypeId} references unknown Skill`);
+      expect(output).toContain(`masteryGroupId "${prototypeId}" is not a mastery group`);
+    },
+  );
 });

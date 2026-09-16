@@ -124,6 +124,53 @@ describe("Slice 5 Skill persistence and runtime validation", () => {
     expect(getSkillCompetence(g.state, SKILL)).toBeGreaterThan(before);
   });
 
+  it.each(["toString", "constructor", "__proto__"])(
+    "editable validation rejects prototype-colliding unknown references and tuning key %s",
+    (prototypeId) => {
+      const base = applyFrameworkMetadata(loadContent());
+      const expectRejected = (
+        mutate: (content: ReturnType<typeof cloneContent>) => void
+      ): void => {
+        const edited = cloneContent(base);
+        mutate(edited);
+        expect(() => validateEditableContent(edited)).toThrow(
+          /Skill|skill|profile|mastery group|tuning/i
+        );
+      };
+
+      expectRejected((content) => {
+        content.actions.act_train_swordplay.visibleIf = [
+          { type: "skillAtLeast", skillId: prototypeId, competence: 1 },
+        ];
+      });
+      expectRejected((content) => {
+        content.actions.act_train_swordplay.methods[0].skillRelationship!.skillId = prototypeId;
+      });
+      expectRejected((content) => {
+        Object.defineProperty(content.balance.skillLearning.skills, prototypeId, {
+          value: {
+            selfTaughtCeiling: 25,
+            baseRatePerEffectiveHour: 3.5,
+            plateauSnap: 0.05,
+          },
+          enumerable: true,
+          configurable: true,
+          writable: true,
+        });
+      });
+      expectRejected((content) => {
+        content.actions.act_train_swordplay.methods[0].skillRelationship!.practice!.challengeProfileId =
+          prototypeId;
+      });
+      expectRejected((content) => {
+        (
+          content.balance.skillLearning.challengeProfiles
+            .fixed_west_sentry as FixedCapabilitySkillChallengeProfile
+        ).masteryGroupId = prototypeId;
+      });
+    },
+  );
+
   it("editable validation rejects bad Skill references, profiles, performance, quality, balance, and ceilings", () => {
     const base = applyFrameworkMetadata(loadContent());
     const mutations: Array<(content: ReturnType<typeof cloneContent>) => void> = [

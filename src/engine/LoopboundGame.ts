@@ -98,9 +98,13 @@ export class LoopboundGame extends Game {
         const step = Math.min(30, remaining, Math.max(0.001, task.remainingLoopSec));
         const mastery = actionMasteryBreakdown(this.state, this.content, action, method);
 
-        // Broad Skill learning rides the same bounded lived-time step as
-        // Mastery. There is no second timer and no completion-only award.
-        creditSkillPractice(this.state, this.content, action, method, step);
+        // Offline completion can leave remainingLoopSec <= 0 for the first
+        // live tick that finalizes the task. Only credit Skill practice for
+        // execution time that was still unlived when this tick began.
+        const livedSkillStep = Math.min(step, Math.max(0, task.remainingLoopSec));
+        if (livedSkillStep > 0) {
+          creditSkillPractice(this.state, this.content, action, method, livedSkillStep);
+        }
 
         if (method.practice) {
           // Long dangerous practice supplies a continuous task rate. The broad
