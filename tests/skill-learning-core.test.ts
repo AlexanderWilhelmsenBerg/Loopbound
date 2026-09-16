@@ -149,6 +149,7 @@ describe("Slice 5 Skill learning sources and formula", () => {
     expect(getSkillCompetence(sentry.state, SKILL)).toBe(0);
   });
 
+  // Regression: a real gain below two-decimal precision must remain visibly positive.
   it("never presents a real positive near-plateau Skill gain as zero", () => {
     const { g } = drillFixture();
     setSkillCompetence(g.state, SKILL, 24.996);
