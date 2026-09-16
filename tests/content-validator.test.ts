@@ -201,22 +201,53 @@ describe("content-schema/validate.mjs", () => {
     expect(output).toContain('unknown Skill challenge profile "missing_profile"');
   });
 
-  it("rejects invalid Skill learning balance, challenge thresholds, and self-taught ceiling", () => {
+  it("rejects invalid per-Skill learning balance and challenge thresholds", () => {
     patchPack("src/content/balance.json", (pack) => {
-      pack.skillLearning.baseRatePerEffectiveHour = 0;
-      pack.skillLearning.plateauSnap = -1;
+      const sword = pack.skillLearning.skills.swordsmanship;
+      sword.baseRatePerEffectiveHour = 0;
+      sword.plateauSnap = -1;
+      sword.selfTaughtCeiling = 101;
+      pack.skillLearning.challengeProfiles.fixed_west_sentry.fullRelevanceAtOrBelow = -1;
       pack.skillLearning.challengeProfiles.fixed_west_sentry.zeroRelevanceAtOrAbove = 7;
       pack.skillLearning.challengeProfiles.fixed_west_sentry.masteryGroupId = "missing_group";
-    });
-    patchPack("src/content/core.json", (pack) => {
-      pack.skills[0].selfTaughtCeiling = 101;
     });
     const { status, output } = validate();
     expect(status).toBe(1);
     expect(output).toContain("baseRatePerEffectiveHour");
     expect(output).toContain("plateauSnap");
+    expect(output).toContain("selfTaughtCeiling");
+    expect(output).toContain("fullRelevanceAtOrBelow");
     expect(output).toContain("zeroRelevanceAtOrAbove");
     expect(output).toContain("missing_group");
-    expect(output).toContain("selfTaughtCeiling");
+  });
+
+  it("matches editable validation for Skill-learning bounds and Skill-key ownership", () => {
+    patchPack("src/content/balance.json", (pack) => {
+      pack.skillLearning.competenceMax = 101;
+      pack.skillLearning.performanceMaxSpeed = 0.5;
+      pack.skillLearning.combinedProgressionMaxSpeed = 0.5;
+      pack.skillLearning.skills.swordsmanship.plateauSnap = 102;
+      pack.skillLearning.skills.missing_skill = {
+        selfTaughtCeiling: 25,
+        baseRatePerEffectiveHour: 3.5,
+        plateauSnap: 0.05,
+      };
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("competenceMax");
+    expect(output).toContain("performanceMaxSpeed");
+    expect(output).toContain("combinedProgressionMaxSpeed");
+    expect(output).toContain("plateauSnap");
+    expect(output).toContain("missing_skill");
+  });
+
+  it("rejects a Skill definition with no per-Skill learning tuning", () => {
+    patchPack("src/content/balance.json", (pack) => {
+      delete pack.skillLearning.skills.swordsmanship;
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("missing skillLearning.skills.swordsmanship tuning");
   });
 });
