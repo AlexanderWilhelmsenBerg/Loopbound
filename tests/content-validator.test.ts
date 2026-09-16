@@ -208,7 +208,7 @@ describe("content-schema/validate.mjs", () => {
       sword.plateauSnap = -1;
       sword.selfTaughtCeiling = 101;
       pack.skillLearning.challengeProfiles.fixed_west_sentry.fullRelevanceAtOrBelow = -1;
-      pack.skillLearning.challengeProfiles.fixed_west_sentry.zeroRelevanceAtOrAbove = 7;
+      pack.skillLearning.challengeProfiles.fixed_west_sentry.zeroRelevanceAtOrAbove = -2;
       pack.skillLearning.challengeProfiles.fixed_west_sentry.masteryGroupId = "missing_group";
     });
     const { status, output } = validate();

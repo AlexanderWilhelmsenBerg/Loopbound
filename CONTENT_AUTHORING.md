@@ -297,12 +297,11 @@ Slice 5 activates the broad mundane Skill foundation. `SkillDef` remains ordinar
 {
   "id": "swordsmanship",
   "name": "Swordsmanship",
-  "description": "Broad transferable mundane competence in fighting effectively with swords.",
-  "selfTaughtCeiling": 25
+  "description": "Broad transferable mundane competence in fighting effectively with swords."
 }
 ```
 
-Skill IDs are stable references. They must be unique across loaded packs and use a non-empty ID, non-blank name and description. `selfTaughtCeiling`, when authored, must be finite, greater than zero and no greater than the configured competence maximum (`100` in Slice 5). Skill competence, the current ceiling and the persistent known marker are engine-owned state; content must not duplicate those facts as story flags or Mastery counters. Skills remain distinct from exact/broad **Mastery** and magical **Aptitude**.
+Skill IDs are stable references. They must be unique across loaded packs and use a non-empty ID, non-blank name and description. Skill competence, the current ceiling and the persistent known marker are engine-owned state; content must not duplicate those facts as story flags or Mastery counters. Skills remain distinct from exact/broad **Mastery** and magical **Aptitude**.
 
 Content may still use the read-only condition:
 
@@ -348,7 +347,19 @@ Sentry evocation, slip-past, sword acquisition, wizard force/disruption, and unr
 
 ### Skill learning balance and challenge profiles
 
-`src/content/balance.json` owns the shared learning constants and named challenge profiles. Slice-5 production values are `3.5` competence per effective in-loop hour, plateau snap `0.05`, Skill performance `+0.01×` per competence capped at `1.75×`, and Mastery×Skill combined progression capped at `8×`.
+`src/content/balance.json` owns per-Skill learning tuning plus shared performance constants and named challenge profiles. Every authored Skill must have exactly one `skillLearning.skills.<skillId>` entry, and every tuning key must reference a real Skill. Slice-5 Swordsmanship is authored as:
+
+```json
+"skills": {
+  "swordsmanship": {
+    "selfTaughtCeiling": 25,
+    "baseRatePerEffectiveHour": 3.5,
+    "plateauSnap": 0.05
+  }
+}
+```
+
+`selfTaughtCeiling` must be finite, greater than zero and no greater than the configured competence maximum (`100` in Slice 5). `baseRatePerEffectiveHour` must be finite and positive. `plateauSnap` must be finite, non-negative and no greater than the competence maximum. Shared Skill performance remains `+0.01×` per competence capped at `1.75×`, with Mastery×Skill combined progression capped at `8×`.
 
 An `adaptive` challenge profile supplies full relevance while the Skill is below its current ceiling. A `fixedCapability` profile names the broad Mastery group and the retained-capability thresholds/weights used to decide whether one fixed problem still teaches broader technique. Challenge profiles affect broad Skill learning only; they do not gate action availability or exact/broad Mastery.
 
