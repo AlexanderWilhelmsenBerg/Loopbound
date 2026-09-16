@@ -1,0 +1,33 @@
+name: Slice 5 Final Acceptance Fix
+
+on:
+  push:
+    branches:
+      - feature/slice-5-applied-skill-learning
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: feature/slice-5-applied-skill-learning
+          fetch-depth: 0
+      - name: Apply scoped acceptance fixes
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout 7ccd4a31575c91b88a424c72b99a184cf9d44ad2 -- src/engine/skills.ts
+          git apply .slice5-final-acceptance.patch
+          git diff --check
+          rm .slice5-final-acceptance.patch
+          rm .github/workflows/slice5-final-acceptance-fix.yml
+          git add -A
+          git commit -m "fix(slice-5): close final acceptance blockers"
+          git push
