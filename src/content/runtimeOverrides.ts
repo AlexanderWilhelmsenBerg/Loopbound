@@ -92,15 +92,6 @@ function validateSkillLearning(content: Partial<ContentIndex>): void {
     { min: 0, max: 100, exclusiveMin: true }
   );
   finiteNumber(
-    learning.baseRatePerEffectiveHour,
-    "balance.skillLearning.baseRatePerEffectiveHour",
-    { min: 0, exclusiveMin: true }
-  );
-  finiteNumber(learning.plateauSnap, "balance.skillLearning.plateauSnap", {
-    min: 0,
-    max: competenceMax,
-  });
-  finiteNumber(
     learning.performancePerCompetence,
     "balance.skillLearning.performancePerCompetence",
     { min: 0 }
@@ -113,6 +104,39 @@ function validateSkillLearning(content: Partial<ContentIndex>): void {
     "balance.skillLearning.combinedProgressionMaxSpeed",
     { min: 1 }
   );
+
+  if (!learning.skills || typeof learning.skills !== "object" || Array.isArray(learning.skills)) {
+    throw new Error("balance.skillLearning.skills must be an object keyed by Skill ID.");
+  }
+  const skills = content.skills ?? {};
+  for (const [skillId, tuning] of Object.entries(learning.skills)) {
+    const where = `balance.skillLearning.skills.${skillId}`;
+    if (skillId.trim().length === 0 || !(skillId in skills)) {
+      throw new Error(`${where} references unknown Skill: ${skillId || "<blank>"}`);
+    }
+    if (!tuning || typeof tuning !== "object" || Array.isArray(tuning)) {
+      throw new Error(`${where} must be an object.`);
+    }
+    finiteNumber(tuning.selfTaughtCeiling, `${where}.selfTaughtCeiling`, {
+      min: 0,
+      max: competenceMax,
+      exclusiveMin: true,
+    });
+    finiteNumber(tuning.baseRatePerEffectiveHour, `${where}.baseRatePerEffectiveHour`, {
+      min: 0,
+      exclusiveMin: true,
+    });
+    finiteNumber(tuning.plateauSnap, `${where}.plateauSnap`, {
+      min: 0,
+      max: competenceMax,
+    });
+  }
+  for (const skillId of Object.keys(skills)) {
+    if (!(skillId in learning.skills)) {
+      throw new Error(`Missing balance.skillLearning.skills.${skillId} tuning.`);
+    }
+  }
+
   if (
     !learning.challengeProfiles ||
     typeof learning.challengeProfiles !== "object" ||
@@ -138,11 +162,13 @@ function validateSkillLearning(content: Partial<ContentIndex>): void {
     }
     const full = finiteNumber(
       profile.fullRelevanceAtOrBelow,
-      `Skill challenge profile ${id} fullRelevanceAtOrBelow`
+      `Skill challenge profile ${id} fullRelevanceAtOrBelow`,
+      { min: 0 }
     );
     const zero = finiteNumber(
       profile.zeroRelevanceAtOrAbove,
-      `Skill challenge profile ${id} zeroRelevanceAtOrAbove`
+      `Skill challenge profile ${id} zeroRelevanceAtOrAbove`,
+      { min: 0 }
     );
     if (zero <= full) {
       throw new Error(
@@ -241,13 +267,6 @@ export function validateEditableContent(value: unknown): ContentIndex {
     }
     if (typeof skill.description !== "string" || skill.description.trim().length === 0) {
       throw new Error(`Skill ${id} needs a non-blank description.`);
-    }
-    if (skill.selfTaughtCeiling !== undefined) {
-      finiteNumber(skill.selfTaughtCeiling, `Skill ${id} selfTaughtCeiling`, {
-        min: 0,
-        max: content.balance.skillLearning.competenceMax,
-        exclusiveMin: true,
-      });
     }
   }
   validateSkillConditionReferences(content, content.skills);
