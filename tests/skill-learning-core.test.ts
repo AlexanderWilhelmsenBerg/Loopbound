@@ -44,8 +44,13 @@ function sentryFixture(): LoopboundGame {
 }
 
 describe("Slice 5 Skill learning sources and formula", () => {
-  it("authors exactly the deliberate drill and sentry sword Method as Swordsmanship practice", () => {
+  it("authors per-Skill Swordsmanship learning balance and exactly the deliberate drill and sentry sword Method as practice", () => {
     const content = loadContent();
+    expect(content.balance.skillLearning.skills[SKILL]).toEqual({
+      selfTaughtCeiling: 25,
+      baseRatePerEffectiveHour: 3.5,
+      plateauSnap: 0.05,
+    });
     const sources = Object.values(content.actions)
       .flatMap((action) => action.methods.map((method) => ({ action, method })))
       .filter(({ method }) => method.skillRelationship?.practice)
@@ -127,7 +132,7 @@ describe("Slice 5 Skill learning sources and formula", () => {
     const plateau = applySkillPractice(g.state, g.content, method, 36_000, 1)!;
     expect(plateau).toMatchObject({ before: 25, after: 25, gain: 0, reason: "selfTaughtLimit" });
 
-    expect(setSkillCeiling(g.state, g.content.skills[SKILL], 30, 100)).toBe(true);
+    expect(setSkillCeiling(g.state, g.content, SKILL, 30)).toBe(true);
     expect(getSkillCompetence(g.state, SKILL)).toBe(25);
     const renewed = applySkillPractice(g.state, g.content, method, 60, 1)!;
     expect(renewed.gain).toBeGreaterThan(0);

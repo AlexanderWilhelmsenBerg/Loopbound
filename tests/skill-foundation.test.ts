@@ -14,15 +14,19 @@ const SWORDSMANSHIP = "swordsmanship";
 const SWORDSMANSHIP_KEY = skillCompetenceKey(SWORDSMANSHIP);
 
 describe("Slice 4 mundane Skill foundation", () => {
-  it("indexes the one production Swordsmanship definition with its self-taught ceiling", () => {
+  it("indexes the one production Swordsmanship definition and per-Skill learning balance", () => {
     const content = loadContent();
     expect(content.skills[SWORDSMANSHIP]).toEqual({
       id: SWORDSMANSHIP,
       name: "Swordsmanship",
       description: "Broad transferable mundane competence in fighting effectively with swords.",
-      selfTaughtCeiling: 25,
     });
     expect(Object.keys(content.skills)).toEqual([SWORDSMANSHIP]);
+    expect(content.balance.skillLearning.skills[SWORDSMANSHIP]).toEqual({
+      selfTaughtCeiling: 25,
+      baseRatePerEffectiveHour: 3.5,
+      plateauSnap: 0.05,
+    });
     expect(content.actions.act_train_swordplay.methods[0].skillRelationship).toMatchObject({
       skillId: SWORDSMANSHIP,
       performance: "time",
