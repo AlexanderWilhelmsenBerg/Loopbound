@@ -79,10 +79,6 @@ function checkPack(file, pack) {
     if (!skill || typeof skill.id !== "string" || skill.id.trim().length === 0) err(file, `${where}: id must be a non-empty string`);
     if (typeof skill?.name !== "string" || skill.name.trim().length === 0) err(file, `${where}: name must be a non-blank string`);
     if (typeof skill?.description !== "string" || skill.description.trim().length === 0) err(file, `${where}: description must be a non-blank string`);
-    if (skill?.selfTaughtCeiling !== undefined &&
-        (typeof skill.selfTaughtCeiling !== "number" || !Number.isFinite(skill.selfTaughtCeiling) || skill.selfTaughtCeiling <= 0)) {
-      err(file, `${where}: selfTaughtCeiling must be a finite number greater than zero`);
-    }
   }
 
   for (const action of pack.actions ?? []) {
@@ -375,16 +371,38 @@ if (balance) {
   }
   if (balance.skillLearning) {
     const learning = balance.skillLearning;
-    for (const key of ["competenceMax", "baseRatePerEffectiveHour", "performanceMaxSpeed", "combinedProgressionMaxSpeed"]) {
-      if (typeof learning[key] !== "number" || !Number.isFinite(learning[key]) || learning[key] <= 0) {
-        err("balance.json", `skillLearning.${key} must be a finite number greater than zero`);
-      }
-    }
-    if (typeof learning.plateauSnap !== "number" || !Number.isFinite(learning.plateauSnap) || learning.plateauSnap < 0) {
-      err("balance.json", "skillLearning.plateauSnap must be a finite number >= 0");
+    const competenceMax = learning.competenceMax;
+    if (typeof competenceMax !== "number" || !Number.isFinite(competenceMax) || competenceMax <= 0 || competenceMax > 100) {
+      err("balance.json", "skillLearning.competenceMax must be a finite number > 0 and <= 100");
     }
     if (typeof learning.performancePerCompetence !== "number" || !Number.isFinite(learning.performancePerCompetence) || learning.performancePerCompetence < 0) {
       err("balance.json", "skillLearning.performancePerCompetence must be a finite number >= 0");
+    }
+    if (typeof learning.performanceMaxSpeed !== "number" || !Number.isFinite(learning.performanceMaxSpeed) || learning.performanceMaxSpeed < 1) {
+      err("balance.json", "skillLearning.performanceMaxSpeed must be a finite number >= 1");
+    }
+    if (typeof learning.combinedProgressionMaxSpeed !== "number" || !Number.isFinite(learning.combinedProgressionMaxSpeed) || learning.combinedProgressionMaxSpeed < 1) {
+      err("balance.json", "skillLearning.combinedProgressionMaxSpeed must be a finite number >= 1");
+    }
+    if (!learning.skills || typeof learning.skills !== "object" || Array.isArray(learning.skills)) {
+      err("balance.json", "skillLearning.skills must be an object keyed by Skill ID");
+    } else {
+      for (const [skillId, tuning] of Object.entries(learning.skills)) {
+        const where = `skillLearning.skills.${skillId}`;
+        if (!tuning || typeof tuning !== "object" || Array.isArray(tuning)) {
+          err("balance.json", `${where} must be an object`);
+          continue;
+        }
+        if (typeof tuning.selfTaughtCeiling !== "number" || !Number.isFinite(tuning.selfTaughtCeiling) || tuning.selfTaughtCeiling <= 0 || (Number.isFinite(competenceMax) && tuning.selfTaughtCeiling > competenceMax)) {
+          err("balance.json", `${where}.selfTaughtCeiling must be finite, > 0 and <= skillLearning.competenceMax`);
+        }
+        if (typeof tuning.baseRatePerEffectiveHour !== "number" || !Number.isFinite(tuning.baseRatePerEffectiveHour) || tuning.baseRatePerEffectiveHour <= 0) {
+          err("balance.json", `${where}.baseRatePerEffectiveHour must be a finite number greater than zero`);
+        }
+        if (typeof tuning.plateauSnap !== "number" || !Number.isFinite(tuning.plateauSnap) || tuning.plateauSnap < 0 || (Number.isFinite(competenceMax) && tuning.plateauSnap > competenceMax)) {
+          err("balance.json", `${where}.plateauSnap must be finite, >= 0 and <= skillLearning.competenceMax`);
+        }
+      }
     }
     if (!learning.challengeProfiles || typeof learning.challengeProfiles !== "object" || Array.isArray(learning.challengeProfiles)) {
       err("balance.json", "skillLearning.challengeProfiles must be an object");
@@ -480,15 +498,16 @@ for (const file of EXTRA_PACK_FILES) loadValidatedPack(file);
 
 checkReferences(loadedPacks);
 
-if (balance?.skillLearning) {
-  const max = balance.skillLearning.competenceMax;
-  for (const [file, pack] of loadedPacks) {
-    for (const skill of pack?.skills ?? []) {
-      if (skill.selfTaughtCeiling !== undefined &&
-          typeof skill.selfTaughtCeiling === "number" && Number.isFinite(skill.selfTaughtCeiling) &&
-          typeof max === "number" && Number.isFinite(max) && skill.selfTaughtCeiling > max) {
-        err(file, `skill ${skill.id}: selfTaughtCeiling must not exceed skillLearning.competenceMax`);
-      }
+if (balance?.skillLearning?.skills && typeof balance.skillLearning.skills === "object" && !Array.isArray(balance.skillLearning.skills)) {
+  const authoredSkills = new Set(loadedPacks.flatMap(([, pack]) => (pack?.skills ?? []).map((skill) => skill.id)));
+  for (const skillId of Object.keys(balance.skillLearning.skills)) {
+    if (!skillId || !authoredSkills.has(skillId)) {
+      err("balance.json", `skillLearning.skills.${skillId || "<blank>"} references unknown Skill`);
+    }
+  }
+  for (const skillId of authoredSkills) {
+    if (!(skillId in balance.skillLearning.skills)) {
+      err("balance.json", `missing skillLearning.skills.${skillId} tuning`);
     }
   }
 }
