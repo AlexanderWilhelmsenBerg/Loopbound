@@ -90,8 +90,13 @@
   },
   "skillLearning": {
     "competenceMax": 100,
-    "baseRatePerEffectiveHour": 3.5,
-    "plateauSnap": 0.05,
+    "skills": {
+      "swordsmanship": {
+        "selfTaughtCeiling": 25,
+        "baseRatePerEffectiveHour": 3.5,
+        "plateauSnap": 0.05
+      }
+    },
     "performancePerCompetence": 0.01,
     "performanceMaxSpeed": 1.75,
     "combinedProgressionMaxSpeed": 8,
