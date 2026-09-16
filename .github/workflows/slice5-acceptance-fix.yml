@@ -1,0 +1,90 @@
+name: Slice 5 Acceptance Fix
+
+on:
+  push:
+    branches:
+      - feature/slice-5-applied-skill-learning
+
+permissions:
+  contents: write
+
+jobs:
+  finalize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: feature/slice-5-applied-skill-learning
+          fetch-depth: 0
+
+      - name: Reconcile per-Skill authoring contract
+        shell: bash
+        run: |
+          node <<'NODE'
+          const { readFileSync, writeFileSync } = require('node:fs');
+
+          function replaceExact(path, before, after) {
+            let text = readFileSync(path, 'utf8');
+            if (!text.includes(before)) {
+              throw new Error(`Expected text not found in ${path}: ${before.slice(0, 100)}`);
+            }
+            text = text.replace(before, after);
+            writeFileSync(path, text);
+          }
+
+          const corePath = 'src/content/core.json';
+          const core = JSON.parse(readFileSync(corePath, 'utf8'));
+          const sword = (core.skills ?? []).find((skill) => skill.id === 'swordsmanship');
+          if (!sword || sword.selfTaughtCeiling !== 25) {
+            throw new Error('Expected legacy Swordsmanship selfTaughtCeiling=25 in core.json');
+          }
+          delete sword.selfTaughtCeiling;
+          writeFileSync(corePath, `${JSON.stringify(core, null, 2)}\n`);
+
+          replaceExact(
+            'CONTENT_AUTHORING.md',
+            "{\n  \"id\": \"swordsmanship\",\n  \"name\": \"Swordsmanship\",\n  \"description\": \"Broad transferable mundane competence in fighting effectively with swords.\",\n  \"selfTaughtCeiling\": 25\n}",
+            "{\n  \"id\": \"swordsmanship\",\n  \"name\": \"Swordsmanship\",\n  \"description\": \"Broad transferable mundane competence in fighting effectively with swords.\"\n}"
+          );
+          replaceExact(
+            'CONTENT_AUTHORING.md',
+            "Skill IDs are stable references. They must be unique across loaded packs and use a non-empty ID, non-blank name and description. `selfTaughtCeiling`, when authored, must be finite, greater than zero and no greater than the configured competence maximum (`100` in Slice 5). Skill competence, the current ceiling and the persistent known marker are engine-owned state; content must not duplicate those facts as story flags or Mastery counters. Skills remain distinct from exact/broad **Mastery** and magical **Aptitude**.",
+            "Skill IDs are stable references. They must be unique across loaded packs and use a non-empty ID, non-blank name and description. Skill competence, the current ceiling and the persistent known marker are engine-owned state; content must not duplicate those facts as story flags or Mastery counters. Skills remain distinct from exact/broad **Mastery** and magical **Aptitude**."
+          );
+          replaceExact(
+            'CONTENT_AUTHORING.md',
+            "`src/content/balance.json` owns the shared learning constants and named challenge profiles. Slice-5 production values are `3.5` competence per effective in-loop hour, plateau snap `0.05`, Skill performance `+0.01×` per competence capped at `1.75×`, and Mastery×Skill combined progression capped at `8×`.",
+            "`src/content/balance.json` owns per-Skill learning tuning plus shared performance constants and named challenge profiles. Every authored Skill must have exactly one `skillLearning.skills.<skillId>` entry, and every tuning key must reference a real Skill. Slice-5 Swordsmanship is authored as:\n\n```json\n\"skills\": {\n  \"swordsmanship\": {\n    \"selfTaughtCeiling\": 25,\n    \"baseRatePerEffectiveHour\": 3.5,\n    \"plateauSnap\": 0.05\n  }\n}\n```\n\n`selfTaughtCeiling` must be finite, greater than zero and no greater than the configured competence maximum (`100` in Slice 5). `baseRatePerEffectiveHour` must be finite and positive. `plateauSnap` must be finite, non-negative and no greater than the competence maximum. Shared Skill performance remains `+0.01×` per competence capped at `1.75×`, with Mastery×Skill combined progression capped at `8×`."
+          );
+
+          replaceExact(
+            'tests/content-validator.test.ts',
+            'pack.skillLearning.challengeProfiles.fixed_west_sentry.zeroRelevanceAtOrAbove = 7;',
+            'pack.skillLearning.challengeProfiles.fixed_west_sentry.zeroRelevanceAtOrAbove = -2;'
+          );
+
+          replaceExact(
+            'src/engine/skills.ts',
+            "  const cfg = content.balance.skillLearning;\n  const competenceMax = cfg.competenceMax;\n  const learning = cfg.skills[skillId];\n  if (!content.skills[skillId] || !learning) return null;",
+            "  const cfg = content.balance?.skillLearning;\n  if (!cfg || typeof cfg !== \"object\") return null;\n  const competenceMax = cfg.competenceMax;\n  const tunings = cfg.skills;\n  if (!tunings || typeof tunings !== \"object\") return null;\n  const learning = tunings[skillId];\n  if (!content.skills[skillId] || !learning) return null;"
+          );
+          replaceExact(
+            'src/engine/skills.ts',
+            "    profile.zeroRelevanceAtOrAbove <= profile.fullRelevanceAtOrBelow ||\n    profile.exactMasteryWeight < 0 ||",
+            "    profile.fullRelevanceAtOrBelow < 0 ||\n    profile.zeroRelevanceAtOrAbove < 0 ||\n    profile.zeroRelevanceAtOrAbove <= profile.fullRelevanceAtOrBelow ||\n    profile.exactMasteryWeight < 0 ||"
+          );
+          replaceExact(
+            'src/engine/skillPractice.ts',
+            "  const profile = content.balance.skillLearning?.challengeProfiles[\n    relationship.practice!.challengeProfileId\n  ];\n  if (!profile) return 0;",
+            "  const profiles = content.balance?.skillLearning?.challengeProfiles;\n  if (!profiles || typeof profiles !== \"object\") return 0;\n  const profile = profiles[relationship.practice!.challengeProfileId];\n  if (!profile) return 0;"
+          );
+          NODE
+
+          rm .github/workflows/slice5-acceptance-fix.yml
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/content/core.json CONTENT_AUTHORING.md tests/content-validator.test.ts src/engine/skills.ts src/engine/skillPractice.ts .github/workflows/slice5-acceptance-fix.yml
+          git diff --cached --check
+          git commit -m "chore(slice-5): finalize acceptance fixes"
+          git push origin HEAD:feature/slice-5-applied-skill-learning
