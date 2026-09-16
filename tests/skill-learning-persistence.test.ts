@@ -98,6 +98,15 @@ describe("Slice 5 Skill persistence and runtime validation", () => {
     delete missingTuning.balance.skillLearning.skills[SKILL];
     expect(actionProgressionBreakdown(g.state, missingTuning, action, method).skillSpeed).toBe(1);
     expect(applySkillPractice(g.state, missingTuning, method, 600, 1)).toBeNull();
+
+    for (const malformed of [null, {}, { selfTaughtCeiling: 25 }]) {
+      const malformedTuning = cloneContent(g.content);
+      (malformedTuning.balance.skillLearning.skills as unknown as Record<string, unknown>)[SKILL] = malformed;
+      expect(() => actionProgressionBreakdown(g.state, malformedTuning, action, method)).not.toThrow();
+      expect(actionProgressionBreakdown(g.state, malformedTuning, action, method).skillSpeed).toBe(1);
+      expect(() => applySkillPractice(g.state, malformedTuning, method, 600, 1)).not.toThrow();
+      expect(applySkillPractice(g.state, malformedTuning, method, 600, 1)).toBeNull();
+    }
   });
 
   it("separates performance relevance from practice relevance", () => {

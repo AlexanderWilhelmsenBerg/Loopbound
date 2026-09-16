@@ -112,6 +112,7 @@ export function settleLoop(
       aptitude: [],
       lore: [],
       journal: [],
+      newLearning: [],
       nextLoopNumber: 1,
     };
   }
@@ -174,6 +175,9 @@ export function settleLoop(
     aptitude,
     lore: [...loop.loreGainedThisLoop],
     journal: [...loop.journalGainedThisLoop],
+    newLearning: loop.log
+      .filter((entry) => entry.kind === "skill" && entry.title === "New learning")
+      .map((entry) => ({ title: entry.title ?? "New learning", text: entry.text })),
     nextLoopNumber: loop.loopNumber + 1,
   };
 }

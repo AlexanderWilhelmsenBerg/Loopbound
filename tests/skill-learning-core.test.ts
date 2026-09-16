@@ -7,6 +7,7 @@ import { createLoopState } from "../src/engine/LoopManager";
 import {
   applySkillPractice,
   classifySkillLearningState,
+  formatPositiveSkillGain,
   getSkillCompetence,
   getSkillGainThisLoop,
   isSkillKnown,
@@ -97,7 +98,7 @@ describe("Slice 5 Skill learning sources and formula", () => {
     expect(isSkillKnown(g.state, SKILL)).toBe(true);
   });
 
-  it("retains pre-failure sentry learning and recognizes Swordsmanship on fatal resolution", () => {
+  it("retains fatal sentry learning and surfaces first recognition in the player-visible loop summary", () => {
     const g = sentryFixture();
     expect(g.performAction("act_fight_bandit_sentry", "method_sword")).toBe(true);
     g.advanceLoop(2_000);
@@ -105,6 +106,18 @@ describe("Slice 5 Skill learning sources and formula", () => {
     expect(getSkillCompetence(g.state, SKILL)).toBeGreaterThan(0);
     expect(isSkillKnown(g.state, SKILL)).toBe(true);
     expect(g.state.persistent.muscleMemory.lifetimeReps.rep_task_act_fight_bandit_sentry ?? 0).toBeGreaterThan(0);
+    expect(g.summary?.newLearning).toHaveLength(1);
+    expect(g.summary?.newLearning?.[0]?.text).toMatch(/Swordsmanship recognized.*broader transferable technique.*separate from familiarity/i);
+    expect(g.state.pendingSummary?.newLearning).toEqual(g.summary?.newLearning);
+
+    g.beginNextLoop();
+    expect(g.state.loop.log).toEqual([]);
+    g.activeDialogue = null;
+    g.state.loop.pendingDialogue = null;
+    g.state.loop.currentRegionId = g.content.actions.act_fight_bandit_sentry.regionId;
+    expect(g.performAction("act_fight_bandit_sentry", "method_sword")).toBe(true);
+    g.advanceLoop(2_000);
+    expect(g.summary?.newLearning ?? []).toEqual([]);
   });
 
   it("allows exact safe offline drill learning and keeps sentry offline-ineligible", () => {
@@ -134,6 +147,21 @@ describe("Slice 5 Skill learning sources and formula", () => {
     sentry.state.meta.lastSeenAt = Date.now() - 30_000;
     sentry.applyOfflineProgress();
     expect(getSkillCompetence(sentry.state, SKILL)).toBe(0);
+  });
+
+  it("never presents a real positive near-plateau Skill gain as zero", () => {
+    const { g } = drillFixture();
+    setSkillCompetence(g.state, SKILL, 24.996);
+    g.state.persistent.progress["skill:swordsmanship:known"] = 1;
+    expect(g.performAction("act_train_swordplay", "m_drill")).toBe(true);
+    g.advanceLoop(2_000);
+    const gain = getSkillGainThisLoop(g.state, SKILL);
+    expect(gain).toBeGreaterThan(0);
+    expect(gain).toBeLessThan(0.005);
+    expect(formatPositiveSkillGain(gain)).toBe("<0.01");
+    const feedback = g.state.loop.log.find((entry) => entry.title === "Swordsmanship improved");
+    expect(feedback?.text).toContain("<0.01 broader competence");
+    expect(feedback?.text).not.toContain("0.00");
   });
 
   it("diminishes, snaps exactly to 25, banks no overflow, and needs new practice after a raised ceiling", () => {

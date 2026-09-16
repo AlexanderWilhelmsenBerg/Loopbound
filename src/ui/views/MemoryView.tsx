@@ -6,7 +6,7 @@ import {
   masterySpeedMultiplier,
   practiceReps,
 } from "../../engine/modifiers";
-import { getSkillLearningSnapshot, isSkillKnown } from "../../engine/skills";
+import { formatPositiveSkillGain, getSkillLearningSnapshot, isSkillKnown } from "../../engine/skills";
 
 function formatPractice(value: number): string {
   if (value < 10) return value.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
@@ -107,7 +107,7 @@ export function MemoryView() {
                   <strong>{skill.name}</strong>
                   <span className="dim"> · {learning.competence.toFixed(2)} competence</span>
                   {learning.gainThisLoop > 0 && (
-                    <span className="done-tag mastery-loop-gain">+{learning.gainThisLoop.toFixed(2)} this loop</span>
+                    <span className="done-tag mastery-loop-gain">+{formatPositiveSkillGain(learning.gainThisLoop)} this loop</span>
                   )}
                   <span className="skill-learning-state">{learning.state}</span>
                   {learning.state === "Self-taught limit reached" && (

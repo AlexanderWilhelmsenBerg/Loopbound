@@ -58,15 +58,28 @@ export function skillPracticeRelevance(
   const profileId = relationship.practice!.challengeProfileId;
   if (!hasOwn(profiles, profileId)) return 0;
   const profile = profiles[profileId];
+  if (!profile || typeof profile !== "object" || Array.isArray(profile)) return 0;
   if (profile.kind === "adaptive") return 1;
+  if (profile.kind !== "fixedCapability") return 0;
+  if (typeof profile.masteryGroupId !== "string" || profile.masteryGroupId.trim().length === 0) return 0;
+
+  const masteryConfig = content.balance?.mastery;
+  const masteryGroups = masteryConfig?.groups;
+  if (!masteryConfig || !masteryGroups || typeof masteryGroups !== "object") return 0;
+  if (!hasOwn(masteryGroups, profile.masteryGroupId)) return 0;
+  const groupConfig = masteryGroups[profile.masteryGroupId];
+  if (!groupConfig || typeof groupConfig !== "object" || Array.isArray(groupConfig)) return 0;
+  const defaultGroup = masteryConfig.group;
+  if (!defaultGroup || typeof defaultGroup !== "object") return 0;
+  const groupMaxSpeed = groupConfig.maxSpeed ?? defaultGroup.maxSpeed;
+  const groupSoftCap = groupConfig.softCapReps ?? defaultGroup.softCapReps;
+  if (
+    !Number.isFinite(groupMaxSpeed) || groupMaxSpeed < 1 ||
+    !Number.isFinite(groupSoftCap) || groupSoftCap <= 0
+  ) return 0;
 
   const mastery = actionMasteryBreakdown(state, content, action, method);
   if (!mastery.groupId || mastery.groupId !== profile.masteryGroupId) return 0;
-  const masteryGroups = content.balance.mastery.groups;
-  if (!hasOwn(masteryGroups, profile.masteryGroupId)) return 0;
-  const groupConfig = masteryGroups[profile.masteryGroupId];
-  const groupMaxSpeed = groupConfig?.maxSpeed ?? content.balance.mastery.group.maxSpeed;
-  const groupSoftCap = groupConfig?.softCapReps ?? content.balance.mastery.group.softCapReps;
   const groupSpeed = mastery.groupRepId
     ? masteryCurveSpeed(mastery.groupReps, {
         maxSpeed: groupMaxSpeed,

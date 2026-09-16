@@ -172,6 +172,8 @@ export interface LoopSummary {
   aptitude: { school: SchoolId; xp: Decimal; levelBefore: number; levelAfter: number }[];
   lore: string[];
   journal: string[];
+  /** First-time Skill recognition feedback retained for the loop-end screen. Optional for old saves. */
+  newLearning?: { title: string; text: string }[];
   nextLoopNumber: number;
 }
 
