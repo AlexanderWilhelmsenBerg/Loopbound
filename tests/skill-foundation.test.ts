@@ -42,8 +42,15 @@ describe("Slice 4 mundane Skill foundation", () => {
       Object.values(record).forEach(visit);
     };
     visit(content);
-    expect(authoredTypes).not.toContain("skillAtLeast");
-    expect(authoredTypes.filter((type) => /skill/i.test(type))).toEqual([]);
+    expect(new Set(authoredTypes.filter((type) => /skill/i.test(type)))).toEqual(
+      new Set([
+        "skillAtLeast",
+        "skillKnown",
+        "skillCeilingBelow",
+        "skillAtCurrentCeiling",
+        "raiseSkillCeilingAtLeast",
+      ])
+    );
   });
 
   it("resolves fresh and pre-Slice-4 saves to zero without historical conversion", () => {
@@ -107,17 +114,17 @@ describe("Slice 4 mundane Skill foundation", () => {
     const g = veteranTestGame();
     g.state.persistent.progress[SWORDSMANSHIP_KEY] = 3.5;
 
-    expect(conditionMet(g.state, { type: "skillAtLeast", skillId: SWORDSMANSHIP, competence: 4 })).toBe(false);
-    expect(conditionMet(g.state, { type: "skillAtLeast", skillId: SWORDSMANSHIP, competence: 3.5 })).toBe(true);
-    expect(conditionMet(g.state, { type: "skillAtLeast", skillId: SWORDSMANSHIP, competence: 2 })).toBe(true);
+    expect(conditionMet(g.state, g.content, { type: "skillAtLeast", skillId: SWORDSMANSHIP, competence: 4 })).toBe(false);
+    expect(conditionMet(g.state, g.content, { type: "skillAtLeast", skillId: SWORDSMANSHIP, competence: 3.5 })).toBe(true);
+    expect(conditionMet(g.state, g.content, { type: "skillAtLeast", skillId: SWORDSMANSHIP, competence: 2 })).toBe(true);
 
     delete g.state.persistent.progress[SWORDSMANSHIP_KEY];
-    expect(conditionMet(g.state, { type: "skillAtLeast", skillId: SWORDSMANSHIP, competence: 0.5 })).toBe(false);
-    expect(conditionMet(g.state, { type: "skillAtLeast", skillId: "", competence: 1 } as never)).toBe(false);
+    expect(conditionMet(g.state, g.content, { type: "skillAtLeast", skillId: SWORDSMANSHIP, competence: 0.5 })).toBe(false);
+    expect(conditionMet(g.state, g.content, { type: "skillAtLeast", skillId: "", competence: 1 } as never)).toBe(false);
     g.state.persistent.progress[skillCompetenceKey(" ")] = 5;
-    expect(conditionMet(g.state, { type: "skillAtLeast", skillId: " ", competence: 1 } as never)).toBe(false);
+    expect(conditionMet(g.state, g.content, { type: "skillAtLeast", skillId: " ", competence: 1 } as never)).toBe(false);
     expect(getSkillCompetence(g.state, " ")).toBe(0);
-    expect(conditionMet(g.state, { type: "skillAtLeast", skillId: SWORDSMANSHIP, competence: Number.NaN } as never)).toBe(false);
+    expect(conditionMet(g.state, g.content, { type: "skillAtLeast", skillId: SWORDSMANSHIP, competence: Number.NaN } as never)).toBe(false);
   });
 
   it("keeps resolved/editable Skills and Skill conditions through clone/import validation", () => {
