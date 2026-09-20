@@ -130,6 +130,10 @@ export function creditSkillPractice(
 export interface ResolvedSkillPracticeEpisode {
   skillId: string;
   recognizedNow: boolean;
+  /** Competence at the start of the resolved episode, after any prior episodes. */
+  before: number;
+  /** Authoritative resolved ceiling at the end of the episode. */
+  ceiling: number;
   gain: number;
   reason: SkillLearningReason;
   state: SkillLearningResult["state"];
@@ -172,6 +176,8 @@ export function resolveSkillPracticeEpisode(
   return {
     skillId: skill.id,
     recognizedNow,
+    before: competence - gain,
+    ceiling,
     gain,
     reason: finalReason,
     state: classifySkillLearningState(competence, ceiling),
