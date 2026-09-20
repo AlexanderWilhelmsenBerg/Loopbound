@@ -279,18 +279,17 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
     ).toBe("evt_gossip_patrols");
   });
 
-  // The Hollow's 90% milestone promises a way past the sentry that costs no
-  // blood. The route is real and the skill that walks it does not exist until
-  // Act 5, so the method has to be *visible* while locked — otherwise the
-  // placeholder and a missing feature look exactly the same.
-  it("offers the surveyed slip-past route as a named lock until the skill exists", () => {
+  // The Hollow's 90% milestone records the exact timing window. Observation
+  // makes the route conceivable; quiet footwork remains an independent
+  // capability, so the Method is named but unavailable until that is learned.
+  it("offers the surveyed slip-past route as a named lock until quiet footwork exists", () => {
     const g = veteranTestGame();
     const action = g.content.actions.act_fight_bandit_sentry;
     const slip = action.methods.find((m) => m.id === "method_slip_past")!;
     expect(slip.lockedHint).toBeTruthy();
 
-    // Timing the beat is half the key. Nothing in Act 1 grants the other half.
-    g.state.persistent.journal.topics.push("topic_bandit_movements");
+    // Timing the exact western watch is half the key.
+    g.state.persistent.journal.topics.push("poi_hollow_west_watch");
     expect(g.methodAvailable(slip)).toBe(false);
 
     // Shown even though swordplay is available — that is the whole point.
@@ -308,8 +307,7 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
       }
     }
 
-    // Reaching Act 5 means you have already killed this sentry at least once,
-    // so force that here too: the bypass must not re-award first blood.
+    // Force a prior kill here too: the bypass must not re-award first blood.
     g.state.flags["first_sentry_win"] = true;
     g.state.flags["skill_shadowstep_known"] = true;
     expect(g.methodAvailable(slip)).toBe(true);
@@ -327,21 +325,17 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
     expect(g.state.persistent.achievements).not.toContain("first_blood");
   });
 
-  // The test above models the reachability argument — you cannot own the Act 5
-  // skill without having killed this sentry once, so first_sentry_win is
-  // already set. That argument is almost certainly true and is still only an
-  // argument. evt_first_victory triggers on the *action*, not on the method, so
-  // if it were ever wrong the bloodless route would award "first blood" and
-  // play the kill's dialogue. The loop flag makes it mechanical instead.
+  // Capability and observation can now be earned without a prior sentry kill.
+  // evt_first_victory triggers on the action, so the bloodless Method must
+  // mechanically remain incapable of awarding first blood.
   it("never calls slipping past a man first blood, whatever else is true", () => {
     const g = veteranTestGame();
     const action = g.content.actions["act_fight_bandit_sentry"];
     const slip = action.methods.find((m) => m.id === "method_slip_past")!;
 
-    // Deliberately NOT setting first_sentry_win: this is the state the
-    // reachability argument says cannot happen.
+    // Deliberately NOT setting first_sentry_win: this is a legitimate Slice-7 order.
     expect(g.state.flags["first_sentry_win"]).toBeFalsy();
-    g.state.persistent.journal.topics.push("topic_bandit_movements");
+    g.state.persistent.journal.topics.push("poi_hollow_west_watch");
     g.state.flags["skill_shadowstep_known"] = true;
 
     expect(g.performAction("act_fight_bandit_sentry", "method_slip_past")).toBe(
