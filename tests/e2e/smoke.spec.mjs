@@ -88,7 +88,10 @@ test("shows a locked method that names what it needs, beside the ones you can ta
 
   await nav.getByRole("button", { name: /World/ }).click();
   const row = page.locator(".action-row", { hasText: "Search the hedgerow" });
-  await expect(row.getByRole("button", { name: /Search/ })).toBeEnabled();
+  const available = row.getByRole("button", { name: /Search Selected · Available/i });
+  await expect(available).toBeEnabled();
+  await expect(available).toHaveAttribute("aria-pressed", "true");
+  await expect(row.getByRole("button", { name: "Do it — Search", exact: true })).toBeEnabled();
   const locked = row.getByRole("group", { name: /Slip through the gap\. Unavailable/i });
   await expect(locked).toBeVisible();
   await locked.focus();
