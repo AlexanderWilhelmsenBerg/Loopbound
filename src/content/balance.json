@@ -88,6 +88,32 @@
       }
     }
   },
+  "skillLearning": {
+    "competenceMax": 100,
+    "skills": {
+      "swordsmanship": {
+        "selfTaughtCeiling": 25,
+        "baseRatePerEffectiveHour": 3.5,
+        "plateauSnap": 0.05
+      }
+    },
+    "performancePerCompetence": 0.01,
+    "performanceMaxSpeed": 1.75,
+    "combinedProgressionMaxSpeed": 8,
+    "challengeProfiles": {
+      "adaptive_self_practice": {
+        "kind": "adaptive"
+      },
+      "fixed_west_sentry": {
+        "kind": "fixedCapability",
+        "masteryGroupId": "combat",
+        "fullRelevanceAtOrBelow": 8,
+        "zeroRelevanceAtOrAbove": 24,
+        "exactMasteryWeight": 6,
+        "broadMasteryWeight": 4
+      }
+    }
+  },
   "search": {
     "timeGrowth": 1.6,
     "defaultMaxSearchesPerLoop": 4

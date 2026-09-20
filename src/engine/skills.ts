@@ -1,11 +1,80 @@
+import type {
+  ActionMethod,
+  ContentIndex,
+  FixedCapabilitySkillChallengeProfile,
+  PerSkillLearningConfig,
+} from "../model/content";
 import type { GameState } from "../model/types";
 
-const SKILL_COMPETENCE_PREFIX = "skill:";
+function hasOwn(record: object, key: PropertyKey): boolean {
+  return Object.prototype.hasOwnProperty.call(record, key);
+}
+
+const SKILL_PREFIX = "skill:";
 const SKILL_COMPETENCE_SUFFIX = ":competence";
+const SKILL_CEILING_SUFFIX = ":ceiling";
+const SKILL_KNOWN_SUFFIX = ":known";
+const SKILL_LOOP_GAIN_SUFFIX = ":gainThisLoop";
+const SKILL_EPISODE_GAIN_PREFIX = "skillPracticeEpisode:";
+
+export type SkillLearningState =
+  | "Learning through practice"
+  | "Learning more slowly"
+  | "Near the limit of self-teaching"
+  | "Self-taught limit reached";
+
+export type SkillLearningReason =
+  | "learned"
+  | "selfTaughtLimit"
+  | "challengeIrrelevant"
+  | "notPractice";
+
+export interface SkillLearningResult {
+  skillId: string;
+  before: number;
+  after: number;
+  gain: number;
+  ceiling: number;
+  relevance: number;
+  state: SkillLearningState;
+  reason: SkillLearningReason;
+}
+
+export interface FixedChallengeCapability {
+  competence: number;
+  exactTaskReps: number;
+  exactHardCapReps: number;
+  broadGroupSpeed: number;
+  broadGroupMaxSpeed: number;
+}
+
+export interface SkillLearningSnapshot {
+  skillId: string;
+  competence: number;
+  ceiling: number;
+  gainThisLoop: number;
+  state: SkillLearningState;
+}
 
 /** Authoritative persistent-progress key for one mundane Skill competence value. */
 export function skillCompetenceKey(skillId: string): string {
-  return `${SKILL_COMPETENCE_PREFIX}${skillId}${SKILL_COMPETENCE_SUFFIX}`;
+  return `${SKILL_PREFIX}${skillId}${SKILL_COMPETENCE_SUFFIX}`;
+}
+
+export function skillCeilingKey(skillId: string): string {
+  return `${SKILL_PREFIX}${skillId}${SKILL_CEILING_SUFFIX}`;
+}
+
+export function skillKnownKey(skillId: string): string {
+  return `${SKILL_PREFIX}${skillId}${SKILL_KNOWN_SUFFIX}`;
+}
+
+export function skillLoopGainKey(skillId: string): string {
+  return `${SKILL_PREFIX}${skillId}${SKILL_LOOP_GAIN_SUFFIX}`;
+}
+
+export function skillPracticeEpisodeGainKey(actionId: string, methodId: string, skillId: string): string {
+  return `${SKILL_EPISODE_GAIN_PREFIX}${actionId}:${methodId}:${skillId}`;
 }
 
 /** Skill competence is persistent, sparse, non-negative and finite. Malformed values fail closed. */
@@ -15,11 +84,266 @@ export function getSkillCompetence(state: Pick<GameState, "persistent">, skillId
   return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : 0;
 }
 
+export function setSkillCompetence(state: Pick<GameState, "persistent">, skillId: string, value: number): void {
+  if (typeof skillId !== "string" || skillId.trim().length === 0) return;
+  if (!Number.isFinite(value) || value < 0) return;
+  state.persistent.progress[skillCompetenceKey(skillId)] = value;
+}
+
+function resolvedPerSkillLearningConfig(
+  content: ContentIndex,
+  skillId: string
+): PerSkillLearningConfig | null {
+  const cfg = content.balance?.skillLearning;
+  if (!cfg || typeof cfg !== "object") return null;
+  const competenceMax = cfg.competenceMax;
+  const tunings = cfg.skills;
+  if (!tunings || typeof tunings !== "object") return null;
+  if (!hasOwn(content.skills, skillId) || !hasOwn(tunings, skillId)) return null;
+  const learning = tunings[skillId];
+  if (!learning || typeof learning !== "object" || Array.isArray(learning)) return null;
+  if (
+    !Number.isFinite(competenceMax) ||
+    competenceMax <= 0 ||
+    competenceMax > 100 ||
+    !Number.isFinite(learning.selfTaughtCeiling) ||
+    learning.selfTaughtCeiling <= 0 ||
+    learning.selfTaughtCeiling > competenceMax ||
+    !Number.isFinite(learning.baseRatePerEffectiveHour) ||
+    learning.baseRatePerEffectiveHour <= 0 ||
+    !Number.isFinite(learning.plateauSnap) ||
+    learning.plateauSnap < 0 ||
+    learning.plateauSnap > competenceMax
+  ) {
+    return null;
+  }
+  return learning;
+}
+
+export function getSkillCeiling(
+  state: Pick<GameState, "persistent">,
+  content: ContentIndex,
+  skillId: string
+): number {
+  const learning = resolvedPerSkillLearningConfig(content, skillId);
+  const competenceMax = content.balance.skillLearning.competenceMax;
+  if (!learning || !Number.isFinite(competenceMax)) return 0;
+  const baseline = learning.selfTaughtCeiling;
+  const stored = state.persistent.progress?.[skillCeilingKey(skillId)] as unknown;
+  return typeof stored === "number" &&
+    Number.isFinite(stored) &&
+    stored >= baseline &&
+    stored <= competenceMax
+    ? stored
+    : baseline;
+}
+
+export function setSkillCeiling(
+  state: Pick<GameState, "persistent">,
+  content: ContentIndex,
+  skillId: string,
+  value: number
+): boolean {
+  const learning = resolvedPerSkillLearningConfig(content, skillId);
+  const competenceMax = content.balance.skillLearning.competenceMax;
+  if (!learning || !Number.isFinite(competenceMax)) return false;
+  if (!Number.isFinite(value) || value < learning.selfTaughtCeiling || value > competenceMax) return false;
+  state.persistent.progress[skillCeilingKey(skillId)] = value;
+  return true;
+}
+
+export function isSkillKnown(state: Pick<GameState, "persistent">, skillId: string): boolean {
+  if (typeof skillId !== "string" || skillId.trim().length === 0) return false;
+  return state.persistent.progress?.[skillKnownKey(skillId)] === 1;
+}
+
+export function setSkillKnown(state: Pick<GameState, "persistent">, skillId: string): boolean {
+  if (typeof skillId !== "string" || skillId.trim().length === 0) return false;
+  if (isSkillKnown(state, skillId)) return false;
+  state.persistent.progress[skillKnownKey(skillId)] = 1;
+  return true;
+}
+
+export function getSkillGainThisLoop(state: GameState, skillId: string): number {
+  const value = state.loop.worldState[skillLoopGainKey(skillId)] as unknown;
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+/** Truthful two-decimal presentation for a real positive Skill gain. */
+export function formatPositiveSkillGain(value: number): string {
+  if (!Number.isFinite(value) || value <= 0) return "0.00";
+  return Number(value.toFixed(2)) === 0 ? "<0.01" : value.toFixed(2);
+}
+
+export function classifySkillLearningState(competence: number, ceiling: number): SkillLearningState {
+  if (!Number.isFinite(ceiling) || ceiling <= 0 || competence >= ceiling) return "Self-taught limit reached";
+  const remainingFraction = Math.max(0, ceiling - Math.max(0, competence)) / ceiling;
+  if (remainingFraction <= 0.1) return "Near the limit of self-teaching";
+  if (remainingFraction <= 0.35) return "Learning more slowly";
+  return "Learning through practice";
+}
+
+/** Engine-owned projection for player-facing Skill state. React consumes this
+ * instead of duplicating threshold or persistence rules. */
+export function getSkillLearningSnapshot(
+  state: GameState,
+  content: ContentIndex,
+  skillId: string
+): SkillLearningSnapshot | null {
+  if (!hasOwn(content.skills, skillId) || !resolvedPerSkillLearningConfig(content, skillId)) return null;
+  const competence = getSkillCompetence(state, skillId);
+  const ceiling = getSkillCeiling(state, content, skillId);
+  return {
+    skillId,
+    competence,
+    ceiling,
+    gainThisLoop: getSkillGainThisLoop(state, skillId),
+    state: classifySkillLearningState(competence, ceiling),
+  };
+}
+
+export function skillPerformanceSpeed(
+  state: Pick<GameState, "persistent">,
+  content: ContentIndex,
+  method: ActionMethod
+): number {
+  const relationship = method.skillRelationship;
+  if (!relationship || relationship.performance !== "time") return 1;
+  if (!hasOwn(content.skills, relationship.skillId)) return 1;
+  if (!resolvedPerSkillLearningConfig(content, relationship.skillId)) return 1;
+  const cfg = content.balance.skillLearning;
+  if (!cfg || !Number.isFinite(cfg.performancePerCompetence) || cfg.performancePerCompetence < 0) return 1;
+  if (!Number.isFinite(cfg.performanceMaxSpeed) || cfg.performanceMaxSpeed < 1) return 1;
+  const competence = Math.min(
+    Math.max(0, Number.isFinite(cfg.competenceMax) ? cfg.competenceMax : 100),
+    getSkillCompetence(state, relationship.skillId)
+  );
+  return Math.min(cfg.performanceMaxSpeed, 1 + cfg.performancePerCompetence * competence);
+}
+
+export function fixedSkillChallengeRelevance(
+  profile: FixedCapabilitySkillChallengeProfile,
+  capability: FixedChallengeCapability
+): number {
+  const values = [
+    profile.fullRelevanceAtOrBelow,
+    profile.zeroRelevanceAtOrAbove,
+    profile.exactMasteryWeight,
+    profile.broadMasteryWeight,
+    capability.competence,
+    capability.exactTaskReps,
+    capability.exactHardCapReps,
+    capability.broadGroupSpeed,
+    capability.broadGroupMaxSpeed,
+  ];
+  if (values.some((value) => !Number.isFinite(value))) return 0;
+  if (
+    profile.fullRelevanceAtOrBelow < 0 ||
+    profile.zeroRelevanceAtOrAbove < 0 ||
+    profile.zeroRelevanceAtOrAbove <= profile.fullRelevanceAtOrBelow ||
+    profile.exactMasteryWeight < 0 ||
+    profile.broadMasteryWeight < 0 ||
+    capability.exactHardCapReps <= 0
+  ) return 0;
+
+  const skill = Math.min(100, Math.max(0, capability.competence));
+  const exact = Math.min(1, Math.max(0, capability.exactTaskReps / capability.exactHardCapReps));
+  const groupDenominator = capability.broadGroupMaxSpeed - 1;
+  const broad = groupDenominator > 0
+    ? Math.min(1, Math.max(0, (capability.broadGroupSpeed - 1) / groupDenominator))
+    : 0;
+  const power = skill + profile.exactMasteryWeight * exact + profile.broadMasteryWeight * broad;
+
+  if (power <= profile.fullRelevanceAtOrBelow) return 1;
+  if (power >= profile.zeroRelevanceAtOrAbove) return 0;
+  return Math.min(
+    1,
+    Math.max(
+      0,
+      (profile.zeroRelevanceAtOrAbove - power) /
+        (profile.zeroRelevanceAtOrAbove - profile.fullRelevanceAtOrBelow)
+    )
+  );
+}
+
+export function applySkillPractice(
+  state: GameState,
+  content: ContentIndex,
+  method: ActionMethod,
+  livedLoopSec: number,
+  relevance: number
+): SkillLearningResult | null {
+  const relationship = method.skillRelationship;
+  const practice = relationship?.practice;
+  const skill = relationship && hasOwn(content.skills, relationship.skillId)
+    ? content.skills[relationship.skillId]
+    : undefined;
+  if (!relationship || !practice || !skill) return null;
+
+  const learning = resolvedPerSkillLearningConfig(content, skill.id);
+  if (!learning) return null;
+  const before = getSkillCompetence(state, skill.id);
+  const ceiling = getSkillCeiling(state, content, skill.id);
+  const stateLabel = classifySkillLearningState(before, ceiling);
+  const safeRelevance = Number.isFinite(relevance) ? Math.min(1, Math.max(0, relevance)) : 0;
+  const quality = practice.quality;
+
+  if (before >= ceiling) {
+    return { skillId: skill.id, before, after: before, gain: 0, ceiling, relevance: safeRelevance, state: stateLabel, reason: "selfTaughtLimit" };
+  }
+  if (safeRelevance <= 0) {
+    return { skillId: skill.id, before, after: before, gain: 0, ceiling, relevance: 0, state: stateLabel, reason: "challengeIrrelevant" };
+  }
+  if (
+    !Number.isFinite(quality) || quality <= 0 ||
+    !Number.isFinite(livedLoopSec) || livedLoopSec <= 0
+  ) {
+    return { skillId: skill.id, before, after: before, gain: 0, ceiling, relevance: safeRelevance, state: stateLabel, reason: "notPractice" };
+  }
+
+  const hours = livedLoopSec / 3600;
+  const candidate = ceiling - (ceiling - before) * Math.exp(
+    -(learning.baseRatePerEffectiveHour * safeRelevance * quality * hours) / ceiling
+  );
+  const clamped = Math.min(ceiling, Math.max(before, candidate));
+  const after = ceiling - clamped <= learning.plateauSnap ? ceiling : clamped;
+  const gain = Math.max(0, after - before);
+  if (gain > 0) {
+    setSkillCompetence(state, skill.id, after);
+    const loopKey = skillLoopGainKey(skill.id);
+    const previousLoopGain = Number(state.loop.worldState[loopKey] ?? 0);
+    state.loop.worldState[loopKey] = (Number.isFinite(previousLoopGain) ? Math.max(0, previousLoopGain) : 0) + gain;
+  }
+  return {
+    skillId: skill.id,
+    before,
+    after,
+    gain,
+    ceiling,
+    relevance: safeRelevance,
+    state: classifySkillLearningState(after, ceiling),
+    reason: gain > 0 ? "learned" : "notPractice",
+  };
+}
+
 /** Repair only keys owned by the Skill namespace; other generic progress keeps its existing meaning. */
-export function repairSkillCompetenceProgress(progress: Record<string, number>): void {
+export function repairSkillProgress(progress: Record<string, number>): void {
   for (const key of Object.keys(progress)) {
-    if (!key.startsWith(SKILL_COMPETENCE_PREFIX) || !key.endsWith(SKILL_COMPETENCE_SUFFIX)) continue;
+    if (!key.startsWith(SKILL_PREFIX)) continue;
     const value = progress[key] as unknown;
-    if (typeof value !== "number" || !Number.isFinite(value) || value < 0) delete progress[key];
+    if (key.endsWith(SKILL_COMPETENCE_SUFFIX)) {
+      if (typeof value !== "number" || !Number.isFinite(value) || value < 0) delete progress[key];
+      continue;
+    }
+    if (key.endsWith(SKILL_CEILING_SUFFIX)) {
+      if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 100) delete progress[key];
+      continue;
+    }
+    if (key.endsWith(SKILL_KNOWN_SUFFIX)) {
+      if (value !== 1) delete progress[key];
+    }
   }
 }
+
+/** Backward-compatible name retained for Slice-4 callers/tests. */
+export const repairSkillCompetenceProgress = repairSkillProgress;

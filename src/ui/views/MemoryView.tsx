@@ -6,6 +6,7 @@ import {
   masterySpeedMultiplier,
   practiceReps,
 } from "../../engine/modifiers";
+import { formatPositiveSkillGain, getSkillLearningSnapshot, isSkillKnown } from "../../engine/skills";
 
 function formatPractice(value: number): string {
   if (value < 10) return value.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
@@ -56,6 +57,8 @@ export function MemoryView() {
   useGameRev();
   const g = game();
   const cfg = g.content.balance.mastery;
+  const knownSkills = Object.values(g.content.skills).filter((skill) => isSkillKnown(g.state, skill.id));
+  const learningKnown = knownSkills.length > 0;
   const ids = new Set([
     ...Object.keys(g.state.persistent.muscleMemory.lifetimeReps),
     ...Object.keys(g.state.loop.repsThisLoop),
@@ -78,17 +81,46 @@ export function MemoryView() {
       practiceReps(g.state, id) > 0
     );
 
-  const hasAnything = taskIds.length + groupIds.length + travelIds.length + legacyIds.length > 0;
+  const hasAnything = learningKnown || taskIds.length + groupIds.length + travelIds.length + legacyIds.length > 0;
 
   return (
     <div className="view">
-      <h2 className="screen-title">Mastery</h2>
+      <h2 className="screen-title">{learningKnown ? "Learning" : "Mastery"}</h2>
       <p className="dim">
-        Mastery is retained familiarity from doing the work. Each action develops a fast exact-task
-        familiarity and, when applicable, a slower broad familiarity shared with related work. Both
-        curves have diminishing returns and are editable in Admin → Balance. Exact task and local-route
-        familiarity can become fully familiar while broad familiarity continues improving.
+        {learningKnown
+          ? "Learning separates broad transferable Skill from familiarity with exact tasks and related work. Practice can improve both independently."
+          : "Mastery is retained familiarity from doing the work. Each action develops a fast exact-task familiarity and, when applicable, a slower broad familiarity shared with related work. Exact task and local-route familiarity can become fully familiar while broad familiarity continues improving."}
       </p>
+
+      {learningKnown && (
+        <div className="card">
+          <h3>Skills</h3>
+          <div className="dim" style={{ marginBottom: 8 }}>
+            Transferable competence learned from meaningful practice. It is separate from familiarity with one exact task.
+          </div>
+          {knownSkills.map((skill) => {
+            const learning = getSkillLearningSnapshot(g.state, g.content, skill.id);
+            if (!learning) return null;
+            return (
+              <div className="summary-row mastery-row" key={skill.id}>
+                <span className="mastery-row-main">
+                  <strong>{skill.name}</strong>
+                  <span className="dim"> · {learning.competence.toFixed(2)} competence</span>
+                  {learning.gainThisLoop > 0 && (
+                    <span className="done-tag mastery-loop-gain">+{formatPositiveSkillGain(learning.gainThisLoop)} this loop</span>
+                  )}
+                  <span className="skill-learning-state">{learning.state}</span>
+                  {learning.state === "Self-taught limit reached" && (
+                    <span className="hint skill-limit-copy">Self-practice cannot currently improve broader {skill.name} further. New instruction or insight is required.</span>
+                  )}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {learningKnown && <h3 className="learning-section-title">Mastery / Familiarity</h3>}
 
       {!hasAnything && (
         <div className="card">
@@ -187,9 +219,10 @@ export function MemoryView() {
       <div className="card">
         <h3>Combined speed</h3>
         <div className="dim">
-          Exact-task speed × broad-group speed, capped at {cfg.totalMaxSpeed.toFixed(1)}×. A herb harvest
-          can therefore become very familiar while also contributing a small amount to Gathering,
-          which helps future food, wood and other gather-type tasks without instantly mastering them.
+          Exact-task and broad-family familiarity combine first, capped at {cfg.totalMaxSpeed.toFixed(1)}×.
+          {learningKnown
+            ? ` Explicitly relevant Skills can then improve execution too; the final progression contribution is capped at ${g.content.balance.skillLearning.combinedProgressionMaxSpeed.toFixed(1)}×.`
+            : " Familiarity with related work can help future actions without instantly mastering them."}
         </div>
       </div>
     </div>

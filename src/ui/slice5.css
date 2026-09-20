@@ -1,0 +1,63 @@
+/* Slice 5: action time/cost stays primary. Progression explanation must work on touch and keyboard. */
+.method-option {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: min(100%, 180px);
+}
+
+.method-option > button {
+  width: 100%;
+}
+
+.progression-detail {
+  max-width: 320px;
+  overflow-wrap: anywhere;
+}
+
+.progression-detail summary {
+  cursor: pointer;
+  color: var(--text-dim);
+  font-size: 0.78em;
+  padding: 2px 4px;
+}
+
+.progression-detail[open] .hint {
+  padding: 3px 4px 5px;
+}
+
+.skill-learning-state {
+  display: block;
+  margin-top: 5px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.skill-limit-copy {
+  display: block;
+  margin-top: 3px;
+}
+
+.learning-section-title {
+  margin: 4px 0 -2px;
+  color: var(--accent-soft);
+}
+
+@media (max-width: 440px) {
+  .method-btns,
+  .method-option {
+    width: 100%;
+  }
+
+  .method-option {
+    min-width: 0;
+  }
+
+  .progression-detail {
+    max-width: 100%;
+  }
+
+  .mastery-row-main {
+    flex-basis: 100%;
+  }
+}

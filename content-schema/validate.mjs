@@ -13,6 +13,7 @@ import { dirname, join } from "node:path";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const errors = [];
 const err = (file, msg) => errors.push(`${file}: ${msg}`);
+const hasOwn = (record, key) => Object.prototype.hasOwnProperty.call(record, key);
 
 function load(rel) {
   try {
@@ -90,13 +91,37 @@ function checkPack(file, pack) {
       if (!m.id || !m.primaryStat || !m.animationCategory) err(file, `${where}/${m.id}: missing id/primaryStat/animationCategory`);
       if (typeof m.baseTimeCostSec !== "number" || m.baseTimeCostSec <= 0) err(file, `${where}/${m.id}: bad baseTimeCostSec`);
       if (m.onceSolvedFlag && typeof m.onceSolvedTimeCostSec !== "number") err(file, `${where}/${m.id}: onceSolvedFlag needs onceSolvedTimeCostSec`);
-      // lockedHint only ever renders while the method is locked, so one on a
-      // method that is always available is a sentence nobody will ever read.
       if (m.lockedHint !== undefined) {
         if (typeof m.lockedHint !== "string" || m.lockedHint.length === 0) err(file, `${where}/${m.id}: lockedHint must be a non-empty string`);
         if (!Array.isArray(m.requirements) || m.requirements.length === 0) err(file, `${where}/${m.id}: lockedHint needs requirements[] to be locked by`);
       }
       checkConditions(file, `${where}/${m.id}`, m.requirements);
+      if (m.skillRelationship !== undefined) {
+        const relationship = m.skillRelationship;
+        if (!relationship || typeof relationship !== "object" || Array.isArray(relationship)) {
+          err(file, `${where}/${m.id}: skillRelationship must be an object`);
+        } else {
+          if (typeof relationship.skillId !== "string" || relationship.skillId.trim().length === 0) {
+            err(file, `${where}/${m.id}: skillRelationship needs non-empty skillId`);
+          }
+          if (relationship.performance !== "time" && relationship.performance !== "none") {
+            err(file, `${where}/${m.id}: skillRelationship performance must be "time" or "none"`);
+          }
+          if (relationship.practice !== undefined) {
+            const practice = relationship.practice;
+            if (!practice || typeof practice !== "object" || Array.isArray(practice)) {
+              err(file, `${where}/${m.id}: skillRelationship practice must be an object`);
+            } else {
+              if (typeof practice.quality !== "number" || !Number.isFinite(practice.quality) || practice.quality <= 0) {
+                err(file, `${where}/${m.id}: Skill practice quality must be a finite number greater than zero`);
+              }
+              if (typeof practice.challengeProfileId !== "string" || practice.challengeProfileId.trim().length === 0) {
+                err(file, `${where}/${m.id}: Skill practice needs non-empty challengeProfileId`);
+              }
+            }
+          }
+        }
+      }
       for (const grant of m.grants ?? []) {
         if (grant.type === "aptitudeXp" && !SOURCE_TYPES.has(grant.sourceType)) {
           err(file, `${where}/${m.id}: aptitudeXp grant missing/unknown sourceType`);
@@ -135,11 +160,6 @@ function checkPack(file, pack) {
   for (const region of pack.regions ?? []) {
     const where = `region ${region.id}`;
     if (!Array.isArray(region.travelEdges)) err(file, `${where}: needs travelEdges[]`);
-    // regionUnlocked treats a missing condition as "no gate", so an author who
-    // simply forgets one ships the region open instead of inert. Make the
-    // open-by-default stance something you have to write down.
-    // An explicit empty unlockCondition still counts: it says the author chose
-    // "always open" rather than never having considered the question.
     if (!region.startingRegion && !region.prologueStartingRegion && !Array.isArray(region.unlockCondition)) {
       err(file, `${where}: needs startingRegion, prologueStartingRegion or unlockCondition[]`);
     }
@@ -166,8 +186,6 @@ function checkPack(file, pack) {
         } else {
           previous = milestone.percent;
         }
-        // Milestones fire on crossing the threshold, so an empty payload is a
-        // sweep that silently did nothing.
         if (!Array.isArray(milestone.effects) || milestone.effects.length === 0) {
           err(file, `${mWhere}: needs effects[]`);
         }
@@ -228,7 +246,6 @@ function checkPack(file, pack) {
   }
 }
 
-/** Cross-pack reference check: ids only resolve once every pack is loaded. */
 function checkReferences(packs) {
   const all = (key) => packs.flatMap(([, p]) => p?.[key] ?? []);
   const ids = (key) => new Set(all(key).map((x) => x.id));
@@ -251,11 +268,6 @@ function checkReferences(packs) {
         if (e.type === "grantResource") need(resources, e.resourceId, file, where, "resource");
       }
     };
-    // Conditions carry ids too, and nothing used to check them: a typo in a
-    // `journalTopic` or `resourceAtLeast` is a gate that silently never opens.
-    // They appear in nine different fields (visibleIf, requirements, unlock,
-    // unlockCondition, loopVariants, choices, exploration.visibleIf...), so
-    // walk each entry instead of listing the fields and missing the tenth.
     const refConditions = (where, node) => {
       if (Array.isArray(node)) {
         for (const child of node) refConditions(where, child);
@@ -285,7 +297,6 @@ function checkReferences(packs) {
     for (const action of pack?.actions ?? []) {
       need(regions, action.regionId, file, `action ${action.id}`, "region");
       need(deposits, action.depositId, file, `action ${action.id}`, "deposit");
-      // Explore is the one kind that works a region rather than a deposit.
       if (action.actionKind === "explore") {
         if (action.depositId !== undefined) {
           err(file, `action ${action.id}: explore actions do not own a deposit`);
@@ -298,6 +309,17 @@ function checkReferences(packs) {
       }
       for (const m of action.methods ?? []) {
         for (const c of m.costs ?? []) need(resources, c.resourceId, file, `action ${action.id}`, "resource");
+        if (m.skillRelationship) {
+          need(skills, m.skillRelationship.skillId, file, `action ${action.id}/${m.id}`, "Skill");
+          const profileId = m.skillRelationship.practice?.challengeProfileId;
+          const challengeProfiles = balance?.skillLearning?.challengeProfiles;
+          if (
+            profileId !== undefined &&
+            (!challengeProfiles || typeof challengeProfiles !== "object" || !hasOwn(challengeProfiles, profileId))
+          ) {
+            err(file, `action ${action.id}/${m.id}: unknown Skill challenge profile "${profileId}"`);
+          }
+        }
         for (const gr of m.grants ?? []) {
           if (gr.type === "resource") need(resources, gr.resourceId, file, `action ${action.id}`, "resource");
         }
@@ -332,7 +354,6 @@ function checkReferences(packs) {
     }
   }
 
-  // Exactly one prologue start and one ordinary start, or the loop has nowhere to begin.
   const starts = all("regions").filter((r) => r.startingRegion).length;
   if (starts !== 1) err("regions", `expected exactly 1 startingRegion, found ${starts}`);
   const prologues = all("regions").filter((r) => r.prologueStartingRegion).length;
@@ -346,12 +367,81 @@ const ACTION_KINDS = new Set(["search", "gather", "explore"]);
 const manifest = load("src/content/manifest.json");
 const balance = load("src/content/balance.json");
 if (balance) {
-  for (const key of ["timeScale", "doomClockTotalSec", "offlineCapRealSec", "autosaveIntervalRealSec", "xpSourceMultipliers", "aptitude", "muscleMemory", "search", "exploration", "loopHistoryCap"]) {
+  for (const key of ["timeScale", "doomClockTotalSec", "offlineCapRealSec", "autosaveIntervalRealSec", "xpSourceMultipliers", "aptitude", "muscleMemory", "mastery", "skillLearning", "search", "exploration", "loopHistoryCap"]) {
     if (!(key in balance)) err("balance.json", `missing "${key}"`);
   }
   const taskHardCapReps = balance.mastery?.task?.hardCapReps;
   if (typeof taskHardCapReps !== "number" || !Number.isFinite(taskHardCapReps) || taskHardCapReps <= 0) {
     err("balance.json", "mastery.task.hardCapReps must be a finite number greater than zero");
+  }
+  if (balance.skillLearning) {
+    const learning = balance.skillLearning;
+    const competenceMax = learning.competenceMax;
+    if (typeof competenceMax !== "number" || !Number.isFinite(competenceMax) || competenceMax <= 0 || competenceMax > 100) {
+      err("balance.json", "skillLearning.competenceMax must be a finite number > 0 and <= 100");
+    }
+    if (typeof learning.performancePerCompetence !== "number" || !Number.isFinite(learning.performancePerCompetence) || learning.performancePerCompetence < 0) {
+      err("balance.json", "skillLearning.performancePerCompetence must be a finite number >= 0");
+    }
+    if (typeof learning.performanceMaxSpeed !== "number" || !Number.isFinite(learning.performanceMaxSpeed) || learning.performanceMaxSpeed < 1) {
+      err("balance.json", "skillLearning.performanceMaxSpeed must be a finite number >= 1");
+    }
+    if (typeof learning.combinedProgressionMaxSpeed !== "number" || !Number.isFinite(learning.combinedProgressionMaxSpeed) || learning.combinedProgressionMaxSpeed < 1) {
+      err("balance.json", "skillLearning.combinedProgressionMaxSpeed must be a finite number >= 1");
+    }
+    if (!learning.skills || typeof learning.skills !== "object" || Array.isArray(learning.skills)) {
+      err("balance.json", "skillLearning.skills must be an object keyed by Skill ID");
+    } else {
+      for (const [skillId, tuning] of Object.entries(learning.skills)) {
+        const where = `skillLearning.skills.${skillId}`;
+        if (!tuning || typeof tuning !== "object" || Array.isArray(tuning)) {
+          err("balance.json", `${where} must be an object`);
+          continue;
+        }
+        if (typeof tuning.selfTaughtCeiling !== "number" || !Number.isFinite(tuning.selfTaughtCeiling) || tuning.selfTaughtCeiling <= 0 || (Number.isFinite(competenceMax) && tuning.selfTaughtCeiling > competenceMax)) {
+          err("balance.json", `${where}.selfTaughtCeiling must be finite, > 0 and <= skillLearning.competenceMax`);
+        }
+        if (typeof tuning.baseRatePerEffectiveHour !== "number" || !Number.isFinite(tuning.baseRatePerEffectiveHour) || tuning.baseRatePerEffectiveHour <= 0) {
+          err("balance.json", `${where}.baseRatePerEffectiveHour must be a finite number greater than zero`);
+        }
+        if (typeof tuning.plateauSnap !== "number" || !Number.isFinite(tuning.plateauSnap) || tuning.plateauSnap < 0 || (Number.isFinite(competenceMax) && tuning.plateauSnap > competenceMax)) {
+          err("balance.json", `${where}.plateauSnap must be finite, >= 0 and <= skillLearning.competenceMax`);
+        }
+      }
+    }
+    if (!learning.challengeProfiles || typeof learning.challengeProfiles !== "object" || Array.isArray(learning.challengeProfiles)) {
+      err("balance.json", "skillLearning.challengeProfiles must be an object");
+    } else {
+      for (const [profileId, profile] of Object.entries(learning.challengeProfiles)) {
+        const where = `skillLearning.challengeProfiles.${profileId}`;
+        if (profile?.kind === "adaptive") continue;
+        if (profile?.kind !== "fixedCapability") {
+          err("balance.json", `${where}.kind must be "adaptive" or "fixedCapability"`);
+          continue;
+        }
+        const masteryGroups = balance.mastery?.groups;
+        if (
+          typeof profile.masteryGroupId !== "string" ||
+          !masteryGroups ||
+          !hasOwn(masteryGroups, profile.masteryGroupId)
+        ) {
+          err("balance.json", `${where}.masteryGroupId "${profile.masteryGroupId}" is not a mastery group`);
+        }
+        const full = profile.fullRelevanceAtOrBelow;
+        const zero = profile.zeroRelevanceAtOrAbove;
+        if (typeof full !== "number" || !Number.isFinite(full) || full < 0) {
+          err("balance.json", `${where}.fullRelevanceAtOrBelow must be a finite number >= 0`);
+        }
+        if (typeof zero !== "number" || !Number.isFinite(zero) || zero <= full) {
+          err("balance.json", `${where}.zeroRelevanceAtOrAbove must be finite and greater than fullRelevanceAtOrBelow`);
+        }
+        for (const key of ["exactMasteryWeight", "broadMasteryWeight"]) {
+          if (typeof profile[key] !== "number" || !Number.isFinite(profile[key]) || profile[key] < 0) {
+            err("balance.json", `${where}.${key} must be a finite number >= 0`);
+          }
+        }
+      }
+    }
   }
   if (balance.exploration) {
     const ex = balance.exploration;
@@ -367,7 +457,12 @@ if (balance) {
     if (typeof ex.crossLoopTimePenaltyDivisor !== "number" || ex.crossLoopTimePenaltyDivisor < 1) {
       err("balance.json", "exploration.crossLoopTimePenaltyDivisor must be a number >= 1");
     }
-    if (!balance.mastery?.groups?.[ex.masteryGroupId]) {
+    const masteryGroups = balance.mastery?.groups;
+    if (
+      typeof ex.masteryGroupId !== "string" ||
+      !masteryGroups ||
+      !hasOwn(masteryGroups, ex.masteryGroupId)
+    ) {
       err("balance.json", `exploration.masteryGroupId "${ex.masteryGroupId}" is not a mastery group`);
     }
   }
@@ -417,6 +512,20 @@ for (const packId of manifest?.packs ?? []) {
 for (const file of EXTRA_PACK_FILES) loadValidatedPack(file);
 
 checkReferences(loadedPacks);
+
+if (balance?.skillLearning?.skills && typeof balance.skillLearning.skills === "object" && !Array.isArray(balance.skillLearning.skills)) {
+  const authoredSkills = new Set(loadedPacks.flatMap(([, pack]) => (pack?.skills ?? []).map((skill) => skill.id)));
+  for (const skillId of Object.keys(balance.skillLearning.skills)) {
+    if (!skillId || !authoredSkills.has(skillId)) {
+      err("balance.json", `skillLearning.skills.${skillId || "<blank>"} references unknown Skill`);
+    }
+  }
+  for (const skillId of authoredSkills) {
+    if (!hasOwn(balance.skillLearning.skills, skillId)) {
+      err("balance.json", `missing skillLearning.skills.${skillId} tuning`);
+    }
+  }
+}
 
 if (errors.length > 0) {
   console.error(`✗ Content validation failed (${errors.length} error${errors.length === 1 ? "" : "s"}):`);

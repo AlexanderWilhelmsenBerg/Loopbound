@@ -9,6 +9,14 @@ import {
   TRAVEL_GROUP_REP,
 } from "./modifiers";
 import { appendActivityLog } from "./activityLog";
+import { formatPositiveSkillGain } from "./skills";
+import {
+  abandonSkillPracticeEpisode,
+  beginSkillPracticeEpisode,
+  creditSkillPractice,
+  resolveSkillPracticeEpisode,
+  type ResolvedSkillPracticeEpisode,
+} from "./skillPractice";
 
 /** Game-specific progression rules layered over the generic engine.
  *
@@ -31,6 +39,7 @@ export class LoopboundGame extends Game {
     const ok = super.performAction(actionId, methodId);
     if (ok && action) {
       const method = action.methods.find((candidate) => candidate.id === this.state.loop.activeTask?.methodId) ?? action.methods[0];
+      if (method) beginSkillPracticeEpisode(this.state, this.content, action, method);
       appendActivityLog(this.state, {
         kind: "action",
         title: action.displayName,
@@ -90,6 +99,14 @@ export class LoopboundGame extends Game {
         const step = Math.min(30, remaining, Math.max(0.001, task.remainingLoopSec));
         const mastery = actionMasteryBreakdown(this.state, this.content, action, method);
 
+        // Offline completion can leave remainingLoopSec <= 0 for the first
+        // live tick that finalizes the task. Only credit Skill practice for
+        // execution time that was still unlived when this tick began.
+        const livedSkillStep = Math.min(step, Math.max(0, task.remainingLoopSec));
+        if (livedSkillStep > 0) {
+          creditSkillPractice(this.state, this.content, action, method, livedSkillStep);
+        }
+
         if (method.practice) {
           // Long dangerous practice supplies a continuous task rate. The broad
           // group receives the same slow/fast ratio authored for completion.
@@ -123,6 +140,13 @@ export class LoopboundGame extends Game {
               Math.pow(learnedSpeed, method.practice.failure.masteryExponent);
 
             if (elapsed >= survival && task.remainingLoopSec > step) {
+              const skillEpisode = resolveSkillPracticeEpisode(
+                this.state,
+                this.content,
+                action,
+                method
+              );
+              this.recordSkillEpisode(skillEpisode);
               this.state.loop.activeTask = null;
               appendActivityLog(this.state, {
                 kind: "action",
@@ -151,6 +175,13 @@ export class LoopboundGame extends Game {
         // catches repeatable harvesting/search actions, not only one-off actions
         // that write done_<id>.
         if (!this.state.loop.ended && this.state.loop.activeTask?.id !== actionId) {
+          const skillEpisode = resolveSkillPracticeEpisode(
+            this.state,
+            this.content,
+            action,
+            method
+          );
+          this.recordSkillEpisode(skillEpisode);
           const now = actionMasteryBreakdown(this.state, this.content, action, method);
           appendActivityLog(this.state, {
             kind: "action",
@@ -219,6 +250,7 @@ export class LoopboundGame extends Game {
         const elapsed = Math.max(0, Math.min(before, before - after));
         const mastery = actionMasteryBreakdown(this.state, this.content, action, method);
         const fraction = Math.min(1, elapsed / task.totalLoopSec);
+        creditSkillPractice(this.state, this.content, action, method, elapsed);
         this.addPractice(mastery.taskRepId, mastery.taskRepGain * fraction);
         if (mastery.groupRepId) this.addPractice(mastery.groupRepId, mastery.groupRepGain * fraction);
         return;
@@ -245,8 +277,42 @@ export class LoopboundGame extends Game {
         this.toast("Too late to back out now.");
         return;
       }
+      if (action && method) {
+        abandonSkillPracticeEpisode(this.state, this.content, action, method);
+      }
     }
     super.cancelTask();
+  }
+
+  private recordSkillEpisode(result: ResolvedSkillPracticeEpisode | null): void {
+    if (!result) return;
+    const name = this.content.skills[result.skillId]?.name ?? result.skillId;
+    if (result.recognizedNow) {
+      appendActivityLog(this.state, {
+        kind: "skill",
+        title: "New learning",
+        text: `${name} recognized — repeated practice is becoming broader transferable technique. It is separate from familiarity with one exact task.`,
+      });
+    } else if (result.gain > 0) {
+      appendActivityLog(this.state, {
+        kind: "skill",
+        title: `${name} improved`,
+        text: `Meaningful practice added ${formatPositiveSkillGain(result.gain)} broader competence.`,
+      });
+    }
+    if (result.reason === "selfTaughtLimit") {
+      appendActivityLog(this.state, {
+        kind: "skill",
+        title: "Self-taught limit reached",
+        text: `Self-practice cannot currently improve broader ${name} further. New instruction or insight is required.`,
+      });
+    } else if (result.reason === "challengeIrrelevant") {
+      appendActivityLog(this.state, {
+        kind: "skill",
+        title: `No new ${name} insight`,
+        text: `This opponent is no longer challenging enough to improve your broader technique.`,
+      });
+    }
   }
 
   /** Wearing the amulet binds persistence; it does not itself finish Loop 1. */

@@ -183,7 +183,15 @@
               "flag": "sentry_down",
               "value": true
             }
-          ]
+          ],
+          "skillRelationship": {
+            "skillId": "swordsmanship",
+            "performance": "time",
+            "practice": {
+              "quality": 0.75,
+              "challengeProfileId": "fixed_west_sentry"
+            }
+          }
         },
         {
           "id": "method_evocation",

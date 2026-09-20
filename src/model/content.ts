@@ -175,6 +175,21 @@ export interface MethodMasteryDef {
   groupRepGain?: number;
 }
 
+export interface SkillPracticeRelationship {
+  /** Positive multiplier applied to qualifying lived execution time. */
+  quality: number;
+  /** Explicit authored challenge model; never inferred from action metadata. */
+  challengeProfileId: string;
+}
+
+export interface MethodSkillRelationship {
+  skillId: string;
+  /** Whether this Skill contributes to this Method's execution time. */
+  performance: "time" | "none";
+  /** When present, lived execution can also teach the referenced Skill. */
+  practice?: SkillPracticeRelationship;
+}
+
 export interface ActionMethod {
   /** Optional semantic overrides; persistence always inherits from the parent action. */
   category?: ActionCategory;
@@ -197,6 +212,8 @@ export interface ActionMethod {
   practice?: ContinuousPracticeDef;
   /** Optional override of the action's mastery family/rates. */
   mastery?: MethodMasteryDef;
+  /** Explicit broad Skill relationship. Absence means no Skill relevance. */
+  skillRelationship?: MethodSkillRelationship;
   /** Once committed, the action cannot be safely cancelled. */
   committed?: boolean;
   onceSolvedFlag?: string;
@@ -393,6 +410,42 @@ export interface MasteryConfig {
   groups: Record<string, MasteryGroupConfig>;
 }
 
+export interface AdaptiveSkillChallengeProfile {
+  kind: "adaptive";
+}
+
+export interface FixedCapabilitySkillChallengeProfile {
+  kind: "fixedCapability";
+  masteryGroupId: string;
+  fullRelevanceAtOrBelow: number;
+  zeroRelevanceAtOrAbove: number;
+  exactMasteryWeight: number;
+  broadMasteryWeight: number;
+}
+
+export type SkillChallengeProfile =
+  | AdaptiveSkillChallengeProfile
+  | FixedCapabilitySkillChallengeProfile;
+
+export interface PerSkillLearningConfig {
+  /** Baseline ceiling reachable without instruction. */
+  selfTaughtCeiling: number;
+  /** Competence gained per effective in-loop hour before relevance/quality/diminishing returns. */
+  baseRatePerEffectiveHour: number;
+  /** Distance from the current ceiling that snaps to the literal plateau. */
+  plateauSnap: number;
+}
+
+export interface SkillLearningConfig {
+  competenceMax: number;
+  /** Learning tuning is owned per Skill so future Skills can progress at different rates. */
+  skills: Record<string, PerSkillLearningConfig>;
+  performancePerCompetence: number;
+  performanceMaxSpeed: number;
+  combinedProgressionMaxSpeed: number;
+  challengeProfiles: Record<string, SkillChallengeProfile>;
+}
+
 export interface BalanceConfig {
   timeScale: number;
   doomClockTotalSec: number;
@@ -406,6 +459,7 @@ export interface BalanceConfig {
     lifetimeSoftCap: number;
   };
   mastery: MasteryConfig;
+  skillLearning: SkillLearningConfig;
   search: {
     timeGrowth: number;
     defaultMaxSearchesPerLoop: number;

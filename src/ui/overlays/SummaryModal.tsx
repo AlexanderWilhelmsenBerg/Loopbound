@@ -41,6 +41,19 @@ export function SummaryModal() {
           </div>
         )}
 
+        {(s.newLearning?.length ?? 0) > 0 && (
+          <div className="summary-section">
+            <h4>New learning recognized</h4>
+            {s.newLearning!.map((entry, index) => (
+              <div key={`${entry.title}-${index}`} className="summary-row">
+                <span>
+                  <strong>{entry.title}</strong> — {entry.text}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
         <div className="summary-section">
           <h4>Experience retained</h4>
           {s.muscleMemory.perAction.length === 0 && (

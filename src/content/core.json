@@ -1499,7 +1499,15 @@
               "repId": "rep_swordplay",
               "amount": 1
             }
-          ]
+          ],
+          "skillRelationship": {
+            "skillId": "swordsmanship",
+            "performance": "time",
+            "practice": {
+              "quality": 1,
+              "challengeProfileId": "adaptive_self_practice"
+            }
+          }
         }
       ],
       "category": "Train",
