@@ -375,7 +375,9 @@ function checkReferences(packs) {
         err(file, `action ${action.id}: unknown actionKind "${action.actionKind}"`);
       }
       for (const m of action.methods ?? []) {
-        for (const condition of [...(m.discoveredIf ?? []), ...(m.requirements ?? [])]) {
+        const discoveryConditions = Array.isArray(m.discoveredIf) ? m.discoveredIf : [];
+        const requirementConditions = Array.isArray(m.requirements) ? m.requirements : [];
+        for (const condition of [...discoveryConditions, ...requirementConditions]) {
           if (condition?.type === "flag") {
             need(flags, condition.flag, file, `action ${action.id}/${m.id}`, "persistent flag");
           }
