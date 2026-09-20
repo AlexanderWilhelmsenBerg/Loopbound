@@ -1,51 +1,22 @@
-name: Loopbound Platform Checks
+# RETIRED: Loopbound platform CI moved to Forgejo Actions.
+#
+# The authoritative desktop/Rust workflow is:
+#   .forgejo/workflows/platform.yml
+#
+# This historical GitHub workflow is intentionally non-authoritative. It is
+# retained only because the current repository MCP surface does not expose a
+# safe repository-file deletion operation.
+name: Retired platform CI - use Forgejo Actions
 
 on:
-  pull_request:
-    paths:
-      - "src-tauri/**"
-      - ".github/workflows/platform.yml"
-  push:
-    branches: [main]
-    paths:
-      - "src-tauri/**"
-      - ".github/workflows/platform.yml"
-
-permissions:
-  contents: read
-
-concurrency:
-  group: loopbound-platform-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  workflow_dispatch:
 
 jobs:
-  tauri-check:
-    name: Desktop / Tauri cargo check
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
+  migrated:
+    name: Platform CI migrated to Forgejo
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - name: Install Linux libraries required by Tauri
-        shell: bash
+      - name: Historical workflow notice
         run: |
-          set -euo pipefail
-          for attempt in 1 2 3; do
-            if timeout 300s sudo apt-get update && \
-               timeout 600s sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-                 libwebkit2gtk-4.1-dev \
-                 libayatana-appindicator3-dev \
-                 librsvg2-dev \
-                 patchelf; then
-              exit 0
-            fi
-            if [ "$attempt" -eq 3 ]; then
-              echo "Tauri system dependency installation failed after 3 attempts" >&2
-              exit 1
-            fi
-            echo "apt failed or timed out; retrying ($attempt/3)..." >&2
-            sleep $((attempt * 15))
-          done
-      - name: Ensure stable Rust toolchain
-        run: rustup toolchain install stable --profile minimal
-      - name: Check Tauri Rust application
-        run: cargo +stable check --manifest-path src-tauri/Cargo.toml
+          echo "Loopbound platform CI is authoritative in Forgejo Actions."
+          echo "Run .forgejo/workflows/platform.yml in Forgejo instead."
