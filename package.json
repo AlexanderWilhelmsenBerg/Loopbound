@@ -15,7 +15,7 @@
     "test:watch": "vitest --exclude tests/e2e/**",
     "test:e2e": "playwright test",
     "lint": "eslint src tests --ext .ts,.tsx",
-    "format:check": "prettier --check package.json \".github/**/*.yml\"",
+    "format:check": "prettier --check package.json \".github/**/*.yml\" \".forgejo/**/*.yml\"",
     "validate:content": "node content-schema/validate.mjs && node content-schema/validate-action-semantics.mjs",
     "icon:gen": "node scripts/gen-icon.mjs",
     "desktop:dev": "tauri dev",

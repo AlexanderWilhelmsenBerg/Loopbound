@@ -1,145 +1,22 @@
-name: Loopbound PR Checks
+# RETIRED: Loopbound CI moved to Forgejo Actions.
+#
+# The authoritative pull-request workflow is:
+#   .forgejo/workflows/pull-request.yml
+#
+# This historical GitHub workflow is intentionally non-authoritative. It is
+# retained only because the current repository MCP surface does not expose a
+# safe repository-file deletion operation.
+name: Retired CI - use Forgejo Actions
 
 on:
-  pull_request:
-  push:
-    branches: [main]
-
-permissions:
-  contents: read
-
-concurrency:
-  group: loopbound-ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
-env:
-  NODE_VERSION: "22"
+  workflow_dispatch:
 
 jobs:
-  content-json:
-    name: Content / JSON validation
+  migrated:
+    name: CI migrated to Forgejo
     runs-on: ubuntu-latest
-    timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
-      - run: npm run validate:content
-
-  content-resolved:
-    name: Content / resolved framework
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
-      - run: npm run test:content
-
-  tests:
-    name: Tests / Vitest
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
-      - run: npm test
-
-  typecheck:
-    name: TypeScript / strict typecheck
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-
-  web-build:
-    name: Build / production web
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
-      - run: npm run build:web
-
-  lint:
-    name: Quality / ESLint
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
-      - run: npm run lint
-
-  formatting:
-    name: Quality / formatting
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
-      - run: npm run format:check
-
-  browser-smoke:
-    name: Browser / Playwright smoke
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
-      - name: Upload Playwright diagnostics on failure
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-test-results
-          path: test-results/
-          if-no-files-found: ignore
-          retention-days: 7
-
-  production-dependencies:
-    name: Security / production npm audit
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci --ignore-scripts
-      - name: Fail on high/critical production dependency vulnerabilities
-        run: npm audit --omit=dev --audit-level=high
+      - name: Historical workflow notice
+        run: |
+          echo "Loopbound CI is authoritative in Forgejo Actions."
+          echo "Run .forgejo/workflows/pull-request.yml in Forgejo instead."

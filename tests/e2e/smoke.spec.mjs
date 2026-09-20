@@ -67,9 +67,10 @@ test("shows a locked method that names what it needs, beside the ones you can ta
   await nav.getByRole("button", { name: /Settings/ }).click();
   await page.getByRole("button", { name: "Open Content Studio" }).click();
   await page.getByPlaceholder("Filter ids or text…").fill("act_search_hedgerow");
-  await page.locator(".admin-item-list button", { hasText: "act_search_hedgerow" }).click();
+  await page.getByRole("button", { name: "act_search_hedgerow", exact: true }).click();
 
   const editor = page.locator(".admin-view textarea");
+  await expect(editor).toHaveValue(/"id"\s*:\s*"act_search_hedgerow"/);
   const action = JSON.parse(await editor.inputValue());
   action.methods.push({
     id: "m_locked_probe",
@@ -109,6 +110,7 @@ test("completed Mastery remains truthful and readable at 400px with 1.3× text",
   await page.getByRole("button", { name: "Open Content Studio" }).click();
   await page.locator(".admin-browser select").selectOption("balance");
   const editor = page.locator(".admin-view textarea");
+  await expect(editor).toHaveValue(/"mastery"\s*:/);
   const balance = JSON.parse(await editor.inputValue());
   balance.mastery.task.hardCapReps = 0.01;
   await editor.fill(JSON.stringify(balance, null, 2));
