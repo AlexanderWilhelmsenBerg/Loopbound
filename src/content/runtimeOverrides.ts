@@ -19,21 +19,33 @@ function hasOwn(record: object, key: PropertyKey): boolean {
 function validateSkillConditionReferences(
   node: unknown,
   skills: Record<string, unknown>,
+  competenceMax: number,
   where = "Content"
 ): void {
   if (Array.isArray(node)) {
-    node.forEach((child, index) => validateSkillConditionReferences(child, skills, `${where}[${index}]`));
+    node.forEach((child, index) =>
+      validateSkillConditionReferences(child, skills, competenceMax, `${where}[${index}]`)
+    );
     return;
   }
   if (!node || typeof node !== "object") return;
   const record = node as Record<string, unknown>;
-  if (record.type === "skillAtLeast") {
+  const skillReferenceTypes = new Set([
+    "skillAtLeast",
+    "skillKnown",
+    "skillCeilingBelow",
+    "skillAtCurrentCeiling",
+    "raiseSkillCeilingAtLeast",
+  ]);
+  if (skillReferenceTypes.has(String(record.type))) {
     if (typeof record.skillId !== "string" || record.skillId.trim().length === 0) {
-      throw new Error(`${where} skillAtLeast needs a non-empty skillId.`);
+      throw new Error(`${where} ${String(record.type)} needs a non-empty skillId.`);
     }
     if (!hasOwn(skills, record.skillId)) {
       throw new Error(`${where} references unknown Skill: ${record.skillId}`);
     }
+  }
+  if (record.type === "skillAtLeast") {
     if (
       typeof record.competence !== "number" ||
       !Number.isFinite(record.competence) ||
@@ -42,8 +54,15 @@ function validateSkillConditionReferences(
       throw new Error(`${where} skillAtLeast competence must be a finite number greater than zero.`);
     }
   }
+  if (record.type === "skillCeilingBelow" || record.type === "raiseSkillCeilingAtLeast") {
+    finiteNumber(record.value, `${where} ${String(record.type)} value`, {
+      min: 0,
+      max: competenceMax,
+      exclusiveMin: true,
+    });
+  }
   for (const [key, child] of Object.entries(record)) {
-    validateSkillConditionReferences(child, skills, `${where}.${key}`);
+    validateSkillConditionReferences(child, skills, competenceMax, `${where}.${key}`);
   }
 }
 
@@ -274,7 +293,11 @@ export function validateEditableContent(value: unknown): ContentIndex {
       throw new Error(`Skill ${id} needs a non-blank description.`);
     }
   }
-  validateSkillConditionReferences(content, content.skills);
+  validateSkillConditionReferences(
+    content,
+    content.skills,
+    content.balance.skillLearning.competenceMax
+  );
 
   for (const [id, region] of Object.entries(content.regions)) {
     if (!region || region.id !== id) throw new Error(`Region key/id mismatch: ${id}`);
