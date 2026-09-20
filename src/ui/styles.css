@@ -377,7 +377,9 @@ button.method-choice { width: 100%; }
 
 /* ---- progress bars --------------------------------------------------------- */
 
-.task-bar { background: var(--bg-raise2); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; height: 30px; position: relative; }
+.task-progress { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.task-method { color: var(--text-dim); font-size: 0.82em; overflow-wrap: anywhere; }
+.task-bar { background: var(--bg-raise2); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; height: 30px; position: relative; min-width: 0; }
 .task-bar .fill { height: 100%; background: linear-gradient(90deg, var(--accent-soft), var(--accent)); transition: width 0.1s linear; }
 .reduce-motion .task-bar .fill { transition: none; }
 .task-bar .label {
