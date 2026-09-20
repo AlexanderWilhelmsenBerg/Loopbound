@@ -25,7 +25,7 @@ jobs:
     name: Desktop / Tauri cargo check
     runs-on: linux-amd64
     container:
-      image: rust:1.98.1-bookworm@sha256:cdb2da72943ec036bf0c731ef5ac9e5fb2b1d17d3a9256a581bad64cf6fc093d
+      image: node:22.23.2-bookworm@sha256:673fce836d5a9185da33352682bfedb17c174d016370d08616748dff76fda862
     timeout-minutes: 30
     steps:
       - name: Check out Loopbound
@@ -33,19 +33,15 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Report Rust runtime
-        run: |
-          set -euo pipefail
-          rustc --version
-          cargo --version
-
-      - name: Install Linux libraries required by Tauri
+      - name: Install Tauri system dependencies
         shell: bash
         run: |
           set -euo pipefail
           for attempt in 1 2 3; do
             if timeout 300s apt-get update && \
                timeout 600s env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+                 ca-certificates \
+                 curl \
                  pkg-config \
                  libssl-dev \
                  libwebkit2gtk-4.1-dev \
@@ -63,6 +59,24 @@ jobs:
             sleep $((attempt * 15))
           done
 
+      - name: Install pinned Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup_url="https://static.rust-lang.org/rustup/dist/x86_64-unknown-linux-gnu/rustup-init"
+          curl --proto '=https' --tlsv1.2 -fsSLo /tmp/rustup-init "$rustup_url"
+          curl --proto '=https' --tlsv1.2 -fsSLo /tmp/rustup-init.sha256 "$rustup_url.sha256"
+          (
+            cd /tmp
+            sha256sum -c rustup-init.sha256
+          )
+          chmod +x /tmp/rustup-init
+          /tmp/rustup-init -y --no-modify-path --profile minimal --default-toolchain 1.98.1
+          rm -f /tmp/rustup-init /tmp/rustup-init.sha256
+          echo "$HOME/.cargo/bin" >> "$FORGEJO_PATH"
+          "$HOME/.cargo/bin/rustc" --version
+          "$HOME/.cargo/bin/cargo" --version
+
       - name: Check Tauri Rust application
         shell: bash
-        run: env -u FORGEJO_TOKEN -u GITHUB_TOKEN cargo check --locked --manifest-path src-tauri/Cargo.toml
+        run: env -u FORGEJO_TOKEN -u GITHUB_TOKEN "$HOME/.cargo/bin/cargo" check --locked --manifest-path src-tauri/Cargo.toml
