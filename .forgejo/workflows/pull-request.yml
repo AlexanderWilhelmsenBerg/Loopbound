@@ -91,7 +91,7 @@ jobs:
     name: Browser / Playwright smoke
     runs-on: linux-amd64
     container:
-      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      image: mcr.microsoft.com/playwright:v1.63.0-noble@sha256:1e639776ab90f116a8c3c4a68b959a9f62d396590e3b8d5933573763b8cfe093
     timeout-minutes: 15
     steps:
       - name: Check out Loopbound
@@ -104,20 +104,6 @@ jobs:
           set -euo pipefail
           node --version
           npx --yes playwright@1.63.0 --version
-          node - <<'NODE'
-          const https = require("https");
-          const req = https.request({
-            method: "HEAD",
-            hostname: "mcr.microsoft.com",
-            path: "/v2/playwright/manifests/v1.63.0-noble-amd64",
-            headers: { Accept: "application/vnd.docker.distribution.manifest.v2+json" },
-          }, (res) => {
-            console.log("playwright_image_digest=" + (res.headers["docker-content-digest"] || "unavailable"));
-            res.resume();
-          });
-          req.on("error", (error) => console.log("playwright_image_digest=unavailable (" + error.message + ")"));
-          req.end();
-          NODE
 
       - name: Install locked dependencies
         run: env -u FORGEJO_TOKEN -u GITHUB_TOKEN npm ci --no-audit --no-fund
