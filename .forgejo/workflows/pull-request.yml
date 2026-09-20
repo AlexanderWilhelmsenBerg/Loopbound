@@ -91,7 +91,7 @@ jobs:
     name: Browser / Playwright smoke
     runs-on: linux-amd64
     container:
-      image: mcr.microsoft.com/playwright:v1.63.0-noble@sha256:1e639776ab90f116a8c3c4a68b959a9f62d396590e3b8d5933573763b8cfe093
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
     timeout-minutes: 15
     steps:
       - name: Check out Loopbound
@@ -99,11 +99,44 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Report Playwright runtime
+      - name: Report Playwright runtime and manifest
         run: |
           set -euo pipefail
           node --version
           npx --yes playwright@1.63.0 --version
+          node - <<'NODE'
+          const https = require("https");
+          const options = {
+            hostname: "mcr.microsoft.com",
+            path: "/v2/playwright/manifests/v1.63.0-noble",
+            headers: {
+              Accept: [
+                "application/vnd.oci.image.index.v1+json",
+                "application/vnd.docker.distribution.manifest.list.v2+json",
+                "application/vnd.oci.image.manifest.v1+json",
+                "application/vnd.docker.distribution.manifest.v2+json",
+              ].join(", "),
+            },
+          };
+          https.get(options, (res) => {
+            let body = "";
+            res.on("data", (chunk) => { body += chunk; });
+            res.on("end", () => {
+              console.log("playwright_index_digest=" + (res.headers["docker-content-digest"] || "unavailable"));
+              try {
+                const manifest = JSON.parse(body);
+                const amd64 = Array.isArray(manifest.manifests)
+                  ? manifest.manifests.find((entry) => entry.platform?.os === "linux" && entry.platform?.architecture === "amd64")
+                  : null;
+                console.log("playwright_amd64_digest=" + (amd64?.digest || "unavailable"));
+              } catch (error) {
+                console.log("playwright_amd64_digest=unavailable (" + error.message + ")");
+              }
+            });
+          }).on("error", (error) => {
+            console.log("playwright_manifest_lookup=unavailable (" + error.message + ")");
+          });
+          NODE
 
       - name: Install locked dependencies
         run: env -u FORGEJO_TOKEN -u GITHUB_TOKEN npm ci --no-audit --no-fund
