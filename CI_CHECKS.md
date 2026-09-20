@@ -56,7 +56,7 @@ The E2E suite synchronizes on Content Studio editor state before mutating it. Th
 
 When \`src-tauri/**\` or \`.forgejo/workflows/platform.yml\` changes, the platform workflow runs:
 
-- **Desktop / Tauri cargo check** — installs the Linux Tauri system libraries, then runs \`cargo check --manifest-path src-tauri/Cargo.toml\` under pinned Rust 1.98.1.
+- **Desktop / Tauri cargo check** — installs the Linux Tauri system libraries, then runs \`cargo check --jobs 2 --manifest-path src-tauri/Cargo.toml\` under pinned Rust 1.98.1.
 
 A purpose-built Loopbound Tauri CI image could remove the remaining apt bootstrap if platform validation becomes frequent enough to justify maintaining and publishing another CI image. Until then, this lane is path-conditional and does not slow ordinary gameplay/content pull requests.
 
