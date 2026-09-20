@@ -664,7 +664,7 @@ Acceptance: the player can understand “I am still learning this exact problem,
 
 ## Slice 6 — First teacher-raised ceiling vertical slice
 
-**Delivery status:** planning complete and merged via Forgejo PR #1; implementation active on `mcp/slice-6-implementation`.
+**Delivery status:** planning complete and merged via Forgejo PR #1; implementation active on Forgejo PR #5 (`mcp/slice-6-implementation`).
 
 **Primary implementation owner:** Agent 40. **Design gates:** Agent 20 mechanics, Agent 10 teacher fiction, Agent 30 interaction.
 
