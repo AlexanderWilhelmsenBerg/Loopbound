@@ -447,6 +447,37 @@
       "priority": 50
     },
     {
+      "id": "evt_serah_swordsmanship_demo_complete",
+      "displayName": "Serah sees the flaw",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_demonstrate_swordsmanship_to_serah"
+      },
+      "conditions": [
+        {
+          "type": "loopFlag",
+          "flag": "serah_swordsmanship_demo_complete",
+          "equals": true
+        },
+        {
+          "type": "skillCeilingBelow",
+          "skillId": "swordsmanship",
+          "value": 50
+        }
+      ],
+      "effects": [
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_serah_swordsmanship_demo_complete"
+        },
+        {
+          "type": "log",
+          "text": "Serah identifies the self-taught fault: you keep reaching into the next movement before recovering balance, measure, and guard."
+        }
+      ],
+      "priority": 50
+    },
+    {
       "id": "evt_serah_swordsmanship_lesson_complete",
       "displayName": "Learning potential raised",
       "trigger": {
@@ -526,6 +557,20 @@
         {
           "speaker": "serah",
           "text": "If you want me to correct it, show me the form exactly as you use it. Don't polish it for me."
+        }
+      ]
+    },
+    {
+      "id": "dlg_serah_swordsmanship_demo_complete",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "serah",
+          "text": "There. You keep reaching into the next movement before you have recovered from the last one. Your measure goes, then your balance, then your guard."
+        },
+        {
+          "speaker": "serah",
+          "text": "I can correct that. It will take time, and the correction will not make you better by itself."
         }
       ]
     },
