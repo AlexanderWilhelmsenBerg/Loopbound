@@ -5,17 +5,18 @@
 **Planning PR:** Forgejo PR #4 — `Plan Slice 7 Method integration`  
 **Branch:** `mcp/slice-7-readiness`
 
+
 ## Reviewed state
 
-This handoff was written against the following exact Forgejo state:
+This capability-source reconciliation was written against the following exact Forgejo state:
 
 - `main`: `31608053f88a71c405b9786932904d7c90c8f445`
-- PR #4 HEAD reviewed before this handoff commit: `303a7a5304c0c1f87cf0d5df0883887e791461f8`
-- Slice-6 implementation PR #5 HEAD: `fa452a40ecf3f165935b5a01810cde08a998b874`
+- PR #4 HEAD before this reconciliation commit: `7d938088f4da632bde1860bca98fac55af70b6d3`
+- Slice-6 implementation PR #5 exact HEAD: `5549f1186b9ea801fd10862c692608d417c1749f`
 
-Slice 5 is merged and independently accepted. Slice 6 is still an open implementation workstream and is **not yet independently accepted**. At the reviewed PR #5 HEAD, the generic Skill-ceiling primitives and the authored Serah reveal, demonstration and lesson content are present. The reviewed Serah prose remains strictly about Swordsmanship measure, recovery, balance and guard; the Slice-6 delta does not modify the Hollow sentry Method, `method_slip_past`, or `skill_shadowstep_known`. PR #5 is still active and not independently accepted, and its exact-head Forgejo Actions run #84 was failing at this review point. Agent 00 must therefore refresh and reconcile this Story handoff against the eventual independently accepted Slice-6 implementation before declaring Slice 7 implementation-ready.
+Slice 5 remains merged and independently accepted. Slice 6 remains open and has not yet recorded an independent Forgejo PR review/acceptance, but the exact-head Forgejo Actions run for `5549f1186b9ea801fd10862c692608d417c1749f` succeeded. The current Slice-6 implementation contains the authored Serah reveal, demonstration and Swordsmanship lesson plus the generic Skill-ceiling plumbing; it still does not modify `method_slip_past`, the western-watch discovery, or grant `skill_shadowstep_known`.
 
-At the reviewed PR #4 HEAD, neither `20-gameplay.md` nor `30-ux.md` has landed yet. There is therefore no Gameplay/UX specialist contract to override or reconcile in this pass. The cross-discipline dependencies below are explicit handoff items for Agent 00 once those reports exist.
+PR #4 now contains the landed `20-gameplay.md` and `30-ux.md` handoffs. Both preserve the Story boundary already established here: the exact western-watch observation makes the sentry bypass conceivable, while a separate persistent movement capability makes it executable. Gameplay's remaining Story dependency is therefore only the missing legitimate source for that movement capability; this reconciliation resolves that dependency without broadening Slice 7.
 
 ## Story decision
 
@@ -138,22 +139,64 @@ It does **not** mean:
 
 The Method remains a contextual solution to this obstacle.
 
-## Capability-source dependency
 
-At the reviewed repository state, `skill_shadowstep_known` is defined and referenced, but there is no production content source that grants it.
+## Capability source — Serah Rook's quiet-footwork lesson
 
-The only current loaded-content occurrences are its definition plus the west-watch/method references. Therefore the selected Method can currently be **conceived but cannot become usable through ordinary production play**.
+The authoritative existing-world source of `skill_shadowstep_known` is **Serah Rook at Bellhollow's existing watch drill**, teaching the protagonist **quiet footwork** as a small, separate physical lesson.
 
-Agent 10 does not invent a Shadowstep trainer, guild, technique school or unrelated lesson merely to close that mechanical gap.
+This is the smallest coherent source already supported by current fiction:
 
-For the Slice-7 vertical slice to prove availability end to end, Agent 20 / Agent 00 must do one of the following during integration:
+- `plan.md` already establishes Serah's Bellhollow role as **footwork, Swordsmanship and guarding**;
+- the Slice-6 content already shows her correcting a watchman's feet, balance and guard at the drill;
+- Bellhollow is already the first local teacher hub and is reachable before the west sentry is solved;
+- the existing Train/instruction content pattern can represent one compact lesson without a new NPC, guild, school, curriculum or formal Skill tree.
 
-- identify a legitimate current acquisition path that exists by then; or
-- approve the smallest contextual acquisition source needed for the existing capability, with Story review of any new prose.
+The lesson is **not** the Slice-6 Swordsmanship lesson and must not be bundled into it. Serah's existing measure-and-recovery correction remains Swordsmanship-only. Quiet footwork is a second, narrow teaching beat that can be learned independently of Swordsmanship competence, Swordsmanship plateau state, and the western-watch observation. This preserves both route orders:
 
-Any such source must teach the **movement capability**, not automatically tell the protagonist that the west sentry has this solution. The interesting Method is the protagonist's synthesis of separately learned capability plus sentry-specific observation.
+1. learn quiet footwork first → the protagonist knows how to move quietly, but `method_slip_past` remains undiscovered until `poi_hollow_west_watch`;
+2. discover the western watch first → **Slip past him** may be known but unavailable until the protagonist later learns quiet footwork.
 
-If no legitimate capability source is approved within Slice 7, Agent 00 must treat end-to-end availability as unresolved rather than setting the flag arbitrarily.
+### Player experience
+
+The protagonist practices crossing part of Serah's watch yard without advertising each step: place the foot under the body rather than reaching, settle weight before transferring it, keep balance through the next step, and stop fighting the ground. Serah corrects posture and weight transfer until the protagonist understands the movement principle well enough to retain it across loops.
+
+This beat teaches **how to move quietly and with control**. It does not teach a particular bandit route or obstacle solution.
+
+One compact new Serah dialogue/content beat is required for this lesson. No new character arc or repeated dialogue tree is required. Agent 20 owns the final time/access cost and Agent 40 owns the implementation using existing content primitives; Story does not require a new progression subsystem.
+
+### Information boundary
+
+The quiet-footwork lesson may reveal only that:
+
+- Serah can teach controlled, quiet movement;
+- foot placement, balance and weight transfer matter;
+- the protagonist has learned that general movement capability.
+
+It must **not** reveal or mention:
+
+- the west sentry;
+- `poi_hollow_west_watch`;
+- the split oak, eleven-minute beat, dawn coverage gap or any patrol timing;
+- **Slip past him** or any other sentry Method;
+- `topic_bandit_movements`;
+- the existence or number of alternate sentry solutions.
+
+The sentry solution remains the protagonist's later synthesis of two independently earned truths:
+
+> **quiet footwork capability + The Western Watch Route = Slip past him becomes usable**
+
+### Player-facing terminology
+
+Use **quiet footwork** for the taught capability and lesson. Do not expose `skill_shadowstep_known` to the player, and do not introduce **Shadowstep** as a formal technique, Skill, school or curriculum name in Slice 7. The internal flag may retain its existing identifier; the fiction should stay grounded.
+
+### Story constraints for Agent 20 / Agent 40
+
+- Keep the capability persistent once learned.
+- Keep the quiet-footwork lesson independent of `poi_hollow_west_watch`; learning the capability first must not reveal the Method.
+- Keep the lesson independent of the Slice-6 Swordsmanship plateau/lesson chain; the stealth alternative must not secretly require completing the sword route.
+- Do not have the lesson grant sentry Journal Knowledge, Method discovery, sentry Mastery, Swordsmanship competence, or a new Method progression track.
+- Do not infer that quiet footwork automatically creates bypass Methods for other obstacles. Each contextual Method still requires its own authored discovery.
+- Use the existing Serah/Bellhollow fiction and existing content/event primitives rather than creating a new trainer, guild or formal movement Skill system.
 
 ## Familiar / mastered Method language
 
@@ -195,17 +238,19 @@ It must not reveal:
 
 The Act-1 contract intentionally leaves the sentry's exact identity/status unresolved. Slice 7 should not solve that Story question incidentally.
 
+
 ## Serah / Swordsmanship relationship
 
-The selected Method is non-sword based. Serah Rook and the Slice-6 Swordsmanship lesson remain **orthogonal**.
+Serah now has two narratively coherent but mechanically separate teaching roles inside her already-established expertise:
 
-Serah's measure/recovery correction may raise Swordsmanship learning potential and make the sword route a better long-term investment. It does not tell the protagonist that the sentry can be slipped past, teach the western-watch rhythm, grant the movement capability, or reveal another Method.
+- the Slice-6 **measure and recovery** lesson corrects Swordsmanship and raises future Swordsmanship learning potential;
+- the Slice-7 **quiet footwork** lesson teaches the discrete persistent movement capability represented internally by `skill_shadowstep_known`.
 
-Likewise, plateauing Swordsmanship or completing Serah's lesson must not advertise **Slip past him**.
+They must remain separate interactions. Completing, plateauing or improving Swordsmanship must not automatically grant quiet footwork, and learning quiet footwork must not grant Swordsmanship competence or ceiling progress.
 
-A protagonist who knows both Serah's correction and the western-watch route simply possesses two different strategic possibilities learned for different reasons. That is desirable: Methods should emerge from combining real knowledge and capabilities, not from a global progression tree.
+Most importantly, Serah still teaches **no sentry-specific knowledge**. She does not mention the western watch, the patrol rhythm, the split oak, the dawn gap, or **Slip past him**. Her contribution is general movement instruction. The protagonist must separately observe `poi_hollow_west_watch` and synthesize that route knowledge with the capability.
 
-The reviewed Slice-6 planning contract explicitly grants no Method or hidden sentry knowledge. The reviewed PR #5 implementation at `fa452a40ecf3f165935b5a01810cde08a998b874` still respects that boundary: Serah diagnoses and teaches Swordsmanship without mentioning a sentry bypass or non-sword Method. Agent 00 must nevertheless recheck the eventual independently accepted PR #5 implementation before final Slice-7 readiness.
+This keeps the selected Method orthogonal to the sword route even though the same believable local instructor can teach more than one kind of footwork. It also preserves the current Slice-6 contract: the existing measure/recovery lesson itself still grants no Method and no movement capability.
 
 ## Loop reset behavior
 
@@ -256,16 +301,18 @@ No additional Journal entry is required for the Slice-7 Story proof.
 
 If implementation needs a read predicate for Method visibility, Story prefers consuming the existing retained Knowledge rather than duplicating the same fact into a second permanent “method discovered” story flag. Agent 20 / Agent 40 own the smallest generic technical representation.
 
+
 ## Narrow prose/content changes
 
-The existing discovery dialogue and western-watch Journal entry are already strong enough to carry the Slice-7 fiction. No new Method, new NPC, new guild, new school, or large dialogue sequence is required.
+The existing western-watch discovery dialogue and Journal entry are already strong enough to carry the sentry-specific half of the Slice-7 fiction. No new Method, NPC, guild, school, Journal category or large dialogue sequence is required.
 
 The narrow Story-facing changes permitted/required are:
 
 1. stop exposing **Slip past him** and its locked hint before the western-watch discovery makes the idea conceivable;
 2. after discovery, reuse the current **Slip past him** label and the existing “a way of moving you have not been taught” deficiency language where the capability is still missing;
 3. ensure the exact western-watch knowledge participates in Method discovery/availability so a broader patrol topic obtained elsewhere cannot accidentally reveal the sentry-specific solution;
-4. if Agent 00 approves a real acquisition source for the currently unobtainable movement capability, author only the minimum prose needed to teach that capability, without having the source reveal the sentry Method automatically.
+4. add one compact, separate Serah **quiet footwork** lesson beat in Bellhollow that teaches only the persistent movement capability;
+5. keep that lesson independent of the Slice-6 Swordsmanship lesson and free of west-sentry/patrol information.
 
 No other Story expansion is authorized by this handoff.
 
@@ -285,11 +332,12 @@ Slice 7 must not reveal, directly or by UI implication:
 - Serah as a source of non-sword sentry knowledge;
 - a global list of techniques, Methods, trainers or approaches.
 
+
 ## Cross-discipline handoff
 
-At PR #4 HEAD `303a7a5304c0c1f87cf0d5df0883887e791461f8`, `20-gameplay.md` and `30-ux.md` are not yet present, so no specialist conflict can be adjudicated here.
+Current PR #4 now contains both `20-gameplay.md` and `30-ux.md`. Their Method-state and information-boundary contracts align with Story. This pass supplies Gameplay's one missing fiction decision: the legitimate production source of the movement capability is Serah Rook's separate quiet-footwork lesson in Bellhollow.
 
-Agent 00 must specifically reconcile the eventual Gameplay/UX reports against these Story requirements:
+Agent 00 should reconcile the integrated contract against these Story requirements:
 
 | Question | Story requirement |
 | --- | --- |
@@ -298,54 +346,52 @@ Agent 00 must specifically reconcile the eventual Gameplay/UX reports against th
 | What may the locked state say? | A timed bypass is known; execution capability is missing. Do not reveal the undiscovered source/name of that capability. |
 | What happens if capability is learned first? | Method remains hidden until the sentry-specific observation is learned. |
 | What happens if observation is learned first? | Method may be shown locked with the existing deficiency copy. |
-| What makes it available? | Exact observation plus legitimately learned movement capability. |
+| What teaches the movement capability? | A separate Serah Rook quiet-footwork lesson at the Bellhollow watch drill. |
+| Is the capability tied to Swordsmanship? | No. It must not require or be bundled into the Slice-6 Swordsmanship lesson. |
+| What makes the Method available? | Exact observation plus legitimately learned quiet footwork. |
+| Does Serah reveal the sentry Method? | No. Serah teaches movement only; the western-watch observation reveals the contextual solution. |
 | Does availability imply mastery? | No. Mastery remains separate existing truth. |
 | Does full familiarity reveal other Methods? | No. |
-| Does Serah reveal it? | No. |
 | Does it need a new Journal entry? | No. |
 | Does it need a global Method system in fiction? | No. |
 
-If Gameplay treats “discovered” as arbitrary state unrelated to protagonist Knowledge, or UX displays a hidden alternative before the observation, that is a Story conflict and must come back to Agent 00 rather than being silently accepted.
+If Gameplay treats “discovered” as arbitrary state unrelated to protagonist Knowledge, if quiet footwork itself reveals the sentry Method, or if UX displays a hidden alternative before the observation, that is a Story conflict and must come back to Agent 00 rather than being silently accepted.
 
-## Unresolved dependencies for Agent 00
+
+## Remaining dependencies for Agent 00
 
 ### 1. Slice-6 final acceptance
 
-PR #5 is still open and not independently accepted. This handoff reviewed HEAD `fa452a40ecf3f165935b5a01810cde08a998b874`; exact-head Forgejo Actions run #84 was failing at the review point.
+PR #5 remains open at exact HEAD `5549f1186b9ea801fd10862c692608d417c1749f`. Its exact-head Forgejo Actions run succeeded, but no independent Forgejo PR review/acceptance is recorded yet.
 
-Before final Slice-7 readiness, refresh the exact accepted Slice-6 implementation and verify:
+Before final Slice-7 implementation readiness, refresh the independently accepted Slice-6 result and verify:
 
-- Serah still grants no Method or hidden sentry knowledge;
+- Serah's existing measure/recovery lesson still grants no Method or quiet-footwork capability;
 - Swordsmanship source/lesson knowledge does not leak **Slip past him**;
-- no new Slice-6 content redefines the western-watch observation or the movement-capability flag;
-- persistence semantics remain ordinary retained Knowledge versus loop-local physical state.
+- no Slice-6 content redefines the western-watch observation or the movement-capability flag;
+- persistence semantics remain ordinary retained Knowledge/capability versus loop-local physical state.
 
-### 2. Movement capability has no current production acquisition source
+### 2. Movement capability source — resolved by this Story pass
 
-`skill_shadowstep_known` is currently not granted anywhere in loaded production content. Agent 00 / Agent 20 must resolve how the selected Method becomes executable end to end without inventing arbitrary state.
+The missing production fiction is now settled: **Serah Rook's separate quiet-footwork lesson at the Bellhollow watch drill** is the source of `skill_shadowstep_known`.
 
-This is a Gameplay/integration dependency, not an invitation for Agent 40 to fabricate a trainer.
+Agent 20 must reconcile the lesson's final time/access tuning with the existing Slice-7 balance contract. Agent 40 must implement only the approved source later; it must not invent a different acquisition path during implementation.
 
-### 3. Discovery and usability need separate representation
+### 3. Discovery and usability representation
 
-Current `lockedHint` semantics conflate “known but unavailable” with “authored but unavailable.” Slice 7 needs a generic way to preserve the Story sequence:
+Gameplay has proposed the generic `discoveredIf` separation in `20-gameplay.md`, and UX is aligned with it. The Story requirement remains:
 
 **unknown → conceived but unusable → available**
 
-The technical primitive belongs to Gameplay/implementation. The information boundary above is authoritative Story truth.
+The exact western-watch Knowledge controls conception; quiet footwork controls execution capability. No duplicate fictional Method ledger is required.
 
-### 4. Gameplay and UX reports have not landed yet
-
-Agent 00 must reconcile this handoff with `20-gameplay.md` and `30-ux.md` after they are committed. Do not let a later specialist report overwrite the Story knowledge boundary by implication.
 
 ## Story readiness verdict
 
-The Story/Knowledge contract for the selected sentry Method is settled.
+The Story/Knowledge contract for the selected sentry Method is settled, and the missing capability-source dependency is now resolved.
 
-The existing fiction already supports a strong contextual Method discovery, a legitimate discovered-but-unusable state, ordinary loop-memory semantics, and a clean separation from Serah/Swordsmanship. No new global Method fiction is needed.
+The protagonist learns **quiet footwork** from Serah Rook in a separate Bellhollow watch-drill lesson and learns the west sentry's exploitable route independently through `poi_hollow_west_watch`. Neither discovery grants the other. Only their combination makes **Slip past him** usable.
 
-The remaining blockers are cross-discipline implementation-readiness dependencies: the currently absent movement-capability acquisition path, the generic discovery-versus-usability representation, the still-active Slice-6 implementation, and the not-yet-landed Gameplay/UX reports.
-
-Those dependencies require Agent-00 integration, but they do not require Agent 10 to invent further Story rules.
+No new NPC, guild, curriculum, formal movement Skill, Method codex or large character arc is required. No Story blocker remains for Agent 20 to update Gameplay readiness. Slice-6 independent acceptance and Agent-00 integration remain project-level gates, not unresolved Story fiction.
 
 STORY READY
