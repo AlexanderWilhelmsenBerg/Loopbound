@@ -223,8 +223,9 @@ test("recognized Swordsmanship becomes Learning and stays usable at 400px / 1.3x
   await nav.getByRole("button", { name: /Settings/ }).click();
   await page.getByRole("button", { name: "Open Content Studio" }).click();
   await page.getByPlaceholder("Filter ids or text…").fill("act_search_hedgerow");
-  await page.locator(".admin-item-list button", { hasText: "act_search_hedgerow" }).click();
+  await page.getByRole("button", { name: "act_search_hedgerow", exact: true }).click();
   const editor = page.locator(".admin-view textarea");
+  await expect(editor).toHaveValue(/"id"\s*:\s*"act_search_hedgerow"/);
   const action = JSON.parse(await editor.inputValue());
   action.methods[0].skillRelationship = { skillId: "swordsmanship", performance: "time" };
   await editor.fill(JSON.stringify(action, null, 2));
