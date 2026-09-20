@@ -8,93 +8,121 @@ Forgejo Actions is the sole current CI authority for this repository.
 
 The authoritative workflows are:
 
-- `.forgejo/workflows/pull-request.yml` — **Loopbound PR verification**, the required core pull-request gate.
-- `.forgejo/workflows/platform.yml` — **Loopbound platform verification**, the conditional desktop/Rust gate when `src-tauri/**` or the platform workflow itself changes.
+- \`.forgejo/workflows/pull-request.yml\` — **Loopbound PR verification**, the required core pull-request gate.
+- \`.forgejo/workflows/platform.yml\` — **Loopbound platform verification**, the conditional desktop/Rust gate when \`src-tauri/**\` or the platform workflow itself changes.
+- \`.forgejo/workflows/dependency-audit.yml\` — weekly/manual full dependency-health visibility; this is informational and not a pull-request gate.
 
-The core workflow runs for pull requests, pushes to `main`, and manual `workflow_dispatch` runs. The platform workflow has the same push/manual support but only runs automatically for PRs and main pushes that touch its Tauri/platform paths.
-
-A missing Forgejo run is **not** a pass. If repository Actions is disabled or no compatible runner can acquire a job, treat that as an infrastructure blocker and do not substitute historical GitHub status.
-
-The retained files under `.github/workflows/` are retired migration markers only. They are deliberately non-authoritative and must not be used as merge gates.
+A missing Forgejo run is **not** a pass. Historical GitHub statuses are not current acceptance evidence. The retained files under \`.github/workflows/\` are retired migration markers only.
 
 ## Required core checks
 
-The Forgejo core pull-request workflow keeps the acceptance areas independent so one failure does not hide problems in another area:
+The core workflow is grouped into four jobs so a multi-worker self-hosted runner can execute useful work in parallel without paying checkout plus \`npm ci\` nine times:
 
-- **Content / JSON validation** — `npm run validate:content`; validates authored content, action semantics and cross references.
-- **Content / resolved framework** — `npm run test:content`; tests content after framework composition/patching.
-- **Tests / Vitest** — `npm test`; engine, story, save/recovery and progression regression suite.
-- **TypeScript / strict typecheck** — `npm run typecheck`.
-- **Quality / ESLint** — `npm run lint`.
-- **Quality / formatting** — `npm run format:check`.
-- **Build / production web** — `npm run build`; includes strict typecheck and the production Vite bundle.
-- **Browser / Playwright smoke** — `npm run test:e2e`; installs Chromium plus its Linux dependencies inside the CI job and exercises the real browser app.
-- **Security / production npm audit** — `npm audit --omit=dev --audit-level=high`; high/critical production dependency findings fail the gate.
+- **Core / static and content**
+  - Content / JSON validation — \`npm run validate:content\`
+  - TypeScript / strict typecheck — \`npm run typecheck\`
+  - Quality / ESLint — \`npm run lint\`
+  - Quality / formatting — \`npm run format:check\`
+  - Build / production web — \`npm run build:web\`
+- **Core / tests**
+  - Content / resolved framework — \`npm run test:content\`
+  - Tests / Vitest — \`npm test\`
+- **Browser / Playwright smoke** — \`npm run test:e2e\`
+- **Security / production npm audit** — \`npm audit --omit=dev --audit-level=high\`
 
-All JavaScript CI tooling is installed from the committed lockfile with `npm ci`. Forgejo jobs target the self-hosted `linux-amd64` runner. JavaScript jobs use a Node 22 Debian container so the gate does not depend on a GitHub-hosted image or the runner host's preinstalled Node version.
+The grouped jobs keep each check as a named step. Later static/test steps use \`always()\` after the locked dependency install so one failure does not unnecessarily hide other acceptance evidence.
 
-The migration intentionally does not introduce an npm cache. Correctness and runner portability are the baseline; caching can be added later without changing validation semantics.
+The web build uses \`npm run build:web\` because strict typecheck already runs as its own required step; running \`npm run build\` here would compile TypeScript twice.
+
+## Deterministic CI runtimes
+
+JavaScript jobs run in a Node 22.23.2 Bookworm image pinned to an amd64 manifest digest.
+
+The browser job uses Microsoft's Playwright \`v1.63.0-noble-amd64\` image, matching the repository-pinned \`@playwright/test\` 1.63.0. Browser binaries and Linux dependencies therefore come from the image instead of being downloaded and installed on every pull-request run.
+
+The Tauri job uses the official Rust 1.98.1 Bookworm image pinned to an amd64 manifest digest. This removes the previous runtime \`curl | sh\` Rust installation and makes the compiler version explicit.
+
+Checkout and artifact actions are SHA-pinned. Checkout credentials are not persisted.
+
+Repository-controlled shell commands run with \`FORGEJO_TOKEN\` and \`GITHUB_TOKEN\` removed from their environments.
 
 ## Browser diagnostics
 
-When Playwright fails, the Forgejo workflow uploads `test-results/` and `playwright-report/` as a seven-day diagnostic artifact.
+Playwright runs with one worker under the repository's current Playwright configuration. On failure, \`test-results/\` and \`playwright-report/\` are uploaded for seven days.
 
-The browser lane must not be removed merely because a runner image lacks Chromium. The workflow installs Chromium and required Debian packages explicitly with the repository-pinned Playwright CLI.
+The E2E suite synchronizes on Content Studio editor state before mutating it. This prevents a test from clicking a content item and then reading the previous textarea value before React applies the selection.
 
 ## Platform check
 
-When `src-tauri/**` or `.forgejo/workflows/platform.yml` changes, the platform workflow runs:
+When \`src-tauri/**\` or \`.forgejo/workflows/platform.yml\` changes, the platform workflow runs:
 
-- **Desktop / Tauri cargo check** — installs the Linux Tauri libraries in the job container, installs the stable Rust toolchain, then runs `cargo +stable check --manifest-path src-tauri/Cargo.toml`.
+- **Desktop / Tauri cargo check** — installs the Linux Tauri system libraries, then runs \`cargo check --locked --manifest-path src-tauri/Cargo.toml\` under pinned Rust 1.98.1.
 
-This is a conditional platform gate in addition to the nine always-required core checks. Android/iOS native projects are not committed yet, so native mobile builds are intentionally not part of the PR gate. Add those checks when those projects become source-controlled.
+A purpose-built Loopbound Tauri CI image could remove the remaining apt bootstrap if platform validation becomes frequent enough to justify maintaining and publishing another CI image. Until then, this lane is path-conditional and does not slow ordinary gameplay/content pull requests.
+
+Android/iOS native projects are not committed yet, so native mobile builds are intentionally not part of the pull-request gate.
+
+## Dependency security
+
+The pull-request security gate is scoped to shipped production dependencies and fails on high/critical findings.
+
+A separate weekly/manual **Loopbound dependency health** workflow captures a full npm audit, including development tooling, and uploads the JSON report for 14 days. Development-tool findings are maintenance visibility rather than a pull-request merge blocker unless this contract is explicitly changed.
+
+## Runner concurrency
+
+The repository workflow layout is designed for up to six concurrent \`linux-amd64\` jobs. The core pull-request workflow uses four jobs; a simultaneous conditional platform run makes five, leaving one worker of headroom.
+
+Runner \`capacity\` is an infrastructure setting rather than a repository workflow setting. Capacity 6 allows these jobs to overlap; lower capacity remains safe because the jobs simply queue.
 
 ## Local equivalent
 
-From a clean checkout with the repository's supported Node 22 environment:
+From a clean checkout with Node 22:
 
-```sh
-npm ci
+\`\`\`sh
+npm ci --no-audit --no-fund
 npm run validate:content
 npm run test:content
 npm test
 npm run typecheck
 npm run lint
 npm run format:check
-npm run build
+npm run build:web
 npx playwright install chromium
 npm run test:e2e
 npm audit --omit=dev --audit-level=high
-```
+\`\`\`
 
-On Linux, use `npx playwright install --with-deps chromium` when browser system dependencies are not already present.
+On Linux without browser system dependencies, use \`npx playwright install --with-deps chromium\`.
 
-For a Tauri/platform change, also install the Linux Tauri prerequisites for your distribution and run:
+For a Tauri/platform change:
 
-```sh
-cargo +stable check --manifest-path src-tauri/Cargo.toml
-```
+\`\`\`sh
+cargo check --locked --manifest-path src-tauri/Cargo.toml
+\`\`\`
 
-A local pass is useful evidence, but it does not replace the Forgejo run for the exact PR HEAD.
+A local pass is useful evidence, but it does not replace Forgejo runs for the exact pull-request HEAD.
 
 ## Manual reruns
 
-Use Forgejo Actions and select **Loopbound PR verification** or **Loopbound platform verification**, then choose the PR head branch and run the workflow.
+Use Forgejo Actions and select the relevant workflow, choose the pull-request head branch, and run it.
 
-For acceptance, verify the run's commit SHA equals the exact PR HEAD being reviewed. A successful run for an older commit does not carry forward after the branch changes.
-
-Automatic pull-request runs use the PR head selected by Forgejo. Concurrency cancels an older in-progress run for the same workflow/ref when a newer run starts.
+For acceptance, verify that every required run's commit SHA equals the exact pull-request HEAD being reviewed. A successful run for an older commit does not carry forward after the branch changes.
 
 ## Repository settings and branch protection
 
-Forgejo Actions must be enabled for `alexander/Loopbound`, and a `linux-amd64` runner must be available.
+Forgejo Actions must be enabled and a \`linux-amd64\` runner must be online.
 
-After the nine core statuses have appeared successfully, protect `main` so pull requests require those exact core check names before merge, require conversations to be resolved, and block force-push/deletion. Keep administrator bypass for repository recovery only.
+After the grouped statuses have appeared successfully, protect \`main\` using the exact Forgejo status names:
 
-The Tauri check is path-conditional, so do not configure it as an unconditional required status unless Forgejo's branch-protection behavior for skipped path-filtered workflows has first been verified. A PR that changes the Tauri/platform paths is not accepted until its platform workflow passes.
+- \`Core / static and content\`
+- \`Core / tests\`
+- \`Browser / Playwright smoke\`
+- \`Security / production npm audit\`
 
-Do not configure required status names before Forgejo has emitted them at least once; use the exact Forgejo check names shown by successful workflow runs.
+The Tauri check is path-conditional, so do not make it an unconditional required status unless Forgejo's skipped-workflow branch-protection behavior has first been verified. A pull request that changes the Tauri/platform paths is not accepted until **Desktop / Tauri cargo check** passes.
+
+Require conversations to be resolved and block force-push/deletion. Keep administrator bypass for repository recovery only.
 
 ## Dependency maintenance
 
-Dependency-update automation is separate from pull-request verification. The historical `.github/dependabot.yml` file does not define the current CI gate. Any future dependency-bot migration should be handled separately and must not make GitHub-hosted status or security settings authoritative.
+Dependency-update automation is separate from pull-request verification. The historical \`.github/dependabot.yml\` file does not define the current CI gate. Any future dependency-bot migration should be handled separately.
