@@ -5,6 +5,7 @@
     "vane",
     "maren",
     "poll",
+    "serah",
     "bandit"
   ],
   "resources": [],
@@ -30,6 +31,8 @@
     "act_lecture_glyphs",
     "act_lecture_life",
     "act_visit_tinker",
+    "act_demonstrate_swordsmanship_to_serah",
+    "act_learn_measure_and_recovery_from_serah",
     "act_crack_tower_gate_lock",
     "act_study_ritual_rings",
     "act_read_anchor_bindings",
@@ -74,6 +77,9 @@
     "evt_backfire",
     "evt_doom_warning",
     "evt_glyph_fluency",
+    "evt_serah_swordsmanship_source_revealed",
+    "evt_serah_swordsmanship_demo_complete",
+    "evt_serah_swordsmanship_lesson_complete",
     "evt_wren_teaches",
     "evt_walk_talk_crows",
     "evt_walk_talk_boots",
@@ -105,6 +111,9 @@
     "dlg_ending_fight",
     "dlg_orchard_evening",
     "dlg_wren_teaches",
+    "dlg_serah_swordsmanship_source_revealed",
+    "dlg_serah_swordsmanship_demo_complete",
+    "dlg_serah_swordsmanship_lesson_complete",
     "dlg_lost_the_trail"
   ],
   "loreFragments": [

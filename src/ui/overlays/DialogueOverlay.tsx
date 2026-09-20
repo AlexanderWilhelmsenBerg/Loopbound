@@ -18,7 +18,7 @@ export function DialogueOverlay() {
   }
 
   const speaker = g.speakerName(line.speaker);
-  const visibleChoices = (line.choices ?? []).filter((c) => allConditionsMet(g.state, c.conditions));
+  const visibleChoices = (line.choices ?? []).filter((c) => allConditionsMet(g.state, g.content, c.conditions));
 
   return (
     <div className="overlay">

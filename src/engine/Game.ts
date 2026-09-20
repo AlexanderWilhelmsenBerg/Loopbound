@@ -437,7 +437,7 @@ export class Game {
       if (a.hidden && !loop.unlockedActions.includes(a.id) && !this.tierUnlocksAction(a.id)) {
         return false;
       }
-      if (!allConditionsMet(this.state, a.visibleIf)) return false;
+      if (!allConditionsMet(this.state, this.content, a.visibleIf)) return false;
       return true;
     });
   }
@@ -461,7 +461,7 @@ export class Game {
   }
 
   methodAvailable(method: ActionMethod): boolean {
-    return allConditionsMet(this.state, method.requirements);
+    return allConditionsMet(this.state, this.content, method.requirements);
   }
 
   /** Locked methods the player should still be shown, named and untakeable.
@@ -518,7 +518,7 @@ export class Game {
     if (!action || action.regionId !== loop.currentRegionId) return false;
     if (action.repeatable === false && this.actionDoneThisLoop(actionId)) return false;
     if (action.hidden && !loop.unlockedActions.includes(actionId)) return false;
-    if (!allConditionsMet(this.state, action.visibleIf)) return false;
+    if (!allConditionsMet(this.state, this.content, action.visibleIf)) return false;
 
     if (!this.actionReady(action)) return false;
 
@@ -758,7 +758,7 @@ export class Game {
 
   schoolUnlocked(school: SchoolId): boolean {
     const def = this.content.schools[school];
-    return !!def && allConditionsMet(this.state, def.unlockCondition);
+    return !!def && allConditionsMet(this.state, this.content, def.unlockCondition);
   }
 
   startStudy(school: SchoolId): boolean {
@@ -808,7 +808,7 @@ export class Game {
     if (!def || this.state.loop.ended) return false;
     const region = this.content.regions[this.state.loop.currentRegionId];
     if (!region?.generatorsAvailable.includes(genId)) return false;
-    if (!allConditionsMet(this.state, def.unlock)) return false;
+    if (!allConditionsMet(this.state, this.content, def.unlock)) return false;
     if (!this.canBuyGenerator(genId)) return false;
     for (const c of this.generatorCost(genId)) {
       this.state.loop.resources[c.resourceId] = (
@@ -877,7 +877,7 @@ export class Game {
     for (const variant of ad.def.loopVariants ?? []) {
       if (
         variant.overrideLineIndex === ad.lineIndex &&
-        allConditionsMet(this.state, [variant.condition])
+        allConditionsMet(this.state, this.content, [variant.condition])
       ) {
         text = variant.text;
       }
@@ -932,7 +932,7 @@ export class Game {
     if (!ad) return;
     const line = ad.def.lines[ad.lineIndex];
     if (line?.choices && line.choices.length > 0) {
-      const visible = line.choices.filter((c) => allConditionsMet(this.state, c.conditions));
+      const visible = line.choices.filter((c) => allConditionsMet(this.state, this.content, c.conditions));
       const choice = visible[choiceIndex ?? 0];
       if (!choice) return;
       // Before the effects, so the transcript reads as decision-then-consequence.

@@ -390,7 +390,7 @@ function Generators() {
   const defs = (region?.generatorsAvailable ?? [])
     .map((id) => g.content.generators[id])
     .filter((d): d is GeneratorDef => !!d)
-    .filter((d) => generatorLearned(g.state, g.content, d.id) && allConditionsMet(g.state, d.unlock));
+    .filter((d) => generatorLearned(g.state, g.content, d.id) && allConditionsMet(g.state, g.content, d.unlock));
 
   if (defs.length === 0) return null;
 

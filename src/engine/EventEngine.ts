@@ -4,6 +4,7 @@ import { allConditionsMet } from "./conditions";
 import { explorationProgress } from "./modifiers";
 import { D } from "./num";
 import { appendActivityLog, humanizeId } from "./activityLog";
+import { raiseSkillCeilingAtLeast } from "./skills";
 
 // ---------------------------------------------------------------------------
 // EventEngine (spec §9.2) — a generic rules evaluator, never per-event code.
@@ -109,7 +110,7 @@ export function evaluateEvents(ctx: EffectContext, payload: TriggerPayload): str
     for (const evt of candidates) {
       if (state.loop.ended) break;
       if (!evt.repeatable && state.loop.firedEvents.includes(evt.id)) continue;
-      if (!allConditionsMet(state, evt.conditions)) continue;
+      if (!allConditionsMet(state, content, evt.conditions)) continue;
 
       if (!evt.repeatable) state.loop.firedEvents.push(evt.id);
       appendActivityLog(state, {
@@ -201,6 +202,9 @@ function applyEffect(ctx: EffectContext, eff: Effect, sourceEventId: string): vo
     }
     case "grantAptitudeXp":
       ctx.grantAptitudeXp(eff.school, eff.amount, eff.sourceType);
+      break;
+    case "raiseSkillCeilingAtLeast":
+      raiseSkillCeilingAtLeast(state, content, eff.skillId, eff.value);
       break;
     case "gateAptitudeTier": {
       const aptitude = state.persistent.aptitude[eff.school];

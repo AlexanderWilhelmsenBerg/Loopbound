@@ -250,3 +250,86 @@ test("recognized Swordsmanship becomes Learning and stays usable at 400px / 1.3x
   );
   expect(noHorizontalOverflow).toBe(true);
 });
+
+
+test("Slice 6 teacher chain is truthful and accessible at 400px / 1.3x", async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 800 });
+  await page.getByRole("button", { name: "A boy" }).click();
+  await closeDialogue(page);
+
+  const nav = page.getByRole("navigation", { name: "Game screens" });
+  await nav.getByRole("button", { name: /Settings/ }).click();
+  await page.getByLabel("Text size").selectOption("1.3");
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export save" }).click();
+  const download = await downloadPromise;
+  const downloadPath = await download.path();
+  if (!downloadPath) throw new Error("Exported save had no local path");
+  const exported = readFileSync(downloadPath, "utf8").trim();
+  const save = JSON.parse(Buffer.from(exported, "base64").toString("utf8"));
+
+  const importSave = async () => {
+    await nav.getByRole("button", { name: /Settings/ }).click();
+    const encoded = Buffer.from(JSON.stringify(save), "utf8").toString("base64");
+    await page.getByPlaceholder("Paste an exported save here to import…").fill(encoded);
+    await page.getByRole("button", { name: "Import save" }).click();
+    await expect(page.getByText("Save imported.")).toBeVisible();
+  };
+
+  save.persistent.progress ??= {};
+  save.flags ??= {};
+  save.loop.worldState ??= {};
+  save.persistent.progress["skill:swordsmanship:competence"] = 25;
+  save.persistent.progress["skill:swordsmanship:known"] = 1;
+  save.persistent.progress["skill:swordsmanship:ceiling"] = 30;
+  save.loop.currentRegionId = "village_bellhollow";
+  delete save.flags.serah_swordsmanship_source_known;
+  delete save.loop.worldState.serah_swordsmanship_demo_complete;
+
+  await importSave();
+  await nav.getByRole("button", { name: /World/ }).click();
+  await expect(page.getByText(/Show Serah your sword form|Learn measure and recovery from Serah/)).toHaveCount(0);
+
+  // After the legitimate source reveal, the demonstration is named plainly and
+  // remains a normal text-labelled button rather than a color-only affordance.
+  save.persistent.progress["skill:swordsmanship:ceiling"] = 25;
+  save.flags.serah_swordsmanship_source_known = true;
+  delete save.loop.worldState.serah_swordsmanship_demo_complete;
+  await importSave();
+  await nav.getByRole("button", { name: /World/ }).click();
+
+  const demoRow = page.locator(".action-row", { hasText: "Show Serah your sword form" });
+  await expect(demoRow).toBeVisible();
+  await expect(demoRow).toContainText(
+    "Let Serah watch the self-taught form that has stopped teaching you anything new."
+  );
+  const demoButton = demoRow.getByRole("button", { name: /Demonstrate your form/ });
+  await demoButton.focus();
+  await expect(demoButton).toBeFocused();
+
+  // Pointer activation remains available on the demonstration control. Importing
+  // the next fixture replaces the in-flight task so this layout/accessibility test
+  // does not need to wait through the authored 300 in-loop seconds.
+  await demoButton.click();
+
+  // The lesson is only offered after this loop's demonstration. Its real 1800s
+  // timing and completion feedback are covered by engine/content tests; here we
+  // keep the browser lane focused on truthful pre-commit copy and input access.
+  save.loop.worldState.serah_swordsmanship_demo_complete = true;
+  await importSave();
+  await nav.getByRole("button", { name: /World/ }).click();
+  const lessonRow = page.locator(".action-row", { hasText: "Learn measure and recovery from Serah" });
+  await expect(lessonRow).toContainText(
+    "Raises Swordsmanship learning potential. Your current competence will not increase from the lesson alone."
+  );
+  const lessonButton = lessonRow.getByRole("button", { name: /Learn measure and recovery/ });
+  await lessonButton.focus();
+  await expect(lessonButton).toBeFocused();
+  await lessonButton.press("Enter");
+
+  const noHorizontalOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth,
+  );
+  expect(noHorizontalOverflow).toBe(true);
+});

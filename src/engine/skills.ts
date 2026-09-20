@@ -152,6 +152,25 @@ export function setSkillCeiling(
   return true;
 }
 
+/** Monotonic instruction primitive. Valid targets can only preserve or raise the
+ * resolved current ceiling; they never grant competence or create practice credit. */
+export function raiseSkillCeilingAtLeast(
+  state: Pick<GameState, "persistent">,
+  content: ContentIndex,
+  skillId: string,
+  value: number
+): boolean {
+  const learning = resolvedPerSkillLearningConfig(content, skillId);
+  const competenceMax = content.balance?.skillLearning?.competenceMax;
+  if (!learning || !Number.isFinite(competenceMax)) return false;
+  if (!Number.isFinite(value) || value <= 0 || value > competenceMax) return false;
+
+  const current = getSkillCeiling(state, content, skillId);
+  const next = Math.max(current, value);
+  if (next === current) return true;
+  return setSkillCeiling(state, content, skillId, next);
+}
+
 export function isSkillKnown(state: Pick<GameState, "persistent">, skillId: string): boolean {
   if (typeof skillId !== "string" || skillId.trim().length === 0) return false;
   return state.persistent.progress?.[skillKnownKey(skillId)] === 1;

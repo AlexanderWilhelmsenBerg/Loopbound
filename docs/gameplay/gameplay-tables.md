@@ -90,6 +90,17 @@ The effective shipped content contains **51 `ActionDef`s**: 38 JSON-authored act
 | `act_fuse_the_proof` | Fuse the evidence into one proof | Study | None | — | ✓ | ✓ | ✓ | |
 | `act_confront_wizard` | Confront Aldous Vane | Social | None | ✓ | — | — | ✓ | Base covers the social resolutions; force overrides only where listed below. |
 
+### Slice 6 PR #5 additions — complete but unmerged
+
+Forgejo PR #5 adds two Bellhollow `ActionDef`s. They are part of the implementation candidate, not shipped `main` until merge; the Slice-2 baseline above therefore remains historically correct at 51 shipped actions.
+
+| Action ID | Readable name | Category | Exertion | L | P | C | M | Gameplay rationale |
+| --- | --- | --- | --- | :---: | :---: | :---: | :---: | --- |
+| `act_demonstrate_swordsmanship_to_serah` | Show Serah your sword form | Train | Moderate | ✓ | — | — | ✓ | Real 300-second physical demonstration; no Skill-practice relationship and no competence/ceiling reward. |
+| `act_learn_measure_and_recovery_from_serah` | Learn measure and recovery from Serah | Train | Moderate | — | ✓ | — | — | Real 1800-second instruction; raises future learning potential only. Its method explicitly awards zero exact and broad Mastery. |
+
+The demonstration completion flag is loop-local. The retained source fact and authoritative Skill ceiling are persistent progression; the lesson does not add a second persistent purchase/completion flag.
+
 ### Prologue-authored actions
 
 | Action ID | Readable name | Category | Exertion | L | P | C | M | Gameplay rationale |
@@ -163,6 +174,19 @@ Skill relevance is a separate authored relationship from category/exertion/persi
 Every other shipped Method has no Swordsmanship relationship unless explicitly authored later. In particular, sentry evocation/slip-past, sword acquisition/retrieval, wizard force/disruption, and unrelated Combat actions do not teach or receive Swordsmanship merely because of category, labels, equipment, animation, or IDs. A future relationship may use `performance: none`, or omit `practice` to make Skill performance-relevant without making the Method a teaching source.
 
 Exact Mastery, broad group Mastery and Skill are independent ledgers: one qualifying action can change all three according to separate rules, and any of the three gains may independently be zero.
+
+The Slice-6 PR #5 demonstration and lesson methods intentionally have **no** `skillRelationship`, so neither is a Swordsmanship practice source and neither grants competence. The lesson's progression is the separate generic `raiseSkillCeilingAtLeast(swordsmanship, 50)` event effect; its method authors `taskRepGain: 0` and `groupRepGain: 0`. No Slice-7 combat Method is introduced.
+
+## Slice 6 teacher-raised ceiling table — complete but unmerged
+
+| Step | Gate / state | Base loop time | Persistent effect | Skill gain | Mastery gain |
+| --- | --- | ---: | --- | ---: | ---: |
+| Source reveal | known Swordsmanship, S≥25, S≥current C, C<50, source unknown | event | `serah_swordsmanship_source_known=true` | 0 | 0 |
+| Demonstration | source known, same genuine plateau, demo not done this loop | 300s | none; loop-local demo flag only | 0 | normal permitted presentation/familiarity only |
+| Lesson | demo complete this loop, C<50 | 1800s | `C = max(C, 50)` | 0 | 0 exact / 0 broad |
+| Later adaptive drill | fresh qualifying practice after lesson | existing drill timing | ordinary persistent competence gain | existing Slice-5 formula | unchanged |
+
+Normal proof case: `S25/C25 → lesson → S25/C50`. One fresh adaptive practice hour at `Q=1`, `I=1` then resolves to approximately `S=26.6901545`. A challenge-irrelevant west sentry remains irrelevant after the ceiling raise.
 
 ## Persistence cross-check
 

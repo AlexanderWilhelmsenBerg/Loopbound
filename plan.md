@@ -385,7 +385,7 @@ Planned roles include:
 
 - **Maren** — foraging, edible plants, first aid, herbal treatment, Life-school bridge;
 - **Toren Vale** (provisional) — Tracking, small game, field dressing, traps;
-- **Serah Rook** (provisional) — footwork, Swordsmanship, guarding;
+- **Serah Rook** — footwork, Swordsmanship, guarding; Slice 6 canonically uses her for the first Swordsmanship correction;
 - **Poll** — tools, woodcraft, traps/mechanisms, Magitek bridge;
 - **Old Sema** — glyphs, wards, history and formal magical learning;
 - innkeeper / market / smith / watch — food, work, equipment, rumours and conflicting local knowledge.
@@ -649,7 +649,7 @@ Acceptance: Skill persistence, migration/`repair()` defaults, validation and con
 
 ## Slice 5 — Applied Skill learning + self-taught plateau
 
-**Delivery status:** implemented on PR #44 (`feature/slice-5-applied-skill-learning`); pending independent Agent-50 acceptance and merge.
+**Delivery status:** shipped via Forgejo PR #2. Exact accepted implementation HEAD: `0acfde0eef200f1e2b2901c8a3c5e2c3fc8ee4db`.
 
 **Primary implementation owner:** Agent 40. **Design gate:** Agent 20; presentation gate Agent 30.
 
@@ -664,17 +664,22 @@ Acceptance: the player can understand “I am still learning this exact problem,
 
 ## Slice 6 — First teacher-raised ceiling vertical slice
 
+**Delivery status:** planning complete and merged via Forgejo PR #1; implementation is complete but unmerged on Forgejo PR #5 (`mcp/slice-6-implementation`). Independent Agent-50 acceptance and merge remain pending.
+
 **Primary implementation owner:** Agent 40. **Design gates:** Agent 20 mechanics, Agent 10 teacher fiction, Agent 30 interaction.
 
-- use one believable Bellhollow teacher/curriculum chain;
-- earn access through authored prerequisites/demonstration;
-- lesson raises learning potential and/or unlocks approved curriculum/Method;
-- lesson does not grant completed Skill competence;
-- practice afterward proves renewed learning.
+- use Serah Rook as the one believable Bellhollow source, revealed only at a genuine Swordsmanship plateau;
+- earn the correction through the authored current-ceiling reveal and a loop-local 300-second demonstration;
+- spend 1800 in-loop seconds on the lesson, with no gold/resource cost and no Skill-practice relationship;
+- raise the resolved Swordsmanship ceiling monotonically to at least 50 without granting competence, XP, exact/broad Mastery, or a Method;
+- persist only the source-known fact and the authoritative Skill ceiling; demonstration state resets with the loop;
+- discard all prior capped practice and require fresh relevant practice to prove renewed learning.
 
 Acceptance: the full need → source → instruction → renewed-practice loop works across resets and does not resemble buying XP levels.
 
 ## Slice 7 — Method integration
+
+**Planning status:** active via Forgejo PR #4 (`mcp/slice-7-readiness`). Slice 6 planning is complete. Slice-7 planning is complete only after Agent 10, Agent 20 and Agent 30 handoffs plus Agent-00 integration are reconciled against the accepted Slice-6 implementation.
 
 **Primary implementation owner:** Agent 40. **Design gates:** Agent 20 + Agent 30; Story approval for method fiction.
 

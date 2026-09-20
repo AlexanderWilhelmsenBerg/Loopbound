@@ -366,7 +366,7 @@ export function explorationVisible(
   regionId: string
 ): boolean {
   const exploration = content.regions[regionId]?.exploration;
-  return !!exploration && allConditionsMet(state, exploration.visibleIf);
+  return !!exploration && allConditionsMet(state, content, exploration.visibleIf);
 }
 
 export function explorationProgress(state: GameState, regionId: string): number {

@@ -1,10 +1,28 @@
-import type { Condition } from "../model/content";
+import type { Condition, ContentIndex } from "../model/content";
 import type { GameState } from "../model/types";
-import { getSkillCompetence } from "./skills";
+import {
+  getSkillCeiling,
+  getSkillCompetence,
+  getSkillLearningSnapshot,
+  isSkillKnown,
+} from "./skills";
+
+function hasOwn(record: object, key: PropertyKey): boolean {
+  return Object.prototype.hasOwnProperty.call(record, key);
+}
+
+function validSkillReference(content: ContentIndex, skillId: unknown): skillId is string {
+  return (
+    typeof skillId === "string" &&
+    skillId.trim().length > 0 &&
+    hasOwn(content.skills, skillId)
+  );
+}
 
 /** Generic condition evaluator shared by events, dialogue choices, action
- *  requirements, region unlocks and method requirements. */
-export function conditionMet(state: GameState, c: Condition): boolean {
+ * requirements, region unlocks and method requirements. Content is part of the
+ * evaluation context because some predicates depend on authored Skill tuning. */
+export function conditionMet(state: GameState, content: ContentIndex, c: Condition): boolean {
   switch (c.type) {
     case "flag":
       return (state.flags[c.flag] ?? false) === c.equals;
@@ -31,6 +49,29 @@ export function conditionMet(state: GameState, c: Condition): boolean {
         c.competence > 0 &&
         getSkillCompetence(state, c.skillId) >= c.competence
       );
+    case "skillKnown":
+      return validSkillReference(content, c.skillId) && isSkillKnown(state, c.skillId);
+    case "skillCeilingBelow": {
+      if (!validSkillReference(content, c.skillId)) return false;
+      const competenceMax = content.balance?.skillLearning?.competenceMax;
+      if (
+        typeof c.value !== "number" ||
+        !Number.isFinite(c.value) ||
+        c.value <= 0 ||
+        !Number.isFinite(competenceMax) ||
+        c.value > competenceMax
+      ) {
+        return false;
+      }
+      if (!getSkillLearningSnapshot(state, content, c.skillId)) return false;
+      return getSkillCeiling(state, content, c.skillId) < c.value;
+    }
+    case "skillAtCurrentCeiling": {
+      if (!validSkillReference(content, c.skillId)) return false;
+      const snapshot = getSkillLearningSnapshot(state, content, c.skillId);
+      if (!snapshot) return false;
+      return getSkillCompetence(state, c.skillId) >= getSkillCeiling(state, content, c.skillId);
+    }
     case "journalTopicCountAtLeast":
       return (
         state.persistent.journal.topics.filter((t) => t.startsWith(c.prefix)).length >= c.count
@@ -42,7 +83,11 @@ export function conditionMet(state: GameState, c: Condition): boolean {
   }
 }
 
-export function allConditionsMet(state: GameState, cs?: Condition[]): boolean {
+export function allConditionsMet(
+  state: GameState,
+  content: ContentIndex,
+  cs?: Condition[]
+): boolean {
   if (!cs || cs.length === 0) return true;
-  return cs.every((c) => conditionMet(state, c));
+  return cs.every((c) => conditionMet(state, content, c));
 }

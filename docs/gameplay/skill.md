@@ -1,10 +1,10 @@
 # Loopbound Skills — Tree, Learning Math, and Act Gates
 
-**Status:** Slice-5 applied Swordsmanship learning is implemented on PR #44 and remains unmerged pending independent acceptance. Slice 6+ teacher/instruction routes remain future work.  
+**Status:** Slice-5 applied Swordsmanship learning is shipped via Forgejo PR #2. Slice-6 teacher-raised ceiling implementation is complete but unmerged on Forgejo PR #5; independent acceptance/merge remain pending. Slice-7 Method integration planning is active on Forgejo PR #4.  
 **Owner:** Agent 20 — Gameplay Mechanics & Balance.  
 **Related:** `plan.md`, `docs/story/acts/act-01-the-hollow.md`, `act-02-the-schools-and-the-prison.md`, `act-03-arenthia-and-the-source-of-magic.md`.
 
-## Current implementation boundary — Slice 5
+## Current implementation boundary — Slice 5 shipped; Slice 6 complete but unmerged
 
 Implemented by Slice 4/5:
 
@@ -20,13 +20,18 @@ Implemented by Slice 4/5:
 
 Production practice sources are only the deliberate sword drill and the west sentry's sword Method. Historical Mastery, Aptitude, sentry/story history, equipment ownership, Combat category, IDs, labels and animations do not seed or infer Swordsmanship.
 
-Not implemented in Slice 5:
+Implemented on the unmerged Slice-6 branch/PR #5:
 
-- any teacher-raised ceiling route, named teacher/location, curriculum, lesson or next-ceiling disclosure;
-- generalized trainers or Method-discovery progression;
-- Survival meters/interactions.
+- one generic content-aware condition context plus `skillKnown`, `skillCeilingBelow`, and `skillAtCurrentCeiling`;
+- one generic monotonic `raiseSkillCeilingAtLeast` effect;
+- a plateau-gated Bellhollow source reveal for Serah Rook, retained as `serah_swordsmanship_source_known`;
+- a 300-second loop-local demonstration with no Skill practice or competence/ceiling reward;
+- an 1800-second lesson whose authored Mastery gains are both zero and whose only Skill progression effect is raising the resolved ceiling to at least `50`;
+- truthful completion feedback (**Learning potential raised**) and a later **Practice is teaching you again.** acknowledgement only after fresh practice produces positive Skill gain.
 
-The later curriculum sections describe future direction; they are not evidence that those sources exist in current gameplay.
+Slice 6 adds no combat Method, no trainer catalogue, no generic curriculum tree, and no second persistent lesson-complete flag. The authoritative ceiling itself proves the lesson mechanically. Demonstration state is loop-local and resets normally; source knowledge and Skill state persist. Prior capped practice remains discarded.
+
+The later curriculum sections describe future direction beyond this first vertical slice. They are not evidence that those additional sources or higher tiers exist in current gameplay. Broader Method integration remains Slice 7 planning.
 
 ## 1. Core learning contract
 
@@ -162,7 +167,7 @@ Prototype ceiling vocabulary:
 | formal institution | 65–85 |
 | master-level sources + experience | 85–100 |
 
-A teacher raising `C=25` to `C=55` does **not** move `S` merely because the lesson was purchased/completed. Future practice simply becomes productive again.
+For the first implemented vertical slice, Serah raises Swordsmanship from the ordinary resolved `C=25` to at least `C=50`. This does **not** move `S` merely because the lesson completed; future relevant practice must produce the competence gain. Higher-ceiling examples elsewhere in this design document remain future tuning, not Slice-6 behavior.
 
 ### No hidden XP banking beyond the ceiling
 
@@ -305,7 +310,7 @@ First Aid
 | Tool Use | practical task + Poll | Fast 7.0 | 20 self / 50 Poll |
 | Tracking | Observation + spoor curriculum + trail demonstration | Standard 5.0 | 15 self / 50 Toren |
 | Footwork | sentry/combat need + Serah drills | Standard 5.0 | 10 self / 50 Serah |
-| Swordsmanship | meaningful sword use; Serah later formalizes Footwork/safe handling | Slow 3.5 | 25 self / 55 Serah |
+| Swordsmanship | meaningful sword use; first Serah correction after a genuine plateau | Slow 3.5 | 25 self / 50 first Serah lesson |
 | Herbalism | Foraging + plant-identification milestones | Slow 3.5 | 10 self / 50 Maren |
 | Woodcraft | Tool Use + build a useful item | Standard 5.0 | 25 self / 55 Poll |
 | Mechanisms | Tool Use + inspect/repair mechanism | Slow 3.5 | 15 self / 55 Poll |
@@ -350,7 +355,7 @@ find old sword
 → identify need for instruction
 → earn Serah's training access
 → Footwork / safe-handling correction + guided practice
-→ persistent curriculum milestone raises Swordsmanship ceiling (prototype 25 → 55)
+→ first Serah lesson raises Swordsmanship ceiling (implemented Slice 6: 25 → at least 50)
 → return to real practice; broad learning becomes productive again
 → sentry exact Mastery eventually reaches its independent finite cap
 → later, harder sources/challenges are required for further Swordsmanship

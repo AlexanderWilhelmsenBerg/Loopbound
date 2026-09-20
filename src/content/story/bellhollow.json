@@ -139,6 +139,100 @@
         "persistentCompletion",
         "persistentMastery"
       ]
+    },
+    {
+      "id": "act_demonstrate_swordsmanship_to_serah",
+      "displayName": "Show Serah your sword form",
+      "description": "Let Serah watch the self-taught form that has stopped teaching you anything new.",
+      "regionId": "village_bellhollow",
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "serah_swordsmanship_source_known",
+          "equals": true
+        },
+        {
+          "type": "skillKnown",
+          "skillId": "swordsmanship"
+        },
+        {
+          "type": "skillAtLeast",
+          "skillId": "swordsmanship",
+          "competence": 25
+        },
+        {
+          "type": "skillAtCurrentCeiling",
+          "skillId": "swordsmanship"
+        },
+        {
+          "type": "skillCeilingBelow",
+          "skillId": "swordsmanship",
+          "value": 50
+        },
+        {
+          "type": "loopFlag",
+          "flag": "serah_swordsmanship_demo_complete",
+          "equals": false
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_demonstrate_self_taught_form",
+          "label": "Demonstrate your form",
+          "primaryStat": "instruction:swordsmanship",
+          "animationCategory": "train_swordsmanship",
+          "baseTimeCostSec": 300,
+          "grants": [
+            {
+              "type": "setLoopFlag",
+              "flag": "serah_swordsmanship_demo_complete",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "category": "Train",
+      "exertion": "Moderate",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentMastery"
+      ]
+    },
+    {
+      "id": "act_learn_measure_and_recovery_from_serah",
+      "displayName": "Learn measure and recovery from Serah",
+      "description": "Raises Swordsmanship learning potential. Your current competence will not increase from the lesson alone.",
+      "regionId": "village_bellhollow",
+      "visibleIf": [
+        {
+          "type": "loopFlag",
+          "flag": "serah_swordsmanship_demo_complete",
+          "equals": true
+        },
+        {
+          "type": "skillCeilingBelow",
+          "skillId": "swordsmanship",
+          "value": 50
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_serah_measure_and_recovery_lesson",
+          "label": "Learn measure and recovery",
+          "primaryStat": "instruction:swordsmanship",
+          "animationCategory": "train_swordsmanship",
+          "baseTimeCostSec": 1800,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          }
+        }
+      ],
+      "category": "Train",
+      "exertion": "Moderate",
+      "persistence": [
+        "persistentProgress"
+      ]
     }
   ],
   "storyEvents": [
@@ -302,6 +396,122 @@
           "text": "You catch yourself reading wards on shop doors like street signs. Fluency."
         }
       ]
+    },
+    {
+      "id": "evt_serah_swordsmanship_source_revealed",
+      "displayName": "A correction worth remembering",
+      "trigger": {
+        "type": "location",
+        "regionId": "village_bellhollow"
+      },
+      "conditions": [
+        {
+          "type": "skillKnown",
+          "skillId": "swordsmanship"
+        },
+        {
+          "type": "skillAtLeast",
+          "skillId": "swordsmanship",
+          "competence": 25
+        },
+        {
+          "type": "skillAtCurrentCeiling",
+          "skillId": "swordsmanship"
+        },
+        {
+          "type": "skillCeilingBelow",
+          "skillId": "swordsmanship",
+          "value": 50
+        },
+        {
+          "type": "flag",
+          "flag": "serah_swordsmanship_source_known",
+          "equals": false
+        }
+      ],
+      "effects": [
+        {
+          "type": "setFlag",
+          "flag": "serah_swordsmanship_source_known",
+          "value": true
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_serah_swordsmanship_source_revealed"
+        },
+        {
+          "type": "log",
+          "text": "Watching Serah Rook correct the village watch gives you a direction: she can see faults in your Swordsmanship that self-practice no longer shows you."
+        }
+      ],
+      "priority": 50
+    },
+    {
+      "id": "evt_serah_swordsmanship_demo_complete",
+      "displayName": "Serah sees the flaw",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_demonstrate_swordsmanship_to_serah"
+      },
+      "conditions": [
+        {
+          "type": "loopFlag",
+          "flag": "serah_swordsmanship_demo_complete",
+          "equals": true
+        },
+        {
+          "type": "skillCeilingBelow",
+          "skillId": "swordsmanship",
+          "value": 50
+        }
+      ],
+      "effects": [
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_serah_swordsmanship_demo_complete"
+        },
+        {
+          "type": "log",
+          "text": "Serah identifies the self-taught fault: you keep reaching into the next movement before recovering balance, measure, and guard."
+        }
+      ],
+      "priority": 50
+    },
+    {
+      "id": "evt_serah_swordsmanship_lesson_complete",
+      "displayName": "Learning potential raised",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_learn_measure_and_recovery_from_serah"
+      },
+      "conditions": [
+        {
+          "type": "loopFlag",
+          "flag": "serah_swordsmanship_demo_complete",
+          "equals": true
+        },
+        {
+          "type": "skillCeilingBelow",
+          "skillId": "swordsmanship",
+          "value": 50
+        }
+      ],
+      "effects": [
+        {
+          "type": "raiseSkillCeilingAtLeast",
+          "skillId": "swordsmanship",
+          "value": 50
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_serah_swordsmanship_lesson_complete"
+        },
+        {
+          "type": "log",
+          "text": "Learning potential raised. Your current Swordsmanship competence is unchanged; Serah's correction has raised its current learning ceiling."
+        }
+      ],
+      "priority": 50
     }
   ],
   "journalTopics": [
@@ -323,5 +533,67 @@
       "title": "What Maren Remembers of Vane",
       "text": "'He healed my mother once, for nothing. Whatever he's doing up there, he believes it's a kindness.' That's what frightens you."
     }
+  ],
+  "npcs": [
+    {
+      "id": "serah",
+      "name": "Serah Rook",
+      "role": "minor"
+    }
+  ],
+  "dialogues": [
+    {
+      "id": "dlg_serah_swordsmanship_source_revealed",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "narration",
+          "text": "At the watch drill, Serah Rook stops a guard after the same overextended step you keep making. She resets his feet, his balance, and his guard before letting him reach again."
+        },
+        {
+          "speaker": "player",
+          "text": "You have practiced until practice stopped teaching you. Serah is seeing a mistake you no longer know how to correct."
+        },
+        {
+          "speaker": "serah",
+          "text": "If you want me to correct it, show me the form exactly as you use it. Don't polish it for me."
+        }
+      ]
+    },
+    {
+      "id": "dlg_serah_swordsmanship_demo_complete",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "serah",
+          "text": "There. You keep reaching into the next movement before you have recovered from the last one. Your measure goes, then your balance, then your guard."
+        },
+        {
+          "speaker": "serah",
+          "text": "I can correct that. It will take time, and the correction will not make you better by itself."
+        }
+      ]
+    },
+    {
+      "id": "dlg_serah_swordsmanship_lesson_complete",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "serah",
+          "text": "Measure first. Recover before you reach again. Find your balance, return to guard, then decide whether the next reach is still yours to make."
+        },
+        {
+          "speaker": "player",
+          "text": "I can see the mistake now. Fixing it is going to take practice."
+        },
+        {
+          "speaker": "narration",
+          "text": "Learning potential raised. Your current Swordsmanship competence has not increased from the lesson alone."
+        }
+      ]
+    }
+  ],
+  "flagsDefined": [
+    "serah_swordsmanship_source_known"
   ]
 }

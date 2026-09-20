@@ -82,7 +82,7 @@ export function MapView() {
   const knownActions = selected
     ? Object.values(g.content.actions).filter((action) => {
         if (action.regionId !== selected.id) return false;
-        if (!allConditionsMet(g.state, action.visibleIf)) return false;
+        if (!allConditionsMet(g.state, g.content, action.visibleIf)) return false;
         if (action.hidden && !loop.unlockedActions.includes(action.id) && !g.tierUnlocksAction(action.id)) return false;
         return true;
       })
