@@ -324,6 +324,42 @@ The effect resolves the current ceiling, keeps the higher of current/target, and
 
 The first implementation is intentionally narrow: Serah Rook's Bellhollow chain uses `serah_swordsmanship_source_known` as retained source knowledge, `serah_swordsmanship_demo_complete` as loop-local demonstration state, and `raiseSkillCeilingAtLeast(swordsmanship, 50)` for the lesson. The demonstration and lesson have no `skillRelationship`; the lesson explicitly authors zero exact/broad Mastery gain. Do not generalize this into a trainer catalogue, curriculum tree, purchase flag, or combat Method.
 
+### Authoring Method discovery and availability
+
+A Method can now separate **whether the protagonist knows the approach exists** from **whether they can execute it**.
+
+Use optional `ActionMethod.discoveredIf` for discovery truth:
+
+```json
+{
+  "id": "method_slip_past",
+  "label": "Slip past him",
+  "discoveredIf": [
+    { "type": "journalTopic", "topicId": "poi_hollow_west_watch" }
+  ],
+  "requirements": [
+    { "type": "flag", "flag": "skill_shadowstep_known", "equals": true }
+  ],
+  "lockedHint": "a way of moving you have not been taught"
+}
+```
+
+Semantics:
+
+- omit `discoveredIf` to preserve the legacy behavior: the Method is known whenever its parent action is visible;
+- an explicit `discoveredIf` must be a non-empty normal condition array;
+- when `discoveredIf` is false, the Method is absent from normal UI, locked UI, accessibility output and execution;
+- after discovery, `requirements` control availability;
+- `lockedHint` is safe player-facing wording for a **discovered** but unavailable Method; it never grants permission to reveal an undiscovered Method;
+- discovery is evaluated from ordinary retained state such as Journal Knowledge. Do not add Method-known flags, a Method inventory, Method XP or a Method persistence ledger;
+- direct execution still checks discovery and requirements in the engine. UI filtering is not a security or gameplay boundary;
+- conditions in `discoveredIf` use the same generic condition vocabulary and reference validation as other authored conditions. Persistent `flag` references must be declared in `flagsDefined`;
+- Method IDs must be unique within one parent action.
+
+For the Slice-7 west sentry, exact Journal Knowledge `poi_hollow_west_watch` is the discovery truth. The broader `topic_bandit_movements` topic is not an alternate discovery path. Quiet footwork is represented internally by the existing persistent capability flag `skill_shadowstep_known`; the player-facing fiction must not expose that identifier or invent a formal Shadowstep Skill.
+
+Serah Rook's separate Bellhollow quiet-footwork lesson is a 900-second Train / Moderate action. Its method has zero exact and broad Mastery gain, no `skillRelationship`, no resource cost, and grants only `skill_shadowstep_known=true`. It does not teach the west-sentry observation or alter Swordsmanship. Keep it separate from the Slice-6 **measure and recovery** lesson.
+
 ### Authoring Skill relevance on a Method
 
 Skill relevance is explicit on `ActionMethod.skillRelationship`; it is never inferred from action category, IDs, labels, animation, equipment, or sword-looking prose.
