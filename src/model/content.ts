@@ -13,6 +13,9 @@ export type Condition =
   | { type: "loopNumberAtLeast"; loop: number }
   | { type: "resourceAtLeast"; resourceId: string; amount: number }
   | { type: "skillAtLeast"; skillId: string; competence: number }
+  | { type: "skillKnown"; skillId: string }
+  | { type: "skillCeilingBelow"; skillId: string; value: number }
+  | { type: "skillAtCurrentCeiling"; skillId: string }
   | { type: "journalTopicCountAtLeast"; prefix: string; count: number }
   | { type: "region"; regionId: string };
 
@@ -36,6 +39,7 @@ export type Effect =
   | { type: "unlockRegion"; regionId: string }
   | { type: "grantResource"; resourceId: string; amount: number }
   | { type: "grantAptitudeXp"; school: SchoolId; amount: number; sourceType: XpSourceType }
+  | { type: "raiseSkillCeilingAtLeast"; skillId: string; value: number }
   | { type: "grantMuscleMemory"; points: number }
   | { type: "grantRecipe"; recipeId: string }
   | { type: "gateAptitudeTier"; school: SchoolId; tier: number }
