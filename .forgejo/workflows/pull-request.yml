@@ -1,0 +1,162 @@
+name: Loopbound PR verification
+
+# Forgejo Actions is the authoritative CI implementation for Loopbound.
+# Keep this workflow portable to the self-hosted linux-amd64 runner and avoid
+# assumptions about GitHub-hosted images or preinstalled Node/browser tooling.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ forgejo.workflow }}-${{ forgejo.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: "true"
+
+jobs:
+  content-json:
+    name: Content / JSON validation
+    runs-on: linux-amd64
+    container:
+      image: node:22-bookworm
+    timeout-minutes: 10
+    steps:
+      - name: Check out Loopbound
+        uses: https://data.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: npm ci
+      - run: npm run validate:content
+
+  content-resolved:
+    name: Content / resolved framework
+    runs-on: linux-amd64
+    container:
+      image: node:22-bookworm
+    timeout-minutes: 10
+    steps:
+      - name: Check out Loopbound
+        uses: https://data.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: npm ci
+      - run: npm run test:content
+
+  tests:
+    name: Tests / Vitest
+    runs-on: linux-amd64
+    container:
+      image: node:22-bookworm
+    timeout-minutes: 15
+    steps:
+      - name: Check out Loopbound
+        uses: https://data.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: npm ci
+      - run: npm test
+
+  typecheck:
+    name: TypeScript / strict typecheck
+    runs-on: linux-amd64
+    container:
+      image: node:22-bookworm
+    timeout-minutes: 10
+    steps:
+      - name: Check out Loopbound
+        uses: https://data.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: npm ci
+      - run: npm run typecheck
+
+  lint:
+    name: Quality / ESLint
+    runs-on: linux-amd64
+    container:
+      image: node:22-bookworm
+    timeout-minutes: 10
+    steps:
+      - name: Check out Loopbound
+        uses: https://data.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: npm ci
+      - run: npm run lint
+
+  formatting:
+    name: Quality / formatting
+    runs-on: linux-amd64
+    container:
+      image: node:22-bookworm
+    timeout-minutes: 10
+    steps:
+      - name: Check out Loopbound
+        uses: https://data.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: npm ci
+      - run: npm run format:check
+
+  web-build:
+    name: Build / production web
+    runs-on: linux-amd64
+    container:
+      image: node:22-bookworm
+    timeout-minutes: 15
+    steps:
+      - name: Check out Loopbound
+        uses: https://data.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: npm ci
+      - run: npm run build
+
+  browser-smoke:
+    name: Browser / Playwright smoke
+    runs-on: linux-amd64
+    container:
+      image: node:22-bookworm
+    timeout-minutes: 20
+    steps:
+      - name: Check out Loopbound
+        uses: https://data.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: npm ci
+      - name: Install Chromium and browser dependencies
+        run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Upload Playwright diagnostics on failure
+        if: failure()
+        uses: https://data.forgejo.org/actions/upload-artifact@c6a3b2bd78b3985e4b2f15397fec357f0fd808de
+        with:
+          name: playwright-test-results
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  production-dependencies:
+    name: Security / production npm audit
+    runs-on: linux-amd64
+    container:
+      image: node:22-bookworm
+    timeout-minutes: 10
+    steps:
+      - name: Check out Loopbound
+        uses: https://data.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts
+      - name: Fail on high/critical production dependency vulnerabilities
+        run: npm audit --omit=dev --audit-level=high
