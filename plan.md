@@ -385,7 +385,7 @@ Planned roles include:
 
 - **Maren** — foraging, edible plants, first aid, herbal treatment, Life-school bridge;
 - **Toren Vale** (provisional) — Tracking, small game, field dressing, traps;
-- **Serah Rook** (provisional) — footwork, Swordsmanship, guarding;
+- **Serah Rook** — footwork, Swordsmanship, guarding; Slice 6 canonically uses her for the first Swordsmanship correction;
 - **Poll** — tools, woodcraft, traps/mechanisms, Magitek bridge;
 - **Old Sema** — glyphs, wards, history and formal magical learning;
 - innkeeper / market / smith / watch — food, work, equipment, rumours and conflicting local knowledge.
