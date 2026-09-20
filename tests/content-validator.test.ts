@@ -347,4 +347,51 @@ describe("content-schema/validate.mjs", () => {
     expect(output).toContain("raiseSkillCeilingAtLeast value");
   });
 
+
+  it("rejects malformed and dangling Method discovery predicates", () => {
+    patchPack("src/content/story/hollow.json", (pack) => {
+      const action = pack.actions.find((candidate: { id: string }) =>
+        candidate.id === "act_fight_bandit_sentry"
+      );
+      const slip = action.methods.find((candidate: { id: string }) =>
+        candidate.id === "method_slip_past"
+      );
+      slip.discoveredIf = [];
+    });
+    let result = validate();
+    expect(result.status).toBe(1);
+    expect(result.output).toContain("discoveredIf must be a non-empty condition array");
+
+    patchPack("src/content/story/hollow.json", (pack) => {
+      const action = pack.actions.find((candidate: { id: string }) =>
+        candidate.id === "act_fight_bandit_sentry"
+      );
+      const slip = action.methods.find((candidate: { id: string }) =>
+        candidate.id === "method_slip_past"
+      );
+      slip.discoveredIf = [{ type: "journalTopic", topicId: "poi_missing_watch" }];
+    });
+    result = validate();
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('unknown journalTopic "poi_missing_watch"');
+  });
+
+  it("rejects undeclared persistent Method gates and duplicate Method ids", () => {
+    patchPack("src/content/story/hollow.json", (pack) => {
+      const action = pack.actions.find((candidate: { id: string }) =>
+        candidate.id === "act_fight_bandit_sentry"
+      );
+      const slip = action.methods.find((candidate: { id: string }) =>
+        candidate.id === "method_slip_past"
+      );
+      slip.requirements = [{ type: "flag", flag: "skill_shadowstep_knwon", equals: true }];
+      action.methods[1].id = action.methods[0].id;
+    });
+
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain('unknown persistent flag "skill_shadowstep_knwon"');
+    expect(output).toContain("duplicate method id");
+  });
+
 });
