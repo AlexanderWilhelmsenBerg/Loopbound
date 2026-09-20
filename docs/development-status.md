@@ -56,7 +56,7 @@ Agent 50 independently accepted exact implementation HEAD `0acfde0eef200f1e2b290
 
 ### Slice 6 — First teacher-raised ceiling vertical slice
 
-**Status:** implementation starting on `mcp/slice-6-implementation`.
+**Status:** implementation active on Forgejo PR #5 (`mcp/slice-6-implementation`).
 
 Slice-6 Story, Gameplay and UX planning is complete and merged through Forgejo PR #1. The implementation contract is `sprint-planning/slice 6/00-integration.md`.
 
