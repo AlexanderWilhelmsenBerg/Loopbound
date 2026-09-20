@@ -11,9 +11,9 @@ This handoff was written against the following exact Forgejo state:
 
 - `main`: `31608053f88a71c405b9786932904d7c90c8f445`
 - PR #4 HEAD reviewed before this handoff commit: `303a7a5304c0c1f87cf0d5df0883887e791461f8`
-- Slice-6 implementation PR #5 HEAD: `70c1a7098dda3cd5c4371974106effc1e3c0934b`
+- Slice-6 implementation PR #5 HEAD: `fa452a40ecf3f165935b5a01810cde08a998b874`
 
-Slice 5 is merged and independently accepted. Slice 6 is still an open implementation workstream and is **not yet independently accepted**. At the reviewed PR #5 HEAD, Slice-6 implementation has begun adding the generic content-aware Skill predicates/effect and related UI plumbing, but the PR is still active. Agent 00 must therefore refresh and reconcile this Story handoff against the eventual independently accepted Slice-6 implementation before declaring Slice 7 implementation-ready.
+Slice 5 is merged and independently accepted. Slice 6 is still an open implementation workstream and is **not yet independently accepted**. At the reviewed PR #5 HEAD, the generic Skill-ceiling primitives and the authored Serah reveal, demonstration and lesson content are present. The reviewed Serah prose remains strictly about Swordsmanship measure, recovery, balance and guard; the Slice-6 delta does not modify the Hollow sentry Method, `method_slip_past`, or `skill_shadowstep_known`. PR #5 is still active and not independently accepted, and its exact-head Forgejo Actions run #84 was failing at this review point. Agent 00 must therefore refresh and reconcile this Story handoff against the eventual independently accepted Slice-6 implementation before declaring Slice 7 implementation-ready.
 
 At the reviewed PR #4 HEAD, neither `20-gameplay.md` nor `30-ux.md` has landed yet. There is therefore no Gameplay/UX specialist contract to override or reconcile in this pass. The cross-discipline dependencies below are explicit handoff items for Agent 00 once those reports exist.
 
@@ -205,7 +205,7 @@ Likewise, plateauing Swordsmanship or completing Serah's lesson must not adverti
 
 A protagonist who knows both Serah's correction and the western-watch route simply possesses two different strategic possibilities learned for different reasons. That is desirable: Methods should emerge from combining real knowledge and capabilities, not from a global progression tree.
 
-The reviewed Slice-6 planning contract explicitly grants no Method or hidden sentry knowledge. Agent 00 must recheck this against the eventual accepted PR #5 implementation before final Slice-7 readiness.
+The reviewed Slice-6 planning contract explicitly grants no Method or hidden sentry knowledge. The reviewed PR #5 implementation at `fa452a40ecf3f165935b5a01810cde08a998b874` still respects that boundary: Serah diagnoses and teaches Swordsmanship without mentioning a sentry bypass or non-sword Method. Agent 00 must nevertheless recheck the eventual independently accepted PR #5 implementation before final Slice-7 readiness.
 
 ## Loop reset behavior
 
@@ -311,7 +311,7 @@ If Gameplay treats “discovered” as arbitrary state unrelated to protagonist 
 
 ### 1. Slice-6 final acceptance
 
-PR #5 is still open and not independently accepted. This handoff reviewed HEAD `70c1a7098dda3cd5c4371974106effc1e3c0934b`.
+PR #5 is still open and not independently accepted. This handoff reviewed HEAD `fa452a40ecf3f165935b5a01810cde08a998b874`; exact-head Forgejo Actions run #84 was failing at the review point.
 
 Before final Slice-7 readiness, refresh the exact accepted Slice-6 implementation and verify:
 
