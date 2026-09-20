@@ -508,7 +508,7 @@
         },
         {
           "type": "log",
-          "text": "Learning potential raised. Your current Swordsmanship competence is unchanged; Serah's correction gives future suitable practice more room to teach."
+          "text": "Learning potential raised. Your current Swordsmanship competence is unchanged; Serah's correction has raised its current learning ceiling."
         }
       ],
       "priority": 50
