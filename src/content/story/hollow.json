@@ -232,10 +232,6 @@
           "label": "Slip past him",
           "requirements": [
             {
-              "type": "journalTopic",
-              "topicId": "topic_bandit_movements"
-            },
-            {
               "type": "flag",
               "flag": "skill_shadowstep_known",
               "equals": true
@@ -266,7 +262,13 @@
             }
           ],
           "category": "Stealth",
-          "exertion": "Moderate"
+          "exertion": "Moderate",
+          "discoveredIf": [
+            {
+              "type": "journalTopic",
+              "topicId": "poi_hollow_west_watch"
+            }
+          ]
         }
       ],
       "category": "Combat",
