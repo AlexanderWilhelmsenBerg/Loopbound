@@ -125,22 +125,27 @@ function CharacterPanel() {
                 alignItems: "center",
               }}
             >
-              <div className="task-bar" style={{ flex: 1 }}>
-                <div
-                  className="fill"
-                  style={{
-                    width:
-                      task.totalLoopSec > 0
-                        ? `${Math.min(100, (1 - task.remainingLoopSec / task.totalLoopSec) * 100)}%`
-                        : "100%",
-                  }}
-                />
-                <div className="label">
-                  {task.label}
-                  {task.totalLoopSec > 0
-                    ? ` — ${fmtLoopTime(task.remainingLoopSec)} left`
-                    : " (ongoing)"}
+              <div className="task-progress" style={{ flex: 1, minWidth: 0 }}>
+                <div className="task-bar">
+                  <div
+                    className="fill"
+                    style={{
+                      width:
+                        task.totalLoopSec > 0
+                          ? `${Math.min(100, (1 - task.remainingLoopSec / task.totalLoopSec) * 100)}%`
+                          : "100%",
+                    }}
+                  />
+                  <div className="label">
+                    {task.label}
+                    {task.totalLoopSec > 0
+                      ? ` — ${fmtLoopTime(task.remainingLoopSec)} left`
+                      : " (ongoing)"}
+                  </div>
                 </div>
+                {task.kind === "action" && taskMethod && (
+                  <div className="task-method">Approach: {taskMethod.label}</div>
+                )}
               </div>
               {canStopTask ? (
                 <button
