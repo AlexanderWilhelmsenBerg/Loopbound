@@ -200,12 +200,13 @@ export interface ActionMethod {
   exertion?: ActionExertion;
   id: string;
   label: string;
+  /** Optional authored discovery truth. Omit for legacy Methods that are player-known
+   *  whenever their parent action is visible. This is evaluated, never persisted. */
+  discoveredIf?: Condition[];
+  /** Execution requirements are evaluated only after discovery. */
   requirements?: Condition[];
-  /** Names the capability this method is waiting on, in the vocabulary of
-   *  `ExplorationMilestone.requires`: a sentence, not a requirement expression.
-   *  Setting it is also what makes the method *visible* while it is locked —
-   *  without one a locked method stays hidden, as every method always has, so
-   *  nothing starts advertising itself by accident. */
+  /** Player-safe wording for a legitimately discovered but unavailable Method.
+   *  It is presentation copy, not an authorization to reveal an undiscovered Method. */
   lockedHint?: string;
   primaryStat: string;
   animationCategory: string;
@@ -527,4 +528,6 @@ export interface ContentIndex {
   loreFragments: Record<string, LoreFragment>;
   journalTopics: Record<string, JournalTopicDef>;
   deposits: Record<string, DepositDef>;
+  /** Declared persistent flags retained from content packs for editable-content reference validation. */
+  flagsDefined: string[];
 }
