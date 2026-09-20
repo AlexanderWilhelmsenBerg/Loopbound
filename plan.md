@@ -649,7 +649,7 @@ Acceptance: Skill persistence, migration/`repair()` defaults, validation and con
 
 ## Slice 5 — Applied Skill learning + self-taught plateau
 
-**Delivery status:** implemented on PR #44 (`feature/slice-5-applied-skill-learning`); pending independent Agent-50 acceptance and merge.
+**Delivery status:** shipped via Forgejo PR #2. Exact accepted implementation HEAD: `0acfde0eef200f1e2b2901c8a3c5e2c3fc8ee4db`.
 
 **Primary implementation owner:** Agent 40. **Design gate:** Agent 20; presentation gate Agent 30.
 
@@ -664,6 +664,8 @@ Acceptance: the player can understand “I am still learning this exact problem,
 
 ## Slice 6 — First teacher-raised ceiling vertical slice
 
+**Delivery status:** planning complete and merged via Forgejo PR #1; implementation active on `mcp/slice-6-implementation`.
+
 **Primary implementation owner:** Agent 40. **Design gates:** Agent 20 mechanics, Agent 10 teacher fiction, Agent 30 interaction.
 
 - use one believable Bellhollow teacher/curriculum chain;
@@ -675,6 +677,8 @@ Acceptance: the player can understand “I am still learning this exact problem,
 Acceptance: the full need → source → instruction → renewed-practice loop works across resets and does not resemble buying XP levels.
 
 ## Slice 7 — Method integration
+
+**Planning status:** active via Forgejo PR #4 (`mcp/slice-7-readiness`). Slice 6 planning is complete. Slice-7 planning is complete only after Agent 10, Agent 20 and Agent 30 handoffs plus Agent-00 integration are reconciled against the accepted Slice-6 implementation.
 
 **Primary implementation owner:** Agent 40. **Design gates:** Agent 20 + Agent 30; Story approval for method fiction.
 
