@@ -117,7 +117,15 @@ function checkPack(file, pack) {
     if (!action.id || !action.displayName || !action.regionId) err(file, `${where}: missing id/displayName/regionId`);
     if (!Array.isArray(action.methods) || action.methods.length === 0) err(file, `${where}: needs methods[]`);
     checkConditions(file, where, action.visibleIf);
+    const methodIds = new Set();
     for (const m of action.methods ?? []) {
+      if (typeof m.id !== "string" || m.id.trim().length === 0) {
+        err(file, `${where}: method id must be a non-blank string`);
+      } else if (methodIds.has(m.id)) {
+        err(file, `${where}: duplicate method id "${m.id}"`);
+      } else {
+        methodIds.add(m.id);
+      }
       if (!m.id || !m.primaryStat || !m.animationCategory) err(file, `${where}/${m.id}: missing id/primaryStat/animationCategory`);
       if (typeof m.baseTimeCostSec !== "number" || m.baseTimeCostSec <= 0) err(file, `${where}/${m.id}: bad baseTimeCostSec`);
       if (m.onceSolvedFlag && typeof m.onceSolvedTimeCostSec !== "number") err(file, `${where}/${m.id}: onceSolvedFlag needs onceSolvedTimeCostSec`);
@@ -125,7 +133,29 @@ function checkPack(file, pack) {
         if (typeof m.lockedHint !== "string" || m.lockedHint.length === 0) err(file, `${where}/${m.id}: lockedHint must be a non-empty string`);
         if (!Array.isArray(m.requirements) || m.requirements.length === 0) err(file, `${where}/${m.id}: lockedHint needs requirements[] to be locked by`);
       }
-      checkConditions(file, `${where}/${m.id}`, m.requirements);
+      if (m.discoveredIf !== undefined) {
+        if (!Array.isArray(m.discoveredIf) || m.discoveredIf.length === 0) {
+          err(file, `${where}/${m.id}: discoveredIf must be a non-empty condition array; omit it for legacy behavior`);
+        } else {
+          checkConditions(file, `${where}/${m.id} discoveredIf`, m.discoveredIf);
+        }
+      }
+      checkConditions(file, `${where}/${m.id} requirements`, m.requirements);
+      if (Array.isArray(m.discoveredIf) && Array.isArray(m.requirements)) {
+        const discoveryFlags = new Map(
+          m.discoveredIf
+            .filter((c) => (c.type === "flag" || c.type === "loopFlag") && typeof c.flag === "string")
+            .map((c) => [`${c.type}:${c.flag}`, c.equals])
+        );
+        for (const c of m.requirements) {
+          if ((c.type === "flag" || c.type === "loopFlag") && typeof c.flag === "string") {
+            const key = `${c.type}:${c.flag}`;
+            if (discoveryFlags.has(key) && discoveryFlags.get(key) !== c.equals) {
+              err(file, `${where}/${m.id}: contradictory discovery/availability condition for "${c.flag}"`);
+            }
+          }
+        }
+      }
       if (m.skillRelationship !== undefined) {
         const relationship = m.skillRelationship;
         if (!relationship || typeof relationship !== "object" || Array.isArray(relationship)) {
@@ -282,6 +312,7 @@ function checkReferences(packs) {
   const regions = ids("regions"), resources = ids("resources"), actions = ids("actions"), skills = ids("skills");
   const dialogues = ids("dialogues"), topics = ids("journalTopics"), lore = ids("loreFragments");
   const generators = ids("generators"), deposits = ids("deposits");
+  const flags = new Set(packs.flatMap(([, pack]) => pack?.flagsDefined ?? []));
 
   const need = (set, id, file, where, kind) => {
     if (id !== undefined && !set.has(id)) err(file, `${where}: unknown ${kind} "${id}"`);
@@ -344,6 +375,11 @@ function checkReferences(packs) {
         err(file, `action ${action.id}: unknown actionKind "${action.actionKind}"`);
       }
       for (const m of action.methods ?? []) {
+        for (const condition of [...(m.discoveredIf ?? []), ...(m.requirements ?? [])]) {
+          if (condition?.type === "flag") {
+            need(flags, condition.flag, file, `action ${action.id}/${m.id}`, "persistent flag");
+          }
+        }
         for (const c of m.costs ?? []) need(resources, c.resourceId, file, `action ${action.id}`, "resource");
         if (m.skillRelationship) {
           need(skills, m.skillRelationship.skillId, file, `action ${action.id}/${m.id}`, "Skill");
