@@ -664,15 +664,16 @@ Acceptance: the player can understand “I am still learning this exact problem,
 
 ## Slice 6 — First teacher-raised ceiling vertical slice
 
-**Delivery status:** planning complete and merged via Forgejo PR #1; implementation active on Forgejo PR #5 (`mcp/slice-6-implementation`).
+**Delivery status:** planning complete and merged via Forgejo PR #1; implementation is complete but unmerged on Forgejo PR #5 (`mcp/slice-6-implementation`). Independent Agent-50 acceptance and merge remain pending.
 
 **Primary implementation owner:** Agent 40. **Design gates:** Agent 20 mechanics, Agent 10 teacher fiction, Agent 30 interaction.
 
-- use one believable Bellhollow teacher/curriculum chain;
-- earn access through authored prerequisites/demonstration;
-- lesson raises learning potential and/or unlocks approved curriculum/Method;
-- lesson does not grant completed Skill competence;
-- practice afterward proves renewed learning.
+- use Serah Rook as the one believable Bellhollow source, revealed only at a genuine Swordsmanship plateau;
+- earn the correction through the authored current-ceiling reveal and a loop-local 300-second demonstration;
+- spend 1800 in-loop seconds on the lesson, with no gold/resource cost and no Skill-practice relationship;
+- raise the resolved Swordsmanship ceiling monotonically to at least 50 without granting competence, XP, exact/broad Mastery, or a Method;
+- persist only the source-known fact and the authoritative Skill ceiling; demonstration state resets with the loop;
+- discard all prior capped practice and require fresh relevant practice to prove renewed learning.
 
 Acceptance: the full need → source → instruction → renewed-practice loop works across resets and does not resemble buying XP levels.
 
