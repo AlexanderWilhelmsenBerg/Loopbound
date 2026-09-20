@@ -474,5 +474,9 @@ test("Slice 7 quiet footwork is a separate Bellhollow lesson, not a Learning Met
   await expect(page.getByText("Approach: Learn quiet footwork", { exact: true })).toBeVisible();
 
   await nav.getByRole("button", { name: /Mastery|Learning/ }).click();
-  await expect(page.getByText(/Methods|Slip past him|quiet footwork/i)).toHaveCount(0);
+  const learningView = page.locator("main .view").filter({
+    has: page.getByRole("heading", { name: /Mastery|Learning/ }),
+  });
+  await expect(learningView).toBeVisible();
+  await expect(learningView.getByText(/Methods|Slip past him|quiet footwork/i)).toHaveCount(0);
 });
