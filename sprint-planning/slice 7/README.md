@@ -2,24 +2,31 @@
 
 This directory is the only repository location for **Slice 7 — Method integration** planning inputs, specialist reports, integration decisions and implementation handoffs.
 
-## Status at planning start
+## Current status
+
+**SLICE 7 PLANNING COMPLETE**
+
+Final Agent-00 reconciliation was performed after the independently accepted Slice-6 implementation was merged to Forgejo `main`.
 
 - Slice 5 implementation: **COMPLETE, independently accepted and merged on Forgejo**.
 - Slice 6 planning: **COMPLETE and merged on Forgejo**.
-- Slice 6 implementation: active in a separate implementation workstream.
-- Slice 7 planning: **IN PROGRESS** until all required specialist handoffs and Agent-00 integration are complete.
+- Slice 6 implementation: **COMPLETE, independently accepted and merged on Forgejo**.
+- Slice 7 Story handoff: **STORY READY**.
+- Slice 7 Gameplay handoff: **GAMEPLAY READY**.
+- Slice 7 UX handoff: **UX READY**.
+- Slice 7 Agent-00 integration: **IMPLEMENTATION READY**; authoritative contract is `00-integration.md`.
 
-The Slice-7 planning contract must be refreshed against the actual accepted Slice-6 implementation before it may be declared implementation-ready.
+The specialist files preserve their own reviewed-state snapshots. Where those historical snapshots predate final Slice-6 acceptance/merge, `00-integration.md` contains the authoritative final refresh and reconciliation.
 
 ## Required specialist handoffs
 
-All three are required:
+All three are required and present:
 
 - `10-story.md` — Agent 10: Method fiction, discovery/knowledge boundaries and sentry-alternative narrative coherence.
 - `20-gameplay.md` — Agent 20: Method state semantics, prerequisites, interaction with Skill/Mastery, and one sentry alternative proof.
 - `30-ux.md` — Agent 30: contextual Method discovery/locked/available/familiar presentation without hidden-alternative leakage.
 
-Agent 00 integrates only after all three exist:
+Agent 00 integrates them in:
 
 - `00-integration.md`
 
@@ -46,4 +53,4 @@ Slice 7 planning is **COMPLETE** only when:
 5. Agent 00 refreshes and reconciles against the actual independently accepted Slice-6 implementation;
 6. no implementation-critical Story, Gameplay, UX, persistence or architecture decision is left for Agent 40 to invent.
 
-Until then, Slice 7 planning remains in progress.
+All six conditions are satisfied by the final integration recorded in `00-integration.md`.
