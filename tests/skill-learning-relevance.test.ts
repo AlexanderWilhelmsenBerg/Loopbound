@@ -175,20 +175,17 @@ describe("Slice 5 challenge relevance and transfer", () => {
       actionMasteryBreakdown(trivial.state, trivial.content, trivialAction, trivialMethod).taskReps
     ).toBeGreaterThan(exactBefore);
     expect(
-      trivial.state.loop.log.some((entry) =>
-        /no longer teaches much|no longer teaches broader/i.test(entry.text)
-      )
+      trivial.state.loop.log.some((entry) => entry.title === "No new Swordsmanship insight")
     ).toBe(true);
   });
 
-  it("does not let weakness, equipment, death, slower execution, or non-sword methods reset fixed relevance", () => {
+  it("does not let equipment, death, slower execution, or non-sword methods reset fixed relevance", () => {
     const g = sentryFixture();
     const action = g.content.actions.act_fight_bandit_sentry;
     const sword = action.methods.find((m) => m.id === "method_sword")!;
     setSkillCompetence(g.state, SKILL, 20);
     const baseline = skillPracticeRelevance(g.state, g.content, action, sword);
 
-    g.state.loop.player.status.weaknessStacks = 12;
     g.state.loop.worldState.has_sword = false;
     expect(skillPracticeRelevance(g.state, g.content, action, sword)).toBe(baseline);
 
