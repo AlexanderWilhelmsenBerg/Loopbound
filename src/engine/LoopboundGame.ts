@@ -301,6 +301,7 @@ export class LoopboundGame extends Game {
       });
       const baseline = this.content.balance.skillLearning.skills[result.skillId]?.selfTaughtCeiling;
       if (
+        typeof baseline === "number" &&
         Number.isFinite(baseline) &&
         result.ceiling > baseline &&
         Math.abs(result.before - baseline) <= Number.EPSILON
