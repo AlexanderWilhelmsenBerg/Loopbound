@@ -664,7 +664,7 @@ Acceptance: the player can understand “I am still learning this exact problem,
 
 ## Slice 6 — First teacher-raised ceiling vertical slice
 
-**Delivery status:** planning complete and merged via Forgejo PR #1; implementation is complete but unmerged on Forgejo PR #5 (`mcp/slice-6-implementation`). Independent Agent-50 acceptance and merge remain pending.
+**Delivery status:** shipped. Planning merged via Forgejo PR #1; implementation was independently accepted at `30f5701993727382143f4bae71fa7a4a67a6a442` and merged as `0b41dabf89b8f36ed2aafd48eb3e58d0cfbc6e78`.
 
 **Primary implementation owner:** Agent 40. **Design gates:** Agent 20 mechanics, Agent 10 teacher fiction, Agent 30 interaction.
 
@@ -679,7 +679,7 @@ Acceptance: the full need → source → instruction → renewed-practice loop w
 
 ## Slice 7 — Method integration
 
-**Planning status:** active via Forgejo PR #4 (`mcp/slice-7-readiness`). Slice 6 planning is complete. Slice-7 planning is complete only after Agent 10, Agent 20 and Agent 30 handoffs plus Agent-00 integration are reconciled against the accepted Slice-6 implementation.
+**Delivery status:** planning complete and merged via Forgejo PR #4. Implementation is active and unmerged on Forgejo PR #6 (`mcp/slice-7-implementation`), against the authoritative merged contract in `sprint-planning/slice 7/00-integration.md`.
 
 **Primary implementation owner:** Agent 40. **Design gates:** Agent 20 + Agent 30; Story approval for method fiction.
 
@@ -690,6 +690,8 @@ Acceptance: the full need → source → instruction → renewed-practice loop w
 Acceptance: the player can reason about alternatives without a global method spreadsheet.
 
 ## Slice 8 — Health
+
+**Planning status:** separate planning work is active on Forgejo PR #7 (`mcp/slice-8-readiness`). It is not part of Slice-7 implementation.
 
 **Primary implementation owner:** Agent 40. **Design gate:** Agent 20; UX gate Agent 30.
 
