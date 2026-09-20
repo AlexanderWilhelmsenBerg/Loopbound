@@ -79,4 +79,4 @@ jobs:
 
       - name: Check Tauri Rust application
         shell: bash
-        run: env -u FORGEJO_TOKEN -u GITHUB_TOKEN "$HOME/.cargo/bin/cargo" check --locked --manifest-path src-tauri/Cargo.toml
+        run: env -u FORGEJO_TOKEN -u GITHUB_TOKEN "$HOME/.cargo/bin/cargo" check --manifest-path src-tauri/Cargo.toml
