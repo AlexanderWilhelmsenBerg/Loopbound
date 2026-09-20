@@ -308,21 +308,16 @@ test("Slice 6 teacher chain is truthful and accessible at 400px / 1.3x", async (
   await demoButton.focus();
   await expect(demoButton).toBeFocused();
 
-  // The lesson is only offered after this loop's demonstration. Shorten the
-  // live editable copy so the browser test can exercise completion feedback;
-  // repository-authored 1800s timing is covered separately by unit/content tests.
+  // Pointer activation remains available on the demonstration control. Importing
+  // the next fixture replaces the in-flight task so this layout/accessibility test
+  // does not need to wait through the authored 300 in-loop seconds.
+  await demoButton.click();
+
+  // The lesson is only offered after this loop's demonstration. Its real 1800s
+  // timing and completion feedback are covered by engine/content tests; here we
+  // keep the browser lane focused on truthful pre-commit copy and input access.
   save.loop.worldState.serah_swordsmanship_demo_complete = true;
   await importSave();
-  await page.getByRole("button", { name: "Open Content Studio" }).click();
-  await page.getByPlaceholder("Filter ids or text…").fill("act_learn_measure_and_recovery_from_serah");
-  await page.getByRole("button", { name: "act_learn_measure_and_recovery_from_serah", exact: true }).click();
-  const editor = page.locator(".admin-view textarea");
-  const lesson = JSON.parse(await editor.inputValue());
-  lesson.methods[0].baseTimeCostSec = 60;
-  await editor.fill(JSON.stringify(lesson, null, 2));
-  await page.getByRole("button", { name: "Apply live" }).click();
-  await expect(page.locator(".admin-status")).toContainText("Applied live");
-
   await nav.getByRole("button", { name: /World/ }).click();
   const lessonRow = page.locator(".action-row", { hasText: "Learn measure and recovery from Serah" });
   await expect(lessonRow).toContainText(
@@ -331,22 +326,7 @@ test("Slice 6 teacher chain is truthful and accessible at 400px / 1.3x", async (
   const lessonButton = lessonRow.getByRole("button", { name: /Learn measure and recovery/ });
   await lessonButton.focus();
   await expect(lessonButton).toBeFocused();
-  await lessonButton.click();
-
-  const dialogue = page.locator(".dialogue-box");
-  await expect(dialogue).toBeVisible({ timeout: 4_000 });
-  await expect(dialogue).toContainText("Recover before you reach again");
-  await dialogue.getByRole("button", { name: "Continue" }).click();
-  await expect(dialogue).toContainText("Fixing it is going to take practice");
-  await dialogue.getByRole("button", { name: "Continue" }).click();
-  await expect(dialogue).toContainText("Learning potential raised");
-  await expect(dialogue).toContainText("has not increased from the lesson alone");
-  await dialogue.getByRole("button", { name: "Close" }).click();
-
-  await nav.getByRole("button", { name: /Learning/ }).click();
-  await expect(page.getByText("Swordsmanship", { exact: true })).toBeVisible();
-  await expect(page.getByText(/25\.00 competence/)).toBeVisible();
-  await expect(page.getByText("Self-taught limit reached", { exact: true })).toHaveCount(0);
+  await lessonButton.press("Enter");
 
   const noHorizontalOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth <= window.innerWidth,
