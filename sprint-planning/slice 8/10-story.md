@@ -9,8 +9,8 @@ This Story handoff was finalized against Forgejo repository state, not remembere
 - Shared Slice-8 planning PR: Forgejo PR #7 — **Plan Slice 8 Health**
 - Slice-8 planning PR HEAD reviewed immediately before this handoff commit: `bffca49ae1196cf87f39d866fafb621d46e9fe42`
 - Active Slice-7 implementation PR: Forgejo PR #6 — **Implement Slice 7 Method integration**
-- Latest Slice-7 implementation HEAD reviewed immediately before finalizing: `7890414bad2a21f525243201149a692c2f3d54f2`
-- Slice-7 implementation state at that exact HEAD: active and not independently accepted yet. The branch now includes generic `discoveredIf` / `methodDiscovered` model, validation and engine work, the west-sentry `method_slip_past` discovery gate, Serah's quiet-footwork source content, and Method-choice UI work. It remains active and not independently accepted, so this is implementation evidence rather than final accepted truth.
+- Latest Slice-7 implementation HEAD reviewed immediately before finalizing: `680dd10943a9d51c4f3470e475cd8d470284261c`
+- Slice-7 implementation state at that exact HEAD: active and not independently accepted yet. The branch now includes generic `discoveredIf` / `methodDiscovered` model, validation and engine work, the west-sentry `method_slip_past` discovery gate, Serah's quiet-footwork source content, Method-choice UI work, and active Method identity handling. It remains active and not independently accepted, so this is implementation evidence rather than final accepted truth.
 - Slice 6 implementation is accepted and merged.
 - Slice 7 planning is complete and merged.
 
@@ -680,7 +680,7 @@ Story only requires that UI disclosure not be misrepresented as character discov
 # 19. Unresolved dependencies
 
 1. **Slice-7 implementation acceptance is still outstanding.**  
-   Reviewed HEAD `7890414bad2a21f525243201149a692c2f3d54f2` is active, not independently accepted. Slice-8 final implementation readiness remains blocked until the actual accepted Slice-7 Method behavior is refreshed and reconciled.
+   Reviewed HEAD `680dd10943a9d51c4f3470e475cd8d470284261c` is active, not independently accepted. Slice-8 final implementation readiness remains blocked until the actual accepted Slice-7 Method behavior is refreshed and reconciled.
 
 2. **Slice-8 Gameplay handoff was not yet present at Story finalization.**  
    Agent 20 must confirm that one modest deliberate Rest/self-care recovery source is mechanically sufficient for the Slice-8 route. If Gameplay requires stronger recovery, return the fiction dependency to Story/Agent 00 rather than silently inventing a potion or healer system.
