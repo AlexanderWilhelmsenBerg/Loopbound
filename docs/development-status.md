@@ -56,11 +56,11 @@ Agent 50 independently accepted exact implementation HEAD `0acfde0eef200f1e2b290
 
 ### Slice 6 — First teacher-raised ceiling vertical slice
 
-**Status:** implementation active on Forgejo PR #5 (`mcp/slice-6-implementation`).
+**Status:** implementation is complete but unmerged on Forgejo PR #5 (`mcp/slice-6-implementation`); independent Agent-50 acceptance and merge are still pending.
 
 Slice-6 Story, Gameplay and UX planning is complete and merged through Forgejo PR #1. The implementation contract is `sprint-planning/slice 6/00-integration.md`.
 
-The active vertical slice uses Serah Rook as the single source, proves the need → source → instruction → renewed-practice loop, raises the resolved Swordsmanship learning ceiling monotonically from the ordinary self-taught 25 toward target 50, grants zero immediate competence and zero lesson Mastery, releases no banked overflow, and requires fresh practice afterward.
+The implemented vertical slice uses Serah Rook as the single source, proves the need → source → instruction → renewed-practice loop, raises the resolved Swordsmanship learning ceiling monotonically from the ordinary self-taught 25 to at least 50, grants zero immediate competence and zero lesson Mastery, releases no banked overflow, and requires fresh practice afterward. The source-known fact persists, while Serah's demonstration state is loop-local and resets normally.
 
 Slice 6 must not introduce a global teacher/trainer system or pull forward broader Method integration.
 
@@ -76,7 +76,7 @@ Slice 7 remains planning-only while Slice 6 is implemented.
 
 ## Documentation synchronization
 
-`CONTENT_AUTHORING.md` and the gameplay briefs remain the authoring/mechanics references for shipped Slice-5 primitives. `docs/gameplay/skill.md` now records Slice 5 as shipped and Slice 6 as the active implementation boundary. `plan.md` records Slice 5 as shipped, Slice 6 planning as complete/implementation active, and Slice 7 planning as active.
+`CONTENT_AUTHORING.md` and the gameplay briefs document the shipped Slice-5 primitives plus the complete-but-unmerged Slice-6 authoring additions. `docs/gameplay/skill.md` records Slice 5 as shipped and Slice 6 as implemented but not yet accepted/merged. `plan.md` records the same delivery boundary, while Slice 7 remains planning-only.
 
 ## Workflow
 
