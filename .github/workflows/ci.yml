@@ -16,8 +16,7 @@ jobs:
     name: CI migrated to Forgejo
     runs-on: ubuntu-latest
     steps:
-      - name: Stop historical workflow
+      - name: Historical workflow notice
         run: |
           echo "Loopbound CI is authoritative in Forgejo Actions."
           echo "Run .forgejo/workflows/pull-request.yml in Forgejo instead."
-          exit 1
