@@ -303,13 +303,26 @@ Slice 5 activates the broad mundane Skill foundation. `SkillDef` remains ordinar
 
 Skill IDs are stable references. They must be unique across loaded packs and use a non-empty ID, non-blank name and description. Skill competence, the current ceiling and the persistent known marker are engine-owned state; content must not duplicate those facts as story flags or Mastery counters. Skills remain distinct from exact/broad **Mastery** and magical **Aptitude**.
 
-Content may still use the read-only condition:
+Content can use the generic read-only Skill conditions:
 
 ```json
 { "type": "skillAtLeast", "skillId": "swordsmanship", "competence": 1.5 }
+{ "type": "skillKnown", "skillId": "swordsmanship" }
+{ "type": "skillCeilingBelow", "skillId": "swordsmanship", "value": 50 }
+{ "type": "skillAtCurrentCeiling", "skillId": "swordsmanship" }
 ```
 
-`competence` must be a finite number strictly greater than zero and `skillId` must reference a defined Skill.
+`skillAtLeast.competence` must be finite and strictly greater than zero. `skillCeilingBelow.value` must be finite, strictly greater than zero, and no greater than `skillLearning.competenceMax`. Every `skillId` must reference a defined Skill. `skillAtCurrentCeiling` resolves competence and the current ceiling through the authoritative Skill helpers; do not duplicate the ceiling as a story flag or inspect its persistence key in authored content.
+
+Slice 6 also adds one generic monotonic effect:
+
+```json
+{ "type": "raiseSkillCeilingAtLeast", "skillId": "swordsmanship", "value": 50 }
+```
+
+The effect resolves the current ceiling, keeps the higher of current/target, and writes it through the Skill ceiling helper. It never grants competence, XP, Mastery, recognition, or historical capped practice. Unknown Skills and invalid/non-finite/out-of-range targets fail validation and runtime application fails closed. Use a normal persistent story flag only for source knowledge that is genuinely a remembered fact; the raised ceiling itself is the mechanical proof that instruction was completed.
+
+The first implementation is intentionally narrow: Serah Rook's Bellhollow chain uses `serah_swordsmanship_source_known` as retained source knowledge, `serah_swordsmanship_demo_complete` as loop-local demonstration state, and `raiseSkillCeilingAtLeast(swordsmanship, 50)` for the lesson. The demonstration and lesson have no `skillRelationship`; the lesson explicitly authors zero exact/broad Mastery gain. Do not generalize this into a trainer catalogue, curriculum tree, purchase flag, or combat Method.
 
 ### Authoring Skill relevance on a Method
 
@@ -367,13 +380,19 @@ Both repository validation (`content-schema/validate.mjs`) and runtime/editable 
 
 ## Testing content changes
 
-A normal pull request now runs GitHub Actions with:
+A normal pull request now runs Forgejo Actions. The repository CI contract is `CI_CHECKS.md`; the core commands include:
 
 ```bash
 npm ci
 npm run validate:content
+npm run typecheck
+npm run lint
+npm run format:check
+npm run build:web
+npm run test:content
 npm test
-npm run build
+npm run test:e2e
+npm audit --omit=dev --audit-level=high
 ```
 
 For local work, use those same commands before committing.
