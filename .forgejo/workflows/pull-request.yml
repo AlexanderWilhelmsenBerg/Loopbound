@@ -1,9 +1,5 @@
 name: Loopbound PR verification
 
-# Forgejo Actions is the authoritative CI implementation for Loopbound.
-# Keep this workflow portable to the self-hosted linux-amd64 runner and avoid
-# assumptions about GitHub-hosted images or preinstalled Node/browser tooling.
-
 on:
   pull_request:
   push:
@@ -15,126 +11,120 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ forgejo.workflow }}-${{ forgejo.ref }}
+  group: \${{ forgejo.workflow }}-\${{ forgejo.ref }}
   cancel-in-progress: true
 
 env:
   CI: "true"
+  NPM_CONFIG_FUND: "false"
+  NPM_CONFIG_AUDIT: "false"
 
 jobs:
-  content-json:
-    name: Content / JSON validation
+  static:
+    name: Core / static and content
     runs-on: linux-amd64
     container:
-      image: node:22-bookworm
-    timeout-minutes: 10
+      image: node:22.23.2-bookworm@sha256:673fce836d5a9185da33352682bfedb17c174d016370d08616748dff76fda862
+    timeout-minutes: 15
     steps:
       - name: Check out Loopbound
         uses: https://data.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - run: npm ci
-      - run: npm run validate:content
 
-  content-resolved:
-    name: Content / resolved framework
-    runs-on: linux-amd64
-    container:
-      image: node:22-bookworm
-    timeout-minutes: 10
-    steps:
-      - name: Check out Loopbound
-        uses: https://data.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
-      - run: npm ci
-      - run: npm run test:content
+      - name: Report runner capacity
+        run: |
+          set -euo pipefail
+          echo "logical_cpus=$(nproc)"
+          grep -E '^(MemTotal|MemAvailable):' /proc/meminfo || true
+          printf 'cgroup_memory_max='; cat /sys/fs/cgroup/memory.max 2>/dev/null || echo unavailable
+          printf 'cgroup_cpu_max='; cat /sys/fs/cgroup/cpu.max 2>/dev/null || echo unavailable
+          df -h / || true
+
+      - id: install
+        name: Install locked dependencies
+        run: env -u FORGEJO_TOKEN -u GITHUB_TOKEN npm ci --no-audit --no-fund
+
+      - name: Content / JSON validation
+        run: env -u FORGEJO_TOKEN -u GITHUB_TOKEN npm run validate:content
+
+      - name: TypeScript / strict typecheck
+        if: always() && steps.install.outcome == 'success'
+        run: env -u FORGEJO_TOKEN -u GITHUB_TOKEN npm run typecheck
+
+      - name: Quality / ESLint
+        if: always() && steps.install.outcome == 'success'
+        run: env -u FORGEJO_TOKEN -u GITHUB_TOKEN npm run lint
+
+      - name: Quality / formatting
+        if: always() && steps.install.outcome == 'success'
+        run: env -u FORGEJO_TOKEN -u GITHUB_TOKEN npm run format:check
+
+      - name: Build / production web
+        if: always() && steps.install.outcome == 'success'
+        run: env -u FORGEJO_TOKEN -u GITHUB_TOKEN npm run build:web
 
   tests:
-    name: Tests / Vitest
+    name: Core / tests
     runs-on: linux-amd64
     container:
-      image: node:22-bookworm
+      image: node:22.23.2-bookworm@sha256:673fce836d5a9185da33352682bfedb17c174d016370d08616748dff76fda862
     timeout-minutes: 15
     steps:
       - name: Check out Loopbound
         uses: https://data.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - run: npm ci
-      - run: npm test
 
-  typecheck:
-    name: TypeScript / strict typecheck
-    runs-on: linux-amd64
-    container:
-      image: node:22-bookworm
-    timeout-minutes: 10
-    steps:
-      - name: Check out Loopbound
-        uses: https://data.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
-      - run: npm ci
-      - run: npm run typecheck
+      - id: install
+        name: Install locked dependencies
+        run: env -u FORGEJO_TOKEN -u GITHUB_TOKEN npm ci --no-audit --no-fund
 
-  lint:
-    name: Quality / ESLint
-    runs-on: linux-amd64
-    container:
-      image: node:22-bookworm
-    timeout-minutes: 10
-    steps:
-      - name: Check out Loopbound
-        uses: https://data.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
-      - run: npm ci
-      - run: npm run lint
+      - name: Content / resolved framework
+        run: env -u FORGEJO_TOKEN -u GITHUB_TOKEN npm run test:content
 
-  formatting:
-    name: Quality / formatting
-    runs-on: linux-amd64
-    container:
-      image: node:22-bookworm
-    timeout-minutes: 10
-    steps:
-      - name: Check out Loopbound
-        uses: https://data.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
-      - run: npm ci
-      - run: npm run format:check
+      - name: Tests / Vitest
+        if: always() && steps.install.outcome == 'success'
+        run: env -u FORGEJO_TOKEN -u GITHUB_TOKEN npm test
 
-  web-build:
-    name: Build / production web
-    runs-on: linux-amd64
-    container:
-      image: node:22-bookworm
-    timeout-minutes: 15
-    steps:
-      - name: Check out Loopbound
-        uses: https://data.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
-      - run: npm ci
-      - run: npm run build
-
-  browser-smoke:
+  browser:
     name: Browser / Playwright smoke
     runs-on: linux-amd64
     container:
-      image: node:22-bookworm
-    timeout-minutes: 20
+      image: mcr.microsoft.com/playwright:v1.63.0-noble-amd64
+    timeout-minutes: 15
     steps:
       - name: Check out Loopbound
         uses: https://data.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - run: npm ci
-      - name: Install Chromium and browser dependencies
-        run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+
+      - name: Report Playwright runtime
+        run: |
+          set -euo pipefail
+          node --version
+          npx --yes playwright@1.63.0 --version
+          node - <<'NODE'
+          const https = require("https");
+          const req = https.request({
+            method: "HEAD",
+            hostname: "mcr.microsoft.com",
+            path: "/v2/playwright/manifests/v1.63.0-noble-amd64",
+            headers: { Accept: "application/vnd.docker.distribution.manifest.v2+json" },
+          }, (res) => {
+            console.log("playwright_image_digest=" + (res.headers["docker-content-digest"] || "unavailable"));
+            res.resume();
+          });
+          req.on("error", (error) => console.log("playwright_image_digest=unavailable (" + error.message + ")"));
+          req.end();
+          NODE
+
+      - name: Install locked dependencies
+        run: env -u FORGEJO_TOKEN -u GITHUB_TOKEN npm ci --no-audit --no-fund
+
+      - name: Browser / Playwright smoke
+        run: env -u FORGEJO_TOKEN -u GITHUB_TOKEN npm run test:e2e
+
       - name: Upload Playwright diagnostics on failure
         if: failure()
         uses: https://data.forgejo.org/actions/upload-artifact@c6a3b2bd78b3985e4b2f15397fec357f0fd808de
@@ -146,17 +136,20 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  production-dependencies:
+  security:
     name: Security / production npm audit
     runs-on: linux-amd64
     container:
-      image: node:22-bookworm
+      image: node:22.23.2-bookworm@sha256:673fce836d5a9185da33352682bfedb17c174d016370d08616748dff76fda862
     timeout-minutes: 10
     steps:
       - name: Check out Loopbound
         uses: https://data.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - run: npm ci --ignore-scripts
+
+      - name: Install production audit tree
+        run: env -u FORGEJO_TOKEN -u GITHUB_TOKEN npm ci --ignore-scripts --no-audit --no-fund
+
       - name: Fail on high/critical production dependency vulnerabilities
-        run: npm audit --omit=dev --audit-level=high
+        run: env -u FORGEJO_TOKEN -u GITHUB_TOKEN npm audit --omit=dev --audit-level=high
