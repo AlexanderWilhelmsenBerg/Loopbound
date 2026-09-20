@@ -111,7 +111,8 @@ describe("Slice 5 Skill learning sources and formula", () => {
     expect(g.state.pendingSummary?.newLearning).toEqual(g.summary?.newLearning);
 
     g.beginNextLoop();
-    expect(g.state.loop.log).toEqual([]);
+    expect(g.state.loop.log.length).toBeGreaterThan(0);
+    expect(g.state.loop.log.some((entry) => entry.title === "New learning")).toBe(false);
     g.activeDialogue = null;
     g.state.loop.pendingDialogue = null;
     g.state.loop.currentRegionId = g.content.actions.act_fight_bandit_sentry.regionId;
