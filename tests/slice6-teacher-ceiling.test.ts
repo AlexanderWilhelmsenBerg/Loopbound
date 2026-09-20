@@ -226,6 +226,14 @@ describe("Slice 6 teacher-raised ceiling lesson", () => {
       Object.entries(g.state.loop.resources).map(([id, value]) => [id, value.toString()])
     )).toEqual(beforeResources);
     expect(g.state.loop.log.some((entry) => entry.title === "Learning potential raised")).toBe(true);
+    expect(g.state.loop.log).toContainEqual(
+      expect.objectContaining({
+        text: "Learning potential raised. Your current Swordsmanship competence is unchanged; Serah's correction has raised its current learning ceiling.",
+      })
+    );
+    expect(g.state.loop.log.map((entry) => entry.text).join(" ")).not.toMatch(
+      /further suitable practice can teach|practice is teaching you again|more room to teach/i
+    );
     expect(g.content.actions.act_learn_measure_and_recovery_from_serah.methods[0].skillRelationship).toBeUndefined();
   });
 
@@ -241,11 +249,20 @@ describe("Slice 6 teacher-raised ceiling lesson", () => {
     expect(getSkillCeiling(g.state, g.content, SKILL)).toBe(expectedCeiling);
   });
 
-  it("keeps S55/C50 at the authoritative limit instead of claiming practice can teach", () => {
+  it("keeps S55/C50 at the authoritative limit without false player-visible learning-headroom feedback", () => {
     const { g, action, method } = lessonFixture(55, 25);
     expect(g.performAction(action.id, method.id)).toBe(true);
     g.advanceLoop(1800);
     expect(getSkillLearningSnapshot(g.state, g.content, SKILL)?.state).toBe("Self-taught limit reached");
+
+    const playerVisibleCompletion = g.state.loop.log.map((entry) => entry.text).join(" ");
+    expect(playerVisibleCompletion).toContain(
+      "Learning potential raised. Your current Swordsmanship competence is unchanged; Serah's correction has raised its current learning ceiling."
+    );
+    expect(playerVisibleCompletion).not.toMatch(
+      /further suitable practice can teach|practice is teaching you again|more room to teach/i
+    );
+
     const lessonLines = g.content.dialogues.dlg_serah_swordsmanship_lesson_complete.lines
       .map((line) => line.text)
       .join(" ");
@@ -301,7 +318,7 @@ describe("Slice 6 teacher-raised ceiling lesson", () => {
     expect(fresh.gain).toBeGreaterThan(0);
   });
 
-  it("only acknowledges renewed learning after later practice actually produces positive Skill gain", () => {
+  it("only acknowledges renewed learning after a resolved positive Skill gain, exactly once", () => {
     const { g, action, method } = lessonFixture();
     expect(g.performAction(action.id, method.id)).toBe(true);
     g.advanceLoop(1800);
@@ -310,6 +327,35 @@ describe("Slice 6 teacher-raised ceiling lesson", () => {
     skipDialogue(g);
     g.state.loop.currentRegionId = "amulet_hollow";
     g.state.loop.worldState.has_sword = true;
+    expect(g.performAction("act_train_swordplay", "m_drill")).toBe(true);
+    g.advanceLoop(600);
+    expect(g.state.loop.log.filter((entry) => entry.text === "Practice is teaching you again.")).toHaveLength(1);
+
+    expect(g.performAction("act_train_swordplay", "m_drill")).toBe(true);
+    g.advanceLoop(600);
+    expect(g.state.loop.log.filter((entry) => entry.text === "Practice is teaching you again.")).toHaveLength(1);
+  });
+
+  it("does not lose the renewed-learning acknowledgement when the first productive attempt is cancelled", () => {
+    const { g, action, method } = lessonFixture();
+    expect(g.performAction(action.id, method.id)).toBe(true);
+    g.advanceLoop(1800);
+    skipDialogue(g);
+
+    g.state.loop.currentRegionId = "amulet_hollow";
+    g.state.loop.worldState.has_sword = true;
+
+    expect(g.performAction("act_train_swordplay", "m_drill")).toBe(true);
+    g.advanceLoop(60);
+    expect(getSkillCompetence(g.state, SKILL)).toBeGreaterThan(25);
+    g.cancelTask();
+    expect(g.state.loop.activeTask).toBeNull();
+    expect(g.state.loop.log.filter((entry) => entry.text === "Practice is teaching you again.")).toHaveLength(0);
+
+    expect(g.performAction("act_train_swordplay", "m_drill")).toBe(true);
+    g.advanceLoop(600);
+    expect(g.state.loop.log.filter((entry) => entry.text === "Practice is teaching you again.")).toHaveLength(1);
+
     expect(g.performAction("act_train_swordplay", "m_drill")).toBe(true);
     g.advanceLoop(600);
     expect(g.state.loop.log.filter((entry) => entry.text === "Practice is teaching you again.")).toHaveLength(1);
