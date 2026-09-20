@@ -11,11 +11,11 @@ describe("location-focused Act 1 authoring packs", () => {
     const act1 = composeAct1SourcePack();
 
     expect(act1.packId).toBe("act1_kidnapping");
-    expect(act1.npcs).toHaveLength(5);
+    expect(act1.npcs).toHaveLength(6);
     expect(act1.regions).toHaveLength(1);
-    expect(act1.actions).toHaveLength(25);
-    expect(act1.storyEvents).toHaveLength(40);
-    expect(act1.dialogues).toHaveLength(23);
+    expect(act1.actions).toHaveLength(27);
+    expect(act1.storyEvents).toHaveLength(43);
+    expect(act1.dialogues).toHaveLength(26);
     expect(act1.loreFragments).toHaveLength(5);
     expect(act1.journalTopics).toHaveLength(10);
     expect(act1.deposits).toHaveLength(2);
