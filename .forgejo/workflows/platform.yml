@@ -1,8 +1,5 @@
 name: Loopbound platform verification
 
-# Conditional desktop/Rust validation for the committed Tauri application.
-# This preserves the existing platform CI contract on the self-hosted Forgejo runner.
-
 on:
   pull_request:
     paths:
@@ -20,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ forgejo.workflow }}-${{ forgejo.ref }}
+  group: \${{ forgejo.workflow }}-\${{ forgejo.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -28,13 +25,19 @@ jobs:
     name: Desktop / Tauri cargo check
     runs-on: linux-amd64
     container:
-      image: node:22-bookworm
+      image: rust:1.98.1-bookworm@sha256:cdb2da72943ec036bf0c731ef5ac9e5fb2b1d17d3a9256a581bad64cf6fc093d
     timeout-minutes: 30
     steps:
       - name: Check out Loopbound
         uses: https://data.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+
+      - name: Report Rust runtime
+        run: |
+          set -euo pipefail
+          rustc --version
+          cargo --version
 
       - name: Install Linux libraries required by Tauri
         shell: bash
@@ -43,13 +46,13 @@ jobs:
           for attempt in 1 2 3; do
             if timeout 300s apt-get update && \
                timeout 600s env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-                 curl \
                  pkg-config \
                  libssl-dev \
                  libwebkit2gtk-4.1-dev \
                  libayatana-appindicator3-dev \
                  librsvg2-dev \
                  patchelf; then
+              rm -rf /var/lib/apt/lists/*
               exit 0
             fi
             if [ "$attempt" -eq 3 ]; then
@@ -60,13 +63,6 @@ jobs:
             sleep $((attempt * 15))
           done
 
-      - name: Install stable Rust toolchain
-        shell: bash
-        run: |
-          set -euo pipefail
-          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
-          echo "$HOME/.cargo/bin" >> "$FORGEJO_PATH"
-
       - name: Check Tauri Rust application
         shell: bash
-        run: "$HOME/.cargo/bin/cargo +stable check --manifest-path src-tauri/Cargo.toml"
+        run: env -u FORGEJO_TOKEN -u GITHUB_TOKEN cargo check --locked --manifest-path src-tauri/Cargo.toml
