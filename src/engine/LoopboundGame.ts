@@ -18,6 +18,10 @@ import {
   type ResolvedSkillPracticeEpisode,
 } from "./skillPractice";
 
+function renewedLearningAcknowledgementKey(skillId: string): string {
+  return `presentation:skill:${skillId}:renewed-learning-acknowledged`;
+}
+
 /** Game-specific progression rules layered over the generic engine.
  *
  * Loopbound advances lived time, not wall-clock waiting time. Mastery is also
@@ -300,17 +304,21 @@ export class LoopboundGame extends Game {
         text: `Meaningful practice added ${formatPositiveSkillGain(result.gain)} broader competence.`,
       });
       const baseline = this.content.balance.skillLearning.skills[result.skillId]?.selfTaughtCeiling;
+      const acknowledgementKey = renewedLearningAcknowledgementKey(result.skillId);
       if (
         typeof baseline === "number" &&
         Number.isFinite(baseline) &&
         result.ceiling > baseline &&
-        Math.abs(result.before - baseline) <= Number.EPSILON
+        this.state.persistent.progress[acknowledgementKey] !== 1
       ) {
         appendActivityLog(this.state, {
           kind: "skill",
           title: "Learning renewed",
           text: "Practice is teaching you again.",
         });
+        // Presentation-only memory: never consulted by Skill, ceiling, relevance,
+        // Serah/content gates or lesson completion.
+        this.state.persistent.progress[acknowledgementKey] = 1;
       }
     }
     if (result.reason === "selfTaughtLimit") {
