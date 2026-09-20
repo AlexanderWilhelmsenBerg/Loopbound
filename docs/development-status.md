@@ -6,15 +6,14 @@ This file is the live implementation ledger. `plan.md` remains the canonical cro
 
 Status synchronized from Forgejo `main` at:
 
-`31608053f88a71c405b9786932904d7c90c8f445`
+`def85e6c9880335b310747d2098bbd22d0c821df`
 
 That baseline includes:
 
 - Slice 5 implementation merged through Forgejo PR #2 after independent Agent-50 acceptance;
-- exact accepted Slice-5 implementation HEAD `0acfde0eef200f1e2b2901c8a3c5e2c3fc8ee4db`;
-- Slice-5 merge commit `4603a7d6fa7392b755411fbb5034d8f58a9aa22f`;
-- Slice 6 planning completed and merged through Forgejo PR #1;
-- current `main` merge commit for the Slice-6 planning contract: `31608053f88a71c405b9786932904d7c90c8f445`.
+- Slice 6 planning merged through Forgejo PR #1;
+- Slice 6 implementation merged after independent Agent-50 acceptance with accepted implementation HEAD `30f5701993727382143f4bae71fa7a4a67a6a442` and merge commit `0b41dabf89b8f36ed2aafd48eb3e58d0cfbc6e78`;
+- Slice 7 planning completed and merged through Forgejo PR #4, producing current `main` `def85e6c9880335b310747d2098bbd22d0c821df`.
 
 Historical GitHub PR numbers remain useful history only. Forgejo `alexander/Loopbound` is authoritative.
 
@@ -54,29 +53,25 @@ Agent 50 independently accepted exact implementation HEAD `0acfde0eef200f1e2b290
 
 ## Active
 
-### Slice 6 — First teacher-raised ceiling vertical slice
+### Slice 7 — Method integration
 
-**Status:** implementation is complete but unmerged on Forgejo PR #5 (`mcp/slice-6-implementation`); independent Agent-50 acceptance and merge are still pending.
+**Status:** implementation candidate active and unmerged on Forgejo PR #6 (`mcp/slice-7-implementation`).
 
-Slice-6 Story, Gameplay and UX planning is complete and merged through Forgejo PR #1. The implementation contract is `sprint-planning/slice 6/00-integration.md`.
+Planning is complete and merged. The authoritative contract is `sprint-planning/slice 7/00-integration.md`. The implementation adds authored Method discovery through `ActionMethod.discoveredIf`, enforces discovery before execution, uses the exact Western Watch observation to reveal **Slip past him**, and gives the independent movement capability a production source through Serah Rook's separate quiet-footwork lesson. Method discovery remains derived from retained Knowledge; no Method-known state or Method XP is stored.
 
-The implemented vertical slice uses Serah Rook as the single source, proves the need → source → instruction → renewed-practice loop, raises the resolved Swordsmanship learning ceiling monotonically from the ordinary self-taught 25 to at least 50, grants zero immediate competence and zero lesson Mastery, releases no banked overflow, and requires fresh practice afterward. The source-known fact persists, while Serah's demonstration state is loop-local and resets normally.
-
-Slice 6 must not introduce a global teacher/trainer system or pull forward broader Method integration.
+Slice 6 remains shipped and separate: its Swordsmanship demonstration/lesson still raises learning potential rather than granting the quiet-footwork capability.
 
 ## Planning ahead
 
-### Slice 7 — Method integration
+### Slice 8 — Health
 
-**Status:** planning active on Forgejo PR #4 (`mcp/slice-7-readiness`).
+**Status:** separate planning work is active on Forgejo PR #7 (`mcp/slice-8-readiness`).
 
-The Slice-7 workspace explicitly records Slice-5 implementation as complete and Slice-6 planning as complete. Slice-7 planning itself becomes **complete** only after all three required specialist handoffs (Agent 10 Story, Agent 20 Gameplay, Agent 30 UX) and Agent-00 integration have landed and have been reconciled against the actual independently accepted Slice-6 implementation.
-
-Slice 7 remains planning-only while Slice 6 is implemented.
+Slice 8 is not part of Slice-7 implementation. PR #6 must not introduce Health, damage, recovery, Hydration, Satiety or Survival UI.
 
 ## Documentation synchronization
 
-`CONTENT_AUTHORING.md` and the gameplay briefs document the shipped Slice-5 primitives plus the complete-but-unmerged Slice-6 authoring additions. `docs/gameplay/skill.md` records Slice 5 as shipped and Slice 6 as implemented but not yet accepted/merged. `plan.md` records the same delivery boundary, while Slice 7 remains planning-only.
+`CONTENT_AUTHORING.md`, `docs/gameplay/skill.md`, `docs/gameplay/gameplay-tables.md` and `plan.md` describe Slice 6 as shipped, Slice 7 planning as merged, Slice 7 implementation as unmerged on PR #6, and Slice 8 planning as a separate workstream. Do not treat PR #6 as shipped behavior until it is reviewed and merged.
 
 ## Workflow
 
