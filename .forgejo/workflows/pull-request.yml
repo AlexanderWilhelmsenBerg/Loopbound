@@ -31,10 +31,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Report runner capacity
+      - name: Report job-visible resources
         run: |
           set -euo pipefail
           echo "logical_cpus=$(nproc)"
+          echo "Note: nested container memory visibility may reflect the host rather than the runner allocation."
           grep -E '^(MemTotal|MemAvailable):' /proc/meminfo || true
           printf 'cgroup_memory_max='; cat /sys/fs/cgroup/memory.max 2>/dev/null || echo unavailable
           printf 'cgroup_cpu_max='; cat /sys/fs/cgroup/cpu.max 2>/dev/null || echo unavailable
