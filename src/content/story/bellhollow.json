@@ -233,6 +233,45 @@
       "persistence": [
         "persistentProgress"
       ]
+    },
+    {
+      "id": "act_learn_quiet_footwork_from_serah",
+      "displayName": "Learn quiet footwork from Serah",
+      "description": "At the watch drill, Serah can teach controlled foot placement, balance, and weight transfer without a blade.",
+      "regionId": "village_bellhollow",
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "skill_shadowstep_known",
+          "equals": false
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_serah_quiet_footwork_lesson",
+          "label": "Learn quiet footwork",
+          "primaryStat": "instruction:quiet-footwork",
+          "animationCategory": "train_footwork",
+          "baseTimeCostSec": 900,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "grants": [
+            {
+              "type": "setFlag",
+              "flag": "skill_shadowstep_known",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "category": "Train",
+      "exertion": "Moderate",
+      "persistence": [
+        "persistentProgress"
+      ]
     }
   ],
   "storyEvents": [
@@ -512,6 +551,25 @@
         }
       ],
       "priority": 50
+    },
+    {
+      "id": "evt_serah_quiet_footwork_lesson_complete",
+      "displayName": "Quiet footwork learned",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_learn_quiet_footwork_from_serah"
+      },
+      "effects": [
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_serah_quiet_footwork_lesson_complete"
+        },
+        {
+          "type": "log",
+          "text": "Serah's watch drill teaches you controlled quiet foot placement, balance, and weight transfer."
+        }
+      ],
+      "priority": 50
     }
   ],
   "journalTopics": [
@@ -589,6 +647,28 @@
         {
           "speaker": "narration",
           "text": "Learning potential raised. Your current Swordsmanship competence has not increased from the lesson alone."
+        }
+      ]
+    },
+    {
+      "id": "dlg_serah_quiet_footwork_lesson_complete",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "serah",
+          "text": "Don't reach with the foot. Place it under you. Settle your balance before you move your weight."
+        },
+        {
+          "speaker": "serah",
+          "text": "Again. Quietly this time. Let the ground take your weight instead of fighting it."
+        },
+        {
+          "speaker": "player",
+          "text": "I can feel the difference. Less scrape. Less correction. More control."
+        },
+        {
+          "speaker": "narration",
+          "text": "You have learned the quiet footwork Serah was drilling: controlled placement, balance, and weight transfer."
         }
       ]
     }
