@@ -225,9 +225,83 @@ button.small { min-height: 34px; padding: 4px 10px; font-size: 0.86em; }
 .action-row:first-of-type { border-top: none; }
 .action-name { font-weight: 600; }
 .action-desc { color: var(--text-dim); font-size: 0.88em; }
-.method-btns { display: flex; gap: 8px; flex-wrap: wrap; }
-/* A method you can name but cannot take yet, dotted like a locked POI chip. */
-button.locked { border-style: dotted; cursor: not-allowed; }
+.method-btns { display: flex; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.method-option { max-width: 100%; min-width: 0; }
+.method-option > button { max-width: 100%; text-align: left; overflow-wrap: anywhere; }
+
+.method-chooser {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(100%, 680px);
+  min-width: 0;
+}
+.method-choice-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+.method-choice {
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-raise2);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+button.method-choice { width: 100%; }
+.method-choice.selected {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.method-choice.locked {
+  border-style: dotted;
+  background: transparent;
+}
+.method-choice:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.method-choice-title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.method-choice-title > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.method-choice-title strong { font-size: 0.78em; color: var(--text-dim); }
+.method-outcome {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: baseline;
+  min-width: 0;
+}
+.method-execute {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 2px;
+}
+.method-selection-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.method-execute-button { align-self: flex-start; max-width: 100%; overflow-wrap: anywhere; }
+
+/* A method you can name but cannot take yet is focusable so keyboard users can
+   read the reason; it is not a disabled button because unavailable is not an action. */
 .time-cost { font-size: 0.82em; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .time-cost .base { text-decoration: line-through; opacity: 0.6; margin-right: 4px; }
 .time-cost .eff { color: var(--ok); }
