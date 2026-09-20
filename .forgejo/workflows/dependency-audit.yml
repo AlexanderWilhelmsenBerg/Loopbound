@@ -14,7 +14,6 @@ concurrency:
 
 env:
   NPM_CONFIG_FUND: "false"
-  NPM_CONFIG_AUDIT: "false"
 
 jobs:
   audit:
