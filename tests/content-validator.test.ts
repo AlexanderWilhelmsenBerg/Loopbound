@@ -304,4 +304,47 @@ describe("content-schema/validate.mjs", () => {
       expect(output).toContain(`masteryGroupId "${prototypeId}" is not a mastery group`);
     },
   );
+  it("rejects unknown Skill references in Slice 6 conditions and ceiling effects", () => {
+    patchPack("src/content/story/bellhollow.json", (pack) => {
+      const reveal = pack.storyEvents.find((event: { id: string }) =>
+        event.id === "evt_serah_swordsmanship_source_revealed"
+      );
+      reveal.conditions = [
+        { type: "skillKnown", skillId: "missing_skill" },
+        { type: "skillAtCurrentCeiling", skillId: "missing_skill" },
+        { type: "skillCeilingBelow", skillId: "missing_skill", value: 50 },
+      ];
+      const lesson = pack.storyEvents.find((event: { id: string }) =>
+        event.id === "evt_serah_swordsmanship_lesson_complete"
+      );
+      lesson.effects = [
+        { type: "raiseSkillCeilingAtLeast", skillId: "missing_skill", value: 50 },
+      ];
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain('unknown Skill "missing_skill"');
+  });
+
+  it("rejects out-of-bounds Slice 6 ceiling condition and effect targets", () => {
+    patchPack("src/content/story/bellhollow.json", (pack) => {
+      const reveal = pack.storyEvents.find((event: { id: string }) =>
+        event.id === "evt_serah_swordsmanship_source_revealed"
+      );
+      reveal.conditions = [
+        { type: "skillCeilingBelow", skillId: "swordsmanship", value: 101 },
+      ];
+      const lesson = pack.storyEvents.find((event: { id: string }) =>
+        event.id === "evt_serah_swordsmanship_lesson_complete"
+      );
+      lesson.effects = [
+        { type: "raiseSkillCeilingAtLeast", skillId: "swordsmanship", value: 0 },
+      ];
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("skillCeilingBelow value");
+    expect(output).toContain("raiseSkillCeilingAtLeast value");
+  });
+
 });
