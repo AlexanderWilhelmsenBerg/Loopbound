@@ -1,6 +1,6 @@
 # Loopbound Skills — Tree, Learning Math, and Act Gates
 
-**Status:** Slice-5 applied Swordsmanship learning is shipped via Forgejo PR #2. Slice-6 teacher-raised ceiling planning is complete and implementation is active; Slice-7 Method integration planning is active on Forgejo PR #4.  
+**Status:** Slice-5 applied Swordsmanship learning is shipped via Forgejo PR #2. Slice-6 teacher-raised ceiling planning is complete and implementation is active on Forgejo PR #5; Slice-7 Method integration planning is active on Forgejo PR #4.  
 **Owner:** Agent 20 — Gameplay Mechanics & Balance.  
 **Related:** `plan.md`, `docs/story/acts/act-01-the-hollow.md`, `act-02-the-schools-and-the-prison.md`, `act-03-arenthia-and-the-source-of-magic.md`.
 
