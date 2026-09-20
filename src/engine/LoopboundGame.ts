@@ -299,6 +299,18 @@ export class LoopboundGame extends Game {
         title: `${name} improved`,
         text: `Meaningful practice added ${formatPositiveSkillGain(result.gain)} broader competence.`,
       });
+      const baseline = this.content.balance.skillLearning.skills[result.skillId]?.selfTaughtCeiling;
+      if (
+        Number.isFinite(baseline) &&
+        result.ceiling > baseline &&
+        Math.abs(result.before - baseline) <= Number.EPSILON
+      ) {
+        appendActivityLog(this.state, {
+          kind: "skill",
+          title: "Learning renewed",
+          text: "Practice is teaching you again.",
+        });
+      }
     }
     if (result.reason === "selfTaughtLimit") {
       appendActivityLog(this.state, {
