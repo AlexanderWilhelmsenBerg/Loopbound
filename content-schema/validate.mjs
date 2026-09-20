@@ -32,13 +32,13 @@ const TRIGGER_TYPES = new Set([
 const EFFECT_TYPES = new Set([
   "setFlag", "setLoopFlag", "showDialogue", "grantLore", "grantJournal",
   "unlockAction", "unlockRegion", "grantResource", "grantAptitudeXp",
-  "grantMuscleMemory", "grantRecipe", "endLoop", "log", "notable",
+  "grantMuscleMemory", "grantRecipe", "raiseSkillCeilingAtLeast", "endLoop", "log", "notable",
   "playMusicCue", "achievement",
 ]);
 const CONDITION_TYPES = new Set([
   "flag", "loopFlag", "aptitudeAtLeast", "aptitudeBelow", "journalTopic",
   "loopNumberAtLeast", "resourceAtLeast", "journalTopicCountAtLeast",
-  "region", "skillAtLeast",
+  "region", "skillAtLeast", "skillKnown", "skillCeilingBelow", "skillAtCurrentCeiling",
 ]);
 const SOURCE_TYPES = new Set(["instruction", "dedicatedStudy", "appliedUse", "passiveExposure"]);
 const SCHOOLS = new Set([
@@ -57,6 +57,22 @@ function checkConditions(file, where, conditions) {
         err(file, `${where}: skillAtLeast competence must be a finite number greater than zero`);
       }
     }
+    if (c.type === "skillKnown" || c.type === "skillAtCurrentCeiling" || c.type === "skillCeilingBelow") {
+      if (typeof c.skillId !== "string" || c.skillId.trim().length === 0) {
+        err(file, `${where}: ${c.type} needs non-empty skillId`);
+      }
+    }
+    if (c.type === "skillCeilingBelow") {
+      const competenceMax = balance?.skillLearning?.competenceMax;
+      if (
+        typeof c.value !== "number" ||
+        !Number.isFinite(c.value) ||
+        c.value <= 0 ||
+        (Number.isFinite(competenceMax) && c.value > competenceMax)
+      ) {
+        err(file, `${where}: skillCeilingBelow value must be finite, > 0 and <= skillLearning.competenceMax`);
+      }
+    }
   }
 }
 
@@ -66,6 +82,20 @@ function checkEffects(file, where, effects) {
     if (e.type === "grantAptitudeXp") {
       if (!SCHOOLS.has(e.school)) err(file, `${where}: unknown school "${e.school}"`);
       if (!SOURCE_TYPES.has(e.sourceType)) err(file, `${where}: unknown sourceType "${e.sourceType}"`);
+    }
+    if (e.type === "raiseSkillCeilingAtLeast") {
+      const competenceMax = balance?.skillLearning?.competenceMax;
+      if (typeof e.skillId !== "string" || e.skillId.trim().length === 0) {
+        err(file, `${where}: raiseSkillCeilingAtLeast needs non-empty skillId`);
+      }
+      if (
+        typeof e.value !== "number" ||
+        !Number.isFinite(e.value) ||
+        e.value <= 0 ||
+        (Number.isFinite(competenceMax) && e.value > competenceMax)
+      ) {
+        err(file, `${where}: raiseSkillCeilingAtLeast value must be finite, > 0 and <= skillLearning.competenceMax`);
+      }
     }
   }
 }
@@ -266,6 +296,7 @@ function checkReferences(packs) {
         if (e.type === "unlockAction") need(actions, e.actionId, file, where, "action");
         if (e.type === "unlockRegion") need(regions, e.regionId, file, where, "region");
         if (e.type === "grantResource") need(resources, e.resourceId, file, where, "resource");
+        if (e.type === "raiseSkillCeilingAtLeast") need(skills, e.skillId, file, where, "Skill");
       }
     };
     const refConditions = (where, node) => {
@@ -277,7 +308,12 @@ function checkReferences(packs) {
       if (node.type === "region") need(regions, node.regionId, file, where, "region");
       if (node.type === "journalTopic") need(topics, node.topicId, file, where, "journalTopic");
       if (node.type === "resourceAtLeast") need(resources, node.resourceId, file, where, "resource");
-      if (node.type === "skillAtLeast") need(skills, node.skillId, file, where, "Skill");
+      if (
+        node.type === "skillAtLeast" ||
+        node.type === "skillKnown" ||
+        node.type === "skillCeilingBelow" ||
+        node.type === "skillAtCurrentCeiling"
+      ) need(skills, node.skillId, file, where, "Skill");
       for (const value of Object.values(node)) refConditions(where, value);
     };
     for (const [key, label] of [
