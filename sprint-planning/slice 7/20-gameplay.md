@@ -7,32 +7,31 @@
 
 ## 1. Exact reviewed repository state
 
-This handoff was written from current Forgejo state rather than remembered project state.
+This final Gameplay reconciliation was written from current Forgejo state rather than remembered project state.
 
-Final mandatory refresh immediately before this handoff:
+Final refresh before this reconciliation commit:
 
 - current main: **31608053f88a71c405b9786932904d7c90c8f445**
-- PR #4 HEAD reviewed before this handoff commit: **d82f92a06c3557104eab3612c472b5f7410dd71d**
-- Slice-6 implementation PR #5 HEAD: **09ca4a0302114932a7c75a0ddba62f66225f40a7**
-- PR #5 remains open, mergeable, actively changing, and **not independently accepted**
-- exact-head PR #5 Forgejo Actions run #94 was **waiting** at the final refresh; the previous completed exact-head run in the active implementation sequence had failed before further fixes landed
+- PR #4 HEAD reviewed before this reconciliation commit: **db83de91b583ac32d5bd8754ec01ae0790e13e6a**
+- PR #4 exact-head Forgejo Actions run #106: **success**
+- Slice-6 implementation PR #5 HEAD: **5549f1186b9ea801fd10862c692608d417c1749f**
+- PR #5 exact-head Forgejo Actions run #105: **success**
+- PR #5 remains open and mergeable; no independent Forgejo PR review/acceptance is recorded yet
 - Slice 5 remains merged and independently accepted
 - Slice-6 planning remains merged through Forgejo PR #1
 
-The final refresh of PR #5 shows that Slice 6 now contains real implementation work, not only documentation synchronization. It has added the generic content-aware Skill conditions, monotonic ceiling effect/helper, Serah reveal/demonstration/lesson content, validation and acceptance tests, plus follow-up compatibility fixes. The reviewed Slice-6 delta still does not modify the west-sentry Methods, the western-watch discovery, or skill_shadowstep_known, and Serah still grants no Method or hidden sentry knowledge.
+The final Slice-6 implementation contains the generic content-aware Skill conditions, monotonic ceiling effect/helper, Serah reveal/demonstration/lesson content, validation and acceptance tests, documentation, and deterministic browser acceptance. It still does not modify the west-sentry Methods, the western-watch discovery, or grant `skill_shadowstep_known`. The existing Serah Swordsmanship lesson remains a distinct 1,800-second lesson that raises learning potential without granting competence, Mastery or a Method.
 
 Cross-discipline Slice-7 handoffs reviewed from current PR #4:
 
-- 10-story.md — **STORY READY**
-- 30-ux.md — **UX READY**
+- `10-story.md` — **STORY READY**, now with the production capability source resolved as Serah Rook's separate quiet-footwork lesson
+- `30-ux.md` — **UX READY**
 
-Both independently select the same vertical slice and the same discovery boundary described below. There is no Story/UX contradiction with this Gameplay contract.
+Story and UX remain aligned with the discovery/usability boundary below. Story's new source decision removes the only prior Gameplay blocker.
 
-Reviewed gameplay/runtime sources include current AGENTS.md, plan.md, CONTENT_AUTHORING.md, Slice-7 README.md and 00-input.md, current ActionMethod/Condition definitions, Game method filtering and execution, World Method presentation, Hollow exploration, current sentry content, framework Mastery metadata, Skill-learning code, persistence/reset/serialization repair, repository validation, editable/runtime validation and relevant tests.
+Reviewed gameplay/runtime sources include current `AGENTS.md`, `plan.md`, `CONTENT_AUTHORING.md`, `CI_CHECKS.md`, Slice-7 `README.md` and `00-input.md`, current `ActionMethod`/Condition/Grant definitions, persistent `setFlag` behavior, reset semantics, Hollow exploration and sentry content, current Bellhollow/Serah implementation, framework Mastery metadata, Skill-learning code, validation and relevant tests.
 
-Slice 6 must still be refreshed by Agent 00 against its eventual independently accepted exact HEAD before Slice 7 is declared implementation-ready.
-
----
+Slice-6 independent Agent-50 acceptance and Agent-00 Slice-7 synthesis remain project-level integration gates. They are not unresolved Gameplay design blockers.
 
 ## 2. Gameplay decision
 
@@ -278,15 +277,15 @@ A lock reason is a statement about what the protagonist understands, not a debug
 
 ## 7. Skill interaction
 
-Method chooses the solution profile. Skill modifies a Method only where that Method's explicit authored skillRelationship says it should.
+Method chooses the solution profile. Skill modifies a Method only where that Method's explicit authored `skillRelationship` says it should.
 
 Current sentry truth:
 
-- method_sword has explicit Swordsmanship performance and practice relationships;
-- method_evocation has no Swordsmanship skillRelationship;
-- method_slip_past has no Swordsmanship skillRelationship.
+- `method_sword` has explicit Swordsmanship performance and practice relationships;
+- `method_evocation` has no Swordsmanship `skillRelationship`;
+- `method_slip_past` has no Swordsmanship `skillRelationship`.
 
-Therefore method_slip_past must:
+Therefore `method_slip_past` must:
 
 - receive **no Swordsmanship speed multiplier**;
 - grant **no Swordsmanship practice**;
@@ -295,11 +294,32 @@ Therefore method_slip_past must:
 - not inherit Swordsmanship merely because the parent action is currently classified Combat;
 - not become a generic multiplier from a “Method progression” layer.
 
-The existing skill_shadowstep_known name is a persistent capability flag, not a formal SkillDef. Slice 7 must not silently convert it into a new formal Skill, Skill XP track, curriculum tree or competence number.
+The existing `skill_shadowstep_known` name is a persistent capability flag, not a formal `SkillDef`. Slice 7 must not silently convert it into a new formal Skill, Skill XP track, curriculum tree or competence number.
 
-If a future design promotes that capability into a real Skill, that is a separate design decision. It would still affect a Method only through explicit skillRelationship authoring.
+If a future design promotes that capability into a real Skill, that is a separate design decision. It would still affect a Method only through explicit `skillRelationship` authoring.
 
----
+### 7.1 Quiet-footwork capability lesson
+
+Story now settles the production source: **Serah Rook teaches quiet footwork at the existing Bellhollow watch drill**.
+
+Gameplay fixes the smallest coherent mechanical contract as follows:
+
+- **Access:** reaching Bellhollow is sufficient to encounter the lesson in Serah's existing watch-drill context. It has no Swordsmanship competence, Swordsmanship plateau, Swordsmanship lesson, western-watch, sentry, Evocation or resource prerequisite.
+- **Discovery order:** the lesson may be completed before or after `poi_hollow_west_watch`. Neither truth grants or reveals the other.
+- **Time cost:** **900 in-loop seconds / 15 minutes**.
+- **Resource cost:** none.
+- **Category / exertion:** Train / Moderate.
+- **Reward:** completion sets the existing persistent capability flag `skill_shadowstep_known = true`.
+- **Persistence:** the capability is permanent through the existing persistent `state.flags` model. No new serialized field, migration or repair path is required.
+- **Completion visibility:** once `skill_shadowstep_known` is true, the lesson should no longer be offered as an unfinished capability lesson. The persistent flag itself is the completion truth; no duplicate completion flag is needed.
+- **Progression:** the lesson grants no Swordsmanship competence, ceiling, practice, exact Mastery, broad Mastery, magical Aptitude, sentry familiarity, Journal Knowledge or Method XP. Author its task/group Mastery gains as zero so a one-time capability lesson does not create a misleading familiarity track.
+- **Content implementation:** use an ordinary Bellhollow `ActionDef`/Method plus the existing `setFlag` grant/effect path and one compact Story-approved Serah dialogue beat. No new engine progression subsystem is required.
+
+For implementation clarity, the preferred content identities are `act_learn_quiet_footwork_from_serah` with a single lesson Method such as `m_serah_quiet_footwork_lesson`. Agent 40 may follow repository naming conventions, but must preserve the contract above.
+
+**Why 900 seconds:** current Bellhollow instruction establishes a useful local scale: ordinary tutoring interactions commonly cost 600 seconds, while Serah's advanced Swordsmanship ceiling lesson costs 1,800 seconds. Quiet footwork is a discrete persistent physical principle rather than a broad ceiling raise, so 900 seconds makes it an earned loop-budget choice without manufacturing grind. The west-watch observation already carries the much larger route/knowledge investment.
+
+The capability remains general knowledge of controlled quiet movement, but **does not automatically generate a bypass on any other action**. Each future contextual bypass still needs an authored Method and its own legitimate discovery truth.
 
 ## 8. Mastery interaction
 
@@ -401,8 +421,9 @@ Current investment/cost:
 - requires the exact west-watch discovery;
 - reaching 90% Hollow exploration requires nine 10% sweeps and at least three loops under the current three-sweeps-per-loop cap;
 - before broad Exploration familiarity, the authored sweep-time schedule is about 11h31m of in-loop survey time in total; broad Exploration familiarity can reduce that somewhat under existing rules;
-- additionally requires the separate movement capability represented by skill_shadowstep_known;
-- once available, the sentry Method costs no resource and has an 11-minute base action time;
+- separately requires Serah Rook's quiet-footwork lesson in Bellhollow: 900 in-loop seconds / 15 minutes, no resource cost, no Swordsmanship prerequisite and no west-watch prerequisite;
+- once learned, quiet footwork persists through the existing skill_shadowstep_known flag;
+- once both independent truths are present, the sentry Method costs no resource and has an 11-minute base action time;
 - its broad family is Stealth rather than Combat;
 - it grants no Swordsmanship practice.
 
@@ -419,7 +440,7 @@ At the sentry itself, no single route is strictly dominant across the full progr
 
 - sword is much earlier/cheaper to conceptualize and uniquely provides Swordsmanship practice, but is slow;
 - evocation is faster after a persistent magic investment but consumes mana;
-- slip-past is resource-free after discovery/capability investment but requires extremely substantial world understanding and its own capability source.
+- slip-past is resource-free on repeated sentry execution after a very large world-observation investment plus a modest one-time 15-minute Bellhollow capability lesson.
 
 The selected Method cannot become a zero-cost **universal** bypass because it exists only on act_fight_bandit_sentry. Do not create engine logic that applies the movement capability automatically to every Combat/Stealth action.
 
@@ -432,7 +453,7 @@ A balance regression would occur if Slice 7:
 - added generic Method speed/XP on top of exact + broad Mastery;
 - exposed a trivial global solver based on Method labels.
 
-The unresolved acquisition source for skill_shadowstep_known should not add grind merely for symmetry. The western-watch discovery is already a major one-time investment. What matters is that the capability is learned legitimately and independently, not that it receives an arbitrary extra price.
+The resolved quiet-footwork source deliberately avoids grind-for-symmetry. The 15-minute lesson is enough to make the capability an intentional time-budget choice; the western-watch discovery remains the dominant one-time investment.
 
 ---
 
@@ -545,52 +566,55 @@ CONTENT_AUTHORING.md must be synchronized with the new ActionMethod discovery co
 
 ## 13. Deterministic vertical-slice acceptance path
 
-The production acceptance path is:
+The production acceptance path is now fully specified end to end.
 
 1. **Method hidden**  
-   Enter the sentry context without poi_hollow_west_watch. Slip past him is absent from available Methods, named locks, accessibility output and any Method denominator.
+   Enter the sentry context without `poi_hollow_west_watch`. **Slip past him** is absent from available Methods, named locks, accessibility output and any Method denominator.
 
-2. **Discovery event**  
-   Progress Hollow exploration to the existing 90% Western Watch Route milestone. It grants poi_hollow_west_watch and the existing supporting patrol Knowledge/dialogue.
+2. **Capability-first route remains hidden**  
+   Reach Bellhollow and complete Serah's 900-second quiet-footwork lesson first. The ordinary persistent grant sets `skill_shadowstep_known = true`. Return to the sentry without western-watch Knowledge: **Slip past him remains hidden**.
 
-3. **Method legitimately visible**  
-   The protagonist can now conceive Slip past him. The Method appears contextually on Deal with the bandit sentry.
+3. **Independent discovery event**  
+   In another fixture/path, progress Hollow exploration to the existing 90% **Western Watch Route** milestone. It grants `poi_hollow_west_watch` and the existing supporting patrol Knowledge/dialogue without granting quiet footwork.
 
 4. **Known but unusable**  
-   skill_shadowstep_known is still false. The Method is unavailable and displays only the Story-approved deficiency: a way of moving you have not been taught.
+   With west-watch Knowledge present and `skill_shadowstep_known` still false, **Slip past him** becomes legitimately known but unavailable and displays only the Story-approved deficiency: **a way of moving you have not been taught**.
 
-5. **Prerequisite met**  
-   Complete the eventual Story-approved production acquisition source for the movement capability. That source must set the existing persistent capability truth using current generic content/event mechanisms, must not itself reveal the sentry Method, and must not create Method XP/state.
+5. **Quiet-footwork lesson**  
+   Reach Bellhollow and complete Serah's separate quiet-footwork lesson:
+   - 900 in-loop seconds;
+   - no resource cost;
+   - no Swordsmanship/plateau prerequisite;
+   - no sentry/west-watch prerequisite;
+   - no Swordsmanship competence, ceiling or practice gain;
+   - no exact/broad Mastery gain;
+   - persistent grant `skill_shadowstep_known = true`;
+   - Story-approved dialogue describes controlled foot placement/balance only and reveals no sentry solution.
 
 6. **Available**  
-   With both exact west-watch Knowledge and movement capability true, Slip past him becomes selectable.
+   With both exact west-watch Knowledge and quiet-footwork capability true, **Slip past him** becomes selectable.
 
 7. **Existing engine execution**  
-   Select method_slip_past through act_fight_bandit_sentry. It runs through the ordinary ActionMethod execution path, pays no resource cost, uses the existing resolved action timing, and on completion applies the existing loop-local sentry_slipped / sentry_down results.
+   Select `method_slip_past` through `act_fight_bandit_sentry`. It runs through the ordinary `ActionMethod` execution path, pays no resource cost, uses the existing resolved action timing, and on completion applies the existing loop-local `sentry_slipped` / `sentry_down` results.
 
 8. **Correct progression consequences**  
-   Existing sentry exact familiarity may progress under the normal action rules; broad Stealth familiarity progresses under the authored stealth group. Swordsmanship competence does not change because this Method has no skillRelationship.
+   Existing sentry exact familiarity may progress under normal action rules; broad Stealth familiarity progresses under the authored stealth group. Swordsmanship competence does not change because this Method has no `skillRelationship`. The one-time quiet-footwork lesson itself grants neither exact nor broad Mastery.
 
 9. **Alternate Method switching**  
    On a suitable fixture/loop, select sword and slip-past in different attempts. Exact sentry familiarity is shared; Combat and Stealth broad familiarity remain separate; switching does not create/reset Method XP.
 
 10. **Reset**  
-    Reset the loop. West-watch Knowledge, legitimate movement capability and lifetime Mastery persist. sentry_down, sentry_slipped, resources/items and physical completion reset.
+    Reset the loop. West-watch Knowledge, quiet-footwork capability and lifetime Mastery persist. `sentry_down`, `sentry_slipped`, resources/items and physical completion reset. Serah's quiet-footwork lesson remains learned because the persistent flag survives.
 
-11. **No hidden leak**  
-    With Evocation still below its own legitimate availability and no other discovery truth earned, no additional sentry alternative appears merely because slip-past was discovered/executed.
+11. **No hidden leak / no global solver**  
+    Quiet footwork alone reveals no sentry Method. Western-watch Knowledge reveals only the contextual slip-past Method. No additional sentry alternative or bypass on another obstacle appears merely because the capability flag is true.
 
-### Current blocker in this path
+Both route orders are required acceptance cases:
 
-Step 5 does not currently exist in production content.
+- **quiet footwork → west-watch observation → Method appears immediately available**
+- **west-watch observation → known/unavailable Method → quiet footwork → Method becomes available**
 
-skill_shadowstep_known is declared and consumed but never granted.
-
-Agent 40 must **not** satisfy the acceptance path by setting the flag in a test-only fixture and calling the slice complete.
-
-Agent 00 must first obtain/approve one legitimate Story-reviewed capability acquisition source. The source can remain very small, but it must exist in production content so the chosen Method is genuinely provable end to end.
-
----
+No test-only manual flag flip is needed to prove the production slice.
 
 ## 14. Required tests
 
@@ -629,12 +653,14 @@ Agent 00 must first obtain/approve one legitimate Story-reviewed capability acqu
 - sentry_slipped and sentry_down are set only as current-loop physical results;
 - existing Story event boundaries still behave correctly for a slipped rather than defeated sentry.
 
-### Skill interaction
+### Skill and quiet-footwork interaction
 
 - high Swordsmanship does not change slip-past time when no explicit skillRelationship exists;
 - executing slip-past grants zero Swordsmanship practice;
 - plateau/teacher ceiling state does not reveal or unlock the Method;
-- Serah Slice-6 completion does not set the movement capability or discovery truth;
+- completing the Slice-6 **measure and recovery** lesson does not set skill_shadowstep_known or discovery truth;
+- completing the Slice-7 **quiet footwork** lesson sets skill_shadowstep_known but does not change Swordsmanship competence, ceiling, practice or Skill-known state;
+- quiet footwork has no Swordsmanship plateau/competence prerequisite;
 - method_sword remains the only current sentry Method with an explicit Swordsmanship relationship.
 
 ### Mastery interaction
@@ -647,13 +673,18 @@ Agent 00 must first obtain/approve one legitimate Story-reviewed capability acqu
 - no “Method mastered” flag/progress key is created;
 - exact completion does not reveal undiscovered Methods.
 
-### Reset / persistence
+### Quiet-footwork source / reset / persistence
 
+- Serah's quiet-footwork lesson is reachable in Bellhollow without west-watch Knowledge and without Swordsmanship plateau/lesson completion;
+- the lesson costs 900 seconds and no resource;
+- lesson completion sets skill_shadowstep_known through the ordinary persistent flag path;
+- lesson completion grants no exact/broad Mastery, Swordsmanship progress, Journal topic or sentry state;
+- after skill_shadowstep_known is true, the unfinished lesson is no longer offered;
 - reset clears sentry_down and sentry_slipped;
 - reset preserves west-watch Knowledge;
-- reset preserves the legitimate movement capability once acquired;
+- reset preserves quiet footwork through skill_shadowstep_known;
 - reset preserves exact/broad lifetime Mastery and existing Skill/Aptitude progression;
-- no replay of the discovery scene is mechanically required to remember the Method.
+- no replay of either discovery scene is mechanically required to remember the Method/capability.
 
 ### Validation
 
@@ -699,17 +730,18 @@ Story and Gameplay agree on:
 - selected Method: method_slip_past;
 - canonical discovery: poi_hollow_west_watch;
 - broader topic_bandit_movements is insufficient by itself;
-- method can be known while unusable;
+- Method can be known while unusable;
 - existing lockedHint is valid only after discovery;
 - capability-first does not reveal the sentry-specific Method;
-- Serah/Swordsmanship remains orthogonal;
+- Serah Rook's separate Bellhollow quiet-footwork lesson is the authoritative production source of skill_shadowstep_known;
+- the quiet-footwork lesson is independent of the Slice-6 Swordsmanship lesson and reveals no west-sentry knowledge;
 - no Method codex or new Journal topic is required;
 - shared exact sentry familiarity is acceptable;
 - hidden Methods/counts must not leak.
 
-No Story contradiction found.
+Gameplay sets that lesson at 900 in-loop seconds, no resource cost and no Mastery/Skill progress. This is consistent with Story's requirement for a compact physical lesson and leaves the much larger western-watch observation as the primary investment.
 
-Story also confirms the remaining production blocker: skill_shadowstep_known has no acquisition source.
+No Story contradiction or unresolved Story dependency remains.
 
 ### UX
 
@@ -731,18 +763,23 @@ UX did not pre-decide the technical field name. Gameplay settles the minimum mec
 
 ### Slice 6
 
-The final mandatory refresh reviewed active PR #5 HEAD 09ca4a0302114932a7c75a0ddba62f66225f40a7.
+The final mandatory refresh reviewed PR #5 exact HEAD **5549f1186b9ea801fd10862c692608d417c1749f**.
 
 At that exact reviewed point:
 
-- PR #5 remains open and unaccepted;
-- its latest workflow run was waiting;
-- Serah remains Swordsmanship-only;
-- Slice 6 still grants no Method;
-- no west-sentry Method/discovery/capability file is modified by the reviewed delta;
-- the new content-aware generic condition plumbing is compatible with the proposed discoveredIf evaluator and should be reused rather than duplicated.
+- PR #5 remains open and mergeable;
+- exact-head Forgejo Actions run #105 is successful;
+- no independent Forgejo PR review/acceptance is recorded yet;
+- Serah's Slice-6 action chain remains Swordsmanship-specific;
+- the 300-second demonstration is loop-local;
+- the 1,800-second measure/recovery lesson raises only the Swordsmanship learning ceiling and grants no competence, Mastery or Method;
+- Slice 6 still does not grant skill_shadowstep_known;
+- no west-sentry Method/discovery/capability content is modified by Slice 6;
+- the generic content-aware condition plumbing remains compatible with the proposed discoveredIf evaluator and should be reused rather than duplicated.
 
-Agent 00 must refresh again against the eventual accepted Slice-6 exact HEAD before final implementation readiness.
+The new quiet-footwork lesson is therefore additive content in Serah's already-established Bellhollow role, not a rewrite of Slice 6.
+
+Agent 00 must still refresh against the eventual independently accepted/merged Slice-6 result before declaring the integrated Slice-7 plan implementation-ready.
 
 ---
 
@@ -774,39 +811,61 @@ Slice 7 Gameplay does not authorize:
 
 ---
 
-## 17. Unresolved dependencies
+## 17. Remaining integration dependencies
 
-### Blocking: movement capability acquisition source
+### Gameplay blocker: resolved
 
-Current production content cannot complete the selected Method end to end because skill_shadowstep_known is never granted.
+The prior blocker — no production source for `skill_shadowstep_known` — is resolved.
 
-This is not a reason to add Method state. The capability flag is already sufficient mechanically.
+Authoritative source:
 
-What is missing is one legitimate production source.
+**Serah Rook's separate quiet-footwork lesson at the Bellhollow watch drill**
 
-Agent 00 must obtain a Story-reviewed source before handing Slice 7 to Agent 40. The source must:
+Gameplay contract:
 
-- teach/acquire the movement capability independently of this sentry;
-- use ordinary generic content/effect plumbing;
-- persist as intended capability knowledge;
-- not reveal the west-sentry Method automatically;
-- not create Method XP/levels;
-- not create a second encounter solver;
-- not expose an undiscovered teacher/source through lock copy.
+- available by reaching Bellhollow, independent of Swordsmanship and west-watch discovery;
+- 900 in-loop seconds / 15 minutes;
+- no resource cost;
+- Train / Moderate;
+- one-time persistent capability grant using `skill_shadowstep_known`;
+- zero Skill practice/ceiling change;
+- zero exact/broad Mastery gain;
+- zero sentry Knowledge/Method discovery;
+- no global stealth-solver semantics.
 
-Because the 90% west-watch discovery is already a major one-time investment, Gameplay does not require an arbitrary additional grind floor merely to “pay” for the bypass. Source cost can be tuned after Story selects a believable interaction, but it must not be a globally free rule such as “all Stealth actions grant Shadowstep.”
+No additional Gameplay decision is left for Agent 40 to invent.
 
-### Integration gate: Slice-6 acceptance
+### Project-level integration gate: Slice-6 independent acceptance
 
-PR #5 is still active. Agent 00 must reconcile this handoff against the final independently accepted Slice-6 implementation.
+PR #5 is green at exact HEAD `5549f1186b9ea801fd10862c692608d417c1749f`, but independent Agent-50 acceptance is not recorded in Forgejo at this refresh.
 
-### Integration gate: Agent-00 synthesis
+That does not block the **Gameplay design verdict**, but Agent 00 must reconcile against the final accepted/merged Slice-6 result before overall Slice-7 implementation readiness.
 
-Agent 00 must bind Story, Gameplay and UX into 00-integration.md. In particular it must carry the capability-source blocker forward rather than letting Agent 40 fabricate a source during implementation.
+### Project-level integration gate: Agent-00 synthesis
 
----
+Agent 00 must bind Story, Gameplay and UX in `00-integration.md` and carry forward the exact quiet-footwork cost/access/persistence contract, `discoveredIf` semantics, validation requirements and deterministic acceptance routes.
+
+These are integration gates, not unresolved Gameplay mechanics.
 
 ## 18. Gameplay readiness verdict
+
+The selected Method, Method-state model, discovery representation, quiet-footwork acquisition source, access/cost tuning, persistence, availability rules, Skill/Mastery interaction, reset behavior, validation contract, dominance analysis and deterministic production acceptance path are now all settled.
+
+The prior end-to-end blocker is gone:
+
+- Serah Rook provides the production quiet-footwork lesson;
+- the lesson costs 900 seconds and no resources;
+- it persists through the existing skill_shadowstep_known flag;
+- it is mechanically independent of Swordsmanship and the west-watch observation;
+- both acquisition orders are valid;
+- neither truth leaks the other;
+- the combined truths make method_slip_past executable through the existing ActionMethod path.
+
+Slice-6 independent acceptance and Agent-00 synthesis remain project-level gates, but there is no remaining Gameplay decision that Agent 40 would need to invent.
+
+**GAMEPLAY READY**
+
+
 
 The Method-state model, discovery representation, availability rules, Skill/Mastery interaction, reset behavior, validation contract, dominance analysis and selected sentry Method are settled.
 
