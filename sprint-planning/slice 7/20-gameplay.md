@@ -864,15 +864,3 @@ The prior end-to-end blocker is gone:
 Slice-6 independent acceptance and Agent-00 synthesis remain project-level gates, but there is no remaining Gameplay decision that Agent 40 would need to invent.
 
 **GAMEPLAY READY**
-
-
-
-The Method-state model, discovery representation, availability rules, Skill/Mastery interaction, reset behavior, validation contract, dominance analysis and selected sentry Method are settled.
-
-However, the canonical Slice-7 goal is to prove one sentry alternative **end to end in production**.
-
-At the final reviewed repository state, that proof is impossible because the required persistent movement capability has no acquisition source. A fixture that manually flips skill_shadowstep_known would test engine plumbing but would not satisfy the game-development acceptance contract.
-
-Gameplay therefore remains blocked until Agent 00 obtains one legitimate Story-reviewed acquisition source for that existing capability and reconciles its cost/availability with this contract.
-
-**GAMEPLAY NOT READY**
