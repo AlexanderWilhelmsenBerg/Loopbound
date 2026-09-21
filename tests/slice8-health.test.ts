@@ -34,6 +34,10 @@ function readySword(g: ReturnType<typeof sentryGame>): void {
 }
 
 function readyEvocation(g: ReturnType<typeof sentryGame>): void {
+  // A legitimate tier-1 caster has learned the tier-1 formula. Without this
+  // retained Knowledge, the existing magic gate correctly demotes the
+  // impossible hand-edited level and parks XP at the boundary.
+  g.state.flags.school_evocation_known = true;
   g.state.persistent.aptitude.evocation.level = 1;
   g.state.loop.resources.mana = D(20);
 }
