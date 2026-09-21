@@ -28,13 +28,28 @@ export function SummaryModal() {
           </div>
         </div>
 
+        {s.interruptedAction && (
+          <div className="summary-section health-death-summary">
+            <h4>Attempt ended before completion</h4>
+            <div>
+              <strong>{g.template(s.interruptedAction.actionLabel)}</strong>
+              {s.interruptedAction.methodLabel ? ` — ${s.interruptedAction.methodLabel}` : ""}
+            </div>
+            <div className="dim">
+              Health reached 0 before the action completed. No completion reward fired.
+              Experience earned during the execution you actually lived is retained below.
+            </div>
+          </div>
+        )}
+
         {s.loopNumber === 1 && s.nextLoopNumber === 2 && (
           <div className="summary-section">
             <h4>The amulet remembers practice</h4>
             <div className="dim">
               Your body resets. Experience does not. Repeating the same work makes that work faster
               automatically, with diminishing returns; there are no points to spend. Travel teaches
-              routes and shortcuts. Combat teaches timing even when the lesson ends in death. Magic
+              routes and shortcuts. Combat teaches timing during the exchanges you live, even when
+              the attempt ends before completion. Death itself grants nothing extra. Magic
               is different: practice persists, but new schools and tier boundaries still require
               actual tutors, books or spells.
             </div>
