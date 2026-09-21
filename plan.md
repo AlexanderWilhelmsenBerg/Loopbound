@@ -575,17 +575,17 @@ The current shipped game already contains useful foundations:
 - the amulet/reset loop exists;
 - exploration is implemented as a persistent region knowledge track;
 - Bellhollow is reachable after the amulet rather than after defeating the sentry;
-- the west sentry already has repeated-action mastery and an authored-but-locked slip-past method;
-- `ActionMethod` exists;
+- the west sentry has repeated-action Mastery plus shipped contextual Method discovery/availability, including the Knowledge-gated **Slip past him** alternative and its separate quiet-footwork capability gate;
+- `ActionMethod` supports authored discovery through `discoveredIf`, separate execution requirements and existing Method-specific costs/grants;
 - current conditions/effects can express many gates/outcomes;
 - `PersistentProgress.progress` already provides a generic persistent ledger;
-- the sentry already demonstrates repeated practice and persistent mastery;
-- formal mundane Skills with teacher-gated soft caps do **not** yet exist;
-- Survival does **not** yet exist as Health/Satiety/Hydration;
-- action semantics are incomplete (`actionKind` covers only part of the needed vocabulary);
-- the fixed 48-hour catastrophe timing is currently exposed too early and must become earned knowledge in the UI;
-- current progression can make the sentry irrelevant on later loops after reaching the camp once, which conflicts with the intended tutorial role unless replaced by an explicit learned bypass;
-- the current UI still risks collapsing Mastery into “Skills” terminology.
+- the sentry demonstrates repeated practice, persistent exact/broad Mastery and applied Swordsmanship learning;
+- formal mundane Skills, applied practice, self-taught plateaus and a teacher-raised learning ceiling are shipped for Swordsmanship;
+- Survival does **not** yet exist as Health/Satiety/Hydration; Slice 8 makes Health the next implementation-ready system;
+- action semantics ship explicit category, exertion and persistence behavior for repository-owned actions;
+- the shipped UI/reveal boundary no longer exposes the fixed catastrophe timing before the protagonist earns that knowledge;
+- Slice 7 preserves the sentry as a repeated contextual problem while allowing learned alternative Methods without a global Method inventory;
+- the Learning presentation distinguishes persistent Skill from exact/broad Mastery rather than presenting them as one progression system.
 
 Do not treat planned systems as implemented merely because related flags or content already exist.
 
@@ -679,7 +679,7 @@ Acceptance: the full need → source → instruction → renewed-practice loop w
 
 ## Slice 7 — Method integration
 
-**Delivery status:** planning complete and merged via Forgejo PR #4. Implementation is active and unmerged on Forgejo PR #6 (`mcp/slice-7-implementation`), against the authoritative merged contract in `sprint-planning/slice 7/00-integration.md`.
+**Delivery status:** shipped. Planning merged via Forgejo PR #4; implementation was independently accepted at exact HEAD `8173104582f69f79cdb46b70a3c78fd702d229aa` with `BLOCKER 0 / MAJOR 0 / MINOR 0` and merged through Forgejo PR #6 as `25756f5ffd6e50edc965fac51fdeae7997c1f746`. The authoritative design contract remains `sprint-planning/slice 7/00-integration.md`.
 
 **Primary implementation owner:** Agent 40. **Design gates:** Agent 20 + Agent 30; Story approval for method fiction.
 
@@ -691,7 +691,7 @@ Acceptance: the player can reason about alternatives without a global method spr
 
 ## Slice 8 — Health
 
-**Planning status:** separate planning work is active on Forgejo PR #7 (`mcp/slice-8-readiness`). It is not part of Slice-7 implementation.
+**Planning status:** complete and **implementation-ready** on Forgejo PR #7 (`mcp/slice-8-readiness`). Agent 10, Agent 20 and Agent 30 handoffs are integrated in `sprint-planning/slice 8/00-integration.md`, which has been reconciled against the independently accepted and merged Slice-7 implementation. No Slice-8 implementation PR exists yet; Agent 40 is the next implementation owner.
 
 **Primary implementation owner:** Agent 40. **Design gate:** Agent 20; UX gate Agent 30.
 

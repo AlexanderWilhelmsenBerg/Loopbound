@@ -1,12 +1,12 @@
 # Loopbound Skills — Tree, Learning Math, and Act Gates
 
-**Status:** Slice 5 applied Swordsmanship learning and Slice 6 teacher-raised ceiling are shipped. Slice 7 planning is merged; Method integration is implemented on unmerged Forgejo PR #6. Slice 8 Health planning is separate on PR #7.  
+**Status:** Slice 5 applied Swordsmanship learning, Slice 6 teacher-raised ceiling and Slice 7 Method integration are shipped. Slice 7 was independently accepted at exact HEAD `8173104582f69f79cdb46b70a3c78fd702d229aa` and merged through Forgejo PR #6. Slice 8 Health planning is complete and implementation-ready on PR #7; no Slice-8 implementation PR exists yet.  
 **Owner:** Agent 20 — Gameplay Mechanics & Balance.  
 **Related:** `plan.md`, `docs/story/acts/act-01-the-hollow.md`, `act-02-the-schools-and-the-prison.md`, `act-03-arenthia-and-the-source-of-magic.md`.
 
-## Current implementation boundary — Slice 6 shipped; Slice 7 unmerged
+## Current implementation boundary — Slice 7 shipped; Slice 8 Health implementation-ready
 
-Shipped through Slice 6:
+Shipped through Slice 7:
 
 - formal mundane `SkillDef` and sparse persistent competence;
 - exactly one production mundane Skill: `swordsmanship` / **Swordsmanship**;
