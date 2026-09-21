@@ -11,6 +11,11 @@ import {
 import { appendActivityLog } from "./activityLog";
 import { formatPositiveSkillGain } from "./skills";
 import {
+  applyHealthDamage,
+  resolvedMethodDanger,
+  secondsUntilHealthZero,
+} from "./health";
+import {
   abandonSkillPracticeEpisode,
   beginSkillPracticeEpisode,
   creditSkillPractice,
@@ -100,20 +105,54 @@ export class LoopboundGame extends Game {
         : undefined;
 
       if (task.kind === "action" && action && method) {
-        const step = Math.min(30, remaining, Math.max(0.001, task.remainingLoopSec));
+        const danger = resolvedMethodDanger(method);
+        if (danger === undefined) {
+          // Runtime/editable content is not trusted. A malformed authored danger
+          // block cannot silently become a safe action.
+          abandonSkillPracticeEpisode(this.state, this.content, action, method);
+          this.state.loop.activeTask = null;
+          appendActivityLog(this.state, {
+            kind: "system",
+            title: "Action stopped",
+            text: "This approach has invalid danger data and cannot execute.",
+          });
+          return;
+        }
+
+        const plannedStep = Math.min(30, remaining, Math.max(0.001, task.remainingLoopSec));
+        const doomLeft = Math.max(
+          0,
+          this.state.loop.doomClock.totalDurationSec - this.state.loop.doomClock.elapsedSec
+        );
+        const healthBoundary =
+          danger === null
+            ? Number.POSITIVE_INFINITY
+            : secondsUntilHealthZero(this.state.loop.health, danger.healthDamagePerHour);
+        const step = Math.min(plannedStep, doomLeft || plannedStep, healthBoundary);
+
+        if (!Number.isFinite(step) || step <= 0) {
+          if (this.state.loop.health <= 0) {
+            this.state.loop.interruptedAction = {
+              actionLabel: action.displayName,
+              methodLabel: method.label,
+              reason: "health",
+            };
+            this.state.loop.activeTask = null;
+            this.endLoop("death", danger?.deathHeadline ?? "Your body gives out.");
+          }
+          return;
+        }
+
         const mastery = actionMasteryBreakdown(this.state, this.content, action, method);
 
-        // Offline completion can leave remainingLoopSec <= 0 for the first
-        // live tick that finalizes the task. Only credit Skill practice for
-        // execution time that was still unlived when this tick began.
+        // Credit only the execution that was actually lived. This ordering is
+        // intentional: lived practice teaches; zero Health only ends the attempt.
         const livedSkillStep = Math.min(step, Math.max(0, task.remainingLoopSec));
         if (livedSkillStep > 0) {
           creditSkillPractice(this.state, this.content, action, method, livedSkillStep);
         }
 
         if (method.practice) {
-          // Long dangerous practice supplies a continuous task rate. The broad
-          // group receives the same slow/fast ratio authored for completion.
           const taskGain = Math.max(0, method.practice.repsPerLoopSec * step);
           this.addPractice(mastery.taskRepId, taskGain);
           if (mastery.groupRepId) {
@@ -122,52 +161,68 @@ export class LoopboundGame extends Game {
               : this.content.balance.mastery.defaultGroupRepGain;
             this.addPractice(mastery.groupRepId, taskGain * Math.max(0, ratio));
           }
-          // Keep the old combat ledger populated for save/export compatibility,
-          // but the authored task/group system is what controls speed now.
+          // Keep the legacy broad ledger populated for save/export compatibility.
           if (method.practice.repId !== mastery.taskRepId) {
             this.addPractice(method.practice.repId, taskGain);
           }
-
-          if (method.practice.failure) {
-            const elapsedKey = `practice_elapsed:${task.id}:${method.id}`;
-            const elapsed = Number(this.state.loop.worldState[elapsedKey] ?? 0) + step;
-            this.state.loop.worldState[elapsedKey] = elapsed;
-
-            const learnedSpeed = actionMasteryBreakdown(
-              this.state,
-              this.content,
-              action,
-              method
-            ).totalSpeed;
-            const survival =
-              method.practice.failure.baseSurvivalSec *
-              Math.pow(learnedSpeed, method.practice.failure.masteryExponent);
-
-            if (elapsed >= survival && task.remainingLoopSec > step) {
-              const skillEpisode = resolveSkillPracticeEpisode(
-                this.state,
-                this.content,
-                action,
-                method
-              );
-              this.recordSkillEpisode(skillEpisode);
-              this.state.loop.activeTask = null;
-              appendActivityLog(this.state, {
-                kind: "action",
-                title: action.displayName,
-                text: `You lasted ${Math.round(elapsed / 60)} minutes. Familiarity reached ${learnedSpeed.toFixed(2)}× before the sentry killed you.`,
-              });
-              this.endLoop("death", method.practice.failure.headline);
-              return;
-            }
-          }
         } else if (task.totalLoopSec > 0) {
-          // Ordinary work learns continuously too. Cancelling halfway therefore
-          // teaches roughly half an attempt instead of magically teaching zero.
+          // Ordinary work — including dangerous non-practice Methods such as
+          // Evocation — earns only the fraction genuinely lived.
           const fraction = Math.min(1, step / task.totalLoopSec);
           this.addPractice(mastery.taskRepId, mastery.taskRepGain * fraction);
           if (mastery.groupRepId) {
             this.addPractice(mastery.groupRepId, mastery.groupRepGain * fraction);
+          }
+        }
+
+        if (danger) {
+          const firstLossThisAttempt = (task.healthLostThisAttempt ?? 0) <= 0;
+          const damage = applyHealthDamage(this.state, danger, step);
+          if (damage.lost > 0) {
+            task.healthLostThisAttempt = (task.healthLostThisAttempt ?? 0) + damage.lost;
+            if (firstLossThisAttempt && danger.disclosure === "onFirstLoss") {
+              this.state.loop.healthDisclosed = true;
+            }
+          }
+
+          if (this.state.loop.health <= 0) {
+            // Death wins even when zero Health and nominal completion occur at
+            // the same instant. Advance only this lived interval; do not invoke
+            // completion grants/events or simulate generators/tick events after it.
+            this.state.loop.doomClock.elapsedSec = Math.min(
+              this.state.loop.doomClock.totalDurationSec,
+              this.state.loop.doomClock.elapsedSec + step
+            );
+            this.state.loop.inLoopClockSec = Math.min(
+              this.state.loop.doomClock.totalDurationSec,
+              this.state.loop.inLoopClockSec + step
+            );
+            task.remainingLoopSec = Math.max(0, task.remainingLoopSec - step);
+
+            const skillEpisode = resolveSkillPracticeEpisode(
+              this.state,
+              this.content,
+              action,
+              method
+            );
+            this.recordSkillEpisode(skillEpisode);
+            this.state.loop.interruptedAction = {
+              actionLabel: action.displayName,
+              methodLabel: method.label,
+              reason: "health",
+            };
+            appendActivityLog(this.state, {
+              kind: "action",
+              title: action.displayName,
+              text: `${method.label} ended before completion when your Health reached zero. You remember the execution you lived.`,
+            });
+            this.state.loop.activeTask = null;
+            this.endLoop(
+              "death",
+              danger.deathHeadline ??
+                "Your body fails before the attempt is complete. You remember what you lived."
+            );
+            return;
           }
         }
 
@@ -237,7 +292,9 @@ export class LoopboundGame extends Game {
       const action = this.content.actions[task.id];
       const method =
         action?.methods.find((candidate) => candidate.id === task.methodId) ?? action?.methods[0];
-      if (method?.practice?.failure) {
+      // Positive danger is deliberately live-only in Slice 8. A malformed
+      // present danger block also fails closed instead of gaining offline time.
+      if (method?.danger !== undefined) {
         this.state.meta.lastSeenAt = Date.now();
         return;
       }
