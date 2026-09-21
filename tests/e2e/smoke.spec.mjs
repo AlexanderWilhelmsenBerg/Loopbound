@@ -619,6 +619,11 @@ test("Slice 8 onFirstLoss danger stays hidden until damage is actually lived", a
   await expect(page.locator(".health-status")).toBeVisible();
   await expect(page.locator(".health-status")).toContainText(/Health/);
   await expect(page.locator(".health-alert")).toContainText("Taking damage");
+  const announcement = page.locator(".health-announcement");
+  await expect(announcement).toHaveText("Health lost. You are Injured.");
+  const firstAnnouncement = await announcement.textContent();
+  await page.waitForTimeout(250);
+  await expect(announcement).toHaveText(firstAnnouncement ?? "");
   const current = await page.locator(".health-status strong").innerText();
   expect(current).not.toContain("100/100");
 
@@ -626,5 +631,147 @@ test("Slice 8 onFirstLoss danger stays hidden until damage is actually lived", a
     () => document.documentElement.scrollWidth <= window.innerWidth,
   );
   expect(noHorizontalOverflow).toBe(true);
+});
+
+test("Slice 8 announces Critical and deliberate recovery without per-tick spam", async ({ page }) => {
+  await page.getByRole("button", { name: "A boy" }).click();
+  await closeDialogue(page);
+
+  const nav = page.getByRole("navigation", { name: "Game screens" });
+  await nav.getByRole("button", { name: /Settings/ }).click();
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export save" }).click();
+  const download = await downloadPromise;
+  const downloadPath = await download.path();
+  if (!downloadPath) throw new Error("Exported save had no local path");
+  const exported = readFileSync(downloadPath, "utf8").trim();
+  const baseSave = JSON.parse(Buffer.from(exported, "base64").toString("utf8"));
+
+  baseSave.flags ??= {};
+  baseSave.loop.worldState ??= {};
+  baseSave.flags.wore_amulet_once = true;
+  baseSave.loop.loopNumber = 2;
+  baseSave.loop.currentRegionId = "amulet_hollow";
+  baseSave.loop.activeTask = null;
+  baseSave.loop.ended = null;
+  baseSave.loop.health = 25.1;
+  baseSave.loop.healthDisclosed = true;
+  baseSave.loop.worldState.has_sword = true;
+  delete baseSave.loop.worldState.sentry_down;
+
+  let encoded = Buffer.from(JSON.stringify(baseSave), "utf8").toString("base64");
+  await page.getByPlaceholder("Paste an exported save here to import…").fill(encoded);
+  await page.getByRole("button", { name: "Import save" }).click();
+  await expect(page.getByText("Save imported.")).toBeVisible();
+
+  await nav.getByRole("button", { name: /World/ }).click();
+  await expect(page.locator(".health-status")).toContainText("Injured");
+  const sentry = page.locator(".action-row", { hasText: "Deal with the bandit sentry" });
+  await sentry.getByRole("button", { name: /Swordplay/ }).first().press("Enter");
+
+  const announcement = page.locator(".health-announcement");
+  await expect(announcement).toHaveText("Health is Critical.");
+  await expect(page.locator(".health-status")).toContainText("Critical");
+  const criticalAnnouncement = await announcement.textContent();
+  await page.waitForTimeout(250);
+  await expect(announcement).toHaveText(criticalAnnouncement ?? "");
+
+  await nav.getByRole("button", { name: /Settings/ }).click();
+  const recoverySave = structuredClone(baseSave);
+  recoverySave.loop.activeTask = null;
+  recoverySave.loop.ended = null;
+  recoverySave.loop.health = 78;
+  recoverySave.loop.healthDisclosed = true;
+  encoded = Buffer.from(JSON.stringify(recoverySave), "utf8").toString("base64");
+  await page.getByPlaceholder("Paste an exported save here to import…").fill(encoded);
+  await page.getByRole("button", { name: "Import save" }).click();
+  await expect(page.getByText("Save imported.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Open Content Studio" }).click();
+  await page.getByPlaceholder("Filter ids or text…").fill("act_rest_tend_self");
+  await page.getByRole("button", { name: "act_rest_tend_self", exact: true }).click();
+  const editor = page.locator(".admin-view textarea");
+  await expect(editor).toHaveValue(/"id"\s*:\s*"act_rest_tend_self"/);
+  const restAction = JSON.parse(await editor.inputValue());
+  const restMethod = restAction.methods.find((method) => method.id === "method_rest_tend");
+  expect(restMethod).toBeTruthy();
+  restMethod.baseTimeCostSec = 1;
+  await editor.fill(JSON.stringify(restAction, null, 2));
+  await page.getByRole("button", { name: "Apply live" }).click();
+  await expect(page.locator(".admin-status")).toContainText("Applied live");
+
+  await nav.getByRole("button", { name: /World/ }).click();
+  const rest = page.locator(".action-row", { hasText: "Rest and tend yourself" });
+  await rest.getByRole("button", { name: /Rest and tend yourself/ }).first().press("Enter");
+
+  await expect(announcement).toHaveText("Health recovered to 98 of 100. Injured.");
+  await expect(page.locator(".health-status strong")).toContainText("98/100 Health");
+});
+
+test("Slice 8 fatal summary takes accessible focus and continues by keyboard", async ({ page }) => {
+  await page.getByRole("button", { name: "A boy" }).click();
+  await closeDialogue(page);
+
+  const nav = page.getByRole("navigation", { name: "Game screens" });
+  await nav.getByRole("button", { name: /Settings/ }).click();
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export save" }).click();
+  const download = await downloadPromise;
+  const downloadPath = await download.path();
+  if (!downloadPath) throw new Error("Exported save had no local path");
+  const exported = readFileSync(downloadPath, "utf8").trim();
+  const save = JSON.parse(Buffer.from(exported, "base64").toString("utf8"));
+
+  save.flags ??= {};
+  save.loop.worldState ??= {};
+  save.flags.wore_amulet_once = true;
+  save.loop.loopNumber = 2;
+  save.loop.currentRegionId = "amulet_hollow";
+  save.loop.activeTask = null;
+  save.loop.ended = null;
+  save.loop.health = 0.2;
+  save.loop.healthDisclosed = true;
+  save.loop.worldState.has_sword = true;
+  delete save.loop.worldState.sentry_down;
+
+  const encoded = Buffer.from(JSON.stringify(save), "utf8").toString("base64");
+  await page.getByPlaceholder("Paste an exported save here to import…").fill(encoded);
+  await page.getByRole("button", { name: "Import save" }).click();
+  await expect(page.getByText("Save imported.")).toBeVisible();
+
+  await nav.getByRole("button", { name: /World/ }).click();
+  const sentry = page.locator(".action-row", { hasText: "Deal with the bandit sentry" });
+  const swordButton = sentry.getByRole("button", { name: /Swordplay/ }).first();
+  await swordButton.focus();
+  await swordButton.press("Enter");
+
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  const interruption = dialog.getByRole("alert");
+  await expect(interruption).toBeFocused();
+  await expect(interruption).toContainText("Attempt ended before completion");
+  await expect(interruption).toContainText("Deal with the bandit sentry");
+  await expect(interruption).toContainText("Swordplay");
+  await expect(interruption).toContainText("No completion reward fired");
+  await expect(dialog.locator(".summary-section h4").first()).toHaveText(
+    "Attempt ended before completion",
+  );
+
+  await expect(page.locator(".topbar")).toHaveAttribute("inert", "");
+  await expect(page.locator("main.main")).toHaveAttribute("inert", "");
+  await expect(nav).toHaveAttribute("inert", "");
+
+  const beginNextLoop = dialog.getByRole("button", { name: "Begin Loop 3" });
+  await page.keyboard.press("Tab");
+  await expect(beginNextLoop).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(beginNextLoop).toBeFocused();
+  await page.keyboard.press("Enter");
+
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator(".loopnum")).toHaveText("Loop 3");
+  await expect(page.locator(".health-status")).toHaveCount(0);
 });
 
