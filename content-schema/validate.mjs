@@ -46,31 +46,109 @@ const SCHOOLS = new Set([
 ]);
 
 function checkConditions(file, where, conditions) {
-  for (const c of conditions ?? []) {
-    if (!CONDITION_TYPES.has(c.type)) err(file, `${where}: unknown condition type "${c.type}"`);
-    if ((c.type === "aptitudeAtLeast" || c.type === "aptitudeBelow") && !SCHOOLS.has(c.school)) {
-      err(file, `${where}: unknown school "${c.school}"`);
+  if (conditions === undefined) return;
+  if (!Array.isArray(conditions)) {
+    err(file, `${where}: conditions must be an array`);
+    return;
+  }
+
+  const finiteAtLeast = (value, min, label, exclusive = false) => {
+    const invalid =
+      typeof value !== "number" ||
+      !Number.isFinite(value) ||
+      (exclusive ? value <= min : value < min);
+    if (invalid) {
+      err(file, `${label} must be a finite number ${exclusive ? ">" : ">="} ${min}`);
+      return false;
     }
-    if (c.type === "skillAtLeast") {
-      if (typeof c.skillId !== "string" || c.skillId.trim().length === 0) err(file, `${where}: skillAtLeast needs non-empty skillId`);
-      if (typeof c.competence !== "number" || !Number.isFinite(c.competence) || c.competence <= 0) {
-        err(file, `${where}: skillAtLeast competence must be a finite number greater than zero`);
+    return true;
+  };
+
+  for (const [index, c] of conditions.entries()) {
+    const at = `${where} condition[${index}]`;
+    if (!c || typeof c !== "object" || Array.isArray(c)) {
+      err(file, `${at}: must be a condition object`);
+      continue;
+    }
+    if (!CONDITION_TYPES.has(c.type)) {
+      err(file, `${at}: unknown condition type "${c.type}"`);
+      continue;
+    }
+
+    if (c.type === "flag" || c.type === "loopFlag") {
+      if (typeof c.flag !== "string" || c.flag.trim().length === 0) {
+        err(file, `${at}: ${c.type} needs a non-empty flag`);
+      }
+      if (
+        typeof c.equals !== "boolean" &&
+        typeof c.equals !== "string" &&
+        typeof c.equals !== "number"
+      ) {
+        err(file, `${at}: ${c.type} needs a scalar equals value`);
       }
     }
-    if (c.type === "skillKnown" || c.type === "skillAtCurrentCeiling" || c.type === "skillCeilingBelow") {
+
+    if (c.type === "aptitudeAtLeast" || c.type === "aptitudeBelow") {
+      if (typeof c.school !== "string" || !SCHOOLS.has(c.school)) {
+        err(file, `${at}: unknown school "${c.school}"`);
+      }
+      finiteAtLeast(c.level, 0, `${at}: ${c.type} level`);
+    }
+
+    if (c.type === "journalTopic") {
+      if (typeof c.topicId !== "string" || c.topicId.trim().length === 0) {
+        err(file, `${at}: journalTopic needs a non-empty topicId`);
+      }
+    }
+
+    if (c.type === "loopNumberAtLeast") {
+      finiteAtLeast(c.loop, 1, `${at}: loopNumberAtLeast loop`);
+    }
+
+    if (c.type === "resourceAtLeast") {
+      if (typeof c.resourceId !== "string" || c.resourceId.trim().length === 0) {
+        err(file, `${at}: resourceAtLeast needs a non-empty resourceId`);
+      }
+      finiteAtLeast(c.amount, 0, `${at}: resourceAtLeast amount`);
+    }
+
+    if (c.type === "journalTopicCountAtLeast") {
+      if (typeof c.prefix !== "string" || c.prefix.length === 0) {
+        err(file, `${at}: journalTopicCountAtLeast needs a non-empty prefix`);
+      }
+      finiteAtLeast(c.count, 0, `${at}: journalTopicCountAtLeast count`);
+    }
+
+    if (c.type === "region") {
+      if (typeof c.regionId !== "string" || c.regionId.trim().length === 0) {
+        err(file, `${at}: region needs a non-empty regionId`);
+      }
+    }
+
+    if (
+      c.type === "skillAtLeast" ||
+      c.type === "skillKnown" ||
+      c.type === "skillCeilingBelow" ||
+      c.type === "skillAtCurrentCeiling"
+    ) {
       if (typeof c.skillId !== "string" || c.skillId.trim().length === 0) {
-        err(file, `${where}: ${c.type} needs non-empty skillId`);
+        err(file, `${at}: ${c.type} needs non-empty skillId`);
       }
     }
+
+    if (c.type === "skillAtLeast") {
+      finiteAtLeast(c.competence, 0, `${at}: skillAtLeast competence`, true);
+    }
+
     if (c.type === "skillCeilingBelow") {
       const competenceMax = balance?.skillLearning?.competenceMax;
-      if (
-        typeof c.value !== "number" ||
-        !Number.isFinite(c.value) ||
-        c.value <= 0 ||
-        (Number.isFinite(competenceMax) && c.value > competenceMax)
-      ) {
-        err(file, `${where}: skillCeilingBelow value must be finite, > 0 and <= skillLearning.competenceMax`);
+      if (finiteAtLeast(c.value, 0, `${at}: skillCeilingBelow value`, true)) {
+        if (Number.isFinite(competenceMax) && c.value > competenceMax) {
+          err(
+            file,
+            `${at}: skillCeilingBelow value must be <= skillLearning.competenceMax`,
+          );
+        }
       }
     }
   }
