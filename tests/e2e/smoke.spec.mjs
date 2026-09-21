@@ -483,3 +483,72 @@ test("Slice 7 quiet footwork is a separate Bellhollow lesson, not a Learning Met
   await expect(learningView).toBeVisible();
   await expect(learningView.getByText(/Methods|Slip past him|quiet footwork/i)).toHaveCount(0);
 });
+
+test("Slice 8 Health disclosure and recovery stay usable at 400px / 1.3x", async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 800 });
+  await page.getByRole("button", { name: "A boy" }).click();
+  await closeDialogue(page);
+
+  const nav = page.getByRole("navigation", { name: "Game screens" });
+  await nav.getByRole("button", { name: /Settings/ }).click();
+  await page.getByLabel("Text size").selectOption("1.3");
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export save" }).click();
+  const download = await downloadPromise;
+  const downloadPath = await download.path();
+  if (!downloadPath) throw new Error("Exported save had no local path");
+  const exported = readFileSync(downloadPath, "utf8").trim();
+  const save = JSON.parse(Buffer.from(exported, "base64").toString("utf8"));
+
+  save.flags ??= {};
+  save.loop.worldState ??= {};
+  save.flags.wore_amulet_once = true;
+  save.loop.loopNumber = 2;
+  save.loop.currentRegionId = "amulet_hollow";
+  save.loop.activeTask = null;
+  save.loop.ended = null;
+  save.loop.health = 63.5;
+  save.loop.healthDisclosed = false;
+  save.loop.worldState.has_sword = true;
+  delete save.loop.worldState.sentry_down;
+
+  const encoded = Buffer.from(JSON.stringify(save), "utf8").toString("base64");
+  await page.getByPlaceholder("Paste an exported save here to import…").fill(encoded);
+  await page.getByRole("button", { name: "Import save" }).click();
+  await expect(page.getByText("Save imported.")).toBeVisible();
+
+  await nav.getByRole("button", { name: /World/ }).click();
+
+  const status = page.locator(".health-status");
+  await expect(status).toContainText("63.5/100 Health");
+  await expect(status).toContainText("Injured");
+  await expect(status.getByRole("progressbar")).toHaveAttribute(
+    "aria-label",
+    /Health: 63\.5 of 100, Injured/,
+  );
+
+  const sentry = page.locator(".action-row", { hasText: "Deal with the bandit sentry" });
+  await expect(sentry.getByText("⚠ Health risk", { exact: true })).toBeVisible();
+  await expect(sentry).not.toContainText("95");
+  await expect(sentry).not.toContainText(/expected damage|damage per hour|Safe/i);
+
+  const rest = page.locator(".action-row", { hasText: "Rest and tend yourself" });
+  await expect(rest).toBeVisible();
+  await expect(rest).toContainText("30m");
+  await expect(rest).toContainText("Restores +20 Health · to 83.5/100");
+  const restButton = rest.getByRole("button", { name: /Rest and tend yourself/ }).first();
+  await restButton.focus();
+  await expect(restButton).toBeFocused();
+  const restBox = await restButton.boundingBox();
+  expect(restBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+  await nav.getByRole("button", { name: /Routes/ }).click();
+  await expect(page.locator(".health-status")).toContainText("63.5/100 Health");
+
+  const noHorizontalOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth,
+  );
+  expect(noHorizontalOverflow).toBe(true);
+});
+
