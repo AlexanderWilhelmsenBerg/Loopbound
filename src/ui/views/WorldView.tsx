@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { game, useGameRev } from "../gameInstance";
 import { fmt, fmtLoopTime, D } from "../../engine/num";
 import {
@@ -23,7 +23,12 @@ import type { ActionDef, ActionMethod, GeneratorDef } from "../../model/content"
 import type { LogEntry, LogEntryKind } from "../../model/types";
 
 export function WorldView() {
-  useGameRev();
+  const rev = useGameRev();
+  const g = game();
+
+  useEffect(() => {
+    g.discloseKnownDangerForVisibleActions();
+  }, [g, rev]);
 
   return (
     <div className="view">
