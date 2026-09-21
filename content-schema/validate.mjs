@@ -137,7 +137,16 @@ function checkConditions(file, where, conditions) {
     }
 
     if (c.type === "skillAtLeast") {
-      finiteAtLeast(c.competence, 0, `${at}: skillAtLeast competence`, true);
+      if (
+        typeof c.competence !== "number" ||
+        !Number.isFinite(c.competence) ||
+        c.competence <= 0
+      ) {
+        err(
+          file,
+          `${at}: skillAtLeast competence must be a finite number greater than zero`,
+        );
+      }
     }
 
     if (c.type === "skillCeilingBelow") {
