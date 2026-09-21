@@ -18,6 +18,7 @@ import {
 } from "../../engine/modifiers";
 import { allConditionsMet } from "../../engine/conditions";
 import { isSkillKnown } from "../../engine/skills";
+import { formatHealth } from "../../engine/health";
 import type { ActionDef, ActionMethod, GeneratorDef } from "../../model/content";
 import type { LogEntry, LogEntryKind } from "../../model/types";
 
@@ -351,6 +352,19 @@ function MethodOutcome({ method, action }: { method: ActionMethod; action: Actio
             .join(", ")}
         </span>
       )}
+      {g.methodHasKnownHealthRisk(method) && (
+        <span className="health-risk-tag">⚠ Health risk</span>
+      )}
+      {(() => {
+        const recovery = (method.grants ?? []).find((grant) => grant.type === "restoreHealth");
+        if (!recovery || recovery.type !== "restoreHealth") return null;
+        const projected = Math.min(100, g.state.loop.health + recovery.amount);
+        return (
+          <span className="health-recovery-tag">
+            Restores +{recovery.amount} Health · to {formatHealth(projected)}/100
+          </span>
+        );
+      })()}
     </>
   );
 }
