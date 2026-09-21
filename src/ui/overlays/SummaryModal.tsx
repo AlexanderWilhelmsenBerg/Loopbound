@@ -11,14 +11,15 @@ export function SummaryModal() {
   const dialogRef = useRef<HTMLDivElement>(null);
   const interruptionRef = useRef<HTMLElement>(null);
   const beginButtonRef = useRef<HTMLButtonElement>(null);
+  const interrupted = Boolean(s?.interruptedAction);
   const summaryKey = s
-    ? `${s.loopNumber}:${s.interruptedAction ? "interrupted" : "complete"}`
+    ? `${s.loopNumber}:${interrupted ? "interrupted" : "complete"}`
     : "";
 
   useEffect(() => {
     if (!summaryKey) return;
-    (s?.interruptedAction ? interruptionRef.current : dialogRef.current)?.focus();
-  }, [summaryKey, Boolean(s?.interruptedAction)]);
+    (interrupted ? interruptionRef.current : dialogRef.current)?.focus();
+  }, [interrupted, summaryKey]);
 
   if (!s) return null;
 
