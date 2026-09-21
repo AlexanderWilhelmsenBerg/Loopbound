@@ -276,7 +276,8 @@ function validateConditionList(
   value: unknown,
   content: Partial<ContentIndex>,
   where: string,
-  requireNonEmpty = false
+  requireNonEmpty = false,
+  requireDeclaredPersistentFlags = true
 ): void {
   if (value === undefined) return;
   if (!Array.isArray(value)) throw new Error(`${where} must be an array.`);
@@ -298,7 +299,7 @@ function validateConditionList(
       if (typeof c.flag !== "string" || c.flag.trim().length === 0) {
         throw new Error(`${at} needs a non-empty flag.`);
       }
-      if (type === "flag" && !flags.has(c.flag)) {
+      if (type === "flag" && requireDeclaredPersistentFlags && !flags.has(c.flag)) {
         throw new Error(`${at} references undeclared persistent flag: ${c.flag}`);
       }
       if (typeof c.equals !== "boolean" && typeof c.equals !== "string" && typeof c.equals !== "number") {
@@ -504,8 +505,8 @@ export function validateEditableContent(value: unknown): ContentIndex {
 
   for (const [id, region] of Object.entries(content.regions)) {
     if (!region || region.id !== id) throw new Error(`Region key/id mismatch: ${id}`);
-    validateConditionList(region.unlockCondition, content, `Region ${id} unlockCondition`);
-    validateConditionList(region.exploration?.visibleIf, content, `Region ${id} exploration.visibleIf`);
+    validateConditionList(region.unlockCondition, content, `Region ${id} unlockCondition`, false, false);
+    validateConditionList(region.exploration?.visibleIf, content, `Region ${id} exploration.visibleIf`, false, false);
     if (!Array.isArray(region.travelEdges)) throw new Error(`Region ${id} has no travelEdges array.`);
     for (const edge of region.travelEdges) {
       validateSemantics(edge, `Region ${id} travel edge to ${edge.toRegionId}`);
@@ -517,7 +518,7 @@ export function validateEditableContent(value: unknown): ContentIndex {
       throw new Error(`Action ${id} needs at least one method.`);
     }
     validateSemantics(action, `Action ${id}`);
-    validateConditionList(action.visibleIf, content, `Action ${id} visibleIf`);
+    validateConditionList(action.visibleIf, content, `Action ${id} visibleIf`, false, false);
     const methodIds = new Set<string>();
     for (const method of action.methods) {
       if (typeof method.id !== "string" || method.id.trim().length === 0) {
@@ -548,14 +549,14 @@ export function validateEditableContent(value: unknown): ContentIndex {
   }
   for (const [id, school] of Object.entries(content.schools)) {
     if (!school || school.id !== id) throw new Error(`School key/id mismatch: ${id}`);
-    validateConditionList(school.unlockCondition, content, `School ${id} unlockCondition`);
+    validateConditionList(school.unlockCondition, content, `School ${id} unlockCondition`, false, false);
     if (school.studySemantics !== undefined) validateSemantics(school.studySemantics, `School ${id} study`);
   }
   for (const [id, generator] of Object.entries(content.generators ?? {})) {
-    validateConditionList(generator.unlock, content, `Generator ${id} unlock`);
+    validateConditionList(generator.unlock, content, `Generator ${id} unlock`, false, false);
   }
   for (const event of content.storyEvents) {
-    validateConditionList(event.conditions, content, `StoryEvent ${event.id} conditions`);
+    validateConditionList(event.conditions, content, `StoryEvent ${event.id} conditions`, false, false);
   }
   for (const [id, dialogue] of Object.entries(content.dialogues)) {
     for (const [lineIndex, line] of dialogue.lines.entries()) {
@@ -563,7 +564,9 @@ export function validateEditableContent(value: unknown): ContentIndex {
         validateConditionList(
           choice.conditions,
           content,
-          `Dialogue ${id} line ${lineIndex} choice ${choiceIndex} conditions`
+          `Dialogue ${id} line ${lineIndex} choice ${choiceIndex} conditions`,
+          false,
+          false
         );
       }
     }
@@ -571,7 +574,9 @@ export function validateEditableContent(value: unknown): ContentIndex {
       validateConditionList(
         [variant.condition],
         content,
-        `Dialogue ${id} loopVariant ${variantIndex} condition`
+        `Dialogue ${id} loopVariant ${variantIndex} condition`,
+        false,
+        false
       );
     }
   }
