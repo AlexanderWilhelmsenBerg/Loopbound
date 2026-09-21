@@ -705,8 +705,8 @@ test("Slice 8 announces Critical and deliberate recovery without per-tick spam",
   const rest = page.locator(".action-row", { hasText: "Rest and tend yourself" });
   await rest.getByRole("button", { name: /Rest and tend yourself/ }).first().press("Enter");
 
-  await expect(announcement).toHaveText("Health recovered to 98 of 100. Injured.");
-  await expect(page.locator(".health-status strong")).toContainText("98/100 Health");
+  await expect(announcement).toHaveText("Health recovered to 98.0 of 100. Injured.");
+  await expect(page.locator(".health-status strong")).toContainText("98.0/100 Health");
 });
 
 test("Slice 8 fatal summary takes accessible focus and continues by keyboard", async ({ page }) => {
