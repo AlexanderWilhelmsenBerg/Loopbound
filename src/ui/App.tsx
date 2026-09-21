@@ -122,6 +122,37 @@ function CharacterPanel() {
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="region-title">{region?.displayName}</div>
 
+          {loop.healthDisclosed && (
+            <div className={`health-status health-${severity.toLowerCase()}`}>
+              <div className="health-status-line">
+                <strong>
+                  <span aria-hidden="true">♥</span>{" "}
+                  {formatHealth(loop.health)}/100 Health
+                </strong>
+                <span className="health-severity">{severity}</span>
+              </div>
+              <div
+                className="health-bar"
+                role="progressbar"
+                aria-label={`Health: ${formatHealth(loop.health)} of 100, ${severity}`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.max(0, Math.min(100, loop.health))}
+              >
+                <div
+                  className="fill"
+                  style={{ width: `${Math.max(0, Math.min(100, loop.health))}%` }}
+                />
+              </div>
+              {(takingDamage || severity === "Critical") && (
+                <div className="health-alert" role="status" aria-live="polite">
+                  {takingDamage && <span>⚠ Taking damage</span>}
+                  {severity === "Critical" && <strong>Critical Health</strong>}
+                </div>
+              )}
+            </div>
+          )}
+
           {task ? (
             <div
               style={{
