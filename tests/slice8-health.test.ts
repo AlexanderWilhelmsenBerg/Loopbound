@@ -188,6 +188,47 @@ describe("Slice 8 deterministic continuous danger", () => {
     );
   });
 
+  it("keeps dangerous Swordsmanship and Mastery invariant across equivalent caller partitions", () => {
+    const makeRun = () => {
+      const g = sentryGame();
+      readySword(g);
+      const action = g.content.actions[SENTRY];
+      const method = action.methods.find((m) => m.id === SWORD)!;
+      expect(g.performAction(SENTRY, SWORD)).toBe(true);
+      return { g, action, method };
+    };
+
+    const single = makeRun();
+    const byThirty = makeRun();
+    const byTen = makeRun();
+
+    single.g.advanceLoop(120);
+    for (let i = 0; i < 4; i += 1) byThirty.g.advanceLoop(30);
+    for (let i = 0; i < 12; i += 1) byTen.g.advanceLoop(10);
+
+    const snapshot = ({ g, action, method }: ReturnType<typeof makeRun>) => {
+      const mastery = actionMasteryBreakdown(g.state, g.content, action, method);
+      return {
+        health: g.state.loop.health,
+        loopClock: g.state.loop.inLoopClockSec,
+        remaining: g.state.loop.activeTask?.remainingLoopSec ?? 0,
+        swordsmanship: getSkillCompetence(g.state, "swordsmanship"),
+        exactMastery: mastery.taskReps,
+        broadMastery: mastery.groupReps,
+      };
+    };
+
+    const expected = snapshot(single);
+    for (const actual of [snapshot(byThirty), snapshot(byTen)]) {
+      expect(actual.health).toBeCloseTo(expected.health, 10);
+      expect(actual.loopClock).toBeCloseTo(expected.loopClock, 10);
+      expect(actual.remaining).toBeCloseTo(expected.remaining, 10);
+      expect(actual.swordsmanship).toBeCloseTo(expected.swordsmanship, 10);
+      expect(actual.exactMastery).toBeCloseTo(expected.exactMastery, 10);
+      expect(actual.broadMastery).toBeCloseTo(expected.broadMastery, 10);
+    }
+  });
+
   it("does not drain or regenerate Health during safe lived time", () => {
     const g = veteranTestGame();
     g.state.loop.health = 63.5;
