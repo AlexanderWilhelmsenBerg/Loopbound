@@ -6,15 +6,16 @@ This document is the integrated implementation contract for **Slice 8 — Health
 
 It is planning-only. It does not implement Slice 8, modify Slice-7 implementation, or merge anything.
 
-At this integration pass:
+At this final integration pass:
 
 - **Story:** READY.
 - **Gameplay:** READY.
 - **UX:** READY.
-- **Slice-7 independent implementation acceptance:** **not yet recorded** for the current candidate HEAD.
-- **Overall Slice-8 implementation readiness:** **NOT READY only because the Slice-7 dependency gate is still open.**
+- **Slice-7 independent implementation acceptance:** **ACCEPTED** at exact implementation HEAD **8173104582f69f79cdb46b70a3c78fd702d229aa**.
+- **Slice-7 implementation:** **MERGED** through Forgejo PR #6 into current main.
+- **Overall Slice-8 implementation readiness:** **READY**.
 
-All Slice-8 implementation-critical Story, Gameplay, UX, persistence, authoring, validation and test decisions are otherwise settled below. Agent 40 must not retune or invent the missing design while implementing.
+All Slice-8 implementation-critical Story, Gameplay, UX, persistence, authoring, validation and test decisions are settled below. Agent 40 must not retune or invent missing design while implementing.
 
 ---
 
@@ -22,30 +23,33 @@ All Slice-8 implementation-critical Story, Gameplay, UX, persistence, authoring,
 
 Repository authority: Forgejo repository **alexander/Loopbound**.
 
-Exact state refreshed immediately before this integration commit:
+Exact state refreshed immediately before this readiness update:
 
 | Item | Reviewed state |
 | --- | --- |
-| Current main | **def85e6c9880335b310747d2098bbd22d0c821df** |
+| Current main | **25756f5ffd6e50edc965fac51fdeae7997c1f746** |
 | Slice-8 planning PR | Forgejo PR #7 — Plan Slice 8 Health |
 | Slice-8 planning branch | **mcp/slice-8-readiness** |
-| Slice-8 planning HEAD integrated here, before this commit | **40144e7526e05abd57fcb4955f97f45083f2629d** |
+| Slice-8 planning HEAD after rebase and before this readiness commit | **9eff8d9b655a6cb206f42c41c49fbef30e416bef** |
 | Slice-7 implementation PR | Forgejo PR #6 — Implement Slice 7 Method integration |
-| Latest Slice-7 implementation candidate HEAD | **7dc4a3e037b2e7cb4e5aa3f27d19f4218747d6d5** |
-| Slice-7 PR base | **def85e6c9880335b310747d2098bbd22d0c821df** |
-| Slice-7 base freshness | 0 commits behind main |
-| Slice-7 mergeability | mergeable |
-| Slice-7 exact-HEAD Forgejo checks | success |
-| Slice-7 exact-HEAD Actions run | PR verification run #152, success |
-| Accepted Slice-7 implementation HEAD | **NONE RECORDED YET** |
+| Accepted Slice-7 implementation HEAD | **8173104582f69f79cdb46b70a3c78fd702d229aa** |
+| Slice-7 Agent-50 verdict | **BLOCKER 0 / MAJOR 0 / MINOR 0 — ACCEPT** |
+| Slice-7 exact-HEAD Forgejo checks | **4/4 required contexts successful** |
+| Slice-7 exact-HEAD Actions run | **PR verification run #159** |
+| Slice-7 merge commit / current main | **25756f5ffd6e50edc965fac51fdeae7997c1f746** |
+| Slice-7 merged state | **merged 2026-09-21 through Forgejo PR #6** |
 
-Forgejo PR #6 currently contains no submitted review and no PR conversation comment recording independent Agent-50 acceptance. Green CI and mergeability are necessary evidence, but under AGENTS.md they are not substitutes for the independent game-acceptance gate.
+The accepted implementation HEAD is exactly the revision merged into main.
 
-This integration therefore reconciles Slice 8 against the exact current Slice-7 candidate HEAD, but cannot call that candidate the accepted HEAD.
+The final accepted HEAD is three commits ahead of the previously integrated candidate **7dc4a3e037b2e7cb4e5aa3f27d19f4218747d6d5**:
 
-If Agent 50 later accepts **7dc4a3e037b2e7cb4e5aa3f27d19f4218747d6d5** unchanged, Agent 00 needs only a final dependency refresh and confirmation that the accepted exact HEAD is still this one.
+- **5e58f4e38f651221db18d59979a35b31d3627abc** — align static generic condition validation;
+- **4b07f8830fecba662c1608b88e524d428459c366** — mutation-test static discovery condition payloads;
+- **8173104582f69f79cdb46b70a3c78fd702d229aa** — preserve static validator diagnostics.
 
-If Slice-7 HEAD moves before acceptance, Agent 00 must refresh the exact accepted revision. Any material change to sentry timing, continuous-practice rate, Skill relevance, Mastery curves, Method discovery/availability, Method UI or persistence must be returned to the owning Slice-8 discipline before implementation readiness is declared.
+Those repairs affect validation correctness and test proof. Refresh against current main confirms they do **not** materially change the Slice-8 Health-sensitive implementation seams: sentry timing, resolved continuous-practice tuning, Skill/Mastery relationships, Method discovery/availability, Method UI, persistence model, action execution chunking or death/reset architecture.
+
+The Slice-7 dependency gate is therefore satisfied.
 
 ---
 
@@ -289,7 +293,7 @@ The broader survival document allows future DefenceFactor systems. Slice 8 delib
 
 # 9. Continuous dangerous execution
 
-The current Slice-7 candidate already simulates long actions in bounded intervals of at most 30 in-loop seconds. Health extends that path; it does not add a parallel combat simulator.
+The accepted and merged Slice-7 implementation already simulates long actions in bounded intervals of at most 30 in-loop seconds. Health extends that path; it does not add a parallel combat simulator.
 
 For a positive danger rate:
 
@@ -405,7 +409,7 @@ Binding danger:
 - **95 Health/hour**
 - disclosure: **known**
 
-Resolved current Slice-7 candidate behavior used for tuning:
+Resolved accepted Slice-7 behavior used for tuning:
 
 - effective authored/runtime base time before progression: **13,500 seconds / 225 minutes**
 - committed action
@@ -732,7 +736,7 @@ The fatal state should receive focus/announcement before retained-progression co
 
 # 17. Slice-7 Method compatibility
 
-Slice 8 preserves the accepted Slice-7 design contract represented by current candidate HEAD 7dc4a3e037b2e7cb4e5aa3f27d19f4218747d6d5:
+Slice 8 preserves the accepted Slice-7 design contract implemented at exact HEAD **8173104582f69f79cdb46b70a3c78fd702d229aa** and merged into current main:
 
 - Method existence, discovery and availability are separate truths;
 - hidden alternatives remain absent;
@@ -1058,9 +1062,17 @@ Also out of scope:
 
 ---
 
-# 25. Reconciliation against the current Slice-7 candidate
+# 25. Reconciliation against the accepted and merged Slice-7 implementation
 
-The exact current Slice-7 candidate HEAD **7dc4a3e037b2e7cb4e5aa3f27d19f4218747d6d5** supplies the implementation seams Slice 8 expects:
+The exact independently accepted Slice-7 implementation HEAD is:
+
+**8173104582f69f79cdb46b70a3c78fd702d229aa**
+
+It is merged into current main at:
+
+**25756f5ffd6e50edc965fac51fdeae7997c1f746**
+
+The accepted implementation supplies the implementation seams Slice 8 expects:
 
 - generic ActionMethod discovery through discoveredIf;
 - exact west-watch discovery for Slip past him;
@@ -1074,56 +1086,48 @@ The exact current Slice-7 candidate HEAD **7dc4a3e037b2e7cb4e5aa3f27d19f4218747d
 - current save repair path and createLoopState path provide the required places for a new loop-local field;
 - existing endLoop("death") / settleLoop / Begin Next Loop architecture can be reused;
 - the current hidden sentry practice.failure branch is a clear seam to retire rather than preserve beside Health;
-- resolved sentry sword timing/practice inputs match the Gameplay tuning used above;
+- the resolved sentry Swordplay base remains 13,500 seconds;
+- the resolved sentry exact-practice framework tuning remains 1/600 rep per in-loop second;
+- existing Skill/Mastery timing relationships used by the Slice-8 balance seeds remain intact;
 - existing status-strip and Method chooser provide the UX insertion points without a new dashboard;
-- static and runtime/editable validators already form the paired validation architecture to extend.
+- static and runtime/editable validators remain the paired validation architecture to extend.
 
-No Slice-8 contradiction with this candidate was found.
+The final three Slice-7 repair commits after the earlier candidate are validation/test repairs only. They do not alter the gameplay, persistence or UX assumptions above.
 
-This is still **candidate reconciliation**, not final dependency satisfaction, because independent Slice-7 acceptance has not yet been recorded.
+No Slice-8 contradiction with the accepted and merged Slice-7 implementation was found.
+
+The required dependency reconciliation is complete.
 
 ---
 
 # 26. Unresolved findings and dependency gate
 
-There is exactly one implementation-readiness blocker.
+There are **no unresolved implementation-readiness findings**.
 
-## BLOCKER S8-DEP-01 — Slice-7 implementation has not completed independent acceptance
+The former dependency blocker **S8-DEP-01** is closed:
 
-**Owner:** Agent 50 — Code Reviewer / Game Acceptance.
+- Agent 50 independently accepted exact Slice-7 implementation HEAD **8173104582f69f79cdb46b70a3c78fd702d229aa**;
+- the acceptance verdict was **BLOCKER 0 / MAJOR 0 / MINOR 0 — ACCEPT**;
+- all four required Forgejo status contexts for that exact HEAD are successful;
+- Forgejo PR #6 merged that exact implementation into main;
+- current main is **25756f5ffd6e50edc965fac51fdeae7997c1f746**;
+- Slice-8 planning PR #7 has been rebased onto that merged main;
+- the final Slice-7 repair delta does not materially change any Slice-8 Health contract assumption.
 
-**Current exact candidate:**  
-**7dc4a3e037b2e7cb4e5aa3f27d19f4218747d6d5**
-
-**Current evidence:**
-
-- PR #6 open;
-- candidate is mergeable;
-- candidate is current with main;
-- exact-HEAD Forgejo Actions checks are green;
-- no submitted Forgejo review or PR comment records Agent-50 acceptance.
-
-**Smallest required repair:**
-
-1. Agent 50 completes independent final Slice-7 acceptance against the exact current PR #6 HEAD.
-2. Agent 50 records the exact accepted HEAD and verdict.
-3. Agent 00 refreshes PR #6 and the accepted exact HEAD.
-4. If the accepted HEAD is still **7dc4a3e037b2e7cb4e5aa3f27d19f4218747d6d5**, confirm this integration unchanged and close the dependency gate.
-5. If the accepted HEAD differs materially in sentry timing/practice/progression, Method discovery/availability, persistence or Method UI, return only the affected decision to the owning Slice-8 specialist before declaring readiness.
-
-No Agent-40 implementation work is needed to repair this blocker.
-
-No Story, Gameplay or UX specialist repair is currently required.
+No Story, Gameplay, UX or Agent-40 repair is required before Slice-8 implementation begins.
 
 ---
 
 # 27. Final readiness verdict
 
-The Slice-8 implementation contract itself is complete:
+The Slice-8 implementation contract is complete and its upstream dependency is satisfied:
 
 - Story ready;
 - Gameplay ready;
 - UX ready;
+- Slice-7 exact implementation independently accepted;
+- Slice-7 accepted implementation merged into current main;
+- final accepted Slice-7 state reconciled;
 - Health model settled;
 - damage and sentry tuning settled;
 - Method-specific danger settled;
@@ -1136,14 +1140,10 @@ The Slice-8 implementation contract itself is complete:
 - validation settled;
 - test/acceptance coverage settled;
 - Slice-9 exclusions explicit;
-- no implementation-critical design choice is intentionally delegated to Agent 40.
+- no implementation-critical design choice remains for Agent 40 to invent.
 
-However, the required upstream dependency has not yet crossed independent acceptance.
+# SLICE 8 IMPLEMENTATION READY
 
-# SLICE 8 IMPLEMENTATION NOT READY
+Agent 40 may implement the smallest coherent Slice-8 Health vertical slice against this contract.
 
-**Exact blocker:** Slice-7 PR #6 has no recorded independent Agent-50 acceptance for candidate HEAD **7dc4a3e037b2e7cb4e5aa3f27d19f4218747d6d5**.
-
-**Owner:** Agent 50.
-
-**Smallest repair:** independently accept the exact Slice-7 implementation HEAD, then have Agent 00 refresh/reconcile that accepted exact HEAD against this contract.
+This planning verdict does not merge PR #7 and does not authorize pulling Slice-9 systems forward.
