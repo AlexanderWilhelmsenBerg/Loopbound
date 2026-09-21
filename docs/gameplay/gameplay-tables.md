@@ -90,9 +90,9 @@ The effective shipped content contains **51 `ActionDef`s**: 38 JSON-authored act
 | `act_fuse_the_proof` | Fuse the evidence into one proof | Study | None | — | ✓ | ✓ | ✓ | |
 | `act_confront_wizard` | Confront Aldous Vane | Social | None | ✓ | — | — | ✓ | Base covers the social resolutions; force overrides only where listed below. |
 
-### Slice 6 PR #5 additions — complete but unmerged
+### Slice 6 teacher additions — shipped
 
-Forgejo PR #5 adds two Bellhollow `ActionDef`s. They are part of the implementation candidate, not shipped `main` until merge; the Slice-2 baseline above therefore remains historically correct at 51 shipped actions.
+Forgejo PR #5 was independently accepted and merged. These two Bellhollow `ActionDef`s are shipped on `main`.
 
 | Action ID | Readable name | Category | Exertion | L | P | C | M | Gameplay rationale |
 | --- | --- | --- | --- | :---: | :---: | :---: | :---: | --- |
@@ -100,6 +100,14 @@ Forgejo PR #5 adds two Bellhollow `ActionDef`s. They are part of the implementat
 | `act_learn_measure_and_recovery_from_serah` | Learn measure and recovery from Serah | Train | Moderate | — | ✓ | — | — | Real 1800-second instruction; raises future learning potential only. Its method explicitly awards zero exact and broad Mastery. |
 
 The demonstration completion flag is loop-local. The retained source fact and authoritative Skill ceiling are persistent progression; the lesson does not add a second persistent purchase/completion flag.
+
+### Slice 7 PR #6 addition — implementation candidate
+
+PR #6 adds one separate Bellhollow capability lesson. It is not shipped until PR #6 is reviewed and merged.
+
+| Action ID | Readable name | Category | Exertion | L | P | C | M | Gameplay rationale |
+| --- | --- | --- | --- | :---: | :---: | :---: | :---: | --- |
+| `act_learn_quiet_footwork_from_serah` | Learn quiet footwork from Serah | Train | Moderate | — | ✓ | — | — | 900-second watch-drill instruction. Grants only the retained quiet-footwork capability; zero authored exact/broad Mastery and no formal Skill relationship. |
 
 ### Prologue-authored actions
 
@@ -175,9 +183,11 @@ Every other shipped Method has no Swordsmanship relationship unless explicitly a
 
 Exact Mastery, broad group Mastery and Skill are independent ledgers: one qualifying action can change all three according to separate rules, and any of the three gains may independently be zero.
 
-The Slice-6 PR #5 demonstration and lesson methods intentionally have **no** `skillRelationship`, so neither is a Swordsmanship practice source and neither grants competence. The lesson's progression is the separate generic `raiseSkillCeilingAtLeast(swordsmanship, 50)` event effect; its method authors `taskRepGain: 0` and `groupRepGain: 0`. No Slice-7 combat Method is introduced.
+The shipped Slice-6 demonstration and lesson methods intentionally have **no** `skillRelationship`, so neither is a Swordsmanship practice source and neither grants competence. The lesson's progression is the separate generic `raiseSkillCeilingAtLeast(swordsmanship, 50)` event effect; its method authors `taskRepGain: 0` and `groupRepGain: 0`.
 
-## Slice 6 teacher-raised ceiling table — complete but unmerged
+Slice 7 does not add a formal quiet-footwork Skill. `method_slip_past` still has no Swordsmanship relationship: its exact sentry familiarity is shared with the encounter, its broad Method family is Stealth, and its discovery/availability gates are separate from Skill progression. The quiet-footwork lesson also has no `skillRelationship` and authors zero exact/broad Mastery gain.
+
+## Slice 6 teacher-raised ceiling table — shipped
 
 | Step | Gate / state | Base loop time | Persistent effect | Skill gain | Mastery gain |
 | --- | --- | ---: | --- | ---: | ---: |

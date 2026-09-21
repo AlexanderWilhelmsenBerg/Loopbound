@@ -347,4 +347,117 @@ describe("content-schema/validate.mjs", () => {
     expect(output).toContain("raiseSkillCeilingAtLeast value");
   });
 
+
+  it("rejects malformed recognized condition payloads in Method discovery", () => {
+    patchPack("src/content/story/hollow.json", (pack) => {
+      const action = pack.actions.find((candidate: { id: string }) =>
+        candidate.id === "act_fight_bandit_sentry"
+      );
+      const slip = action.methods.find((candidate: { id: string }) =>
+        candidate.id === "method_slip_past"
+      );
+      slip.discoveredIf = [
+        { type: "flag", flag: "", equals: { invalid: true } },
+        { type: "loopFlag", equals: true },
+        { type: "aptitudeAtLeast", school: "evocation" },
+        { type: "aptitudeBelow", school: "evocation", level: -1 },
+        { type: "journalTopic" },
+        { type: "loopNumberAtLeast", loop: 0 },
+        { type: "resourceAtLeast", resourceId: "", amount: "1" },
+        { type: "journalTopicCountAtLeast", prefix: "", count: -1 },
+        { type: "region" },
+        { type: "skillAtLeast", skillId: "swordsmanship", competence: 0 },
+        { type: "skillKnown" },
+        { type: "skillCeilingBelow", skillId: "swordsmanship", value: 0 },
+        { type: "skillAtCurrentCeiling" },
+      ];
+    });
+
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("flag needs a non-empty flag");
+    expect(output).toContain("flag needs a scalar equals value");
+    expect(output).toContain("loopFlag needs a non-empty flag");
+    expect(output).toContain("aptitudeAtLeast level");
+    expect(output).toContain("aptitudeBelow level");
+    expect(output).toContain("journalTopic needs a non-empty topicId");
+    expect(output).toContain("loopNumberAtLeast loop");
+    expect(output).toContain("resourceAtLeast needs a non-empty resourceId");
+    expect(output).toContain("resourceAtLeast amount");
+    expect(output).toContain("journalTopicCountAtLeast needs a non-empty prefix");
+    expect(output).toContain("journalTopicCountAtLeast count");
+    expect(output).toContain("region needs a non-empty regionId");
+    expect(output).toContain("skillAtLeast competence");
+    expect(output).toContain("skillKnown needs non-empty skillId");
+    expect(output).toContain("skillCeilingBelow value");
+    expect(output).toContain("skillAtCurrentCeiling needs non-empty skillId");
+  });
+
+  it("rejects an explicit non-array discoveredIf without crashing static validation", () => {
+    patchPack("src/content/story/hollow.json", (pack) => {
+      const action = pack.actions.find((candidate: { id: string }) =>
+        candidate.id === "act_fight_bandit_sentry"
+      );
+      const slip = action.methods.find((candidate: { id: string }) =>
+        candidate.id === "method_slip_past"
+      );
+      slip.discoveredIf = {
+        type: "journalTopic",
+        topicId: "poi_hollow_west_watch",
+      };
+    });
+
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain(
+      "discoveredIf must be a non-empty condition array; omit it for legacy behavior",
+    );
+  });
+
+  it("rejects malformed and dangling Method discovery predicates", () => {
+    patchPack("src/content/story/hollow.json", (pack) => {
+      const action = pack.actions.find((candidate: { id: string }) =>
+        candidate.id === "act_fight_bandit_sentry"
+      );
+      const slip = action.methods.find((candidate: { id: string }) =>
+        candidate.id === "method_slip_past"
+      );
+      slip.discoveredIf = [];
+    });
+    let result = validate();
+    expect(result.status).toBe(1);
+    expect(result.output).toContain("discoveredIf must be a non-empty condition array");
+
+    patchPack("src/content/story/hollow.json", (pack) => {
+      const action = pack.actions.find((candidate: { id: string }) =>
+        candidate.id === "act_fight_bandit_sentry"
+      );
+      const slip = action.methods.find((candidate: { id: string }) =>
+        candidate.id === "method_slip_past"
+      );
+      slip.discoveredIf = [{ type: "journalTopic", topicId: "poi_missing_watch" }];
+    });
+    result = validate();
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('unknown journalTopic "poi_missing_watch"');
+  });
+
+  it("rejects undeclared persistent Method gates and duplicate Method ids", () => {
+    patchPack("src/content/story/hollow.json", (pack) => {
+      const action = pack.actions.find((candidate: { id: string }) =>
+        candidate.id === "act_fight_bandit_sentry"
+      );
+      const slip = action.methods.find((candidate: { id: string }) =>
+        candidate.id === "method_slip_past"
+      );
+      slip.requirements = [{ type: "flag", flag: "skill_shadowstep_knwon", equals: true }];
+      action.methods[1].id = action.methods[0].id;
+    });
+
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain('unknown persistent flag "skill_shadowstep_knwon"');
+    expect(output).toContain("duplicate method id");
+  });
+
 });

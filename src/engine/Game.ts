@@ -460,17 +460,32 @@ export class Game {
     return this.state.loop.worldState[`done_${actionId}`] === true;
   }
 
-  methodAvailable(method: ActionMethod): boolean {
-    return allConditionsMet(this.state, this.content, method.requirements);
+  /** Discovery is authored truth, not persisted Method state. Legacy Methods
+   *  omit discoveredIf and remain known whenever their parent action is visible. */
+  methodDiscovered(method: ActionMethod): boolean {
+    if (method.discoveredIf === undefined) return true;
+    // Runtime/editor content is data, not trusted TypeScript. Malformed explicit
+    // discovery predicates fail closed even if validation was bypassed.
+    if (!Array.isArray(method.discoveredIf) || method.discoveredIf.length === 0) return false;
+    return allConditionsMet(this.state, this.content, method.discoveredIf);
   }
 
-  /** Locked methods the player should still be shown, named and untakeable.
-   *  Hiding a locked method is right when the answer is "train the school you
-   *  can already see"; it is wrong when the answer is a capability that does
-   *  not exist yet, because then a placeholder and a missing feature look
-   *  identical. Opting in is `lockedHint`, so nothing else starts advertising. */
+  methodAvailable(method: ActionMethod): boolean {
+    return (
+      this.methodDiscovered(method) &&
+      allConditionsMet(this.state, this.content, method.requirements)
+    );
+  }
+
+  /** Only legitimately discovered Methods may expose a lock reason. lockedHint
+   *  is player-safe presentation copy; it never authorizes discovery itself. */
   shownLockedMethods(action: ActionDef): ActionMethod[] {
-    return action.methods.filter((m) => m.lockedHint !== undefined && !this.methodAvailable(m));
+    return action.methods.filter(
+      (m) =>
+        this.methodDiscovered(m) &&
+        m.lockedHint !== undefined &&
+        !allConditionsMet(this.state, this.content, m.requirements)
+    );
   }
 
   /** Deposit-aware readiness: a picked-over patch yields nothing until you

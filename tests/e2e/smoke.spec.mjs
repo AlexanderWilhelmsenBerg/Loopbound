@@ -76,7 +76,7 @@ test("shows a locked method that names what it needs, beside the ones you can ta
   action.methods.push({
     id: "m_locked_probe",
     label: "Slip through the gap",
-    requirements: [{ type: "flag", flag: "e2e_flag_nothing_sets", equals: true }],
+    requirements: [{ type: "flag", flag: "skill_shadowstep_known", equals: true }],
     lockedHint: "a way of moving you have not been taught",
     primaryStat: "muscleMemory:stealth",
     animationCategory: "stealth",
@@ -88,11 +88,16 @@ test("shows a locked method that names what it needs, beside the ones you can ta
 
   await nav.getByRole("button", { name: /World/ }).click();
   const row = page.locator(".action-row", { hasText: "Search the hedgerow" });
-  await expect(row.getByRole("button", { name: /Search/ })).toBeEnabled();
-  const locked = row.getByRole("button", { name: /Slip through the gap/ });
+  const available = row.getByRole("button", { name: /Search Selected · Available/i });
+  await expect(available).toBeEnabled();
+  await expect(available).toHaveAttribute("aria-pressed", "true");
+  await expect(row.getByRole("button", { name: "Do it — Search", exact: true })).toBeEnabled();
+  const locked = row.getByRole("group", { name: /Slip through the gap\. Unavailable/i });
   await expect(locked).toBeVisible();
-  await expect(locked).toBeDisabled();
-  await expect(locked).toContainText("needs a way of moving you have not been taught");
+  await locked.focus();
+  await expect(locked).toBeFocused();
+  await expect(locked).toContainText("Unavailable");
+  await expect(locked).toContainText("Needs a way of moving you have not been taught");
 });
 
 test("completed Mastery remains truthful and readable at 400px with 1.3× text", async ({ page }) => {
@@ -235,7 +240,7 @@ test("recognized Swordsmanship becomes Learning and stays usable at 400px / 1.3x
   await nav.getByRole("button", { name: /World/ }).click();
   const row = page.locator(".action-row", { hasText: "Search the hedgerow" });
   const actionButton = row.getByRole("button", { name: /Search/ });
-  await expect(actionButton).toContainText(/×/);
+  await expect(actionButton.locator(".time-cost")).toBeVisible();
   const details = row.locator("details.progression-detail");
   const summary = details.locator("summary");
   await expect(summary).toHaveText("Why this time?");
@@ -243,6 +248,7 @@ test("recognized Swordsmanship becomes Learning and stays usable at 400px / 1.3x
   await expect(summary).toBeFocused();
   await summary.press("Enter");
   await expect(details).toHaveAttribute("open", "");
+  await expect(details).toContainText("Resulting speed");
   await expect(details).toContainText("Swordsmanship 1.10×");
 
   const noHorizontalOverflow = await page.evaluate(
@@ -332,4 +338,148 @@ test("Slice 6 teacher chain is truthful and accessible at 400px / 1.3x", async (
     () => document.documentElement.scrollWidth <= window.innerWidth,
   );
   expect(noHorizontalOverflow).toBe(true);
+});
+
+
+test("Slice 7 sentry Methods obey discovery, capability, keyboard and narrow-screen boundaries", async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 800 });
+  await page.getByRole("button", { name: "A boy" }).click();
+  await closeDialogue(page);
+
+  const nav = page.getByRole("navigation", { name: "Game screens" });
+  await nav.getByRole("button", { name: /Settings/ }).click();
+  await page.getByLabel("Text size").selectOption("1.3");
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export save" }).click();
+  const download = await downloadPromise;
+  const downloadPath = await download.path();
+  if (!downloadPath) throw new Error("Exported save had no local path");
+  const exported = readFileSync(downloadPath, "utf8").trim();
+  const save = JSON.parse(Buffer.from(exported, "base64").toString("utf8"));
+
+  save.flags ??= {};
+  save.persistent.journal ??= { topics: [] };
+  save.persistent.journal.topics ??= [];
+  save.loop.worldState ??= {};
+  save.flags.wore_amulet_once = true;
+  save.loop.loopNumber = 2;
+  save.loop.currentRegionId = "amulet_hollow";
+  save.loop.activeTask = null;
+  save.loop.ended = null;
+  delete save.loop.worldState.sentry_down;
+  delete save.loop.worldState.has_sword;
+
+  const importSave = async () => {
+    await nav.getByRole("button", { name: /Settings/ }).click();
+    const encoded = Buffer.from(JSON.stringify(save), "utf8").toString("base64");
+    await page.getByPlaceholder("Paste an exported save here to import…").fill(encoded);
+    await page.getByRole("button", { name: "Import save" }).click();
+    await expect(page.getByText("Save imported.")).toBeVisible();
+    await nav.getByRole("button", { name: /World/ }).click();
+  };
+
+  // Broader patrol knowledge and the movement capability still do not make the
+  // exact sentry route conceivable.
+  save.persistent.journal.topics = ["topic_bandit_movements"];
+  save.flags.skill_shadowstep_known = true;
+  await importSave();
+  const sentry = page.locator(".action-row", { hasText: "Deal with the bandit sentry" });
+  await expect(sentry).toBeVisible();
+  await expect(sentry.getByText("Slip past him", { exact: true })).toHaveCount(0);
+  await expect(sentry.getByText(/a way of moving you have not been taught/i)).toHaveCount(0);
+  await expect(page.getByText(/skill_shadowstep_known|Shadowstep/i)).toHaveCount(0);
+
+  // Exact observation reveals the approach, but not the capability to execute it.
+  save.persistent.journal.topics = ["topic_bandit_movements", "poi_hollow_west_watch"];
+  delete save.flags.skill_shadowstep_known;
+  await importSave();
+  const unavailable = page.getByRole("group", {
+    name: /Slip past him\. Unavailable\. Needs a way of moving you have not been taught/i,
+  });
+  await expect(unavailable).toBeVisible();
+  await unavailable.focus();
+  await expect(unavailable).toBeFocused();
+  await expect(unavailable).toContainText("Unavailable");
+  await expect(unavailable).toContainText("Needs a way of moving you have not been taught");
+  await expect(page.getByText(/skill_shadowstep_known|Shadowstep/i)).toHaveCount(0);
+
+  // Capability-first plus later observation is immediately available. Give the
+  // player a sword as well so the contextual multi-Method chooser is exercised.
+  save.flags.skill_shadowstep_known = true;
+  save.loop.worldState.has_sword = true;
+  await importSave();
+  const choice = page.getByRole("button", { name: /Slip past him.*Available/i });
+  await expect(choice).toBeVisible();
+  await choice.focus();
+  await expect(choice).toBeFocused();
+  await choice.press("Enter");
+  await expect(choice).toHaveAttribute("aria-pressed", "true");
+
+  const execute = page.getByRole("button", { name: "Do it — Slip past him" });
+  await expect(execute).toBeEnabled();
+  const choiceBox = await choice.boundingBox();
+  const executeBox = await execute.boundingBox();
+  expect(choiceBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+  expect(executeBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+  const why = page.locator(".method-execute details.progression-detail");
+  const whySummary = why.locator("summary");
+  await whySummary.focus();
+  await expect(whySummary).toBeFocused();
+  await whySummary.press("Enter");
+  await expect(why).toHaveAttribute("open", "");
+  await expect(why).toContainText(/Exact familiarity/);
+
+  const noHorizontalOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth,
+  );
+  expect(noHorizontalOverflow).toBe(true);
+
+  await execute.click();
+  await expect(page.getByText("Approach: Slip past him", { exact: true })).toBeVisible();
+  await expect(page.getByText(/skill_shadowstep_known|Shadowstep/i)).toHaveCount(0);
+});
+
+test("Slice 7 quiet footwork is a separate Bellhollow lesson, not a Learning Method track", async ({ page }) => {
+  await page.getByRole("button", { name: "A girl" }).click();
+  await closeDialogue(page);
+
+  const nav = page.getByRole("navigation", { name: "Game screens" });
+  await nav.getByRole("button", { name: /Settings/ }).click();
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export save" }).click();
+  const download = await downloadPromise;
+  const downloadPath = await download.path();
+  if (!downloadPath) throw new Error("Exported save had no local path");
+  const exported = readFileSync(downloadPath, "utf8").trim();
+  const save = JSON.parse(Buffer.from(exported, "base64").toString("utf8"));
+  save.flags ??= {};
+  save.flags.wore_amulet_once = true;
+  delete save.flags.skill_shadowstep_known;
+  save.loop.currentRegionId = "village_bellhollow";
+  save.loop.activeTask = null;
+  save.loop.ended = null;
+
+  const encoded = Buffer.from(JSON.stringify(save), "utf8").toString("base64");
+  await page.getByPlaceholder("Paste an exported save here to import…").fill(encoded);
+  await page.getByRole("button", { name: "Import save" }).click();
+  await expect(page.getByText("Save imported.")).toBeVisible();
+
+  await nav.getByRole("button", { name: /World/ }).click();
+  const lesson = page.locator(".action-row", { hasText: "Learn quiet footwork from Serah" });
+  await expect(lesson).toBeVisible();
+  await expect(lesson).toContainText(/controlled foot placement, balance, and weight transfer/i);
+  const button = lesson.getByRole("button", { name: /Learn quiet footwork/ });
+  await expect(button).toContainText("15m");
+  await button.click();
+  await expect(page.getByText("Approach: Learn quiet footwork", { exact: true })).toBeVisible();
+
+  await nav.getByRole("button", { name: /Mastery|Learning/ }).click();
+  const learningView = page.locator("main .view").filter({
+    has: page.getByRole("heading", { name: /Mastery|Learning/ }),
+  });
+  await expect(learningView).toBeVisible();
+  await expect(learningView.getByText(/Methods|Slip past him|quiet footwork/i)).toHaveCount(0);
 });

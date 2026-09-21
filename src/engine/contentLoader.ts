@@ -22,6 +22,7 @@ export function buildContentIndex(balance: BalanceConfig, packs: ContentPack[]):
     loreFragments: {},
     journalTopics: {},
     deposits: {},
+    flagsDefined: [],
   };
 
   const put = <T extends { id: string }>(map: Record<string, T>, items: T[] | undefined, kind: string, packId: string) => {
@@ -50,6 +51,9 @@ export function buildContentIndex(balance: BalanceConfig, packs: ContentPack[]):
     put(idx.loreFragments, pack.loreFragments, "lore", pack.packId);
     put(idx.journalTopics, pack.journalTopics, "journalTopic", pack.packId);
     put(idx.deposits, pack.deposits, "deposit", pack.packId);
+    for (const flag of pack.flagsDefined ?? []) {
+      if (!idx.flagsDefined.includes(flag)) idx.flagsDefined.push(flag);
+    }
     for (const school of pack.schools ?? []) {
       idx.schools[school.id] = school;
     }

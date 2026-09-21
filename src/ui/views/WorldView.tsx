@@ -293,8 +293,12 @@ function ActionRow({ action }: { action: ActionDef }) {
   const done = action.repeatable === false && g.actionDoneThisLoop(action.id);
   const busy = g.state.loop.activeTask !== null;
   const methods = action.methods.filter((m) => g.methodAvailable(m));
-  const lockedMethods = action.methods.filter((m) => !g.methodAvailable(m));
   const namedLocked = g.shownLockedMethods(action);
+  const unnamedLocked = action.methods.filter(
+    (m) => g.methodDiscovered(m) && !g.methodAvailable(m) && !m.lockedHint,
+  );
+  const shownIds = new Set([...methods, ...namedLocked].map((m) => m.id));
+  const shownMethods = action.methods.filter((m) => shownIds.has(m.id));
   const blocked = g.actionBlockedReason(action);
 
   return (
@@ -306,24 +310,158 @@ function ActionRow({ action }: { action: ActionDef }) {
       {action.description && <div className="action-desc">{g.template(action.description)}</div>}
       {!done && (
         <div className="method-btns">
-          {methods.map((m) => (
-            <MethodButton key={m.id} action={action} method={m} busy={busy} blocked={blocked} />
-          ))}
-          {namedLocked.map((m) => (
-            <button key={m.id} className="locked" disabled title={m.lockedHint}>
-              <div>
-                <span aria-hidden="true">🔒</span> {m.label}{" "}
-                <span className="dim">— needs {m.lockedHint}</span>
-              </div>
-            </button>
-          ))}
-          {methods.length === 0 && lockedMethods.some((m) => !m.lockedHint) && (
+          {shownMethods.length >= 2 ? (
+            <MethodChooser
+              action={action}
+              shownMethods={shownMethods}
+              availableMethods={methods}
+              busy={busy}
+              blocked={blocked}
+            />
+          ) : (
+            <>
+              {methods.map((m) => (
+                <MethodButton key={m.id} action={action} method={m} busy={busy} blocked={blocked} />
+              ))}
+              {namedLocked.map((m) => (
+                <LockedMethodCard key={m.id} method={m} />
+              ))}
+            </>
+          )}
+          {methods.length === 0 && unnamedLocked.length > 0 && (
             <span className="hint">No available approach yet — check what you have learned.</span>
           )}
         </div>
       )}
       {!done && blocked && <span className="hint">{blocked}</span>}
     </div>
+  );
+}
+
+function MethodOutcome({ method, action }: { method: ActionMethod; action: ActionDef }) {
+  const g = game();
+  const effSec = effectiveActionTimeSec(g.state, g.content, action, method);
+  return (
+    <>
+      <span className="time-cost">{fmtLoopTime(effSec)}</span>
+      {(method.costs ?? []).length > 0 && (
+        <span className="cost-tag">
+          {(method.costs ?? [])
+            .map((c) => `${c.amount} ${g.content.resources[c.resourceId]?.displayName ?? c.resourceId}`)
+            .join(", ")}
+        </span>
+      )}
+    </>
+  );
+}
+
+function LockedMethodCard({ method }: { method: ActionMethod }) {
+  return (
+    <div
+      className="method-choice locked"
+      role="group"
+      tabIndex={0}
+      aria-label={`${method.label}. Unavailable. Needs ${method.lockedHint}.`}
+    >
+      <div className="method-choice-title">
+        <span><span aria-hidden="true">🔒</span> {method.label}</span>
+        <strong>Unavailable</strong>
+      </div>
+      <div className="hint">Needs {method.lockedHint}</div>
+    </div>
+  );
+}
+
+function MethodChooser({
+  action,
+  shownMethods,
+  availableMethods,
+  busy,
+  blocked,
+}: {
+  action: ActionDef;
+  shownMethods: ActionMethod[];
+  availableMethods: ActionMethod[];
+  busy: boolean;
+  blocked: string | null;
+}) {
+  const g = game();
+  const [selectedId, setSelectedId] = useState(availableMethods[0]?.id ?? "");
+  const selected =
+    availableMethods.find((m) => m.id === selectedId) ?? availableMethods[0] ?? null;
+  const selectedAffordable = selected ? g.canAffordMethod(selected) : false;
+  const availableIds = new Set(availableMethods.map((m) => m.id));
+
+  return (
+    <div className="method-chooser" aria-label="Approaches">
+      <div className="method-choice-list" role="group" aria-label="Known approaches">
+        {shownMethods.map((method) =>
+          availableIds.has(method.id) ? (
+            <button
+              key={method.id}
+              type="button"
+              className={`method-choice${selected?.id === method.id ? " selected" : ""}`}
+              aria-pressed={selected?.id === method.id}
+              onClick={() => setSelectedId(method.id)}
+            >
+              <div className="method-choice-title">
+                <span>{method.label}</span>
+                <strong>{selected?.id === method.id ? "Selected · Available" : "Available"}</strong>
+              </div>
+              <div className="method-outcome">
+                <MethodOutcome action={action} method={method} />
+              </div>
+              {!g.canAffordMethod(method) && <div className="hint">Can't afford the cost</div>}
+            </button>
+          ) : (
+            <LockedMethodCard key={method.id} method={method} />
+          ),
+        )}
+      </div>
+
+      {selected && (
+        <div className="method-execute">
+          <div className="method-selection-summary">
+            <strong>Selected: {selected.label}</strong>
+            <span className="method-outcome"><MethodOutcome action={action} method={selected} /></span>
+          </div>
+          <button
+            className="primary method-execute-button"
+            disabled={busy || !selectedAffordable || blocked !== null}
+            onClick={() => g.performAction(action.id, selected.id)}
+          >
+            Do it — {selected.label}
+          </button>
+          {!selectedAffordable && <div className="hint">Can't afford the selected approach</div>}
+          {blocked && <div className="hint">{blocked}</div>}
+          <MethodBreakdown action={action} method={selected} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MethodBreakdown({ action, method }: { action: ActionDef; method: ActionMethod }) {
+  const g = game();
+  const speed = actionSpeedMultiplier(g.state, g.content, action, method);
+  const mastery = actionMasteryBreakdown(g.state, g.content, action, method);
+  const progression = actionProgressionBreakdown(g.state, g.content, action, method);
+  const groupName = mastery.groupId
+    ? g.content.balance.mastery.groups[mastery.groupId]?.displayName ?? mastery.groupId
+    : null;
+  const skill = method.skillRelationship ? g.content.skills[method.skillRelationship.skillId] : undefined;
+  const showSkill = !!skill && isSkillKnown(g.state, skill.id) && method.skillRelationship?.performance === "time";
+
+  return (
+    <details className="progression-detail" id={`progression-${action.id}-${method.id}`}>
+      <summary>Why this time?</summary>
+      <div className="hint">
+        Resulting speed {speed.toFixed(2)}× · Exact familiarity {mastery.taskSpeed.toFixed(2)}×
+        {groupName ? ` · ${groupName} familiarity ${mastery.groupSpeed.toFixed(2)}×` : ""}
+        {showSkill ? ` · ${skill.name} ${progression.skillSpeed.toFixed(2)}×` : ""}
+        {showSkill ? ` · progression ${progression.totalSpeed.toFixed(2)}×` : ""}
+      </div>
+    </details>
   );
 }
 
@@ -339,16 +477,7 @@ function MethodButton({
   blocked: string | null;
 }) {
   const g = game();
-  const effSec = effectiveActionTimeSec(g.state, g.content, action, method);
-  const speed = actionSpeedMultiplier(g.state, g.content, action, method);
-  const mastery = actionMasteryBreakdown(g.state, g.content, action, method);
-  const progression = actionProgressionBreakdown(g.state, g.content, action, method);
   const affordable = g.canAffordMethod(method);
-  const groupName = mastery.groupId
-    ? g.content.balance.mastery.groups[mastery.groupId]?.displayName ?? mastery.groupId
-    : null;
-  const skill = method.skillRelationship ? g.content.skills[method.skillRelationship.skillId] : undefined;
-  const showSkill = !!skill && isSkillKnown(g.state, skill.id) && method.skillRelationship?.performance === "time";
 
   return (
     <div className="method-option">
@@ -357,29 +486,14 @@ function MethodButton({
         onClick={() => g.performAction(action.id, method.id)}
         aria-describedby={`progression-${action.id}-${method.id}`}
       >
-        <div>
-          {method.label}{" "}
-          <span className="time-cost">{fmtLoopTime(effSec)} · {speed.toFixed(2)}×</span>
+        <div className="method-choice-title">
+          <span>{method.label}</span>
+          <MethodOutcome action={action} method={method} />
         </div>
-        {(method.costs ?? []).length > 0 && (
-          <div className="cost-tag">
-            {(method.costs ?? [])
-              .map((c) => `${c.amount} ${g.content.resources[c.resourceId]?.displayName ?? c.resourceId}`)
-              .join(", ")}
-          </div>
-        )}
         {!affordable && <div className="hint">Can't afford the cost</div>}
         {blocked && <div className="hint">{blocked}</div>}
       </button>
-      <details className="progression-detail" id={`progression-${action.id}-${method.id}`}>
-        <summary>Why this time?</summary>
-        <div className="hint">
-          Exact familiarity {mastery.taskSpeed.toFixed(2)}×
-          {groupName ? ` · ${groupName} familiarity ${mastery.groupSpeed.toFixed(2)}×` : ""}
-          {showSkill ? ` · ${skill.name} ${progression.skillSpeed.toFixed(2)}×` : ""}
-          {showSkill ? ` · progression ${progression.totalSpeed.toFixed(2)}×` : ""}
-        </div>
-      </details>
+      <MethodBreakdown action={action} method={method} />
     </div>
   );
 }

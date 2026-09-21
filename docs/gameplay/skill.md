@@ -1,37 +1,25 @@
 # Loopbound Skills — Tree, Learning Math, and Act Gates
 
-**Status:** Slice-5 applied Swordsmanship learning is shipped via Forgejo PR #2. Slice-6 teacher-raised ceiling implementation is complete but unmerged on Forgejo PR #5; independent acceptance/merge remain pending. Slice-7 Method integration planning is active on Forgejo PR #4.  
+**Status:** Slice 5 applied Swordsmanship learning and Slice 6 teacher-raised ceiling are shipped. Slice 7 planning is merged; Method integration is implemented on unmerged Forgejo PR #6. Slice 8 Health planning is separate on PR #7.  
 **Owner:** Agent 20 — Gameplay Mechanics & Balance.  
 **Related:** `plan.md`, `docs/story/acts/act-01-the-hollow.md`, `act-02-the-schools-and-the-prison.md`, `act-03-arenthia-and-the-source-of-magic.md`.
 
-## Current implementation boundary — Slice 5 shipped; Slice 6 complete but unmerged
+## Current implementation boundary — Slice 6 shipped; Slice 7 unmerged
 
-Implemented by Slice 4/5:
+Shipped through Slice 6:
 
 - formal mundane `SkillDef` and sparse persistent competence;
 - exactly one production mundane Skill: `swordsmanship` / **Swordsmanship**;
 - persistent current Skill ceiling and persistent known marker, with safe sparse old-save resolution;
 - explicit `ActionMethod.skillRelationship` metadata for Skill performance and practice;
-- lived-time applied learning with diminishing gain, an exact finite self-taught plateau, and no overflow/banked practice;
-- authored challenge relevance for the fixed west-sentry sword problem;
-- transferable Swordsmanship time performance that stacks with, but does not alter, exact/broad Mastery;
-- recognition only after a resolved positive qualifying practice episode;
-- the existing **Mastery** destination becoming **Learning** only after recognition, while Mastery/Familiarity remains separately visible.
+- lived-time applied learning with diminishing gain, exact self-taught plateau, fixed-problem challenge relevance and transferable Swordsmanship performance;
+- Serah Rook's distinct 300-second Swordsmanship demonstration and 1800-second **measure and recovery** lesson, which raises the resolved Swordsmanship learning ceiling to at least 50 without granting competence or lesson Mastery.
 
-Production practice sources are only the deliberate sword drill and the west sentry's sword Method. Historical Mastery, Aptitude, sentry/story history, equipment ownership, Combat category, IDs, labels and animations do not seed or infer Swordsmanship.
+Slice 7 adds a separate axis rather than another Skill. `ActionMethod.discoveredIf` expresses whether a contextual solution is legitimately conceived; ordinary Method `requirements` then decide whether it is executable. The west-sentry **Slip past him** Method is discovered only from exact retained Journal Knowledge `poi_hollow_west_watch`, while execution additionally requires the independently learned quiet-footwork capability.
 
-Implemented on the unmerged Slice-6 branch/PR #5:
+Quiet footwork is **not** a formal Skill in Slice 7. Serah's separate 900-second watch-drill lesson grants the existing persistent capability `skill_shadowstep_known` and nothing else: no Swordsmanship competence, ceiling, recognition, practice relationship, Method discovery, Journal topic or Mastery. The internal flag name is not player-facing. Capability-first therefore does not reveal the Method; observation-first reveals it as unavailable until the capability is learned.
 
-- one generic content-aware condition context plus `skillKnown`, `skillCeilingBelow`, and `skillAtCurrentCeiling`;
-- one generic monotonic `raiseSkillCeilingAtLeast` effect;
-- a plateau-gated Bellhollow source reveal for Serah Rook, retained as `serah_swordsmanship_source_known`;
-- a 300-second loop-local demonstration with no Skill practice or competence/ceiling reward;
-- an 1800-second lesson whose authored Mastery gains are both zero and whose only Skill progression effect is raising the resolved ceiling to at least `50`;
-- truthful completion feedback (**Learning potential raised**) and a later **Practice is teaching you again.** acknowledgement only after fresh practice produces positive Skill gain.
-
-Slice 6 adds no combat Method, no trainer catalogue, no generic curriculum tree, and no second persistent lesson-complete flag. The authoritative ceiling itself proves the lesson mechanically. Demonstration state is loop-local and resets normally; source knowledge and Skill state persist. Prior capped practice remains discarded.
-
-The later curriculum sections describe future direction beyond this first vertical slice. They are not evidence that those additional sources or higher tiers exist in current gameplay. Broader Method integration remains Slice 7 planning.
+Method familiarity remains derived from the existing exact/broad Mastery architecture. There is no Method XP, Method level, Method-known persistence or global Method screen, and `✓ Fully familiar` still means exact-Mastery completion only.
 
 ## 1. Core learning contract
 

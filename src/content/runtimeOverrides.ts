@@ -254,6 +254,141 @@ function validateMethodSkillRelationship(
   }
 }
 
+
+const conditionTypes = new Set([
+  "flag",
+  "loopFlag",
+  "aptitudeAtLeast",
+  "aptitudeBelow",
+  "journalTopic",
+  "loopNumberAtLeast",
+  "resourceAtLeast",
+  "skillAtLeast",
+  "skillKnown",
+  "skillCeilingBelow",
+  "skillAtCurrentCeiling",
+  "journalTopicCountAtLeast",
+  "region",
+]);
+
+function validateConditionList(
+  value: unknown,
+  content: Partial<ContentIndex>,
+  where: string,
+  requireNonEmpty = false
+): void {
+  if (value === undefined) return;
+  if (!Array.isArray(value)) throw new Error(`${where} must be an array.`);
+  if (requireNonEmpty && value.length === 0) {
+    throw new Error(`${where} must be a non-empty condition array; omit it for legacy behavior.`);
+  }
+
+  const flags = new Set(content.flagsDefined ?? []);
+  for (const [index, condition] of value.entries()) {
+    const at = `${where}[${index}]`;
+    if (!condition || typeof condition !== "object" || Array.isArray(condition)) {
+      throw new Error(`${at} must be a condition object.`);
+    }
+    const c = condition as Record<string, unknown>;
+    const type = String(c.type ?? "");
+    if (!conditionTypes.has(type)) throw new Error(`${at} has unknown condition type: ${type || "<blank>"}`);
+
+    if (type === "flag" || type === "loopFlag") {
+      if (typeof c.flag !== "string" || c.flag.trim().length === 0) {
+        throw new Error(`${at} needs a non-empty flag.`);
+      }
+      if (type === "flag" && !flags.has(c.flag)) {
+        throw new Error(`${at} references undeclared persistent flag: ${c.flag}`);
+      }
+      if (typeof c.equals !== "boolean" && typeof c.equals !== "string" && typeof c.equals !== "number") {
+        throw new Error(`${at} needs a scalar equals value.`);
+      }
+    }
+    if (type === "journalTopic") {
+      if (typeof c.topicId !== "string" || !content.journalTopics || !hasOwn(content.journalTopics, c.topicId)) {
+        throw new Error(`${at} references unknown journalTopic: ${String(c.topicId)}`);
+      }
+    }
+    if (type === "region") {
+      if (typeof c.regionId !== "string" || !content.regions || !hasOwn(content.regions, c.regionId)) {
+        throw new Error(`${at} references unknown region: ${String(c.regionId)}`);
+      }
+    }
+    if (type === "resourceAtLeast") {
+      if (typeof c.resourceId !== "string" || !content.resources || !hasOwn(content.resources, c.resourceId)) {
+        throw new Error(`${at} references unknown resource: ${String(c.resourceId)}`);
+      }
+      finiteNumber(c.amount, `${at} amount`, { min: 0 });
+    }
+    if (type === "aptitudeAtLeast" || type === "aptitudeBelow") {
+      if (typeof c.school !== "string" || !content.schools || !hasOwn(content.schools, c.school)) {
+        throw new Error(`${at} references unknown school: ${String(c.school)}`);
+      }
+      finiteNumber(c.level, `${at} level`, { min: 0 });
+    }
+    if (type === "loopNumberAtLeast") {
+      finiteNumber(c.loop, `${at} loop`, { min: 1 });
+    }
+    if (type === "journalTopicCountAtLeast") {
+      if (typeof c.prefix !== "string" || c.prefix.length === 0) {
+        throw new Error(`${at} needs a non-empty prefix.`);
+      }
+      finiteNumber(c.count, `${at} count`, { min: 0 });
+    }
+    if (
+      type === "skillAtLeast" ||
+      type === "skillKnown" ||
+      type === "skillCeilingBelow" ||
+      type === "skillAtCurrentCeiling"
+    ) {
+      if (typeof c.skillId !== "string" || !content.skills || !hasOwn(content.skills, c.skillId)) {
+        throw new Error(`${at} references unknown Skill: ${String(c.skillId)}`);
+      }
+    }
+    if (type === "skillAtLeast") {
+      finiteNumber(c.competence, `${at} competence`, { min: 0, exclusiveMin: true });
+    }
+    if (type === "skillCeilingBelow") {
+      finiteNumber(c.value, `${at} value`, {
+        min: 0,
+        max: content.balance?.skillLearning?.competenceMax,
+        exclusiveMin: true,
+      });
+    }
+  }
+}
+
+function validateMethodConditionContract(
+  method: Record<string, unknown>,
+  content: Partial<ContentIndex>,
+  where: string
+): void {
+  validateConditionList(method.requirements, content, `${where} requirements`);
+  if (method.discoveredIf !== undefined) {
+    validateConditionList(method.discoveredIf, content, `${where} discoveredIf`, true);
+  }
+
+  if (!Array.isArray(method.discoveredIf) || !Array.isArray(method.requirements)) return;
+  const discovery = new Map<string, unknown>();
+  for (const raw of method.discoveredIf) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+    const c = raw as Record<string, unknown>;
+    if ((c.type === "flag" || c.type === "loopFlag") && typeof c.flag === "string") {
+      discovery.set(`${c.type}:${c.flag}`, c.equals);
+    }
+  }
+  for (const raw of method.requirements) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+    const c = raw as Record<string, unknown>;
+    if ((c.type === "flag" || c.type === "loopFlag") && typeof c.flag === "string") {
+      const key = `${c.type}:${c.flag}`;
+      if (discovery.has(key) && discovery.get(key) !== c.equals) {
+        throw new Error(`${where} contradicts discovery and availability for ${c.flag}.`);
+      }
+    }
+  }
+}
+
 export function cloneContent(content: ContentIndex): ContentIndex {
   return JSON.parse(JSON.stringify(content)) as ContentIndex;
 }
@@ -272,6 +407,15 @@ export function validateEditableContent(value: unknown): ContentIndex {
   if (!content.dialogues || typeof content.dialogues !== "object") throw new Error("Missing dialogues object.");
   if (!content.loreFragments || typeof content.loreFragments !== "object") throw new Error("Missing loreFragments object.");
   if (!content.journalTopics || typeof content.journalTopics !== "object") throw new Error("Missing journalTopics object.");
+  if (!Array.isArray(content.flagsDefined)) throw new Error("flagsDefined must be an array.");
+  const declaredFlags = new Set<string>();
+  for (const flag of content.flagsDefined) {
+    if (typeof flag !== "string" || flag.trim().length === 0) {
+      throw new Error("flagsDefined entries must be non-empty strings.");
+    }
+    if (declaredFlags.has(flag)) throw new Error(`flagsDefined repeats persistent flag: ${flag}`);
+    declaredFlags.add(flag);
+  }
   if (!content.balance.mastery) throw new Error("Missing balance.mastery configuration.");
   const hardCapReps = content.balance.mastery.task?.hardCapReps;
   if (typeof hardCapReps !== "number" || !Number.isFinite(hardCapReps) || hardCapReps <= 0) {
@@ -312,8 +456,19 @@ export function validateEditableContent(value: unknown): ContentIndex {
       throw new Error(`Action ${id} needs at least one method.`);
     }
     validateSemantics(action, `Action ${id}`);
+    const methodIds = new Set<string>();
     for (const method of action.methods) {
+      if (typeof method.id !== "string" || method.id.trim().length === 0) {
+        throw new Error(`Action ${id} has a Method with a blank id.`);
+      }
+      if (methodIds.has(method.id)) throw new Error(`Action ${id} repeats Method id: ${method.id}`);
+      methodIds.add(method.id);
       validateSemantics(method, `Action ${id} method ${method.id}`);
+      validateMethodConditionContract(
+        method as unknown as Record<string, unknown>,
+        content,
+        `Action ${id} method ${method.id}`
+      );
       if ("persistence" in method) {
         throw new Error(`Action ${id} method ${method.id} cannot override persistence semantics.`);
       }
