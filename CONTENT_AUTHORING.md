@@ -276,7 +276,7 @@ Use the generic read-only condition:
 { "type": "healthBelow", "value": 100 }
 ```
 
-The threshold must be finite and within `0..100`; semantics are strict `currentHealth < value`. Slice 8's shipped `Rest and tend yourself` action uses `healthBelow(100)`, takes 1,800 in-loop seconds, restores +20 Health on completion and authors zero Mastery gain so repeating Rest does not become faster.
+The threshold must be finite and within `0..100`; semantics are strict `currentHealth < value`. The Slice-8 PR #9 implementation candidate's `Rest and tend yourself` action uses `healthBelow(100)`, takes 1,800 in-loop seconds, restores +20 Health on completion and authors zero Mastery gain so repeating Rest does not become faster.
 
 Health and its disclosure latch are loop-local physical/presentation state. Same-loop save/load preserves wounds and disclosure. A newly created loop starts at 100 Health with disclosure false. Do not author permanent max-Health, wound, scar, resistance or “Health known” progression.
 
