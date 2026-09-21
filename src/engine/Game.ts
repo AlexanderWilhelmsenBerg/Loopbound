@@ -386,7 +386,7 @@ export class Game {
           frac *
           boost *
           yieldMultiplier(this.state, this.content, out.resourceId);
-        loop.resources[out.resourceId] = (loop.resources[out.resourceId] ?? D(0)).add(amount);
+        this.addResource(out.resourceId, amount);
       }
     }
   }
@@ -706,6 +706,11 @@ export class Game {
 
     if (!this.actionReady(action)) return false;
 
+    // Routine supply use is a start-boundary event. Invalid/hidden choices do
+    // not consume anything, but a legitimate activity reconciles before costs.
+    reconcileRoutineSupplies(this.state, this.content);
+    this.discloseSurvivalFromCurrentState();
+
     const methods = action.methods.filter((m) => this.methodAvailable(m));
     const method = methodId ? methods.find((m) => m.id === methodId) : methods[0];
     if (!method || !this.canAffordMethod(method)) return false;
@@ -906,7 +911,7 @@ export class Game {
             break;
           }
         }
-        loop.resources[grant.resourceId] = (loop.resources[grant.resourceId] ?? D(0)).add(amount);
+        this.addResource(grant.resourceId, amount);
         break;
       }
       case "restoreHealth": {
@@ -984,6 +989,9 @@ export class Game {
     const edge = from?.travelEdges.find((e) => e.toRegionId === regionId);
     if (!edge || !regionUnlocked(this.state, this.content, regionId)) return false;
 
+    reconcileRoutineSupplies(this.state, this.content);
+    this.discloseSurvivalFromCurrentState();
+
     const durationSec = effectiveTravelTimeSec(this.state, this.content, edge.baseTimeCostSec);
     loop.activeTask = {
       kind: "travel",
@@ -1009,6 +1017,8 @@ export class Game {
     if (loop.ended || loop.activeTask) return false;
     const def = this.content.schools[school];
     if (!def || !this.schoolUnlocked(school)) return false;
+    reconcileRoutineSupplies(this.state, this.content);
+    this.discloseSurvivalFromCurrentState();
     loop.activeTask = {
       kind: "study",
       id: school,
