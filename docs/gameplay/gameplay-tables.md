@@ -43,7 +43,7 @@ These defaults exist only so older/imported/browser-override content can continu
 
 Initial inventory verified against `main` at `8e8381fc2357f9a65734eebd6dc7b9f56d9a42e7`.
 
-The effective shipped content contains **51 `ActionDef`s**: 38 JSON-authored actions, 9 repository-owned actions constructed in `src/content/index.ts`, and 4 generated Explore actions. `src/content/story/order.json` is presentation/composition order metadata and does not define another set of actions.
+The unmerged Slice-8 PR #9 candidate resolves to **55 `ActionDef`s**: 42 JSON-authored actions, 9 repository-owned actions constructed in `src/content/index.ts`, and 4 generated Explore actions. Current `main` remains the shipped authority until PR #9 is accepted and manually merged. `src/content/story/order.json` is presentation/composition order metadata and does not define another set of actions.
 
 ### Core-authored actions
 
@@ -108,6 +108,12 @@ Forgejo PR #6 was independently accepted at exact implementation HEAD `817310458
 | Action ID | Readable name | Category | Exertion | L | P | C | M | Gameplay rationale |
 | --- | --- | --- | --- | :---: | :---: | :---: | :---: | --- |
 | `act_learn_quiet_footwork_from_serah` | Learn quiet footwork from Serah | Train | Moderate | — | ✓ | — | — | 900-second watch-drill instruction. Grants only the retained quiet-footwork capability; zero authored exact/broad Mastery and no formal Skill relationship. |
+
+### Slice 8 Health addition — implementation complete on unmerged PR #9
+
+| Action ID | Readable name | Category | Exertion | L | P | C | M | Gameplay rationale |
+| --- | --- | --- | --- | :---: | :---: | :---: | :---: | --- |
+| `act_rest_tend_self` | Rest and tend yourself | Rest | None | ✓ | — | — | — | Fixed 1,800-second Hollow recovery action; +20 Health only on completion; zero authored exact/broad Mastery gain. |
 
 ### Prologue-authored actions
 
@@ -222,7 +228,7 @@ The following groups are the authoritative combinations for actions that declare
 | C+M | `act_follow_bandits`, `act_scout_patrols`, `act_eavesdrop_camp`, `act_listen_gossip` |
 | L+C | `act_search_quartermaster_tent` |
 
-For completeness, the single-semantic actions are intentional: `act_train_swordplay` and `act_walk_with_wren` are **M only**; `act_search_hollow`, `act_wear_amulet`, `act_read_creek_trail`, `act_search_command_tent`, `act_search_reliquary_tent`, `act_rare_magic_shelf`, `act_stolen_grimoires`, `act_tower_field_library`, and `act_vane_master_folios` are **C only**.
+For completeness, the single-semantic actions are intentional: `act_rest_tend_self` is **L only** on the unmerged Slice-8 candidate; `act_train_swordplay` and `act_walk_with_wren` are **M only**; `act_search_hollow`, `act_wear_amulet`, `act_read_creek_trail`, `act_search_command_tent`, `act_search_reliquary_tent`, `act_rare_magic_shelf`, `act_stolen_grimoires`, `act_tower_field_library`, and `act_vane_master_folios` are **C only**.
 
 ## Generated and system behavior boundaries
 
