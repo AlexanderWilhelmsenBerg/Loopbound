@@ -552,3 +552,76 @@ test("Slice 8 Health disclosure and recovery stay usable at 400px / 1.3x", async
   expect(noHorizontalOverflow).toBe(true);
 });
 
+test("Slice 8 onFirstLoss danger stays hidden until damage is actually lived", async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 800 });
+  await page.getByRole("button", { name: "A boy" }).click();
+  await closeDialogue(page);
+
+  const nav = page.getByRole("navigation", { name: "Game screens" });
+  await nav.getByRole("button", { name: /Settings/ }).click();
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export save" }).click();
+  const download = await downloadPromise;
+  const downloadPath = await download.path();
+  if (!downloadPath) throw new Error("Exported save had no local path");
+  const exported = readFileSync(downloadPath, "utf8").trim();
+  const save = JSON.parse(Buffer.from(exported, "base64").toString("utf8"));
+
+  save.flags ??= {};
+  save.loop.worldState ??= {};
+  save.persistent.journal ??= { topics: [] };
+  save.persistent.journal.topics ??= [];
+  save.flags.wore_amulet_once = true;
+  save.loop.loopNumber = 2;
+  save.loop.currentRegionId = "amulet_hollow";
+  save.loop.activeTask = null;
+  save.loop.ended = null;
+  save.loop.health = 100;
+  save.loop.healthDisclosed = false;
+  save.loop.worldState.has_sword = true;
+  delete save.loop.worldState.sentry_down;
+  save.persistent.journal.topics = save.persistent.journal.topics.filter(
+    (id) => id !== "poi_hollow_west_watch",
+  );
+
+  const encoded = Buffer.from(JSON.stringify(save), "utf8").toString("base64");
+  await page.getByPlaceholder("Paste an exported save here to import…").fill(encoded);
+  await page.getByRole("button", { name: "Import save" }).click();
+  await expect(page.getByText("Save imported.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Open Content Studio" }).click();
+  await page.getByPlaceholder("Filter ids or text…").fill("act_fight_bandit_sentry");
+  await page.getByRole("button", { name: "act_fight_bandit_sentry", exact: true }).click();
+  const editor = page.locator(".admin-view textarea");
+  const action = JSON.parse(await editor.inputValue());
+  const sword = action.methods.find((method) => method.id === "method_sword");
+  sword.danger.disclosure = "onFirstLoss";
+  await editor.fill(JSON.stringify(action, null, 2));
+  await page.getByRole("button", { name: "Apply live" }).click();
+  await expect(page.locator(".admin-status")).toContainText("Applied live");
+
+  await nav.getByRole("button", { name: /World/ }).click();
+  const sentry = page.locator(".action-row", { hasText: "Deal with the bandit sentry" });
+  await expect(sentry).toBeVisible();
+  await expect(page.locator(".health-status")).toHaveCount(0);
+  await expect(sentry.getByText("⚠ Health risk", { exact: true })).toHaveCount(0);
+  await expect(sentry.getByText("Slip past him", { exact: true })).toHaveCount(0);
+
+  const swordButton = sentry.getByRole("button", { name: /Swordplay/ }).first();
+  await swordButton.focus();
+  await expect(swordButton).toBeFocused();
+  await swordButton.press("Enter");
+
+  await expect(page.locator(".health-status")).toBeVisible();
+  await expect(page.locator(".health-status")).toContainText(/Health/);
+  await expect(page.locator(".health-alert")).toContainText("Taking damage");
+  const current = await page.locator(".health-status strong").innerText();
+  expect(current).not.toContain("100/100");
+
+  const noHorizontalOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth,
+  );
+  expect(noHorizontalOverflow).toBe(true);
+});
+
