@@ -101,9 +101,9 @@ Forgejo PR #5 was independently accepted and merged. These two Bellhollow `Actio
 
 The demonstration completion flag is loop-local. The retained source fact and authoritative Skill ceiling are persistent progression; the lesson does not add a second persistent purchase/completion flag.
 
-### Slice 7 PR #6 addition — implementation candidate
+### Slice 7 Method-integration addition — shipped
 
-PR #6 adds one separate Bellhollow capability lesson. It is not shipped until PR #6 is reviewed and merged.
+Forgejo PR #6 was independently accepted at exact implementation HEAD `8173104582f69f79cdb46b70a3c78fd702d229aa` and merged. Slice 7 ships one separate Bellhollow capability lesson.
 
 | Action ID | Readable name | Category | Exertion | L | P | C | M | Gameplay rationale |
 | --- | --- | --- | --- | :---: | :---: | :---: | :---: | --- |
