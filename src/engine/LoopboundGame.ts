@@ -1,5 +1,10 @@
 import { Game } from "./Game";
-import type { ContentIndex } from "../model/content";
+import {
+  resolveActionSemantics,
+  type ActionExertion,
+  type ContentIndex,
+  type MethodDangerDef,
+} from "../model/content";
 import type { SchoolId } from "../model/types";
 import {
   actionMasteryBreakdown,
@@ -11,10 +16,16 @@ import {
 import { appendActivityLog } from "./activityLog";
 import { formatPositiveSkillGain } from "./skills";
 import {
-  applyHealthDamage,
+  healthDamageForSeconds,
   resolvedMethodDanger,
   secondsUntilHealthZero,
 } from "./health";
+import {
+  applySurvivalDrain,
+  reconcileRoutineSupplies,
+  secondsUntilSurvivalBoundary,
+  zeroNeedHealthDamageRate,
+} from "./survival";
 import {
   abandonSkillPracticeEpisode,
   beginSkillPracticeEpisode,
@@ -89,6 +100,161 @@ export class LoopboundGame extends Game {
     return ok;
   }
 
+  private taskExertion(task: NonNullable<typeof this.state.loop.activeTask>): ActionExertion {
+    if (task.kind === "action") {
+      const action = this.content.actions[task.id];
+      const method =
+        action?.methods.find((candidate) => candidate.id === task.methodId) ?? action?.methods[0];
+      return action ? resolveActionSemantics(action, method).exertion : "None";
+    }
+    if (task.kind === "travel") {
+      const edge = this.content.regions[this.state.loop.currentRegionId]?.travelEdges.find(
+        (candidate) => candidate.toRegionId === task.id
+      );
+      return edge ? resolveActionSemantics(edge).exertion : "None";
+    }
+    const school = this.content.schools[task.id as SchoolId];
+    return resolveActionSemantics(school?.studySemantics ?? {}).exertion;
+  }
+
+  private survivalDeathHeadline(): string {
+    const { hydration, satiety } = this.state.loop;
+    if (hydration <= 0 && satiety <= 0) return "Thirst and hunger overwhelm your body.";
+    if (hydration <= 0) return "Dehydration overwhelms your body.";
+    if (satiety <= 0) return "Starvation overwhelms your body.";
+    return "Your body gives out.";
+  }
+
+  private logSurvivalBoundary(
+    need: "hydration" | "satiety",
+    before: number,
+    afterDrain: number
+  ): void {
+    const loop = this.state.loop;
+    const disclosed = need === "hydration" ? loop.hydrationDisclosed : loop.satietyDisclosed;
+    if (!disclosed) return;
+
+    const keyPrefix = `survival:${need}:`;
+    if (before >= 70 && afterDrain < 70 && loop.worldState[`${keyPrefix}below70`] !== true) {
+      loop.worldState[`${keyPrefix}below70`] = true;
+      appendActivityLog(loop === this.state.loop ? this.state : this.state, {
+        kind: "system",
+        title: need === "hydration" ? "Thirst" : "Hunger",
+        text:
+          need === "hydration"
+            ? "Thirst is starting to matter. A longer route will need water."
+            : "Hunger is starting to matter. Longer expeditions need provisions.",
+      });
+    }
+    const threshold = this.content.balance.survival[need].autoUseThreshold;
+    if (
+      before > threshold &&
+      afterDrain <= threshold &&
+      loop.worldState[`${keyPrefix}low`] !== true
+    ) {
+      loop.worldState[`${keyPrefix}low`] = true;
+      appendActivityLog(this.state, {
+        kind: "system",
+        title: need === "hydration" ? "Dehydrated" : "Starving",
+        text:
+          need === "hydration"
+            ? "Hydration is low enough that routine water will be used automatically."
+            : "Satiety is low enough that routine provisions will be used automatically.",
+      });
+    }
+    if (before > 0 && afterDrain <= 0 && loop.worldState[`${keyPrefix}zero`] !== true) {
+      loop.worldState[`${keyPrefix}zero`] = true;
+      appendActivityLog(this.state, {
+        kind: "system",
+        title: need === "hydration" ? "Dehydration" : "Starvation",
+        text:
+          need === "hydration"
+            ? "Hydration is depleted. Further lived time will reduce Health."
+            : "Satiety is depleted. Further lived time will reduce Health.",
+      });
+    }
+  }
+
+  /** Apply needs and all continuous Health pressure for exactly one lived
+   * segment. The caller chose the segment so no policy-changing boundary lies
+   * inside it. */
+  private applyLivedSurvival(
+    exertion: ActionExertion,
+    livedSec: number,
+    danger: MethodDangerDef | null,
+    task: NonNullable<typeof this.state.loop.activeTask>
+  ): number {
+    const loop = this.state.loop;
+    const hydrationBefore = loop.hydration;
+    const satietyBefore = loop.satiety;
+    const deprivationRate = zeroNeedHealthDamageRate(this.state, this.content);
+    const dangerRate = danger?.healthDamagePerHour ?? 0;
+
+    applySurvivalDrain(this.state, this.content, exertion, livedSec);
+    const hydrationAfterDrain = loop.hydration;
+    const satietyAfterDrain = loop.satiety;
+
+    const damage = healthDamageForSeconds(deprivationRate + dangerRate, livedSec);
+    const beforeHealth = loop.health;
+    loop.health = Math.max(0, beforeHealth - damage);
+    const lost = beforeHealth - loop.health;
+
+    if (lost > 0) {
+      task.healthLostThisAttempt = (task.healthLostThisAttempt ?? 0) + lost;
+      if (deprivationRate > 0 || danger?.disclosure === "onFirstLoss") {
+        loop.healthDisclosed = true;
+      }
+    }
+
+    // Health disclosure can make the needs legitimately visible at this exact
+    // state transition; do that before writing any player-facing boundary log.
+    this.discloseSurvivalFromCurrentState();
+    this.logSurvivalBoundary("hydration", hydrationBefore, hydrationAfterDrain);
+    this.logSurvivalBoundary("satiety", satietyBefore, satietyAfterDrain);
+
+    // Threshold crossing reconciliation is synchronous with the drain boundary.
+    reconcileRoutineSupplies(this.state, this.content);
+    this.discloseSurvivalFromCurrentState();
+
+    if (deprivationRate > 0 && lost > 0) {
+      const pressureKey = `survival:health-pressure:${loop.hydration <= 0 ? "h" : ""}${loop.satiety <= 0 ? "s" : ""}`;
+      if (loop.worldState[pressureKey] !== true) {
+        loop.worldState[pressureKey] = true;
+        appendActivityLog(this.state, {
+          kind: "system",
+          title: "Health pressure",
+          text:
+            loop.hydration <= 0 && loop.satiety <= 0
+              ? "Dehydration and starvation are reducing Health."
+              : loop.hydration <= 0
+                ? "Dehydration is reducing Health."
+                : "Starvation is reducing Health.",
+        });
+      }
+    }
+    return lost;
+  }
+
+  private advanceFatalInterval(
+    task: NonNullable<typeof this.state.loop.activeTask>,
+    step: number
+  ): void {
+    const loop = this.state.loop;
+    loop.doomClock.elapsedSec = Math.min(
+      loop.doomClock.totalDurationSec,
+      loop.doomClock.elapsedSec + step
+    );
+    loop.inLoopClockSec = Math.min(
+      loop.doomClock.totalDurationSec,
+      loop.inLoopClockSec + step
+    );
+    if (task.kind === "study") {
+      this.accrueStudy(task.id as SchoolId, step);
+    } else {
+      task.remainingLoopSec = Math.max(0, task.remainingLoopSec - step);
+    }
+  }
+
   override advanceLoop(loopDt: number): void {
     if (!Number.isFinite(loopDt) || loopDt <= 0) return;
 
@@ -97,10 +263,16 @@ export class LoopboundGame extends Game {
     while (remaining > 0) {
       const task = this.state.loop.activeTask;
 
-      // No chosen activity = no in-world time. Future hunger/thirst uses this
-      // same lived-time path, so menu indecision never starves the character.
+      // No chosen activity = no in-world time. Survival is lived-time pressure,
+      // never a wall-clock timer.
       if (!task) return;
 
+      // This also handles saves/edits that arrive at a threshold with routine
+      // stock already carried. It is idempotent when there is nothing to use.
+      reconcileRoutineSupplies(this.state, this.content);
+      this.discloseSurvivalFromCurrentState();
+
+      const exertion = this.taskExertion(task);
       const action = task.kind === "action" ? this.content.actions[task.id] : undefined;
       const method = action
         ? action.methods.find((candidate) => candidate.id === task.methodId) ?? action.methods[0]
@@ -121,9 +293,10 @@ export class LoopboundGame extends Game {
           return;
         }
 
-        const skillStepLimit = danger === null
-          ? Number.POSITIVE_INFINITY
-          : dangerousSkillPracticeStepLimit(this.state, this.content, action, method);
+        const skillStepLimit =
+          danger === null
+            ? Number.POSITIVE_INFINITY
+            : dangerousSkillPracticeStepLimit(this.state, this.content, action, method);
         const plannedStep = Math.min(
           30,
           remaining,
@@ -134,17 +307,27 @@ export class LoopboundGame extends Game {
           0,
           this.state.loop.doomClock.totalDurationSec - this.state.loop.doomClock.elapsedSec
         );
-        const healthBoundary =
-          danger === null
-            ? Number.POSITIVE_INFINITY
-            : secondsUntilHealthZero(this.state.loop.health, danger.healthDamagePerHour);
+        const healthRate =
+          (danger?.healthDamagePerHour ?? 0) +
+          zeroNeedHealthDamageRate(this.state, this.content);
+        const healthBoundary = secondsUntilHealthZero(this.state.loop.health, healthRate);
+        const survivalBoundary = secondsUntilSurvivalBoundary(
+          this.state,
+          this.content,
+          exertion
+        );
+
         if (doomLeft <= 0) {
-          // Let the canonical Game deadline path settle the loop without
-          // crediting another instant of practice or Health damage.
           super.advanceLoop(0);
           return;
         }
-        const step = Math.min(plannedStep, doomLeft, healthBoundary);
+
+        const step = Math.min(
+          plannedStep,
+          doomLeft,
+          healthBoundary,
+          survivalBoundary
+        );
 
         if (!Number.isFinite(step) || step <= 0) {
           if (this.state.loop.health <= 0) {
@@ -154,15 +337,14 @@ export class LoopboundGame extends Game {
               reason: "health",
             };
             this.state.loop.activeTask = null;
-            this.endLoop("death", danger?.deathHeadline ?? "Your body gives out.");
+            this.endLoop("death", danger?.deathHeadline ?? this.survivalDeathHeadline());
           }
           return;
         }
 
         const mastery = actionMasteryBreakdown(this.state, this.content, action, method);
 
-        // Credit only the execution that was actually lived. This ordering is
-        // intentional: lived practice teaches; zero Health only ends the attempt.
+        // Credit only execution genuinely lived before the Health boundary.
         const livedSkillStep = Math.min(step, Math.max(0, task.remainingLoopSec));
         if (livedSkillStep > 0) {
           if (danger) {
@@ -182,18 +364,16 @@ export class LoopboundGame extends Game {
           const taskGain = Math.max(0, method.practice.repsPerLoopSec * step);
           this.addPractice(mastery.taskRepId, taskGain);
           if (mastery.groupRepId) {
-            const ratio = mastery.taskRepGain > 0
-              ? mastery.groupRepGain / mastery.taskRepGain
-              : this.content.balance.mastery.defaultGroupRepGain;
+            const ratio =
+              mastery.taskRepGain > 0
+                ? mastery.groupRepGain / mastery.taskRepGain
+                : this.content.balance.mastery.defaultGroupRepGain;
             this.addPractice(mastery.groupRepId, taskGain * Math.max(0, ratio));
           }
-          // Keep the legacy broad ledger populated for save/export compatibility.
           if (method.practice.repId !== mastery.taskRepId) {
             this.addPractice(method.practice.repId, taskGain);
           }
         } else if (task.totalLoopSec > 0) {
-          // Ordinary work — including dangerous non-practice Methods such as
-          // Evocation — earns only the fraction genuinely lived.
           const fraction = Math.min(1, step / task.totalLoopSec);
           this.addPractice(mastery.taskRepId, mastery.taskRepGain * fraction);
           if (mastery.groupRepId) {
@@ -201,64 +381,43 @@ export class LoopboundGame extends Game {
           }
         }
 
-        if (danger) {
-          const firstLossThisAttempt = (task.healthLostThisAttempt ?? 0) <= 0;
-          const damage = applyHealthDamage(this.state, danger, step);
-          if (damage.lost > 0) {
-            task.healthLostThisAttempt = (task.healthLostThisAttempt ?? 0) + damage.lost;
-            if (firstLossThisAttempt && danger.disclosure === "onFirstLoss") {
-              this.state.loop.healthDisclosed = true;
-            }
-          }
+        this.applyLivedSurvival(exertion, step, danger, task);
 
-          if (this.state.loop.health <= 0) {
-            // Death wins even when zero Health and nominal completion occur at
-            // the same instant. Advance only this lived interval; do not invoke
-            // completion grants/events or simulate generators/tick events after it.
-            this.state.loop.doomClock.elapsedSec = Math.min(
-              this.state.loop.doomClock.totalDurationSec,
-              this.state.loop.doomClock.elapsedSec + step
-            );
-            this.state.loop.inLoopClockSec = Math.min(
-              this.state.loop.doomClock.totalDurationSec,
-              this.state.loop.inLoopClockSec + step
-            );
-            task.remainingLoopSec = Math.max(0, task.remainingLoopSec - step);
+        if (this.state.loop.health <= 0) {
+          // Death wins an exact completion tie. Lived needs/practice still count,
+          // but completion grants/events do not.
+          this.advanceFatalInterval(task, step);
 
-            const skillEpisode = resolveSkillPracticeEpisode(
-              this.state,
-              this.content,
-              action,
-              method
-            );
-            this.recordSkillEpisode(skillEpisode);
-            this.state.loop.interruptedAction = {
-              actionLabel: action.displayName,
-              methodLabel: method.label,
-              reason: "health",
-            };
-            appendActivityLog(this.state, {
-              kind: "action",
-              title: action.displayName,
-              text: `${method.label} ended before completion when your Health reached zero. You remember the execution you lived.`,
-            });
-            this.state.loop.activeTask = null;
-            this.endLoop(
-              "death",
-              danger.deathHeadline ??
-                "Your body fails before the attempt is complete. You remember what you lived."
-            );
-            return;
-          }
+          const skillEpisode = resolveSkillPracticeEpisode(
+            this.state,
+            this.content,
+            action,
+            method
+          );
+          this.recordSkillEpisode(skillEpisode);
+          this.state.loop.interruptedAction = {
+            actionLabel: action.displayName,
+            methodLabel: method.label,
+            reason: "health",
+          };
+          appendActivityLog(this.state, {
+            kind: "action",
+            title: action.displayName,
+            text: `${method.label} ended before completion when your Health reached zero. You remember the execution you lived.`,
+          });
+          this.state.loop.activeTask = null;
+          this.endLoop(
+            "death",
+            danger?.deathHeadline ??
+              this.survivalDeathHeadline()
+          );
+          return;
         }
 
         const actionId = task.id;
         super.advanceLoop(step);
         remaining -= step;
 
-        // Completion is detected by the task leaving the active slot. This also
-        // catches repeatable harvesting/search actions, not only one-off actions
-        // that write done_<id>.
         if (!this.state.loop.ended && this.state.loop.activeTask?.id !== actionId) {
           const skillEpisode = resolveSkillPracticeEpisode(
             this.state,
@@ -278,12 +437,39 @@ export class LoopboundGame extends Game {
         continue;
       }
 
-      const step = task.kind === "study"
-        ? remaining
-        : Math.min(remaining, Math.max(0.001, task.remainingLoopSec));
+      const plannedStep =
+        task.kind === "study"
+          ? remaining
+          : Math.min(remaining, Math.max(0.001, task.remainingLoopSec));
+      const doomLeft = Math.max(
+        0,
+        this.state.loop.doomClock.totalDurationSec - this.state.loop.doomClock.elapsedSec
+      );
+      const healthRate = zeroNeedHealthDamageRate(this.state, this.content);
+      const healthBoundary = secondsUntilHealthZero(this.state.loop.health, healthRate);
+      const survivalBoundary = secondsUntilSurvivalBoundary(
+        this.state,
+        this.content,
+        exertion
+      );
+      if (doomLeft <= 0) {
+        super.advanceLoop(0);
+        return;
+      }
+      const step = Math.min(plannedStep, doomLeft, healthBoundary, survivalBoundary);
+      if (!Number.isFinite(step) || step <= 0) return;
 
       const travelOrigin = task.kind === "travel" ? this.state.loop.currentRegionId : null;
       const travelDestination = task.kind === "travel" ? task.id : null;
+
+      this.applyLivedSurvival(exertion, step, null, task);
+
+      if (this.state.loop.health <= 0) {
+        this.advanceFatalInterval(task, step);
+        this.state.loop.activeTask = null;
+        this.endLoop("death", this.survivalDeathHeadline());
+        return;
+      }
 
       super.advanceLoop(step);
       remaining -= step;
@@ -306,11 +492,21 @@ export class LoopboundGame extends Game {
     }
   }
 
-  /** Offline time only counts if the player deliberately left an activity in progress. */
+  /** Offline time only counts if the player deliberately left a safe activity
+   *  in progress. It uses the same boundary engine as live play, so needs,
+   *  routine supplies, Health and completion cannot diverge by chunk size. */
   override applyOfflineProgress(): void {
+    const now = Date.now();
     const task = this.state.loop.activeTask;
     if (!task) {
-      this.state.meta.lastSeenAt = Date.now();
+      this.state.meta.lastSeenAt = now;
+      return;
+    }
+    if (!this.state.meta.protagonistGender || this.state.loop.ended || this.summary) return;
+
+    const pending = this.state.loop.pendingDialogue;
+    if (pending && this.content.dialogues[pending.id]?.pausesSim) {
+      this.state.meta.lastSeenAt = now;
       return;
     }
 
@@ -318,32 +514,39 @@ export class LoopboundGame extends Game {
       const action = this.content.actions[task.id];
       const method =
         action?.methods.find((candidate) => candidate.id === task.methodId) ?? action?.methods[0];
-      // Positive danger is deliberately live-only in Slice 8. A malformed
-      // present danger block also fails closed instead of gaining offline time.
+      // Dangerous work remains deliberately live-only. Malformed present danger
+      // also fails closed rather than gaining offline time.
       if (method?.danger !== undefined) {
-        this.state.meta.lastSeenAt = Date.now();
-        return;
-      }
-
-      // Generic offline progression advances the task analytically. Mirror that
-      // elapsed fraction into task/group familiarity so deliberate offline work
-      // follows the same progression rules as live work.
-      if (action && method && task.totalLoopSec > 0) {
-        const before = task.remainingLoopSec;
-        super.applyOfflineProgress();
-        const after = this.state.loop.activeTask?.id === task.id
-          ? this.state.loop.activeTask.remainingLoopSec
-          : 0;
-        const elapsed = Math.max(0, Math.min(before, before - after));
-        const mastery = actionMasteryBreakdown(this.state, this.content, action, method);
-        const fraction = Math.min(1, elapsed / task.totalLoopSec);
-        creditSkillPractice(this.state, this.content, action, method, elapsed);
-        this.addPractice(mastery.taskRepId, mastery.taskRepGain * fraction);
-        if (mastery.groupRepId) this.addPractice(mastery.groupRepId, mastery.groupRepGain * fraction);
+        this.state.meta.lastSeenAt = now;
         return;
       }
     }
-    super.applyOfflineProgress();
+
+    const awayRealSec = Math.max(0, (now - this.state.meta.lastSeenAt) / 1000);
+    if (!Number.isFinite(awayRealSec)) {
+      this.state.meta.lastSeenAt = now;
+      return;
+    }
+    if (awayRealSec < 10) return;
+
+    const capped = Math.min(awayRealSec, this.content.balance.offlineCapRealSec);
+    const doomLeft = Math.max(
+      0,
+      this.state.loop.doomClock.totalDurationSec - this.state.loop.doomClock.elapsedSec
+    );
+    const requested = Math.min(capped * this.content.balance.timeScale, doomLeft);
+    if (requested <= 0) {
+      this.state.meta.lastSeenAt = now;
+      return;
+    }
+
+    const beforeClock = this.state.loop.inLoopClockSec;
+    this.advanceLoop(requested);
+    const advanced = Math.max(0, this.state.loop.inLoopClockSec - beforeClock);
+    this.state.meta.lastSeenAt = now;
+    if (advanced > 0) {
+      this.offlineReport = { awayRealSec: capped, loopSecAdvanced: advanced };
+    }
   }
 
   override canBuyGenerator(genId: string): boolean {
