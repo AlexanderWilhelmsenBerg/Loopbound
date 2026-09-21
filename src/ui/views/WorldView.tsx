@@ -23,12 +23,7 @@ import type { ActionDef, ActionMethod, GeneratorDef } from "../../model/content"
 import type { LogEntry, LogEntryKind } from "../../model/types";
 
 export function WorldView() {
-  const rev = useGameRev();
-  const g = game();
-
-  useEffect(() => {
-    g.discloseKnownDangerForVisibleActions();
-  }, [g, rev]);
+  useGameRev();
 
   return (
     <div className="view">
@@ -305,7 +300,12 @@ function ActionRow({ action }: { action: ActionDef }) {
   );
   const shownIds = new Set([...methods, ...namedLocked].map((m) => m.id));
   const shownMethods = action.methods.filter((m) => shownIds.has(m.id));
+  const renderedKnownDanger = shownMethods.find((method) => g.methodHasKnownHealthRisk(method));
   const blocked = g.actionBlockedReason(action);
+
+  useEffect(() => {
+    if (renderedKnownDanger) g.discloseRenderedKnownHealthRisk(renderedKnownDanger);
+  }, [g, renderedKnownDanger]);
 
   return (
     <div className="action-row">
