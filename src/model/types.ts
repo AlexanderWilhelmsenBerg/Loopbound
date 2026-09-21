@@ -80,6 +80,14 @@ export interface ActiveTask {
   totalLoopSec: number;
   remainingLoopSec: number;
   animationCategory: string;
+  /** Positive once this physical attempt has actually lost Health. */
+  healthLostThisAttempt?: number;
+}
+
+export interface InterruptedAction {
+  actionLabel: string;
+  methodLabel?: string;
+  reason: "health";
 }
 
 export interface DoomClock {
@@ -111,6 +119,10 @@ export interface LogEntry {
 export interface LoopState {
   loopNumber: number;
   inLoopClockSec: number;
+  /** Loop-local physical state. A new body always starts at full Health. */
+  health: number;
+  /** Loop-local UX latch; never persistent knowledge/progression. */
+  healthDisclosed: boolean;
   doomClock: DoomClock;
   currentRegionId: string;
   resources: Record<string, Decimal>;
@@ -131,6 +143,8 @@ export interface LoopState {
   pendingDialogue: { id: string; lineIndex: number; queue: string[] } | null;
   notable: string[];
   log: LogEntry[];
+  /** Fatal in-progress action evidence copied into the loop summary. */
+  interruptedAction: InterruptedAction | null;
   ended: null | { cause: LoopEndCause; headline: string };
 }
 
@@ -174,6 +188,8 @@ export interface LoopSummary {
   journal: string[];
   /** First-time Skill recognition feedback retained for the loop-end screen. Optional for old saves. */
   newLearning?: { title: string; text: string }[];
+  /** Present when Health ended an action before completion. */
+  interruptedAction?: InterruptedAction;
   nextLoopNumber: number;
 }
 
