@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { game, useGameRev } from "./gameInstance";
 import { fmt, fmtLoopTime } from "../engine/num";
 import { isSkillKnown } from "../engine/skills";
+import { formatHealth, healthSeverity } from "../engine/health";
 import { Sprite } from "./Sprite";
 import { WorldView } from "./views/WorldView";
 import { MapView } from "./views/MapView";
@@ -24,9 +25,13 @@ const TABS: { id: Tab; glyph: string; label: string }[] = [
 ];
 
 export function App() {
-  useGameRev();
+  const rev = useGameRev();
   const [tab, setTab] = useState<Tab>("world");
   const g = game();
+
+  useEffect(() => {
+    if (tab === "world") g.discloseKnownDangerForVisibleActions();
+  }, [g, rev, tab]);
 
   // A journal topic announces itself with a toast, and a toast a player misses
   // is a piece of story they never learn exists. The count is not persisted:
@@ -108,6 +113,11 @@ function CharacterPanel() {
       : null;
   const canStopTask =
     task?.kind === "study" || task?.kind === "travel" || !taskMethod?.committed;
+  const severity = healthSeverity(loop.health);
+  const takingDamage =
+    task?.kind === "action" &&
+    (task.healthLostThisAttempt ?? 0) > 0 &&
+    taskMethod?.danger !== undefined;
 
   return (
     <div className="card status-strip">
@@ -254,8 +264,8 @@ function CharacterSelect() {
       <h1>LOOPBOUND</h1>
       <p className="tagline">
         Your best friend has been taken. In the woods there is an amulet, and
-        the amulet is patient. Every death is data. Every loop, you come back
-        knowing more.
+        the amulet is patient. Every meaningful attempt can teach. Every loop,
+        you come back knowing more.
       </p>
       <p className="dim">Who are you?</p>
       <div className="genders">
@@ -279,7 +289,7 @@ function Toasts() {
   const g = game();
   if (g.toasts.length === 0) return null;
   return (
-    <div className="toasts">
+    <div className="toasts" role="status" aria-live="polite">
       {g.toasts.map((t) => (
         <div className="toast" key={t.id}>
           {g.template(t.text)}
