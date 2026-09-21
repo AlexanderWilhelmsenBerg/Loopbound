@@ -6,20 +6,18 @@ This document is the integrated implementation contract for **Slice 9 — Hydrat
 
 It is planning-only. It does not implement Slice 9, modify the Slice-8 implementation branch, or merge anything.
 
-At this integration pass:
+At this final integration pass:
 
 - **Story:** READY.
 - **Gameplay:** READY.
 - **UX:** READY.
-- **Slice-8 implementation candidate:** complete on Forgejo PR #9 at exact HEAD `ca5b1763f6a74b68dedd3b9f39d389c2499463bb`.
-- **Slice-8 exact-HEAD Forgejo checks:** 4/4 required contexts successful.
-- **Slice-8 independent Agent-50 acceptance:** **NOT YET RECORDED**.
-- **Accepted Slice-8 implementation HEAD:** **none exists at this review point**.
-- **Overall Slice-9 implementation readiness:** **NOT READY** until the external Slice-8 Agent-50 gate is satisfied.
+- **Slice-8 independent Agent-50 acceptance:** **ACCEPTED** at exact implementation HEAD `f315751060a08e7a2fb23af0dc972806685e7ed1` with **BLOCKER 0 / MAJOR 0 / MINOR 0**.
+- **Slice-8 exact-HEAD Forgejo checks:** **4/4 required contexts successful** on PR verification run #234.
+- **Slice-8 implementation:** **MERGED** through Forgejo PR #9 into `main` as merge commit `b8cb8cc728b29561e10b55c1e6a09b1f4e3aafba`.
+- **Slice-9 planning PR:** rebased onto that shipped Slice-8 baseline before this final readiness update.
+- **Overall Slice-9 implementation readiness:** **READY**.
 
-The contract below is therefore a complete **provisional implementation contract** reconciled against the exact current Slice-8 candidate. No Slice-9 specialist repair is currently required. After Agent 50 independently accepts an exact Slice-8 implementation HEAD, Agent 00 must refresh this document against that accepted HEAD and either confirm these seams unchanged or reconcile a concrete accepted delta before implementation starts.
-
-Passing CI is necessary but not sufficient for the Slice-8 dependency. `AGENTS.md` explicitly assigns independent game/code acceptance to Agent 50.
+The contract below has been refreshed against the exact accepted-and-merged Slice-8 Health implementation. The post-provisional Slice-8 delta tightened dangerous-Skill partition determinism, accessibility/focus behavior and Health display precision; it did **not** change the Health/death/Rest/disclosure/offline seams Slice 9 depends on. No Story, Gameplay or UX specialist repair is required, and no implementation-critical choice remains for Agent 40.
 
 ---
 
@@ -31,18 +29,18 @@ Exact state refreshed immediately before this integration commit:
 
 | Item | Reviewed state |
 | --- | --- |
-| Current `main` | **331aa252753a8279a56c2a44b0ed34963336c3f2** |
+| Current `main` | **b8cb8cc728b29561e10b55c1e6a09b1f4e3aafba** |
 | Slice-9 planning PR | Forgejo PR #10 — Plan Slice 9 Hydration Satiety and exertion |
 | Slice-9 planning branch | **mcp/slice-9-readiness** |
-| Slice-9 specialist HEAD reviewed before this integration commit | **b4e201a94dba054a5c23d5661e101db1647e6768** |
+| Slice-9 planning HEAD after rebase and before this readiness commit | **ca56f78df0ea4be756ce5a05bc3c7524716cff0c** |
 | Story handoff | `sprint-planning/slice 9/10-story.md` — **STORY READY** |
 | Gameplay handoff | `sprint-planning/slice 9/20-gameplay.md` — **GAMEPLAY READY** |
 | UX handoff | `sprint-planning/slice 9/30-ux.md` — **UX READY** |
-| Slice-8 implementation PR | Forgejo PR #9 — Implement Slice 8 Health |
-| Current Slice-8 implementation candidate | **ca5b1763f6a74b68dedd3b9f39d389c2499463bb** |
-| Slice-8 exact-HEAD CI | **4/4 successful**, Forgejo Actions PR verification run #223 |
-| Slice-8 Agent-50 review/comment | **none recorded on PR #9 at this review point** |
-| Accepted Slice-8 implementation HEAD | **none yet** |
+| Slice-8 implementation PR | Forgejo PR #9 — Implement Slice 8 Health — **merged** |
+| Accepted Slice-8 implementation HEAD | **f315751060a08e7a2fb23af0dc972806685e7ed1** |
+| Slice-8 Agent-50 verdict | **BLOCKER 0 / MAJOR 0 / MINOR 0 — ACCEPT** |
+| Slice-8 exact-HEAD CI | **4/4 successful**, Forgejo Actions PR verification run #234 |
+| Slice-8 merge commit / current `main` | **b8cb8cc728b29561e10b55c1e6a09b1f4e3aafba** |
 | Current fixed baseline deadline | **172800 seconds / 48 in-loop hours** |
 
 The three specialists intentionally planned in parallel. Older candidate SHAs recorded inside their handoffs are historical snapshots, not current authority. This integration uses the current exact Forgejo state above.
@@ -135,9 +133,9 @@ No Survival rule grants extra catastrophe-clock time.
 
 # 4. Slice-8 Health boundary
 
-The accepted Slice-8 implementation, once Agent 50 records it, is authoritative for Health.
+The accepted and shipped Slice-8 implementation at exact HEAD `f315751060a08e7a2fb23af0dc972806685e7ed1` is authoritative for Health.
 
-Against current candidate `ca5b1763f6a74b68dedd3b9f39d389c2499463bb`, Slice 9 relies on these seams:
+Agent 00 refreshed the final Slice-9 contract against that exact implementation and the merged `main` result. The ten commits after the earlier provisional candidate `ca5b1763f6a74b68dedd3b9f39d389c2499463bb` strengthen dangerous-Skill partition invariance, accessibility/focus behavior, E2E acceptance and Health recovery display precision. They do not change the following Slice-9 implementation seams:
 
 - Health maximum/start/reset = **100**;
 - Health is loop-local;
@@ -1198,7 +1196,7 @@ Passing the matrix is necessary but not sufficient. Agent 50 still owns independ
 
 # 28. Engineering ownership notes for Agent 40
 
-When the external Slice-8 gate is satisfied, Slice 9 is a **cross-lane** Agent-40 implementation:
+Slice 9 is a **cross-lane** Agent-40 implementation:
 
 Lane A:
 
@@ -1266,26 +1264,22 @@ Slice 9 does not add:
 
 ---
 
-# 30. Remaining blocker and readiness verdict
+# 30. Final readiness verdict
 
-There is exactly one remaining readiness blocker.
+All final gates are satisfied:
 
-**Blocker:** Slice-8 Health does not yet have independent Agent-50 acceptance recorded for an exact implementation HEAD.
+- Story handoff exists and is **STORY READY**;
+- Gameplay handoff exists and is **GAMEPLAY READY**;
+- UX handoff exists and is **UX READY**;
+- Slice-8 Health was independently accepted by Agent 50 at exact implementation HEAD `f315751060a08e7a2fb23af0dc972806685e7ed1` with **BLOCKER 0 / MAJOR 0 / MINOR 0**;
+- all four required Forgejo check contexts passed for that exact accepted HEAD;
+- the accepted Slice-8 implementation was merged through PR #9 as `main` commit `b8cb8cc728b29561e10b55c1e6a09b1f4e3aafba`;
+- the shared Slice-9 planning PR was rebased onto that merged baseline;
+- the final accepted Health/death/Rest/disclosure/offline behavior is compatible with this Slice-9 contract;
+- every Story/Gameplay/UX overlap identified from parallel planning is reconciled here;
+- persistence, old-save repair, validation, auto-consumption, resource protection, lived-time drain, zero-state Health composition, Rest behavior, progressive disclosure, HUD/accessibility, offline/cancellation behavior, the fixed 48-hour deadline and deterministic acceptance coverage are all settled;
+- no implementation-critical design or balance choice remains for Agent 40.
 
-**Owner:** Agent 50 — Code Reviewer / Game Acceptance.
+Agent 40 may implement the smallest coherent cross-lane Slice-9 change against this contract. Any implementation reality that contradicts the contract returns to the owning discipline rather than being silently reinterpreted.
 
-**Current candidate:** `ca5b1763f6a74b68dedd3b9f39d389c2499463bb`.
-
-**Current evidence:** the candidate's required Forgejo PR checks are green, but PR #9 has no Agent-50 review/comment recording acceptance, and current repository documentation explicitly says PR #9 is awaiting independent acceptance.
-
-**Smallest required repair:**
-
-1. Agent 50 independently reviews the exact current Slice-8 implementation HEAD, or a later repaired exact HEAD.
-2. Agent 50 records acceptance for that exact HEAD after game/code review; CI must also be green for that exact HEAD.
-3. Agent 00 refreshes Slice 9 against that accepted HEAD.
-4. If Health/death/Rest/disclosure/offline seams are unchanged, Agent 00 changes only the external dependency status and final readiness verdict.
-5. If Agent 50 requires a Slice-8 repair that changes one of those seams, reconcile only the concrete affected Slice-9 contract section before declaring readiness.
-
-No Story, Gameplay or UX specialist repair is currently required.
-
-**SLICE 9 IMPLEMENTATION NOT READY**
+**SLICE 9 IMPLEMENTATION READY**
