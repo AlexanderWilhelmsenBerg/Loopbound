@@ -19,7 +19,7 @@ import type {
 import { emptyPersistent } from "../model/types";
 import { allConditionsMet } from "./conditions";
 import { applyEffects, evaluateEvents, type EffectContext } from "./EventEngine";
-import { createLoopState, regionUnlocked, settleLoop, xpForNextLevel } from "./LoopManager";
+import { createLoopState, regionKnown, regionUnlocked, settleLoop, xpForNextLevel } from "./LoopManager";
 import {
   canSearchAgain,
   clampExactPracticeGain,
@@ -554,6 +554,109 @@ export class Game {
     this.notify();
   }
 
+  /** State-only disclosure predicates. Projection is handled only when a
+   *  concrete rendered choice calls one of the methods below. */
+  private discloseSurvivalFromCurrentState(): boolean {
+    const loop = this.state.loop;
+    if (loop.ended) return false;
+    let changed = false;
+
+    if (loop.healthDisclosed && !loop.hydrationDisclosed) {
+      const carriesHydrationSupply = Object.values(this.content.resources).some((resource) => {
+        const survival = resolvedSurvivalResource(resource);
+        return (
+          survival !== undefined &&
+          survival !== null &&
+          survival.need === "hydration" &&
+          (loop.resources[resource.id] ?? D(0)).gte(1)
+        );
+      });
+      if (loop.hydration < 70 || carriesHydrationSupply) {
+        loop.hydrationDisclosed = true;
+        changed = true;
+      }
+    }
+
+    if (loop.hydrationDisclosed && !loop.satietyDisclosed && loop.satiety < 70) {
+      loop.satietyDisclosed = true;
+      changed = true;
+    }
+    return changed;
+  }
+
+  /** Safe for presentation to call: it inspects current state only and never
+   *  scans hidden future actions/routes. */
+  discloseSurvivalFromState(): void {
+    if (this.discloseSurvivalFromCurrentState()) this.notify();
+  }
+
+  private discloseFromProjection(projection: SurvivalProjection): boolean {
+    const loop = this.state.loop;
+    let changed = this.discloseSurvivalFromCurrentState();
+    if (!loop.healthDisclosed) return changed;
+
+    if (
+      !loop.hydrationDisclosed &&
+      (projection.hydration < 70 ||
+        projection.hydrationRoutineUses > 0 ||
+        projection.hydrationReachedZero)
+    ) {
+      loop.hydrationDisclosed = true;
+      changed = true;
+    }
+
+    if (
+      loop.hydrationDisclosed &&
+      !loop.satietyDisclosed &&
+      (projection.satiety < 70 ||
+        projection.satietyRoutineUses > 0 ||
+        projection.satietyReachedZero)
+    ) {
+      loop.satietyDisclosed = true;
+      changed = true;
+    }
+    return changed;
+  }
+
+  /** Projection disclosure is authorized only by a rendered, currently
+   *  startable Action/Method. React supplies ids; the engine re-validates them. */
+  discloseSurvivalForRenderedAction(actionId: string, methodId: string): void {
+    const loop = this.state.loop;
+    if (loop.ended || loop.activeTask || loop.health <= 0) return;
+    const action = this.visibleActions().find((candidate) => candidate.id === actionId);
+    if (!action || (action.repeatable === false && this.actionDoneThisLoop(action.id))) return;
+    if (!this.actionReady(action)) return;
+    const method = action.methods.find((candidate) => candidate.id === methodId);
+    if (!method || !this.methodAvailable(method) || !this.canAffordMethod(method)) return;
+    const duration = effectiveActionTimeSec(this.state, this.content, action, method);
+    const exertion = resolveActionSemantics(action, method).exertion;
+    if (this.discloseFromProjection(projectSurvival(this.state, this.content, exertion, duration))) {
+      this.notify();
+    }
+  }
+
+  /** Route projection obeys the same knowledge/startability boundary as the
+   *  rendered Routes surface. */
+  discloseSurvivalForRenderedTravel(regionId: string): void {
+    const loop = this.state.loop;
+    if (loop.ended || loop.activeTask || loop.health <= 0) return;
+    if (!regionKnown(this.state, this.content, regionId) || !regionUnlocked(this.state, this.content, regionId)) {
+      return;
+    }
+    const from = this.content.regions[loop.currentRegionId];
+    const edge = from?.travelEdges.find((candidate) => candidate.toRegionId === regionId);
+    if (!edge) return;
+    const duration = effectiveTravelTimeSec(this.state, this.content, edge.baseTimeCostSec, loop.currentRegionId);
+    const exertion = resolveActionSemantics(edge).exertion;
+    if (this.discloseFromProjection(projectSurvival(this.state, this.content, exertion, duration))) {
+      this.notify();
+    }
+  }
+
+  survivalProjection(exertion: import("../model/content").ActionExertion, durationSec: number): SurvivalProjection {
+    return projectSurvival(this.state, this.content, exertion, durationSec);
+  }
+
   /** Deposit-aware readiness: a picked-over patch yields nothing until you
    *  search it again, and the ground only rewards so many sweeps per loop.
    *  Returns a reason string when blocked, so the UI can say why. */
@@ -818,6 +921,44 @@ export class Game {
         evaluateEvents(this.ctx(), { kind: "flagSet", flag: grant.flag });
         break;
     }
+  }
+
+  /** Central resource acquisition path so routine supplies reconcile exactly
+   *  after inventory arrives, regardless of whether it came from an action,
+   *  event or generator. */
+  private addResource(resourceId: string, amount: number): number {
+    if (!Number.isFinite(amount) || amount <= 0) return 0;
+    const resource = this.content.resources[resourceId];
+    if (!resource) return 0;
+    const before = this.state.loop.resources[resourceId] ?? D(0);
+    this.state.loop.resources[resourceId] = before.add(amount);
+
+    const survival = resolvedSurvivalResource(resource);
+    if (
+      survival !== undefined &&
+      survival !== null &&
+      survival.need === "hydration" &&
+      this.state.loop.healthDisclosed &&
+      this.state.loop.resources[resourceId].gte(1)
+    ) {
+      this.state.loop.hydrationDisclosed = true;
+    }
+
+    if (survival !== undefined && survival !== null && survival.usePolicy === "routine") {
+      reconcileRoutineSupplies(this.state, this.content, survival.need);
+    }
+    this.discloseSurvivalFromCurrentState();
+    return amount;
+  }
+
+  /** Generic zero-time manual use for routine or protected Survival supplies. */
+  useSurvivalResource(resourceId: string): boolean {
+    if (this.state.loop.ended || this.state.loop.health <= 0) return false;
+    const event = manualUseSurvivalResource(this.state, this.content, resourceId);
+    if (!event) return false;
+    this.discloseSurvivalFromCurrentState();
+    this.notify();
+    return true;
   }
 
   /** Completion-only generic recovery primitive used by authored content. */
