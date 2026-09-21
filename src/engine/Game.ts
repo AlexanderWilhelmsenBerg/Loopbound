@@ -391,7 +391,7 @@ export class Game {
     }
   }
 
-  private accrueStudy(school: SchoolId, loopDt: number): void {
+  protected accrueStudy(school: SchoolId, loopDt: number): void {
     const def = this.content.schools[school];
     if (!def) return;
     const apt = this.aptitudeFor(school);
@@ -556,7 +556,7 @@ export class Game {
 
   /** State-only disclosure predicates. Projection is handled only when a
    *  concrete rendered choice calls one of the methods below. */
-  private discloseSurvivalFromCurrentState(): boolean {
+  protected discloseSurvivalFromCurrentState(): boolean {
     const loop = this.state.loop;
     if (loop.ended) return false;
     let changed = false;
