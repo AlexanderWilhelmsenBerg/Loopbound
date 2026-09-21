@@ -359,35 +359,9 @@ function patchedAct1Pack(): ContentPack {
     ],
   });
 
-  // The sentry is intentionally enormous on the first attempt: 3h45m of work.
-  // The player dies well before completion, but every minute spent fighting is
-  // continuous swordplay practice. Diminishing mastery eventually makes the
-  // total fight shorter than the time the player can survive it.
-  const sentryAction = pack.actions?.find((action) => action.id === "act_fight_bandit_sentry");
-  const swordMethod = sentryAction?.methods.find((method) => method.id === "method_sword");
-  if (sentryAction && swordMethod) {
-    // The name and blurb stay route-neutral: this action now offers a way past
-    // him that never draws a blade, and a heading reading "Attack" sat directly
-    // above a locked "Slip past him" told the player the opposite of the truth.
-    // What is specific to the sword belongs to the sword.
-    swordMethod.primaryStat = "combatAptitude:swordplay";
-    swordMethod.baseTimeCostSec = 13_500;
-    swordMethod.committed = true;
-    swordMethod.practice = {
-      repId: "rep_swordplay",
-      repsPerLoopSec: 1 / 1800,
-      failure: {
-        baseSurvivalSec: 700,
-        masteryExponent: 1.4,
-        headline: "The Hollow sentry kills you — but not before teaching you more of the fight.",
-      },
-    };
-    swordMethod.grants = (swordMethod.grants ?? []).filter(
-      (grant) =>
-        grant.type !== "muscleMemoryReps" &&
-        !(grant.type === "setLoopFlag" && grant.flag === "sentry_down")
-    );
-  }
+  // The west-sentry Methods are authored in story/hollow.json. Health danger,
+  // continuous practice and the fixed 13,500-second Swordplay base belong to
+  // content rather than an implementation-time story patch.
 
   // Victory is no longer tied to a fixed attempt number. If the long action
   // actually completes, the old victory events are allowed to fire normally.
