@@ -121,8 +121,13 @@ export interface LoopState {
   inLoopClockSec: number;
   /** Loop-local physical state. A new body always starts at full Health. */
   health: number;
-  /** Loop-local UX latch; never persistent knowledge/progression. */
+  /** Loop-local physical expedition needs. New bodies always start full. */
+  hydration: number;
+  satiety: number;
+  /** Loop-local UX latches; never persistent knowledge/progression. */
   healthDisclosed: boolean;
+  hydrationDisclosed: boolean;
+  satietyDisclosed: boolean;
   doomClock: DoomClock;
   currentRegionId: string;
   resources: Record<string, Decimal>;
