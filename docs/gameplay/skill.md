@@ -1,10 +1,10 @@
 # Loopbound Skills — Tree, Learning Math, and Act Gates
 
-**Status:** Slice 5 applied Swordsmanship learning, Slice 6 teacher-raised ceiling and Slice 7 Method integration are shipped. Slice 7 was independently accepted at exact HEAD `8173104582f69f79cdb46b70a3c78fd702d229aa` and merged through Forgejo PR #6. Slice 8 Health planning is complete and implementation-ready on PR #7; no Slice-8 implementation PR exists yet.  
+**Status:** Slice 5 applied Swordsmanship learning, Slice 6 teacher-raised ceiling and Slice 7 Method integration are shipped. Slice 8 Health planning is merged through Forgejo PR #7; implementation is complete on Forgejo PR #9 but remains unmerged pending independent acceptance and manual merge.  
 **Owner:** Agent 20 — Gameplay Mechanics & Balance.  
 **Related:** `plan.md`, `docs/story/acts/act-01-the-hollow.md`, `act-02-the-schools-and-the-prison.md`, `act-03-arenthia-and-the-source-of-magic.md`.
 
-## Current implementation boundary — Slice 7 shipped; Slice 8 Health implementation-ready
+## Current implementation boundary — Slice 7 shipped; Slice 8 Health implemented on unmerged PR #9
 
 Shipped through Slice 7:
 
@@ -20,6 +20,8 @@ Slice 7 adds a separate axis rather than another Skill. `ActionMethod.discovered
 Quiet footwork is **not** a formal Skill in Slice 7. Serah's separate 900-second watch-drill lesson grants the existing persistent capability `skill_shadowstep_known` and nothing else: no Swordsmanship competence, ceiling, recognition, practice relationship, Method discovery, Journal topic or Mastery. The internal flag name is not player-facing. Capability-first therefore does not reveal the Method; observation-first reveals it as unavailable until the capability is learned.
 
 Method familiarity remains derived from the existing exact/broad Mastery architecture. There is no Method XP, Method level, Method-known persistence or global Method screen, and `✓ Fully familiar` still means exact-Mastery completion only.
+
+Slice 8 preserves that separation. The west sentry's authored Health danger does not add a direct Health-defence multiplier from Swordsmanship, exact Mastery or broad Combat Mastery. Existing progression makes dangerous execution safer only where it already shortens execution time, reducing lived exposure. Fatal Swordplay may retain qualifying Swordsmanship and exact/broad Mastery genuinely earned before Health reaches zero; death itself adds no progression and completion-only rewards do not fire.
 
 ## 1. Core learning contract
 
