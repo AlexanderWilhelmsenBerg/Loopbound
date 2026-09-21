@@ -272,6 +272,41 @@
       "persistence": [
         "persistentProgress"
       ]
+    },
+    {
+      "id": "act_buy_travel_provisions",
+      "displayName": "Buy travel provisions",
+      "description": "Bellhollow's market can pack ordinary road food without ceremony.",
+      "regionId": "village_bellhollow",
+      "repeatable": true,
+      "methods": [
+        {
+          "id": "method_buy_travel_provisions",
+          "label": "Buy provisions",
+          "primaryStat": "muscleMemory:haggling",
+          "animationCategory": "study_lecture",
+          "baseTimeCostSec": 300,
+          "costs": [
+            {
+              "resourceId": "gold",
+              "amount": 4
+            }
+          ],
+          "grants": [
+            {
+              "type": "resource",
+              "resourceId": "food_ration",
+              "amount": 2
+            }
+          ]
+        }
+      ],
+      "category": "Social",
+      "exertion": "None",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentMastery"
+      ]
     }
   ],
   "storyEvents": [
