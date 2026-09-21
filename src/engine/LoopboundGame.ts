@@ -18,7 +18,9 @@ import {
 import {
   abandonSkillPracticeEpisode,
   beginSkillPracticeEpisode,
+  creditDangerousSkillPractice,
   creditSkillPractice,
+  dangerousSkillPracticeStepLimit,
   resolveSkillPracticeEpisode,
   type ResolvedSkillPracticeEpisode,
 } from "./skillPractice";
@@ -119,7 +121,15 @@ export class LoopboundGame extends Game {
           return;
         }
 
-        const plannedStep = Math.min(30, remaining, Math.max(0.001, task.remainingLoopSec));
+        const skillStepLimit = danger === null
+          ? Number.POSITIVE_INFINITY
+          : dangerousSkillPracticeStepLimit(this.state, this.content, action, method);
+        const plannedStep = Math.min(
+          30,
+          remaining,
+          Math.max(0.001, task.remainingLoopSec),
+          skillStepLimit
+        );
         const doomLeft = Math.max(
           0,
           this.state.loop.doomClock.totalDurationSec - this.state.loop.doomClock.elapsedSec
@@ -155,7 +165,17 @@ export class LoopboundGame extends Game {
         // intentional: lived practice teaches; zero Health only ends the attempt.
         const livedSkillStep = Math.min(step, Math.max(0, task.remainingLoopSec));
         if (livedSkillStep > 0) {
-          creditSkillPractice(this.state, this.content, action, method, livedSkillStep);
+          if (danger) {
+            creditDangerousSkillPractice(
+              this.state,
+              this.content,
+              action,
+              method,
+              livedSkillStep
+            );
+          } else {
+            creditSkillPractice(this.state, this.content, action, method, livedSkillStep);
+          }
         }
 
         if (method.practice) {
