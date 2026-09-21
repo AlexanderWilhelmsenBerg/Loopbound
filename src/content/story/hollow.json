@@ -284,6 +284,41 @@
       ]
     },
     {
+      "id": "act_fill_water_at_hollow_spring",
+      "displayName": "Fill water at the Cold Spring",
+      "description": "The spring runs cold and clean under the north bank. Fill ordinary portions for the road.",
+      "regionId": "amulet_hollow",
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "journalTopic",
+          "topicId": "poi_hollow_spring"
+        }
+      ],
+      "methods": [
+        {
+          "id": "method_fill_water_at_hollow_spring",
+          "label": "Fill water",
+          "primaryStat": "muscleMemory:foraging",
+          "animationCategory": "gather",
+          "baseTimeCostSec": 300,
+          "grants": [
+            {
+              "type": "resource",
+              "resourceId": "water_portion",
+              "amount": 2
+            }
+          ]
+        }
+      ],
+      "category": "Gather",
+      "exertion": "Light",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentMastery"
+      ]
+    },
+    {
       "id": "act_rest_tend_self",
       "displayName": "Rest and tend yourself",
       "description": "Clean the cuts, bind what you can, and give your body half an hour to recover.",
@@ -293,6 +328,16 @@
         {
           "type": "healthBelow",
           "value": 100
+        },
+        {
+          "type": "needAbove",
+          "need": "hydration",
+          "value": 0
+        },
+        {
+          "type": "needAbove",
+          "need": "satiety",
+          "value": 0
         }
       ],
       "taskRepGain": 0,
