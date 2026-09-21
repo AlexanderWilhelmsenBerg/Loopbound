@@ -125,5 +125,40 @@
     "crossLoopTimePenaltyDivisor": 200,
     "masteryGroupId": "exploration"
   },
-  "loopHistoryCap": 60
+  "loopHistoryCap": 60,
+  "survival": {
+    "needMax": 100,
+    "hydration": {
+      "baseDrainPerHour": 3,
+      "autoUseThreshold": 40,
+      "zeroHealthDamagePerHour": 12
+    },
+    "satiety": {
+      "baseDrainPerHour": 2,
+      "autoUseThreshold": 35,
+      "zeroHealthDamagePerHour": 4
+    },
+    "exertionMultipliers": {
+      "None": {
+        "hydration": 0.65,
+        "satiety": 0.75
+      },
+      "Light": {
+        "hydration": 1,
+        "satiety": 1
+      },
+      "Moderate": {
+        "hydration": 1.25,
+        "satiety": 1.15
+      },
+      "Heavy": {
+        "hydration": 1.6,
+        "satiety": 1.35
+      },
+      "Extreme": {
+        "hydration": 2.1,
+        "satiety": 1.6
+      }
+    }
+  }
 }
