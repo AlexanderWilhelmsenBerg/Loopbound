@@ -16,6 +16,7 @@ export type Condition =
   | { type: "skillKnown"; skillId: string }
   | { type: "skillCeilingBelow"; skillId: string; value: number }
   | { type: "skillAtCurrentCeiling"; skillId: string }
+  | { type: "healthBelow"; value: number }
   | { type: "journalTopicCountAtLeast"; prefix: string; count: number }
   | { type: "region"; regionId: string };
 
@@ -154,17 +155,19 @@ export type Grant =
   | { type: "muscleMemoryReps"; repId: string; amount: number }
   | { type: "aptitudeXp"; school: SchoolId; amount: number; sourceType: XpSourceType }
   | { type: "resource"; resourceId: string; amount: number }
+  | { type: "restoreHealth"; amount: number }
   | { type: "setLoopFlag"; flag: string; value: FlagValue }
   | { type: "setFlag"; flag: string; value: FlagValue };
 
 export interface ContinuousPracticeDef {
   repId: string;
   repsPerLoopSec: number;
-  failure?: {
-    baseSurvivalSec: number;
-    masteryExponent: number;
-    headline: string;
-  };
+}
+
+export interface MethodDangerDef {
+  healthDamagePerHour: number;
+  disclosure: "known" | "onFirstLoss";
+  deathHeadline?: string;
 }
 
 /** Optional per-method override for the automatic mastery framework. */
@@ -215,6 +218,8 @@ export interface ActionMethod {
   grants?: Grant[];
   /** Long actions can teach continuously even when the player dies before finishing. */
   practice?: ContinuousPracticeDef;
+  /** Physical danger is explicit authoring; never inferred from labels/categories/ids. */
+  danger?: MethodDangerDef;
   /** Optional override of the action's mastery family/rates. */
   mastery?: MethodMasteryDef;
   /** Explicit broad Skill relationship. Absence means no Skill relevance. */
