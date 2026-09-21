@@ -39,6 +39,7 @@ function eventContext(g: ReturnType<typeof veteranTestGame>): EffectContext {
     showDialogue: () => undefined,
     endLoop: () => undefined,
     grantAptitudeXp: () => undefined,
+    grantResource: () => undefined,
     toast: () => undefined,
     playMusicCue: () => undefined,
   };
