@@ -356,7 +356,7 @@ export class Game {
     evaluateEvents(this.ctx(), { kind: "tick" });
   }
 
-  private tickGenerators(loopDt: number): void {
+  protected tickGenerators(loopDt: number): void {
     const loop = this.state.loop;
     for (const [genId, inst] of Object.entries(loop.generators)) {
       if (inst.owned <= 0) continue;
