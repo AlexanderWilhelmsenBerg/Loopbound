@@ -358,7 +358,7 @@ function validateConditionList(
       });
     }
     if (type === "healthBelow") {
-      finiteNumber(c.value, `${at} value`, { min: 0, max: 100 });
+      finiteNumber(c.value, `${at} healthBelow value`, { min: 0, max: 100 });
     }
   }
 }
