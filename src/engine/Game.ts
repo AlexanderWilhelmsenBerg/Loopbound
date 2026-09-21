@@ -9,6 +9,7 @@ import type {
   RegionDef,
   XpSourceType,
 } from "../model/content";
+import { resolveActionSemantics } from "../model/content";
 import type {
   GameState,
   LoopEndCause,
@@ -41,6 +42,14 @@ import {
   resolvedMethodDanger,
   restoreHealth as restoreLoopHealth,
 } from "./health";
+import {
+  ensureResourceDefaults,
+  manualUseSurvivalResource,
+  projectSurvival,
+  reconcileRoutineSupplies,
+  resolvedSurvivalResource,
+  type SurvivalProjection,
+} from "./survival";
 import { deserializeGameState, SAVE_VERSION, serializeGameState } from "./serialize";
 import type { SaveAdapter } from "../platform/saveAdapter";
 
@@ -150,6 +159,10 @@ export class Game {
     this.dialogueQueue = [];
     this.loggedDialogueLines.clear();
 
+    ensureResourceDefaults(this.state, this.content);
+    this.discloseSurvivalFromCurrentState();
+    reconcileRoutineSupplies(this.state, this.content);
+
     if (state.loop.ended) {
       // Settlement already banked retained progression. Keep the ended body
       // intact behind the summary; only Begin Next Loop creates a fresh body.
@@ -237,6 +250,9 @@ export class Game {
       endLoop: (cause, headline) => this.endLoop(cause, headline),
       grantAptitudeXp: (school, amount, sourceType) =>
         this.grantAptitudeXp(school, amount, sourceType),
+      grantResource: (resourceId, amount) => {
+        this.addResource(resourceId, amount);
+      },
       toast: (text) => this.toast(text),
       playMusicCue: (cueId) => {
         this.currentMusicCue = cueId; // AudioManager hook — pre-rendered loops post-MVP (spec §11.6)
