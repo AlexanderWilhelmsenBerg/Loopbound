@@ -19,6 +19,7 @@ export interface EffectContext {
   showDialogue: (dialogueId: string) => void;
   endLoop: (cause: LoopEndCause, headline: string) => void;
   grantAptitudeXp: (school: SchoolId, amount: number, sourceType: XpSourceType) => void;
+  grantResource: (resourceId: string, amount: number) => void;
   toast: (text: string) => void;
   playMusicCue: (cueId: string) => void;
 }
@@ -195,11 +196,9 @@ function applyEffect(ctx: EffectContext, eff: Effect, sourceEventId: string): vo
         });
       }
       break;
-    case "grantResource": {
-      const cur = state.loop.resources[eff.resourceId] ?? D(0);
-      state.loop.resources[eff.resourceId] = cur.add(eff.amount);
+    case "grantResource":
+      ctx.grantResource(eff.resourceId, eff.amount);
       break;
-    }
     case "grantAptitudeXp":
       ctx.grantAptitudeXp(eff.school, eff.amount, eff.sourceType);
       break;
