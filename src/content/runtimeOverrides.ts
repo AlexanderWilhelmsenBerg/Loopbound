@@ -355,6 +355,64 @@ function validateConditionList(
         exclusiveMin: true,
       });
     }
+    if (type === "healthBelow") {
+      finiteNumber(c.value, `${at} value`, { min: 0, max: 100 });
+    }
+  }
+}
+
+function validateMethodHealthContract(method: Record<string, unknown>, where: string): void {
+  if (method.danger !== undefined) {
+    const danger = method.danger;
+    if (!danger || typeof danger !== "object" || Array.isArray(danger)) {
+      throw new Error(`${where} danger must be an object.`);
+    }
+    const d = danger as Record<string, unknown>;
+    finiteNumber(d.healthDamagePerHour, `${where} danger.healthDamagePerHour`, {
+      min: 0,
+      exclusiveMin: true,
+    });
+    if (d.disclosure !== "known" && d.disclosure !== "onFirstLoss") {
+      throw new Error(`${where} danger.disclosure must be "known" or "onFirstLoss".`);
+    }
+    if (
+      d.deathHeadline !== undefined &&
+      (typeof d.deathHeadline !== "string" || d.deathHeadline.trim().length === 0)
+    ) {
+      throw new Error(`${where} danger.deathHeadline must be a non-blank string when present.`);
+    }
+  }
+
+  if (method.practice !== undefined) {
+    const practice = method.practice;
+    if (!practice || typeof practice !== "object" || Array.isArray(practice)) {
+      throw new Error(`${where} practice must be an object.`);
+    }
+    const p = practice as Record<string, unknown>;
+    if (typeof p.repId !== "string" || p.repId.trim().length === 0) {
+      throw new Error(`${where} practice.repId must be a non-empty string.`);
+    }
+    finiteNumber(p.repsPerLoopSec, `${where} practice.repsPerLoopSec`, {
+      min: 0,
+      exclusiveMin: true,
+    });
+    if (Object.prototype.hasOwnProperty.call(p, "failure")) {
+      throw new Error(`${where} practice.failure is obsolete; author Method danger instead.`);
+    }
+  }
+
+  if (method.grants !== undefined) {
+    if (!Array.isArray(method.grants)) throw new Error(`${where} grants must be an array.`);
+    for (const [index, raw] of method.grants.entries()) {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+      const grant = raw as Record<string, unknown>;
+      if (grant.type === "restoreHealth") {
+        finiteNumber(grant.amount, `${where} grants[${index}] restoreHealth amount`, {
+          min: 0,
+          exclusiveMin: true,
+        });
+      }
+    }
   }
 }
 
@@ -467,6 +525,10 @@ export function validateEditableContent(value: unknown): ContentIndex {
       validateMethodConditionContract(
         method as unknown as Record<string, unknown>,
         content,
+        `Action ${id} method ${method.id}`
+      );
+      validateMethodHealthContract(
+        method as unknown as Record<string, unknown>,
         `Action ${id} method ${method.id}`
       );
       if ("persistence" in method) {
