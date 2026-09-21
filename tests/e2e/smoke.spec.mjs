@@ -594,8 +594,11 @@ test("Slice 8 onFirstLoss danger stays hidden until damage is actually lived", a
   await page.getByPlaceholder("Filter ids or text…").fill("act_fight_bandit_sentry");
   await page.getByRole("button", { name: "act_fight_bandit_sentry", exact: true }).click();
   const editor = page.locator(".admin-view textarea");
+  await expect(editor).toHaveValue(/"id"\s*:\s*"act_fight_bandit_sentry"/);
+  await expect(editor).toHaveValue(/"id"\s*:\s*"method_sword"/);
   const action = JSON.parse(await editor.inputValue());
   const sword = action.methods.find((method) => method.id === "method_sword");
+  expect(sword).toBeTruthy();
   sword.danger.disclosure = "onFirstLoss";
   await editor.fill(JSON.stringify(action, null, 2));
   await page.getByRole("button", { name: "Apply live" }).click();
