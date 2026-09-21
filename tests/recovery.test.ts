@@ -46,13 +46,18 @@ describe("save-state edge recovery (code-review findings)", () => {
     await g2.init(adapter);
     skipDialogue(g2);
 
+    // Slice 8 repair keeps an ended-loop save ended. Away-time cannot be
+    // charged because the player has not chosen to begin the next body yet.
+    expect(g2.state.loop.loopNumber).toBe(g.state.loop.loopNumber);
+    expect(g2.state.loop.ended?.cause).toBe("death");
+    expect(g2.state.loop.doomClock.elapsedSec).toBe(g.state.loop.doomClock.elapsedSec);
+
+    expect(g2.summary).not.toBeNull();
+    expect(g2.summary!.nextLoopNumber).toBe(g.state.loop.loopNumber + 1);
+    g2.beginNextLoop();
     expect(g2.state.loop.loopNumber).toBe(g.state.loop.loopNumber + 1);
     expect(g2.state.loop.ended).toBeNull();
     expect(g2.state.loop.doomClock.elapsedSec).toBe(0);
-
-    expect(g2.summary).not.toBeNull();
-    expect(g2.summary!.nextLoopNumber).toBe(g2.state.loop.loopNumber);
-    g2.beginNextLoop();
     expect(g2.summary).toBeNull();
     expect(g2.state.pendingSummary).toBeNull();
   });
@@ -69,7 +74,7 @@ describe("save-state edge recovery (code-review findings)", () => {
     expect(g2.importSave(blob)).toBe(true);
     skipDialogue(g2);
 
-    expect(g2.state.loop.ended).toBeNull();
+    expect(g2.state.loop.ended?.cause).toBe("voluntary_reset");
     expect(g2.summary).not.toBeNull();
     g2.beginNextLoop();
     skipDialogue(g2);
