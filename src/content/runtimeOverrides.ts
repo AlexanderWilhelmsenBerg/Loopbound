@@ -267,6 +267,7 @@ const conditionTypes = new Set([
   "skillKnown",
   "skillCeilingBelow",
   "skillAtCurrentCeiling",
+  "healthBelow",
   "journalTopicCountAtLeast",
   "region",
 ]);
@@ -503,6 +504,8 @@ export function validateEditableContent(value: unknown): ContentIndex {
 
   for (const [id, region] of Object.entries(content.regions)) {
     if (!region || region.id !== id) throw new Error(`Region key/id mismatch: ${id}`);
+    validateConditionList(region.unlockCondition, content, `Region ${id} unlockCondition`);
+    validateConditionList(region.exploration?.visibleIf, content, `Region ${id} exploration.visibleIf`);
     if (!Array.isArray(region.travelEdges)) throw new Error(`Region ${id} has no travelEdges array.`);
     for (const edge of region.travelEdges) {
       validateSemantics(edge, `Region ${id} travel edge to ${edge.toRegionId}`);
@@ -514,6 +517,7 @@ export function validateEditableContent(value: unknown): ContentIndex {
       throw new Error(`Action ${id} needs at least one method.`);
     }
     validateSemantics(action, `Action ${id}`);
+    validateConditionList(action.visibleIf, content, `Action ${id} visibleIf`);
     const methodIds = new Set<string>();
     for (const method of action.methods) {
       if (typeof method.id !== "string" || method.id.trim().length === 0) {
@@ -544,7 +548,32 @@ export function validateEditableContent(value: unknown): ContentIndex {
   }
   for (const [id, school] of Object.entries(content.schools)) {
     if (!school || school.id !== id) throw new Error(`School key/id mismatch: ${id}`);
+    validateConditionList(school.unlockCondition, content, `School ${id} unlockCondition`);
     if (school.studySemantics !== undefined) validateSemantics(school.studySemantics, `School ${id} study`);
+  }
+  for (const [id, generator] of Object.entries(content.generators ?? {})) {
+    validateConditionList(generator.unlock, content, `Generator ${id} unlock`);
+  }
+  for (const event of content.storyEvents) {
+    validateConditionList(event.conditions, content, `StoryEvent ${event.id} conditions`);
+  }
+  for (const [id, dialogue] of Object.entries(content.dialogues)) {
+    for (const [lineIndex, line] of dialogue.lines.entries()) {
+      for (const [choiceIndex, choice] of (line.choices ?? []).entries()) {
+        validateConditionList(
+          choice.conditions,
+          content,
+          `Dialogue ${id} line ${lineIndex} choice ${choiceIndex} conditions`
+        );
+      }
+    }
+    for (const [variantIndex, variant] of (dialogue.loopVariants ?? []).entries()) {
+      validateConditionList(
+        [variant.condition],
+        content,
+        `Dialogue ${id} loopVariant ${variantIndex} condition`
+      );
+    }
   }
   return content as ContentIndex;
 }
