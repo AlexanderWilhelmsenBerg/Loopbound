@@ -581,7 +581,7 @@ The current shipped game already contains useful foundations:
 - `PersistentProgress.progress` already provides a generic persistent ledger;
 - the sentry demonstrates repeated practice, persistent exact/broad Mastery and applied Swordsmanship learning;
 - formal mundane Skills, applied practice, self-taught plateaus and a teacher-raised learning ceiling are shipped for Swordsmanship;
-- Survival does **not** yet exist as Health/Satiety/Hydration; Slice 8 makes Health the next implementation-ready system;
+- Slice 8 Health is implemented on its Forgejo implementation PR but remains unmerged: Health is loop-local physical state with authored danger/recovery, while Hydration and Satiety remain Slice-9 work;
 - action semantics ship explicit category, exertion and persistence behavior for repository-owned actions;
 - the shipped UI/reveal boundary no longer exposes the fixed catastrophe timing before the protagonist earns that knowledge;
 - Slice 7 preserves the sentry as a repeated contextual problem while allowing learned alternative Methods without a global Method inventory;
@@ -691,7 +691,7 @@ Acceptance: the player can reason about alternatives without a global method spr
 
 ## Slice 8 — Health
 
-**Planning status:** complete and **implementation-ready** on Forgejo PR #7 (`mcp/slice-8-readiness`). Agent 10, Agent 20 and Agent 30 handoffs are integrated in `sprint-planning/slice 8/00-integration.md`, which has been reconciled against the independently accepted and merged Slice-7 implementation. No Slice-8 implementation PR exists yet; Agent 40 is the next implementation owner.
+**Delivery status:** planning is merged through Forgejo PR #7. Slice-8 implementation is complete on Forgejo PR #9 (`mcp/slice-8-implementation`) but remains **unmerged** pending independent acceptance and manual review/merge. The authoritative implementation contract is `sprint-planning/slice 8/00-integration.md`.
 
 **Primary implementation owner:** Agent 40. **Design gate:** Agent 20; UX gate Agent 30.
 
@@ -700,7 +700,7 @@ Acceptance: the player can reason about alternatives without a global method spr
 - no passive always-on recovery;
 - preserve persistent learning from meaningful dangerous attempts.
 
-Acceptance: Health matters before Hydration/Satiety are introduced, and reset semantics are unambiguous.
+Acceptance: Health matters before Hydration/Satiety are introduced, reset semantics are unambiguous, dangerous execution damages only for lived exposure, fatal attempts retain only legitimately lived learning, and recovery costs explicit loop time.
 
 ## Slice 9 — Hydration, Satiety and exertion
 

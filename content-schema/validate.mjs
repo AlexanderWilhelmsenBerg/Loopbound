@@ -39,6 +39,7 @@ const CONDITION_TYPES = new Set([
   "flag", "loopFlag", "aptitudeAtLeast", "aptitudeBelow", "journalTopic",
   "loopNumberAtLeast", "resourceAtLeast", "journalTopicCountAtLeast",
   "region", "skillAtLeast", "skillKnown", "skillCeilingBelow", "skillAtCurrentCeiling",
+  "healthBelow",
 ]);
 const SOURCE_TYPES = new Set(["instruction", "dedicatedStudy", "appliedUse", "passiveExposure"]);
 const SCHOOLS = new Set([
@@ -160,6 +161,16 @@ function checkConditions(file, where, conditions) {
         }
       }
     }
+    if (c.type === "healthBelow") {
+      if (
+        typeof c.value !== "number" ||
+        !Number.isFinite(c.value) ||
+        c.value < 0 ||
+        c.value > 100
+      ) {
+        err(file, `${at}: healthBelow value must be finite and within 0..100`);
+      }
+    }
   }
 }
 
@@ -243,6 +254,47 @@ function checkPack(file, pack) {
           }
         }
       }
+      if (m.danger !== undefined) {
+        if (!m.danger || typeof m.danger !== "object" || Array.isArray(m.danger)) {
+          err(file, `${where}/${m.id}: danger must be an object`);
+        } else {
+          if (
+            typeof m.danger.healthDamagePerHour !== "number" ||
+            !Number.isFinite(m.danger.healthDamagePerHour) ||
+            m.danger.healthDamagePerHour <= 0
+          ) {
+            err(file, `${where}/${m.id}: danger.healthDamagePerHour must be finite and > 0`);
+          }
+          if (m.danger.disclosure !== "known" && m.danger.disclosure !== "onFirstLoss") {
+            err(file, `${where}/${m.id}: danger.disclosure must be "known" or "onFirstLoss"`);
+          }
+          if (
+            m.danger.deathHeadline !== undefined &&
+            (typeof m.danger.deathHeadline !== "string" || m.danger.deathHeadline.trim().length === 0)
+          ) {
+            err(file, `${where}/${m.id}: danger.deathHeadline must be non-blank when present`);
+          }
+        }
+      }
+      if (m.practice !== undefined) {
+        if (!m.practice || typeof m.practice !== "object" || Array.isArray(m.practice)) {
+          err(file, `${where}/${m.id}: practice must be an object`);
+        } else {
+          if (typeof m.practice.repId !== "string" || m.practice.repId.trim().length === 0) {
+            err(file, `${where}/${m.id}: practice.repId must be non-empty`);
+          }
+          if (
+            typeof m.practice.repsPerLoopSec !== "number" ||
+            !Number.isFinite(m.practice.repsPerLoopSec) ||
+            m.practice.repsPerLoopSec <= 0
+          ) {
+            err(file, `${where}/${m.id}: practice.repsPerLoopSec must be finite and > 0`);
+          }
+          if (Object.prototype.hasOwnProperty.call(m.practice, "failure")) {
+            err(file, `${where}/${m.id}: practice.failure is obsolete; use danger`);
+          }
+        }
+      }
       if (m.skillRelationship !== undefined) {
         const relationship = m.skillRelationship;
         if (!relationship || typeof relationship !== "object" || Array.isArray(relationship)) {
@@ -272,6 +324,12 @@ function checkPack(file, pack) {
       for (const grant of m.grants ?? []) {
         if (grant.type === "aptitudeXp" && !SOURCE_TYPES.has(grant.sourceType)) {
           err(file, `${where}/${m.id}: aptitudeXp grant missing/unknown sourceType`);
+        }
+        if (
+          grant.type === "restoreHealth" &&
+          (typeof grant.amount !== "number" || !Number.isFinite(grant.amount) || grant.amount <= 0)
+        ) {
+          err(file, `${where}/${m.id}: restoreHealth amount must be finite and > 0`);
         }
       }
     }

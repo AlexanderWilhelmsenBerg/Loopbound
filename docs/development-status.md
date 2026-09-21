@@ -4,9 +4,7 @@ This file is the live implementation ledger. `plan.md` remains the canonical cro
 
 ## Current baseline
 
-Status synchronized from Forgejo `main` at:
-
-`25756f5ffd6e50edc965fac51fdeae7997c1f746`
+Status synchronized against current Forgejo `main`. Exact commit identity is resolved from Forgejo during implementation/acceptance rather than embedded here.
 
 That baseline includes:
 
@@ -14,7 +12,9 @@ That baseline includes:
 - Slice 6 planning merged through Forgejo PR #1;
 - Slice 6 implementation merged after independent Agent-50 acceptance with accepted implementation HEAD `30f5701993727382143f4bae71fa7a4a67a6a442` and merge commit `0b41dabf89b8f36ed2aafd48eb3e58d0cfbc6e78`;
 - Slice 7 planning completed and merged through Forgejo PR #4;
-- Slice 7 implementation was independently accepted at exact HEAD `8173104582f69f79cdb46b70a3c78fd702d229aa` with `BLOCKER 0 / MAJOR 0 / MINOR 0`, then merged through Forgejo PR #6 as current `main` `25756f5ffd6e50edc965fac51fdeae7997c1f746`.
+- Slice 7 implementation was independently accepted at exact HEAD `8173104582f69f79cdb46b70a3c78fd702d229aa` with `BLOCKER 0 / MAJOR 0 / MINOR 0`, then merged through Forgejo PR #6;
+- Slice 8 planning merged through Forgejo PR #7;
+- Slice 8 Health implementation is complete on Forgejo PR #9 but is not shipped until independent acceptance and manual merge.
 
 Historical GitHub PR numbers remain useful history only. Forgejo `alexander/Loopbound` is authoritative.
 
@@ -54,7 +54,7 @@ Agent 50 independently accepted exact implementation HEAD `0acfde0eef200f1e2b290
 
 ### Slice 7 — Method integration
 
-**Status:** shipped via Forgejo PR #6 after independent Agent-50 acceptance of exact implementation HEAD `8173104582f69f79cdb46b70a3c78fd702d229aa`; merge commit/current `main` is `25756f5ffd6e50edc965fac51fdeae7997c1f746`.
+**Status:** shipped via Forgejo PR #6 after independent Agent-50 acceptance of exact implementation HEAD `8173104582f69f79cdb46b70a3c78fd702d229aa`.
 
 The authoritative design contract is `sprint-planning/slice 7/00-integration.md`. Shipped behavior adds authored Method discovery through `ActionMethod.discoveredIf`, enforces discovery before execution, uses the exact Western Watch observation to reveal **Slip past him**, and gives the independent movement capability a production source through Serah Rook's separate quiet-footwork lesson. Method discovery remains derived from retained Knowledge; no Method-known state or Method XP is stored.
 
@@ -64,13 +64,13 @@ Slice 6 remains shipped and separate: its Swordsmanship demonstration/lesson rai
 
 ### Slice 8 — Health
 
-**Status:** planning is complete and **implementation-ready** on Forgejo PR #7 (`mcp/slice-8-readiness`). The specialist Story, Gameplay and UX handoffs are integrated in `sprint-planning/slice 8/00-integration.md`, and the final contract has been reconciled against the accepted and merged Slice-7 implementation.
+**Status:** planning is merged through Forgejo PR #7. Agent-40 implementation is complete on Forgejo PR #9 (`mcp/slice-8-implementation`) and remains **unmerged**, awaiting independent Agent-50 acceptance and manual review/merge.
 
-No Slice-8 implementation PR exists yet. Agent 40 is the next implementation owner. Slice 8 remains **Health only**; Hydration and Satiety stay in Slice 9.
+The implementation adds loop-local Health/disclosure, explicit Method danger, lived-time deterministic damage, Health-zero mid-action death, generic `restoreHealth` and `healthBelow`, the Hollow recovery action, save repair, validation and responsive/accessibility presentation. Slice 8 remains **Health only**; Hydration and Satiety stay in Slice 9. Slice-9 planning may proceed independently while PR #9 is reviewed.
 
 ## Documentation synchronization
 
-`CONTENT_AUTHORING.md`, `docs/gameplay/skill.md`, `docs/gameplay/gameplay-tables.md` and `plan.md` are synchronized to the current boundary: Slice 6 and Slice 7 are shipped; Slice 8 Health planning is complete and implementation-ready on PR #7; no Slice-8 implementation PR exists yet.
+`CONTENT_AUTHORING.md`, `docs/gameplay/survival.md`, `docs/gameplay/skill.md`, `docs/gameplay/gameplay-tables.md` and `plan.md` are synchronized to the current boundary: Slice 7 is shipped; Slice 8 planning is merged; Slice 8 Health implementation is complete on PR #9 but remains unmerged; Slice-9 planning may be active separately.
 
 ## Workflow
 

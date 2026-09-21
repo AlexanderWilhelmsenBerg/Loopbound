@@ -169,21 +169,10 @@
               "equals": true
             }
           ],
-          "primaryStat": "muscleMemory:swordplay",
+          "primaryStat": "combatAptitude:swordplay",
           "animationCategory": "combat_melee",
-          "baseTimeCostSec": 240,
-          "grants": [
-            {
-              "type": "muscleMemoryReps",
-              "repId": "rep_swordplay",
-              "amount": 1
-            },
-            {
-              "type": "setLoopFlag",
-              "flag": "sentry_down",
-              "value": true
-            }
-          ],
+          "baseTimeCostSec": 13500,
+          "grants": [],
           "skillRelationship": {
             "skillId": "swordsmanship",
             "performance": "time",
@@ -191,6 +180,16 @@
               "quality": 0.75,
               "challengeProfileId": "fixed_west_sentry"
             }
+          },
+          "committed": true,
+          "practice": {
+            "repId": "rep_swordplay",
+            "repsPerLoopSec": 0.0016666666666666668
+          },
+          "danger": {
+            "healthDamagePerHour": 95,
+            "disclosure": "known",
+            "deathHeadline": "The Hollow sentry kills you. You remember every exchange that came before the end."
           }
         },
         {
@@ -225,7 +224,12 @@
               "value": true
             }
           ],
-          "exertion": "Heavy"
+          "exertion": "Heavy",
+          "danger": {
+            "healthDamagePerHour": 95,
+            "disclosure": "known",
+            "deathHeadline": "The Hollow sentry kills you. You remember every exchange that came before the end."
+          }
         },
         {
           "id": "method_slip_past",
@@ -277,6 +281,45 @@
         "loopLocalPhysicalOutcome",
         "persistentCompletion",
         "persistentMastery"
+      ]
+    },
+    {
+      "id": "act_rest_tend_self",
+      "displayName": "Rest and tend yourself",
+      "description": "Clean the cuts, bind what you can, and give your body half an hour to recover.",
+      "regionId": "amulet_hollow",
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "healthBelow",
+          "value": 100
+        }
+      ],
+      "taskRepGain": 0,
+      "groupRepGain": 0,
+      "methods": [
+        {
+          "id": "method_rest_tend",
+          "label": "Rest and tend yourself",
+          "primaryStat": "recovery",
+          "animationCategory": "idle",
+          "baseTimeCostSec": 1800,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "grants": [
+            {
+              "type": "restoreHealth",
+              "amount": 20
+            }
+          ]
+        }
+      ],
+      "category": "Rest",
+      "exertion": "None",
+      "persistence": [
+        "loopLocalPhysicalOutcome"
       ]
     }
   ],

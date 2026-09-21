@@ -92,6 +92,27 @@ function repair(state: GameState): void {
   if (state.loop && !state.loop.sweepsThisLoop) state.loop.sweepsThisLoop = {};
   if (state.loop && !state.loop.takenThisLoop) state.loop.takenThisLoop = {};
   if (state.loop && !Number.isFinite(state.loop.inLoopClockSec)) state.loop.inLoopClockSec = 0;
+  if (state.loop) {
+    const loopRecord = state.loop as unknown as Record<string, unknown>;
+    if (!Object.prototype.hasOwnProperty.call(loopRecord, "health")) {
+      state.loop.health = 100;
+    } else if (typeof loopRecord.health === "number" && Number.isFinite(loopRecord.health)) {
+      state.loop.health = Math.min(100, Math.max(0, loopRecord.health));
+    } else {
+      // Present-but-malformed Health is corruption, not an old save: fail toward
+      // canonical death rather than granting a free full-body resurrection.
+      state.loop.health = 0;
+    }
+    if (typeof loopRecord.healthDisclosed !== "boolean") state.loop.healthDisclosed = false;
+    if (state.loop.interruptedAction === undefined) state.loop.interruptedAction = null;
+    if (
+      state.loop.activeTask &&
+      (!Number.isFinite(state.loop.activeTask.healthLostThisAttempt) ||
+        (state.loop.activeTask.healthLostThisAttempt ?? 0) <= 0)
+    ) {
+      delete state.loop.activeTask.healthLostThisAttempt;
+    }
+  }
   state.flags = state.flags ?? {};
   if (state.pendingSummary === undefined) state.pendingSummary = null;
   const defaults = {

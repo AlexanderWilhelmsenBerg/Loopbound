@@ -1,3 +1,4 @@
+import { useEffect, useRef, type KeyboardEvent } from "react";
 import { game, useGameRev } from "../gameInstance";
 import { fmt, fmtLoopTime } from "../../engine/num";
 import { masterySpeedFromReps } from "../../engine/modifiers";
@@ -7,15 +8,42 @@ export function SummaryModal() {
   useGameRev();
   const g = game();
   const s = g.summary;
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const interruptionRef = useRef<HTMLElement>(null);
+  const beginButtonRef = useRef<HTMLButtonElement>(null);
+  const interrupted = Boolean(s?.interruptedAction);
+  const summaryKey = s
+    ? `${s.loopNumber}:${interrupted ? "interrupted" : "complete"}`
+    : "";
+
+  useEffect(() => {
+    if (!summaryKey) return;
+    (interrupted ? interruptionRef.current : dialogRef.current)?.focus();
+  }, [interrupted, summaryKey]);
+
   if (!s) return null;
+
+  const keepFocusInSummary = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "Tab") return;
+    event.preventDefault();
+    beginButtonRef.current?.focus();
+  };
 
   return (
     <div className="overlay">
-      <div className="summary-box">
+      <div
+        ref={dialogRef}
+        className="summary-box"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="loop-summary-title"
+        tabIndex={s.interruptedAction ? undefined : -1}
+        onKeyDown={keepFocusInSummary}
+      >
         <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
           <Sprite />
           <div>
-            <h2>Loop {s.loopNumber} — {g.template(s.headline)}</h2>
+            <h2 id="loop-summary-title">Loop {s.loopNumber} — {g.template(s.headline)}</h2>
             <div className="flavor">{g.template(s.flavor)}</div>
             <div className="dim">Lasted {fmtLoopTime(s.inLoopDurationSec)} of in-loop time.</div>
             {/* The sprite used to say this under itself on the World screen,
@@ -28,13 +56,35 @@ export function SummaryModal() {
           </div>
         </div>
 
+        {s.interruptedAction && (
+          <section
+            ref={interruptionRef}
+            className="summary-section health-death-summary"
+            role="alert"
+            tabIndex={-1}
+            aria-labelledby="loop-interruption-title"
+            aria-describedby="loop-interruption-detail"
+          >
+            <h4 id="loop-interruption-title">Attempt ended before completion</h4>
+            <div>
+              <strong>{g.template(s.interruptedAction.actionLabel)}</strong>
+              {s.interruptedAction.methodLabel ? ` — ${s.interruptedAction.methodLabel}` : ""}
+            </div>
+            <div id="loop-interruption-detail" className="dim">
+              Health reached 0 before the action completed. No completion reward fired.
+              Experience earned during the execution you actually lived is retained below.
+            </div>
+          </section>
+        )}
+
         {s.loopNumber === 1 && s.nextLoopNumber === 2 && (
           <div className="summary-section">
             <h4>The amulet remembers practice</h4>
             <div className="dim">
               Your body resets. Experience does not. Repeating the same work makes that work faster
               automatically, with diminishing returns; there are no points to spend. Travel teaches
-              routes and shortcuts. Combat teaches timing even when the lesson ends in death. Magic
+              routes and shortcuts. Combat teaches timing during the exchanges you live, even when
+              the attempt ends before completion. Death itself grants nothing extra. Magic
               is different: practice persists, but new schools and tier boundaries still require
               actual tutors, books or spells.
             </div>
@@ -106,7 +156,7 @@ export function SummaryModal() {
           </div>
         )}
 
-        <button className="primary" onClick={() => g.beginNextLoop()}>
+        <button ref={beginButtonRef} className="primary" onClick={() => g.beginNextLoop()}>
           Begin Loop {s.nextLoopNumber}
         </button>
       </div>

@@ -39,6 +39,8 @@ export function createLoopState(
   return {
     loopNumber,
     inLoopClockSec: 0,
+    health: 100,
+    healthDisclosed: false,
     doomClock: { totalDurationSec: content.balance.doomClockTotalSec, elapsedSec: 0 },
     currentRegionId: startRegion,
     resources,
@@ -57,6 +59,7 @@ export function createLoopState(
     pendingDialogue: null,
     notable: [],
     log: [],
+    interruptedAction: null,
     ended: null,
   };
 }
@@ -81,7 +84,7 @@ const CAUSE_HEADLINES: Record<LoopEndCause, string> = {
 function flavorLine(loopNumber: number, cause: LoopEndCause): string {
   if (loopNumber <= 1) return "The amulet is cold against your chest. You are... back?";
   if (cause === "objective_complete") return "For once, the rewind feels like a choice.";
-  if (loopNumber < 5) return "Every death is practice. You remember everything.";
+  if (loopNumber < 5) return "Every meaningful attempt can teach. You remember what you lived.";
   if (loopNumber < 15) return "Your body forgets. Your hands don't.";
   if (loopNumber < 40) return "You've walked these woods more times than anyone alive.";
   return "How long has it been, really? The amulet never answers.";
@@ -178,6 +181,7 @@ export function settleLoop(
     newLearning: loop.log
       .filter((entry) => entry.kind === "skill" && entry.title === "New learning")
       .map((entry) => ({ title: entry.title ?? "New learning", text: entry.text })),
+    interruptedAction: loop.interruptedAction ?? undefined,
     nextLoopNumber: loop.loopNumber + 1,
   };
 }

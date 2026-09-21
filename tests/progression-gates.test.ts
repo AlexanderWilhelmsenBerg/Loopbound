@@ -12,7 +12,7 @@ import {
 import { skipDialogue, veteranTestGame } from "./helpers";
 
 describe("automatic mastery, combat wall and knowledge-gated magic progression", () => {
-  it("makes the sentry a 3h45m wall where deaths continuously teach swordplay until mastery wins", () => {
+  it("makes the sentry a 3h45m wall where two fatal attempts teach enough for the third to complete", () => {
     const g = veteranTestGame();
     const action = g.content.actions.act_fight_bandit_sentry;
     const method = action.methods.find((m) => m.id === "method_sword")!;
@@ -68,8 +68,8 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
       break;
     }
 
-    expect(deaths).toBeGreaterThanOrEqual(3);
-    expect(deaths).toBeLessThanOrEqual(10);
+    // Slice-8's accepted progression seed is fatal / fatal / narrow completion.
+    expect(deaths).toBe(2);
     expect(g.state.loop.worldState.sentry_down).toBe(true);
     expect(actionMasteryBreakdown(g.state, g.content, action, method).totalSpeed).toBeGreaterThan(3);
   });

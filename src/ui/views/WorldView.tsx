@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { game, useGameRev } from "../gameInstance";
 import { fmt, fmtLoopTime, D } from "../../engine/num";
 import {
@@ -18,6 +18,7 @@ import {
 } from "../../engine/modifiers";
 import { allConditionsMet } from "../../engine/conditions";
 import { isSkillKnown } from "../../engine/skills";
+import { formatHealth } from "../../engine/health";
 import type { ActionDef, ActionMethod, GeneratorDef } from "../../model/content";
 import type { LogEntry, LogEntryKind } from "../../model/types";
 
@@ -299,7 +300,12 @@ function ActionRow({ action }: { action: ActionDef }) {
   );
   const shownIds = new Set([...methods, ...namedLocked].map((m) => m.id));
   const shownMethods = action.methods.filter((m) => shownIds.has(m.id));
+  const renderedKnownDanger = shownMethods.find((method) => g.methodHasKnownHealthRisk(method));
   const blocked = g.actionBlockedReason(action);
+
+  useEffect(() => {
+    if (renderedKnownDanger) g.discloseRenderedKnownHealthRisk(renderedKnownDanger);
+  }, [g, renderedKnownDanger]);
 
   return (
     <div className="action-row">
@@ -351,6 +357,19 @@ function MethodOutcome({ method, action }: { method: ActionMethod; action: Actio
             .join(", ")}
         </span>
       )}
+      {g.methodHasKnownHealthRisk(method) && (
+        <span className="health-risk-tag">⚠ Health risk</span>
+      )}
+      {(() => {
+        const recovery = (method.grants ?? []).find((grant) => grant.type === "restoreHealth");
+        if (!recovery || recovery.type !== "restoreHealth") return null;
+        const projected = Math.min(100, g.state.loop.health + recovery.amount);
+        return (
+          <span className="health-recovery-tag">
+            Restores +{recovery.amount} Health · to {formatHealth(projected)}/100
+          </span>
+        );
+      })()}
     </>
   );
 }

@@ -170,7 +170,7 @@ describe("Slice 5 challenge relevance and transfer", () => {
       trivialMethod
     ).taskReps;
     expect(trivial.performAction(trivialAction.id, trivialMethod.id)).toBe(true);
-    trivial.advanceLoop(2_000);
+    trivial.advanceLoop(4_000);
     expect(
       actionMasteryBreakdown(trivial.state, trivial.content, trivialAction, trivialMethod).taskReps
     ).toBeGreaterThan(exactBefore);
@@ -323,7 +323,7 @@ describe("Slice 5 challenge relevance and transfer", () => {
     const irrelevant = sentryFixture();
     setSkillCompetence(irrelevant.state, SKILL, 24);
     expect(irrelevant.performAction("act_fight_bandit_sentry", "method_sword")).toBe(true);
-    irrelevant.advanceLoop(2_000);
+    irrelevant.advanceLoop(4_000);
     expect(
       irrelevant.state.loop.log.some((entry) => entry.title === "No new Swordsmanship insight")
     ).toBe(true);
@@ -334,7 +334,7 @@ describe("Slice 5 challenge relevance and transfer", () => {
     const plateau = sentryFixture();
     setSkillCompetence(plateau.state, SKILL, 25);
     expect(plateau.performAction("act_fight_bandit_sentry", "method_sword")).toBe(true);
-    plateau.advanceLoop(2_000);
+    plateau.advanceLoop(4_000);
     expect(plateau.state.loop.log.some((entry) => entry.title === "Self-taught limit reached")).toBe(
       true
     );

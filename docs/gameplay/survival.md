@@ -1,18 +1,18 @@
 # Loopbound Survival — Health, Hydration, Satiety, Risk, and Productive Death
 
-**Status:** gameplay design contract for PR #33; not implemented.  
+**Status:** Slice 8 Health is implemented on Forgejo PR #9 but remains unmerged. Hydration, Satiety, exertion drain and later Survival systems remain planned Slice-9+ work.  
 **Owner:** Agent 20 — Gameplay Mechanics & Balance.  
 **Related:** `plan.md`, `docs/gameplay/skill.md`, `docs/gameplay/magic.md`, and the current Act 1–3 story briefs.
 
 Survival exists to create route decisions, preparation pressure, and meaningful danger. It must reinforce Loopbound's central fantasy:
 
-> **Every death teaches the player something.**
+> **Every meaningful attempt can teach. The body resets; what was genuinely learned does not.**
 
 Survival is not a punishment layer placed on top of the loop. A failed fight, failed hunt, magical accident, or other dangerous attempt can reset the body while still producing persistent understanding, Skill practice, exact Mastery, or discovered Knowledge.
 
 ## 1. Three loop-local survival resources
 
-Survival begins with three values, each conceptually normalized to `0–100`:
+The broader Survival design uses three loop-local values, each conceptually normalized to `0–100`. **Slice 8 implements Health only**:
 
 - **Health** — immediate bodily condition and danger;
 - **Hydration** — the faster expedition clock;
@@ -42,11 +42,26 @@ Health starts at full at loop reset and is primarily lost through dangerous even
 
 Normal lived time should **not** continuously drain Health.
 
+### Slice-8 implemented Health contract
+
+On the unmerged Slice-8 implementation PR:
+
+- maximum and fresh-loop Health are **100**;
+- Health is loop-local and same-loop save/load preserves injury;
+- a newly created loop restores **100** and resets Health disclosure;
+- **Healthy** = 100, **Injured** = 25 < Health < 100, **Critical** = 0 < Health <= 25, and **Dead** = Health <= 0;
+- severity carries no hidden Slice-8 debuff;
+- Health remains hidden until a legitimately rendered `known` danger needs pre-commit disclosure or an `onFirstLoss` danger actually removes Health;
+- once disclosed, Health stays visible for that loop even after recovery to full;
+- the disclosure latch is loop-local presentation state, not permanent Knowledge.
+
+Danger is authored on individual Methods. The west sentry's Swordplay and Evocation Methods use **95 Health/hour**; Slip past him has no danger profile. Player-facing UI communicates risk without revealing the internal rate or expected-damage arithmetic.
+
 ### No free passive regeneration
 
 Do not give the protagonist meaningful always-on Health regeneration. Wounds should matter after the danger that caused them, and recovery should create a time/resource decision.
 
-A deliberate **Rest** action may recover a small amount of Health, but it spends lived time and therefore also spends Hydration/Satiety. Rest is an emergency fallback, not free healing.
+Forgejo PR #9 implements one deliberate Hollow recovery action, **Rest and tend yourself**: 1,800 in-loop seconds for +20 Health, completion-only and clamped to 100. Cancelling gives no partial recovery. It spends meaningful loop time and grants no passive regeneration. Once Hydration/Satiety exist in Slice 9, their ordinary lived-time rules may make that same rest time carry additional Survival cost; Slice 8 does not pre-implement those meters.
 
 Prototype identities, subject to tuning:
 
@@ -59,7 +74,7 @@ Prototype identities, subject to tuning:
 | Herbs / prepared remedies | variable recovery unlocked by Foraging/Herbalism knowledge |
 | Life magic | Act 2+ specialist recovery with mana, Skill, and risk constraints |
 
-Do not lock exact healing numbers until combat and route simulations exist.
+Slice-8's single recovery value is intentionally locked for this slice: Rest restores +20 Health. Other recovery sources in the table remain future design space and are not shipped by Slice 8.
 
 ## 3. Combat damages Health continuously
 
@@ -73,11 +88,11 @@ DamageTaken = EncounterDanger × ExposureTime × DefenceFactor
 
 Where:
 
-- `EncounterDanger` belongs to the enemy/encounter and method;
-- `ExposureTime` is actual lived combat time;
-- `DefenceFactor` reflects equipment, relevant Skill, selected Method, and exact encounter familiarity.
+- `EncounterDanger` is explicitly authored on the Method;
+- `ExposureTime` is the actual dangerous execution time lived;
+- Slice 8 fixes `DefenceFactor = 1.0`.
 
-Mastery already reduces action time, so it naturally reduces total damage exposure. Exact encounter knowledge may also improve defence modestly when fiction supports anticipating attacks, but do not double-count mastery so strongly that every learned encounter becomes harmless immediately.
+Slice 8 therefore has **no separate Health-damage multiplier** from Skill, exact Mastery, broad Mastery, equipment or resistance stats. Those existing systems can make an encounter safer only when they already shorten execution time. Later slices may extend the conceptual defence term only through a separately approved contract.
 
 The desired sentry progression is qualitative:
 

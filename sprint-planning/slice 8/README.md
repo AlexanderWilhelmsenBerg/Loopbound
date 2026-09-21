@@ -9,12 +9,12 @@ This planning workspace is design-only. It must not implement source code, modif
 ## Repository handoff state
 
 - Slice 6 implementation is accepted and merged.
-- Slice 7 planning is complete and merged.
-- Slice 7 implementation was independently accepted at exact HEAD `8173104582f69f79cdb46b70a3c78fd702d229aa` and merged through Forgejo PR #6; current `main` includes that implementation at merge commit `25756f5ffd6e50edc965fac51fdeae7997c1f746`.
-- Slice 8 scope is Health only.
+- Slice 7 planning and implementation are shipped; the implementation was independently accepted at exact HEAD `8173104582f69f79cdb46b70a3c78fd702d229aa` and merged through Forgejo PR #6.
+- Slice 8 planning is merged through Forgejo PR #7, and its scope remains Health only.
 - Agent 10 — Story & Worldbuilding, Agent 20 — Gameplay Mechanics & Balance, and Agent 30 — UX / UI / Visual Design handoffs are complete.
-- Agent 00 — Planner / Game Director has integrated the three specialist handoffs and reconciled them against the accepted Slice-7 implementation.
-- **Slice 8 is implementation-ready.** No Slice-8 implementation PR exists yet; Agent 40 is the next implementation owner.
+- Agent 00 — Planner / Game Director integrated the three specialist handoffs and reconciled them against the accepted Slice-7 implementation.
+- Slice 8 implementation exists on Forgejo PR #9 (`mcp/slice-8-implementation`) and is complete but unmerged while final acceptance findings are resolved and re-reviewed.
+- Slice 9 planning is separate from this implementation and is active on its own planning PR; no Slice-9 implementation belongs in Slice 8.
 
 ## Planning files
 

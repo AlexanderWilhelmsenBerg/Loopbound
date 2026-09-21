@@ -101,7 +101,7 @@ describe("Slice 5 Skill learning sources and formula", () => {
   it("retains fatal sentry learning and surfaces first recognition in the player-visible loop summary", () => {
     const g = sentryFixture();
     expect(g.performAction("act_fight_bandit_sentry", "method_sword")).toBe(true);
-    g.advanceLoop(2_000);
+    g.advanceLoop(4_000);
     expect(g.state.loop.ended).toMatchObject({ cause: "death" });
     expect(getSkillCompetence(g.state, SKILL)).toBeGreaterThan(0);
     expect(isSkillKnown(g.state, SKILL)).toBe(true);
@@ -117,7 +117,7 @@ describe("Slice 5 Skill learning sources and formula", () => {
     g.state.loop.pendingDialogue = null;
     g.state.loop.currentRegionId = g.content.actions.act_fight_bandit_sentry.regionId;
     expect(g.performAction("act_fight_bandit_sentry", "method_sword")).toBe(true);
-    g.advanceLoop(2_000);
+    g.advanceLoop(4_000);
     expect(g.summary?.newLearning ?? []).toEqual([]);
   });
 
@@ -156,7 +156,7 @@ describe("Slice 5 Skill learning sources and formula", () => {
     setSkillCompetence(g.state, SKILL, 24.996);
     g.state.persistent.progress["skill:swordsmanship:known"] = 1;
     expect(g.performAction("act_train_swordplay", "m_drill")).toBe(true);
-    g.advanceLoop(2_000);
+    g.advanceLoop(4_000);
     const gain = getSkillGainThisLoop(g.state, SKILL);
     expect(gain).toBeGreaterThan(0);
     expect(gain).toBeLessThan(0.005);

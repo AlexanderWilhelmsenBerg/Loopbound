@@ -460,4 +460,24 @@ describe("content-schema/validate.mjs", () => {
     expect(output).toContain("duplicate method id");
   });
 
+  it("rejects malformed Health danger, recovery and healthBelow authoring", () => {
+    patchPack("src/content/story/hollow.json", (pack) => {
+      const sentry = pack.actions.find((a: { id: string }) => a.id === "act_fight_bandit_sentry");
+      const sword = sentry.methods.find((m: { id: string }) => m.id === "method_sword");
+      sword.danger.healthDamagePerHour = 0;
+      sword.danger.disclosure = "sometimes";
+
+      const rest = pack.actions.find((a: { id: string }) => a.id === "act_rest_tend_self");
+      rest.visibleIf = [{ type: "healthBelow", value: 101 }];
+      rest.methods[0].grants = [{ type: "restoreHealth", amount: 0 }];
+    });
+
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("danger.healthDamagePerHour");
+    expect(output).toContain("danger.disclosure");
+    expect(output).toContain("healthBelow value");
+    expect(output).toContain("restoreHealth amount");
+  });
+
 });

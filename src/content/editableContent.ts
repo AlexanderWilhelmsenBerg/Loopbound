@@ -5,7 +5,7 @@ import { cloneContent, loadStoredContentOverride } from "./runtimeOverrides";
 interface FrameworkMetadata {
   mapPositions?: Record<string, { x: number; y: number }>;
   actionMasteryGroups?: Record<string, string>;
-  /** Keys use actionId.methodId. Useful for long failure-practice tuning. */
+  /** Keys use actionId.methodId. Useful for long continuous-practice tuning. */
   practiceRatesPerSecond?: Record<string, number>;
 }
 

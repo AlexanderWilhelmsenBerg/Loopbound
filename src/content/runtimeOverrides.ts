@@ -267,6 +267,7 @@ const conditionTypes = new Set([
   "skillKnown",
   "skillCeilingBelow",
   "skillAtCurrentCeiling",
+  "healthBelow",
   "journalTopicCountAtLeast",
   "region",
 ]);
@@ -275,7 +276,8 @@ function validateConditionList(
   value: unknown,
   content: Partial<ContentIndex>,
   where: string,
-  requireNonEmpty = false
+  requireNonEmpty = false,
+  requireDeclaredPersistentFlags = true
 ): void {
   if (value === undefined) return;
   if (!Array.isArray(value)) throw new Error(`${where} must be an array.`);
@@ -297,7 +299,7 @@ function validateConditionList(
       if (typeof c.flag !== "string" || c.flag.trim().length === 0) {
         throw new Error(`${at} needs a non-empty flag.`);
       }
-      if (type === "flag" && !flags.has(c.flag)) {
+      if (type === "flag" && requireDeclaredPersistentFlags && !flags.has(c.flag)) {
         throw new Error(`${at} references undeclared persistent flag: ${c.flag}`);
       }
       if (typeof c.equals !== "boolean" && typeof c.equals !== "string" && typeof c.equals !== "number") {
@@ -354,6 +356,64 @@ function validateConditionList(
         max: content.balance?.skillLearning?.competenceMax,
         exclusiveMin: true,
       });
+    }
+    if (type === "healthBelow") {
+      finiteNumber(c.value, `${at} healthBelow value`, { min: 0, max: 100 });
+    }
+  }
+}
+
+function validateMethodHealthContract(method: Record<string, unknown>, where: string): void {
+  if (method.danger !== undefined) {
+    const danger = method.danger;
+    if (!danger || typeof danger !== "object" || Array.isArray(danger)) {
+      throw new Error(`${where} danger must be an object.`);
+    }
+    const d = danger as Record<string, unknown>;
+    finiteNumber(d.healthDamagePerHour, `${where} danger.healthDamagePerHour`, {
+      min: 0,
+      exclusiveMin: true,
+    });
+    if (d.disclosure !== "known" && d.disclosure !== "onFirstLoss") {
+      throw new Error(`${where} danger.disclosure must be "known" or "onFirstLoss".`);
+    }
+    if (
+      d.deathHeadline !== undefined &&
+      (typeof d.deathHeadline !== "string" || d.deathHeadline.trim().length === 0)
+    ) {
+      throw new Error(`${where} danger.deathHeadline must be a non-blank string when present.`);
+    }
+  }
+
+  if (method.practice !== undefined) {
+    const practice = method.practice;
+    if (!practice || typeof practice !== "object" || Array.isArray(practice)) {
+      throw new Error(`${where} practice must be an object.`);
+    }
+    const p = practice as Record<string, unknown>;
+    if (typeof p.repId !== "string" || p.repId.trim().length === 0) {
+      throw new Error(`${where} practice.repId must be a non-empty string.`);
+    }
+    finiteNumber(p.repsPerLoopSec, `${where} practice.repsPerLoopSec`, {
+      min: 0,
+      exclusiveMin: true,
+    });
+    if (Object.prototype.hasOwnProperty.call(p, "failure")) {
+      throw new Error(`${where} practice.failure is obsolete; author Method danger instead.`);
+    }
+  }
+
+  if (method.grants !== undefined) {
+    if (!Array.isArray(method.grants)) throw new Error(`${where} grants must be an array.`);
+    for (const [index, raw] of method.grants.entries()) {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+      const grant = raw as Record<string, unknown>;
+      if (grant.type === "restoreHealth") {
+        finiteNumber(grant.amount, `${where} grants[${index}] restoreHealth amount`, {
+          min: 0,
+          exclusiveMin: true,
+        });
+      }
     }
   }
 }
@@ -445,6 +505,8 @@ export function validateEditableContent(value: unknown): ContentIndex {
 
   for (const [id, region] of Object.entries(content.regions)) {
     if (!region || region.id !== id) throw new Error(`Region key/id mismatch: ${id}`);
+    validateConditionList(region.unlockCondition, content, `Region ${id} unlockCondition`, false, false);
+    validateConditionList(region.exploration?.visibleIf, content, `Region ${id} exploration.visibleIf`, false, false);
     if (!Array.isArray(region.travelEdges)) throw new Error(`Region ${id} has no travelEdges array.`);
     for (const edge of region.travelEdges) {
       validateSemantics(edge, `Region ${id} travel edge to ${edge.toRegionId}`);
@@ -456,6 +518,7 @@ export function validateEditableContent(value: unknown): ContentIndex {
       throw new Error(`Action ${id} needs at least one method.`);
     }
     validateSemantics(action, `Action ${id}`);
+    validateConditionList(action.visibleIf, content, `Action ${id} visibleIf`, false, false);
     const methodIds = new Set<string>();
     for (const method of action.methods) {
       if (typeof method.id !== "string" || method.id.trim().length === 0) {
@@ -467,6 +530,10 @@ export function validateEditableContent(value: unknown): ContentIndex {
       validateMethodConditionContract(
         method as unknown as Record<string, unknown>,
         content,
+        `Action ${id} method ${method.id}`
+      );
+      validateMethodHealthContract(
+        method as unknown as Record<string, unknown>,
         `Action ${id} method ${method.id}`
       );
       if ("persistence" in method) {
@@ -482,7 +549,36 @@ export function validateEditableContent(value: unknown): ContentIndex {
   }
   for (const [id, school] of Object.entries(content.schools)) {
     if (!school || school.id !== id) throw new Error(`School key/id mismatch: ${id}`);
+    validateConditionList(school.unlockCondition, content, `School ${id} unlockCondition`, false, false);
     if (school.studySemantics !== undefined) validateSemantics(school.studySemantics, `School ${id} study`);
+  }
+  for (const [id, generator] of Object.entries(content.generators ?? {})) {
+    validateConditionList(generator.unlock, content, `Generator ${id} unlock`, false, false);
+  }
+  for (const event of content.storyEvents) {
+    validateConditionList(event.conditions, content, `StoryEvent ${event.id} conditions`, false, false);
+  }
+  for (const [id, dialogue] of Object.entries(content.dialogues)) {
+    for (const [lineIndex, line] of dialogue.lines.entries()) {
+      for (const [choiceIndex, choice] of (line.choices ?? []).entries()) {
+        validateConditionList(
+          choice.conditions,
+          content,
+          `Dialogue ${id} line ${lineIndex} choice ${choiceIndex} conditions`,
+          false,
+          false
+        );
+      }
+    }
+    for (const [variantIndex, variant] of (dialogue.loopVariants ?? []).entries()) {
+      validateConditionList(
+        [variant.condition],
+        content,
+        `Dialogue ${id} loopVariant ${variantIndex} condition`,
+        false,
+        false
+      );
+    }
   }
   return content as ContentIndex;
 }

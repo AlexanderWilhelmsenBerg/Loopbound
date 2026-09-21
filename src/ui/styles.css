@@ -213,6 +213,76 @@ button.small { min-height: 34px; padding: 4px 10px; font-size: 0.86em; }
 .status-strip { padding: 10px 14px; }
 .status-strip .sprite-dock canvas { width: 72px; height: 84px; }
 
+/* ---- health --------------------------------------------------------------- */
+
+.health-status {
+  margin-top: 8px;
+  width: min(100%, 430px);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.health-status-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+.health-severity { font-weight: 700; }
+.health-bar {
+  height: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-raise2);
+}
+.health-bar .fill {
+  height: 100%;
+  background: var(--ok);
+  transition: width 0.15s linear;
+}
+.health-injured .health-bar .fill { background: var(--accent); }
+.health-critical .health-bar .fill,
+.health-dead .health-bar .fill { background: var(--danger); }
+.health-critical .health-severity,
+.health-dead .health-severity,
+.health-alert { color: var(--danger); }
+.health-alert {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  font-size: 0.86em;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.reduce-motion .health-bar .fill { transition: none; }
+
+.health-risk-tag,
+.health-recovery-tag {
+  font-size: 0.82em;
+  font-weight: 700;
+}
+.health-risk-tag { color: var(--danger); }
+.health-recovery-tag { color: var(--ok); }
+
+@media (max-width: 430px) {
+  .status-strip { padding-left: 10px; padding-right: 10px; }
+  .region-head { gap: 9px; }
+  .status-strip .sprite-dock canvas { width: 60px; height: 70px; }
+  .health-status-line { align-items: flex-start; }
+}
+
 /* ---- action rows ---------------------------------------------------------- */
 
 .action-row {

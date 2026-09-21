@@ -37,6 +37,10 @@ import {
   yieldMultiplier,
 } from "./modifiers";
 import { appendActivityLog } from "./activityLog";
+import {
+  resolvedMethodDanger,
+  restoreHealth as restoreLoopHealth,
+} from "./health";
 import { deserializeGameState, SAVE_VERSION, serializeGameState } from "./serialize";
 import type { SaveAdapter } from "../platform/saveAdapter";
 
@@ -147,16 +151,15 @@ export class Game {
     this.loggedDialogueLines.clear();
 
     if (state.loop.ended) {
-      // The rewards were banked by settleLoop before the save, so the next loop
-      // starts here — but restore the summary the player never got to read.
-      const unseen = state.pendingSummary ?? null;
-      state.loop = createLoopState(state, this.content, state.loop.loopNumber + 1);
-      this.onLoopStart();
-      state.meta.lastSeenAt = Date.now(); // fresh loop starts now — no offline charge
-      if (unseen) {
-        this.summary = { ...unseen, nextLoopNumber: state.loop.loopNumber };
-        state.pendingSummary = this.summary;
-      }
+      // Settlement already banked retained progression. Keep the ended body
+      // intact behind the summary; only Begin Next Loop creates a fresh body.
+      this.summary = state.pendingSummary ?? null;
+      state.meta.lastSeenAt = Date.now();
+    } else if (state.loop.health <= 0) {
+      // Present-but-malformed/negative Health repairs to zero. Resolve that as
+      // canonical death before offline time or another action can execute.
+      this.endLoop("death", "Your body gives out.");
+      return;
     } else if (opts.offline) {
       this.applyOfflineProgress();
     }
@@ -432,6 +435,7 @@ export class Game {
   /** Actions visible in the current region right now (spec §7.7 availability). */
   visibleActions(): ActionDef[] {
     const loop = this.state.loop;
+    if (loop.ended || loop.health <= 0) return [];
     return Object.values(this.content.actions).filter((a) => {
       if (a.regionId !== loop.currentRegionId) return false;
       if (a.hidden && !loop.unlockedActions.includes(a.id) && !this.tierUnlocksAction(a.id)) {
@@ -488,6 +492,52 @@ export class Game {
     );
   }
 
+  /** A present malformed danger block is not treated as safe. */
+  methodHealthDanger(method: ActionMethod) {
+    const danger = resolvedMethodDanger(method);
+    return danger === undefined ? null : danger;
+  }
+
+  methodHasKnownHealthRisk(method: ActionMethod): boolean {
+    const danger = resolvedMethodDanger(method);
+    return danger !== undefined && danger !== null && danger.disclosure === "known";
+  }
+
+  /** The caller has already established that this Method is legitimately
+   * rendered. Keep the mutation here so presentation cannot forge disclosure
+   * from an arbitrary id or label. */
+  discloseRenderedKnownHealthRisk(method: ActionMethod): void {
+    if (
+      this.state.loop.healthDisclosed ||
+      this.state.loop.ended ||
+      !this.methodHasKnownHealthRisk(method)
+    ) {
+      return;
+    }
+    this.state.loop.healthDisclosed = true;
+    this.notify();
+  }
+
+  /** Called by non-React consumers/tests that need to evaluate the complete
+   * World presentation boundary.
+   * Once set, the loop-local latch survives navigation/recovery/save-load. */
+  discloseKnownDangerForVisibleActions(): void {
+    if (this.state.loop.healthDisclosed || this.state.loop.ended) return;
+    const shouldDisclose = this.visibleActions().some((action) => {
+      if (action.repeatable === false && this.actionDoneThisLoop(action.id)) return false;
+      return action.methods.some((method) => {
+        if (!this.methodDiscovered(method) || !this.methodHasKnownHealthRisk(method)) return false;
+        // Match ActionRow's actual rendering contract: available Methods are
+        // named, and unavailable Methods are named only when they carry a
+        // player-safe lockedHint. Unnamed locked Methods reveal nothing.
+        return this.methodAvailable(method) || method.lockedHint !== undefined;
+      });
+    });
+    if (!shouldDisclose) return;
+    this.state.loop.healthDisclosed = true;
+    this.notify();
+  }
+
   /** Deposit-aware readiness: a picked-over patch yields nothing until you
    *  search it again, and the ground only rewards so many sweeps per loop.
    *  Returns a reason string when blocked, so the UI can say why. */
@@ -528,7 +578,7 @@ export class Game {
 
   performAction(actionId: string, methodId?: string): boolean {
     const loop = this.state.loop;
-    if (loop.ended || loop.activeTask) return false;
+    if (loop.ended || loop.activeTask || loop.health <= 0) return false;
     const action = this.content.actions[actionId];
     if (!action || action.regionId !== loop.currentRegionId) return false;
     if (action.repeatable === false && this.actionDoneThisLoop(actionId)) return false;
@@ -540,6 +590,9 @@ export class Game {
     const methods = action.methods.filter((m) => this.methodAvailable(m));
     const method = methodId ? methods.find((m) => m.id === methodId) : methods[0];
     if (!method || !this.canAffordMethod(method)) return false;
+    const danger = resolvedMethodDanger(method);
+    if (danger === undefined) return false;
+    if (danger?.disclosure === "known") loop.healthDisclosed = true;
 
     for (const cost of method.costs ?? []) {
       loop.resources[cost.resourceId] = (loop.resources[cost.resourceId] ?? D(0)).sub(cost.amount);
@@ -737,6 +790,10 @@ export class Game {
         loop.resources[grant.resourceId] = (loop.resources[grant.resourceId] ?? D(0)).add(amount);
         break;
       }
+      case "restoreHealth": {
+        this.restoreHealth(grant.amount);
+        break;
+      }
       case "setLoopFlag":
         loop.worldState[grant.flag] = grant.value;
         break;
@@ -745,6 +802,20 @@ export class Game {
         evaluateEvents(this.ctx(), { kind: "flagSet", flag: grant.flag });
         break;
     }
+  }
+
+  /** Completion-only generic recovery primitive used by authored content. */
+  restoreHealth(amount: number): number {
+    const restored = restoreLoopHealth(this.state, amount);
+    if (restored > 0) {
+      this.toast(`Health restored by ${Math.round(restored * 10) / 10}.`);
+      appendActivityLog(this.state, {
+        kind: "action",
+        title: "Recovery",
+        text: `Health restored by ${Math.round(restored * 10) / 10}.`,
+      });
+    }
+    return restored;
   }
 
   // ---- travel (route graph, spec §6.6) ----------------------------------------
