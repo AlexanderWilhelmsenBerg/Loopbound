@@ -11,12 +11,12 @@ This handoff is grounded in current Forgejo state rather than remembered project
 - Repository: alexander/Loopbound.
 - Reviewed main: **e82f1307582f713afa859044b4bbfcfb3cada856**.
 - Shared Slice-10 planning PR: **#11 — Plan Slice 10 wider Hollow and Bellhollow content**.
-- Reviewed shared planning HEAD before drafting: **0dc4e9e263dd597f2661132b837a4eddf86875a2**.
 - Slice-8 Health is merged.
 - Slice-9 planning is merged.
-- Latest inspected Slice-9 implementation candidate was PR #12 at **b3a352c5c5423b80759a5105e3a883807fdeb70c**. It already carries the approved Survival balance values in source, but it is not yet accepted and its current Forgejo static/content check is failing. Final Agent-00 integration must refresh the independently accepted exact Slice-9 HEAD before implementation readiness.
-- Slice-10 UX has landed and ends **UX READY**.
-- Slice-10 Story had not landed at the final pre-write refresh. Its absence is intentionally not a Gameplay blocker.
+- Latest inspected Slice-9 implementation candidate during numerical review was PR #12 at **b3a352c5c5423b80759a5105e3a883807fdeb70c**. Its source already carried the approved Survival balance constants, but it was not independently accepted at that point and its Forgejo static/content check was failing.
+- Slice-10 UX is present and ends **UX READY**.
+- Slice-10 Story landed in parallel at commit **dc29f2a678297b7b0a55a392eb6b1bc887a74f41** and ends **STORY READY**.
+- This Gameplay handoff was revised after reading the landed Story file. The final mechanics below deliberately align with Story's Back Lanes shortcut, Maren treatment, no-new-teacher and no-new-Method decisions.
 
 Also reviewed:
 
@@ -27,7 +27,10 @@ Also reviewed:
 - plan.md, especially Slice 10 and Act-1 acceptance;
 - current Hollow, Bellhollow, Forest Path, sentry, Serah, resource and travel content;
 - current exact/broad Mastery and local-route familiarity implementation;
-- current Slice-9 Survival candidate and merged Slice-9 Gameplay contract.
+- merged Slice-9 Gameplay/integration contracts and current Slice-9 Survival candidate;
+- sprint-planning/slice 10/00-input.md;
+- sprint-planning/slice 10/10-story.md;
+- sprint-planning/slice 10/30-ux.md.
 
 No implementation, Slice-9 implementation change or merge belongs in this handoff.
 
@@ -42,11 +45,11 @@ The target player experience is:
 **uncertain Hollow**
 → discover useful places
 → remember where physical preparation comes from
-→ learn a safe/appropriate Method for the sentry
-→ discover a faster way out
-→ repeat the same route with exact/local Mastery
-→ choose whether a longer expedition justifies a Bellhollow provisioning detour
-→ launch quickly without extending the 48-hour loop.
+→ learn an appropriate Method for the sentry
+→ learn Bellhollow well enough that community help no longer costs a full naive village crossing
+→ repeat familiar travel faster through existing Mastery
+→ choose whether water, food, treatment or instruction justify a detour
+→ launch farther with more of the 48-hour loop intact.
 
 The smallest healthy package does **not** need:
 
@@ -54,50 +57,57 @@ The smallest healthy package does **not** need:
 - a new teacher;
 - a new supply resource;
 - a second water source;
+- a new sentry Method;
 - a hunting/cooking system;
 - a trainer infrastructure layer;
-- a shortcut subsystem with its own progression meter.
+- a shortcut progression meter.
 
-Slice 10 should primarily give existing production content more combinatorial value.
+Slice 10 should make already-authored places and people combine rather than add a checklist of unrelated mechanics.
 
 ---
 
-# 2. Production content inventory and gaps
+# 2. Production inventory and gaps
 
 ## 2.1 Hollow already has enough POIs
 
-Current Hollow exploration is already mechanically rich enough to support Slice 10:
+Current Hollow exploration already supplies the relevant route pieces:
 
-| Milestone | Current production meaning | Gameplay status before Slice 10 |
+| Milestone | Existing production role | Slice-10 use |
 | --- | --- | --- |
-| 15% — Cold Spring | persistent place Knowledge | becomes Slice-9 water source |
-| 25% — Storm Deadfall | unlocks wood search/gather | already useful |
-| 35% — Herb Banks | unlocks herb search/gather | already useful |
-| 45% — Old Hunter's Campsite | enables first sword discovery and later known retrieval | already strong Knowledge compression |
-| 60% — Deer Trail | Journal/POI Knowledge only; currently capability-hinted | **gap: no route effect** |
-| 75% — Shrine Stones | Journal/later-capability hook | intentionally later-facing |
-| 90% — Western Watch Route | discovers sentry route Knowledge; supports slip-past Method | already strong Method discovery |
-| 100% — Hollow Surveyed | persistent survey truth | already meaningful completion |
+| 15% — Cold Spring | persistent place Knowledge | Slice-9 water source; preparation |
+| 25% — Storm Deadfall | wood access | unchanged |
+| 35% — Herb Banks | herb access | resource input for Maren treatment |
+| 45% — Old Hunter's Campsite | first sword discovery and later known retrieval | preparation compression |
+| 60% — Deer Trail | unresolved Tracking-shaped observation | **deferred**; no new Skill just to activate it |
+| 75% — Shrine Stones | long-range mystery | deferred |
+| 90% — Western Watch Route | discovers sentry timing/coverage | existing Slip Past Him Method discovery |
+| 100% — Hollow Surveyed | retained survey completion | unchanged |
 
-The Hollow therefore does **not** need another decorative POI ID.
+The Hollow does not need another POI ID.
 
-## 2.2 Bellhollow already has community and instruction
+## 2.2 Bellhollow already has the right community ingredients
 
-Current Bellhollow already contains:
+Current Bellhollow includes:
 
-- Serah Rook;
-- the Swordsmanship source reveal;
-- the 300-second demonstration;
-- the 1,800-second ceiling-raising lesson to 50;
-- the 900-second quiet-footwork lesson;
-- ordinary market/gossip/study actions;
-- Maren and Poll interactions;
-- 20% Back Lanes;
-- 45% Bell Loft;
-- 70% Carter's Yard;
-- 100% survey.
+- Serah Rook and the existing Swordsmanship/quiet-footwork instruction;
+- Maren;
+- Poll;
+- Sema/glyph study;
+- market/provisions fiction;
+- Back Lanes at 20%;
+- Bell Loft at 45%;
+- Carter's Yard at 70%.
 
-The important gap is not NPC count. The gap is that Bellhollow's exploration POIs are currently mostly retained facts rather than useful route/economy decisions.
+The gap is not “more NPCs.” The gap is that Bellhollow's ordinary community knowledge should alter route and recovery decisions.
+
+Story correctly selects:
+
+- **Back Lanes** as the one explicit shortcut;
+- **Maren** as one ordinary Health/community interaction;
+- no new teacher;
+- no new alternate Method.
+
+Gameplay accepts that shape.
 
 ## 2.3 Systems with only one production proof
 
@@ -105,384 +115,456 @@ At the reviewed repository state:
 
 - **Formal broad Skill:** Swordsmanship is the only production Skill.
 - **Skill-ceiling instruction:** Serah's measure-and-recovery lesson is the only production ceiling raise.
-- **Non-ceiling instruction that unlocks a capability:** Serah's quiet-footwork lesson is the main production example.
-- **Contextually discovered alternate Method:** the west-sentry slip-past Method is the main mature production proof.
-- **Health recovery:** Rest and tend yourself is the only production recovery action.
-- **Knowledge → physical retrieval compression:** the old campsite sword is the strongest production example: first discovery/scavenge is 900 seconds, known retrieval later is 60 seconds.
-- **Survival resources:** Slice 9 introduces the first water and ration examples.
-- **Knowledge-gated travel shortcut:** **none exists in production.** Local route familiarity makes known departures faster, but no persistent POI Knowledge currently changes authored travel topology/time.
-- **Bellhollow exploration with direct mechanical payoff:** currently weak; its named milestones mostly grant knowledge/notables.
+- **Capability instruction:** Serah's quiet-footwork lesson is the main production example.
+- **Contextually discovered alternate Method:** west-sentry Slip Past Him is the mature production proof.
+- **Health recovery:** Rest and tend yourself is the only production recovery action before Slice 10.
+- **Knowledge → physical retrieval compression:** the campsite sword is the strongest production proof: 900s first scavenge → 60s later retrieval.
+- **Survival supplies:** Slice 9 introduces the first water/ration examples.
+- **Knowledge-gated route shortcut:** none exists in production; travel familiarity speeds known departures, but retained POI Knowledge does not currently alter an authored edge.
+- **Place-based external Health recovery:** none exists; self-treatment is the only current recovery source.
 
-That last pair is where Slice 10 should spend its design budget.
-
----
-
-# 3. Selected minimal vertical slice
-
-Slice 10 Gameplay selects this package:
-
-1. **Give the existing Hollow Deer Trail a real route payoff.**
-   - Finding the POI is still Discovery.
-   - A short one-time verification action turns that discovery into persistent shortcut Knowledge.
-   - The known cut changes the Hollow ↔ Forest Path authored base travel time from **900 seconds to 600 seconds**.
-   - Existing route familiarity then multiplies that resulting base normally.
-
-2. **Give the existing Bellhollow Carter's Yard a supply/economy payoff.**
-   - Its persistent Knowledge reveals one alternate Method on the existing Slice-9 travel-provisions action.
-   - Existing coin purchase remains the fast method.
-   - The new method trades **6 herbs + 420 seconds** for the same **2 food rations**.
-   - It is useful when the player has field resources but wants to preserve/avoid creating gold; it is worse when the player already has spare gold.
-
-3. **Do not add another teacher.**
-   - Serah already proves both broad Skill-ceiling instruction and capability instruction.
-   - Slice 10 should make those existing lessons matter to the route instead of creating a trainer menu.
-
-4. **Do not add another sentry Method.**
-   - Swordplay, Evocation and Slip Past Him already give the sentry three strategically different approaches.
-   - Wider content should make preparing for those approaches easier, not replace the encounter.
-
-5. **Do not add another water/food source.**
-   - Cold Spring plus Bellhollow provisions already create the intended source contrast.
-   - More free sources would weaken Hydration/Satiety before they have had room to matter.
-
-This package adds **zero new POI IDs**, **zero new formal Skills**, **zero new teachers**, **zero new supply resource types**, and only **one new ActionMethod**.
+Slice 10 should spend its design budget on the last two gaps.
 
 ---
 
-# 4. Exact time economy
+# 3. Minimal selected vertical slice
 
-The fixed loop remains **172,800 in-loop seconds = 48 hours**.
+Gameplay selects the same minimal Story package:
 
-## 4.1 New Slice-10 costs
+1. **Promote existing Bellhollow Back Lanes Knowledge into the first explicit route shortcut.**
+   - No new POI.
+   - No new route Skill.
+   - No verification grind.
+   - Back Lanes Knowledge resolves Bellhollow-connected travel **600 seconds faster at authored base time**.
+   - Existing route Mastery applies after that resolved base is chosen.
 
-| Content | Time | % of 48h | Exertion | Other cost | Purpose |
-| --- | ---: | ---: | --- | --- | --- |
-| Verify the Hollow shortcut | **300s / 5m** | **0.174%** | Light | none | one-time persistent route Knowledge |
-| Known Hollow ↔ Forest Path cut | **600s / 10m base** | **0.347%** | Light | none | replaces 900s base only when known |
-| Trade herbs for two rations | **420s / 7m** | **0.243%** | None | **6 herbs** | alternate Bellhollow provisions Method |
+2. **Add one Maren treatment action in Bellhollow.**
+   - **600s None**.
+   - **4 herbs**.
+   - **restore 30 Health**.
+   - Repeatable while injured and affordable.
+   - No Skill, no Mastery, no new medicine resource.
+   - It competes with Hollow self-treatment through geography and resource cost.
 
-## 4.2 Existing costs Slice 10 intentionally combines
+3. **Reuse existing Slice-9 supplies unchanged.**
+   - Cold Spring water in the Hollow.
+   - Bellhollow travel provisions for food.
+   - No second water source and no free Hollow food.
+
+4. **Reuse existing sentry Methods unchanged.**
+   - Swordplay.
+   - Evocation.
+   - Slip Past Him.
+   - No fourth Method.
+
+5. **Reuse Serah unchanged.**
+   - Existing ceiling lesson and quiet-footwork capability already prove the instruction model.
+   - No new teacher.
+
+This adds:
+
+- **0 new regions**;
+- **0 new POI ids**;
+- **0 new formal Skills**;
+- **0 new teachers**;
+- **0 new ActionMethods**;
+- **0 new supply resource types**;
+- **1 new community Treat action**;
+- **1 small generic conditional travel-edge authoring capability**, only because the current TravelEdge schema cannot express retained Knowledge changing base travel time.
+
+---
+
+# 4. Fixed 48-hour time economy
+
+The ordinary loop remains:
+
+**172,800 in-loop seconds = 48 hours.**
+
+No Slice-10 mechanic changes that value.
+
+## 4.1 New Slice-10 values
+
+| Content | Time | % of 48h | Exertion | Resource/effect |
+| --- | ---: | ---: | --- | --- |
+| Maren treats wounds | **600s / 10m** | **0.347%** | None | **4 herbs → +30 Health** |
+| Back Lanes saving per applicable crossing | **600s / 10m saved** | **0.347% reclaimed** | travel remains Light | persistent Knowledge only |
+
+## 4.2 Existing values intentionally combined
 
 | Existing content | Base time / cost |
 | --- | --- |
 | First campsite sword scavenge | 900s |
 | Known campsite sword retrieval | 60s |
 | Cold Spring fill | Slice-9 contract: 300s Light → 2 water portions |
-| Hollow → Forest Path | 900s Light before shortcut |
-| Hollow → Bellhollow | 1,500s Light |
-| Bellhollow → Forest Path | 1,200s Light |
-| Forest Path → Bandit Camp | 600s Light |
-| Serah quiet-footwork lesson | 900s Moderate, no direct Skill level |
+| Hollow ↔ Bellhollow | 1,500s Light before Back Lanes |
+| Bellhollow ↔ Forest Path | 1,200s Light before Back Lanes |
+| Hollow ↔ Forest Path | 900s Light |
+| Forest Path ↔ Bandit Camp | 600s Light |
+| Serah quiet-footwork lesson | 900s Moderate |
 | Serah Swordsmanship demonstration | 300s Moderate |
-| Serah ceiling lesson | 1,800s Moderate; ceiling raised to at least 50, competence unchanged |
+| Serah ceiling lesson | 1,800s Moderate; ceiling → at least 50; competence unchanged |
 | Sentry Swordplay | 13,500s Extreme base; 95 Health/hour danger |
 | Sentry Evocation | 600s Heavy; 6 mana; 95 Health/hour danger |
-| Sentry Slip Past Him | 660s Moderate; no authored Health danger; requires known west-watch route + quiet-footwork capability |
-| Existing coin provisions | Slice-9 contract: 300s None + 4 gold → 2 rations |
-| Sell herbs at market | 300s None + 10 herbs → 8 gold |
-
-No ordinary Slice-10 progression changes the 172,800-second deadline.
+| Sentry Slip Past Him | 660s Moderate; no authored Health danger |
+| Bellhollow provisions | Slice-9 contract: 300s None + 4 gold → 2 rations |
+| Sell herbs | 300s None + 10 herbs → 8 gold |
+| Hollow self-treatment | 1,800s None → +20 Health |
 
 ---
 
-# 5. Hollow shortcut mechanics
+# 5. Bellhollow Back Lanes shortcut
 
 ## 5.1 Discovery requirement
 
-Use the existing **poi_hollow_game_trail** as the route clue.
+Use existing persistent Journal Knowledge:
 
-Gameplay requirement:
+**poi_bellhollow_back_lanes**
 
-- the protagonist must legitimately know the Deer Trail POI;
-- the one-time verification action is hidden before that Knowledge exists;
-- Story may settle whether the current capability hint is reworded or whether full Hollow survey is additionally required, but Gameplay explicitly does **not** require creating a new Tracking/Wayfinding Skill just for Slice 10.
+The shortcut is discovered through ordinary Bellhollow exploration at the existing 20% milestone.
 
-Preferred minimum gate:
+There is no second “verify shortcut” action.
 
-- Journal Knowledge: **poi_hollow_game_trail**;
-- optional Story/Agent-00 reconciliation may additionally require **explored_amulet_hollow** if that better preserves the current fiction.
+That is not a free click reward: reaching the milestone already costs lived Bellhollow exploration time and the retained fact is the payoff.
 
-A missing future Story handoff is not grounds for adding a formal Skill.
+Before the POI is known:
 
-## 5.2 Verification action
+- travel uses current authored base times;
+- there is no “shortcut known” state in normal UI.
 
-Provisional mechanics id:
+After the POI is known:
 
-**act_verify_hollow_game_trail_shortcut**
+- relevant Bellhollow crossings resolve to their shortcut base;
+- UX can truthfully explain **Known shortcut** separately from route familiarity.
 
-Binding mechanics:
+## 5.2 Exact travel effect
 
-- region: amulet_hollow;
-- visible only after legitimate game-trail Knowledge and while shortcut truth is false;
-- category: Explore or Search, whichever matches final Story framing;
-- exertion: **Light**;
-- base time: **300 seconds**;
-- costs: none;
-- repeatable: **false**;
-- direct resource grants: none;
-- broad Skill progress: none;
-- no special Mastery farming;
-- completion sets persistent truth **known_hollow_forest_cut = true**;
-- completion may grant/update a Journal entry through the existing event system.
+Story's existing Journal prose promises that the lanes cut “a good ten minutes off any crossing.”
 
-The action is an investment decision, not a click reward. Five minutes now buys a permanent route option in later loops.
+Gameplay accepts that exact promise:
+
+**600 seconds saved from every existing travel edge whose journey plausibly includes the Bellhollow village crossing.**
+
+For the current graph:
+
+| Edge | Before | After Back Lanes |
+| --- | ---: | ---: |
+| Hollow → Bellhollow | 1,500s | **900s** |
+| Bellhollow → Hollow | 1,500s | **900s** |
+| Bellhollow → Forest Path | 1,200s | **600s** |
+| Forest Path → Bellhollow | 1,200s | **600s** |
+
+All remain:
+
+- category Travel;
+- exertion Light;
+- physical travel;
+- subject to normal reachability/gating;
+- subject to normal route Mastery after the base is resolved.
+
+No unrelated forest/camp/tower edge is changed.
 
 ## 5.3 Persistent truth and reset
 
-**known_hollow_forest_cut** is persistent protagonist Knowledge.
+The persistent truth is the existing Back Lanes Journal Knowledge.
 
-It survives ordinary death/reset.
+No new persistent state is required if the conditional edge can directly test that topic.
 
-It does **not** set:
+After death/reset:
 
-- path_open;
-- sentry_down;
-- any current-loop physical world state.
+- the protagonist still knows the Back Lanes;
+- current location resets normally;
+- NPCs/world state reset normally;
+- no travel is auto-completed;
+- no supply is minted.
 
-At the start of the next loop:
+The shortcut represents remembered geography, not a physical gate left open across loops.
 
-- the shortcut is still known;
-- the west sentry/path gate is physically back;
-- Forest Path remains unavailable until the existing sentry/path-open logic is legitimately satisfied.
+## 5.4 Minimal authoring seam
 
-This is acceptance-critical. Remembering a deer cut must not magically remove a living sentry.
+Current TravelEdge authoring has only fixed baseTimeCostSec and cannot express retained Knowledge changing the edge's base.
 
-## 5.4 Travel-time effect
+Slice 10 therefore justifies one small reusable content extension if Agent 40 confirms there is no existing equivalent:
 
-Current edge:
+> an optional **single conditional base-time override** on TravelEdge, evaluated through normal content Conditions.
 
-- Hollow → Forest Path: **900s Light**.
+Binding semantics:
 
-Known shortcut result:
-
-- Hollow → Forest Path: **600s Light** before route Mastery.
-- Forest Path → Hollow: **600s Light** before route Mastery once the same shortcut Knowledge is known.
-
-The shortcut is ordinary travel, not teleportation.
-
-It saves:
-
-- **300s / 5m per traversal**;
-- **33.3%** of the authored base for that connection.
-
-## 5.5 Minimal authoring seam
-
-Current TravelEdge authoring has only a fixed baseTimeCostSec and cannot express a persistent conditional base time.
-
-Slice 10 therefore justifies exactly one small reusable content extension if Agent 40 confirms no equivalent generic primitive exists:
-
-> an optional **single conditional base-time override** on an existing TravelEdge, evaluated from normal content Conditions.
-
-Binding semantics are:
-
-- default base remains 900s;
-- when known_hollow_forest_cut is true, resolved base becomes 600s;
-- resolved base is then passed through the existing effective-travel-time calculation;
-- the edge's Travel / Light / persistence semantics remain unchanged.
+- normal authored base remains the fallback;
+- when the Back Lanes Journal condition is true, use the reduced base above;
+- pass the resolved base into the existing effectiveTravelTimeSec path;
+- leave category/exertion/persistence unchanged.
 
 Do **not** create:
 
 - a Shortcut engine;
-- a separate shortcut XP track;
-- a duplicate fake region;
-- a fake ActionDef that teleports the player;
-- a Hollow-specific engine if-statement.
+- a shortcut XP bar;
+- per-shortcut Mastery;
+- fake intermediate regions;
+- fake teleport actions;
+- Bellhollow-specific engine branching.
 
-If implementation can express the same rule with an existing generic content representation discovered during coding, prefer that representation.
+If an existing generic content representation can express the same rule, use it instead of extending the schema.
 
-## 5.6 Mastery interaction
+## 5.5 Mastery interaction
 
-The shortcut and route Mastery are separate truths.
+Shortcut Knowledge and route familiarity are separate.
 
-Current local route familiarity is stored as **rep_travel_<originRegionId>**, with Hollow departures using **rep_travel_amulet_hollow**. It is not per edge.
+Current route familiarity is origin-local:
 
-Slice 10 must preserve that model:
+**rep_travel_<originRegionId>**
 
-- shortcut Knowledge does not grant route reps;
-- shortcut discovery does not reset route reps;
-- shortcut travel awards the same one completed-origin route repetition as ordinary travel;
-- broad Travel Mastery still gains its existing amount;
-- no new **rep_shortcut_*** ledger exists;
-- exact local route hard cap remains 12 reps;
-- familiar-route and shortcut multipliers compose once, not twice.
+and completed travel also advances broad Travel familiarity.
 
-Illustrative current-curve example, assuming exactly 12 Hollow departures and only the resulting 3.0 broad Travel reps:
+Preserve that model:
+
+- learning Back Lanes grants **zero** route reps;
+- discovering the POI does not reset reps;
+- completed shortcut travel grants exactly the same origin-local rep as normal travel;
+- broad Travel gains its normal amount exactly once;
+- the current 12-rep exact/local hard cap remains unchanged;
+- no rep_shortcut_* ledger exists;
+- resolved shortcut base is multiplied by route Mastery once.
+
+Illustrative current-curve example with 12 local departures and only the resulting 3.0 broad Travel reps:
 
 - local exact route factor ≈ **3.331×**;
 - broad Travel factor ≈ **1.209×**;
-- combined ≈ **4.027×**;
-- old 900s edge ≈ **223.5s**;
-- known 600s cut ≈ **149.0s**.
+- combined ≈ **4.027×**.
 
-The relative shortcut benefit remains one-third even when familiarity is high. The absolute time saved becomes smaller naturally as execution improves.
+For Bellhollow → Forest Path:
+
+- old 1,200s edge ≈ **298.0s**;
+- known 600s shortcut ≈ **149.0s**.
+
+For Bellhollow → Hollow:
+
+- old 1,500s edge ≈ **372.5s**;
+- known 900s shortcut ≈ **223.5s**.
+
+The shortcut remains meaningful at high familiarity without becoming another progression meter.
 
 ---
 
-# 6. Bellhollow Carter's Yard → alternate provisions Method
+# 6. Maren treatment mechanics
 
-## 6.1 Purpose
+## 6.1 Action contract
 
-Bellhollow already has a Slice-9 food source. Slice 10 should not add another shop or free ration source.
+Provisional action id from Story:
 
-Instead, make **poi_bellhollow_carters_yard** useful by revealing an alternate way to acquire the same ordinary travel provisions.
+**act_maren_treat_wounds**
 
-This proves:
+Binding Gameplay values:
 
-- POI Knowledge can discover an ActionMethod;
-- Methods can be economic/logistical rather than combat-only;
-- the same supply action can offer a time/resource choice without adding a new subsystem.
+- region: village_bellhollow;
+- category: **Treat**;
+- exertion: **None**;
+- visible/usable while Health is below 100;
+- duration: **600 seconds**;
+- cost: **4 herbs**;
+- grant: **restore 30 Health**, clamped to 100;
+- repeatable: **true** while injured and affordable;
+- no broad Skill progress;
+- no exact/broad Mastery reward;
+- no new medicine resource;
+- no persistent treatment completion;
+- physical treatment and herb expenditure reset with the loop normally.
 
-## 6.2 Discovery
+Maren is a community service, not a teacher.
 
-Method id:
+## 6.2 Why 600s / 4 herbs / +30 Health
 
-**m_trade_herbs_for_travel_provisions**
+Existing Hollow self-treatment is:
 
-Discovery condition:
+- 1,800s;
+- None;
+- +20 Health;
+- no resource cost.
 
-- Journal Knowledge **poi_bellhollow_carters_yard**.
+Maren is deliberately more time-efficient **once the player is already in Bellhollow**, but it costs a useful resource and location time.
 
-Before that Knowledge exists:
+This creates three healthy states:
 
-- the Method does not exist to the protagonist;
-- it is absent from ordinary UI/accessibility output.
+### Small injury, no other Bellhollow reason
 
-After discovery:
+For damage of 20 or less:
 
-- it becomes a normal contextual Method on the existing provisions action.
+- self-treatment: 30 minutes, no herbs;
+- a dedicated Bellhollow trip is not worth it.
 
-Story owns the final fiction/name. Gameplay only requires that the Carter's Yard discovery legitimately explains why the protagonist knows the trade is possible.
+Self-treatment remains useful.
 
-## 6.3 Exact method values
+### Moderate injury, Bellhollow already useful
 
-**Coin purchase — existing Slice-9 default**
+If the player is already visiting for provisions/instruction:
 
-- duration: **300s**;
-- exertion: None;
-- cost: **4 gold**;
-- grant: **2 food_ration**.
+- Maren adds only 10 minutes and 4 herbs;
+- +30 Health is meaningfully better route recovery.
 
-**Herb trade — Slice-10 alternate**
+Bellhollow gains community value.
 
-- duration: **420s**;
-- exertion: None;
-- cost: **6 herbs**;
-- grant: **2 food_ration**;
-- no gold grant;
-- no Skill progress;
-- normal exact/broad Method Mastery only if existing framework would ordinarily assign it; do not add an exceptional progression reward.
+### Dedicated treatment trip
 
-## 6.4 Strategic tradeoff
+With Back Lanes known:
 
-If the player already has 4 spare gold:
+- Hollow → Bellhollow: 900s;
+- Maren: 600s;
+- Bellhollow → Hollow: 900s;
+- total: **2,400s = 40 minutes** + 4 herbs for +30 Health.
 
-- coin purchase is 120s faster;
-- herb trade costs a field resource and is therefore inferior for pure speed.
+Without Back Lanes:
 
-If the player has herbs but zero gold:
+- 1,500 + 600 + 1,500 = **3,600s = 60 minutes** + 4 herbs.
 
-- existing route to coin is sell 10 herbs for 8 gold in 300s, then buy rations in 300s;
-- total: **600s**, 10 herbs spent, 4 gold retained;
-- herb trade: **420s**, 6 herbs spent, 0 residual gold.
+Compare Hollow Rest:
 
-The herb Method therefore saves **180s** and preserves 4 herbs, but gives up the **4 gold remainder** that could fund later lessons, magitek/glyph study or another purchase.
+- one rest: 1,800s → +20;
+- two rests: 3,600s → +40.
 
-Neither Method is globally dominant.
+A dedicated Maren trip therefore does not erase self-treatment:
 
-The decision is:
+- with no shortcut, two rests give more Health for the same time and no herbs;
+- with shortcut, Maren is faster for a moderate amount but gives less total recovery and costs herbs;
+- if Bellhollow already serves another purpose, Maren becomes efficient by combining errands, which is exactly the Slice-10 goal.
 
-> Do I spend more time converting field resources into flexible gold, or take a faster direct trade and leave Bellhollow with less currency?
+## 6.3 Resource opportunity cost
 
-No new economy layer is required.
+Known Herb Banks support:
+
+- gather 6 herbs in the existing 240s gather action after discovery.
+
+Four herbs are therefore significant but not punitive.
+
+They also have market opportunity cost:
+
+- 10 herbs → 8 gold in 300s.
+
+Maren treatment consumes half a market batch's order of magnitude rather than inventing a new medicine currency.
+
+Do not add a gold payment option in Slice 10. One treatment Method is enough.
+
+## 6.4 No sentry exploit
+
+Maren cannot trivialize the dangerous Swordplay action.
+
+The sentry fight is committed/continuous danger; the player cannot leave mid-action, receive treatment and resume the same physical attempt.
+
+Maren is recovery **between** problems.
+
+Evocation may leave manageable injury, creating a real choice:
+
+- spend time resting;
+- detour to Maren if Bellhollow has other value;
+- continue injured;
+- reset.
+
+Slip Past Him remains the safe learned route if its Knowledge/capability prerequisites are met.
 
 ---
 
 # 7. Teachers and Skill
 
-## 7.1 No new teacher in Slice 10
+## 7.1 No new teacher
 
-Gameplay explicitly selects **no additional formal teacher**.
+Gameplay agrees with Story: **no additional Slice-10 teacher**.
 
 Reason:
 
 - only one formal Skill currently exists;
-- Serah already provides the correct ceiling-raising pattern;
-- Serah also provides quiet-footwork capability instruction;
-- adding another instructor before another broad Skill genuinely exists would create trainer-menu pressure without a mechanic to justify it.
+- Serah already proves the intended Skill-ceiling pattern;
+- Serah already proves separate capability instruction;
+- adding another instructor before another healthy broad Skill exists would create trainer-menu pressure.
 
-If Story proposes another instructional character, that character may provide story/community knowledge, but must not create a second generic trainer pattern unless Agent 00 identifies a real Skill-owned need.
+Maren treatment is explicitly **not** First Aid curriculum.
 
-## 7.2 Existing Serah values remain binding
+Poll, Sema, Maren and Toren do not gain new formal curricula in this slice.
+
+## 7.2 Existing Serah contract remains unchanged
 
 ### Swordsmanship demonstration
 
-- prerequisite: Serah source known;
-- Swordsmanship known;
-- competence at least 25;
+- source known;
+- Swordsmanship at least 25;
 - at current ceiling;
 - ceiling below 50;
-- duration: **300s Moderate**;
-- immediate effect: loop-local demonstration completion only.
+- **300s Moderate**;
+- no direct competence.
 
 ### Measure and recovery lesson
 
-- prerequisite: demonstration complete;
-- ceiling below 50;
-- duration: **1,800s Moderate**;
-- gold cost: **0**;
-- exact/group Mastery gain: **0**;
-- effect: raise Swordsmanship learning ceiling to at least **50**;
-- current competence remains unchanged;
-- practice is still required.
+- demonstration complete;
+- **1,800s Moderate**;
+- **0 gold**;
+- **0 Mastery**;
+- raises Swordsmanship learning ceiling to at least **50**;
+- competence unchanged;
+- later practice still required.
 
 ### Quiet footwork
 
-- prerequisite: skill_shadowstep_known false;
-- duration: **900s Moderate**;
-- gold cost: **0**;
-- exact/group Mastery gain: **0**;
-- immediate effect: persistent quiet-footwork capability flag;
-- it does not grant broad Swordsmanship competence.
+- **900s Moderate**;
+- **0 gold**;
+- **0 Mastery**;
+- persistent capability flag;
+- no direct broad Swordsmanship grant.
 
-No Slice-10 economy cost is added to Serah merely to make the village feel shop-like.
+This one NPC already demonstrates two instruction shapes without becoming a shop.
 
 ---
 
-# 8. Sentry relevance
+# 8. Alternate Methods
 
-The west sentry remains the opening graduation wall.
+Gameplay selects **no new Slice-10 ActionMethod**.
 
-Slice 10 must not create a travel edge that bypasses its current-loop path gate.
+The production proof already exists at the west sentry:
 
-The shortcut changes **how quickly the player travels after solving the gate**, not whether the gate exists.
-
-Current Methods remain:
-
-| Method | Core role |
+| Method | Strategic identity |
 | --- | --- |
-| Swordplay | dangerous, long, practice/Skill-rich learning path |
-| Evocation | fast but dangerous and mana-gated |
-| Slip Past Him | safe route-knowledge/capability payoff after exploration + Serah |
+| Swordplay | dangerous, long, exact encounter + Swordsmanship learning path |
+| Evocation | fast, mana-gated magical bypass with Health risk |
+| Slip Past Him | safe route-knowledge/capability solution |
 
-Slice 10 adds no fourth sentry Method.
+Slip Past Him already proves the complete Method contract:
 
-The sentry still has coherent progression value because:
+- authored existence is not protagonist Knowledge;
+- Western Watch Route reveals the approach;
+- quiet footwork separately provides capability;
+- discovery and capability do not grant one another;
+- known-but-unavailable can be shown truthfully;
+- current-loop sentry state still resets.
 
-- early Swordplay attempts teach exact encounter Mastery and broad Swordsmanship while Health limits suicide grinding;
-- Evocation remains a costly magical alternative;
-- Slip Past Him is an earned late opening-route solution, not initial access;
-- the shortcut cannot set path_open or sentry_down;
-- current-loop reset restores the physical sentry.
-
-Once Slip Past Him is learned, Swordplay may cease to be the best **route utility**. That is acceptable. A time-loop game should allow learned alternate solutions to replace earlier inefficient ones. Swordplay remains a transferable Skill-development path, not a mandatory toll forever.
+A fourth Method would add list length, not a new decision.
 
 ---
 
-# 9. Supply balance
+# 9. Sentry relevance
 
-## 9.1 Use accepted Slice-9 values
+The sentry remains the opening graduation wall.
 
-The current Slice-9 candidate matches the merged Gameplay constants:
+Back Lanes do **not**:
+
+- set path_open;
+- set sentry_down;
+- reveal a sentry Method;
+- create a Hollow → Forest bypass;
+- change the sentry's Health danger.
+
+The shortcut only makes Bellhollow-connected travel cheaper.
+
+Current sentry Methods remain:
+
+- Swordplay: **13,500s Extreme**, 95 Health/hour;
+- Evocation: **600s Heavy**, 6 mana, 95 Health/hour;
+- Slip Past Him: **660s Moderate**, no authored Health danger, requires legitimate west-watch Knowledge + quiet-footwork capability.
+
+Once Slip Past Him is known and executable, Swordplay may cease to be the best route utility. That is healthy time-loop progression. Swordplay remains a transferable Skill-development path rather than a mandatory forever-toll.
+
+---
+
+# 10. Supplies and economy
+
+## 10.1 Accepted/current Slice-9 constants
+
+The latest inspected Slice-9 source matches the merged contract:
 
 ### Hydration
 
@@ -508,327 +590,426 @@ The current Slice-9 candidate matches the merged Gameplay constants:
 | Heavy | 1.60 | 1.35 |
 | Extreme | 2.10 | 1.60 |
 
-Agent 00 must refresh these against the final independently accepted Slice-9 implementation HEAD. If acceptance changes a value, Slice-10 calculations must be updated rather than silently preserving stale numbers.
+Agent 00 must refresh the exact accepted Slice-9 HEAD. If acceptance changes a value, update all Slice-10 arithmetic instead of preserving stale numbers.
 
-## 9.2 Water
+## 10.2 Water
 
 No new water source.
 
-Use the existing Cold Spring Slice-9 contract:
+Use Cold Spring:
 
 - persistent source Knowledge from poi_hollow_spring;
-- fill action: **300s Light**;
-- grant: **2 water_portion**;
-- each portion restores **+40 Hydration**;
-- physical water resets each loop.
+- **300s Light** fill;
+- **2 water portions**;
+- **+40 Hydration** per portion under the approved Slice-9 contract;
+- water stock is loop-local.
 
-This keeps water preparation geographically tied to the Hollow.
+This keeps the Hollow as the efficient water-preparation node.
 
-## 9.3 Food
+## 10.3 Food
 
-No free Hollow ration source.
+No free Hollow food source.
 
-Bellhollow remains the ordinary food-provisioning place:
+Use ordinary Bellhollow travel provisions:
 
-- 4 gold / 300s / 2 rations;
-- or, after Carter's Yard Knowledge, 6 herbs / 420s / 2 rations.
+- **300s None**;
+- **4 gold**;
+- **2 food rations**;
+- **+35 Satiety** each under the approved Slice-9 contract;
+- ration stock is loop-local.
 
-Each ration uses the accepted Slice-9 restore of **+35 Satiety** and remains loop-local.
+Back Lanes make reaching/leaving the village cheaper after exploration; they do not reduce the gold cost.
 
-## 9.4 Why this does not trivialize Survival
+## 10.4 Why this does not trivialize Survival
 
-A short bandit-camp launch should **not** require provisioning.
+A short camp launch should not require supplies.
 
-That is deliberate.
+That is intentional.
 
-Supplies become meaningful when the player is planning:
+Supplies matter when the player expects:
 
 - a longer tower expedition;
-- extended training/study;
-- several route legs before returning;
-- a damaged/need-depleted body continuing rather than resetting.
+- several route legs;
+- study/training;
+- recovery detours;
+- a damaged/depleted body continuing rather than resetting.
 
-Cold Spring costs only five minutes and is on the starting-region circuit.
+Cold Spring is cheap preparation at the starting node.
 
-Bellhollow rations require either:
+Bellhollow food still costs:
 
-- an expensive detour plus gold; or
-- an expensive detour plus herbs.
+- route time;
+- 4 gold;
+- purchase time.
 
-That preserves route choice.
+No public-well gameplay is added in Slice 10.
 
-Do not add:
-
-- a Bellhollow public well in Slice 10;
-- free rations at the Hollow campsite;
-- food drops on every exploration milestone;
-- a Survival-stat discount that makes supplies irrelevant.
+No free food is added to the Hollow.
 
 ---
 
-# 10. Survival interaction with the selected route
+# 11. Survival arithmetic
 
-Using the approved/current Slice-9 rates:
+All values below use the approved/current Slice-9 rates.
 
-## 10.1 New shortcut verification
+## 11.1 Back Lanes
 
-300s Light:
+Every 600 seconds of Light travel removed saves:
 
-- Hydration loss: **0.25**;
-- Satiety loss: **0.1667**.
+- **0.50 Hydration**;
+- **0.3333 Satiety**.
 
-It is a small one-time persistent-knowledge investment.
+This is not a special Survival bonus. It is simply less lived travel time.
 
-## 10.2 Shortcut traversal
+### Hollow ↔ Bellhollow
 
-600s Light:
+Before:
 
-- Hydration loss: **0.50**;
-- Satiety loss: **0.3333**.
+- 1,500s Light;
+- Hydration loss 1.25;
+- Satiety loss 0.8333.
 
-Previous 900s route:
+After:
 
-- Hydration loss: **0.75**;
-- Satiety loss: **0.50**.
+- 900s Light;
+- Hydration loss 0.75;
+- Satiety loss 0.50.
 
-The shortcut therefore saves needs only because it saves lived time. There is no extra “efficient route metabolism” modifier.
+### Bellhollow ↔ Forest Path
 
-## 10.3 Quiet-footwork lesson
+Before:
 
-900s Moderate:
+- 1,200s Light;
+- Hydration loss 1.00;
+- Satiety loss 0.6667.
 
-- Hydration loss: **0.9375**;
-- Satiety loss: **0.575**.
+After:
 
-## 10.4 Slip-past sentry
+- 600s Light;
+- Hydration loss 0.50;
+- Satiety loss 0.3333.
 
-660s Moderate:
+## 11.2 Maren treatment
+
+600s None:
+
+- Hydration loss: **0.325**;
+- Satiety loss: **0.25**;
+- Health restored: **30**;
+- herbs consumed: **4**.
+
+Compare self-treatment:
+
+1,800s None:
+
+- Hydration loss: **0.975**;
+- Satiety loss: **0.75**;
+- Health restored: **20**;
+- no herbs.
+
+Maren is better treatment efficiency but has geography and resource cost.
+
+## 11.3 Existing sentry examples
+
+Slip Past Him — 660s Moderate:
 
 - Hydration loss: **0.6875**;
 - Satiety loss: **0.4217**;
-- authored Health danger: **0**.
+- authored Health danger: 0.
 
-## 10.5 Bellhollow provision purchase
+Evocation — 600s Heavy:
 
-300s None:
+- Hydration loss: **0.80**;
+- Satiety loss: **0.45**;
+- Health danger at 95/hour: about **15.83 Health** if it runs the full 600s.
 
-- Hydration loss: **0.1625**;
-- Satiety loss: **0.125**.
-
-420s None herb trade:
-
-- Hydration loss: **0.2275**;
-- Satiety loss: **0.175**.
-
-These numbers keep provisioning from becoming a supply-tax treadmill. The time detour, not the tiny act of shopping, is the real cost.
+Swordplay remains far more dangerous and is not made safe by provisioning.
 
 ---
 
-# 11. Expected route transformation
+# 12. Expected route compression
 
-## 11.1 First uncertain route
+## 12.1 First uncertain route
 
-The first meaningful westward attempt is intentionally poor:
+The opening route is intentionally inefficient and dangerous:
 
-- campsite/sword location must first be discovered;
-- first sword scavenge is 900s;
-- Swordplay is 13,500s Extreme at 95 Health/hour before Skill/Mastery compression;
-- Forest Path remains behind the current-loop sentry/path-open gate;
-- no shortcut exists yet;
-- no carried supplies survive reset.
+- useful Hollow POIs are not yet known;
+- the first sword scavenge costs 900s;
+- the west sentry is unsolved;
+- Swordplay starts at 13,500s Extreme and 95 Health/hour;
+- Bellhollow is physically reachable but not yet known as an optimized multi-purpose detour;
+- Back Lanes are unknown;
+- carried supplies reset.
 
-The player is expected to fail, learn and return better informed.
+The player is expected to learn rather than brute-force a perfect first loop.
 
-This is not a route that should be made comfortably completable by adding food/water everywhere.
+## 12.2 Learned direct launch
 
-## 11.2 Learned but not yet compact
+After the relevant existing Knowledge but without a Bellhollow errand:
 
-A later route may use:
+- known sword retrieval: **60s**;
+- Slip Past Him: **660s**;
+- Hollow → Forest Path: **900s**;
+- Forest Path → Bandit Camp: **600s**.
 
-- known sword retrieval: 60s;
-- Cold Spring fill: 300s when preparing for a long expedition;
-- a learned sentry Method;
-- Hollow → Forest Path: still 900s before shortcut;
-- Forest Path → Bandit Camp: 600s;
-- current local/broad Travel Mastery.
+Raw authored total before Mastery:
 
-The player now knows what to do, but the Hollow has not yet become fully efficient.
+**2,220s = 37 minutes = 1.285% of the 48-hour loop.**
 
-## 11.3 Compact launch route
-
-After relevant Knowledge:
-
-- get known sword: **60s**;
-- optional Cold Spring fill: **300s**;
-- Slip Past Him: **660s** before its own Mastery;
-- known Hollow cut: **600s** before travel Mastery;
-- Forest Path → Bandit Camp: **600s** before travel Mastery.
-
-Without water prep:
-
-**1,920s = 32 minutes = 1.11% of the 48-hour loop** before Mastery compression.
-
-With water prep:
-
-**2,220s = 37 minutes = 1.28% of the loop** before Mastery compression.
-
-Raw Survival drain for the 37-minute version, before any routine supply fires:
+Raw need drain:
 
 - Hydration ≈ **1.99**;
 - Satiety ≈ **1.29**.
 
-The carried water is therefore not needed just to survive the camp trip. It is preparation for what comes **after** the camp.
+This route is short enough that supplies are not mandatory.
 
-That is the desired distinction.
+That is good.
 
-## 11.4 Bellhollow provisioning detour
+## 12.3 Learned direct launch with water prep
 
-Using the learned sentry solution, then provisioning in Bellhollow before Forest Path:
+Add Cold Spring fill:
+
+- +300s.
+
+Total:
+
+**2,520s = 42 minutes = 1.458% of the loop.**
+
+The immediate route still does not consume enough Hydration to need the water. The player is carrying it for the expedition **after** the camp.
+
+That is preparation, not a tax.
+
+## 12.4 Bellhollow provisioning route before Back Lanes
+
+With known sword + slip-past, then Bellhollow provisions:
 
 - known sword: 60s;
 - slip sentry: 660s;
 - Hollow → Bellhollow: 1,500s;
-- coin provisions: 300s;
+- buy provisions: 300s;
 - Bellhollow → Forest Path: 1,200s;
-- Forest Path → Bandit Camp: 600s.
+- Forest Path → Camp: 600s.
 
 Total:
 
-**4,320s = 72 minutes = 2.50% of the loop** before travel/action Mastery.
+**4,320s = 72 minutes = 2.50% of the loop.**
 
-Compared with the direct compact route at 32 minutes, food provisioning costs roughly **40 extra raw minutes**.
+Compared with direct 37-minute launch:
 
-That is a real decision.
+- Bellhollow provisions cost **35 extra raw minutes** plus 4 gold.
 
-The Bellhollow detour should be justified by a longer expedition, not become mandatory before every sentry/camp run.
+## 12.5 Bellhollow provisioning route after Back Lanes
+
+Same route, with Back Lanes known:
+
+- known sword: 60s;
+- slip sentry: 660s;
+- Hollow → Bellhollow: **900s**;
+- buy provisions: 300s;
+- Bellhollow → Forest Path: **600s**;
+- Forest Path → Camp: 600s.
+
+Total:
+
+**3,120s = 52 minutes = 1.806% of the loop.**
+
+Compared with direct 37-minute launch:
+
+- food detour now costs **15 extra raw minutes** plus 4 gold;
+- Back Lanes reclaimed exactly **20 minutes** on this two-crossing route.
+
+Raw need drain:
+
+- Hydration ≈ **2.65**;
+- Satiety ≈ **1.75**.
+
+This is the desired route choice:
+
+> Is 15 minutes + 4 gold worth two carried rations for what I plan to do after the camp?
+
+For a short camp trip, usually no.
+
+For a long tower expedition, often yes.
+
+## 12.6 Combined Bellhollow errand
+
+If the player is injured and also wants rations:
+
+add Maren:
+
+- +600s;
+- +4 herbs;
+- +30 Health.
+
+Total from the route above:
+
+**3,720s = 62 minutes = 2.153% of the loop.**
+
+This is why Maren belongs in Slice 10: the village becomes efficient by **combining errands**, not because one service is individually mandatory.
+
+## 12.7 Mastery on top
+
+All authored route figures above are pre-Mastery.
+
+Existing local route familiarity and broad Travel familiarity then shorten lived travel.
+
+Existing exact/action Mastery shortens eligible repeated actions.
+
+Knowledge and Mastery therefore stack in the intended order:
+
+1. Knowledge selects a better route/base.
+2. Mastery makes executing that known route faster.
+3. Reduced lived time naturally lowers Survival drain.
+4. Nothing extends the loop.
 
 ---
 
-# 12. How each progression axis contributes
-
-The efficient route must be explainable without saying “your stats got bigger.”
+# 13. What each system proves
 
 ## Knowledge
 
-- remembers Cold Spring;
-- remembers sword location;
-- remembers west-watch route;
-- remembers the Hollow shortcut;
-- remembers Carter's Yard trade option.
+- Spring: where water is.
+- Campsite: where the sword physically will be.
+- West Watch: what sentry approach exists.
+- Back Lanes: how to cross Bellhollow efficiently.
 
 ## Exact/local Mastery
 
-- known sword retrieval can become faster through normal action Mastery;
-- slip-past execution can become faster through exact/broad Stealth Mastery;
-- Hollow departures become faster through rep_travel_amulet_hollow;
-- Forest Path departures build their own origin-local familiarity.
+- repeated departures become faster;
+- exact sentry/action execution becomes faster;
+- finite exact endpoint remains meaningful.
 
-## Broad Skill
+## Broad Mastery
 
-- Swordsmanship remains relevant if the player uses the combat route;
-- Skill competence affects Swordplay execution;
-- reaching the self-taught ceiling creates the Serah instruction problem;
-- no broad Skill is fabricated for the shortcut.
+- Travel familiarity transfers modestly across departures;
+- Combat/Stealth groups remain execution familiarity rather than Skills.
+
+## Skill
+
+- Swordsmanship still improves broad execution on Swordplay;
+- self-teaching ceiling still creates the Serah problem;
+- no fake Tracking/First Aid Skill is added.
 
 ## Methods
 
-- Swordplay / Evocation / Slip Past Him remain contextual sentry solutions;
-- Carter's Yard Knowledge reveals the economic herb-trade provisions Method.
+- existing sentry Methods remain the contextual solution proof;
+- Slice 10 does not create a global Method catalogue.
 
-## Supplies
+## Teachers
 
-- Spring Knowledge lets the player spend five minutes to carry water;
-- Bellhollow lets the player spend time/resources to carry rations;
-- carried stock resets;
-- source Knowledge persists.
+- Serah ceiling instruction raises potential rather than competence;
+- quiet footwork grants a capability rather than a broad Skill level;
+- no trainer infrastructure appears.
 
 ## Health
 
-- dangerous sentry Methods remain dangerous;
-- safe route Knowledge can eliminate that risk only after legitimate Method/capability progression;
-- Rest still costs time and Survival drain.
+- dangerous sentry approaches injure/kill;
+- self-treatment is slow and free;
+- Maren is quicker but requires geography + herbs;
+- safe learned route choice can avoid damage entirely.
+
+## Hydration/Satiety
+
+- longer routes cost more because of lived time and exertion;
+- shortcuts reduce needs only by reducing travel time;
+- water/rations are preparation choices, not opening chores.
+
+## Resources/economy
+
+- herbs now compete between market value and treatment;
+- gold still buys rations;
+- no economy overhaul is introduced.
 
 ---
 
-# 13. Persistence and reset table
+# 14. Persistence and reset
 
-| State | Persists? | Reset behavior |
+| State | Persists? | Reset semantics |
 | --- | --- | --- |
-| Hollow Deer Trail POI Knowledge | yes | retained |
-| known_hollow_forest_cut | yes | retained |
-| Carter's Yard Knowledge | yes | retained |
-| herb-trade Method discovery | derived from retained Knowledge | remains known |
-| route exact/local familiarity | yes | retained |
+| Cold Spring Knowledge | yes | retained |
+| water portions | no | physical stock resets |
+| campsite/sword-location Knowledge | yes | retained |
+| sword possession | no | reacquire physically |
+| Western Watch Knowledge | yes | retained |
+| quiet-footwork capability | yes | retained |
+| sentry_down / sentry_slipped / path_open | no | physical world resets |
+| Back Lanes Knowledge | yes | retained |
+| Back Lanes conditional travel effect | derived from retained Knowledge | available next loop, but travel still physical |
+| route familiarity | yes | retained |
 | broad Travel Mastery | yes | retained |
 | Swordsmanship competence/ceiling | yes | retained |
-| quiet-footwork capability | yes | retained |
-| Cold Spring Knowledge | yes | retained |
-| water_portion inventory | no | resets |
-| food_ration inventory | no | resets |
-| herbs/gold physical resource stock | existing loop-local semantics | resets per current resource model |
-| has_sword / has_better_sword | no | physical equipment reacquired |
-| path_open | no | sentry/world reset closes the route |
-| sentry_down / sentry_slipped | no | physical sentry returns |
-| Health/Hydration/Satiety | no | fresh body per accepted Survival model |
-| 48-hour deadline | fixed | returns to ordinary baseline |
+| Health/Hydration/Satiety | no | fresh body resets |
+| herbs/gold/rations | current physical resource semantics | reset per existing loop-local model |
+| Maren treatment performed | no | Maren/current wound reset |
+| NPC memory | no new persistence | NPCs experience each loop fresh |
+| 48-hour baseline | fixed | unchanged |
 
-No NPC persistent memory is introduced.
+No persistent NPC memory is introduced.
 
 ---
 
-# 14. Economy and grind review
+# 15. Economy, dominance and grind audit
 
-## 14.1 Dominant strategy audit
+## 15.1 Back Lanes
 
-### Shortcut
+Once known, the shorter crossing is intentionally better.
 
-Once known, taking the 600s route is intentionally better than taking the same 900s route.
+That is not a bad dominant Method because the meaningful decision is the earlier exploration investment. The game should not make the player choose a worse road merely to preserve symmetry.
 
-That is not an unhealthy dominant Method. The meaningful decision happened when the player invested in exploration/verification and retained Knowledge. The game should not force the player to choose a worse road merely to preserve symmetry.
+The shortcut does **not** bypass the sentry or remove the cost of Bellhollow.
 
-### Water
+## 15.2 Maren versus self-treatment
 
-Filling at the Spring before every short route would be unnecessary busywork.
+### Self-treatment dominates when:
 
-Because the short compact route drains only about two Hydration before Mastery, the rational player can skip water when the expedition is short.
+- injury is small;
+- the player has no other Bellhollow reason;
+- herbs are scarce;
+- Back Lanes are not known.
 
-That is good.
+### Maren becomes attractive when:
 
-### Food
+- injury is moderate;
+- Bellhollow is already on the route;
+- the player wants provisions/instruction too;
+- Back Lanes are known;
+- time matters more than herbs.
 
-Bellhollow rations are too expensive in detour time to be the mandatory opening move.
+Neither option globally dominates.
 
-That is good.
+## 15.3 Supplies
 
-### Herb trade
+Water before every 37-minute camp trip would be unnecessary busywork.
 
-The herb trade must not make gold purchase obsolete.
+Food before every camp trip remains unnecessary even after Back Lanes.
 
-At 420s/6 herbs it is slower than a coin purchase when gold is already available, but faster than doing a fresh herb sale plus purchase when the player has no gold. The residual 4 gold from the sale route is the counterweight.
+That is deliberate. Survival should create preparation decisions for **long routes**, not demand three chores at loop start.
 
-## 14.2 Dominated-strategy audit
+## 15.4 Rejected dominated additions
 
-- Adding a free Hollow food source would dominate Bellhollow provisions and is rejected.
-- Adding a Bellhollow water source would reduce the Cold Spring's route value and is rejected for Slice 10.
-- Adding a fourth sentry Method would dilute the current three-way choice and is rejected.
-- Adding a Tracking Skill solely to authorize one shortcut would create a Skill with no healthy breadth and is rejected.
-- Adding another trainer would be content without a new learning problem and is rejected.
-- Repeated shortcut verification would be meaningless grind; it is one-time and persistent.
-- Repeated POI clicking for currency/XP is rejected.
+- Free Hollow food would undercut Bellhollow provisions.
+- Bellhollow water in this slice would weaken the Cold Spring's identity.
+- A fourth sentry Method would dilute the current three approaches.
+- A Tracking Skill only for one shortcut would have no healthy breadth.
+- A First Aid Skill only for Maren treatment would turn a community action into trainer scaffolding.
+- Another teacher would push Bellhollow toward a trainer menu.
+- Repeated shortcut verification would be meaningless grind.
+- Currency/XP for re-clicking POIs is rejected.
 
-## 14.3 Repetition must change strategy
+## 15.5 Repetition must reveal, shorten or enable
 
-The selected content repeats only where repetition has a reason:
+Healthy repetition in this package:
 
-- travel repetition increases route familiarity until the existing finite exact endpoint;
-- sentry repetition teaches exact encounter Mastery and, where relevant, broad Skill;
-- supplies repeat because physical stock resets and preparation is a current-loop choice;
-- shortcut discovery does **not** repeat;
-- teacher lessons that create persistent capability/ceiling do **not** become currency farming.
+- travel repetition improves finite local familiarity;
+- sentry repetition teaches exact encounter familiarity and relevant Skill;
+- supplies repeat because physical stock resets;
+- Maren can repeat because physical wounds and herbs reset;
+- exploration Knowledge itself does not need to be rediscovered;
+- teacher ceiling/capability lessons do not become farmable XP.
 
 ---
 
-# 15. Loop-band pacing
+# 16. Loop-band pacing
 
 These are experience targets, not hard story locks.
 
@@ -836,24 +1017,23 @@ These are experience targets, not hard story locks.
 
 Player emphasis:
 
-- survive the sentry;
-- discover that death preserves useful learning;
+- survive/learn from the sentry;
 - begin Hollow exploration;
 - find Spring/campsite/resource POIs;
-- learn that physical sword/supplies reset.
+- learn physical sword/supplies reset;
+- use self-treatment when necessary.
 
-Do not push Bellhollow ration planning into the first minutes.
+Do not require Bellhollow provision optimization immediately.
 
 ## Loops 4–8
 
 Player emphasis:
 
-- Hollow exploration reaches game-trail/west-watch/survey depth;
-- verify and retain the shortcut;
-- discover/learn quiet footwork;
-- use Slip Past Him when legitimately earned;
-- begin seeing exact route familiarity combine with persistent route Knowledge;
-- Bellhollow exploration can reveal the Carter's Yard trade.
+- West Watch and quiet-footwork combine into Slip Past Him when legitimately earned;
+- Bellhollow exploration reveals Back Lanes;
+- travel starts to feel materially cheaper from both Knowledge and Mastery;
+- Maren becomes a route choice when injury and village errands coincide;
+- the player starts deciding which preparation steps to skip.
 
 This is the main Slice-10 transformation window.
 
@@ -861,242 +1041,272 @@ This is the main Slice-10 transformation window.
 
 Player emphasis:
 
-- choose direct launch versus Bellhollow provisioning based on expedition length;
-- exact/local route familiarity approaches its finite endpoint;
-- players who favor Swordplay may hit the self-taught Skill ceiling and use Serah's correction/lesson path;
-- supply preparation supports longer tower/camp work rather than opening chores.
+- choose direct launch versus Bellhollow multi-purpose detour based on expedition length/injury;
+- local route familiarity approaches its finite endpoint;
+- Swordplay-focused players may use Serah's ceiling path;
+- supplies support longer camp/tower work rather than opening maintenance.
 
 ## Loops 16+
 
-Slice-10 early-route content should mostly be solved.
+The opening route should mostly be solved.
 
-The player should not be farming Deer Trail Knowledge, Serah lessons or Carter's Yard reveals for more numbers.
+The player should not be farming Back Lanes Knowledge, Serah lessons or Maren interactions for new permanent numbers.
 
-Future Routine Compression may eventually automate solved setup, but Slice 10 must not implement that later subsystem.
+Future Routine Compression may later automate solved setup, but Slice 10 does not implement it.
 
 ---
 
-# 16. Acceptance tests
+# 17. Acceptance tests
 
-## Content inventory / hidden information
+## Production inventory / hidden information
 
-1. Existing Hollow POIs remain hidden until normal exploration thresholds reveal them.
-2. Slice 10 adds no hidden POI denominator or decorative placeholder.
-3. Deer Trail Knowledge alone does not create a new Skill.
-4. Carter's Yard trade Method is absent before Carter's Yard Knowledge.
+1. No new Slice-10 POI id is required.
+2. Back Lanes remain absent before legitimate Bellhollow exploration reveals them.
+3. Deer Trail remains deferred and does not silently grant a new Skill/shortcut.
+4. Bell Loft and Carter's Yard are not forced to acquire mechanics merely to fill a checklist.
+5. No hidden POI denominator/count is introduced.
 
-## Shortcut discovery
+## Back Lanes discovery and persistence
 
-5. Before legitimate game-trail Knowledge, shortcut verification action is unavailable.
-6. Verification takes exactly **300s Light**.
-7. Cancelling before completion does not persist shortcut Knowledge.
-8. Completing it sets persistent shortcut truth once.
-9. Repeating it is impossible/unnecessary after completion.
-10. Reset retains shortcut Knowledge.
+6. At existing Bellhollow 20% exploration, poi_bellhollow_back_lanes is legitimately learned.
+7. The retained Journal Knowledge survives reset.
+8. No separate shortcut flag is needed if the travel condition can test the Journal topic.
+9. Reset does not auto-travel the player or alter NPC memory.
+10. Back Lanes discovery grants zero route reps and zero Skill progress.
 
-## Shortcut travel
+## Back Lanes travel values
 
-11. Before shortcut truth, Hollow → Forest Path authored base is **900s**.
-12. After shortcut truth, resolved authored base is **600s**.
-13. Reverse Forest Path → Hollow uses the same 600s known cut.
-14. Travel remains Light.
-15. Shortcut Knowledge does not set path_open.
-16. A fresh loop still requires legitimate sentry resolution before Forest Path becomes reachable.
-17. Completing shortcut travel awards the normal Hollow-origin local-route rep exactly once.
-18. It awards the normal broad Travel rep exactly once.
-19. No shortcut-specific rep ledger is created.
-20. Existing 12-rep local-route exact endpoint remains unchanged.
-21. Existing effective travel speed applies once to the resolved 600s base.
-22. Save/reload preserves shortcut Knowledge without duplicating discovery feedback.
+11. Hollow → Bellhollow is **1,500s** before Knowledge and **900s** after.
+12. Bellhollow → Hollow is **1,500s** before and **900s** after.
+13. Bellhollow → Forest Path is **1,200s** before and **600s** after.
+14. Forest Path → Bellhollow is **1,200s** before and **600s** after.
+15. Unrelated Hollow → Forest Path remains **900s** authored base.
+16. Unrelated Forest Path → Bandit Camp remains **600s**.
+17. All affected edges remain Light travel.
+18. Normal reachability rules still apply.
+19. Back Lanes do not set path_open or sentry_down.
 
-## Sentry preservation
+## Mastery composition
 
-23. Swordplay remains 13,500s base and 95 Health/hour unless changed by its own existing progression.
-24. Evocation remains 600s, 6 mana and 95 Health/hour.
-25. Slip Past Him remains 660s Moderate and requires both legitimate Method Knowledge and quiet-footwork capability.
-26. Shortcut discovery alone reveals no sentry Method.
-27. Shortcut discovery alone cannot reach Forest Path.
-28. Loop reset restores the physical sentry/path gate.
+20. Shortcut travel awards the normal origin-local route repetition exactly once.
+21. It awards normal broad Travel progress exactly once.
+22. No shortcut-specific repetition ledger is created.
+23. Existing local-route exact hard cap remains 12.
+24. Conditional base resolution happens before effective travel Mastery.
+25. Mastery applies once; no double multiplication.
+26. UI can truthfully distinguish **Known shortcut** from **Familiar route**.
+
+## Maren treatment
+
+27. Maren treatment is visible/usable only while injured and affordable.
+28. Duration is exactly **600s**.
+29. Exertion is **None**.
+30. Cost is exactly **4 herbs**.
+31. Health restoration is exactly **30**, clamped to 100.
+32. Treatment can repeat while injured and affordable.
+33. It grants zero Skill progress.
+34. It grants zero exact/broad Mastery.
+35. It creates no persistent “treated” progression.
+36. Insufficient herbs blocks treatment truthfully.
+37. Reset restores Maren/current physical state normally.
+
+## Self-treatment preservation
+
+38. Hollow Rest remains **1,800s None → +20 Health**.
+39. Without Back Lanes, dedicated Maren round trip is 3,600s + 4 herbs → +30, so Rest remains competitive.
+40. With Back Lanes, dedicated Maren round trip is 2,400s + 4 herbs → +30; one Rest is still better for small injuries and no-resource recovery.
+41. Maren cannot be used mid-committed sentry attempt.
+42. No new medicine resource/First Aid Skill is introduced.
+
+## Sentry
+
+43. Swordplay remains 13,500s Extreme / 95 Health per hour before its own progression.
+44. Evocation remains 600s Heavy / 6 mana / 95 Health per hour.
+45. Slip Past Him remains 660s Moderate and requires legitimate west-watch Knowledge + quiet footwork.
+46. Back Lanes reveal no sentry Method.
+47. Maren grants no sentry capability.
+48. Loop reset restores the physical sentry/path state.
 
 ## Teacher
 
-29. Serah demonstration remains 300s and does not raise competence.
-30. Serah ceiling lesson remains 1,800s, raises ceiling to at least 50 and grants zero direct competence.
-31. Quiet-footwork remains 900s, persistent capability only, no direct broad Skill grant.
-32. Slice 10 introduces no new teacher directory/infrastructure.
+49. Serah demonstration remains 300s and grants no competence.
+50. Serah ceiling lesson remains 1,800s and raises ceiling to at least 50 with zero direct competence.
+51. Quiet footwork remains 900s persistent capability instruction with no broad Skill grant.
+52. Slice 10 introduces no additional teacher/curriculum infrastructure.
 
-## Bellhollow provisions Method
+## Supplies
 
-33. Coin purchase remains **300s + 4 gold → 2 rations**.
-34. Herb trade is undiscovered before **poi_bellhollow_carters_yard**.
-35. Once discovered, herb trade is **420s + 6 herbs → 2 rations**.
-36. Insufficient herbs blocks the Method through normal affordability rules.
-37. Herb trade grants no gold and no special Skill reward.
-38. Both Methods acquire the same physical ration resource.
-39. Rations reset next loop; Method Knowledge remains derived from persistent POI Knowledge.
-
-## Supply balance
-
-40. Cold Spring remains the only selected Hollow water source.
-41. Fill action remains **300s Light → 2 water portions** using accepted Slice-9 content.
-42. Water portion restores the accepted **+40 Hydration**.
-43. Food ration restores the accepted **+35 Satiety**.
-44. No free Bellhollow water source is added.
-45. No free Hollow food source is added.
-46. Short bandit-camp route is viable without mandatory ration purchase.
+53. Cold Spring remains the selected Hollow water source.
+54. Fill remains **300s Light → 2 water portions** using accepted Slice-9 content.
+55. Each water portion restores accepted **+40 Hydration**.
+56. Bellhollow provisions remain **300s None + 4 gold → 2 rations**.
+57. Each ration restores accepted **+35 Satiety**.
+58. No Bellhollow public-well gameplay is added.
+59. No free Hollow food source is added.
+60. Short camp route is viable without mandatory ration purchase.
 
 ## Survival arithmetic
 
-47. 300s Light shortcut verification costs 0.25 Hydration / 0.1667 Satiety under accepted constants.
-48. 600s Light shortcut travel costs 0.50 / 0.3333 before routine use.
-49. 660s Moderate slip-past costs 0.6875 / 0.4217.
-50. 300s None coin provisions costs 0.1625 / 0.125.
-51. 420s None herb trade costs 0.2275 / 0.175.
-52. Faster Mastery reduces need consumption only by reducing lived duration; no second metabolism discount exists.
-53. Existing Health danger and zero-need Health pressure compose under Slice-8/Slice-9 rules without Slice-10 exceptions.
+61. Every 600s Light saved by Back Lanes saves 0.50 Hydration / 0.3333 Satiety under accepted constants.
+62. 600s None Maren treatment costs 0.325 Hydration / 0.25 Satiety.
+63. 660s Moderate slip-past costs 0.6875 / 0.4217.
+64. 300s None provisions purchase costs 0.1625 / 0.125.
+65. Faster Mastery reduces needs only by reducing lived duration.
+66. No second metabolism/shortcut Survival discount exists.
+67. Existing Health danger and zero-need Health pressure compose normally.
 
 ## Route before/after
 
-54. A fixture with known sword + slip-past + shortcut and zero Mastery produces raw authored launch time **1,920s** to Bandit Camp through Hollow → Forest Path → Camp.
-55. Adding Cold Spring fill produces **2,220s**.
-56. A coin-provisioning Bellhollow detour produces **4,320s** before Mastery.
-57. Route Mastery reduces each applicable travel/action duration through existing curves while preserving the shortcut/base-time distinction.
-58. The route UI can identify both familiar route and known shortcut without conflating them.
+68. Known-sword + slip direct Camp route with zero Mastery is **2,220s**.
+69. Adding Cold Spring fill makes it **2,520s**.
+70. Bellhollow provisions route before Back Lanes is **4,320s**.
+71. Same provisioning route after Back Lanes is **3,120s**.
+72. Back Lanes therefore reclaim **1,200s / 20m** on that route because two village crossings use the known shortcut.
+73. Adding Maren treatment to that post-shortcut provisioning route makes it **3,720s** and costs 4 herbs while restoring 30 Health.
+74. Route/action Mastery further compresses lived time through existing curves without changing authored Knowledge distinctions.
 
 ## Persistence/reset
 
-59. Persistent Knowledge/Skill/Mastery survive.
-60. water, rations, Health/Hydration/Satiety and physical sentry state reset.
-61. known shortcut does not mint starting supplies.
-62. known Carter trade does not mint starting rations.
-63. known sword location still requires 60s physical retrieval each loop.
+75. Spring/campsite/west-watch/back-lanes Knowledge persists.
+76. Skill/Mastery persist.
+77. water/rations/Health/Hydration/Satiety/current wounds reset.
+78. sword possession resets but its location remains known.
+79. sentry/path state resets.
+80. Maren does not remember prior-loop treatment.
+81. shortcut Knowledge does not mint supplies or physical route completion.
 
 ## Deadline
 
-64. doomClock.totalDurationSec remains **172800**.
-65. Shortcut, teacher, Method, supply and Mastery progression do not extend the loop.
-66. No Slice-11 36-hour or corrected 120-hour deadline state is introduced or leaked.
+82. doomClock.totalDurationSec remains **172800**.
+83. Knowledge, Mastery, Skill, teacher, treatment, shortcut and supplies do not extend the loop.
+84. No Slice-11 36-hour/corrected-120-hour state is introduced or leaked.
 
 ---
 
-# 17. Implementation constraints for Agent 40
+# 18. Implementation constraints for Agent 40
 
-The smallest coherent implementation should prefer current validated content packs.
+Prefer validated content packs and existing primitives.
 
-Do not expand src/content/index.ts with another Slice-10 story patch if repository JSON + a minimal generic TravelEdge extension can represent the content.
+Expected minimal implementation shape:
 
-Expected content changes are approximately:
-
-- update existing Hollow Deer Trail integration;
-- add one one-time shortcut verification action and its event/flag/journal truth;
-- author one conditional travel base-time override on the existing Hollow ↔ Forest Path edges;
-- extend the existing Bellhollow travel-provisions action with one discovered alternate Method;
-- give Carter's Yard Knowledge the Method discovery role;
-- update authoring docs for the new conditional travel-edge field if a schema extension is required;
+- keep existing Back Lanes exploration milestone/Journal truth;
+- add one generic conditional travel base-time override mechanism only if no current primitive can express it;
+- author the 600-second reductions on Bellhollow-connected edges;
+- add one Bellhollow Treat action for Maren;
+- reuse herbs and restoreHealth;
+- keep Serah/sentry Methods unchanged;
+- reuse Slice-9 water/rations unchanged;
+- update CONTENT_AUTHORING.md if TravelEdge schema gains a conditional base field;
 - add deterministic content/engine/E2E tests.
+
+Do not expand src/content/index.ts with Slice-10 one-off story patches if repository JSON can represent the action/conditions.
 
 Do not build:
 
-- formal Tracking/Wayfinding solely for this shortcut;
+- a formal Tracking/Wayfinding Skill;
+- a First Aid Skill;
 - a generic NPC trainer service;
 - a shortcut XP subsystem;
 - per-shortcut Mastery;
-- a new food/water inventory subsystem;
-- a hunting/cooking layer;
-- a route-planner optimization engine;
+- a new medicine inventory;
+- a new water/food subsystem;
+- hunting/cooking;
+- route-planner optimization;
 - Routine Compression;
-- rescue/ritual/deadline changes.
-
----
-
-# 18. Slice-11 exclusions
-
-Slice 10 does not implement or plan:
-
-- final Wren/Kestrel rescue completion;
-- terminal-coupling prevention;
-- failed-salvation reveal;
-- precise 36-hour rescue/coupling timing;
-- corrected 120-hour catastrophe state;
-- Vane's complete Act-1 reveal payload;
-- post-rescue recurring routine compression;
-- any UI derived from future hidden deadline precision.
-
-The fixed ordinary baseline remains 48 hours.
+- rescue/ritual/deadline mechanics.
 
 ---
 
 # 19. Cross-discipline reconciliation
 
-## UX
-
-The landed UX handoff is compatible.
-
-This Gameplay handoff supplies its missing values:
-
-- shortcut source: existing Hollow Deer Trail;
-- verification: 300s Light;
-- route effect: Hollow ↔ Forest Path 900s → 600s authored base;
-- shortcut persists as Knowledge;
-- local route familiarity stays separately visible/meaningful;
-- no map pin cloud is required;
-- selected-region “Known here” can show the shortcut and Cold Spring;
-- Carter's Yard reveals the herb provisions Method;
-- effective resulting time remains primary.
-
-UX's keyboard/touch/accessibility requirements remain presentation authority.
-
 ## Story
 
-Story had not landed at the final pre-write refresh.
+The landed Story handoff is now mechanically accepted.
 
-Gameplay-owned mechanics are complete without it.
+Gameplay adopts:
 
-Agent 00 should reconcile two Story-owned details if/when 10-story.md lands:
+- Back Lanes, not Deer Trail, as the one shortcut;
+- the existing “ten minutes” prose as the exact 600s saving;
+- Maren treatment as the one new community action;
+- no new teacher;
+- no new ActionMethod;
+- no Bellhollow well gameplay;
+- Deer Trail/Shrine/Carter/Bell Loft restraint.
 
-1. **Deer Trail wording/gate.** Gameplay does not create Tracking/Wayfinding in Slice 10. Story may:
-   - allow the already-revealed trail to be verified through careful repeated observation; or
-   - require full Hollow survey in addition to the POI before verification.
-   It must not force a whole new formal Skill merely to preserve old placeholder text.
+Gameplay-owned values supplied here:
 
-2. **Carter's Yard fiction.** The exact person/reason that makes herb-for-provisions barter believable is Story-owned. Mechanics remain 420s + 6 herbs → 2 rations, discovered from legitimate Carter's Yard Knowledge unless Agent 00 moves the same Method discovery to a better existing Bellhollow POI for narrative consistency.
+- Back Lanes: minus **600s** on each Bellhollow-connected Hollow/Forest crossing;
+- Maren: **600s None + 4 herbs → +30 Health**;
+- exact route budgets and Survival arithmetic.
 
-These are reconciliation points, not Gameplay blockers.
+No Story/GamePlay blocker remains.
+
+## UX
+
+The landed UX contract is compatible.
+
+UX should present:
+
+- effective resulting travel time first;
+- **Known shortcut** separately from route familiarity;
+- Back Lanes only after legitimate discovery;
+- known sources separately from carried supplies;
+- Maren as a contextual Bellhollow action, not a teacher card;
+- existing Methods contextually;
+- no map pin cloud;
+- no hidden POI counts.
+
+UX keyboard/touch/accessibility rules remain presentation authority.
 
 ## Slice 9
 
-The latest inspected Slice-9 candidate is not accepted and currently has a failing static/content check.
+The final accepted exact Slice-9 implementation must still be refreshed by Agent 00 before implementation readiness.
 
-Its source balance values match the merged Slice-9 Gameplay contract used above, but the current candidate had not yet completed the whole accepted content vertical slice at earlier inspection points and its HEAD was moving during planning.
+The current calculations use the merged contract/current candidate values:
 
-Agent 00 must refresh the final accepted exact Slice-9 implementation before declaring Slice 10 implementation-ready.
+- Hydration 3/hour;
+- Satiety 2/hour;
+- exertion table above;
+- water +40;
+- ration +35;
+- fill 300s → 2 water;
+- provisions 300s + 4 gold → 2 rations.
 
-If accepted values differ, update the arithmetic in sections 9–16. Do not silently preserve stale calculations.
+If final accepted values differ, update the arithmetic and tests rather than preserving stale values.
 
 ---
 
-# 20. Gameplay readiness verdict
+# 20. Slice-11 exclusions
 
-No Gameplay-owned design decision remains open.
+Slice 10 does not implement or plan:
 
-Slice 10 should make two existing discoveries matter rather than create a pile of new systems:
+- Wren/Kestrel final rescue;
+- terminal-coupling prevention;
+- 36-hour rescue/coupling precision;
+- Relief Anchor / failed-salvation reveal;
+- corrected 120-hour catastrophe state;
+- Vane's full Act-1 reveal payload;
+- post-rescue routine compression;
+- hidden/future deadline UI.
 
-- **Deer Trail → persistent 900s-to-600s Hollow/Forest route shortcut**, with route Mastery remaining separate;
-- **Carter's Yard → 420s / 6-herb alternate provisions Method**, preserving the existing 300s / 4-gold Method.
+The ordinary baseline remains 48 hours.
 
-Everything else is deliberately composed from shipped/approved systems:
+---
 
-- known sword retrieval;
-- Serah instruction;
-- sentry Methods;
-- exact and broad Mastery;
-- Cold Spring;
-- rations;
-- Health;
-- Hydration;
-- Satiety;
-- the fixed 48-hour loop.
+# 21. Gameplay readiness verdict
 
-The result is a Hollow that becomes a launch route because the player **knows more, chooses better Methods, prepares intentionally and executes familiar work faster** — not because the loop got longer or a generic stat erased the route.
+The smallest coherent Slice-10 package is now cross-discipline compatible:
+
+- **Back Lanes Knowledge** is the first explicit mundane route shortcut and saves 600s per Bellhollow crossing;
+- **Maren treatment** makes Health part of a real community/route decision at 600s + 4 herbs for +30 Health;
+- **Cold Spring and provisions** make preparation optional and route-dependent;
+- **known sword retrieval** proves retained Knowledge versus physical reset;
+- **Serah** remains the teacher/ceiling proof;
+- **west-sentry Methods** remain the alternate-solution proof;
+- **exact/local and broad Mastery** continue to compress execution independently of Knowledge;
+- **Hydration/Satiety** reward shorter lived routes naturally;
+- the **48-hour loop remains unchanged**.
+
+The Hollow/Bellhollow opening becomes efficient because the player knows the place, combines errands, chooses the right Method and executes familiar work faster — not because a generic stat erased the world.
 
 **GAMEPLAY READY**
