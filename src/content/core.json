@@ -30,6 +30,30 @@
       "id": "gold",
       "displayName": "Gold",
       "icon": "⬤"
+    },
+    {
+      "id": "water_portion",
+      "displayName": "Water portions",
+      "icon": "💧",
+      "startAmount": 0,
+      "survival": {
+        "need": "hydration",
+        "restoreAmount": 40,
+        "usePolicy": "routine",
+        "routinePriority": 100
+      }
+    },
+    {
+      "id": "food_ration",
+      "displayName": "Food rations",
+      "icon": "🥖",
+      "startAmount": 0,
+      "survival": {
+        "need": "satiety",
+        "restoreAmount": 35,
+        "usePolicy": "routine",
+        "routinePriority": 100
+      }
     }
   ],
   "regions": [
