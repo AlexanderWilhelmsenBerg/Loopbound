@@ -104,6 +104,124 @@ function finiteNumber(
   return value;
 }
 
+function requireExactNumber(value: unknown, expected: number, where: string): number {
+  const actual = finiteNumber(value, where);
+  if (actual !== expected) {
+    throw new Error(`${where} must remain the Slice 9 value ${expected}.`);
+  }
+  return actual;
+}
+
+function validateSurvival(content: Partial<ContentIndex>): void {
+  const survival = content.balance?.survival;
+  if (!survival || typeof survival !== "object") {
+    throw new Error("Missing balance.survival configuration.");
+  }
+
+  requireExactNumber(survival.needMax, 100, "balance.survival.needMax");
+
+  const expectedNeeds = {
+    hydration: {
+      baseDrainPerHour: 3,
+      autoUseThreshold: 40,
+      zeroHealthDamagePerHour: 12,
+    },
+    satiety: {
+      baseDrainPerHour: 2,
+      autoUseThreshold: 35,
+      zeroHealthDamagePerHour: 4,
+    },
+  } as const;
+
+  for (const need of ["hydration", "satiety"] as const) {
+    const cfg = survival[need];
+    if (!cfg || typeof cfg !== "object") {
+      throw new Error(`Missing balance.survival.${need} configuration.`);
+    }
+    requireExactNumber(
+      cfg.baseDrainPerHour,
+      expectedNeeds[need].baseDrainPerHour,
+      `balance.survival.${need}.baseDrainPerHour`
+    );
+    requireExactNumber(
+      cfg.autoUseThreshold,
+      expectedNeeds[need].autoUseThreshold,
+      `balance.survival.${need}.autoUseThreshold`
+    );
+    requireExactNumber(
+      cfg.zeroHealthDamagePerHour,
+      expectedNeeds[need].zeroHealthDamagePerHour,
+      `balance.survival.${need}.zeroHealthDamagePerHour`
+    );
+  }
+
+  const expectedMultipliers = {
+    None: { hydration: 0.65, satiety: 0.75 },
+    Light: { hydration: 1, satiety: 1 },
+    Moderate: { hydration: 1.25, satiety: 1.15 },
+    Heavy: { hydration: 1.6, satiety: 1.35 },
+    Extreme: { hydration: 2.1, satiety: 1.6 },
+  } as const;
+  if (
+    !survival.exertionMultipliers ||
+    typeof survival.exertionMultipliers !== "object" ||
+    Array.isArray(survival.exertionMultipliers)
+  ) {
+    throw new Error("balance.survival.exertionMultipliers must be an object.");
+  }
+  const multiplierKeys = Object.keys(survival.exertionMultipliers).sort();
+  if (multiplierKeys.join("|") !== [...ACTION_EXERTIONS].sort().join("|")) {
+    throw new Error("balance.survival.exertionMultipliers must define exactly the canonical exertion tiers.");
+  }
+  for (const exertion of ACTION_EXERTIONS) {
+    const cfg = survival.exertionMultipliers[exertion];
+    if (!cfg || typeof cfg !== "object") {
+      throw new Error(`Missing Survival multiplier for ${exertion}.`);
+    }
+    requireExactNumber(
+      cfg.hydration,
+      expectedMultipliers[exertion].hydration,
+      `balance.survival.exertionMultipliers.${exertion}.hydration`
+    );
+    requireExactNumber(
+      cfg.satiety,
+      expectedMultipliers[exertion].satiety,
+      `balance.survival.exertionMultipliers.${exertion}.satiety`
+    );
+  }
+
+  if (!content.resources || typeof content.resources !== "object" || Array.isArray(content.resources)) {
+    throw new Error("Missing resources object.");
+  }
+  for (const [id, resource] of Object.entries(content.resources)) {
+    if (!resource || typeof resource !== "object") {
+      throw new Error(`Resource ${id} must be an object.`);
+    }
+    if (resource.id !== id) throw new Error(`Resource key/id mismatch: ${id}`);
+    const metadata = resource.survival;
+    if (metadata === undefined) continue;
+    if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) {
+      throw new Error(`Resource ${id} survival metadata must be an object.`);
+    }
+    if (metadata.need !== "hydration" && metadata.need !== "satiety") {
+      throw new Error(`Resource ${id} survival.need must be hydration or satiety.`);
+    }
+    finiteNumber(metadata.restoreAmount, `Resource ${id} survival.restoreAmount`, {
+      min: 0,
+      max: 100,
+      exclusiveMin: true,
+    });
+    if (metadata.usePolicy !== "routine" && metadata.usePolicy !== "protected") {
+      throw new Error(`Resource ${id} survival.usePolicy must be routine or protected.`);
+    }
+    if (metadata.usePolicy === "routine") {
+      finiteNumber(metadata.routinePriority, `Resource ${id} survival.routinePriority`);
+    } else if (metadata.routinePriority !== undefined) {
+      throw new Error(`Resource ${id} protected Survival supplies must omit routinePriority.`);
+    }
+  }
+}
+
 function validateSkillLearning(content: Partial<ContentIndex>): void {
   const learning = content.balance?.skillLearning;
   if (!learning || typeof learning !== "object") {
@@ -268,6 +386,7 @@ const conditionTypes = new Set([
   "skillCeilingBelow",
   "skillAtCurrentCeiling",
   "healthBelow",
+  "needAbove",
   "journalTopicCountAtLeast",
   "region",
 ]);
@@ -359,6 +478,12 @@ function validateConditionList(
     }
     if (type === "healthBelow") {
       finiteNumber(c.value, `${at} healthBelow value`, { min: 0, max: 100 });
+    }
+    if (type === "needAbove") {
+      if (c.need !== "hydration" && c.need !== "satiety") {
+        throw new Error(`${at} needAbove need must be "hydration" or "satiety".`);
+      }
+      finiteNumber(c.value, `${at} needAbove value`, { min: 0, max: 100 });
     }
   }
 }
@@ -483,6 +608,7 @@ export function validateEditableContent(value: unknown): ContentIndex {
   }
 
   validateSkillLearning(content);
+  validateSurvival(content);
 
   for (const [id, skill] of Object.entries(content.skills)) {
     if (!skill || typeof skill !== "object") throw new Error(`Skill ${id} must be an object.`);
@@ -536,6 +662,25 @@ export function validateEditableContent(value: unknown): ContentIndex {
         method as unknown as Record<string, unknown>,
         `Action ${id} method ${method.id}`
       );
+      for (const [costIndex, cost] of (method.costs ?? []).entries()) {
+        if (!content.resources || !hasOwn(content.resources, cost.resourceId)) {
+          throw new Error(`Action ${id} method ${method.id} costs[${costIndex}] references unknown resource: ${cost.resourceId}`);
+        }
+        finiteNumber(cost.amount, `Action ${id} method ${method.id} costs[${costIndex}] amount`, {
+          min: 0,
+          exclusiveMin: true,
+        });
+      }
+      for (const [grantIndex, grant] of (method.grants ?? []).entries()) {
+        if (grant.type !== "resource") continue;
+        if (!content.resources || !hasOwn(content.resources, grant.resourceId)) {
+          throw new Error(`Action ${id} method ${method.id} grants[${grantIndex}] references unknown resource: ${grant.resourceId}`);
+        }
+        finiteNumber(grant.amount, `Action ${id} method ${method.id} grants[${grantIndex}] amount`, {
+          min: 0,
+          exclusiveMin: true,
+        });
+      }
       if ("persistence" in method) {
         throw new Error(`Action ${id} method ${method.id} cannot override persistence semantics.`);
       }
