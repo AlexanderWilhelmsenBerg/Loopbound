@@ -233,25 +233,52 @@ Actions can override their gains, and an individual method can override the acti
 }
 ```
 
-## Dangerous continuous practice
+## Dangerous continuous practice and Health
 
-Some actions teach while they are still running. The Hollow sentry is the main example. Its method has:
+Some Methods teach while they are still running. Continuous practice and physical danger are separate explicit authoring concerns:
 
 ```json
 "practice": {
   "repId": "rep_swordplay",
-  "repsPerLoopSec": 0.0016666666666666668,
-  "failure": {
-    "baseSurvivalSec": 700,
-    "masteryExponent": 1.4,
-    "headline": "..."
-  }
+  "repsPerLoopSec": 0.0016666666666666668
+},
+"danger": {
+  "healthDamagePerHour": 95,
+  "disclosure": "known",
+  "deathHeadline": "The Hollow sentry kills you. You remember every exchange that came before the end."
 }
 ```
 
-This is why dying partway through the sentry fight is still useful: the elapsed combat time has already increased task and Combat familiarity.
+`healthDamagePerHour` must be finite and strictly positive. `disclosure` is exactly `"known"` or `"onFirstLoss"`. Omit `danger` for a physically safe Method; do not infer danger from Method IDs, labels, categories, animation names or enemies.
 
-`framework.json` exposes `practiceRatesPerSecond` for quick tuning of these special long actions without editing TypeScript.
+- `known` allows truthful pre-commit **Health risk** disclosure only when that Method is legitimately rendered.
+- `onFirstLoss` reveals nothing before execution and discloses Health only after real Health is lost.
+- danger is applied from actual lived execution time only: `rate × livedSeconds / 3600`;
+- Slice 8 has no separate defence multiplier. Existing Skill/Mastery/equipment/magic can reduce total damage only by reducing execution time through their already-authorized timing rules;
+- any Method with positive Health danger is offline-ineligible in Slice 8;
+- Health reaching zero truncates the attempt before completion grants/events. Legitimate continuous practice already earned from the lived interval remains; death itself grants no XP/Mastery/reward.
+
+The old `practice.failure` hidden survival timer is obsolete and is rejected by both validation paths. `framework.json` still exposes `practiceRatesPerSecond` for centralized tuning of continuous-practice rates.
+
+### Health recovery and conditions
+
+Recovery is authored through the generic completion grant:
+
+```json
+{ "type": "restoreHealth", "amount": 20 }
+```
+
+The amount must be finite and strictly positive. It restores current-loop Health only, clamps at 100, never revives a dead/ended body and creates no permanent progression. Because it is a Method grant, cancellation before completion grants **zero** recovery.
+
+Use the generic read-only condition:
+
+```json
+{ "type": "healthBelow", "value": 100 }
+```
+
+The threshold must be finite and within `0..100`; semantics are strict `currentHealth < value`. Slice 8's shipped `Rest and tend yourself` action uses `healthBelow(100)`, takes 1,800 in-loop seconds, restores +20 Health on completion and authors zero Mastery gain so repeating Rest does not become faster.
+
+Health and its disclosure latch are loop-local physical/presentation state. Same-loop save/load preserves wounds and disclosure. A newly created loop starts at 100 Health with disclosure false. Do not author permanent max-Health, wound, scar, resistance or “Health known” progression.
 
 ## Events and knowledge
 
