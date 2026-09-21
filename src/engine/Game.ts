@@ -435,6 +435,7 @@ export class Game {
   /** Actions visible in the current region right now (spec §7.7 availability). */
   visibleActions(): ActionDef[] {
     const loop = this.state.loop;
+    if (loop.ended || loop.health <= 0) return [];
     return Object.values(this.content.actions).filter((a) => {
       if (a.regionId !== loop.currentRegionId) return false;
       if (a.hidden && !loop.unlockedActions.includes(a.id) && !this.tierUnlocksAction(a.id)) {
@@ -508,9 +509,13 @@ export class Game {
     if (this.state.loop.healthDisclosed || this.state.loop.ended) return;
     const shouldDisclose = this.visibleActions().some((action) => {
       if (action.repeatable === false && this.actionDoneThisLoop(action.id)) return false;
-      return action.methods.some(
-        (method) => this.methodDiscovered(method) && this.methodHasKnownHealthRisk(method)
-      );
+      return action.methods.some((method) => {
+        if (!this.methodDiscovered(method) || !this.methodHasKnownHealthRisk(method)) return false;
+        // Match ActionRow's actual rendering contract: available Methods are
+        // named, and unavailable Methods are named only when they carry a
+        // player-safe lockedHint. Unnamed locked Methods reveal nothing.
+        return this.methodAvailable(method) || method.lockedHint !== undefined;
+      });
     });
     if (!shouldDisclose) return;
     this.state.loop.healthDisclosed = true;
