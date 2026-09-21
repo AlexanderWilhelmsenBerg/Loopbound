@@ -25,13 +25,9 @@ const TABS: { id: Tab; glyph: string; label: string }[] = [
 ];
 
 export function App() {
-  const rev = useGameRev();
+  useGameRev();
   const [tab, setTab] = useState<Tab>("world");
   const g = game();
-
-  useEffect(() => {
-    if (tab === "world") g.discloseKnownDangerForVisibleActions();
-  }, [g, rev, tab]);
 
   // A journal topic announces itself with a toast, and a toast a player misses
   // is a piece of story they never learn exists. The count is not persisted:
