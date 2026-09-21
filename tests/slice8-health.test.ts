@@ -117,6 +117,51 @@ describe("Slice 8 Health state, disclosure and repair", () => {
     g.state.loop.health = 100;
     expect(g.state.loop.healthDisclosed).toBe(true);
   });
+
+  it("keeps onFirstLoss danger undisclosed until real damage happens", () => {
+    const g = sentryGame();
+    readySword(g);
+    const sword = g.content.actions[SENTRY].methods.find((m) => m.id === SWORD)!;
+    sword.danger = { ...sword.danger!, disclosure: "onFirstLoss" };
+
+    g.discloseKnownDangerForVisibleActions();
+    expect(g.state.loop.healthDisclosed).toBe(false);
+
+    expect(g.performAction(SENTRY, SWORD)).toBe(true);
+    expect(g.state.loop.healthDisclosed).toBe(false);
+    g.advanceLoop(30);
+
+    expect(g.state.loop.health).toBeLessThan(100);
+    expect(g.state.loop.healthDisclosed).toBe(true);
+  });
+
+  it("preserves wound, disclosure, active dangerous task and earned practice across same-loop save/load", () => {
+    const g = sentryGame();
+    readySword(g);
+    const action = g.content.actions[SENTRY];
+    const sword = action.methods.find((m) => m.id === SWORD)!;
+    const mastery = actionMasteryBreakdown(g.state, g.content, action, sword);
+
+    expect(g.performAction(SENTRY, SWORD)).toBe(true);
+    g.advanceLoop(30);
+    const before = {
+      health: g.state.loop.health,
+      disclosed: g.state.loop.healthDisclosed,
+      remaining: g.state.loop.activeTask!.remainingLoopSec,
+      exact: practiceReps(g.state, mastery.taskRepId),
+    };
+
+    const restored = deserializeGameState(serializeGameState(g.state));
+    expect(restored.loop.health).toBeCloseTo(before.health, 10);
+    expect(restored.loop.healthDisclosed).toBe(before.disclosed);
+    expect(restored.loop.activeTask).toMatchObject({
+      kind: "action",
+      id: SENTRY,
+      methodId: SWORD,
+    });
+    expect(restored.loop.activeTask!.remainingLoopSec).toBeCloseTo(before.remaining, 10);
+    expect(practiceReps(restored, mastery.taskRepId)).toBeCloseTo(before.exact, 10);
+  });
 });
 
 describe("Slice 8 deterministic continuous danger", () => {
@@ -257,6 +302,73 @@ describe("Slice 8 deterministic continuous danger", () => {
     expect(practiceReps(g.state, mastery.taskRepId)).toBe(exact);
     expect(g.offlineReport).toBeNull();
   });
+
+  it("never awards more dangerous practice for starting at lower Health", () => {
+    const run = (health: number) => {
+      const g = sentryGame();
+      readySword(g);
+      const action = g.content.actions[SENTRY];
+      const sword = action.methods.find((m) => m.id === SWORD)!;
+      const mastery = actionMasteryBreakdown(g.state, g.content, action, sword);
+      g.state.loop.health = health;
+      expect(g.performAction(SENTRY, SWORD)).toBe(true);
+      g.advanceLoop(4_000);
+      expect(g.state.loop.ended?.cause).toBe("death");
+      return g.state.persistent.muscleMemory.lifetimeReps[mastery.taskRepId] ?? 0;
+    };
+
+    const full = run(100);
+    const half = run(50);
+    expect(half).toBeLessThan(full);
+    expect(half).toBeCloseTo(full / 2, 6);
+  });
+
+  it("keeps damage and spent cost when a cancellable dangerous Method is abandoned", () => {
+    const g = sentryGame();
+    readyEvocation(g);
+    g.state.loop.health = 80;
+    const healthBefore = g.state.loop.health;
+    const manaBefore = g.state.loop.resources.mana.toNumber();
+    const xpBefore = g.state.persistent.aptitude.evocation.xp.toString();
+
+    expect(g.performAction(SENTRY, EVOCATION)).toBe(true);
+    expect(g.state.loop.resources.mana.toNumber()).toBe(manaBefore - 6);
+    g.advanceLoop(30);
+    const wounded = g.state.loop.health;
+    expect(wounded).toBeLessThan(healthBefore);
+
+    g.cancelTask();
+    expect(g.state.loop.activeTask).toBeNull();
+    expect(g.state.loop.health).toBe(wounded);
+    expect(g.state.loop.resources.mana.toNumber()).toBe(manaBefore - 6);
+    expect(g.state.persistent.aptitude.evocation.xp.toString()).toBe(xpBefore);
+    expect(g.state.loop.worldState.sentry_down).not.toBe(true);
+
+    expect(g.performAction(SENTRY, EVOCATION)).toBe(true);
+    expect(g.state.loop.health).toBe(wounded);
+  });
+
+  it("lets Health-zero win an exact completion tie", () => {
+    const g = sentryGame();
+    readyEvocation(g);
+    const action = g.content.actions[SENTRY];
+    const method = action.methods.find((m) => m.id === EVOCATION)!;
+    const duration = effectiveActionTimeSec(g.state, g.content, action, method);
+    method.danger = {
+      ...method.danger!,
+      healthDamagePerHour: (100 * 3600) / duration,
+    };
+    const xpBefore = g.state.persistent.aptitude.evocation.xp.toString();
+
+    expect(g.performAction(SENTRY, EVOCATION)).toBe(true);
+    g.advanceLoop(duration);
+
+    expect(g.state.loop.health).toBe(0);
+    expect(g.state.loop.ended?.cause).toBe("death");
+    expect(g.state.loop.worldState.sentry_down).not.toBe(true);
+    expect(g.state.persistent.aptitude.evocation.xp.toString()).toBe(xpBefore);
+    expect(g.summary?.interruptedAction?.methodLabel).toBe("Evocation");
+  });
 });
 
 describe("Slice 8 recovery", () => {
@@ -308,6 +420,45 @@ describe("Slice 8 recovery", () => {
     expect(conditionMet(g.state, g.content, { type: "healthBelow", value: 100 })).toBe(true);
     expect(g.visibleActions().map((a) => a.id)).toContain(REST);
     expect(conditionMet(g.state, g.content, { type: "healthBelow", value: 0 })).toBe(false);
+  });
+
+  it("restores exact non-clamped recovery and grants no progression of its own", () => {
+    const g = sentryGame();
+    g.state.loop.health = 78;
+    const repsBefore = { ...g.state.loop.repsThisLoop };
+    const skillBefore = getSkillCompetence(g.state, "swordsmanship");
+    const aptitudeBefore = g.state.persistent.aptitude.evocation.xp.toString();
+    const journalBefore = [...g.state.persistent.journal.topics];
+    const flagsBefore = { ...g.state.flags };
+
+    expect(g.performAction(REST, REST_METHOD)).toBe(true);
+    g.advanceLoop(1800);
+
+    expect(g.state.loop.health).toBe(98);
+    expect(g.state.loop.repsThisLoop).toEqual(repsBefore);
+    expect(getSkillCompetence(g.state, "swordsmanship")).toBe(skillBefore);
+    expect(g.state.persistent.aptitude.evocation.xp.toString()).toBe(aptitudeBefore);
+    expect(g.state.persistent.journal.topics).toEqual(journalBefore);
+    expect(g.state.flags).toEqual(flagsBefore);
+    expect(g.visibleActions().map((a) => a.id)).toContain(REST);
+  });
+
+  it("allows safe offline Rest time but heals only when normal completion resolves", () => {
+    const g = sentryGame();
+    g.state.loop.health = 50;
+    expect(g.performAction(REST, REST_METHOD)).toBe(true);
+
+    g.state.meta.lastSeenAt = Date.now() - 31_000;
+    g.applyOfflineProgress();
+
+    expect(g.state.loop.health).toBe(50);
+    expect(g.state.loop.activeTask?.id).toBe(REST);
+    expect(g.state.loop.activeTask!.remainingLoopSec).toBeLessThanOrEqual(0);
+    expect(g.offlineReport).not.toBeNull();
+
+    g.advanceLoop(1);
+    expect(g.state.loop.activeTask).toBeNull();
+    expect(g.state.loop.health).toBe(70);
   });
 });
 
