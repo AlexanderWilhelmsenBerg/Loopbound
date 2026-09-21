@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { game, useGameRev } from "./gameInstance";
 import { fmt, fmtLoopTime } from "../engine/num";
 import { isSkillKnown } from "../engine/skills";
@@ -28,6 +28,7 @@ export function App() {
   useGameRev();
   const [tab, setTab] = useState<Tab>("world");
   const g = game();
+  const summaryOpen = g.summary !== null;
 
   // A journal topic announces itself with a toast, and a toast a player misses
   // is a piece of story they never learn exists. The count is not persisted:
@@ -54,8 +55,8 @@ export function App() {
         fontSize: `calc(15px * ${g.state.settings.textScale})`,
       }}
     >
-      <TopBar />
-      <main className="main">
+      <TopBar inert={summaryOpen} />
+      <main className="main" inert={summaryOpen ? true : undefined}>
         <div className="view" style={{ marginBottom: 14 }}>
           <CharacterPanel />
         </div>
@@ -67,7 +68,11 @@ export function App() {
         {tab === "journal" && <JournalView />}
         {tab === "settings" && <SettingsView />}
       </main>
-      <nav className="tabs" aria-label="Game screens">
+      <nav
+        className="tabs"
+        aria-label="Game screens"
+        inert={summaryOpen ? true : undefined}
+      >
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -99,6 +104,47 @@ function CharacterPanel() {
   useGameRev();
   const g = game();
   const loop = g.state.loop;
+  const severity = healthSeverity(loop.health);
+  const previousHealth = useRef({
+    loopNumber: loop.loopNumber,
+    health: loop.health,
+    severity,
+  });
+  const [healthAnnouncement, setHealthAnnouncement] = useState("");
+
+  useEffect(() => {
+    const previous = previousHealth.current;
+    const current = {
+      loopNumber: loop.loopNumber,
+      health: loop.health,
+      severity,
+    };
+
+    if (previous.loopNumber !== loop.loopNumber || !loop.healthDisclosed) {
+      previousHealth.current = current;
+      setHealthAnnouncement("");
+      return;
+    }
+
+    let announcement = "";
+    if (loop.health < previous.health) {
+      if (previous.health >= 100 && loop.health < 100) {
+        announcement =
+          severity === "Critical"
+            ? "Health lost. Health is Critical."
+            : "Health lost. You are Injured.";
+      } else if (previous.severity !== severity && severity === "Critical") {
+        announcement = "Health is Critical.";
+      } else if (previous.severity === "Healthy" && severity === "Injured") {
+        announcement = "You are Injured.";
+      }
+    } else if (loop.health > previous.health) {
+      announcement = `Health recovered to ${formatHealth(loop.health)} of 100. ${severity}.`;
+    }
+
+    previousHealth.current = current;
+    if (announcement) setHealthAnnouncement(announcement);
+  }, [loop.health, loop.healthDisclosed, loop.loopNumber, severity]);
   const region = g.content.regions[loop.currentRegionId];
   const task = loop.activeTask;
   const taskMethod =
@@ -109,7 +155,6 @@ function CharacterPanel() {
       : null;
   const canStopTask =
     task?.kind === "study" || task?.kind === "travel" || !taskMethod?.committed;
-  const severity = healthSeverity(loop.health);
   const takingDamage =
     task?.kind === "action" &&
     (task.healthLostThisAttempt ?? 0) > 0 &&
@@ -145,11 +190,19 @@ function CharacterPanel() {
                 />
               </div>
               {(takingDamage || severity === "Critical") && (
-                <div className="health-alert" role="status" aria-live="polite">
+                <div className="health-alert">
                   {takingDamage && <span>⚠ Taking damage</span>}
                   {severity === "Critical" && <strong>Critical Health</strong>}
                 </div>
               )}
+              <div
+                className="visually-hidden health-announcement"
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+              >
+                {healthAnnouncement}
+              </div>
             </div>
           )}
 
@@ -230,7 +283,7 @@ function formatWorldClock(sec: number): string {
   return `Day ${day} · ${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 }
 
-function TopBar() {
+function TopBar({ inert = false }: { inert?: boolean }) {
   useGameRev();
   const g = game();
   const loop = g.state.loop;
@@ -238,7 +291,7 @@ function TopBar() {
     loop.loopNumber === 1 && g.state.flags["wore_amulet_once"] === true;
 
   return (
-    <header className="topbar">
+    <header className="topbar" inert={inert ? true : undefined}>
       {Object.values(g.content.resources)
         .filter(
           (r) => r.showFromStart || (loop.resources[r.id]?.gt(0) ?? false),
