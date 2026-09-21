@@ -128,7 +128,13 @@ export class LoopboundGame extends Game {
           danger === null
             ? Number.POSITIVE_INFINITY
             : secondsUntilHealthZero(this.state.loop.health, danger.healthDamagePerHour);
-        const step = Math.min(plannedStep, doomLeft || plannedStep, healthBoundary);
+        if (doomLeft <= 0) {
+          // Let the canonical Game deadline path settle the loop without
+          // crediting another instant of practice or Health damage.
+          super.advanceLoop(0);
+          return;
+        }
+        const step = Math.min(plannedStep, doomLeft, healthBoundary);
 
         if (!Number.isFinite(step) || step <= 0) {
           if (this.state.loop.health <= 0) {
