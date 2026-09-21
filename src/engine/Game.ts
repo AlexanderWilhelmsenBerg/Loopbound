@@ -503,7 +503,23 @@ export class Game {
     return danger !== undefined && danger !== null && danger.disclosure === "known";
   }
 
-  /** Called by the World presentation when its Method list is actually rendered.
+  /** The caller has already established that this Method is legitimately
+   * rendered. Keep the mutation here so presentation cannot forge disclosure
+   * from an arbitrary id or label. */
+  discloseRenderedKnownHealthRisk(method: ActionMethod): void {
+    if (
+      this.state.loop.healthDisclosed ||
+      this.state.loop.ended ||
+      !this.methodHasKnownHealthRisk(method)
+    ) {
+      return;
+    }
+    this.state.loop.healthDisclosed = true;
+    this.notify();
+  }
+
+  /** Called by non-React consumers/tests that need to evaluate the complete
+   * World presentation boundary.
    * Once set, the loop-local latch survives navigation/recovery/save-load. */
   discloseKnownDangerForVisibleActions(): void {
     if (this.state.loop.healthDisclosed || this.state.loop.ended) return;
