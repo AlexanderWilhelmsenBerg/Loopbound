@@ -42,11 +42,26 @@ Health starts at full at loop reset and is primarily lost through dangerous even
 
 Normal lived time should **not** continuously drain Health.
 
+### Slice-8 implemented Health contract
+
+On the unmerged Slice-8 implementation PR:
+
+- maximum and fresh-loop Health are **100**;
+- Health is loop-local and same-loop save/load preserves injury;
+- a newly created loop restores **100** and resets Health disclosure;
+- **Healthy** = 100, **Injured** = 25 < Health < 100, **Critical** = 0 < Health <= 25, and **Dead** = Health <= 0;
+- severity carries no hidden Slice-8 debuff;
+- Health remains hidden until a legitimately rendered `known` danger needs pre-commit disclosure or an `onFirstLoss` danger actually removes Health;
+- once disclosed, Health stays visible for that loop even after recovery to full;
+- the disclosure latch is loop-local presentation state, not permanent Knowledge.
+
+Danger is authored on individual Methods. The west sentry's Swordplay and Evocation Methods use **95 Health/hour**; Slip past him has no danger profile. Player-facing UI communicates risk without revealing the internal rate or expected-damage arithmetic.
+
 ### No free passive regeneration
 
 Do not give the protagonist meaningful always-on Health regeneration. Wounds should matter after the danger that caused them, and recovery should create a time/resource decision.
 
-Slice 8 ships one deliberate Hollow recovery action, **Rest and tend yourself**: 1,800 in-loop seconds for +20 Health, completion-only and clamped to 100. Cancelling gives no partial recovery. It spends meaningful loop time and grants no passive regeneration. Once Hydration/Satiety exist in Slice 9, their ordinary lived-time rules may make that same rest time carry additional Survival cost; Slice 8 does not pre-implement those meters.
+Forgejo PR #9 implements one deliberate Hollow recovery action, **Rest and tend yourself**: 1,800 in-loop seconds for +20 Health, completion-only and clamped to 100. Cancelling gives no partial recovery. It spends meaningful loop time and grants no passive regeneration. Once Hydration/Satiety exist in Slice 9, their ordinary lived-time rules may make that same rest time carry additional Survival cost; Slice 8 does not pre-implement those meters.
 
 Prototype identities, subject to tuning:
 
