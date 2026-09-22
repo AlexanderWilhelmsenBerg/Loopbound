@@ -410,11 +410,14 @@ function LockedMethodCard({ action, method }: { action: ActionDef; method: Actio
   const g = game();
   const engineReason = g.methodBlockedReason(method);
   const baseReason = engineReason ?? method.lockedHint ?? "Requirements not met";
+  const genericNeedReason =
+    baseReason === "Need water" ||
+    baseReason === "Need food" ||
+    baseReason === "Need water and food";
   const reason =
-    resolveActionSemantics(action, method).category === "Rest" &&
-    /^Need water(?: and food)?$|^Need food$/.test(baseReason)
+    resolveActionSemantics(action, method).category === "Rest" && genericNeedReason
       ? `${baseReason} before resting`
-      : engineReason === null && method.lockedHint
+      : method.lockedHint && baseReason === method.lockedHint
         ? `Needs ${baseReason}`
         : baseReason;
   return (
