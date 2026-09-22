@@ -497,6 +497,24 @@ describe("content-schema/validate.mjs", () => {
     expect(output).toContain("define exactly None, Light, Moderate, Heavy and Extreme");
   });
 
+  it("rejects negative and fractional routine Survival priorities", () => {
+    patchPack("src/content/core.json", (pack) => {
+      const water = pack.resources.find((resource: { id: string }) => resource.id === "water_portion");
+      water.survival.routinePriority = -1;
+    });
+    let result = validate();
+    expect(result.status).toBe(1);
+    expect(result.output).toContain("non-negative integer routinePriority");
+
+    patchPack("src/content/core.json", (pack) => {
+      const water = pack.resources.find((resource: { id: string }) => resource.id === "water_portion");
+      water.survival.routinePriority = 1.5;
+    });
+    result = validate();
+    expect(result.status).toBe(1);
+    expect(result.output).toContain("non-negative integer routinePriority");
+  });
+
   it("rejects malformed Survival resource metadata and needAbove authoring", () => {
     patchPack("src/content/core.json", (pack) => {
       const water = pack.resources.find((resource: { id: string }) => resource.id === "water_portion");
