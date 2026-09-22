@@ -480,4 +480,43 @@ describe("content-schema/validate.mjs", () => {
     expect(output).toContain("restoreHealth amount");
   });
 
+
+  it("rejects Slice 9 Survival balance drift and incomplete exertion tables", () => {
+    patchPack("src/content/balance.json", (pack) => {
+      pack.survival.hydration.baseDrainPerHour = 3.1;
+      pack.survival.satiety.autoUseThreshold = 36;
+      pack.survival.exertionMultipliers.Heavy.hydration = 1.61;
+      delete pack.survival.exertionMultipliers.Extreme;
+    });
+
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("survival.hydration.baseDrainPerHour");
+    expect(output).toContain("survival.satiety.autoUseThreshold");
+    expect(output).toContain("survival.exertionMultipliers.Heavy.hydration");
+    expect(output).toContain("define exactly None, Light, Moderate, Heavy and Extreme");
+  });
+
+  it("rejects malformed Survival resource metadata and needAbove authoring", () => {
+    patchPack("src/content/core.json", (pack) => {
+      const water = pack.resources.find((resource: { id: string }) => resource.id === "water_portion");
+      water.survival.restoreAmount = 0;
+      water.survival.usePolicy = "sometimes";
+      water.survival.routinePriority = "first";
+    });
+    patchPack("src/content/story/hollow.json", (pack) => {
+      const rest = pack.actions.find((action: { id: string }) => action.id === "act_rest_tend_self");
+      rest.methods[0].requirements = [
+        { type: "needAbove", need: "sleep", value: -1 },
+      ];
+    });
+
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("survival.restoreAmount");
+    expect(output).toContain("survival.usePolicy");
+    expect(output).toContain('needAbove need must be "hydration" or "satiety"');
+    expect(output).toContain("needAbove value must be finite and within 0..100");
+  });
+
 });
