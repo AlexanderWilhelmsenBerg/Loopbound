@@ -7,6 +7,8 @@ import type {
   ExplorationMilestone,
   Grant,
   RegionDef,
+  type ActionExertion,
+  type SurvivalNeedId,
   XpSourceType,
 } from "../model/content";
 import { resolveActionSemantics } from "../model/content";
@@ -46,9 +48,11 @@ import {
   ensureResourceDefaults,
   manualUseSurvivalResource,
   projectSurvival,
+  qualitativeSurvivalAdvisory,
   reconcileRoutineSupplies,
   resolvedSurvivalResource,
   type SurvivalProjection,
+  type SurvivalUseEvent,
 } from "./survival";
 import { deserializeGameState, SAVE_VERSION, serializeGameState } from "./serialize";
 import type { SaveAdapter } from "../platform/saveAdapter";
@@ -161,7 +165,7 @@ export class Game {
 
     ensureResourceDefaults(this.state, this.content);
     this.discloseSurvivalFromCurrentState();
-    reconcileRoutineSupplies(this.state, this.content);
+    this.reconcileRoutineSurvivalSupplies();
 
     if (state.loop.ended) {
       // Settlement already banked retained progression. Keep the ended body
@@ -497,14 +501,41 @@ export class Game {
     );
   }
 
-  /** Only legitimately discovered Methods may expose a lock reason. lockedHint
-   *  is player-safe presentation copy; it never authorizes discovery itself. */
+  /** Only legitimately discovered Methods may expose a lock reason. Generic
+   * need conditions can provide player-safe reasons once that need is disclosed;
+   * authored lockedHint remains the fallback for other requirements. */
+  methodBlockedReason(method: ActionMethod): string | null {
+    if (!this.methodDiscovered(method) || allConditionsMet(this.state, this.content, method.requirements)) {
+      return null;
+    }
+
+    const blockedNeeds = (method.requirements ?? [])
+      .filter((condition) =>
+        condition.type === "needAbove" &&
+        this.state.loop[condition.need] <= condition.value
+      )
+      .map((condition) => condition.type === "needAbove" ? condition.need : null)
+      .filter((need): need is SurvivalNeedId => need !== null)
+      .filter((need) =>
+        need === "hydration"
+          ? this.state.loop.hydrationDisclosed
+          : this.state.loop.satietyDisclosed
+      );
+
+    const needsWater = blockedNeeds.includes("hydration");
+    const needsFood = blockedNeeds.includes("satiety");
+    if (needsWater && needsFood) return "Need water and food before resting";
+    if (needsWater) return "Need water before resting";
+    if (needsFood) return "Need food before resting";
+    return method.lockedHint ?? null;
+  }
+
   shownLockedMethods(action: ActionDef): ActionMethod[] {
     return action.methods.filter(
-      (m) =>
-        this.methodDiscovered(m) &&
-        m.lockedHint !== undefined &&
-        !allConditionsMet(this.state, this.content, m.requirements)
+      (method) =>
+        this.methodDiscovered(method) &&
+        !allConditionsMet(this.state, this.content, method.requirements) &&
+        this.methodBlockedReason(method) !== null
     );
   }
 
@@ -653,8 +684,19 @@ export class Game {
     }
   }
 
-  survivalProjection(exertion: import("../model/content").ActionExertion, durationSec: number): SurvivalProjection {
+  survivalProjection(exertion: ActionExertion, durationSec: number): SurvivalProjection {
     return projectSurvival(this.state, this.content, exertion, durationSec);
+  }
+
+  survivalAdvisory(exertion: ActionExertion, durationSec: number): string | null {
+    return qualitativeSurvivalAdvisory(
+      this.state,
+      this.content,
+      exertion,
+      durationSec,
+      this.state.loop.hydrationDisclosed,
+      this.state.loop.satietyDisclosed
+    );
   }
 
   /** Deposit-aware readiness: a picked-over patch yields nothing until you
@@ -706,14 +748,17 @@ export class Game {
 
     if (!this.actionReady(action)) return false;
 
-    // Routine supply use is a start-boundary event. Invalid/hidden choices do
-    // not consume anything, but a legitimate activity reconciles before costs.
-    reconcileRoutineSupplies(this.state, this.content);
-    this.discloseSurvivalFromCurrentState();
-
+    // Establish a legitimate startable Method before start-boundary auto-use.
+    // In particular, Rest at a zero need is not allowed to bootstrap itself by
+    // consuming routine stock as part of an otherwise-illegal start attempt.
     const methods = action.methods.filter((m) => this.methodAvailable(m));
     const method = methodId ? methods.find((m) => m.id === methodId) : methods[0];
     if (!method || !this.canAffordMethod(method)) return false;
+
+    this.reconcileRoutineSurvivalSupplies();
+    this.discloseSurvivalFromCurrentState();
+    if (!this.methodAvailable(method) || !this.canAffordMethod(method)) return false;
+
     const danger = resolvedMethodDanger(method);
     if (danger === undefined) return false;
     if (danger?.disclosure === "known") loop.healthDisclosed = true;
@@ -928,6 +973,23 @@ export class Game {
     }
   }
 
+  /** One reconciliation batch can consume several small portions, but player
+   * feedback stays one coherent announcement per affected need. */
+  protected reconcileRoutineSurvivalSupplies(onlyNeed?: SurvivalNeedId): SurvivalUseEvent[] {
+    const events = reconcileRoutineSupplies(this.state, this.content, onlyNeed);
+    for (const need of ["hydration", "satiety"] as const) {
+      const batch = events.filter((event) => event.need === need);
+      if (batch.length === 0) continue;
+      const first = batch[0];
+      const last = batch[batch.length - 1];
+      const label = need === "hydration" ? "Water used automatically" : "Food used automatically";
+      this.toast(
+        `${label}: ${batch.length} portion${batch.length === 1 ? "" : "s"} · ${first.before.toFixed(1)} → ${last.after.toFixed(1)}`
+      );
+    }
+    return events;
+  }
+
   /** Central resource acquisition path so routine supplies reconcile exactly
    *  after inventory arrives, regardless of whether it came from an action,
    *  event or generator. */
@@ -950,7 +1012,7 @@ export class Game {
     }
 
     if (survival !== undefined && survival !== null && survival.usePolicy === "routine") {
-      reconcileRoutineSupplies(this.state, this.content, survival.need);
+      this.reconcileRoutineSurvivalSupplies(survival.need);
     }
     this.discloseSurvivalFromCurrentState();
     return amount;
@@ -962,6 +1024,9 @@ export class Game {
     const event = manualUseSurvivalResource(this.state, this.content, resourceId);
     if (!event) return false;
     this.discloseSurvivalFromCurrentState();
+    this.toast(
+      `${event.need === "hydration" ? "Drank" : "Ate"} ${event.resourceName}: ${event.before.toFixed(1)} → ${event.after.toFixed(1)}`
+    );
     this.notify();
     return true;
   }
@@ -989,7 +1054,7 @@ export class Game {
     const edge = from?.travelEdges.find((e) => e.toRegionId === regionId);
     if (!edge || !regionUnlocked(this.state, this.content, regionId)) return false;
 
-    reconcileRoutineSupplies(this.state, this.content);
+    this.reconcileRoutineSurvivalSupplies();
     this.discloseSurvivalFromCurrentState();
 
     const durationSec = effectiveTravelTimeSec(this.state, this.content, edge.baseTimeCostSec);
@@ -1017,7 +1082,7 @@ export class Game {
     if (loop.ended || loop.activeTask) return false;
     const def = this.content.schools[school];
     if (!def || !this.schoolUnlocked(school)) return false;
-    reconcileRoutineSupplies(this.state, this.content);
+    this.reconcileRoutineSurvivalSupplies();
     this.discloseSurvivalFromCurrentState();
     loop.activeTask = {
       kind: "study",
