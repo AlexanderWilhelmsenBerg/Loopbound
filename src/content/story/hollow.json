@@ -328,16 +328,6 @@
         {
           "type": "healthBelow",
           "value": 100
-        },
-        {
-          "type": "needAbove",
-          "need": "hydration",
-          "value": 0
-        },
-        {
-          "type": "needAbove",
-          "need": "satiety",
-          "value": 0
         }
       ],
       "taskRepGain": 0,
@@ -357,6 +347,18 @@
             {
               "type": "restoreHealth",
               "amount": 20
+            }
+          ],
+          "requirements": [
+            {
+              "type": "needAbove",
+              "need": "hydration",
+              "value": 0
+            },
+            {
+              "type": "needAbove",
+              "need": "satiety",
+              "value": 0
             }
           ]
         }
