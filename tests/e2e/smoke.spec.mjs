@@ -775,3 +775,96 @@ test("Slice 8 fatal summary takes accessible focus and continues by keyboard", a
   await expect(page.locator(".health-status")).toHaveCount(0);
 });
 
+
+
+test("Slice 9 Survival HUD, supplies and manual use stay usable at 400px / 1.3x", async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 800 });
+  await page.getByRole("button", { name: "A boy" }).click();
+  await closeDialogue(page);
+
+  // Fresh play leaks no future need placeholder in visual or accessibility output.
+  await expect(page.locator(".need-status")).toHaveCount(0);
+  await expect(page.getByText(/Hydration|Satiety/, { exact: true })).toHaveCount(0);
+
+  const nav = page.getByRole("navigation", { name: "Game screens" });
+  await nav.getByRole("button", { name: /Settings/ }).click();
+  await page.getByLabel("Text size").selectOption("1.3");
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export save" }).click();
+  const download = await downloadPromise;
+  const downloadPath = await download.path();
+  if (!downloadPath) throw new Error("Exported save had no local path");
+  const exported = readFileSync(downloadPath, "utf8").trim();
+  const save = JSON.parse(Buffer.from(exported, "base64").toString("utf8"));
+
+  save.flags ??= {};
+  save.flags.wore_amulet_once = true;
+  save.loop.loopNumber = 2;
+  save.loop.currentRegionId = "amulet_hollow";
+  save.loop.activeTask = null;
+  save.loop.ended = null;
+  save.loop.health = 63.5;
+  save.loop.healthDisclosed = true;
+  save.loop.hydration = 63.5;
+  save.loop.satiety = 50;
+  save.loop.hydrationDisclosed = true;
+  save.loop.satietyDisclosed = true;
+  save.loop.resources ??= {};
+  save.loop.resources.water_portion = 2;
+  save.loop.resources.food_ration = 1;
+
+  const encoded = Buffer.from(JSON.stringify(save), "utf8").toString("base64");
+  await page.getByPlaceholder("Paste an exported save here to import…").fill(encoded);
+  await page.getByRole("button", { name: "Import save" }).click();
+  await expect(page.getByText("Save imported.")).toBeVisible();
+
+  await nav.getByRole("button", { name: /World/ }).click();
+
+  await expect(page.locator(".health-status")).toContainText("63.5/100 Health");
+  const hydration = page.getByRole("progressbar", { name: /Hydration: 63\.5 of 100, Thirsty/ });
+  const satiety = page.getByRole("progressbar", { name: /Satiety: 50\.0 of 100, Hungry/ });
+  await expect(hydration).toBeVisible();
+  await expect(satiety).toBeVisible();
+
+  const supplies = page.getByLabel("Carried supplies");
+  await expect(supplies).toContainText("Water ×2");
+  await expect(supplies).toContainText("Rations ×1");
+  await expect(supplies).toContainText("+40 Hydration");
+  await expect(supplies).toContainText("+35 Satiety");
+
+  // Survival stock has exactly one quantity surface: it is not duplicated in the top bar.
+  await expect(page.locator(".topbar")).not.toContainText("Water");
+  await expect(page.locator(".topbar")).not.toContainText("Rations");
+
+  const drink = supplies.getByRole("button", { name: "Drink" });
+  const eat = supplies.getByRole("button", { name: "Eat" });
+  await expect(drink).toBeVisible();
+  await expect(eat).toBeVisible();
+  expect((await drink.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  expect((await eat.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+  const rest = page.locator(".action-row", { hasText: "Rest and tend yourself" });
+  await expect(rest).toContainText("30m");
+  await expect(rest).toContainText("Light supply use while time passes");
+  const restButton = rest.getByRole("button", { name: /Rest and tend yourself/ }).first();
+  expect((await restButton.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+  const announcement = page.locator(".survival-announcement");
+  const before = await announcement.textContent();
+  await page.waitForTimeout(250);
+  await expect(announcement).toHaveText(before ?? "");
+
+  await drink.click();
+  await expect(page.getByRole("progressbar", { name: /Hydration: 100 of 100, Hydrated/ })).toBeVisible();
+  await expect(supplies).toContainText("Water ×1");
+
+  await eat.click();
+  await expect(page.getByRole("progressbar", { name: /Satiety: 85\.0 of 100, Fed/ })).toBeVisible();
+  await expect(supplies).not.toContainText("Rations ×1");
+
+  const noHorizontalOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth,
+  );
+  expect(noHorizontalOverflow).toBe(true);
+});
