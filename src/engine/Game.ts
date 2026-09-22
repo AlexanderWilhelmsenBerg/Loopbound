@@ -46,6 +46,7 @@ import {
 } from "./health";
 import {
   ensureResourceDefaults,
+  formatNeed,
   manualUseSurvivalResource,
   projectSurvival,
   qualitativeSurvivalAdvisory,
@@ -976,18 +977,66 @@ export class Game {
     }
   }
 
+  private survivalNeedDisclosed(need: SurvivalNeedId): boolean {
+    return need === "hydration"
+      ? this.state.loop.hydrationDisclosed
+      : this.state.loop.satietyDisclosed;
+  }
+
+  private survivalBatchStockText(batch: SurvivalUseEvent[]): string {
+    const ids = [...new Set(batch.map((event) => event.resourceId))];
+    return ids
+      .map((id) => {
+        const name = this.content.resources[id]?.displayName ?? id;
+        const remaining = this.state.loop.resources[id] ?? D(0);
+        return `${name} ×${remaining.toString()}`;
+      })
+      .join(", ");
+  }
+
+  private survivalBatchUsedText(batch: SurvivalUseEvent[]): string {
+    const counts = new Map<string, { name: string; count: number }>();
+    for (const event of batch) {
+      const current = counts.get(event.resourceId);
+      counts.set(event.resourceId, {
+        name: event.resourceName,
+        count: (current?.count ?? 0) + 1,
+      });
+    }
+    return [...counts.values()]
+      .map(({ name, count }) => `${name} ×${count}`)
+      .join(", ");
+  }
+
   /** One reconciliation batch can consume several small portions, but player
-   * feedback stays one coherent announcement per affected need. */
+   * feedback stays one coherent event per affected need. Before disclosure it
+   * reports only ordinary inventory truth; exact need values stay hidden. */
   protected reconcileRoutineSurvivalSupplies(onlyNeed?: SurvivalNeedId): SurvivalUseEvent[] {
     const events = reconcileRoutineSupplies(this.state, this.content, onlyNeed);
     for (const need of ["hydration", "satiety"] as const) {
       const batch = events.filter((event) => event.need === need);
       if (batch.length === 0) continue;
+
       const first = batch[0];
       const last = batch[batch.length - 1];
-      const label = need === "hydration" ? "Water used automatically" : "Food used automatically";
+      const used = this.survivalBatchUsedText(batch);
+      const stock = this.survivalBatchStockText(batch);
+      const disclosed = this.survivalNeedDisclosed(need);
+      const needName = need === "hydration" ? "Hydration" : "Satiety";
+      const detail = disclosed
+        ? `${needName} ${formatNeed(first.before)} → ${formatNeed(last.after)} · remaining ${stock}`
+        : `remaining ${stock}`;
+
+      appendActivityLog(this.state, {
+        kind: "action",
+        title: "Routine supply",
+        text: `Automatic · ${used} · ${detail}`,
+      });
+
       this.toast(
-        `${label}: ${batch.length} portion${batch.length === 1 ? "" : "s"} · ${first.before.toFixed(1)} → ${last.after.toFixed(1)}`
+        disclosed
+          ? `${need === "hydration" ? "Water" : "Food"} used automatically: ${used} · ${detail}`
+          : `Used automatically: ${used} · ${detail}`
       );
     }
     return events;
@@ -1027,8 +1076,23 @@ export class Game {
     const event = manualUseSurvivalResource(this.state, this.content, resourceId);
     if (!event) return false;
     this.discloseSurvivalFromCurrentState();
+
+    const disclosed = this.survivalNeedDisclosed(event.need);
+    const needName = event.need === "hydration" ? "Hydration" : "Satiety";
+    const remaining = this.state.loop.resources[event.resourceId] ?? D(0);
+    const detail = disclosed
+      ? `${needName} ${formatNeed(event.before)} → ${formatNeed(event.after)} · remaining ${event.resourceName} ×${remaining.toString()}`
+      : `remaining ${event.resourceName} ×${remaining.toString()}`;
+
+    appendActivityLog(this.state, {
+      kind: "action",
+      title: "Supply used",
+      text: `Manual · ${event.resourceName} ×1 · ${detail}`,
+    });
     this.toast(
-      `${event.need === "hydration" ? "Drank" : "Ate"} ${event.resourceName}: ${event.before.toFixed(1)} → ${event.after.toFixed(1)}`
+      disclosed
+        ? `${event.need === "hydration" ? "Drank" : "Ate"} ${event.resourceName}: ${detail}`
+        : `Used ${event.resourceName}: ${detail}`
     );
     this.notify();
     return true;
