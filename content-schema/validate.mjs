@@ -636,7 +636,13 @@ if (balance) {
   for (const key of ["timeScale", "doomClockTotalSec", "offlineCapRealSec", "autosaveIntervalRealSec", "xpSourceMultipliers", "aptitude", "muscleMemory", "mastery", "skillLearning", "survival", "search", "exploration", "loopHistoryCap"]) {
     if (!(key in balance)) err("balance.json", `missing "${key}"`);
   }
-  if (balance.survival) {
+  if (
+    !balance.survival ||
+    typeof balance.survival !== "object" ||
+    Array.isArray(balance.survival)
+  ) {
+    err("balance.json", "survival must be a non-null object");
+  } else {
     const survival = balance.survival;
     const exact = (value, expected, where) => {
       if (typeof value !== "number" || !Number.isFinite(value) || value !== expected) {
