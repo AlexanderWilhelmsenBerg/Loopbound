@@ -19,7 +19,12 @@ import {
 import { allConditionsMet } from "../../engine/conditions";
 import { isSkillKnown } from "../../engine/skills";
 import { formatHealth } from "../../engine/health";
-import type { ActionDef, ActionMethod, GeneratorDef } from "../../model/content";
+import {
+  resolveActionSemantics,
+  type ActionDef,
+  type ActionMethod,
+  type GeneratorDef,
+} from "../../model/content";
 import type { LogEntry, LogEntryKind } from "../../model/types";
 
 export function WorldView() {
@@ -295,8 +300,13 @@ function ActionRow({ action }: { action: ActionDef }) {
   const busy = g.state.loop.activeTask !== null;
   const methods = action.methods.filter((m) => g.methodAvailable(m));
   const namedLocked = g.shownLockedMethods(action);
+  const namedLockedIds = new Set(namedLocked.map((method) => method.id));
   const unnamedLocked = action.methods.filter(
-    (m) => g.methodDiscovered(m) && !g.methodAvailable(m) && !m.lockedHint,
+    (m) =>
+      g.methodDiscovered(m) &&
+      !g.methodAvailable(m) &&
+      !namedLockedIds.has(m.id) &&
+      !m.lockedHint,
   );
   const shownIds = new Set([...methods, ...namedLocked].map((m) => m.id));
   const shownMethods = action.methods.filter((m) => shownIds.has(m.id));
@@ -306,6 +316,15 @@ function ActionRow({ action }: { action: ActionDef }) {
   useEffect(() => {
     if (renderedKnownDanger) g.discloseRenderedKnownHealthRisk(renderedKnownDanger);
   }, [g, renderedKnownDanger]);
+
+  useEffect(() => {
+    if (busy || blocked !== null || done) return;
+    for (const method of methods) {
+      if (g.canAffordMethod(method)) {
+        g.discloseSurvivalForRenderedAction(action.id, method.id);
+      }
+    }
+  }, [g, action.id, busy, blocked, done, methods]);
 
   return (
     <div className="action-row">
@@ -347,9 +366,18 @@ function ActionRow({ action }: { action: ActionDef }) {
 function MethodOutcome({ method, action }: { method: ActionMethod; action: ActionDef }) {
   const g = game();
   const effSec = effectiveActionTimeSec(g.state, g.content, action, method);
+  const semantics = resolveActionSemantics(action, method);
+  const anyNeedDisclosed =
+    g.state.loop.hydrationDisclosed || g.state.loop.satietyDisclosed;
+  const advisory = g.survivalAdvisory(semantics.exertion, effSec);
   return (
     <>
       <span className="time-cost">{fmtLoopTime(effSec)}</span>
+      {anyNeedDisclosed && (
+        <span className="exertion-tag">
+          {semantics.exertion === "None" ? "No exertion" : `${semantics.exertion} exertion`}
+        </span>
+      )}
       {(method.costs ?? []).length > 0 && (
         <span className="cost-tag">
           {(method.costs ?? [])
@@ -370,23 +398,29 @@ function MethodOutcome({ method, action }: { method: ActionMethod; action: Actio
           </span>
         );
       })()}
+      {semantics.category === "Rest" && g.state.loop.hydrationDisclosed && (
+        <span className="survival-advisory">Light supply use while time passes</span>
+      )}
+      {advisory && <span className="survival-advisory">⚠ {advisory}</span>}
     </>
   );
 }
 
 function LockedMethodCard({ method }: { method: ActionMethod }) {
+  const g = game();
+  const reason = g.methodBlockedReason(method) ?? method.lockedHint ?? "Requirements not met";
   return (
     <div
       className="method-choice locked"
       role="group"
       tabIndex={0}
-      aria-label={`${method.label}. Unavailable. Needs ${method.lockedHint}.`}
+      aria-label={`${method.label}. Unavailable. ${reason}.`}
     >
       <div className="method-choice-title">
         <span><span aria-hidden="true">🔒</span> {method.label}</span>
         <strong>Unavailable</strong>
       </div>
-      <div className="hint">Needs {method.lockedHint}</div>
+      <div className="hint">{reason}</div>
     </div>
   );
 }
