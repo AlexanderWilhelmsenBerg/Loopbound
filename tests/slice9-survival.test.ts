@@ -7,6 +7,7 @@ import {
   needLossForSeconds,
   projectSurvival,
   reconcileRoutineSupplies,
+  resolvedSurvivalResource,
   satietyState,
 } from "../src/engine/survival";
 import { D } from "../src/engine/num";
@@ -532,6 +533,43 @@ describe("Slice 9 disclosure and exact qualitative projection", () => {
     );
   });
 
+  it("keeps routine auto-use feedback disclosure-safe before Health/Hydration are revealed", () => {
+    const g = veteranTestGame();
+    g.state.loop.healthDisclosed = false;
+    g.state.loop.hydrationDisclosed = false;
+    g.state.loop.hydration = 40;
+    g.state.loop.resources.water_portion = D(1);
+
+    expect(g.performAction("act_explore_amulet_hollow", "m_explore_amulet_hollow")).toBe(true);
+
+    expect(g.state.loop.hydration).toBe(80);
+    expect(g.state.loop.hydrationDisclosed).toBe(false);
+    const routine = [...g.state.loop.log].reverse().find((entry) => entry.title === "Routine supply");
+    expect(routine?.text).toContain("Automatic · Water ×1");
+    expect(routine?.text).toContain("remaining Water ×0");
+    expect(routine?.text).not.toMatch(/Hydration|40\.0|80\.0/);
+    expect(g.toasts.some((toast) => /Used automatically: Water ×1/.test(toast.text))).toBe(true);
+    expect(g.toasts.some((toast) => /Hydration|40\.0|80\.0/.test(toast.text))).toBe(false);
+  });
+
+  it("restores full need-value and remaining-stock feedback once the need is disclosed", () => {
+    const g = veteranTestGame();
+    g.state.loop.healthDisclosed = true;
+    g.state.loop.hydrationDisclosed = true;
+    g.state.loop.hydration = 40;
+    g.state.loop.resources.water_portion = D(2);
+
+    expect(g.performAction("act_explore_amulet_hollow", "m_explore_amulet_hollow")).toBe(true);
+
+    const routine = [...g.state.loop.log].reverse().find((entry) => entry.title === "Routine supply");
+    expect(routine?.text).toContain("Automatic · Water ×1");
+    expect(routine?.text).toContain("Hydration 40.0 → 80.0");
+    expect(routine?.text).toContain("remaining Water ×1");
+    expect(g.toasts.some((toast) =>
+      /Water used automatically: Water ×1 · Hydration 40\.0 → 80\.0 · remaining Water ×1/.test(toast.text)
+    )).toBe(true);
+  });
+
   it("uses the approved visible need vocabulary and non-upward formatting boundaries", () => {
     expect(hydrationState(100)).toBe("Hydrated");
     expect(hydrationState(69.9)).toBe("Thirsty");
@@ -677,6 +715,57 @@ describe("Slice 9 offline and validation boundaries", () => {
     const priority = cloneContent(g.content) as any;
     priority.resources.water_portion.survival.routinePriority = Number.NaN;
     expect(() => validateEditableContent(priority)).toThrow(/routinePriority/i);
+
+    const negativePriority = cloneContent(g.content) as any;
+    negativePriority.resources.water_portion.survival.routinePriority = -1;
+    expect(() => validateEditableContent(negativePriority)).toThrow(/non-negative integer/i);
+
+    const fractionalPriority = cloneContent(g.content) as any;
+    fractionalPriority.resources.water_portion.survival.routinePriority = 1.5;
+    expect(() => validateEditableContent(fractionalPriority)).toThrow(/non-negative integer/i);
+  });
+
+  it("fails closed on malformed Survival metadata even if a caller bypasses content validation", () => {
+    const g = veteranTestGame();
+
+    const oversized = {
+      id: "bad_restore",
+      displayName: "Bad restore",
+      icon: "?",
+      survival: {
+        need: "hydration",
+        restoreAmount: 101,
+        usePolicy: "routine",
+        routinePriority: 0,
+      },
+    } as any;
+    expect(resolvedSurvivalResource(oversized)).toBeUndefined();
+
+    const negative = {
+      id: "bad_priority",
+      displayName: "Bad priority",
+      icon: "?",
+      survival: {
+        need: "hydration",
+        restoreAmount: 10,
+        usePolicy: "routine",
+        routinePriority: -1,
+      },
+    } as any;
+    expect(resolvedSurvivalResource(negative)).toBeUndefined();
+
+    const fractional = {
+      id: "fractional_priority",
+      displayName: "Fractional priority",
+      icon: "?",
+      survival: {
+        need: "hydration",
+        restoreAmount: 10,
+        usePolicy: "routine",
+        routinePriority: 1.5,
+      },
+    } as any;
+    expect(resolvedSurvivalResource(fractional)).toBeUndefined();
   });
 
   it("never changes the fixed catastrophe duration and zero-time use never advances elapsed time", () => {
