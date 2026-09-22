@@ -215,7 +215,14 @@ function validateSurvival(content: Partial<ContentIndex>): void {
       throw new Error(`Resource ${id} survival.usePolicy must be routine or protected.`);
     }
     if (metadata.usePolicy === "routine") {
-      finiteNumber(metadata.routinePriority, `Resource ${id} survival.routinePriority`);
+      const priority = finiteNumber(
+        metadata.routinePriority,
+        `Resource ${id} survival.routinePriority`,
+        { min: 0 }
+      );
+      if (!Number.isInteger(priority)) {
+        throw new Error(`Resource ${id} survival.routinePriority must be a non-negative integer.`);
+      }
     } else if (metadata.routinePriority !== undefined) {
       throw new Error(`Resource ${id} protected Survival supplies must omit routinePriority.`);
     }
