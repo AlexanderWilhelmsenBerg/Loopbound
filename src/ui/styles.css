@@ -369,7 +369,7 @@ button.small { min-height: 34px; padding: 4px 10px; font-size: 0.86em; }
   font-size: 0.78em;
   overflow-wrap: anywhere;
 }
-.supply-use {
+button.small.supply-use {
   min-height: 44px;
   min-width: 58px;
   margin-left: auto;
