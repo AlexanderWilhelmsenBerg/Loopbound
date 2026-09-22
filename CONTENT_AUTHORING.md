@@ -15,7 +15,7 @@ The repository content lives under `src/content/`:
 - `story/tower.json` — tower investigation, ritual evidence, Vane and endings.
 - `story/order.json` — preserves action/event/dialogue presentation order when the story files are composed; normally leave it alone unless intentionally reordering content.
 - `prologue-expansion.json` — chase locations between Orchard Row and the Hollow.
-- `balance.json` — global timing, aptitude, search and mastery curves.
+- `balance.json` — global timing, aptitude, search, mastery and Survival tuning.
 - `framework.json` — cross-cutting authoring metadata such as map positions, action mastery families and special continuous-practice rates.
 - `manifest.json` — the primary pack load order.
 
@@ -137,7 +137,7 @@ Every repository-authored action declares three independent semantic fields:
 - `exertion`: one of `None`, `Light`, `Moderate`, `Heavy`, or `Extreme`;
 - `persistence`: an array containing any combination of `loopLocalPhysicalOutcome`, `persistentProgress`, `persistentCompletion`, and `persistentMastery`. An explicit empty array is valid.
 
-These fields are descriptive metadata, not effects. They do not spend resources, grant progress, reset physical state, award Mastery or apply Survival drain. Existing conditions, grants/effects, timing and Mastery settings remain authoritative for those behaviors. In particular, **exertion does not drain Survival meters in Slice 2**.
+Category and persistence remain descriptive metadata: they do not spend resources, grant progress, reset physical state or award Mastery. **Exertion is behavior-bearing from Slice 9 onward**: the resolved `None | Light | Moderate | Heavy | Extreme` value selects the authoritative Hydration/Satiety drain multipliers for actual lived execution time. Existing conditions, grants/effects, timing and Mastery settings remain authoritative for everything else. A faster mastered/Skilled action naturally consumes fewer needs only because it takes fewer lived seconds; do not add a second generic metabolism discount.
 
 `ActionMethod`s inherit all three dimensions from their parent action. A method may explicitly override `category` and/or `exertion` when the canonical Gameplay table says the approach genuinely changes them. Methods do not override `persistence`; no shipped method does so. Do not add an override just because a method has a different animation, stat or label.
 
@@ -279,6 +279,64 @@ Use the generic read-only condition:
 The threshold must be finite and within `0..100`; semantics are strict `currentHealth < value`. The Slice-8 PR #9 implementation candidate's `Rest and tend yourself` action uses `healthBelow(100)`, takes 1,800 in-loop seconds, restores +20 Health on completion and authors zero Mastery gain so repeating Rest does not become faster.
 
 Health and its disclosure latch are loop-local physical/presentation state. Same-loop save/load preserves wounds and disclosure. A newly created loop starts at 100 Health with disclosure false. Do not author permanent max-Health, wound, scar, resistance or “Health known” progression.
+
+## Hydration, Satiety and Survival supplies
+
+Slice 9 adds two more loop-local physical values, each normalized to `0..100`:
+
+- Hydration starts at 100 and drains at a base 3 points/lived hour.
+- Satiety starts at 100 and drains at a base 2 points/lived hour.
+- resolved exertion multiplies those base rates through the exact table in `balance.survival.exertionMultipliers`;
+- zero Hydration adds 12 Health damage/hour and zero Satiety adds 4 Health damage/hour during lived time;
+- those components add to each other and to authored Method danger through the canonical Health/death path;
+- no nonzero low-need band applies a hidden speed, Skill, Mastery or combat penalty.
+
+The Slice-9 Survival constants are an integrated balance contract and both validation lanes reject accidental drift. Do not tune one JSON value in isolation.
+
+Resources opt into Survival behavior through generic metadata:
+
+```json
+{
+  "id": "water_portion",
+  "displayName": "Water",
+  "icon": "💧",
+  "startAmount": 0,
+  "showFromStart": false,
+  "survival": {
+    "need": "hydration",
+    "restoreAmount": 40,
+    "usePolicy": "routine",
+    "routinePriority": 100
+  }
+}
+```
+
+Rules:
+
+- `need` is exactly `hydration` or `satiety`;
+- `restoreAmount` is finite and positive;
+- `usePolicy: "routine"` requires a finite `routinePriority`; lower numbers win, equal priorities break by resource ID ascending;
+- `usePolicy: "protected"` must omit `routinePriority` and is never selected by automatic use;
+- resources without `survival` metadata are never treated as food/water by inference;
+- one whole unit is required for routine or manual use; imported fractions are preserved but never rounded up;
+- manual use is zero-time, one unit per command, and is rejected when the target need is already 100.
+
+Shipped routine thresholds are Hydration `<=40` and Satiety `<=35`. Reconciliation occurs at exact threshold crossings and at legitimate engine boundaries such as supply acquisition, save adoption and activity start. If a small restore leaves the need at/below its threshold, reconciliation may consume more than one item in deterministic priority order.
+
+Use the generic strict condition when an action/method requires physical need headroom:
+
+```json
+{ "type": "needAbove", "need": "hydration", "value": 0 }
+```
+
+Semantics are `currentNeed > value`. Slice 9's Rest Method requires both Hydration and Satiety above zero. Keep the condition generic; do not add action-ID checks to engine code.
+
+The minimum shipped supply loops are:
+
+- Hollow Cold Spring: persistent `poi_hollow_spring` Knowledge reveals a 300-second Light Gather action that grants two `water_portion`;
+- Bellhollow provisions: a 300-second None-exertion Social action costs 4 current-loop gold and grants two `food_ration`.
+
+Physical supplies reset with the body. Source/route Knowledge continues through the existing Journal/map systems. Do not create permanent ration stock, permanent metabolism, permanent need maxima or Survival XP/Mastery.
 
 ## Events and knowledge
 
