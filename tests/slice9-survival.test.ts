@@ -10,7 +10,9 @@ import {
   resolvedSurvivalResource,
   satietyState,
 } from "../src/engine/survival";
+import { actionMasteryBreakdown } from "../src/engine/modifiers";
 import { D } from "../src/engine/num";
+import { getSkillCompetence } from "../src/engine/skills";
 import { deserializeGameState, serializeGameState } from "../src/engine/serialize";
 import { veteranTestGame } from "./helpers";
 
@@ -176,6 +178,61 @@ describe("Slice 9 authored metabolism and lived-time integration", () => {
     expect(one.state.loop.hydration).toBeCloseTo(many.state.loop.hydration, 10);
     expect(one.state.loop.satiety).toBeCloseTo(many.state.loop.satiety, 10);
     expect(one.state.loop.inLoopClockSec).toBeCloseTo(many.state.loop.inLoopClockSec, 10);
+  });
+
+  it("keeps Survival, Health, inventory, Skill and Mastery identical across dangerous boundary partitions", () => {
+    const makeRun = () => {
+      const g = veteranTestGame();
+      readySword(g);
+      g.state.loop.hydration = 40.1;
+      g.state.loop.satiety = 35.1;
+      g.state.loop.resources.water_portion = D(1);
+      g.state.loop.resources.food_ration = D(1);
+      const action = g.content.actions[SENTRY];
+      const method = action.methods.find((candidate) => candidate.id === SWORD)!;
+      expect(g.performAction(SENTRY, SWORD)).toBe(true);
+      return { g, action, method };
+    };
+
+    const single = makeRun();
+    const byThirty = makeRun();
+    const byTen = makeRun();
+
+    single.g.advanceLoop(120);
+    for (let i = 0; i < 4; i += 1) byThirty.g.advanceLoop(30);
+    for (let i = 0; i < 12; i += 1) byTen.g.advanceLoop(10);
+
+    const snapshot = ({ g, action, method }: ReturnType<typeof makeRun>) => {
+      const mastery = actionMasteryBreakdown(g.state, g.content, action, method);
+      return {
+        hydration: g.state.loop.hydration,
+        satiety: g.state.loop.satiety,
+        health: g.state.loop.health,
+        loopClock: g.state.loop.inLoopClockSec,
+        remaining: g.state.loop.activeTask?.remainingLoopSec ?? 0,
+        water: g.state.loop.resources.water_portion.toNumber(),
+        food: g.state.loop.resources.food_ration.toNumber(),
+        swordsmanship: getSkillCompetence(g.state, "swordsmanship"),
+        exactMastery: mastery.taskReps,
+        broadMastery: mastery.groupReps,
+      };
+    };
+
+    const expected = snapshot(single);
+    expect(expected.water).toBe(0);
+    expect(expected.food).toBe(0);
+    for (const actual of [snapshot(byThirty), snapshot(byTen)]) {
+      expect(actual.hydration).toBeCloseTo(expected.hydration, 10);
+      expect(actual.satiety).toBeCloseTo(expected.satiety, 10);
+      expect(actual.health).toBeCloseTo(expected.health, 10);
+      expect(actual.loopClock).toBeCloseTo(expected.loopClock, 10);
+      expect(actual.remaining).toBeCloseTo(expected.remaining, 10);
+      expect(actual.water).toBe(expected.water);
+      expect(actual.food).toBe(expected.food);
+      expect(actual.swordsmanship).toBeCloseTo(expected.swordsmanship, 10);
+      expect(actual.exactMastery).toBeCloseTo(expected.exactMastery, 10);
+      expect(actual.broadMastery).toBeCloseTo(expected.broadMastery, 10);
+    }
   });
 
   it("charges Rest as None exertion, keeps +20 completion recovery and retains cancelled drain", () => {
