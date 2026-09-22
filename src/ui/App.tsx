@@ -3,6 +3,12 @@ import { game, useGameRev } from "./gameInstance";
 import { fmt, fmtLoopTime } from "../engine/num";
 import { isSkillKnown } from "../engine/skills";
 import { formatHealth, healthSeverity } from "../engine/health";
+import {
+  formatNeed,
+  hydrationState,
+  resolvedSurvivalResource,
+  satietyState,
+} from "../engine/survival";
 import { Sprite } from "./Sprite";
 import { WorldView } from "./views/WorldView";
 import { MapView } from "./views/MapView";
@@ -100,6 +106,42 @@ export function App() {
   );
 }
 
+function NeedMeter({
+  label,
+  value,
+  state,
+  icon,
+}: {
+  label: "Hydration" | "Satiety";
+  value: number;
+  state: string;
+  icon: string;
+}) {
+  const shown = formatNeed(value);
+  const intensity = value <= 0 ? "critical" : value <= 40 ? "low" : value < 70 ? "warning" : "ok";
+  return (
+    <div className={`need-status need-${intensity}`}>
+      <div className="need-status-line">
+        <strong>
+          <span aria-hidden="true">{icon}</span> {label} {shown}/100
+        </strong>
+        <span className="need-state">{state}</span>
+      </div>
+      <div
+        className="need-bar"
+        role="progressbar"
+        aria-label={`${label}: ${shown} of 100, ${state}`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.max(0, Math.min(100, value))}
+        aria-valuetext={`${shown} of 100, ${state}`}
+      >
+        <div className="fill" style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
+      </div>
+    </div>
+  );
+}
+
 function CharacterPanel() {
   useGameRev();
   const g = game();
@@ -111,6 +153,62 @@ function CharacterPanel() {
     severity,
   });
   const [healthAnnouncement, setHealthAnnouncement] = useState("");
+  const hydrationSemantic = hydrationState(loop.hydration);
+  const satietySemantic = satietyState(loop.satiety);
+  const survivalStockKey = Object.values(g.content.resources)
+    .filter((resource) => resource.survival !== undefined)
+    .map((resource) => `${resource.id}:${loop.resources[resource.id]?.toString() ?? "0"}`)
+    .join("|");
+  const previousNeeds = useRef({
+    loopNumber: loop.loopNumber,
+    hydration: hydrationSemantic,
+    satiety: satietySemantic,
+  });
+  const [survivalAnnouncement, setSurvivalAnnouncement] = useState("");
+
+  useEffect(() => {
+    g.discloseSurvivalFromState();
+  }, [
+    g,
+    loop.healthDisclosed,
+    loop.hydration,
+    loop.satiety,
+    loop.loopNumber,
+    survivalStockKey,
+  ]);
+
+  useEffect(() => {
+    const previous = previousNeeds.current;
+    if (previous.loopNumber !== loop.loopNumber) {
+      previousNeeds.current = {
+        loopNumber: loop.loopNumber,
+        hydration: hydrationSemantic,
+        satiety: satietySemantic,
+      };
+      setSurvivalAnnouncement("");
+      return;
+    }
+
+    const changes: string[] = [];
+    if (loop.hydrationDisclosed && previous.hydration !== hydrationSemantic) {
+      changes.push(`Hydration: ${hydrationSemantic}.`);
+    }
+    if (loop.satietyDisclosed && previous.satiety !== satietySemantic) {
+      changes.push(`Satiety: ${satietySemantic}.`);
+    }
+    previousNeeds.current = {
+      loopNumber: loop.loopNumber,
+      hydration: hydrationSemantic,
+      satiety: satietySemantic,
+    };
+    if (changes.length > 0) setSurvivalAnnouncement(changes.join(" "));
+  }, [
+    hydrationSemantic,
+    satietySemantic,
+    loop.hydrationDisclosed,
+    loop.satietyDisclosed,
+    loop.loopNumber,
+  ]);
 
   useEffect(() => {
     const previous = previousHealth.current;
@@ -159,6 +257,20 @@ function CharacterPanel() {
     task?.kind === "action" &&
     (task.healthLostThisAttempt ?? 0) > 0 &&
     taskMethod?.danger !== undefined;
+  const survivalPressure =
+    loop.healthDisclosed && (loop.hydration <= 0 || loop.satiety <= 0);
+  const survivalPressureText =
+    loop.hydration <= 0 && loop.satiety <= 0
+      ? "Dehydration and starvation are reducing Health"
+      : loop.hydration <= 0
+        ? "Dehydration is reducing Health"
+        : "Starvation is reducing Health";
+  const carriedSupplies = Object.values(g.content.resources).flatMap((resource) => {
+    const survival = resolvedSurvivalResource(resource);
+    const quantity = loop.resources[resource.id];
+    if (!survival || !quantity || quantity.lte(0)) return [];
+    return [{ resource, survival, quantity }];
+  });
 
   return (
     <div className="card status-strip">
@@ -189,9 +301,10 @@ function CharacterPanel() {
                   style={{ width: `${Math.max(0, Math.min(100, loop.health))}%` }}
                 />
               </div>
-              {(takingDamage || severity === "Critical") && (
+              {(takingDamage || survivalPressure || severity === "Critical") && (
                 <div className="health-alert">
                   {takingDamage && <span>⚠ Taking damage</span>}
+                  {survivalPressure && <span>⚠ {survivalPressureText}</span>}
                   {severity === "Critical" && <strong>Critical Health</strong>}
                 </div>
               )}
@@ -205,6 +318,75 @@ function CharacterPanel() {
               </div>
             </div>
           )}
+
+          {(loop.hydrationDisclosed || loop.satietyDisclosed) && (
+            <div className="needs-grid" aria-label="Survival needs">
+              {loop.hydrationDisclosed && (
+                <NeedMeter
+                  label="Hydration"
+                  value={loop.hydration}
+                  state={hydrationSemantic}
+                  icon="💧"
+                />
+              )}
+              {loop.satietyDisclosed && (
+                <NeedMeter
+                  label="Satiety"
+                  value={loop.satiety}
+                  state={satietySemantic}
+                  icon="◒"
+                />
+              )}
+            </div>
+          )}
+
+          {carriedSupplies.length > 0 && (
+            <div className="supplies" aria-label="Carried supplies">
+              <strong className="supplies-title">Supplies</strong>
+              <div className="supply-list">
+                {carriedSupplies.map(({ resource, survival, quantity }) => {
+                  const disclosed =
+                    survival.need === "hydration"
+                      ? loop.hydrationDisclosed
+                      : loop.satietyDisclosed;
+                  const needValue = loop[survival.need];
+                  const canUse = disclosed && needValue < 100 && quantity.gte(1);
+                  return (
+                    <div className="supply-row" key={resource.id}>
+                      <span className="supply-name">
+                        <span aria-hidden="true">{resource.icon}</span>{" "}
+                        {resource.displayName} ×{fmt(quantity)}
+                      </span>
+                      {disclosed && (
+                        <span className="supply-detail">
+                          +{survival.restoreAmount}{" "}
+                          {survival.need === "hydration" ? "Hydration" : "Satiety"} ·{" "}
+                          {survival.usePolicy === "routine" ? "routine" : "protected"}
+                        </span>
+                      )}
+                      {canUse && (
+                        <button
+                          className="small supply-use"
+                          onClick={() => g.useSurvivalResource(resource.id)}
+                        >
+                          {survival.need === "hydration" ? "Drink" : "Eat"}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div
+            className="visually-hidden survival-announcement"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {survivalAnnouncement}
+          </div>
 
           {task ? (
             <div
@@ -294,7 +476,9 @@ function TopBar({ inert = false }: { inert?: boolean }) {
     <header className="topbar" inert={inert ? true : undefined}>
       {Object.values(g.content.resources)
         .filter(
-          (r) => r.showFromStart || (loop.resources[r.id]?.gt(0) ?? false),
+          (r) =>
+            r.survival === undefined &&
+            (r.showFromStart || (loop.resources[r.id]?.gt(0) ?? false)),
         )
         .map((r) => (
           <span className="res-chip" key={r.id} title={r.displayName}>
