@@ -22,7 +22,6 @@ import {
 } from "./health";
 import {
   applySurvivalDrain,
-  reconcileRoutineSupplies,
   secondsUntilSurvivalBoundary,
   zeroNeedHealthDamageRate,
 } from "./survival";
@@ -213,7 +212,7 @@ export class LoopboundGame extends Game {
     this.logSurvivalBoundary("satiety", satietyBefore, satietyAfterDrain);
 
     // Threshold crossing reconciliation is synchronous with the drain boundary.
-    reconcileRoutineSupplies(this.state, this.content);
+    this.reconcileRoutineSurvivalSupplies();
     this.discloseSurvivalFromCurrentState();
 
     if (deprivationRate > 0 && lost > 0) {
@@ -310,7 +309,7 @@ export class LoopboundGame extends Game {
 
       // This also handles saves/edits that arrive at a threshold with routine
       // stock already carried. It is idempotent when there is nothing to use.
-      reconcileRoutineSupplies(this.state, this.content);
+      this.reconcileRoutineSurvivalSupplies();
       this.discloseSurvivalFromCurrentState();
 
       const exertion = this.taskExertion(task);
@@ -593,7 +592,7 @@ export class LoopboundGame extends Game {
       if (!task || task !== initialTask) break;
       if (task.kind !== "study" && task.remainingLoopSec <= 0) break;
 
-      reconcileRoutineSupplies(this.state, this.content);
+      this.reconcileRoutineSurvivalSupplies();
       this.discloseSurvivalFromCurrentState();
 
       const exertion = this.taskExertion(task);
