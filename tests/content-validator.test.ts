@@ -481,6 +481,21 @@ describe("content-schema/validate.mjs", () => {
   });
 
 
+  it.each([
+    ["null", null],
+    ["array", []],
+    ["number", 0],
+    ["string", "invalid"],
+  ])("rejects malformed top-level Survival balance: %s", (_kind, malformed) => {
+    patchPack("src/content/balance.json", (pack) => {
+      pack.survival = malformed;
+    });
+
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("survival must be a non-null object");
+  });
+
   it("rejects Slice 9 Survival balance drift and incomplete exertion tables", () => {
     patchPack("src/content/balance.json", (pack) => {
       pack.survival.hydration.baseDrainPerHour = 3.1;
