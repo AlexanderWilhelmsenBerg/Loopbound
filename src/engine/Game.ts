@@ -527,9 +527,9 @@ export class Game {
 
     const needsWater = blockedNeeds.includes("hydration");
     const needsFood = blockedNeeds.includes("satiety");
-    if (needsWater && needsFood) return "Need water and food before resting";
-    if (needsWater) return "Need water before resting";
-    if (needsFood) return "Need food before resting";
+    if (needsWater && needsFood) return "Need water and food";
+    if (needsWater) return "Need water";
+    if (needsFood) return "Need food";
     return method.lockedHint ?? null;
   }
 
