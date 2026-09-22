@@ -544,6 +544,69 @@ describe("Slice 9 disclosure and exact qualitative projection", () => {
   });
 });
 
+
+describe("Slice 9 save-boundary convergence", () => {
+  it("keeps an ended body and its stock frozen behind the summary", () => {
+    const source = veteranTestGame();
+    source.state.loop.hydration = 40;
+    source.state.loop.resources.water_portion = D(1);
+    source.endLoop("voluntary_reset");
+
+    const target = veteranTestGame();
+    const blob = Buffer.from(serializeGameState(source.state), "utf8").toString("base64");
+    expect(target.importSave(blob)).toBe(true);
+    expect(target.summary).not.toBeNull();
+    expect(target.state.loop.hydration).toBe(40);
+    expect(target.state.loop.resources.water_portion.toNumber()).toBe(1);
+  });
+
+  it("canonicalizes an imported live threshold state once and does not double-consume on reload", () => {
+    const source = veteranTestGame();
+    source.state.loop.hydration = 40;
+    source.state.loop.resources.water_portion = D(1);
+
+    const first = veteranTestGame();
+    const blob = Buffer.from(serializeGameState(source.state), "utf8").toString("base64");
+    expect(first.importSave(blob)).toBe(true);
+    expect(first.state.loop.hydration).toBe(80);
+    expect(first.state.loop.resources.water_portion.toNumber()).toBe(0);
+
+    const second = veteranTestGame();
+    const canonical = Buffer.from(serializeGameState(first.state), "utf8").toString("base64");
+    expect(second.importSave(canonical)).toBe(true);
+    expect(second.state.loop.hydration).toBe(80);
+    expect(second.state.loop.resources.water_portion.toNumber()).toBe(0);
+  });
+
+  it("converges save/reload continuation with uninterrupted threshold crossing", () => {
+    const uninterrupted = veteranTestGame();
+    const reloadedSource = veteranTestGame();
+    for (const g of [uninterrupted, reloadedSource]) {
+      g.state.loop.hydration = 40.1;
+      g.state.loop.resources.water_portion = D(1);
+      expect(g.performAction("act_explore_amulet_hollow", "m_explore_amulet_hollow")).toBe(true);
+      g.advanceLoop(60);
+    }
+
+    const reloaded = veteranTestGame();
+    const blob = Buffer.from(serializeGameState(reloadedSource.state), "utf8").toString("base64");
+    expect(reloaded.importSave(blob)).toBe(true);
+
+    uninterrupted.advanceLoop(120);
+    reloaded.advanceLoop(120);
+
+    expect(reloaded.state.loop.hydration).toBeCloseTo(uninterrupted.state.loop.hydration, 9);
+    expect(reloaded.state.loop.satiety).toBeCloseTo(uninterrupted.state.loop.satiety, 9);
+    expect(reloaded.state.loop.resources.water_portion.toNumber()).toBe(
+      uninterrupted.state.loop.resources.water_portion.toNumber(),
+    );
+    expect(reloaded.state.loop.activeTask?.remainingLoopSec).toBeCloseTo(
+      uninterrupted.state.loop.activeTask?.remainingLoopSec ?? 0,
+      9,
+    );
+  });
+});
+
 describe("Slice 9 offline and validation boundaries", () => {
   it("does not drain while away with no active activity", () => {
     const g = veteranTestGame();
@@ -626,4 +689,49 @@ describe("Slice 9 offline and validation boundaries", () => {
     expect(g.state.loop.doomClock.elapsedSec).toBe(0);
     expect(g.state.loop.inLoopClockSec).toBe(0);
   });
+
+  it("removes zero-Hydration Health pressure immediately after restoration", () => {
+    const g = veteranTestGame();
+    g.state.loop.hydration = 0;
+    g.state.loop.resources.water_portion = D(1);
+    startSafeStudy(g);
+    g.advanceLoop(300);
+    expect(g.state.loop.health).toBeCloseTo(99, 8);
+
+    expect(g.useSurvivalResource("water_portion")).toBe(true);
+    const restoredHealth = g.state.loop.health;
+    g.advanceLoop(300);
+    expect(g.state.loop.health).toBeCloseTo(restoredHealth, 8);
+    expect(g.state.loop.hydration).toBeGreaterThan(0);
+  });
+
+  it("keeps zero-state Health pressure independent of exertion", () => {
+    const none = veteranTestGame();
+    none.state.loop.hydration = 0;
+    startSafeStudy(none);
+
+    const light = veteranTestGame();
+    light.state.loop.hydration = 0;
+    expect(light.performAction("act_explore_amulet_hollow", "m_explore_amulet_hollow")).toBe(true);
+
+    none.advanceLoop(300);
+    light.advanceLoop(300);
+    expect(100 - none.state.loop.health).toBeCloseTo(1, 8);
+    expect(100 - light.state.loop.health).toBeCloseTo(1, 8);
+  });
+
+  it("stops safe offline simulation at the exact canonical Health-zero instant", () => {
+    const g = veteranTestGame();
+    g.state.loop.health = 1;
+    g.state.loop.hydration = 0;
+    expect(g.performAction("act_explore_amulet_hollow", "m_explore_amulet_hollow")).toBe(true);
+    g.state.meta.lastSeenAt = Date.now() - 60_000;
+    g.applyOfflineProgress();
+
+    expect(g.state.loop.health).toBe(0);
+    expect(g.state.loop.ended?.cause).toBe("death");
+    // 1 Health at 12/hour lasts exactly 300 lived seconds.
+    expect(g.state.loop.inLoopClockSec).toBeCloseTo(300, 5);
+  });
+
 });
