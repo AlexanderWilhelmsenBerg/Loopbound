@@ -33,7 +33,7 @@
     },
     {
       "id": "water_portion",
-      "displayName": "Water portions",
+      "displayName": "Water",
       "icon": "💧",
       "startAmount": 0,
       "survival": {
@@ -41,11 +41,12 @@
         "restoreAmount": 40,
         "usePolicy": "routine",
         "routinePriority": 100
-      }
+      },
+      "showFromStart": false
     },
     {
       "id": "food_ration",
-      "displayName": "Food rations",
+      "displayName": "Rations",
       "icon": "🥖",
       "startAmount": 0,
       "survival": {
@@ -53,7 +54,8 @@
         "restoreAmount": 35,
         "usePolicy": "routine",
         "routinePriority": 100
-      }
+      },
+      "showFromStart": false
     }
   ],
   "regions": [
