@@ -165,7 +165,6 @@ export class Game {
 
     ensureResourceDefaults(this.state, this.content);
     this.discloseSurvivalFromCurrentState();
-    this.reconcileRoutineSurvivalSupplies();
 
     if (state.loop.ended) {
       // Settlement already banked retained progression. Keep the ended body
@@ -177,8 +176,12 @@ export class Game {
       // canonical death before offline time or another action can execute.
       this.endLoop("death", "Your body gives out.");
       return;
-    } else if (opts.offline) {
-      this.applyOfflineProgress();
+    } else {
+      // Only an active living body may reconcile imported threshold stock.
+      // Ended saves stay frozen behind their summary and malformed Health-zero
+      // saves settle death before any physical inventory can be spent.
+      this.reconcileRoutineSurvivalSupplies();
+      if (opts.offline) this.applyOfflineProgress();
     }
 
     const pending = state.loop.pendingDialogue;
