@@ -14,7 +14,8 @@ That baseline includes:
 - Slice 7 planning completed and merged through Forgejo PR #4;
 - Slice 7 implementation was independently accepted at exact HEAD `8173104582f69f79cdb46b70a3c78fd702d229aa` with `BLOCKER 0 / MAJOR 0 / MINOR 0`, then merged through Forgejo PR #6;
 - Slice 8 planning merged through Forgejo PR #7;
-- Slice 8 Health implementation is complete on Forgejo PR #9 but is not shipped until independent acceptance and manual merge.
+- Slice 8 Health was independently accepted and merged through Forgejo PR #9;
+- Slice 9 planning is merged and implementation is active on Forgejo PR #12 pending exact-head CI and independent Agent-50 acceptance.
 
 Historical GitHub PR numbers remain useful history only. Forgejo `alexander/Loopbound` is authoritative.
 
@@ -62,15 +63,17 @@ Slice 6 remains shipped and separate: its Swordsmanship demonstration/lesson rai
 
 ## Active
 
-### Slice 8 — Health
+### Slice 9 — Hydration, Satiety, exertion and routine supplies
 
-**Status:** planning is merged through Forgejo PR #7. Agent-40 implementation is complete on Forgejo PR #9 (`mcp/slice-8-implementation`) and remains **unmerged**, awaiting independent Agent-50 acceptance and manual review/merge.
+**Status:** integrated planning is merged and Agent-40 implementation is active on Forgejo PR #12 (`mcp/slice-9-implementation`). It is not shipped until exact-head required CI, independent Agent-50 acceptance and manual merge.
 
-The implementation adds loop-local Health/disclosure, explicit Method danger, lived-time deterministic damage, Health-zero mid-action death, generic `restoreHealth` and `healthBelow`, the Hollow recovery action, save repair, validation and responsive/accessibility presentation. Slice 8 remains **Health only**; Hydration and Satiety stay in Slice 9. Slice-9 planning may proceed independently while PR #9 is reviewed.
+The implementation extends the accepted Slice-8 Health path rather than creating a parallel survival engine. It adds loop-local Hydration/Satiety and disclosure latches, exertion-driven lived-time drain, zero-state Health pressure, deterministic routine/protected Survival-resource policy, zero-time manual use, the Hollow Cold Spring water loop, Bellhollow provisions, Rest need gates, exact action/route projection, progressive disclosure, responsive/accessibility HUD treatment, save repair, validation and deterministic/offline coverage.
+
+The authoritative implementation contract is `sprint-planning/slice 9/00-integration.md`.
 
 ## Documentation synchronization
 
-`CONTENT_AUTHORING.md`, `docs/gameplay/survival.md`, `docs/gameplay/skill.md`, `docs/gameplay/gameplay-tables.md` and `plan.md` are synchronized to the current boundary: Slice 7 is shipped; Slice 8 planning is merged; Slice 8 Health implementation is complete on PR #9 but remains unmerged; Slice-9 planning may be active separately.
+`CONTENT_AUTHORING.md`, `docs/gameplay/survival.md`, `docs/gameplay/skill.md`, `docs/gameplay/gameplay-tables.md` and `plan.md` are synchronized to the current boundary: Slice 8 Health is shipped; Slice 9 planning is merged; Slice 9 implementation is active on PR #12 and remains unshipped until acceptance and manual merge.
 
 ## Workflow
 
