@@ -269,12 +269,17 @@ button.small { min-height: 34px; padding: 4px 10px; font-size: 0.86em; }
 .reduce-motion .health-bar .fill { transition: none; }
 
 .health-risk-tag,
-.health-recovery-tag {
+.health-recovery-tag,
+.exertion-tag,
+.survival-advisory {
   font-size: 0.82em;
   font-weight: 700;
 }
 .health-risk-tag { color: var(--danger); }
 .health-recovery-tag { color: var(--ok); }
+.exertion-tag { color: var(--text-dim); }
+.survival-advisory { color: var(--accent); }
+.route-execute { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; min-width: 0; }
 
 /* ---- survival needs & supplies ------------------------------------------- */
 
