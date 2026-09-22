@@ -204,9 +204,23 @@ function routineCandidates(
 
 function activityText(event: SurvivalUseEvent): string {
   const needName = event.need === "hydration" ? "Hydration" : "Satiety";
-  const verb = event.need === "hydration" ? "Used carried water" : "Ate packed provisions";
+  const mode = event.automatic ? "Automatic" : "Manual";
   const remaining = event.remaining.toNumber();
-  return `${verb} · ${needName} ${formatNeed(event.before)} → ${formatNeed(event.after)} · ${formatNeed(remaining)} ${event.resourceName.toLowerCase()} left`;
+  return `${mode} · ${event.resourceName} ×1 · ${needName} ${formatNeed(event.before)} → ${formatNeed(event.after)} · ${formatNeed(remaining)} left`;
+}
+
+function automaticBatchText(events: SurvivalUseEvent[]): string {
+  const first = events[0];
+  const last = events[events.length - 1];
+  const needName = first.need === "hydration" ? "Hydration" : "Satiety";
+  const used = new Map<string, number>();
+  for (const event of events) {
+    used.set(event.resourceName, (used.get(event.resourceName) ?? 0) + 1);
+  }
+  const resources = [...used.entries()]
+    .map(([name, count]) => `${name} ×${count}`)
+    .join(", ");
+  return `Automatic · ${resources} · ${needName} ${formatNeed(first.before)} → ${formatNeed(last.after)} · ${formatNeed(last.remaining.toNumber())} last-source stock left`;
 }
 
 function consumeResource(
@@ -238,11 +252,6 @@ function consumeResource(
     remaining,
     automatic,
   };
-  appendActivityLog(state, {
-    kind: "action",
-    title: automatic ? "Routine supply" : "Supply used",
-    text: activityText(event),
-  });
   return event;
 }
 
@@ -270,6 +279,14 @@ export function reconcileRoutineSupplies(
       if (!event) break;
       events.push(event);
     }
+    const needEvents = events.filter((event) => event.need === need);
+    if (needEvents.length > 0) {
+      appendActivityLog(state, {
+        kind: "action",
+        title: "Routine supply",
+        text: automaticBatchText(needEvents),
+      });
+    }
   }
   return events;
 }
@@ -283,7 +300,15 @@ export function manualUseSurvivalResource(
   if (!resource) return null;
   const survival = resolvedSurvivalResource(resource);
   if (!survival || survival === undefined) return null;
-  return consumeResource(state, content, resource, survival, false);
+  const event = consumeResource(state, content, resource, survival, false);
+  if (event) {
+    appendActivityLog(state, {
+      kind: "action",
+      title: "Supply used",
+      text: activityText(event),
+    });
+  }
+  return event;
 }
 
 /** Ensure content-added resources are usable by old saves without minting partial units. */
@@ -404,4 +429,38 @@ export function projectSurvival(
     hydrationReachedZero: hydration.reachedZero,
     satietyReachedZero: satiety.reachedZero,
   };
+}
+
+export function qualitativeSurvivalAdvisory(
+  state: GameState,
+  content: ContentIndex,
+  exertion: ActionExertion,
+  durationSec: number,
+  showHydration: boolean,
+  showSatiety: boolean
+): string | null {
+  const projection = projectSurvival(state, content, exertion, durationSec);
+  const messages: string[] = [];
+
+  if (showHydration) {
+    if (projection.hydrationReachedZero) {
+      messages.push("Water will run out during this activity");
+    } else if (projection.hydrationRoutineUses > 0) {
+      messages.push("Water likely needed");
+    } else if (state.loop.hydration >= 70 && projection.hydration < 70) {
+      messages.push("Water recommended");
+    }
+  }
+
+  if (showSatiety) {
+    if (projection.satietyReachedZero) {
+      messages.push("Food will run out during this activity");
+    } else if (projection.satietyRoutineUses > 0) {
+      messages.push("Food likely needed");
+    } else if (state.loop.satiety >= 70 && projection.satiety < 70) {
+      messages.push("Food recommended");
+    }
+  }
+
+  return messages.length > 0 ? messages.join(" · ") : null;
 }
