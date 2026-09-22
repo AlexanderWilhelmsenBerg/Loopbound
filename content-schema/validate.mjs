@@ -39,7 +39,7 @@ const CONDITION_TYPES = new Set([
   "flag", "loopFlag", "aptitudeAtLeast", "aptitudeBelow", "journalTopic",
   "loopNumberAtLeast", "resourceAtLeast", "journalTopicCountAtLeast",
   "region", "skillAtLeast", "skillKnown", "skillCeilingBelow", "skillAtCurrentCeiling",
-  "healthBelow",
+  "healthBelow", "needAbove",
 ]);
 const SOURCE_TYPES = new Set(["instruction", "dedicatedStudy", "appliedUse", "passiveExposure"]);
 const SCHOOLS = new Set([
@@ -169,6 +169,19 @@ function checkConditions(file, where, conditions) {
         c.value > 100
       ) {
         err(file, `${at}: healthBelow value must be finite and within 0..100`);
+      }
+    }
+    if (c.type === "needAbove") {
+      if (c.need !== "hydration" && c.need !== "satiety") {
+        err(file, `${at}: needAbove need must be "hydration" or "satiety"`);
+      }
+      if (
+        typeof c.value !== "number" ||
+        !Number.isFinite(c.value) ||
+        c.value < 0 ||
+        c.value > 100
+      ) {
+        err(file, `${at}: needAbove value must be finite and within 0..100`);
       }
     }
   }
@@ -442,7 +455,39 @@ function checkPack(file, pack) {
   }
 
   for (const res of pack.resources ?? []) {
-    if (!res.id || !res.displayName) err(file, `resource ${res.id}: missing id/displayName`);
+    const where = `resource ${res.id}`;
+    if (!res.id || !res.displayName) err(file, `${where}: missing id/displayName`);
+    if (res.survival !== undefined) {
+      const survival = res.survival;
+      if (!survival || typeof survival !== "object" || Array.isArray(survival)) {
+        err(file, `${where}: survival metadata must be an object`);
+      } else {
+        if (survival.need !== "hydration" && survival.need !== "satiety") {
+          err(file, `${where}: survival.need must be "hydration" or "satiety"`);
+        }
+        if (
+          typeof survival.restoreAmount !== "number" ||
+          !Number.isFinite(survival.restoreAmount) ||
+          survival.restoreAmount <= 0 ||
+          survival.restoreAmount > 100
+        ) {
+          err(file, `${where}: survival.restoreAmount must be finite, > 0 and <= 100`);
+        }
+        if (survival.usePolicy !== "routine" && survival.usePolicy !== "protected") {
+          err(file, `${where}: survival.usePolicy must be "routine" or "protected"`);
+        }
+        if (survival.usePolicy === "routine") {
+          if (
+            typeof survival.routinePriority !== "number" ||
+            !Number.isFinite(survival.routinePriority)
+          ) {
+            err(file, `${where}: routine Survival supply needs finite routinePriority`);
+          }
+        } else if (survival.routinePriority !== undefined) {
+          err(file, `${where}: protected Survival supply must omit routinePriority`);
+        }
+      }
+    }
   }
 
   for (const npc of pack.npcs ?? []) {
@@ -586,9 +631,58 @@ const ACTION_KINDS = new Set(["search", "gather", "explore"]);
 const manifest = load("src/content/manifest.json");
 const balance = load("src/content/balance.json");
 if (balance) {
-  for (const key of ["timeScale", "doomClockTotalSec", "offlineCapRealSec", "autosaveIntervalRealSec", "xpSourceMultipliers", "aptitude", "muscleMemory", "mastery", "skillLearning", "search", "exploration", "loopHistoryCap"]) {
+  for (const key of ["timeScale", "doomClockTotalSec", "offlineCapRealSec", "autosaveIntervalRealSec", "xpSourceMultipliers", "aptitude", "muscleMemory", "mastery", "skillLearning", "survival", "search", "exploration", "loopHistoryCap"]) {
     if (!(key in balance)) err("balance.json", `missing "${key}"`);
   }
+  if (balance.survival) {
+    const survival = balance.survival;
+    const exact = (value, expected, where) => {
+      if (typeof value !== "number" || !Number.isFinite(value) || value !== expected) {
+        err("balance.json", `${where} must remain the Slice 9 value ${expected}`);
+      }
+    };
+    exact(survival.needMax, 100, "survival.needMax");
+    for (const [need, expected] of Object.entries({
+      hydration: { baseDrainPerHour: 3, autoUseThreshold: 40, zeroHealthDamagePerHour: 12 },
+      satiety: { baseDrainPerHour: 2, autoUseThreshold: 35, zeroHealthDamagePerHour: 4 },
+    })) {
+      const cfg = survival[need];
+      if (!cfg || typeof cfg !== "object" || Array.isArray(cfg)) {
+        err("balance.json", `survival.${need} must be an object`);
+        continue;
+      }
+      exact(cfg.baseDrainPerHour, expected.baseDrainPerHour, `survival.${need}.baseDrainPerHour`);
+      exact(cfg.autoUseThreshold, expected.autoUseThreshold, `survival.${need}.autoUseThreshold`);
+      exact(cfg.zeroHealthDamagePerHour, expected.zeroHealthDamagePerHour, `survival.${need}.zeroHealthDamagePerHour`);
+    }
+    const expectedMultipliers = {
+      None: { hydration: 0.65, satiety: 0.75 },
+      Light: { hydration: 1, satiety: 1 },
+      Moderate: { hydration: 1.25, satiety: 1.15 },
+      Heavy: { hydration: 1.6, satiety: 1.35 },
+      Extreme: { hydration: 2.1, satiety: 1.6 },
+    };
+    const actual = survival.exertionMultipliers;
+    if (!actual || typeof actual !== "object" || Array.isArray(actual)) {
+      err("balance.json", "survival.exertionMultipliers must be an object");
+    } else {
+      const keys = Object.keys(actual).sort();
+      const expectedKeys = Object.keys(expectedMultipliers).sort();
+      if (keys.join("|") !== expectedKeys.join("|")) {
+        err("balance.json", "survival.exertionMultipliers must define exactly None, Light, Moderate, Heavy and Extreme");
+      }
+      for (const [exertion, expected] of Object.entries(expectedMultipliers)) {
+        const cfg = actual[exertion];
+        if (!cfg || typeof cfg !== "object" || Array.isArray(cfg)) {
+          err("balance.json", `survival.exertionMultipliers.${exertion} must be an object`);
+          continue;
+        }
+        exact(cfg.hydration, expected.hydration, `survival.exertionMultipliers.${exertion}.hydration`);
+        exact(cfg.satiety, expected.satiety, `survival.exertionMultipliers.${exertion}.satiety`);
+      }
+    }
+  }
+
   const taskHardCapReps = balance.mastery?.task?.hardCapReps;
   if (typeof taskHardCapReps !== "number" || !Number.isFinite(taskHardCapReps) || taskHardCapReps <= 0) {
     err("balance.json", "mastery.task.hardCapReps must be a finite number greater than zero");
