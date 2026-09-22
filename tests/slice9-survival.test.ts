@@ -637,9 +637,9 @@ describe("Slice 9 disclosure and exact qualitative projection", () => {
     g.state.loop.resources.water_portion = D(1);
 
     expect(g.performAction("act_explore_amulet_hollow", "m_explore_amulet_hollow")).toBe(true);
-    g.advanceLoop(120);
+    g.advanceLoop(121);
 
-    expect(g.state.loop.hydration).toBeCloseTo(80, 8);
+    expect(g.state.loop.hydration).toBeCloseTo(79.9991666667, 8);
     const relevant = g.state.loop.log.filter((entry) =>
       entry.title === "Routine supply" || entry.title === "Dehydrated"
     );
