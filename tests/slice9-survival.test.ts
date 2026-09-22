@@ -692,13 +692,19 @@ describe("Slice 9 offline and validation boundaries", () => {
 
   it("removes zero-Hydration Health pressure immediately after restoration", () => {
     const g = veteranTestGame();
+    g.content.resources.reserve_water = {
+      id: "reserve_water",
+      displayName: "Reserve water",
+      icon: "r",
+      survival: { need: "hydration", restoreAmount: 40, usePolicy: "protected" },
+    };
     g.state.loop.hydration = 0;
-    g.state.loop.resources.water_portion = D(1);
+    g.state.loop.resources.reserve_water = D(1);
     startSafeStudy(g);
     g.advanceLoop(300);
     expect(g.state.loop.health).toBeCloseTo(99, 8);
 
-    expect(g.useSurvivalResource("water_portion")).toBe(true);
+    expect(g.useSurvivalResource("reserve_water")).toBe(true);
     const restoredHealth = g.state.loop.health;
     g.advanceLoop(300);
     expect(g.state.loop.health).toBeCloseTo(restoredHealth, 8);
