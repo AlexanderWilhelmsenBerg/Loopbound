@@ -419,7 +419,11 @@ describe("Slice 8 recovery", () => {
     const method = rest.methods.find((m) => m.id === REST_METHOD)!;
 
     expect(rest.regionId).toBe("amulet_hollow");
-    expect(rest.visibleIf).toEqual([{ type: "healthBelow", value: 100 }]);
+    expect(rest.visibleIf).toEqual([
+      { type: "healthBelow", value: 100 },
+      { type: "needAbove", need: "hydration", value: 0 },
+      { type: "needAbove", need: "satiety", value: 0 },
+    ]);
     expect(method.baseTimeCostSec).toBe(1800);
     expect(method.grants).toEqual([{ type: "restoreHealth", amount: 20 }]);
     expect(method.mastery).toEqual({ taskRepGain: 0, groupRepGain: 0 });
