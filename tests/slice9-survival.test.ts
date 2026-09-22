@@ -544,12 +544,14 @@ describe("Slice 9 disclosure and exact qualitative projection", () => {
 
     expect(g.state.loop.hydration).toBe(80);
     expect(g.state.loop.hydrationDisclosed).toBe(false);
-    const routine = [...g.state.loop.log].reverse().find((entry) => entry.title === "Routine supply");
-    expect(routine?.text).toContain("Automatic · Water ×1");
-    expect(routine?.text).toContain("remaining Water ×0");
-    expect(routine?.text).not.toMatch(/Hydration|40\.0|80\.0/);
-    expect(g.toasts.some((toast) => /Used automatically: Water ×1/.test(toast.text))).toBe(true);
-    expect(g.toasts.some((toast) => /Hydration|40\.0|80\.0/.test(toast.text))).toBe(false);
+    const supply = [...g.state.loop.log]
+      .reverse()
+      .find((entry) => entry.title === "Carried supply used");
+    expect(supply?.text).toContain("Water ×1 used");
+    expect(supply?.text).toContain("remaining Water ×0");
+    expect(supply?.text).not.toMatch(/Hydration|Satiety|Routine|Automatic|40\.0|80\.0/i);
+    expect(g.toasts.some((toast) => /Water ×1 used · remaining Water ×0/.test(toast.text))).toBe(true);
+    expect(g.toasts.some((toast) => /Hydration|Satiety|Routine|Automatic|40\.0|80\.0/i.test(toast.text))).toBe(false);
   });
 
   it("restores full need-value and remaining-stock feedback once the need is disclosed", () => {
@@ -568,6 +570,25 @@ describe("Slice 9 disclosure and exact qualitative projection", () => {
     expect(g.toasts.some((toast) =>
       /Water used automatically: Water ×1 · Hydration 40\.0 → 80\.0 · remaining Water ×1/.test(toast.text)
     )).toBe(true);
+  });
+
+  it("coalesces threshold auto-use into one Activity event without a transient low-state event", () => {
+    const g = veteranTestGame();
+    g.state.loop.healthDisclosed = true;
+    g.state.loop.hydrationDisclosed = true;
+    g.state.loop.hydration = 40.1;
+    g.state.loop.resources.water_portion = D(1);
+
+    expect(g.performAction("act_explore_amulet_hollow", "m_explore_amulet_hollow")).toBe(true);
+    g.advanceLoop(120);
+
+    expect(g.state.loop.hydration).toBeCloseTo(80, 8);
+    const relevant = g.state.loop.log.filter((entry) =>
+      entry.title === "Routine supply" || entry.title === "Dehydrated"
+    );
+    expect(relevant).toHaveLength(1);
+    expect(relevant[0]?.title).toBe("Routine supply");
+    expect(g.toasts.filter((toast) => /used automatically/i.test(toast.text))).toHaveLength(1);
   });
 
   it("uses the approved visible need vocabulary and non-upward formatting boundaries", () => {
