@@ -479,9 +479,11 @@ function checkPack(file, pack) {
         if (survival.usePolicy === "routine") {
           if (
             typeof survival.routinePriority !== "number" ||
-            !Number.isFinite(survival.routinePriority)
+            !Number.isFinite(survival.routinePriority) ||
+            !Number.isInteger(survival.routinePriority) ||
+            survival.routinePriority < 0
           ) {
-            err(file, `${where}: routine Survival supply needs finite routinePriority`);
+            err(file, `${where}: routine Survival supply needs non-negative integer routinePriority`);
           }
         } else if (survival.routinePriority !== undefined) {
           err(file, `${where}: protected Survival supply must omit routinePriority`);
