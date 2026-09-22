@@ -215,12 +215,13 @@ function validateSurvival(content: Partial<ContentIndex>): void {
       throw new Error(`Resource ${id} survival.usePolicy must be routine or protected.`);
     }
     if (metadata.usePolicy === "routine") {
-      const priority = finiteNumber(
-        metadata.routinePriority,
-        `Resource ${id} survival.routinePriority`,
-        { min: 0 }
-      );
-      if (!Number.isInteger(priority)) {
+      const priority = metadata.routinePriority;
+      if (
+        typeof priority !== "number" ||
+        !Number.isFinite(priority) ||
+        !Number.isInteger(priority) ||
+        priority < 0
+      ) {
         throw new Error(`Resource ${id} survival.routinePriority must be a non-negative integer.`);
       }
     } else if (metadata.routinePriority !== undefined) {
