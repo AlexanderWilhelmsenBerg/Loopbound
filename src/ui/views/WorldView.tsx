@@ -408,12 +408,15 @@ function MethodOutcome({ method, action }: { method: ActionMethod; action: Actio
 
 function LockedMethodCard({ action, method }: { action: ActionDef; method: ActionMethod }) {
   const g = game();
-  const baseReason = g.methodBlockedReason(method) ?? method.lockedHint ?? "Requirements not met";
+  const engineReason = g.methodBlockedReason(method);
+  const baseReason = engineReason ?? method.lockedHint ?? "Requirements not met";
   const reason =
     resolveActionSemantics(action, method).category === "Rest" &&
     /^Need water(?: and food)?$|^Need food$/.test(baseReason)
       ? `${baseReason} before resting`
-      : baseReason;
+      : engineReason === null && method.lockedHint
+        ? `Needs ${baseReason}`
+        : baseReason;
   return (
     <div
       className="method-choice locked"
