@@ -908,12 +908,12 @@ test("Slice 9 discloses Health then Hydration then Satiety through legitimate pr
   save.loop.satiety = 71;
   save.loop.satietyDisclosed = false;
   save.loop.resources ??= {};
-  save.loop.resources.water_portion = 1;
+  save.loop.resources.water_portion = 0;
   save.loop.resources.food_ration = 0;
   save.loop.resources.mana = 20;
   save.persistent.aptitude.evocation.level = 1;
   save.persistent.journal ??= { topics: [] };
-  save.persistent.journal.topics = [];
+  save.persistent.journal.topics = ["poi_hollow_spring"];
 
   const encoded = Buffer.from(JSON.stringify(save), "utf8").toString("base64");
   await page.getByPlaceholder("Paste an exported save here to import…").fill(encoded);
@@ -921,12 +921,23 @@ test("Slice 9 discloses Health then Hydration then Satiety through legitimate pr
   await expect(page.getByText("Save imported.")).toBeVisible();
   await nav.getByRole("button", { name: /World/ }).click();
 
-  // A legitimately rendered known-danger Method reveals Health. Carried water
-  // then makes Hydration relevant, while still-fed Satiety remains hidden.
+  // A legitimately rendered known-danger Method reveals Health first. With no
+  // carried water and no projected pressure yet, both needs remain undisclosed.
   await expect(page.locator(".health-status")).toBeVisible();
+  await expect(page.getByRole("progressbar", { name: /Hydration:/ })).toHaveCount(0);
+  await expect(page.getByRole("progressbar", { name: /Satiety:/ })).toHaveCount(0);
+
+  // Complete the real known Cold Spring action. Its physical water grant makes
+  // Hydration relevant after Health, while still-fed Satiety remains hidden.
+  const spring = page.locator(".action-row", { hasText: "Fill water at the Cold Spring" });
+  await expect(spring).toBeVisible();
+  const fill = spring.getByRole("button", { name: /Fill water/ }).first();
+  await fill.focus();
+  await expect(fill).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Carried supplies")).toContainText("Water ×2", { timeout: 7_000 });
   await expect(page.getByRole("progressbar", { name: /Hydration:/ })).toBeVisible();
   await expect(page.getByRole("progressbar", { name: /Satiety:/ })).toHaveCount(0);
-  await expect(page.getByText("Fill water at the Cold Spring", { exact: true })).toHaveCount(0);
 
   const sentry = page.locator(".action-row", { hasText: "Deal with the bandit sentry" });
   const evocation = sentry.getByRole("button", { name: /Evocation/ }).first();
@@ -1020,6 +1031,9 @@ test("Slice 9 production supplies, advisories and auto-use emit one coherent acc
   // not separately announce the immediate recovery to Hydrated.
   const toastRegion = page.locator(".toasts[role='status']");
   await expect(toastRegion).toContainText("Water used automatically", { timeout: 6_000 });
+  await expect(
+    page.locator('[role="status"]', { hasText: "Water used automatically" }),
+  ).toHaveCount(1);
   await expect(page.locator(".survival-announcement")).toHaveText("");
 
   // The Activity transcript contains one coherent routine-use event and no
