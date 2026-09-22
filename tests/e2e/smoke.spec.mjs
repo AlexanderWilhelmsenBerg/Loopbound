@@ -903,7 +903,7 @@ test("Slice 9 discloses Health then Hydration then Satiety through legitimate pr
   save.loop.healthDisclosed = false;
   save.loop.hydration = 100;
   save.loop.hydrationDisclosed = false;
-  save.loop.satiety = 70.6;
+  save.loop.satiety = 71;
   save.loop.satietyDisclosed = false;
   save.loop.resources ??= {};
   save.loop.resources.water_portion = 1;
