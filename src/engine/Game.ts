@@ -7,8 +7,8 @@ import type {
   ExplorationMilestone,
   Grant,
   RegionDef,
-  type ActionExertion,
-  type SurvivalNeedId,
+  ActionExertion,
+  SurvivalNeedId,
   XpSourceType,
 } from "../model/content";
 import { resolveActionSemantics } from "../model/content";
