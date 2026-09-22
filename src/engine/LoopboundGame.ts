@@ -127,7 +127,8 @@ export class LoopboundGame extends Game {
   private logSurvivalBoundary(
     need: "hydration" | "satiety",
     before: number,
-    afterDrain: number
+    afterDrain: number,
+    afterReconcile: number
   ): void {
     const loop = this.state.loop;
     const disclosed = need === "hydration" ? loop.hydrationDisclosed : loop.satietyDisclosed;
@@ -149,6 +150,7 @@ export class LoopboundGame extends Game {
     if (
       before > threshold &&
       afterDrain <= threshold &&
+      afterReconcile <= threshold &&
       loop.worldState[`${keyPrefix}low`] !== true
     ) {
       loop.worldState[`${keyPrefix}low`] = true;
@@ -206,14 +208,28 @@ export class LoopboundGame extends Game {
     }
 
     // Health disclosure can make the needs legitimately visible at this exact
-    // state transition; do that before writing any player-facing boundary log.
+    // state transition.
     this.discloseSurvivalFromCurrentState();
-    this.logSurvivalBoundary("hydration", hydrationBefore, hydrationAfterDrain);
-    this.logSurvivalBoundary("satiety", satietyBefore, satietyAfterDrain);
 
     // Threshold crossing reconciliation is synchronous with the drain boundary.
+    // Log the low-threshold state only if it still exists after routine stock is
+    // applied; otherwise the single supply-use event is the truthful transition.
     this.reconcileRoutineSurvivalSupplies();
+    const hydrationAfterReconcile = loop.hydration;
+    const satietyAfterReconcile = loop.satiety;
     this.discloseSurvivalFromCurrentState();
+    this.logSurvivalBoundary(
+      "hydration",
+      hydrationBefore,
+      hydrationAfterDrain,
+      hydrationAfterReconcile
+    );
+    this.logSurvivalBoundary(
+      "satiety",
+      satietyBefore,
+      satietyAfterDrain,
+      satietyAfterReconcile
+    );
 
     if (deprivationRate > 0 && lost > 0) {
       const pressureKey = `survival:health-pressure:${loop.hydration <= 0 ? "h" : ""}${loop.satiety <= 0 ? "s" : ""}`;
