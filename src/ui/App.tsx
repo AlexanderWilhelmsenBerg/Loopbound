@@ -196,10 +196,36 @@ function CharacterPanel() {
     }
 
     const changes: string[] = [];
-    if (loop.hydrationDisclosed && previous.hydration !== hydrationSemantic) {
+    const hydrationOrder = [
+      "Hydrated",
+      "Thirsty",
+      "Dehydrated",
+      "Dehydrated — Health falling",
+    ];
+    const satietyOrder = [
+      "Fed",
+      "Hungry",
+      "Starving",
+      "Starving — Health falling",
+    ];
+    const hydrationWorsened =
+      hydrationOrder.indexOf(hydrationSemantic) >
+      hydrationOrder.indexOf(previous.hydration);
+    const satietyWorsened =
+      satietyOrder.indexOf(satietySemantic) >
+      satietyOrder.indexOf(previous.satiety);
+    if (
+      loop.hydrationDisclosed &&
+      previous.hydration !== hydrationSemantic &&
+      hydrationWorsened
+    ) {
       changes.push(`Hydration: ${hydrationSemantic}.`);
     }
-    if (loop.satietyDisclosed && previous.satiety !== satietySemantic) {
+    if (
+      loop.satietyDisclosed &&
+      previous.satiety !== satietySemantic &&
+      satietyWorsened
+    ) {
       changes.push(`Satiety: ${satietySemantic}.`);
     }
     previousNeeds.current = {
