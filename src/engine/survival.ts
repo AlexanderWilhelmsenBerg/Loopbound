@@ -6,7 +6,6 @@ import type {
   SurvivalResourceDef,
 } from "../model/content";
 import type { GameState } from "../model/types";
-import { appendActivityLog } from "./activityLog";
 import { D, type Decimal } from "./num";
 
 export type HydrationState =
@@ -73,7 +72,8 @@ export function isValidSurvivalResource(value: unknown): value is SurvivalResour
   if (
     typeof candidate.restoreAmount !== "number" ||
     !Number.isFinite(candidate.restoreAmount) ||
-    candidate.restoreAmount <= 0
+    candidate.restoreAmount <= 0 ||
+    candidate.restoreAmount > 100
   ) {
     return false;
   }
@@ -81,7 +81,9 @@ export function isValidSurvivalResource(value: unknown): value is SurvivalResour
   if (candidate.usePolicy === "routine") {
     return (
       typeof candidate.routinePriority === "number" &&
-      Number.isFinite(candidate.routinePriority)
+      Number.isFinite(candidate.routinePriority) &&
+      Number.isInteger(candidate.routinePriority) &&
+      candidate.routinePriority >= 0
     );
   }
   return candidate.routinePriority === undefined;
@@ -202,27 +204,6 @@ function routineCandidates(
     );
 }
 
-function activityText(event: SurvivalUseEvent): string {
-  const needName = event.need === "hydration" ? "Hydration" : "Satiety";
-  const mode = event.automatic ? "Automatic" : "Manual";
-  const remaining = event.remaining.toNumber();
-  return `${mode} · ${event.resourceName} ×1 · ${needName} ${formatNeed(event.before)} → ${formatNeed(event.after)} · ${formatNeed(remaining)} left`;
-}
-
-function automaticBatchText(events: SurvivalUseEvent[]): string {
-  const first = events[0];
-  const last = events[events.length - 1];
-  const needName = first.need === "hydration" ? "Hydration" : "Satiety";
-  const used = new Map<string, number>();
-  for (const event of events) {
-    used.set(event.resourceName, (used.get(event.resourceName) ?? 0) + 1);
-  }
-  const resources = [...used.entries()]
-    .map(([name, count]) => `${name} ×${count}`)
-    .join(", ");
-  return `Automatic · ${resources} · ${needName} ${formatNeed(first.before)} → ${formatNeed(last.after)} · ${formatNeed(last.remaining.toNumber())} last-source stock left`;
-}
-
 function consumeResource(
   state: GameState,
   content: ContentIndex,
@@ -279,14 +260,6 @@ export function reconcileRoutineSupplies(
       if (!event) break;
       events.push(event);
     }
-    const needEvents = events.filter((event) => event.need === need);
-    if (needEvents.length > 0) {
-      appendActivityLog(state, {
-        kind: "action",
-        title: "Routine supply",
-        text: automaticBatchText(needEvents),
-      });
-    }
   }
   return events;
 }
@@ -300,15 +273,7 @@ export function manualUseSurvivalResource(
   if (!resource) return null;
   const survival = resolvedSurvivalResource(resource);
   if (!survival || survival === undefined) return null;
-  const event = consumeResource(state, content, resource, survival, false);
-  if (event) {
-    appendActivityLog(state, {
-      kind: "action",
-      title: "Supply used",
-      text: activityText(event),
-    });
-  }
-  return event;
+  return consumeResource(state, content, resource, survival, false);
 }
 
 /** Ensure content-added resources are usable by old saves without minting partial units. */
