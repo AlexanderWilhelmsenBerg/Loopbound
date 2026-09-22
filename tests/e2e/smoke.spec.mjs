@@ -935,7 +935,10 @@ test("Slice 9 discloses Health then Hydration then Satiety through legitimate pr
   await expect(evocation).toBeFocused();
   await page.keyboard.press("Enter");
 
-  await expect(page.getByText("Time is waiting", { exact: false })).toBeVisible({ timeout: 15_000 });
+  const activeMethod = page.locator(".task-method");
+  await expect(activeMethod).toContainText("Approach: Evocation");
+  await expect(activeMethod).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.getByText("Time is waiting", { exact: false })).toBeVisible();
 
   // The real dangerous action makes Rest relevant. Its exact projection now
   // makes Satiety a legitimate planning concern, completing the disclosure chain.
