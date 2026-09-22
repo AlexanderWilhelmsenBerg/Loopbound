@@ -42,10 +42,12 @@ const expectedActions: Record<string, ExpectedSemantics> = {
   act_scavenge_sword: ["Search", "Light", ["loopLocalPhysicalOutcome", "persistentCompletion", "persistentMastery"]],
   act_fight_bandit_sentry: ["Combat", "Extreme", ["loopLocalPhysicalOutcome", "persistentCompletion", "persistentMastery"]],
   act_rest_tend_self: ["Rest", "None", ["loopLocalPhysicalOutcome"]],
+  act_fill_water_at_hollow_spring: ["Gather", "Light", ["loopLocalPhysicalOutcome", "persistentMastery"]],
   act_scout_patrols: ["Stealth", "Light", ["persistentCompletion", "persistentMastery"]],
   act_eavesdrop_camp: ["Stealth", "None", ["persistentCompletion", "persistentMastery"]],
   act_dawn_raid: ["Stealth", "Moderate", ["loopLocalPhysicalOutcome", "persistentMastery"]],
   act_listen_gossip: ["Social", "None", ["persistentCompletion", "persistentMastery"]],
+  act_buy_travel_provisions: ["Social", "None", ["loopLocalPhysicalOutcome", "persistentMastery"]],
   act_lecture_glyphs: ["Study", "None", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
   act_lecture_life: ["Study", "Light", ["loopLocalPhysicalOutcome", "persistentProgress", "persistentCompletion", "persistentMastery"]],
   act_visit_tinker: ["Study", "Light", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
@@ -152,9 +154,9 @@ describe("Slice 2 action semantics", () => {
     });
   });
 
-  it("classifies the complete current 55-ActionDef inventory exactly", () => {
+  it("classifies the complete current 57-ActionDef inventory exactly", () => {
     const content = loadContent();
-    expect(Object.keys(expectedActions)).toHaveLength(55);
+    expect(Object.keys(expectedActions)).toHaveLength(57);
     expect(Object.keys(content.actions).sort()).toEqual(Object.keys(expectedActions).sort());
 
     for (const [id, [category, exertion, persistence]] of Object.entries(expectedActions)) {
