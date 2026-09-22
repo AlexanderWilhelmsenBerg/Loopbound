@@ -349,7 +349,7 @@ function ActionRow({ action }: { action: ActionDef }) {
                 <MethodButton key={m.id} action={action} method={m} busy={busy} blocked={blocked} />
               ))}
               {namedLocked.map((m) => (
-                <LockedMethodCard key={m.id} method={m} />
+                <LockedMethodCard key={m.id} action={action} method={m} />
               ))}
             </>
           )}
@@ -406,9 +406,14 @@ function MethodOutcome({ method, action }: { method: ActionMethod; action: Actio
   );
 }
 
-function LockedMethodCard({ method }: { method: ActionMethod }) {
+function LockedMethodCard({ action, method }: { action: ActionDef; method: ActionMethod }) {
   const g = game();
-  const reason = g.methodBlockedReason(method) ?? method.lockedHint ?? "Requirements not met";
+  const baseReason = g.methodBlockedReason(method) ?? method.lockedHint ?? "Requirements not met";
+  const reason =
+    resolveActionSemantics(action, method).category === "Rest" &&
+    /^Need water(?: and food)?$|^Need food$/.test(baseReason)
+      ? `${baseReason} before resting`
+      : baseReason;
   return (
     <div
       className="method-choice locked"
@@ -467,7 +472,7 @@ function MethodChooser({
               {!g.canAffordMethod(method) && <div className="hint">Can't afford the cost</div>}
             </button>
           ) : (
-            <LockedMethodCard key={method.id} method={method} />
+            <LockedMethodCard key={method.id} action={action} method={method} />
           ),
         )}
       </div>
