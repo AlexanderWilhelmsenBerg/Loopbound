@@ -204,7 +204,7 @@ describe("Slice 9 authored metabolism and lived-time integration", () => {
     expect(waterBlocked.visibleActions().map((action) => action.id)).toContain(REST);
     const method = waterBlocked.content.actions[REST].methods[0];
     expect(waterBlocked.methodAvailable(method)).toBe(false);
-    expect(waterBlocked.methodBlockedReason(method)).toBe("Need water before resting");
+    expect(waterBlocked.methodBlockedReason(method)).toBe("Need water");
     expect(waterBlocked.performAction(REST, REST_METHOD)).toBe(false);
 
     const crossing = veteranTestGame();
