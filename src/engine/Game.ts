@@ -1029,14 +1029,16 @@ export class Game {
 
       appendActivityLog(this.state, {
         kind: "action",
-        title: "Routine supply",
-        text: `Automatic · ${used} · ${detail}`,
+        title: disclosed ? "Routine supply" : "Carried supply used",
+        text: disclosed
+          ? `Automatic · ${used} · ${detail}`
+          : `${used} used · ${detail}`,
       });
 
       this.toast(
         disclosed
           ? `${need === "hydration" ? "Water" : "Food"} used automatically: ${used} · ${detail}`
-          : `Used automatically: ${used} · ${detail}`
+          : `${used} used · ${detail}`
       );
     }
     return events;
