@@ -855,11 +855,15 @@ test("Slice 9 Survival HUD, supplies and manual use stay usable at 400px / 1.3x"
   await page.waitForTimeout(250);
   await expect(announcement).toHaveText(before ?? "");
 
-  await drink.click();
+  await drink.focus();
+  await expect(drink).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(page.getByRole("progressbar", { name: /Hydration: 100 of 100, Hydrated/ })).toBeVisible();
   await expect(supplies).toContainText("Water ×1");
 
-  await eat.click();
+  await eat.focus();
+  await expect(eat).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(page.getByRole("progressbar", { name: /Satiety: 85\.0 of 100, Fed/ })).toBeVisible();
   await expect(supplies).not.toContainText("Rations ×1");
 
