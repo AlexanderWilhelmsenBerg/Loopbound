@@ -153,8 +153,14 @@ function CharacterPanel() {
     severity,
   });
   const [healthAnnouncement, setHealthAnnouncement] = useState("");
-  const hydrationSemantic = hydrationState(loop.hydration);
-  const satietySemantic = satietyState(loop.satiety);
+  const hydrationSemantic =
+    loop.hydration <= 0 && !loop.activeTask
+      ? "Dehydrated"
+      : hydrationState(loop.hydration);
+  const satietySemantic =
+    loop.satiety <= 0 && !loop.activeTask
+      ? "Starving"
+      : satietyState(loop.satiety);
   const survivalStockKey = Object.values(g.content.resources)
     .filter((resource) => resource.survival !== undefined)
     .map((resource) => `${resource.id}:${loop.resources[resource.id]?.toString() ?? "0"}`)
@@ -258,7 +264,9 @@ function CharacterPanel() {
     (task.healthLostThisAttempt ?? 0) > 0 &&
     taskMethod?.danger !== undefined;
   const survivalPressure =
-    loop.healthDisclosed && (loop.hydration <= 0 || loop.satiety <= 0);
+    loop.healthDisclosed &&
+    loop.activeTask !== null &&
+    (loop.hydration <= 0 || loop.satiety <= 0);
   const survivalPressureText =
     loop.hydration <= 0 && loop.satiety <= 0
       ? "Dehydration and starvation are reducing Health"
