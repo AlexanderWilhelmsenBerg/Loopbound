@@ -899,6 +899,8 @@ test("Slice 9 discloses Health then Hydration then Satiety through legitimate pr
   save.loop.worldState ??= {};
   delete save.loop.worldState.sentry_down;
   delete save.loop.worldState.has_sword;
+  save.loop.sweepsThisLoop ??= {};
+  save.loop.sweepsThisLoop.amulet_hollow = 999;
   save.loop.health = 100;
   save.loop.healthDisclosed = false;
   save.loop.hydration = 100;
