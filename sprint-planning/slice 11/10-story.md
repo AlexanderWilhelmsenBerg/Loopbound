@@ -12,7 +12,7 @@ Story reviewed Forgejo as the repository authority.
 - `main`: `3ef3f10997da2ea12306f3669ef120cc38e02d63`, the merge of Slice-9 implementation PR #12.
 - Slice-9 implementation PR #12 final implementation HEAD: `b61730d7c0a954a1fc14e1f6f04d1b3e9dfe94bb`; merged.
 - Slice-10 planning PR #11 is merged. Its integrated contract declares Slice 10 implementation-ready and explicitly excludes Slice-11 rescue/reveal facts.
-- Slice-10 implementation PR #14, `mcp/slice-10-implementation`, appeared during this planning pass. At the latest Story refresh its base and head are both `3ef3f10997da2ea12306f3669ef120cc38e02d63`, with 0 additions, 0 deletions and 0 changed files. There is therefore no Slice-10 implementation delta to reconcile yet.
+- Slice-10 implementation PR #14, `mcp/slice-10-implementation`, advanced during this planning pass. Story reviewed candidate HEAD `d6078fd63138b948951af1ee58effd7e96754494`, base `3ef3f10997da2ea12306f3669ef120cc38e02d63`, 7 commits ahead / 0 behind at that snapshot. Its 7 changed files implement the generic conditional TravelEdge base-time resolver/validation, the four Bellhollow Back Lanes overrides/discovery copy, and Maren wound treatment. No Slice-11 rescue, Relief Anchor, Vane-evidence, terminal-coupling, 36h/120h or Act-1-ending content appears in that reviewed diff. The candidate is partial/in progress and has not yet received independent Slice-10 acceptance.
 - Slice-11 shared planning PR #13 uses `mcp/slice-11-readiness`.
 - At Story finalization, `20-gameplay.md` and `30-ux.md` were not yet present. Per the parallel-specialist rule, Story does not wait for them; Agent 00 owns later reconciliation.
 - The existing unrelated open issue #8 concerns UI flicker and is not a Story dependency.
@@ -562,11 +562,14 @@ Story has no Story-owned blocker. Agent 00 must reconcile these points after the
 
 ### With accepted Slice 10
 
-PR #14 contained no implementation delta at Story finalization. Before Slice-11 implementation readiness, Agent 00 must refresh its independently accepted exact HEAD and check that:
+Story reviewed Slice-10 PR #14 candidate HEAD `d6078fd63138b948951af1ee58effd7e96754494`. The reviewed delta is compatible with this Story plan: Back Lanes remains route Knowledge, Maren remains contextual wound treatment, and no Slice-11 reveal/timing/end-state facts are authored there.
 
-- Back Lanes / Maren / route UI changes do not leak Slice-11 facts;
-- new Bellhollow/Hollow prep remains optional but composable with rescue routing;
-- no Slice-10 content rewrote evidence IDs or timing assumptions used above.
+That candidate is still in progress and is not independent acceptance evidence. Before Slice-11 implementation readiness, Agent 00 must refresh the independently accepted exact Slice-10 HEAD and check that:
+
+- any later Back Lanes / Maren / route-UI changes still do not leak Slice-11 facts;
+- Bellhollow/Hollow preparation remains optional but composable with rescue routing;
+- no later Slice-10 content rewrites evidence IDs or timing assumptions used above;
+- the exact accepted Slice-10 state, not this intermediate candidate, is the implementation dependency used for Slice-11 integration.
 
 ### With Agent 40 later
 
