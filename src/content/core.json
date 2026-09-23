@@ -272,7 +272,17 @@
           "persistence": [
             "loopLocalPhysicalOutcome",
             "persistentMastery"
-          ]
+          ],
+          "baseTimeOverride": {
+            "conditions": [
+              {
+                "type": "journalTopic",
+                "topicId": "poi_bellhollow_back_lanes"
+              }
+            ],
+            "baseTimeCostSec": 900,
+            "activeLabel": "Known shortcut in use"
+          }
         }
       ],
       "generatorsAvailable": [
@@ -413,7 +423,17 @@
           "persistence": [
             "loopLocalPhysicalOutcome",
             "persistentMastery"
-          ]
+          ],
+          "baseTimeOverride": {
+            "conditions": [
+              {
+                "type": "journalTopic",
+                "topicId": "poi_bellhollow_back_lanes"
+              }
+            ],
+            "baseTimeCostSec": 600,
+            "activeLabel": "Known shortcut in use"
+          }
         },
         {
           "toRegionId": "wizard_tower_outer",
@@ -503,7 +523,7 @@
               },
               {
                 "type": "notable",
-                "text": "You learned Bellhollow's back lanes."
+                "text": "Shortcut learned: Bellhollow's Back Lanes. The route is now faster."
               }
             ]
           },
@@ -567,7 +587,17 @@
           "persistence": [
             "loopLocalPhysicalOutcome",
             "persistentMastery"
-          ]
+          ],
+          "baseTimeOverride": {
+            "conditions": [
+              {
+                "type": "journalTopic",
+                "topicId": "poi_bellhollow_back_lanes"
+              }
+            ],
+            "baseTimeCostSec": 900,
+            "activeLabel": "Known shortcut in use"
+          }
         },
         {
           "toRegionId": "forest_path",
@@ -577,7 +607,17 @@
           "persistence": [
             "loopLocalPhysicalOutcome",
             "persistentMastery"
-          ]
+          ],
+          "baseTimeOverride": {
+            "conditions": [
+              {
+                "type": "journalTopic",
+                "topicId": "poi_bellhollow_back_lanes"
+              }
+            ],
+            "baseTimeCostSec": 600,
+            "activeLabel": "Known shortcut in use"
+          }
         }
       ],
       "generatorsAvailable": [
