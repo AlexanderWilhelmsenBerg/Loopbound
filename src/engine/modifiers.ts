@@ -5,6 +5,7 @@ import type {
   ExactMasteryCurveConfig,
   ExplorationMilestone,
   MasteryCurveConfig,
+  TravelEdge,
 } from "../model/content";
 import type { GameState, SchoolId } from "../model/types";
 import { allConditionsMet } from "./conditions";
@@ -497,6 +498,41 @@ export function effectiveTravelTimeSec(
   originRegionId = state.loop.currentRegionId
 ): number {
   return Math.max(1, baseTimeCostSec * travelTimeMultiplier(state, content, originRegionId));
+}
+
+export interface ResolvedTravelEdgeTime {
+  /** Authored fallback or the active conditional replacement, before Mastery. */
+  baseTimeCostSec: number;
+  /** Final route duration after the normal local + broad Travel Mastery curve. */
+  effectiveTimeSec: number;
+  /** Presentation copy exists only while the override conditions legitimately pass. */
+  activeLabel: string | null;
+}
+
+/** Canonical route timing resolver shared by execution, Survival projection and UI.
+ *  A conditional base is selected first, then normal Travel Mastery applies exactly once. */
+export function resolveTravelEdgeTime(
+  state: GameState,
+  content: ContentIndex,
+  edge: TravelEdge,
+  originRegionId = state.loop.currentRegionId
+): ResolvedTravelEdgeTime {
+  const override = edge.baseTimeOverride;
+  const validOverride =
+    override !== undefined &&
+    Array.isArray(override.conditions) &&
+    override.conditions.length > 0 &&
+    Number.isFinite(override.baseTimeCostSec) &&
+    override.baseTimeCostSec > 0 &&
+    typeof override.activeLabel === "string" &&
+    override.activeLabel.trim().length > 0;
+  const active = validOverride && allConditionsMet(state, content, override.conditions);
+  const baseTimeCostSec = active ? override.baseTimeCostSec : edge.baseTimeCostSec;
+  return {
+    baseTimeCostSec,
+    effectiveTimeSec: effectiveTravelTimeSec(state, content, baseTimeCostSec, originRegionId),
+    activeLabel: active ? override.activeLabel : null,
+  };
 }
 
 // ---------------------------------------------------------------------------
