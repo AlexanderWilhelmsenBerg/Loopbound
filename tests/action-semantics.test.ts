@@ -154,9 +154,9 @@ describe("Slice 2 action semantics", () => {
     });
   });
 
-  it("classifies the complete current 57-ActionDef inventory exactly", () => {
+  it("classifies the complete current 58-ActionDef inventory exactly", () => {
     const content = loadContent();
-    expect(Object.keys(expectedActions)).toHaveLength(57);
+    expect(Object.keys(expectedActions)).toHaveLength(58);
     expect(Object.keys(content.actions).sort()).toEqual(Object.keys(expectedActions).sort());
 
     for (const [id, [category, exertion, persistence]] of Object.entries(expectedActions)) {
