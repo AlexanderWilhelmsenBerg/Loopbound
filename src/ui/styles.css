@@ -280,6 +280,35 @@ button.small { min-height: 34px; padding: 4px 10px; font-size: 0.86em; }
 .exertion-tag { color: var(--text-dim); }
 .survival-advisory { color: var(--accent); }
 .route-execute { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; min-width: 0; }
+.route-knowledge {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  color: var(--text-dim);
+  font-size: 0.82em;
+  overflow-wrap: anywhere;
+}
+.known-here {
+  margin-top: 10px;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 0.86em;
+}
+.known-here-row {
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+}
+.map-region-node:focus { outline: none; }
+.map-hit-target {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 5;
+  pointer-events: all;
+}
+.map-region-node:focus-visible .map-hit-target {
+  stroke: var(--accent);
+}
 
 /* ---- survival needs & supplies ------------------------------------------- */
 
@@ -533,13 +562,16 @@ button.method-choice { width: 100%; }
   display: inline-flex;
   gap: 4px;
   align-items: baseline;
-  padding: 2px 8px;
+  padding: 4px 8px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 10px;
   font-size: 0.82em;
-  /* Long POI names must wrap rather than push the card past 400px. */
   max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
+.poi-hint { color: var(--text-dim); }
 .poi-chip.locked { border-style: dotted; opacity: 0.8; }
 .poi-chip.unwalked { border-style: dashed; color: var(--text-dim); }
 .poi-chip.surveyed { border-color: var(--accent-soft); color: var(--accent); }
