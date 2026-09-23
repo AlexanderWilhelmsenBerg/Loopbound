@@ -64,7 +64,7 @@ describe("Slice 10 route and knowledge UI boundaries", () => {
   it("[S10-035,036] keeps map regions keyboard-operable with explicit focus/hit-target support for compact layouts", () => {
     expect(mapSource).toContain('event.key !== "Enter" && event.key !== " "');
     expect(mapSource).toContain('className="map-hit-target"');
-    expect(mapSource).toContain('r="52"');
+    expect(mapSource).toContain('r="56"');
     expect(stylesSource).toContain(".map-region-node:focus-visible .map-hit-target");
     expect(stylesSource).toContain("pointer-events: all");
   });
