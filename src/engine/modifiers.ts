@@ -459,8 +459,8 @@ export function actionSpeedMultiplier(
 // Travel familiarity
 // ---------------------------------------------------------------------------
 
-/** Route knowledge is local. Repeatedly leaving the Hollow teaches Hollow paths
- * and shortcuts; it does not make an unseen mountain road mysteriously faster. */
+/** Route familiarity is local. Repeatedly leaving the Hollow teaches execution
+ * of Hollow departures; it does not create discovery Knowledge or speed an unseen road. */
 export function travelPracticeRepId(originRegionId: string): string {
   return `rep_travel_${originRegionId}`;
 }
