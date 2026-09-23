@@ -3,8 +3,13 @@ import { game, useGameRev } from "../gameInstance";
 import { fmtLoopTime } from "../../engine/num";
 import { allConditionsMet } from "../../engine/conditions";
 import { regionKnown, regionUnlocked } from "../../engine/LoopManager";
-import { effectiveTravelTimeSec, travelSpeedMultiplier } from "../../engine/modifiers";
-import { resolveActionSemantics, type ActionDef, type ActionMethod } from "../../model/content";
+import { resolveTravelEdgeTime, travelSpeedMultiplier } from "../../engine/modifiers";
+import {
+  resolveActionSemantics,
+  type ActionDef,
+  type ActionMethod,
+  type TravelEdge,
+} from "../../model/content";
 
 interface Point { x: number; y: number }
 
@@ -63,9 +68,10 @@ export function MapView() {
   const selected = regions.find((region) => region.id === selectedId) ?? current;
   const selectedUnlocked = selected ? regionUnlocked(g.state, g.content, selected.id) : false;
   const selectedEdge = selected && current?.travelEdges.find((edge) => edge.toRegionId === selected.id);
-  const selectedEff = selectedEdge
-    ? effectiveTravelTimeSec(g.state, g.content, selectedEdge.baseTimeCostSec, loop.currentRegionId)
-    : 0;
+  const selectedRoute = selectedEdge
+    ? resolveTravelEdgeTime(g.state, g.content, selectedEdge, loop.currentRegionId)
+    : null;
+  const selectedEff = selectedRoute?.effectiveTimeSec ?? 0;
   const selectedExertion = selectedEdge ? resolveActionSemantics(selectedEdge).exertion : null;
   const selectedAdvisory =
     selectedEdge && selectedExertion
@@ -92,7 +98,7 @@ export function MapView() {
     loop.currentRegionId,
   ]);
 
-  const edges: { from: string; to: string; baseTimeCostSec: number }[] = [];
+  const edges: { from: string; to: string; edge: TravelEdge }[] = [];
   const seen = new Set<string>();
   for (const region of regions) {
     for (const edge of region.travelEdges) {
@@ -100,7 +106,7 @@ export function MapView() {
       const key = [region.id, edge.toRegionId].sort().join("::");
       if (seen.has(key)) continue;
       seen.add(key);
-      edges.push({ from: region.id, to: edge.toRegionId, baseTimeCostSec: edge.baseTimeCostSec });
+      edges.push({ from: region.id, to: edge.toRegionId, edge });
     }
   }
 
@@ -112,6 +118,23 @@ export function MapView() {
         return true;
       })
     : [];
+  const knownSurvivalSources = [
+    ...new Set(
+      knownActions.flatMap((action) =>
+        action.methods.flatMap((method) =>
+          (method.grants ?? []).flatMap((grant) => {
+            if (grant.type !== "resource") return [];
+            const resource = g.content.resources[grant.resourceId];
+            const survival = resource?.survival;
+            if (!survival) return [];
+            const kind = survival.need === "hydration" ? "water" : "food";
+            return [`Known ${kind} source — ${action.displayName}`];
+          })
+        )
+      )
+    ),
+  ];
+
   const availableTypes = [
     ...new Set(
       knownActions.flatMap((action) => {
@@ -143,7 +166,7 @@ export function MapView() {
       <p className="dim">
         Your map only contains places you actually know about. Map positions are editable content,
         and journeys teach the terrain you actually travel. Leaving {current?.displayName ?? "this area"} is currently{" "}
-        <strong>{localTravelSpeed.toFixed(2)}×</strong> faster from remembered paths and shortcuts.
+        <strong>{localTravelSpeed.toFixed(2)}×</strong> faster from route familiarity.
       </p>
 
       <div style={{ position: "relative", overflow: "hidden", border: "1px solid var(--border)", borderRadius: 14, background: "linear-gradient(155deg, var(--bg-raise), var(--bg))" }}>
@@ -162,7 +185,8 @@ export function MapView() {
             const c = curveControl(a, b);
             const mid = pointOnQuadratic(a, c, b, 0.5);
             const edgeSpeed = travelSpeedMultiplier(g.state, g.content, edge.from);
-            const effective = effectiveTravelTimeSec(g.state, g.content, edge.baseTimeCostSec, edge.from);
+            const routeTime = resolveTravelEdgeTime(g.state, g.content, edge.edge, edge.from);
+            const effective = routeTime.effectiveTimeSec;
             return (
               <g key={`${edge.from}-${edge.to}`}>
                 <path d={`M ${a.x} ${a.y} Q ${c.x} ${c.y} ${b.x} ${b.y}`} fill="none" stroke="var(--border)" strokeWidth="5" strokeLinecap="round" />
@@ -170,6 +194,11 @@ export function MapView() {
                 <text x={mid.x} y={mid.y - 8} textAnchor="middle" fill="var(--text-dim)" fontSize="13">
                   {fmtLoopTime(effective)} · {edgeSpeed.toFixed(2)}×
                 </text>
+                {routeTime.activeLabel && (
+                  <text x={mid.x} y={mid.y + 10} textAnchor="middle" fill="var(--accent)" fontSize="12">
+                    {routeTime.activeLabel}
+                  </text>
+                )}
               </g>
             );
           })}
@@ -180,9 +209,32 @@ export function MapView() {
             const isCurrent = region.id === loop.currentRegionId && loop.activeTask?.kind !== "travel";
             const isSelected = selected?.id === region.id;
             return (
-              <g key={region.id} transform={`translate(${p.x} ${p.y})`} onClick={() => setSelectedId(region.id)} role="button" tabIndex={0} aria-label={region.displayName} style={{ cursor: "pointer", opacity: reachable || isCurrent ? 1 : 0.7 }}>
-                <circle r={isSelected ? 18 : 14} fill="var(--bg-raise2)" stroke={isCurrent ? "var(--accent)" : "var(--accent-soft)"} strokeWidth={isCurrent ? 4 : 2} />
+              <g
+                key={region.id}
+                className="map-region-node"
+                transform={`translate(${p.x} ${p.y})`}
+                onClick={() => setSelectedId(region.id)}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter" && event.key !== " ") return;
+                  event.preventDefault();
+                  setSelectedId(region.id);
+                }}
+                role="button"
+                tabIndex={0}
+                aria-pressed={isSelected}
+                aria-label={`${region.displayName}${isCurrent ? ", current location" : ""}${!reachable && !isCurrent ? ", route unavailable" : ""}`}
+                style={{ cursor: "pointer", opacity: reachable || isCurrent ? 1 : 0.7 }}
+              >
+                <circle className="map-hit-target" r="52" />
+                <circle
+                  className="map-region-marker"
+                  r={isSelected ? 18 : 14}
+                  fill="var(--bg-raise2)"
+                  stroke={isCurrent ? "var(--accent)" : "var(--accent-soft)"}
+                  strokeWidth={isCurrent ? 4 : 2}
+                />
                 {isCurrent && <text y="5" textAnchor="middle" fill="var(--accent)" fontSize="15">◆</text>}
+                {!reachable && !isCurrent && <text y="5" textAnchor="middle" fill="var(--text-dim)" fontSize="14">×</text>}
                 <text y="-25" textAnchor="middle" fill="var(--text)" fontSize="14" fontWeight="700">{region.displayName}</text>
               </g>
             );
@@ -213,6 +265,15 @@ export function MapView() {
             Map position: {Math.round(positions[selected.id].x)}, {Math.round(positions[selected.id].y)}
           </div>
 
+          {knownSurvivalSources.length > 0 && (
+            <div className="known-here" aria-label="Known local preparation">
+              <strong>Known here</strong>
+              {knownSurvivalSources.map((source) => (
+                <div className="known-here-row" key={source}>{source}</div>
+              ))}
+            </div>
+          )}
+
           <div style={{ marginTop: 10 }}>
             <strong style={{ fontSize: "0.82em" }}>Known activity types</strong>
             <div style={{ marginTop: 6, display: "flex", flexWrap: "wrap", gap: 6 }}>
@@ -241,8 +302,16 @@ export function MapView() {
                 )}
               </div>
               <button disabled={busy} onClick={() => g.travelTo(selected.id)}>
-                Travel · {fmtLoopTime(selectedEff)} · {localTravelSpeed.toFixed(2)}×
+                Travel · {fmtLoopTime(selectedEff)}
               </button>
+              {(localTravelSpeed > 1.0005 || selectedRoute?.activeLabel) && (
+                <div className="route-knowledge" aria-label="Why this route is faster">
+                  {localTravelSpeed > 1.0005 && (
+                    <span>Familiar route · {localTravelSpeed.toFixed(2)}×</span>
+                  )}
+                  {selectedRoute?.activeLabel && <span>{selectedRoute.activeLabel}</span>}
+                </div>
+              )}
             </div>
           )}
           {selected.id !== loop.currentRegionId && selectedUnlocked && !selectedEdge && (
