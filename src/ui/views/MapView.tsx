@@ -231,7 +231,7 @@ export function MapView() {
                 aria-label={`${region.displayName}${isCurrent ? ", current location" : ""}${!reachable && !isCurrent ? ", route unavailable" : ""}`}
                 style={{ cursor: "pointer", opacity: reachable || isCurrent ? 1 : 0.7 }}
               >
-                <circle className="map-hit-target" r="52" />
+                <circle className="map-hit-target" r="56" />
                 <circle
                   className="map-region-marker"
                   r={isSelected ? 18 : 14}
