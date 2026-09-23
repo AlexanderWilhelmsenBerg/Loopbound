@@ -30,7 +30,7 @@ import {
   depositDiscoveredBySearch,
   depositRemaining,
   effectiveActionTimeSec,
-  effectiveTravelTimeSec,
+  resolveTravelEdgeTime,
   explorationKey,
   explorationMilestoneKey,
   explorationProgress,
@@ -681,7 +681,12 @@ export class Game {
     const from = this.content.regions[loop.currentRegionId];
     const edge = from?.travelEdges.find((candidate) => candidate.toRegionId === regionId);
     if (!edge) return;
-    const duration = effectiveTravelTimeSec(this.state, this.content, edge.baseTimeCostSec, loop.currentRegionId);
+    const duration = resolveTravelEdgeTime(
+      this.state,
+      this.content,
+      edge,
+      loop.currentRegionId
+    ).effectiveTimeSec;
     const exertion = resolveActionSemantics(edge).exertion;
     if (this.discloseFromProjection(projectSurvival(this.state, this.content, exertion, duration))) {
       this.notify();
@@ -1126,7 +1131,12 @@ export class Game {
     this.reconcileRoutineSurvivalSupplies();
     this.discloseSurvivalFromCurrentState();
 
-    const durationSec = effectiveTravelTimeSec(this.state, this.content, edge.baseTimeCostSec);
+    const durationSec = resolveTravelEdgeTime(
+      this.state,
+      this.content,
+      edge,
+      loop.currentRegionId
+    ).effectiveTimeSec;
     loop.activeTask = {
       kind: "travel",
       id: regionId,
