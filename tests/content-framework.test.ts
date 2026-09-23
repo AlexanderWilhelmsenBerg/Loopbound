@@ -13,7 +13,7 @@ describe("location-focused Act 1 authoring packs", () => {
     expect(act1.packId).toBe("act1_kidnapping");
     expect(act1.npcs).toHaveLength(6);
     expect(act1.regions).toHaveLength(1);
-    expect(act1.actions).toHaveLength(29);
+    expect(act1.actions).toHaveLength(31);
     expect(act1.storyEvents).toHaveLength(44);
     expect(act1.dialogues).toHaveLength(27);
     expect(act1.loreFragments).toHaveLength(5);
@@ -21,8 +21,9 @@ describe("location-focused Act 1 authoring packs", () => {
     expect(act1.deposits).toHaveLength(2);
 
     expect(act1.actions?.[0]?.id).toBe("act_search_hedgerow");
-    expect(act1.actions?.[act1.actions.length - 2]?.id).toBe("act_confront_wizard");
-    expect(act1.actions?.[act1.actions.length - 1]?.id).toBe("act_rest_tend_self");
+    expect(act1.actions?.[act1.actions.length - 3]?.id).toBe("act_fill_water_at_hollow_spring");
+    expect(act1.actions?.[act1.actions.length - 2]?.id).toBe("act_rest_tend_self");
+    expect(act1.actions?.[act1.actions.length - 1]?.id).toBe("act_buy_travel_provisions");
     expect(act1.storyEvents?.[0]?.id).toBe("evt_opening");
     expect(act1.storyEvents?.[act1.storyEvents.length - 1]?.id).toBe("evt_orchard_stranded");
   });

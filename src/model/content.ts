@@ -17,6 +17,7 @@ export type Condition =
   | { type: "skillCeilingBelow"; skillId: string; value: number }
   | { type: "skillAtCurrentCeiling"; skillId: string }
   | { type: "healthBelow"; value: number }
+  | { type: "needAbove"; need: SurvivalNeedId; value: number }
   | { type: "journalTopicCountAtLeast"; prefix: string; count: number }
   | { type: "region"; regionId: string };
 
@@ -110,6 +111,23 @@ export type ActionCategory = (typeof ACTION_CATEGORIES)[number];
 export const ACTION_EXERTIONS = ["None", "Light", "Moderate", "Heavy", "Extreme"] as const;
 
 export type ActionExertion = (typeof ACTION_EXERTIONS)[number];
+
+export const SURVIVAL_NEEDS = ["hydration", "satiety"] as const;
+export type SurvivalNeedId = (typeof SURVIVAL_NEEDS)[number];
+
+export const SURVIVAL_USE_POLICIES = ["routine", "protected"] as const;
+export type SurvivalUsePolicy = (typeof SURVIVAL_USE_POLICIES)[number];
+
+export interface SurvivalResourceDef {
+  /** Which loop-local need this resource restores. */
+  need: SurvivalNeedId;
+  /** Positive authored restoration, clamped to the normalized need maximum. */
+  restoreAmount: number;
+  /** Routine supplies reconcile automatically; protected supplies are manual-only. */
+  usePolicy: SurvivalUsePolicy;
+  /** Required for routine supplies; lower values are consumed first. */
+  routinePriority?: number;
+}
 
 export const ACTION_PERSISTENCE_SEMANTICS = [
   "loopLocalPhysicalOutcome",
@@ -344,6 +362,8 @@ export interface ResourceDef {
   icon: string;
   startAmount?: number;
   showFromStart?: boolean;
+  /** Optional generic Survival behavior. Absence means this is not a need-restoring supply. */
+  survival?: SurvivalResourceDef;
 }
 
 export interface SchoolTier {
@@ -456,6 +476,23 @@ export interface SkillLearningConfig {
   challengeProfiles: Record<string, SkillChallengeProfile>;
 }
 
+export interface SurvivalNeedBalanceConfig {
+  baseDrainPerHour: number;
+  autoUseThreshold: number;
+  zeroHealthDamagePerHour: number;
+}
+
+export interface SurvivalBalanceConfig {
+  /** Slice 9 uses one normalized 0..100 scale for both needs. */
+  needMax: number;
+  hydration: SurvivalNeedBalanceConfig;
+  satiety: SurvivalNeedBalanceConfig;
+  exertionMultipliers: Record<
+    ActionExertion,
+    { hydration: number; satiety: number }
+  >;
+}
+
 export interface BalanceConfig {
   timeScale: number;
   doomClockTotalSec: number;
@@ -470,6 +507,7 @@ export interface BalanceConfig {
   };
   mastery: MasteryConfig;
   skillLearning: SkillLearningConfig;
+  survival: SurvivalBalanceConfig;
   search: {
     timeGrowth: number;
     defaultMaxSearchesPerLoop: number;

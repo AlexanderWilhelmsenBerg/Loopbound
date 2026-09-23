@@ -775,3 +775,309 @@ test("Slice 8 fatal summary takes accessible focus and continues by keyboard", a
   await expect(page.locator(".health-status")).toHaveCount(0);
 });
 
+
+
+test("Slice 9 Survival HUD, supplies and manual use stay usable at 400px / 1.3x", async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 800 });
+  await page.getByRole("button", { name: "A boy" }).click();
+  await closeDialogue(page);
+
+  // Fresh play leaks no future need placeholder in visual or accessibility output.
+  await expect(page.locator(".need-status")).toHaveCount(0);
+  await expect(page.getByText(/Hydration|Satiety/, { exact: true })).toHaveCount(0);
+
+  const nav = page.getByRole("navigation", { name: "Game screens" });
+  await nav.getByRole("button", { name: /Settings/ }).click();
+  await page.getByLabel("Text size").selectOption("1.3");
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export save" }).click();
+  const download = await downloadPromise;
+  const downloadPath = await download.path();
+  if (!downloadPath) throw new Error("Exported save had no local path");
+  const exported = readFileSync(downloadPath, "utf8").trim();
+  const save = JSON.parse(Buffer.from(exported, "base64").toString("utf8"));
+
+  save.flags ??= {};
+  save.flags.wore_amulet_once = true;
+  save.loop.loopNumber = 2;
+  save.loop.currentRegionId = "amulet_hollow";
+  save.loop.activeTask = null;
+  save.loop.ended = null;
+  save.loop.health = 63.5;
+  save.loop.healthDisclosed = true;
+  save.loop.hydration = 63.5;
+  save.loop.satiety = 50;
+  save.loop.hydrationDisclosed = true;
+  save.loop.satietyDisclosed = true;
+  save.loop.resources ??= {};
+  save.loop.resources.water_portion = 2;
+  save.loop.resources.food_ration = 1;
+
+  const encoded = Buffer.from(JSON.stringify(save), "utf8").toString("base64");
+  await page.getByPlaceholder("Paste an exported save here to import…").fill(encoded);
+  await page.getByRole("button", { name: "Import save" }).click();
+  await expect(page.getByText("Save imported.")).toBeVisible();
+
+  await nav.getByRole("button", { name: /World/ }).click();
+
+  await expect(page.locator(".health-status")).toContainText("63.5/100 Health");
+  const hydration = page.getByRole("progressbar", { name: /Hydration: 63\.5 of 100, Thirsty/ });
+  const satiety = page.getByRole("progressbar", { name: /Satiety: 50\.0 of 100, Hungry/ });
+  await expect(hydration).toBeVisible();
+  await expect(satiety).toBeVisible();
+
+  const supplies = page.getByLabel("Carried supplies");
+  await expect(supplies).toContainText("Water ×2");
+  await expect(supplies).toContainText("Rations ×1");
+  await expect(supplies).toContainText("+40 Hydration");
+  await expect(supplies).toContainText("+35 Satiety");
+
+  // Survival stock has exactly one quantity surface: it is not duplicated in the top bar.
+  await expect(page.locator(".topbar")).not.toContainText("Water");
+  await expect(page.locator(".topbar")).not.toContainText("Rations");
+
+  const drink = supplies.getByRole("button", { name: "Drink" });
+  const eat = supplies.getByRole("button", { name: "Eat" });
+  await expect(drink).toBeVisible();
+  await expect(eat).toBeVisible();
+  expect((await drink.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  expect((await eat.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+  const rest = page.locator(".action-row", { hasText: "Rest and tend yourself" });
+  await expect(rest).toContainText("30m");
+  await expect(rest).toContainText("Light supply use while time passes");
+  const restButton = rest.getByRole("button", { name: /Rest and tend yourself/ }).first();
+  expect((await restButton.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+  const announcement = page.locator(".survival-announcement");
+  const before = await announcement.textContent();
+  await page.waitForTimeout(250);
+  await expect(announcement).toHaveText(before ?? "");
+
+  await drink.focus();
+  await expect(drink).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("progressbar", { name: /Hydration: 100 of 100, Hydrated/ })).toBeVisible();
+  await expect(supplies).toContainText("Water ×1");
+
+  await eat.focus();
+  await expect(eat).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("progressbar", { name: /Satiety: 85\.0 of 100, Fed/ })).toBeVisible();
+  await expect(supplies).not.toContainText("Rations ×1");
+
+  const noHorizontalOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth,
+  );
+  expect(noHorizontalOverflow).toBe(true);
+});
+
+
+test("Slice 9 discloses Health then Hydration then Satiety through legitimate production choices", async ({ page }) => {
+  await page.getByRole("button", { name: "A boy" }).click();
+  await closeDialogue(page);
+  const nav = page.getByRole("navigation", { name: "Game screens" });
+
+  await nav.getByRole("button", { name: /Settings/ }).click();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export save" }).click();
+  const download = await downloadPromise;
+  const downloadPath = await download.path();
+  if (!downloadPath) throw new Error("Exported save had no local path");
+  const exported = readFileSync(downloadPath, "utf8").trim();
+  const save = JSON.parse(Buffer.from(exported, "base64").toString("utf8"));
+
+  save.flags ??= {};
+  save.flags.wore_amulet_once = true;
+  save.flags.school_evocation_known = true;
+  save.flags.first_sentry_win = true;
+  save.loop.loopNumber = 2;
+  save.loop.currentRegionId = "amulet_hollow";
+  save.loop.activeTask = null;
+  save.loop.ended = null;
+  save.loop.worldState ??= {};
+  delete save.loop.worldState.sentry_down;
+  delete save.loop.worldState.has_sword;
+  save.loop.sweepsThisLoop ??= {};
+  save.loop.sweepsThisLoop.amulet_hollow = 999;
+  save.loop.health = 100;
+  save.loop.healthDisclosed = false;
+  save.loop.hydration = 100;
+  save.loop.hydrationDisclosed = false;
+  save.loop.satiety = 71;
+  save.loop.satietyDisclosed = false;
+  save.loop.resources ??= {};
+  save.loop.resources.water_portion = 0;
+  save.loop.resources.food_ration = 0;
+  save.loop.resources.mana = 20;
+  save.persistent.aptitude.evocation.level = 1;
+  save.persistent.journal ??= { topics: [] };
+  save.persistent.journal.topics = ["poi_hollow_spring"];
+
+  const encoded = Buffer.from(JSON.stringify(save), "utf8").toString("base64");
+  await page.getByPlaceholder("Paste an exported save here to import…").fill(encoded);
+  await page.getByRole("button", { name: "Import save" }).click();
+  await expect(page.getByText("Save imported.")).toBeVisible();
+  await nav.getByRole("button", { name: /World/ }).click();
+
+  // A legitimately rendered known-danger Method reveals Health first. With no
+  // carried water and no projected pressure yet, both needs remain undisclosed.
+  await expect(page.locator(".health-status")).toBeVisible();
+  await expect(page.getByRole("progressbar", { name: /Hydration:/ })).toHaveCount(0);
+  await expect(page.getByRole("progressbar", { name: /Satiety:/ })).toHaveCount(0);
+
+  // Complete the real known Cold Spring action. Its physical water grant makes
+  // Hydration relevant after Health, while still-fed Satiety remains hidden.
+  const spring = page.locator(".action-row", { hasText: "Fill water at the Cold Spring" });
+  await expect(spring).toBeVisible();
+  const fill = spring.getByRole("button", { name: /Fill water/ }).first();
+  await fill.focus();
+  await expect(fill).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Carried supplies")).toContainText("Water ×2", { timeout: 7_000 });
+  await expect(page.getByRole("progressbar", { name: /Hydration:/ })).toBeVisible();
+  await expect(page.getByRole("progressbar", { name: /Satiety:/ })).toHaveCount(0);
+
+  const sentry = page.locator(".action-row", { hasText: "Deal with the bandit sentry" });
+  const evocation = sentry.getByRole("button", { name: /Evocation/ }).first();
+  await expect(evocation).toBeVisible();
+  await evocation.focus();
+  await expect(evocation).toBeFocused();
+  await page.keyboard.press("Enter");
+
+  const activeMethod = page.locator(".task-method");
+  await expect(activeMethod).toContainText("Approach: Evocation");
+  await expect(activeMethod).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.getByText("Time is waiting", { exact: false })).toBeVisible();
+
+  // The real dangerous action makes Rest relevant. Its exact projection now
+  // makes Satiety a legitimate planning concern, completing the disclosure chain.
+  await expect(page.getByRole("progressbar", { name: /Satiety:/ })).toBeVisible();
+});
+
+test("Slice 9 production supplies, advisories and auto-use emit one coherent accessible event", async ({ page }) => {
+  await page.getByRole("button", { name: "A boy" }).click();
+  await closeDialogue(page);
+  const nav = page.getByRole("navigation", { name: "Game screens" });
+
+  await nav.getByRole("button", { name: /Settings/ }).click();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export save" }).click();
+  const download = await downloadPromise;
+  const downloadPath = await download.path();
+  if (!downloadPath) throw new Error("Exported save had no local path");
+  const exported = readFileSync(downloadPath, "utf8").trim();
+  const save = JSON.parse(Buffer.from(exported, "base64").toString("utf8"));
+
+  save.flags ??= {};
+  save.flags.wore_amulet_once = true;
+  save.flags.map_known_village_bellhollow = true;
+  save.loop.loopNumber = 2;
+  save.loop.currentRegionId = "amulet_hollow";
+  save.loop.activeTask = null;
+  save.loop.ended = null;
+  save.loop.health = 90;
+  save.loop.healthDisclosed = true;
+  save.loop.hydration = 40.1;
+  save.loop.hydrationDisclosed = true;
+  save.loop.satiety = 100;
+  save.loop.satietyDisclosed = false;
+  save.loop.resources ??= {};
+  save.loop.resources.water_portion = 1;
+  save.loop.resources.food_ration = 0;
+  save.loop.resources.gold = 8;
+  save.loop.log = [];
+  save.persistent.journal ??= { topics: [] };
+  save.persistent.journal.topics ??= [];
+  if (!save.persistent.journal.topics.includes("poi_hollow_spring")) {
+    save.persistent.journal.topics.push("poi_hollow_spring");
+  }
+  save.persistent.unlockedRegions ??= [];
+  if (!save.persistent.unlockedRegions.includes("village_bellhollow")) {
+    save.persistent.unlockedRegions.push("village_bellhollow");
+  }
+
+  const importCurrentSave = async () => {
+    await nav.getByRole("button", { name: /Settings/ }).click();
+    const encoded = Buffer.from(JSON.stringify(save), "utf8").toString("base64");
+    await page.getByPlaceholder("Paste an exported save here to import…").fill(encoded);
+    await page.getByRole("button", { name: "Import save" }).click();
+    await expect(page.getByText("Save imported.")).toBeVisible();
+  };
+
+  await importCurrentSave();
+  await nav.getByRole("button", { name: /World/ }).click();
+
+  const spring = page.locator(".action-row", { hasText: "Fill water at the Cold Spring" });
+  await expect(spring).toBeVisible();
+  await expect(spring).toContainText("Water likely needed");
+
+  // The same exact engine projection feeds the known direct route.
+  await nav.getByRole("button", { name: /Routes/ }).click();
+  await page.getByRole("button", { name: "Bellhollow" }).click();
+  const route = page.locator(".route-execute");
+  await expect(route).toContainText("Light exertion");
+  await expect(route).toContainText("Water likely needed");
+
+  await nav.getByRole("button", { name: /World/ }).click();
+  const fill = spring.getByRole("button", { name: /Fill water/ }).first();
+  await fill.focus();
+  await expect(fill).toBeFocused();
+  await page.keyboard.press("Enter");
+
+  // Hydration crosses 40 after 120 lived seconds. The toast is the one polite
+  // live announcement for this auto-use; the semantic state live region must
+  // not separately announce the immediate recovery to Hydrated.
+  const toastRegion = page.locator(".toasts[role='status']");
+  await expect(toastRegion).toContainText("Water used automatically", { timeout: 6_000 });
+  await expect(
+    page.locator('[role="status"]', { hasText: "Water used automatically" }),
+  ).toHaveCount(1);
+  await expect(page.locator(".survival-announcement")).toHaveText("");
+
+  // The Activity transcript contains one coherent routine-use event and no
+  // transient "Dehydrated" event that was immediately resolved by that use.
+  const expand = page.getByRole("button", { name: /Read the full transcript/ });
+  await expect(expand).toBeVisible();
+  await expand.click();
+  const showActivity = page.getByRole("button", { name: /Show activity/ });
+  await expect(showActivity).toBeVisible();
+  await showActivity.click();
+  await expect(page.locator("#story-log .log-entry", { hasText: "Routine supply" })).toHaveCount(1);
+  await expect(page.locator("#story-log .log-entry", { hasText: "Dehydrated" })).toHaveCount(0);
+
+  // Let the production spring action finish: the consumed carried portion is
+  // gone and completion grants exactly two fresh portions.
+  await expect(page.getByLabel("Carried supplies")).toContainText("Water ×2", { timeout: 7_000 });
+
+  // Reuse the exported production save to exercise the real Bellhollow purchase
+  // path rather than a synthetic resource grant.
+  save.loop.currentRegionId = "village_bellhollow";
+  save.loop.activeTask = null;
+  save.loop.health = 90;
+  save.loop.healthDisclosed = true;
+  save.loop.hydration = 80;
+  save.loop.hydrationDisclosed = true;
+  save.loop.satiety = 60;
+  save.loop.satietyDisclosed = true;
+  save.loop.resources.water_portion = 0;
+  save.loop.resources.food_ration = 0;
+  save.loop.resources.gold = 8;
+  save.loop.log = [];
+
+  await importCurrentSave();
+  await nav.getByRole("button", { name: /World/ }).click();
+  const provisions = page.locator(".action-row", { hasText: "Buy travel provisions" });
+  await expect(provisions).toBeVisible();
+  await expect(provisions).toContainText("5m");
+  await expect(provisions).toContainText("No exertion");
+  await expect(provisions).toContainText("4 Gold");
+
+  const buy = provisions.getByRole("button", { name: /Buy provisions/ }).first();
+  await buy.focus();
+  await expect(buy).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator('.res-chip[title="Gold"]')).toContainText("4");
+  await expect(page.getByLabel("Carried supplies")).toContainText("Rations ×2", { timeout: 7_000 });
+});

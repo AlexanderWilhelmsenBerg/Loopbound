@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { game, useGameRev } from "../gameInstance";
 import { fmtLoopTime } from "../../engine/num";
 import { allConditionsMet } from "../../engine/conditions";
@@ -66,6 +66,31 @@ export function MapView() {
   const selectedEff = selectedEdge
     ? effectiveTravelTimeSec(g.state, g.content, selectedEdge.baseTimeCostSec, loop.currentRegionId)
     : 0;
+  const selectedExertion = selectedEdge ? resolveActionSemantics(selectedEdge).exertion : null;
+  const selectedAdvisory =
+    selectedEdge && selectedExertion
+      ? g.survivalAdvisory(selectedExertion, selectedEff)
+      : null;
+
+  useEffect(() => {
+    if (
+      busy ||
+      !selected ||
+      selected.id === loop.currentRegionId ||
+      !selectedUnlocked ||
+      !selectedEdge
+    ) {
+      return;
+    }
+    g.discloseSurvivalForRenderedTravel(selected.id);
+  }, [
+    g,
+    busy,
+    selected,
+    selectedEdge,
+    selectedUnlocked,
+    loop.currentRegionId,
+  ]);
 
   const edges: { from: string; to: string; baseTimeCostSec: number }[] = [];
   const seen = new Set<string>();
@@ -204,9 +229,21 @@ export function MapView() {
             </div>
           )}
           {selected.id !== loop.currentRegionId && selectedUnlocked && selectedEdge && (
-            <button style={{ marginTop: 10 }} disabled={busy} onClick={() => g.travelTo(selected.id)}>
-              Travel · {fmtLoopTime(selectedEff)} · {localTravelSpeed.toFixed(2)}×
-            </button>
+            <div className="route-execute" style={{ marginTop: 10 }}>
+              <div className="method-outcome">
+                {(loop.hydrationDisclosed || loop.satietyDisclosed) && selectedExertion && (
+                  <span className="exertion-tag">
+                    {selectedExertion === "None" ? "No exertion" : `${selectedExertion} exertion`}
+                  </span>
+                )}
+                {selectedAdvisory && (
+                  <span className="survival-advisory">⚠ {selectedAdvisory}</span>
+                )}
+              </div>
+              <button disabled={busy} onClick={() => g.travelTo(selected.id)}>
+                Travel · {fmtLoopTime(selectedEff)} · {localTravelSpeed.toFixed(2)}×
+              </button>
+            </div>
           )}
           {selected.id !== loop.currentRegionId && selectedUnlocked && !selectedEdge && (
             <div className="hint" style={{ marginTop: 8 }}>No direct route from {current?.displayName}.</div>

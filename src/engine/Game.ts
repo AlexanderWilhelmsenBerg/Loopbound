@@ -7,8 +7,11 @@ import type {
   ExplorationMilestone,
   Grant,
   RegionDef,
+  ActionExertion,
+  SurvivalNeedId,
   XpSourceType,
 } from "../model/content";
+import { resolveActionSemantics } from "../model/content";
 import type {
   GameState,
   LoopEndCause,
@@ -18,7 +21,7 @@ import type {
 import { emptyPersistent } from "../model/types";
 import { allConditionsMet } from "./conditions";
 import { applyEffects, evaluateEvents, type EffectContext } from "./EventEngine";
-import { createLoopState, regionUnlocked, settleLoop, xpForNextLevel } from "./LoopManager";
+import { createLoopState, regionKnown, regionUnlocked, settleLoop, xpForNextLevel } from "./LoopManager";
 import {
   canSearchAgain,
   clampExactPracticeGain,
@@ -41,6 +44,17 @@ import {
   resolvedMethodDanger,
   restoreHealth as restoreLoopHealth,
 } from "./health";
+import {
+  ensureResourceDefaults,
+  formatNeed,
+  manualUseSurvivalResource,
+  projectSurvival,
+  qualitativeSurvivalAdvisory,
+  reconcileRoutineSupplies,
+  resolvedSurvivalResource,
+  type SurvivalProjection,
+  type SurvivalUseEvent,
+} from "./survival";
 import { deserializeGameState, SAVE_VERSION, serializeGameState } from "./serialize";
 import type { SaveAdapter } from "../platform/saveAdapter";
 
@@ -150,6 +164,9 @@ export class Game {
     this.dialogueQueue = [];
     this.loggedDialogueLines.clear();
 
+    ensureResourceDefaults(this.state, this.content);
+    this.discloseSurvivalFromCurrentState();
+
     if (state.loop.ended) {
       // Settlement already banked retained progression. Keep the ended body
       // intact behind the summary; only Begin Next Loop creates a fresh body.
@@ -160,8 +177,12 @@ export class Game {
       // canonical death before offline time or another action can execute.
       this.endLoop("death", "Your body gives out.");
       return;
-    } else if (opts.offline) {
-      this.applyOfflineProgress();
+    } else {
+      // Only an active living body may reconcile imported threshold stock.
+      // Ended saves stay frozen behind their summary and malformed Health-zero
+      // saves settle death before any physical inventory can be spent.
+      this.reconcileRoutineSurvivalSupplies();
+      if (opts.offline) this.applyOfflineProgress();
     }
 
     const pending = state.loop.pendingDialogue;
@@ -237,6 +258,9 @@ export class Game {
       endLoop: (cause, headline) => this.endLoop(cause, headline),
       grantAptitudeXp: (school, amount, sourceType) =>
         this.grantAptitudeXp(school, amount, sourceType),
+      grantResource: (resourceId, amount) => {
+        this.addResource(resourceId, amount);
+      },
       toast: (text) => this.toast(text),
       playMusicCue: (cueId) => {
         this.currentMusicCue = cueId; // AudioManager hook — pre-rendered loops post-MVP (spec §11.6)
@@ -340,7 +364,7 @@ export class Game {
     evaluateEvents(this.ctx(), { kind: "tick" });
   }
 
-  private tickGenerators(loopDt: number): void {
+  protected tickGenerators(loopDt: number): void {
     const loop = this.state.loop;
     for (const [genId, inst] of Object.entries(loop.generators)) {
       if (inst.owned <= 0) continue;
@@ -370,12 +394,12 @@ export class Game {
           frac *
           boost *
           yieldMultiplier(this.state, this.content, out.resourceId);
-        loop.resources[out.resourceId] = (loop.resources[out.resourceId] ?? D(0)).add(amount);
+        this.addResource(out.resourceId, amount);
       }
     }
   }
 
-  private accrueStudy(school: SchoolId, loopDt: number): void {
+  protected accrueStudy(school: SchoolId, loopDt: number): void {
     const def = this.content.schools[school];
     if (!def) return;
     const apt = this.aptitudeFor(school);
@@ -481,14 +505,41 @@ export class Game {
     );
   }
 
-  /** Only legitimately discovered Methods may expose a lock reason. lockedHint
-   *  is player-safe presentation copy; it never authorizes discovery itself. */
+  /** Only legitimately discovered Methods may expose a lock reason. Generic
+   * need conditions can provide player-safe reasons once that need is disclosed;
+   * authored lockedHint remains the fallback for other requirements. */
+  methodBlockedReason(method: ActionMethod): string | null {
+    if (!this.methodDiscovered(method) || allConditionsMet(this.state, this.content, method.requirements)) {
+      return null;
+    }
+
+    const blockedNeeds = (method.requirements ?? [])
+      .filter((condition) =>
+        condition.type === "needAbove" &&
+        this.state.loop[condition.need] <= condition.value
+      )
+      .map((condition) => condition.type === "needAbove" ? condition.need : null)
+      .filter((need): need is SurvivalNeedId => need !== null)
+      .filter((need) =>
+        need === "hydration"
+          ? this.state.loop.hydrationDisclosed
+          : this.state.loop.satietyDisclosed
+      );
+
+    const needsWater = blockedNeeds.includes("hydration");
+    const needsFood = blockedNeeds.includes("satiety");
+    if (needsWater && needsFood) return "Need water and food";
+    if (needsWater) return "Need water";
+    if (needsFood) return "Need food";
+    return method.lockedHint ?? null;
+  }
+
   shownLockedMethods(action: ActionDef): ActionMethod[] {
     return action.methods.filter(
-      (m) =>
-        this.methodDiscovered(m) &&
-        m.lockedHint !== undefined &&
-        !allConditionsMet(this.state, this.content, m.requirements)
+      (method) =>
+        this.methodDiscovered(method) &&
+        !allConditionsMet(this.state, this.content, method.requirements) &&
+        this.methodBlockedReason(method) !== null
     );
   }
 
@@ -536,6 +587,120 @@ export class Game {
     if (!shouldDisclose) return;
     this.state.loop.healthDisclosed = true;
     this.notify();
+  }
+
+  /** State-only disclosure predicates. Projection is handled only when a
+   *  concrete rendered choice calls one of the methods below. */
+  protected discloseSurvivalFromCurrentState(): boolean {
+    const loop = this.state.loop;
+    if (loop.ended) return false;
+    let changed = false;
+
+    if (loop.healthDisclosed && !loop.hydrationDisclosed) {
+      const carriesHydrationSupply = Object.values(this.content.resources).some((resource) => {
+        const survival = resolvedSurvivalResource(resource);
+        return (
+          survival !== undefined &&
+          survival !== null &&
+          survival.need === "hydration" &&
+          (loop.resources[resource.id] ?? D(0)).gte(1)
+        );
+      });
+      if (loop.hydration < 70 || carriesHydrationSupply) {
+        loop.hydrationDisclosed = true;
+        changed = true;
+      }
+    }
+
+    if (loop.hydrationDisclosed && !loop.satietyDisclosed && loop.satiety < 70) {
+      loop.satietyDisclosed = true;
+      changed = true;
+    }
+    return changed;
+  }
+
+  /** Safe for presentation to call: it inspects current state only and never
+   *  scans hidden future actions/routes. */
+  discloseSurvivalFromState(): void {
+    if (this.discloseSurvivalFromCurrentState()) this.notify();
+  }
+
+  private discloseFromProjection(projection: SurvivalProjection): boolean {
+    const loop = this.state.loop;
+    let changed = this.discloseSurvivalFromCurrentState();
+    if (!loop.healthDisclosed) return changed;
+
+    if (
+      !loop.hydrationDisclosed &&
+      (projection.hydration < 70 ||
+        projection.hydrationRoutineUses > 0 ||
+        projection.hydrationReachedZero)
+    ) {
+      loop.hydrationDisclosed = true;
+      changed = true;
+    }
+
+    if (
+      loop.hydrationDisclosed &&
+      !loop.satietyDisclosed &&
+      (projection.satiety < 70 ||
+        projection.satietyRoutineUses > 0 ||
+        projection.satietyReachedZero)
+    ) {
+      loop.satietyDisclosed = true;
+      changed = true;
+    }
+    return changed;
+  }
+
+  /** Projection disclosure is authorized only by a rendered, currently
+   *  startable Action/Method. React supplies ids; the engine re-validates them. */
+  discloseSurvivalForRenderedAction(actionId: string, methodId: string): void {
+    const loop = this.state.loop;
+    if (loop.ended || loop.activeTask || loop.health <= 0) return;
+    const action = this.visibleActions().find((candidate) => candidate.id === actionId);
+    if (!action || (action.repeatable === false && this.actionDoneThisLoop(action.id))) return;
+    if (!this.actionReady(action)) return;
+    const method = action.methods.find((candidate) => candidate.id === methodId);
+    if (!method || !this.methodAvailable(method) || !this.canAffordMethod(method)) return;
+    const duration = effectiveActionTimeSec(this.state, this.content, action, method);
+    const exertion = resolveActionSemantics(action, method).exertion;
+    if (this.discloseFromProjection(projectSurvival(this.state, this.content, exertion, duration))) {
+      this.notify();
+    }
+  }
+
+  /** Route projection obeys the same knowledge/startability boundary as the
+   *  rendered Routes surface. */
+  discloseSurvivalForRenderedTravel(regionId: string): void {
+    const loop = this.state.loop;
+    if (loop.ended || loop.activeTask || loop.health <= 0) return;
+    if (!regionKnown(this.state, this.content, regionId) || !regionUnlocked(this.state, this.content, regionId)) {
+      return;
+    }
+    const from = this.content.regions[loop.currentRegionId];
+    const edge = from?.travelEdges.find((candidate) => candidate.toRegionId === regionId);
+    if (!edge) return;
+    const duration = effectiveTravelTimeSec(this.state, this.content, edge.baseTimeCostSec, loop.currentRegionId);
+    const exertion = resolveActionSemantics(edge).exertion;
+    if (this.discloseFromProjection(projectSurvival(this.state, this.content, exertion, duration))) {
+      this.notify();
+    }
+  }
+
+  survivalProjection(exertion: ActionExertion, durationSec: number): SurvivalProjection {
+    return projectSurvival(this.state, this.content, exertion, durationSec);
+  }
+
+  survivalAdvisory(exertion: ActionExertion, durationSec: number): string | null {
+    return qualitativeSurvivalAdvisory(
+      this.state,
+      this.content,
+      exertion,
+      durationSec,
+      this.state.loop.hydrationDisclosed,
+      this.state.loop.satietyDisclosed
+    );
   }
 
   /** Deposit-aware readiness: a picked-over patch yields nothing until you
@@ -587,9 +752,17 @@ export class Game {
 
     if (!this.actionReady(action)) return false;
 
+    // Establish a legitimate startable Method before start-boundary auto-use.
+    // In particular, Rest at a zero need is not allowed to bootstrap itself by
+    // consuming routine stock as part of an otherwise-illegal start attempt.
     const methods = action.methods.filter((m) => this.methodAvailable(m));
     const method = methodId ? methods.find((m) => m.id === methodId) : methods[0];
     if (!method || !this.canAffordMethod(method)) return false;
+
+    this.reconcileRoutineSurvivalSupplies();
+    this.discloseSurvivalFromCurrentState();
+    if (!this.methodAvailable(method) || !this.canAffordMethod(method)) return false;
+
     const danger = resolvedMethodDanger(method);
     if (danger === undefined) return false;
     if (danger?.disclosure === "known") loop.healthDisclosed = true;
@@ -787,7 +960,7 @@ export class Game {
             break;
           }
         }
-        loop.resources[grant.resourceId] = (loop.resources[grant.resourceId] ?? D(0)).add(amount);
+        this.addResource(grant.resourceId, amount);
         break;
       }
       case "restoreHealth": {
@@ -802,6 +975,129 @@ export class Game {
         evaluateEvents(this.ctx(), { kind: "flagSet", flag: grant.flag });
         break;
     }
+  }
+
+  private survivalNeedDisclosed(need: SurvivalNeedId): boolean {
+    return need === "hydration"
+      ? this.state.loop.hydrationDisclosed
+      : this.state.loop.satietyDisclosed;
+  }
+
+  private survivalBatchStockText(batch: SurvivalUseEvent[]): string {
+    const ids = [...new Set(batch.map((event) => event.resourceId))];
+    return ids
+      .map((id) => {
+        const name = this.content.resources[id]?.displayName ?? id;
+        const remaining = this.state.loop.resources[id] ?? D(0);
+        return `${name} ×${remaining.toString()}`;
+      })
+      .join(", ");
+  }
+
+  private survivalBatchUsedText(batch: SurvivalUseEvent[]): string {
+    const counts = new Map<string, { name: string; count: number }>();
+    for (const event of batch) {
+      const current = counts.get(event.resourceId);
+      counts.set(event.resourceId, {
+        name: event.resourceName,
+        count: (current?.count ?? 0) + 1,
+      });
+    }
+    return [...counts.values()]
+      .map(({ name, count }) => `${name} ×${count}`)
+      .join(", ");
+  }
+
+  /** One reconciliation batch can consume several small portions, but player
+   * feedback stays one coherent event per affected need. Before disclosure it
+   * reports only ordinary inventory truth; exact need values stay hidden. */
+  protected reconcileRoutineSurvivalSupplies(onlyNeed?: SurvivalNeedId): SurvivalUseEvent[] {
+    const events = reconcileRoutineSupplies(this.state, this.content, onlyNeed);
+    for (const need of ["hydration", "satiety"] as const) {
+      const batch = events.filter((event) => event.need === need);
+      if (batch.length === 0) continue;
+
+      const first = batch[0];
+      const last = batch[batch.length - 1];
+      const used = this.survivalBatchUsedText(batch);
+      const stock = this.survivalBatchStockText(batch);
+      const disclosed = this.survivalNeedDisclosed(need);
+      const needName = need === "hydration" ? "Hydration" : "Satiety";
+      const detail = disclosed
+        ? `${needName} ${formatNeed(first.before)} → ${formatNeed(last.after)} · remaining ${stock}`
+        : `remaining ${stock}`;
+
+      appendActivityLog(this.state, {
+        kind: "action",
+        title: disclosed ? "Routine supply" : "Carried supply used",
+        text: disclosed
+          ? `Automatic · ${used} · ${detail}`
+          : `${used} used · ${detail}`,
+      });
+
+      this.toast(
+        disclosed
+          ? `${need === "hydration" ? "Water" : "Food"} used automatically: ${used} · ${detail}`
+          : `${used} used · ${detail}`
+      );
+    }
+    return events;
+  }
+
+  /** Central resource acquisition path so routine supplies reconcile exactly
+   *  after inventory arrives, regardless of whether it came from an action,
+   *  event or generator. */
+  private addResource(resourceId: string, amount: number): number {
+    if (!Number.isFinite(amount) || amount <= 0) return 0;
+    const resource = this.content.resources[resourceId];
+    if (!resource) return 0;
+    const before = this.state.loop.resources[resourceId] ?? D(0);
+    this.state.loop.resources[resourceId] = before.add(amount);
+
+    const survival = resolvedSurvivalResource(resource);
+    if (
+      survival !== undefined &&
+      survival !== null &&
+      survival.need === "hydration" &&
+      this.state.loop.healthDisclosed &&
+      this.state.loop.resources[resourceId].gte(1)
+    ) {
+      this.state.loop.hydrationDisclosed = true;
+    }
+
+    if (survival !== undefined && survival !== null && survival.usePolicy === "routine") {
+      this.reconcileRoutineSurvivalSupplies(survival.need);
+    }
+    this.discloseSurvivalFromCurrentState();
+    return amount;
+  }
+
+  /** Generic zero-time manual use for routine or protected Survival supplies. */
+  useSurvivalResource(resourceId: string): boolean {
+    if (this.state.loop.ended || this.state.loop.health <= 0) return false;
+    const event = manualUseSurvivalResource(this.state, this.content, resourceId);
+    if (!event) return false;
+    this.discloseSurvivalFromCurrentState();
+
+    const disclosed = this.survivalNeedDisclosed(event.need);
+    const needName = event.need === "hydration" ? "Hydration" : "Satiety";
+    const remaining = this.state.loop.resources[event.resourceId] ?? D(0);
+    const detail = disclosed
+      ? `${needName} ${formatNeed(event.before)} → ${formatNeed(event.after)} · remaining ${event.resourceName} ×${remaining.toString()}`
+      : `remaining ${event.resourceName} ×${remaining.toString()}`;
+
+    appendActivityLog(this.state, {
+      kind: "action",
+      title: "Supply used",
+      text: `Manual · ${event.resourceName} ×1 · ${detail}`,
+    });
+    this.toast(
+      disclosed
+        ? `${event.need === "hydration" ? "Drank" : "Ate"} ${event.resourceName}: ${detail}`
+        : `Used ${event.resourceName}: ${detail}`
+    );
+    this.notify();
+    return true;
   }
 
   /** Completion-only generic recovery primitive used by authored content. */
@@ -826,6 +1122,9 @@ export class Game {
     const from = this.content.regions[loop.currentRegionId];
     const edge = from?.travelEdges.find((e) => e.toRegionId === regionId);
     if (!edge || !regionUnlocked(this.state, this.content, regionId)) return false;
+
+    this.reconcileRoutineSurvivalSupplies();
+    this.discloseSurvivalFromCurrentState();
 
     const durationSec = effectiveTravelTimeSec(this.state, this.content, edge.baseTimeCostSec);
     loop.activeTask = {
@@ -852,6 +1151,8 @@ export class Game {
     if (loop.ended || loop.activeTask) return false;
     const def = this.content.schools[school];
     if (!def || !this.schoolUnlocked(school)) return false;
+    this.reconcileRoutineSurvivalSupplies();
+    this.discloseSurvivalFromCurrentState();
     loop.activeTask = {
       kind: "study",
       id: school,

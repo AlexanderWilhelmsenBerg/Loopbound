@@ -1,511 +1,287 @@
 # Loopbound Survival — Health, Hydration, Satiety, Risk, and Productive Death
 
-**Status:** Slice 8 Health is implemented on Forgejo PR #9 but remains unmerged. Hydration, Satiety, exertion drain and later Survival systems remain planned Slice-9+ work.  
+**Status:** Slice 8 Health is shipped. Slice 9 Hydration, Satiety, exertion and routine supplies are implemented on the current Slice-9 implementation PR and remain unshipped until independent acceptance and manual merge.  
 **Owner:** Agent 20 — Gameplay Mechanics & Balance.  
-**Related:** `plan.md`, `docs/gameplay/skill.md`, `docs/gameplay/magic.md`, and the current Act 1–3 story briefs.
+**Related:** `plan.md`, `sprint-planning/slice 9/00-integration.md`, `CONTENT_AUTHORING.md`, `docs/gameplay/skill.md`, and `docs/gameplay/magic.md`.
 
-Survival exists to create route decisions, preparation pressure, and meaningful danger. It must reinforce Loopbound's central fantasy:
+Survival creates route decisions, preparation pressure and meaningful danger. It reinforces Loopbound's central fantasy:
 
 > **Every meaningful attempt can teach. The body resets; what was genuinely learned does not.**
 
-Survival is not a punishment layer placed on top of the loop. A failed fight, failed hunt, magical accident, or other dangerous attempt can reset the body while still producing persistent understanding, Skill practice, exact Mastery, or discovered Knowledge.
+The physical body resets each loop. Knowledge of sources, routes, hazards and techniques can persist through the existing Knowledge, Skill, Aptitude and Mastery systems. Survival itself does not add a permanent-stat treadmill.
 
-## 1. Three loop-local survival resources
+## 1. Three loop-local body values
 
-The broader Survival design uses three loop-local values, each conceptually normalized to `0–100`. **Slice 8 implements Health only**:
+The current model uses three independent loop-local values:
 
-- **Health** — immediate bodily condition and danger;
-- **Hydration** — the faster expedition clock;
-- **Satiety** — the slower expedition clock.
+- **Health** — immediate bodily condition and the canonical fatal resource;
+- **Hydration** — the faster expedition pressure;
+- **Satiety** — the slower expedition pressure.
 
-All three are **loop-local physical state**. They reset with the world. Ordinary progression should not permanently raise their maxima, grant generic permanent metabolism reductions, or otherwise turn the protagonist's resetting body into a traditional permanent-stat treadmill.
+All use a normalized `0..100` range. A fresh body starts at 100/100/100. Hydration and Satiety have separate loop-local disclosure latches; no Survival need or disclosure latch becomes permanent progression.
 
-Knowledge of springs, wells, caches, food sources, monster behavior, treatment Methods, safe routes, teachers, and related Skills persists. Persistent survival progression is primarily **better preparation and execution**, not a larger permanent body.
+Same-loop saves preserve legitimate values. Old-save repair distinguishes an absent legacy field from malformed present data: missing Hydration/Satiety repair to 100, finite values clamp into 0..100, and malformed present values repair to 0. Physical Survival stock is also loop-local and resets to authored start amounts.
 
-This distinction is fundamental:
+## 2. Health remains the one death path
 
-> The body resets. What the protagonist learned about keeping that body alive does not.
+Health does not passively drain during safe ordinary lived time. It is lost through explicit danger such as Method danger or zero-state deprivation.
 
-## 2. Health is danger, not another passive timer
+Current Health semantics remain those accepted in Slice 8:
 
-Health starts at full at loop reset and is primarily lost through dangerous events:
+- fresh/max Health = 100;
+- Healthy = 100;
+- Injured = 25 < Health < 100;
+- Critical = 0 < Health <= 25;
+- Dead = Health <= 0;
+- severity itself applies no hidden debuff;
+- Health disclosure is loop-local and latches once legitimately revealed;
+- Health zero truncates the current attempt before completion rewards/events;
+- legitimate continuous practice earned before the fatal instant remains;
+- all death settlement/reset behavior uses the existing canonical Health path.
 
-- combat;
-- monster and animal attacks;
-- failed hunts;
-- traps and environmental hazards;
-- dangerous magical practice;
-- failed magical experiments;
-- dehydration and starvation at critical states;
-- poisonous or otherwise harmful resources;
-- later authored injuries or hazards.
+The west sentry Swordplay and Evocation Methods still author 95 Health/hour danger. Slice 9 does not change that rate.
 
-Normal lived time should **not** continuously drain Health.
+## 3. Lived-time metabolism
 
-### Slice-8 implemented Health contract
+Hydration and Satiety move only while the game advances chosen in-world activity time. Menu time, paused dialogue and away time with no eligible active activity do not drain them.
 
-On the unmerged Slice-8 implementation PR:
+Base rates:
 
-- maximum and fresh-loop Health are **100**;
-- Health is loop-local and same-loop save/load preserves injury;
-- a newly created loop restores **100** and resets Health disclosure;
-- **Healthy** = 100, **Injured** = 25 < Health < 100, **Critical** = 0 < Health <= 25, and **Dead** = Health <= 0;
-- severity carries no hidden Slice-8 debuff;
-- Health remains hidden until a legitimately rendered `known` danger needs pre-commit disclosure or an `onFirstLoss` danger actually removes Health;
-- once disclosed, Health stays visible for that loop even after recovery to full;
-- the disclosure latch is loop-local presentation state, not permanent Knowledge.
+- Hydration: **3.0 points per lived hour**;
+- Satiety: **2.0 points per lived hour**.
 
-Danger is authored on individual Methods. The west sentry's Swordplay and Evocation Methods use **95 Health/hour**; Slip past him has no danger profile. Player-facing UI communicates risk without revealing the internal rate or expected-damage arithmetic.
+Exact exertion multipliers:
 
-### No free passive regeneration
+| Exertion | Hydration | Satiety |
+| --- | ---: | ---: |
+| None | 0.65 | 0.75 |
+| Light | 1.00 | 1.00 |
+| Moderate | 1.25 | 1.15 |
+| Heavy | 1.60 | 1.35 |
+| Extreme | 2.10 | 1.60 |
 
-Do not give the protagonist meaningful always-on Health regeneration. Wounds should matter after the danger that caused them, and recovery should create a time/resource decision.
-
-Forgejo PR #9 implements one deliberate Hollow recovery action, **Rest and tend yourself**: 1,800 in-loop seconds for +20 Health, completion-only and clamped to 100. Cancelling gives no partial recovery. It spends meaningful loop time and grants no passive regeneration. Once Hydration/Satiety exist in Slice 9, their ordinary lived-time rules may make that same rest time carry additional Survival cost; Slice 8 does not pre-implement those meters.
-
-Prototype identities, subject to tuning:
-
-| Recovery source | Prototype role |
-| --- | --- |
-| Rest | very slow recovery; expensive in loop time |
-| Bandage | common, quick, small-to-moderate recovery / bleeding control |
-| First-aid kit | stronger mundane recovery; takes some treatment time |
-| Health potion | fast, strong, scarce/valuable recovery |
-| Herbs / prepared remedies | variable recovery unlocked by Foraging/Herbalism knowledge |
-| Life magic | Act 2+ specialist recovery with mana, Skill, and risk constraints |
-
-Slice-8's single recovery value is intentionally locked for this slice: Rest restores +20 Health. Other recovery sources in the table remain future design space and are not shipped by Slice 8.
-
-## 3. Combat damages Health continuously
-
-Combat should expose the protagonist to danger while it is happening rather than charge a single arbitrary damage amount only at completion.
-
-Conceptually:
+The authoritative formulas are:
 
 ```text
-DamageTaken = EncounterDanger × ExposureTime × DefenceFactor
+HydrationLoss = 3.0 × HydrationMultiplier(exertion) × livedSeconds / 3600
+SatietyLoss   = 2.0 × SatietyMultiplier(exertion) × livedSeconds / 3600
 ```
 
-Where:
+Execution uses the resolved semantics of the activity actually being lived:
 
-- `EncounterDanger` is explicitly authored on the Method;
-- `ExposureTime` is the actual dangerous execution time lived;
-- Slice 8 fixes `DefenceFactor = 1.0`.
+- Action/Method resolved exertion;
+- TravelEdge exertion;
+- generated Explore action exertion;
+- school study semantics;
+- Rest semantics.
 
-Slice 8 therefore has **no separate Health-damage multiplier** from Skill, exact Mastery, broad Mastery, equipment or resistance stats. Those existing systems can make an encounter safer only when they already shorten execution time. Later slices may extend the conceptual defence term only through a separately approved contract.
+Skill and Mastery reduce Survival cost only when they already reduce exact lived duration. Holding duration/exertion constant while changing Skill/Mastery does not alter metabolism.
 
-The desired sentry progression is qualitative:
+## 4. Need states and presentation
 
-```text
-first attempts: die quickly
-→ survive long enough to observe more
-→ understand specific patterns
-→ last much longer
-→ nearly win but leave badly injured
-→ win
-→ later fight cheaply or bypass entirely
-```
+Hydration internal bands:
 
-The player should be able to *feel* that yesterday's lethal problem is becoming understood.
-
-## 4. Enemies, monsters, and animals are survival content
-
-Danger should exist throughout the world, not only at named bosses.
-
-Regions can contain:
-
-- bandits and armed humans;
-- predators;
-- dangerous prey;
-- monsters;
-- territorial creatures;
-- magical wildlife;
-- environmental threats and traps.
-
-Encounters should not all be mandatory combat buttons. Skill, Knowledge, equipment, route discovery, stealth, magic, timing, and social Methods can prevent or transform combat.
-
-### Hunting can be lethal learning
-
-Large-game or monster hunting is allowed to kill the protagonist repeatedly.
-
-A hunt can persistently teach:
-
-- where the creature lives;
-- tracks and migration patterns;
-- senses and alarm triggers;
-- attacks and phases;
-- weaknesses;
-- escape behavior;
-- anatomy;
-- useful positioning;
-- which equipment or magic changes the encounter.
-
-The physical creature, bait, wounds, traps, and kill reset normally unless a later authored mechanic explicitly says otherwise.
-
-## 5. Stealth failure transitions into physical danger
-
-Stealth should not be a detached binary alternative to combat.
-
-The Bandit Camp is the model case. A stealth approach can have multiple stages:
-
-```text
-approach unseen
-→ cross outer watch
-→ reach target area
-→ search / act
-→ escape
-```
-
-Detection at a relevant stage can transition into combat against the enemies actually alerted.
-
-This lets several systems combine:
-
-- patrol Knowledge reduces detection risk;
-- Stealth Skill improves execution;
-- exact route Mastery reduces time exposed;
-- equipment/magic creates alternate Methods;
-- failed stealth creates a real Health consequence rather than a simple "action failed" message.
-
-A player may deliberately choose the fight approach because their combat route is now cheaper than their stealth route.
-
-## 6. Hydration is the faster expedition clock
-
-Hydration decreases with **lived action time**, not with real-world idle time and not as a flat tax at action completion.
-
-Prototype model:
-
-```text
-HydrationLoss = hydrationBaseRate × hydrationExertionMultiplier × livedHours
-```
-
-Initial prototype:
-
-```text
-hydrationBaseRate = 3.0 points / lived hour
-```
-
-Prototype exertion multipliers:
-
-| Exertion | Hydration multiplier |
-| --- | ---: |
-| None / Rest | 0.65 |
-| Light | 1.00 |
-| Moderate | 1.25 |
-| Heavy | 1.60 |
-| Extreme | 2.10 |
-
-These values are tuning seeds, not implementation truth.
-
-Hydration should become strategically relevant before Satiety. Early symptoms should communicate future danger rather than immediately cripple the player.
-
-Suggested bands:
-
-| Hydration | State | Intended effect |
+| Value | Internal | Player-facing |
 | ---: | --- | --- |
-| 70–100 | Comfortable | no penalty |
-| 40–70 | Thirsty | information/warning only |
-| 15–40 | Dehydrated | recovery and strenuous execution begin to suffer |
-| 1–15 | Severe | meaningful danger / stronger penalties |
-| 0 | Critical | Health loss begins |
+| 70–100 | Comfortable | Hydrated |
+| >40 and <70 | Thirsty | Thirsty |
+| >15 and <=40 | Dehydrated | Dehydrated |
+| >0 and <=15 | Severe | Dehydrated |
+| 0 | Depleted | Dehydrated — Health falling |
 
-At `0`, Hydration enters a critical state and begins ongoing Health loss; reaching zero is not an arbitrary instant-death trigger. Exact damage/penalty values require playtest. Avoid stacking so many multipliers that low Hydration becomes an unrecoverable death spiral before the player can react.
+Satiety internal bands:
 
-## 7. Satiety is the slower expedition clock
-
-Satiety also decreases with lived action time, but more slowly.
-
-Prototype model:
-
-```text
-SatietyLoss = satietyBaseRate × satietyExertionMultiplier × livedHours
-```
-
-Initial prototype:
-
-```text
-satietyBaseRate = 2.0 points / lived hour
-```
-
-Prototype exertion multipliers:
-
-| Exertion | Satiety multiplier |
-| --- | ---: |
-| None / Rest | 0.75 |
-| Light | 1.00 |
-| Moderate | 1.15 |
-| Heavy | 1.35 |
-| Extreme | 1.60 |
-
-Suggested bands:
-
-| Satiety | State | Intended effect |
+| Value | Internal | Player-facing |
 | ---: | --- | --- |
-| 70–100 | Fed | no penalty |
-| 40–70 | Hungry | information/warning only |
-| 15–40 | Famished | recovery / strenuous work mildly impaired |
-| 1–15 | Starving | stronger danger |
-| 0 | Critical | slower Health loss than dehydration |
+| 70–100 | Fed | Fed |
+| >40 and <70 | Hungry | Hungry |
+| >15 and <=40 | Famished | Starving |
+| >0 and <=15 | Starving | Starving |
+| 0 | Depleted | Starving — Health falling |
 
-At `0`, Satiety begins slower ongoing Health loss than critical dehydration rather than killing instantly. Hydration should be the sharper immediate pressure. Satiety should shape longer expeditions and preparation.
+Nonzero low bands are warnings/planning pressure only. Slice 9 adds no low-need action-speed, combat, Skill-learning or Mastery penalty.
 
-## 8. Supplies are found, carried, and automatically consumed
+Display formatting never rounds upward into a safer-looking state: exact 0 and 100 remain exact, values below 0.1 may show `<0.1`, otherwise display floors to one decimal while persistence retains full precision.
 
-Routine eating and drinking should not become click maintenance.
+## 5. Zero-state Health pressure
 
-The player can discover or obtain consumable supplies such as:
+Reaching zero does not instantly kill the player.
 
-- water pouches / waterskins;
-- food portions / rations;
-- berries and gathered food;
-- prepared hunted game;
-- camp supplies;
-- bandit provisions;
-- shop-bought food;
-- later magical or specialized provisions.
+During later lived time:
 
-Routine food/water supplies should be consumed automatically when the corresponding meter reaches a configured threshold.
+- Hydration 0 contributes **12 Health/hour**;
+- Satiety 0 contributes **4 Health/hour**;
+- both zero contribute **16 Health/hour**;
+- authored Method danger adds to those components.
 
-Conceptual default behavior:
+Example: both needs at zero during a 95 Health/hour dangerous Method produce 111 Health/hour total pressure.
 
-```text
-Hydration falls below auto-drink threshold
-AND ordinary water supply exists
-→ consume one water portion
+The rate begins only after the exact zero crossing. Restoring a need above zero immediately removes that component for future lived time. Exertion does not multiply zero-state Health pressure.
 
-Satiety falls below auto-eat threshold
-AND ordinary food supply exists
-→ consume one food portion
+There are no dehydration/starvation death flags or parallel death screen. Health reaching zero remains the fatal event.
+
+## 6. Routine supplies
+
+Resources opt into Survival behavior through generic metadata:
+
+```json
+"survival": {
+  "need": "hydration",
+  "restoreAmount": 40,
+  "usePolicy": "routine",
+  "routinePriority": 100
+}
 ```
 
-Prototype auto-use thresholds can begin around `40–50` Hydration and `30–40` Satiety, then be tested.
+Routine thresholds are:
 
-Rare or strategic consumables should not be silently auto-consumed unless explicitly configured for automatic use.
+- Hydration **<=40**;
+- Satiety **<=35**.
 
-### Discovery matters more than clicking
+At an eligible reconciliation boundary, routine stock is consumed until the need is above threshold or no eligible whole unit remains. Lower numeric `routinePriority` wins; ties break by resource ID ascending. This ordering is deterministic across live/offline execution and save/reload.
 
-A remembered supply cache is route knowledge.
+A `protected` Survival resource is never auto-consumed but may still be used manually. A resource without Survival metadata is never selected merely because its name sounds edible or magical.
 
-Examples:
+Auto-use is synchronous with the state transition. A save cannot observe “need restored, stock not spent” or the reverse.
 
-- a water pouch in the western Bandit Camp tent;
-- a spring in the Hollow;
-- Bellhollow's reliable public well;
-- berries on an early route;
-- monster meat after a learned hunt;
-- a healer or potion source near a dangerous school route.
+## 7. Manual use
 
-The physical supply resets; knowledge of where and how to obtain it persists.
+Manual Drink/Eat is an optional agency path rather than maintenance busywork:
 
-## 9. Healing items and treatment
+- exactly one whole eligible unit;
+- target need must be below 100;
+- restore authored amount, clamp at 100;
+- 0 in-loop seconds;
+- no Skill, Mastery, Knowledge or persistent progression;
+- routine and protected resources are both manually usable.
 
-Health-related items should have distinct purposes rather than all being renamed red potions.
+The UI exposes manual controls only after the corresponding need is disclosed. Before disclosure, ordinary supplies may still exist and auto-use according to engine truth.
 
-Possible categories:
+## 8. Minimum production supply loops
 
-- **Bandages** — fast, common, limited treatment;
-- **First-aid kits** — broader mundane treatment and better recovery;
-- **Health potions** — scarce, fast, high-value recovery;
-- **Herbal remedies** — require knowledge/Skill and can be gathered/prepared;
-- **specialized antidotes/treatments** — later hazards;
-- **Life-magic treatment** — powerful but dependent on magical aptitude, knowledge, mana, and risk.
+### Hollow Cold Spring
 
-First Aid, Herbalism, Magical Medicine, and later Life competence should improve *what treatments are available and how effectively they are used*, rather than grant passive Health regeneration.
+- Resource: `water_portion` / **Water**;
+- +40 Hydration;
+- routine, priority 100;
+- starts/reset at 0;
+- source action: `act_fill_water_at_hollow_spring`;
+- Hollow, Gather / Light;
+- 300 lived seconds;
+- persistent Journal gate: `poi_hollow_spring`;
+- completion grants +2 Water;
+- repeatable/renewable;
+- cancellation grants no water and does not refund lived need drain.
 
-## 10. Productive death
+### Bellhollow travel provisions
 
-Death is an intended game mechanic, not merely failure.
+- Resource: `food_ration` / **Rations**;
+- +35 Satiety;
+- routine, priority 100;
+- starts/reset at 0;
+- source action: `act_buy_travel_provisions`;
+- Bellhollow, Social / None;
+- 300 lived seconds;
+- upfront cost 4 current-loop gold;
+- completion grants +2 Rations;
+- repeatable while affordable;
+- cancellation follows existing no-refund cost semantics.
 
-A dangerous attempt can reset the loop while retaining some combination of:
+Slice 9 does not add a food-shop subsystem, cooking, spoilage, containers, carry caps or a Bellhollow well interaction.
 
-- exact encounter Mastery;
-- relevant general Skill practice;
-- observed enemy behavior;
-- discovered Knowledge;
-- persistent investigation/curriculum progress;
-- newly revealed Methods;
-- new failure information.
+## 9. Rest integration
 
-This applies to:
+**Rest and tend yourself** remains the Slice-8 recovery primitive:
 
-- the west sentry;
-- monsters and large-game hunting;
-- school hazards;
-- dangerous magical practice;
-- experimentation;
-- traps and environmental hazards where the protagonist could realistically learn from the attempt.
+- 1,800 lived seconds;
+- Rest / None;
+- +20 Health on successful completion;
+- zero resource cost;
+- repeatable while Health <100 and otherwise eligible;
+- no Mastery compression/progression from Rest itself.
 
-### Do not make suicide the optimal grind
+One full Rest drains 0.975 Hydration and 0.75 Satiety before any threshold reconciliation.
 
-Learning from danger should depend on whether the attempt actually produced new information or meaningful practice.
+To prevent infinite deprivation healing, Rest may start only if Hydration >0 and Satiety >0. This is authored using the generic `needAbove` Method requirement, not an action-ID engine exception.
 
-Conceptually:
+A Rest begun while both needs are positive may cross one to zero. It can still complete and grant +20 if Health survives. Another Rest cannot start until both needs are restored above zero.
 
-```text
-PersistentLearning = BaseLearning × Challenge × Novelty × Exposure
-```
+## 10. Progressive disclosure
 
-- **Challenge** falls when the activity is beneath the protagonist's competence;
-- **Novelty** falls when the same understood failure is repeated without new insight;
-- **Exposure** rewards surviving long enough to reach new stages/phases.
+The HUD reveals complexity in the order the player needs it:
 
-Example monster progression:
+1. Health;
+2. Hydration;
+3. Satiety.
 
-```text
-attempt 1: die to tail sweep → learn the tell
-attempt 2: avoid tail, die to fire → new information
-attempt 3: reach airborne phase → new information
-attempt 10: intentionally stand in the already-understood fire → almost no new learning
-```
+Hydration may disclose only after Health is disclosed, when actual Hydration is below 70, the player carries a whole Hydration-restoring supply, or a legitimately rendered/startable exact projection would cross Hydration relevance, auto-use water or reach zero.
 
-Death is renewable. Meaningful information is not infinitely farmable.
+Satiety may disclose only after Hydration is disclosed, when actual Satiety is below 70 or a legitimate exact projection would cross Satiety relevance, auto-use food or reach zero.
 
-## 11. Magic is a major survival risk
+Merely carrying/buying food while Fed does not disclose Satiety.
 
-Act 2 magical education intentionally uses Health and death.
+Before disclosure there is no meter, placeholder, reserved slot or accessibility-only future-state text.
 
-Conventional mages spend years or decades learning to channel safely. The protagonist can instead attempt dangerous loads and experiments because physical death resets while learned control persists.
+## 11. HUD, supplies and projections
 
-A magical failure can:
+Health remains the full-width primary body row. Hydration and Satiety are compact secondary meters beneath it, followed by one **Supplies** area and then active-task progress.
 
-- damage Health;
-- consume mana/resources;
-- create an injury state;
-- interrupt the action;
-- explode or otherwise kill the protagonist;
-- produce persistent magical learning if the attempt revealed something meaningful.
+Survival resources are excluded generically from ordinary top-bar resource chips so stock has exactly one quantity surface.
 
-See `docs/gameplay/magic.md` for the full contract.
+Each visible need exposes:
 
-## 12. Survival progression comes from knowledge and efficiency
+- label;
+- current/max;
+- semantic state;
+- progressbar semantics with min/current/max/value text.
 
-Survival Skills should mostly improve capabilities and routing rather than directly reduce metabolism.
+Continuous tiny decrements are not aria-live. Meaningful state transitions, routine/manual consumption, depletion, causal Health pressure and recovery receive explicit feedback.
 
-Examples:
+Visible/startable actions/routes may show qualitative advice from the same deterministic engine projection used by execution:
 
-- Foraging reveals reliable food;
-- Herbalism reveals safe/medical plants;
-- Tracking/Hunting creates richer food sources;
-- First Aid improves treatment options;
-- Tool Use/Woodcraft enables preparation, containers, fires, or other authored survival Methods;
-- Wayfinding shortens travel, thereby naturally reducing Hydration/Satiety use;
-- combat Skill/Mastery shortens exposure to damage;
-- Life magic adds later healing Methods.
+- **Water/Food likely needed** when routine stock will auto-use;
+- **Water/Food recommended** when the activity enters the first warning band without qualifying stock;
+- **Water/Food will run out during this activity** when exact projection reaches zero.
 
-Avoid generic rules such as:
+No raw metabolism multiplier, hidden event or “death in X hours” prediction is exposed.
 
-```text
-Mastery grants -20% hunger
-```
+## 12. Offline behavior
 
-If a mastered task takes one fifth the time, it already consumes approximately one fifth the time-based survival cost. Do not stack a second generic metabolism discount on top.
+Safe deliberately selected activity may advance offline, capped by the existing offline-progress policy. It uses the same need boundaries, routine-use ordering, zero-state Health pressure and fatal ordering as live play.
 
-The baseline uncorrected catastrophe state remains **48 in-loop hours**. Survival progression, route knowledge and Mastery reclaim portions of that budget; ordinary progression does not extend it. The separately approved Act 1 causal intervention may replace the current-loop deadline with the corrected **absolute 120-hour-from-loop-start** state because the physical cause changed. That exception is a world-state transition, not Survival progression, and reset restores the 48-hour state.
+Dangerous positive-Health-damage Methods remain offline-ineligible.
 
-## 13. Survival complexity arrives because the player succeeds
+Completion-only rewards retain their existing contract: safe work may reach zero remaining offline, while completion grants/events resolve through the normal live completion path. This preserves Slice-8 Rest behavior while still charging the actual offline lived interval for Survival.
 
-Do not overwhelm the first minutes with three flashing meters.
+No active activity means no offline need drain.
 
-Desired introduction order is relevance-driven rather than tied to an arbitrary loop number:
+## 13. Knowledge and efficiency are Survival progression
 
-1. **Health** becomes visible/meaningful when credible bodily danger first arrives through the sentry and other hazards;
-2. **Hydration** becomes visible/noticeable as the player survives and travels for long enough that water planning can change a route;
-3. **Satiety** matters once long expeditions become normal enough that food planning creates a real decision;
-4. healing supplies and preparation become part of route planning;
-5. dangerous magic and large-monster hunting later turn death itself into deliberate learning strategy.
+The body does not permanently learn to need less water or food.
 
-The player progression should feel like:
+Persistent improvement comes from existing systems:
 
-```text
-How do I survive this fight?
-→ I can win, but the route leaves me injured.
-→ I can survive the route, but I need water.
-→ I know where to refill, but long expeditions need food.
-→ I know exactly what supplies and risks this loop requires.
-```
+- discovering the Cold Spring or later sources;
+- learning routes and shortcuts;
+- exact/broad Mastery reducing execution time;
+- Skill improving execution where already authorized;
+- learning safer Methods;
+- later treatment/foraging/hunting Knowledge.
 
-## 14. Persistent versus loop-local activity presentation
+Do not add generic “-20% hunger from Mastery,” permanent metabolism, permanent need maxima or Survival XP. Time saved by mastery is already a real Survival benefit.
 
-The UI must make persistence semantics legible before the player commits large amounts of loop time.
+The fixed uncorrected catastrophe deadline remains 48 in-loop hours. Auto/manual consumption does not pause or extend it.
 
-Do not rely on color alone.
+## 14. Productive death and future Survival
 
-Persistent-progress activities should have a distinct combination of:
+Death remains an intended learning mechanic. Dangerous attempts can retain legitimate execution learning and discovered Knowledge even when the physical body resets.
 
-- color treatment;
-- iconography;
-- text/label;
-- retained progress visualization after reset where appropriate.
+Future Survival work may add authored healing items, hunting, monsters, stealth-to-combat transitions and dangerous magic, but it should continue to follow the current principles:
 
-Suggested conceptual label:
+- physical consequences reset;
+- genuine learning may persist;
+- no hidden story-ID rules in the engine;
+- routine maintenance should not become click spam;
+- repeated known failure should not be an infinite learning exploit.
 
-```text
-◆ Persistent progress
-```
-
-Loop-local physical work should use ordinary styling.
-
-### Mixed actions
-
-Many important actions have both loop-local outcomes and persistent learning.
-
-Example:
-
-```text
-Fight west sentry
-⚔ Physical outcome resets
-◆ Sentry familiarity persists
-```
-
-Likewise:
-
-```text
-Hunt monster
-⚔ Kill/resources reset
-◆ Track/encounter learning persists
-```
-
-and:
-
-```text
-Risky Mana Control practice
-⚠ Health/mana consequences reset
-◆ Aptitude/knowledge gained can persist
-```
-
-Do not color the entire action as if the physical completion itself survives the loop.
-
-## 15. Authoring and implementation constraints
-
-Later implementation must support or explicitly design around:
-
-- Health/Hydration/Satiety as loop-local state with no ordinary permanent-max/metabolism progression;
-- continuous time/exertion-based Hydration/Satiety drain;
-- continuous or staged encounter damage where appropriate;
-- combat transitions from failed stealth;
-- consumable food/water with automatic routine use;
-- treatment items and Health recovery actions;
-- dangerous failures that can end the loop;
-- persistent learning produced by dangerous actions;
-- diminishing learning from repeated known failures;
-- clear persistence semantics in content and UI;
-- save migration/`repair()` defaults;
-- content validation for survival effects/requirements;
-- data-driven enemies, hazards, supplies, and recovery rather than hard-coded story exceptions.
-
-Do not add fatigue, sleep, temperature, encumbrance, disease, detailed nutrition, or a full wound simulation in the first Survival slice unless a concrete gameplay need emerges.
-
-## 16. Initial acceptance contract
-
-A fresh player should be able to:
-
-- lose Health in the sentry fight and understand that danger is physical;
-- survive longer on later attempts because of learning, not hidden rubber-banding;
-- recover Health using an authored treatment choice rather than free passive regeneration;
-- find and automatically consume ordinary water/food supplies;
-- experience Hydration as faster pressure than Satiety, with critical zero states causing Health loss rather than arbitrary instant death;
-- discover remembered supply locations that improve later routes;
-- fail a Bandit Camp stealth approach and transition into combat;
-- die during a hunt or dangerous experiment while retaining meaningful learning;
-- recognize when repeating the same failure is no longer productive;
-- distinguish persistent-progress actions from loop-local physical actions before spending time;
-- feel that death can be strategically useful without becoming free or universally optimal.
+Slice 9 explicitly does **not** add Fatigue, Stamina, sleep, temperature, encumbrance, disease, calories/macros, detailed wounds, cooking, spoilage, permanent metabolism or a Survival progression tree.

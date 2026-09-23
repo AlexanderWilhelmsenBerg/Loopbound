@@ -691,7 +691,7 @@ Acceptance: the player can reason about alternatives without a global method spr
 
 ## Slice 8 — Health
 
-**Delivery status:** planning is merged through Forgejo PR #7. Slice-8 implementation is complete on Forgejo PR #9 (`mcp/slice-8-implementation`) but remains **unmerged** pending independent acceptance and manual review/merge. The authoritative implementation contract is `sprint-planning/slice 8/00-integration.md`.
+**Delivery status:** shipped after independent Agent-50 acceptance and manual merge through Forgejo PR #9. The authoritative implementation contract is `sprint-planning/slice 8/00-integration.md`.
 
 **Primary implementation owner:** Agent 40. **Design gate:** Agent 20; UX gate Agent 30.
 
@@ -703,6 +703,8 @@ Acceptance: the player can reason about alternatives without a global method spr
 Acceptance: Health matters before Hydration/Satiety are introduced, reset semantics are unambiguous, dangerous execution damages only for lived exposure, fatal attempts retain only legitimately lived learning, and recovery costs explicit loop time.
 
 ## Slice 9 — Hydration, Satiety and exertion
+
+**Delivery status:** integrated planning is merged. Implementation is active on Forgejo PR #12 and remains unshipped until exact-head CI, independent Agent-50 acceptance and manual merge. The authoritative contract is `sprint-planning/slice 9/00-integration.md`.
 
 **Primary implementation owner:** Agent 40. **Design gate:** Agent 20; UX gate Agent 30.
 

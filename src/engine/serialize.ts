@@ -103,7 +103,45 @@ function repair(state: GameState): void {
       // canonical death rather than granting a free full-body resurrection.
       state.loop.health = 0;
     }
+    for (const need of ["hydration", "satiety"] as const) {
+      if (!Object.prototype.hasOwnProperty.call(loopRecord, need)) {
+        state.loop[need] = 100;
+      } else if (typeof loopRecord[need] === "number" && Number.isFinite(loopRecord[need])) {
+        state.loop[need] = Math.min(100, Math.max(0, loopRecord[need]));
+      } else {
+        // A present malformed need is corruption, not a legacy omission. Failing
+        // to zero avoids turning edited/corrupt saves into a free refill.
+        state.loop[need] = 0;
+      }
+    }
     if (typeof loopRecord.healthDisclosed !== "boolean") state.loop.healthDisclosed = false;
+    if (typeof loopRecord.hydrationDisclosed !== "boolean") state.loop.hydrationDisclosed = false;
+    if (typeof loopRecord.satietyDisclosed !== "boolean") state.loop.satietyDisclosed = false;
+
+    // Imported resource quantities are untrusted. Preserve finite non-negative
+    // fractions exactly; never round a partial unit up into a consumable supply.
+    if (!state.loop.resources || typeof state.loop.resources !== "object") {
+      state.loop.resources = {};
+    } else {
+      for (const [resourceId, rawQuantity] of Object.entries(
+        state.loop.resources as unknown as Record<string, unknown>
+      )) {
+        try {
+          const quantity =
+            rawQuantity instanceof Decimal
+              ? rawQuantity
+              : typeof rawQuantity === "number" || typeof rawQuantity === "string"
+                ? D(rawQuantity)
+                : D(0);
+          const numeric = quantity.toNumber();
+          state.loop.resources[resourceId] =
+            Number.isFinite(numeric) && numeric >= 0 ? quantity : D(0);
+        } catch {
+          state.loop.resources[resourceId] = D(0);
+        }
+      }
+    }
+
     if (state.loop.interruptedAction === undefined) state.loop.interruptedAction = null;
     if (
       state.loop.activeTask &&

@@ -80,6 +80,15 @@ export function conditionMet(state: GameState, content: ContentIndex, c: Conditi
         c.value <= 100 &&
         state.loop.health < c.value
       );
+    case "needAbove":
+      return (
+        (c.need === "hydration" || c.need === "satiety") &&
+        typeof c.value === "number" &&
+        Number.isFinite(c.value) &&
+        c.value >= 0 &&
+        c.value <= 100 &&
+        state.loop[c.need] > c.value
+      );
     case "journalTopicCountAtLeast":
       return (
         state.persistent.journal.topics.filter((t) => t.startsWith(c.prefix)).length >= c.count

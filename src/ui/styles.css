@@ -269,18 +269,120 @@ button.small { min-height: 34px; padding: 4px 10px; font-size: 0.86em; }
 .reduce-motion .health-bar .fill { transition: none; }
 
 .health-risk-tag,
-.health-recovery-tag {
+.health-recovery-tag,
+.exertion-tag,
+.survival-advisory {
   font-size: 0.82em;
   font-weight: 700;
 }
 .health-risk-tag { color: var(--danger); }
 .health-recovery-tag { color: var(--ok); }
+.exertion-tag { color: var(--text-dim); }
+.survival-advisory { color: var(--accent); }
+.route-execute { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; min-width: 0; }
+
+/* ---- survival needs & supplies ------------------------------------------- */
+
+.needs-grid {
+  margin-top: 8px;
+  width: min(100%, 430px);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 10px;
+}
+.need-status {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.need-status-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 8px;
+  align-items: baseline;
+  font-size: 0.86em;
+  font-variant-numeric: tabular-nums;
+}
+.need-status-line strong,
+.need-state {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.need-state { font-weight: 600; color: var(--text-dim); }
+.need-bar {
+  height: 6px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-raise2);
+}
+.need-bar .fill {
+  height: 100%;
+  background: var(--ok);
+  transition: width 0.15s linear;
+}
+.need-warning .need-bar .fill,
+.need-low .need-bar .fill { background: var(--accent); }
+.need-critical .need-bar .fill { background: var(--danger); }
+.need-critical .need-state { color: var(--danger); }
+.reduce-motion .need-bar .fill { transition: none; }
+
+.supplies {
+  margin-top: 9px;
+  width: min(100%, 430px);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.supplies-title {
+  font-size: 0.78em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.supply-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.supply-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 9px;
+  min-width: 0;
+  padding: 5px 7px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-raise2);
+}
+.supply-name {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.supply-detail {
+  flex: 1 1 150px;
+  min-width: 0;
+  color: var(--text-dim);
+  font-size: 0.78em;
+  overflow-wrap: anywhere;
+}
+button.small.supply-use {
+  min-height: 44px;
+  min-width: 58px;
+  margin-left: auto;
+}
 
 @media (max-width: 430px) {
   .status-strip { padding-left: 10px; padding-right: 10px; }
   .region-head { gap: 9px; }
   .status-strip .sprite-dock canvas { width: 60px; height: 70px; }
   .health-status-line { align-items: flex-start; }
+  .needs-grid { grid-template-columns: 1fr; }
+  .supply-row { align-items: flex-start; }
+  .supply-use { margin-left: 0; }
 }
 
 /* ---- action rows ---------------------------------------------------------- */
