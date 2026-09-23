@@ -6,7 +6,6 @@ import {
   actionMasteryBreakdown,
   explorationActionId,
   explorationKey,
-  getSkillCompetence as _unusedGetSkillCompetence,
   resolveTravelEdgeTime,
   travelPracticeRepId,
   travelTimeMultiplier,
@@ -59,7 +58,7 @@ function completeCurrent(g: ReturnType<typeof veteranTestGame>): void {
 }
 
 describe("Slice 10 retained knowledge and existing Hollow composition", () => {
-  it("[S10-001,003,004] gates Spring, then exploration reveals Spring and Herb Banks with their accepted actions", () => {
+  it("[S10-001,S10-003,S10-004] gates Spring, then exploration reveals Spring and Herb Banks with their accepted actions", () => {
     const spring = veteranTestGame();
     spring.state.flags.bandit_wall_cleared = true;
     expect(spring.visibleActions().map((action) => action.id)).not.toContain(SPRING);
@@ -117,7 +116,7 @@ describe("Slice 10 retained knowledge and existing Hollow composition", () => {
     expect(getSword.methods[0].baseTimeCostSec).toBe(60);
   });
 
-  it("[S10-006,007,008] keeps west-watch discovery separate from quiet footwork and preserves Slip Past", () => {
+  it("[S10-006,S10-007,S10-008] keeps west-watch discovery separate from quiet footwork and preserves Slip Past", () => {
     const westOnly = veteranTestGame();
     const slip = westOnly.content.actions.act_fight_bandit_sentry.methods.find((method) => method.id === "method_slip_past")!;
     westOnly.state.persistent.journal.topics.push("poi_hollow_west_watch");
@@ -146,7 +145,7 @@ describe("Slice 10 retained knowledge and existing Hollow composition", () => {
 });
 
 describe("Slice 10 Back Lanes generic travel override", () => {
-  it("[S10-009,012] Bellhollow 20% discovery is one retained Knowledge beat with zero Travel or Skill progress", () => {
+  it("[S10-009,S10-012] Bellhollow 20% discovery is one retained Knowledge beat with zero Travel or Skill progress", () => {
     const g = veteranTestGame();
     g.state.loop.currentRegionId = BELL;
     g.state.persistent.progress[explorationKey(BELL)] = 10;
@@ -173,7 +172,7 @@ describe("Slice 10 Back Lanes generic travel override", () => {
     expect(g.state.loop.notable.some((entry) => entry.includes("Shortcut learned"))).toBe(false);
   });
 
-  it("[S10-010,011] resolves only the four approved bases from Journal Knowledge", () => {
+  it("[S10-010,S10-011] resolves only the four approved bases from Journal Knowledge", () => {
     const g = veteranTestGame();
     const affected = [
       [HOLLOW, BELL, 1500, 900],
@@ -268,7 +267,7 @@ describe("Slice 10 Back Lanes generic travel override", () => {
 });
 
 describe("Slice 10 Maren treatment and unchanged supply loops", () => {
-  it("[S10-016,017] Maren appears only while injured, costs 4 herbs, takes 600s None, restores +30 and grants no Skill/Mastery", () => {
+  it("[S10-016,S10-017] Maren appears only while injured, costs 4 herbs, takes 600s None, restores +30 and grants no Skill/Mastery", () => {
     const g = veteranTestGame();
     g.state.loop.currentRegionId = BELL;
     expect(g.visibleActions().map((action) => action.id)).not.toContain(MAREN);
@@ -304,7 +303,7 @@ describe("Slice 10 Maren treatment and unchanged supply loops", () => {
     expect(g.visibleActions().map((candidate) => candidate.id)).not.toContain(MAREN);
   });
 
-  it("[S10-018,019] insufficient herbs block treatment, active sentry blocks other actions, and reset carries no treatment memory", () => {
+  it("[S10-018,S10-019] insufficient herbs block treatment, active sentry blocks other actions, and reset carries no treatment memory", () => {
     const poor = veteranTestGame();
     poor.state.loop.currentRegionId = BELL;
     poor.state.loop.health = 70;
@@ -332,7 +331,7 @@ describe("Slice 10 Maren treatment and unchanged supply loops", () => {
     expect(Object.keys(reset.state.persistent.progress).filter((key) => key.toLowerCase().includes("maren"))).toEqual([]);
   });
 
-  it("[S10-020,021,022,023] preserves Hollow recovery, Spring water, Bellhollow provisions, and adds no forbidden supply source", () => {
+  it("[S10-020,S10-021,S10-022,S10-023] preserves Hollow recovery, Spring water, Bellhollow provisions, and adds no forbidden supply source", () => {
     const g = veteranTestGame();
     const rest = g.content.actions.act_rest_tend_self;
     expect(rest.methods[0]).toMatchObject({
@@ -372,7 +371,7 @@ describe("Slice 10 Maren treatment and unchanged supply loops", () => {
 });
 
 describe("Slice 10 exact route arithmetic and Survival composition", () => {
-  it("[S10-024,025,026,027] preserves the four zero-Mastery launch benchmarks exactly", () => {
+  it("[S10-024,S10-025,S10-026,S10-027] preserves the four zero-Mastery launch benchmarks exactly", () => {
     const g = veteranTestGame();
     const getSword = g.content.actions.act_get_known_sword.methods[0].baseTimeCostSec;
     const slip = g.content.actions.act_fight_bandit_sentry.methods.find((method) => method.id === "method_slip_past")!.baseTimeCostSec;
@@ -416,7 +415,7 @@ describe("Slice 10 exact route arithmetic and Survival composition", () => {
     expect(stock.state.loop.resources.food_ration.toNumber()).toBe(2);
   });
 
-  it("[S10-028,029,030] shortcut and Maren costs come only from accepted Slice-9 lived-time arithmetic and the loop remains 48h", () => {
+  it("[S10-028,S10-029,S10-030] shortcut and Maren costs come only from accepted Slice-9 lived-time arithmetic and the loop remains 48h", () => {
     const g = veteranTestGame();
     expect(needLossForSeconds(g.content, "hydration", "Light", 600)).toBeCloseTo(0.5, 10);
     expect(needLossForSeconds(g.content, "satiety", "Light", 600)).toBeCloseTo(1 / 3, 10);
