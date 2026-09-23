@@ -47,7 +47,7 @@ const expectedActions: Record<string, ExpectedSemantics> = {
   act_eavesdrop_camp: ["Stealth", "None", ["persistentCompletion", "persistentMastery"]],
   act_dawn_raid: ["Stealth", "Moderate", ["loopLocalPhysicalOutcome", "persistentMastery"]],
   act_listen_gossip: ["Social", "None", ["persistentCompletion", "persistentMastery"]],
-  act_buy_travel_provisions: ["Social", "None", ["loopLocalPhysicalOutcome", "persistentMastery"]],
+  act_buy_travel_provisions: ["Social", "None", ["loopLocalPhysicalOutcome", "persistentMastery"]],\n  act_maren_treat_wounds: ["Treat", "None", ["loopLocalPhysicalOutcome"]],
   act_lecture_glyphs: ["Study", "None", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
   act_lecture_life: ["Study", "Light", ["loopLocalPhysicalOutcome", "persistentProgress", "persistentCompletion", "persistentMastery"]],
   act_visit_tinker: ["Study", "Light", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
