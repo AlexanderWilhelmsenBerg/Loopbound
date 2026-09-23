@@ -165,6 +165,12 @@ describe("Slice 10 Back Lanes generic travel override", () => {
     skipDialogue(g);
     expect(g.state.persistent.journal.topics.filter((topic) => topic === BACK_LANES)).toHaveLength(1);
     expect(g.state.loop.notable.some((entry) => entry.includes("Shortcut learned"))).toBe(false);
+
+    g.state.loop.currentRegionId = BELL;
+    expect(g.performAction(explorationActionId(BELL))).toBe(true);
+    completeCurrent(g);
+    expect(g.state.persistent.journal.topics.filter((topic) => topic === BACK_LANES)).toHaveLength(1);
+    expect(g.state.loop.notable.some((entry) => entry.includes("Shortcut learned"))).toBe(false);
   });
 
   it("[S10-010,011] resolves only the four approved bases from Journal Knowledge", () => {
@@ -395,6 +401,19 @@ describe("Slice 10 exact route arithmetic and Survival composition", () => {
     expect(g.content.actions.act_buy_travel_provisions.methods[0].grants).toContainEqual({
       type: "resource", resourceId: "food_ration", amount: 2,
     });
+
+    const stock = veteranTestGame();
+    stock.state.persistent.journal.topics.push("poi_hollow_spring");
+    stock.state.loop.hydration = 100;
+    stock.state.loop.satiety = 100;
+    expect(stock.performAction(SPRING)).toBe(true);
+    completeCurrent(stock);
+    stock.state.loop.currentRegionId = BELL;
+    stock.state.loop.resources.gold = D(4);
+    expect(stock.performAction("act_buy_travel_provisions")).toBe(true);
+    completeCurrent(stock);
+    expect(stock.state.loop.resources.water_portion.toNumber()).toBe(2);
+    expect(stock.state.loop.resources.food_ration.toNumber()).toBe(2);
   });
 
   it("[S10-028,029,030] shortcut and Maren costs come only from accepted Slice-9 lived-time arithmetic and the loop remains 48h", () => {
@@ -417,6 +436,26 @@ describe("Slice 10 exact route arithmetic and Survival composition", () => {
       needLossForSeconds(g.content, "satiety", "Light", postLight)
     ).toBeCloseTo(2 / 3, 10);
     expect(g.content.balance.doomClockTotalSec).toBe(172800);
+
+    const travel = veteranTestGame();
+    knowBackLanes(travel);
+    travel.state.loop.hydration = 100;
+    travel.state.loop.satiety = 100;
+    expect(travel.travelTo(BELL)).toBe(true);
+    completeCurrent(travel);
+    expect(travel.state.loop.hydration).toBeCloseTo(99.25, 8);
+    expect(travel.state.loop.satiety).toBeCloseTo(99.5, 8);
+
+    const treatment = veteranTestGame();
+    treatment.state.loop.currentRegionId = BELL;
+    treatment.state.loop.health = 70;
+    treatment.state.loop.hydration = 100;
+    treatment.state.loop.satiety = 100;
+    treatment.state.loop.resources.herbs = D(4);
+    expect(treatment.performAction(MAREN, MAREN_METHOD)).toBe(true);
+    completeCurrent(treatment);
+    expect(treatment.state.loop.hydration).toBeCloseTo(99.675, 8);
+    expect(treatment.state.loop.satiety).toBeCloseTo(99.75, 8);
   });
 });
 
