@@ -42,7 +42,7 @@ describe("Slice 3 Mastery UI truth boundaries", () => {
 
 
 describe("Slice 10 route and knowledge UI boundaries", () => {
-  it("[S10-002,031,032] keeps early shortcut knowledge absent and renders effective timing with familiarity separate", () => {
+  it("[S10-002,S10-031,S10-032] keeps early shortcut knowledge absent and renders effective timing with familiarity separate", () => {
     expect(mapSource).toContain("resolveTravelEdgeTime");
     expect(mapSource).not.toContain("effectiveTravelTimeSec");
     expect(mapSource).toContain("Travel · {fmtLoopTime(selectedEff)}");
@@ -51,7 +51,7 @@ describe("Slice 10 route and knowledge UI boundaries", () => {
     expect(mapSource).not.toContain("poi_bellhollow_back_lanes");
   });
 
-  it("[S10-033,034] gives known source/POI meaning in rendered text without inventing carried stock or hover-only discovery", () => {
+  it("[S10-033,S10-034] gives known source/POI meaning in rendered text without inventing carried stock or hover-only discovery", () => {
     expect(mapSource).toContain("Known here");
     expect(mapSource).toContain("Known ${kind} source");
     expect(mapSource).not.toContain("water_portion");
@@ -61,7 +61,7 @@ describe("Slice 10 route and knowledge UI boundaries", () => {
     expect(worldSource).not.toContain("title={g.template(milestone.hint)}");
   });
 
-  it("[S10-035,036] keeps map regions keyboard-operable with explicit focus/hit-target support for compact layouts", () => {
+  it("[S10-035,S10-036] keeps map regions keyboard-operable with explicit focus/hit-target support for compact layouts", () => {
     expect(mapSource).toContain('event.key !== "Enter" && event.key !== " "');
     expect(mapSource).toContain('className="map-hit-target"');
     expect(mapSource).toContain('r="56"');
@@ -69,7 +69,7 @@ describe("Slice 10 route and knowledge UI boundaries", () => {
     expect(stylesSource).toContain("pointer-events: all");
   });
 
-  it("[S10-037,038] Learning and normal route UI do not reserve forbidden catalogues or Slice-11 reveals", () => {
+  it("[S10-037,S10-038] Learning and normal route UI do not reserve forbidden catalogues or Slice-11 reveals", () => {
     for (const forbidden of [
       "POI catalogue",
       "teacher directory",
