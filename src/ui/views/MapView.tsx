@@ -121,7 +121,13 @@ export function MapView() {
   const knownSurvivalSources = [
     ...new Set(
       knownActions.flatMap((action) =>
-        action.methods.flatMap((method) =>
+        action.methods
+          .filter(
+            (method) =>
+              method.discoveredIf === undefined ||
+              allConditionsMet(g.state, g.content, method.discoveredIf)
+          )
+          .flatMap((method) =>
           (method.grants ?? []).flatMap((grant) => {
             if (grant.type !== "resource") return [];
             const resource = g.content.resources[grant.resourceId];
