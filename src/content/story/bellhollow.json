@@ -274,6 +274,51 @@
       ]
     },
     {
+      "id": "act_maren_treat_wounds",
+      "displayName": "Have Maren treat your wounds",
+      "description": "Maren cleans and binds what you cannot manage quickly yourself. Bring enough herbs for the work.",
+      "regionId": "village_bellhollow",
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "healthBelow",
+          "value": 100
+        }
+      ],
+      "taskRepGain": 0,
+      "groupRepGain": 0,
+      "methods": [
+        {
+          "id": "method_maren_treat_wounds",
+          "label": "Let Maren treat the wounds",
+          "primaryStat": "recovery",
+          "animationCategory": "idle",
+          "baseTimeCostSec": 600,
+          "costs": [
+            {
+              "resourceId": "herbs",
+              "amount": 4
+            }
+          ],
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "grants": [
+            {
+              "type": "restoreHealth",
+              "amount": 30
+            }
+          ]
+        }
+      ],
+      "category": "Treat",
+      "exertion": "None",
+      "persistence": [
+        "loopLocalPhysicalOutcome"
+      ]
+    },
+    {
       "id": "act_buy_travel_provisions",
       "displayName": "Buy travel provisions",
       "description": "Bellhollow's market can pack ordinary road food without ceremony.",
