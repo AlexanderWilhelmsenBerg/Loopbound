@@ -15,7 +15,8 @@ That baseline includes:
 - Slice 7 implementation was independently accepted at exact HEAD `8173104582f69f79cdb46b70a3c78fd702d229aa` with `BLOCKER 0 / MAJOR 0 / MINOR 0`, then merged through Forgejo PR #6;
 - Slice 8 planning merged through Forgejo PR #7;
 - Slice 8 Health was independently accepted and merged through Forgejo PR #9;
-- Slice 9 planning is merged and implementation is active on Forgejo PR #12 pending exact-head CI and independent Agent-50 acceptance.
+- Slice 9 Hydration/Satiety/exertion was independently accepted and merged through Forgejo PR #12 with all required exact-head checks green;
+- Slice 10 wider Hollow/Bellhollow planning is merged through Forgejo PR #11 and its implementation is active on Forgejo PR #14 pending exact-head CI and independent Agent-50 acceptance.
 
 Historical GitHub PR numbers remain useful history only. Forgejo `alexander/Loopbound` is authoritative.
 
