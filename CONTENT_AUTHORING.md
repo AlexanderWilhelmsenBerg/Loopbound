@@ -62,6 +62,31 @@ The map uses a logical `1200 × 700`-ish canvas. Positions do not need to form a
 
 Unknown locations are still controlled by knowledge flags/events. A map coordinate does **not** reveal a location by itself.
 
+### Conditional travel base time
+
+A `TravelEdge` may declare one optional conditional replacement for its authored base time:
+
+```json
+{
+  "toRegionId": "village_bellhollow",
+  "baseTimeCostSec": 1500,
+  "baseTimeOverride": {
+    "conditions": [
+      { "type": "journalTopic", "topicId": "poi_bellhollow_back_lanes" }
+    ],
+    "baseTimeCostSec": 900,
+    "activeLabel": "Known shortcut in use"
+  },
+  "category": "Travel",
+  "exertion": "Light",
+  "persistence": ["loopLocalPhysicalOutcome", "persistentMastery"]
+}
+```
+
+`baseTimeOverride.conditions` must be a non-empty normal `Condition[]`; all conditions must pass for the replacement base to be active. The override `baseTimeCostSec` must be finite and greater than zero, and `activeLabel` must be non-blank. Normal condition/reference validation applies in repository JSON and editable/imported content.
+
+The normal `baseTimeCostSec` always remains the fallback. The engine resolves the conditional base **before** ordinary Travel Mastery, then applies the existing local-route plus broad-Travel Mastery exactly once. The label is presentation metadata shown only while the override is active. The override persists no state of its own: if its condition is retained Knowledge, the travel benefit is derived from that Knowledge on every loop rather than stored as a second shortcut flag.
+
 ## Exploration tracks
 
 A region can declare an exploration track. The Explore action that works it is
