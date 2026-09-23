@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cloneContent, validateEditableContent } from "../src/content/runtimeOverrides";
-import { resolveActionSemantics } from "../src/model/content";
+import { resolveActionSemantics, type ContentIndex } from "../src/model/content";
 import {
   TRAVEL_GROUP_REP,
   actionMasteryBreakdown,
@@ -31,10 +31,14 @@ const FORAGE = "act_forage_herbs";
 const MAREN = "act_maren_treat_wounds";
 const MAREN_METHOD = "method_maren_treat_wounds";
 
-function edge(g: ReturnType<typeof veteranTestGame>, from: string, to: string) {
-  const found = g.content.regions[from].travelEdges.find((candidate) => candidate.toRegionId === to);
+function edgeIn(content: ContentIndex, from: string, to: string) {
+  const found = content.regions[from].travelEdges.find((candidate) => candidate.toRegionId === to);
   if (!found) throw new Error(`Missing route ${from} -> ${to}`);
   return found;
+}
+
+function edge(g: ReturnType<typeof veteranTestGame>, from: string, to: string) {
+  return edgeIn(g.content, from, to);
 }
 
 function route(g: ReturnType<typeof veteranTestGame>, from: string, to: string) {
@@ -238,19 +242,19 @@ describe("Slice 10 Back Lanes generic travel override", () => {
     const base = veteranTestGame().content;
 
     const empty = cloneContent(base);
-    edge({ content: empty } as ReturnType<typeof veteranTestGame>, HOLLOW, BELL).baseTimeOverride!.conditions = [];
+    edgeIn(empty, HOLLOW, BELL).baseTimeOverride!.conditions = [];
     expect(() => validateEditableContent(empty)).toThrow(/baseTimeOverride\.conditions.*non-empty/i);
 
     const badTime = cloneContent(base);
-    edge({ content: badTime } as ReturnType<typeof veteranTestGame>, HOLLOW, BELL).baseTimeOverride!.baseTimeCostSec = Number.NaN;
+    edgeIn(badTime, HOLLOW, BELL).baseTimeOverride!.baseTimeCostSec = Number.NaN;
     expect(() => validateEditableContent(badTime)).toThrow(/baseTimeOverride\.baseTimeCostSec/i);
 
     const blank = cloneContent(base);
-    edge({ content: blank } as ReturnType<typeof veteranTestGame>, HOLLOW, BELL).baseTimeOverride!.activeLabel = " ";
+    edgeIn(blank, HOLLOW, BELL).baseTimeOverride!.activeLabel = " ";
     expect(() => validateEditableContent(blank)).toThrow(/baseTimeOverride\.activeLabel/i);
 
     const badRef = cloneContent(base);
-    edge({ content: badRef } as ReturnType<typeof veteranTestGame>, HOLLOW, BELL).baseTimeOverride!.conditions = [
+    edgeIn(badRef, HOLLOW, BELL).baseTimeOverride!.conditions = [
       { type: "journalTopic", topicId: "missing_topic" },
     ];
     expect(() => validateEditableContent(badRef)).toThrow(/unknown journalTopic/i);
