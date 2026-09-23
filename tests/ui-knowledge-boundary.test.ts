@@ -42,7 +42,7 @@ describe("Slice 3 Mastery UI truth boundaries", () => {
 
 
 describe("Slice 10 route and knowledge UI boundaries", () => {
-  it("[S10-031,032] renders effective route timing through the canonical resolver and separates familiarity from shortcut Knowledge", () => {
+  it("[S10-002,031,032] keeps early shortcut knowledge absent and renders effective timing with familiarity separate", () => {
     expect(mapSource).toContain("resolveTravelEdgeTime");
     expect(mapSource).not.toContain("effectiveTravelTimeSec");
     expect(mapSource).toContain("Travel · {fmtLoopTime(selectedEff)}");
