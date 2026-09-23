@@ -77,6 +77,8 @@ Execution uses the resolved semantics of the activity actually being lived:
 
 Skill and Mastery reduce Survival cost only when they already reduce exact lived duration. Holding duration/exertion constant while changing Skill/Mastery does not alter metabolism.
 
+For conditional travel-time authoring, the route resolver first selects the authored fallback or active conditional base, then applies normal Travel Mastery once. Survival receives only that final lived travel duration and the edge's authored exertion. A known shortcut therefore saves Hydration/Satiety solely by removing lived seconds; it does not add a second metabolism modifier.
+
 ## 4. Need states and presentation
 
 Hydration internal bands:
