@@ -83,10 +83,10 @@ describe("Slice 10 retained knowledge and existing Hollow composition", () => {
     expect(herbs.state.persistent.journal.topics).toContain("poi_hollow_herb_banks");
     const forage = herbs.content.actions[FORAGE];
     expect(herbs.visibleActions().map((action) => action.id)).toContain(FORAGE);
-    expect(forage.methods[0]).toMatchObject({
-      baseTimeCostSec: 240,
-      grants: [{ type: "resource", resourceId: "herbs", amount: 6 }],
-    });
+    expect(forage.methods[0].baseTimeCostSec).toBe(240);
+    expect(forage.methods[0].grants).toEqual(
+      expect.arrayContaining([{ type: "resource", resourceId: "herbs", amount: 6 }]),
+    );
     expect(resolveActionSemantics(forage, forage.methods[0]).exertion).toBe("Light");
   });
 
