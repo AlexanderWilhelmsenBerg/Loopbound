@@ -645,6 +645,10 @@ export function validateEditableContent(value: unknown): ContentIndex {
     for (const edge of region.travelEdges) {
       const edgeWhere = `Region ${id} travel edge to ${edge.toRegionId}`;
       validateSemantics(edge, edgeWhere);
+      finiteNumber(edge.baseTimeCostSec, `${edgeWhere} baseTimeCostSec`, {
+        min: 0,
+        exclusiveMin: true,
+      });
       if (edge.baseTimeOverride !== undefined) {
         const override = edge.baseTimeOverride as unknown as Record<string, unknown>;
         if (!override || typeof override !== "object" || Array.isArray(override)) {
