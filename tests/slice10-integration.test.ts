@@ -243,8 +243,20 @@ describe("Slice 10 Back Lanes generic travel override", () => {
     });
   });
 
-  it("validates the generic override shape and normal Condition references in editable content", () => {
+  it("validates fallback timing, generic override shape and normal Condition references in editable content", () => {
     const base = veteranTestGame().content;
+
+    const zeroBase = cloneContent(base);
+    edgeIn(zeroBase, HOLLOW, BELL).baseTimeCostSec = 0;
+    expect(() => validateEditableContent(zeroBase)).toThrow(/baseTimeCostSec/i);
+
+    const nonNumberBase = cloneContent(base);
+    edgeIn(nonNumberBase, HOLLOW, BELL).baseTimeCostSec = "1500" as unknown as number;
+    expect(() => validateEditableContent(nonNumberBase)).toThrow(/baseTimeCostSec/i);
+
+    const infiniteBase = cloneContent(base);
+    edgeIn(infiniteBase, HOLLOW, BELL).baseTimeCostSec = Number.POSITIVE_INFINITY;
+    expect(() => validateEditableContent(infiniteBase)).toThrow(/baseTimeCostSec/i);
 
     const empty = cloneContent(base);
     edgeIn(empty, HOLLOW, BELL).baseTimeOverride!.conditions = [];
@@ -263,6 +275,32 @@ describe("Slice 10 Back Lanes generic travel override", () => {
       { type: "journalTopic", topicId: "missing_topic" },
     ];
     expect(() => validateEditableContent(badRef)).toThrow(/unknown journalTopic/i);
+  });
+
+  it("fails closed to fallback timing when malformed override data reaches the resolver", () => {
+    const g = veteranTestGame();
+    knowBackLanes(g);
+    const canonical = edge(g, HOLLOW, BELL);
+    const fallbackEffective = 1500 * travelTimeMultiplier(g.state, g.content, HOLLOW);
+
+    const nullOverride = {
+      ...canonical,
+      baseTimeOverride: null,
+    } as unknown as typeof canonical;
+    const nullResolved = resolveTravelEdgeTime(g.state, g.content, nullOverride, HOLLOW);
+    expect(nullResolved).toMatchObject({ baseTimeCostSec: 1500, activeLabel: null });
+    expect(nullResolved.effectiveTimeSec).toBeCloseTo(fallbackEffective, 6);
+
+    const nullCondition = {
+      ...canonical,
+      baseTimeOverride: {
+        ...canonical.baseTimeOverride!,
+        conditions: [null],
+      },
+    } as unknown as typeof canonical;
+    const conditionResolved = resolveTravelEdgeTime(g.state, g.content, nullCondition, HOLLOW);
+    expect(conditionResolved).toMatchObject({ baseTimeCostSec: 1500, activeLabel: null });
+    expect(conditionResolved.effectiveTimeSec).toBeCloseTo(fallbackEffective, 6);
   });
 });
 
