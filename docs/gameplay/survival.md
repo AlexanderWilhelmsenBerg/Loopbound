@@ -1,8 +1,8 @@
 # Loopbound Survival — Health, Hydration, Satiety, Risk, and Productive Death
 
-**Status:** Slice 8 Health is shipped. Slice 9 Hydration, Satiety, exertion and routine supplies are implemented on the current Slice-9 implementation PR and remain unshipped until independent acceptance and manual merge.  
+**Status:** Slice 8 Health and Slice 9 Hydration, Satiety, exertion and routine supplies are shipped. Slice 10 is active on Forgejo PR #14 and composes those shipped Survival rules with route Knowledge and Maren's explicit treatment cost/time; it does not add a parallel Survival subsystem.  
 **Owner:** Agent 20 — Gameplay Mechanics & Balance.  
-**Related:** `plan.md`, `sprint-planning/slice 9/00-integration.md`, `CONTENT_AUTHORING.md`, `docs/gameplay/skill.md`, and `docs/gameplay/magic.md`.
+**Related:** `plan.md`, `sprint-planning/slice 9/00-integration.md`, `sprint-planning/slice 10/00-integration.md`, `CONTENT_AUTHORING.md`, `docs/gameplay/skill.md`, and `docs/gameplay/magic.md`.
 
 Survival creates route decisions, preparation pressure and meaningful danger. It reinforces Loopbound's central fantasy:
 
