@@ -64,17 +64,17 @@ Slice 6 remains shipped and separate: its Swordsmanship demonstration/lesson rai
 
 ## Active
 
-### Slice 9 — Hydration, Satiety, exertion and routine supplies
+### Slice 10 — Wider Hollow/Bellhollow content
 
-**Status:** integrated planning is merged and Agent-40 implementation is active on Forgejo PR #12 (`mcp/slice-9-implementation`). It is not shipped until exact-head required CI, independent Agent-50 acceptance and manual merge.
+**Status:** integrated planning is merged through Forgejo PR #11 and Agent-40 implementation is active on Forgejo PR #14 (`mcp/slice-10-implementation`). It remains unshipped until exact-head required CI, independent Agent-50 acceptance and manual merge.
 
-The implementation extends the accepted Slice-8 Health path rather than creating a parallel survival engine. It adds loop-local Hydration/Satiety and disclosure latches, exertion-driven lived-time drain, zero-state Health pressure, deterministic routine/protected Survival-resource policy, zero-time manual use, the Hollow Cold Spring water loop, Bellhollow provisions, Rest need gates, exact action/route projection, progressive disclosure, responsive/accessibility HUD treatment, save repair, validation and deterministic/offline coverage.
+The implementation composes the shipped Slice-9 Survival path with retained route Knowledge and existing content primitives. It adds the generic conditional TravelEdge base-time override, the Back Lanes route payoff, Maren's herb-cost Health treatment, truthful route/Survival presentation, accessibility coverage, validation parity and Slice-10 acceptance tests without adding a shortcut persistence ledger, new Skill or parallel survival subsystem.
 
-The authoritative implementation contract is `sprint-planning/slice 9/00-integration.md`.
+The authoritative implementation contract is `sprint-planning/slice 10/00-integration.md`.
 
 ## Documentation synchronization
 
-`CONTENT_AUTHORING.md`, `docs/gameplay/survival.md`, `docs/gameplay/skill.md`, `docs/gameplay/gameplay-tables.md` and `plan.md` are synchronized to the current boundary: Slice 8 Health is shipped; Slice 9 planning is merged; Slice 9 implementation is active on PR #12 and remains unshipped until acceptance and manual merge.
+`CONTENT_AUTHORING.md`, `docs/gameplay/survival.md`, `docs/gameplay/skill.md`, `docs/gameplay/gameplay-tables.md` and `plan.md` are synchronized to the current boundary: Slice 8 Health and Slice 9 Survival are shipped; Slice 10 planning is merged and implementation is active on PR #14 pending acceptance and manual merge.
 
 ## Workflow
 
