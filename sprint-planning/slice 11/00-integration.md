@@ -95,6 +95,7 @@ These IDs are bound for implementation so Agent 40 does not need to invent story
 | old-window comparison event | evt_old_catastrophe_window_passed |
 | uncorrected expiry observation event | evt_catastrophe_uncorrected_observed |
 | corrected expiry observation event | evt_catastrophe_corrected_observed |
+| causal acceleration proof event | evt_vane_acceleration_proven |
 | Act-1 completion event | evt_act1_complete |
 
 ### New retained evidence
@@ -329,7 +330,8 @@ interface CatastropheDeadlineProfile {
 
 type Condition =
   | existing conditions
-  | { type: "loopState"; stateMachineId: string; equals: string };
+  | { type: "loopState"; stateMachineId: string; equals: string }
+  | { type: "loreKnown"; loreId: string };
 
 type Effect =
   | existing effects
@@ -913,16 +915,27 @@ Rescue is the Act-1 **victory**, but durable Act-1 narrative completion is earne
 
 ### 12.1 Corrected catastrophe observations
 
-At catastrophe_corrected expiry:
+Three authored catastropheDeadlineReached events run for catastrophe_corrected in explicit priority order. Conditions are evaluated after higher-priority same-boundary effects, so the first corrected catastrophe can resolve the causal chain deterministically in one expiry.
 
-evt_catastrophe_corrected_observed always grants:
+**evt_catastrophe_corrected_observed — priority 300**
+
+Always grants:
 
 - knowledge_catastrophe_corrected_observed;
 - normal corrected-catastrophe notable/log evidence.
 
-If knowledge_old_forecast_invalidated is also known, grant:
+This is observation of the deeper catastrophe. By itself it teaches only the approximate corrected timing defined in section 8.6.
 
-- knowledge_vane_acceleration_proven.
+**evt_vane_acceleration_proven — priority 200**
+
+Requires:
+
+- knowledge_old_forecast_invalidated.
+
+Effects:
+
+- grant knowledge_vane_acceleration_proven;
+- add the causal notable/log beat.
 
 Player-facing meaning:
 
@@ -932,7 +945,7 @@ This is the deepest Act-1 causal conclusion. It does not name what the deeper sy
 
 ### 12.2 Act-1 completion event
 
-evt_act1_complete is a catastropheDeadlineReached event for catastrophe_corrected and requires all of:
+**evt_act1_complete — priority 100** is a catastropheDeadlineReached event for catastrophe_corrected and requires all of:
 
 - knowledge_old_forecast_invalidated;
 - knowledge_vane_acceleration_proven;
@@ -941,7 +954,7 @@ evt_act1_complete is a catastropheDeadlineReached event for catastrophe_correcte
 - evidence_living_anchor;
 - evidence_flow_imbalance;
 - evidence_unified_proof;
-- lore_vane_kindness already learned;
+- loreKnown(lore_vane_kindness);
 - act1_complete == false.
 
 Effects:
@@ -951,6 +964,8 @@ Effects:
 - no physical rescue/catastrophe change;
 - no campaignComplete;
 - no permanent suppression of Wren/Kestrel's next-loop kidnapping.
+
+Same-deadline event ordering is therefore fixed: corrected observation (300) -> causal acceleration proof (200) -> Act-1 completion (100), with stable event ID as the secondary order for any equal priority. No implementation may depend on JSON/pack iteration order.
 
 This ensures a force-first player can physically succeed before fully understanding Vane, but the story does not falsely claim the Act's moral/cosmological proof is complete until the evidence exists.
 
@@ -1084,6 +1099,7 @@ Validate:
 - referenced catastrophe profiles exist;
 - at most one active machine controls catastrophe profile;
 - loopState conditions reference real machine/state IDs;
+- loreKnown conditions reference real Lore IDs;
 - transitionLoopState effects reference real machine/state IDs;
 - illegal runtime transitions fail closed.
 
@@ -1112,6 +1128,8 @@ Validate:
 ### Expiry observation hooks
 
 Validate catastropheDeadlineReached profile references.
+
+Same-profile expiry hooks must resolve by descending authored priority and then stable event ID, with later conditions seeing earlier effects at that same boundary. Slice 11 specifically requires corrected-observed 300 -> acceleration-proven 200 -> act1-complete 100.
 
 Runtime must guarantee expiry still occurs even if observation content is malformed. Observation hooks cannot change the active catastrophe profile or escape the deadline.
 
@@ -1235,21 +1253,22 @@ Agent 40 must add focused Slice-11 tests at minimum for:
 64. rescue does not end the loop;
 65. old expected window can pass in corrected state;
 66. later corrected catastrophe still happens;
-67. corrected catastrophe plus full chain can set act1_complete;
-68. next loop still kidnaps Wren/Kestrel;
-69. protected Act-2 mysteries are absent from player-facing content/metadata.
+67. corrected catastrophe resolves observed -> acceleration proof -> act1_complete in priority order on the same expiry when all prerequisites are present;
+68. loreKnown(lore_vane_kindness) is required and validated for Act-1 completion;
+69. next loop still kidnaps Wren/Kestrel;
+70. protected Act-2 mysteries are absent from player-facing content/metadata.
 
 ### Feasibility/regression
 
-70. zero-Mastery 7260s cooperative rescue benchmark remains feasible;
-71. Survival projection remains approximately 5.84 Hydration / 3.92 Satiety;
-72. force self-funding benchmark remains feasible;
-73. Back Lanes compose without changing deadlines;
-74. Maren treatment composes without changing deadlines;
-75. sentry alternate Methods remain functional;
-76. finite exact Mastery remains finite;
-77. Swordsmanship plateau/teacher behavior remains intact;
-78. Health/Hydration/Satiety/auto-supply suites remain green.
+71. zero-Mastery 7260s cooperative rescue benchmark remains feasible;
+72. Survival projection remains approximately 5.84 Hydration / 3.92 Satiety;
+73. force self-funding benchmark remains feasible;
+74. Back Lanes compose without changing deadlines;
+75. Maren treatment composes without changing deadlines;
+76. sentry alternate Methods remain functional;
+77. finite exact Mastery remains finite;
+78. Swordsmanship plateau/teacher behavior remains intact;
+79. Health/Hydration/Satiety/auto-supply suites remain green.
 
 Run the current CI_CHECKS.md contract on the implementation PR: content validation, typecheck, lint, format check, web build, content tests, unit tests, browser Playwright smoke and production audit, plus platform checks if platform paths change.
 
@@ -1266,9 +1285,9 @@ Run the current CI_CHECKS.md contract on the implementation PR: content validati
 | A05 | broad Skill improves, slows and reaches self-taught ceiling | existing skill-learning plateau suites |
 | A06 | believable teacher raises learning potential, not competence | existing Slice-6 Serah regression + Slice-10 retained regression |
 | A07 | exact repeated-action Mastery can outrun broad Skill | existing exact-mastery tests |
-| A08 | west-sentry exact Mastery is finite | existing hard-cap tests + S11 regression 76 |
+| A08 | west-sentry exact Mastery is finite | existing hard-cap tests + S11 regression 77 |
 | A09 | magic, Skill, equipment, observation and Methods provide alternatives | existing sentry families + proof/force rescue Methods |
-| A10 | Health, faster Hydration and slower Satiety matter | existing Slice-8/9 + S11 feasibility 70-72 |
+| A10 | Health, faster Hydration and slower Satiety matter | existing Slice-8/9 + S11 feasibility 71-73 |
 | A11 | carried food/water auto-use works | existing Slice-9 auto-supply suite |
 | A12 | injuries recover through time/resources, not free regen | existing Hollow/Maren recovery suites |
 | A13 | dangerous failure can teach without suicide optimum | current lived-learning/finite caps + coupling gives no special reward |
