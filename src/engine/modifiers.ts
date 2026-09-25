@@ -517,21 +517,43 @@ export function resolveTravelEdgeTime(
   edge: TravelEdge,
   originRegionId = state.loop.currentRegionId
 ): ResolvedTravelEdgeTime {
-  const override = edge.baseTimeOverride;
-  const validOverride =
-    override !== undefined &&
-    Array.isArray(override.conditions) &&
-    override.conditions.length > 0 &&
-    Number.isFinite(override.baseTimeCostSec) &&
-    override.baseTimeCostSec > 0 &&
-    typeof override.activeLabel === "string" &&
-    override.activeLabel.trim().length > 0;
-  const active = validOverride && allConditionsMet(state, content, override.conditions);
-  const baseTimeCostSec = active ? override.baseTimeCostSec : edge.baseTimeCostSec;
+  const rawOverride = edge.baseTimeOverride as unknown;
+  let activeOverride: NonNullable<TravelEdge["baseTimeOverride"]> | null = null;
+
+  if (rawOverride && typeof rawOverride === "object" && !Array.isArray(rawOverride)) {
+    const candidate = rawOverride as Partial<NonNullable<TravelEdge["baseTimeOverride"]>>;
+    const conditions = candidate.conditions;
+    const validConditions =
+      Array.isArray(conditions) &&
+      conditions.length > 0 &&
+      conditions.every(
+        (condition) => !!condition && typeof condition === "object" && !Array.isArray(condition)
+      );
+    const validOverride =
+      validConditions &&
+      typeof candidate.baseTimeCostSec === "number" &&
+      Number.isFinite(candidate.baseTimeCostSec) &&
+      candidate.baseTimeCostSec > 0 &&
+      typeof candidate.activeLabel === "string" &&
+      candidate.activeLabel.trim().length > 0;
+
+    if (
+      validOverride &&
+      allConditionsMet(
+        state,
+        content,
+        conditions as NonNullable<TravelEdge["baseTimeOverride"]>["conditions"]
+      )
+    ) {
+      activeOverride = candidate as NonNullable<TravelEdge["baseTimeOverride"]>;
+    }
+  }
+
+  const baseTimeCostSec = activeOverride?.baseTimeCostSec ?? edge.baseTimeCostSec;
   return {
     baseTimeCostSec,
     effectiveTimeSec: effectiveTravelTimeSec(state, content, baseTimeCostSec, originRegionId),
-    activeLabel: active ? override.activeLabel : null,
+    activeLabel: activeOverride?.activeLabel ?? null,
   };
 }
 
