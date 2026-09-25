@@ -581,7 +581,7 @@ The current shipped game already contains useful foundations:
 - `PersistentProgress.progress` already provides a generic persistent ledger;
 - the sentry demonstrates repeated practice, persistent exact/broad Mastery and applied Swordsmanship learning;
 - formal mundane Skills, applied practice, self-taught plateaus and a teacher-raised learning ceiling are shipped for Swordsmanship;
-- Slice 8 Health is implemented on its Forgejo implementation PR but remains unmerged: Health is loop-local physical state with authored danger/recovery, while Hydration and Satiety remain Slice-9 work;
+- Slice 8 Health and Slice 9 Survival are shipped: Health, Hydration and Satiety are loop-local physical state; danger/recovery, exertion drain and routine/protected supplies use the accepted authored and engine paths;
 - action semantics ship explicit category, exertion and persistence behavior for repository-owned actions;
 - the shipped UI/reveal boundary no longer exposes the fixed catastrophe timing before the protagonist earns that knowledge;
 - Slice 7 preserves the sentry as a repeated contextual problem while allowing learned alternative Methods without a global Method inventory;
@@ -704,7 +704,7 @@ Acceptance: Health matters before Hydration/Satiety are introduced, reset semant
 
 ## Slice 9 — Hydration, Satiety and exertion
 
-**Delivery status:** integrated planning is merged. Implementation is active on Forgejo PR #12 and remains unshipped until exact-head CI, independent Agent-50 acceptance and manual merge. The authoritative contract is `sprint-planning/slice 9/00-integration.md`.
+**Delivery status:** shipped after independent Agent-50 acceptance and manual merge through Forgejo PR #12. The authoritative contract is `sprint-planning/slice 9/00-integration.md`.
 
 **Primary implementation owner:** Agent 40. **Design gate:** Agent 20; UX gate Agent 30.
 
@@ -717,6 +717,8 @@ Acceptance: Health matters before Hydration/Satiety are introduced, reset semant
 Acceptance: longer successful routes create preparation pressure without three bars dominating the opening minutes.
 
 ## Slice 10 — Wider Hollow/Bellhollow content
+
+**Delivery status:** integrated planning merged through Forgejo PR #11. Implementation is active on Forgejo PR #14 and remains unshipped until exact-head required CI, independent Agent-50 acceptance and manual merge. The authoritative contract is `sprint-planning/slice 10/00-integration.md`.
 
 **Primary implementation owner:** Agent 40. **Content/story gate:** Agent 10; mechanics/balance gate Agent 20; UX gate Agent 30.
 
