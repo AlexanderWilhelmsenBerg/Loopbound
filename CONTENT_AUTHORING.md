@@ -62,6 +62,31 @@ The map uses a logical `1200 × 700`-ish canvas. Positions do not need to form a
 
 Unknown locations are still controlled by knowledge flags/events. A map coordinate does **not** reveal a location by itself.
 
+### Conditional travel base time
+
+A `TravelEdge` may declare one optional conditional replacement for its authored base time:
+
+```json
+{
+  "toRegionId": "village_bellhollow",
+  "baseTimeCostSec": 1500,
+  "baseTimeOverride": {
+    "conditions": [
+      { "type": "journalTopic", "topicId": "poi_bellhollow_back_lanes" }
+    ],
+    "baseTimeCostSec": 900,
+    "activeLabel": "Known shortcut in use"
+  },
+  "category": "Travel",
+  "exertion": "Light",
+  "persistence": ["loopLocalPhysicalOutcome", "persistentMastery"]
+}
+```
+
+`baseTimeOverride.conditions` must be a non-empty normal `Condition[]`; all conditions must pass for the replacement base to be active. The override `baseTimeCostSec` must be finite and greater than zero, and `activeLabel` must be non-blank. Normal condition/reference validation applies in repository JSON and editable/imported content.
+
+The normal `baseTimeCostSec` always remains the fallback. The engine resolves the conditional base **before** ordinary Travel Mastery, then applies the existing local-route plus broad-Travel Mastery exactly once. The label is presentation metadata shown only while the override is active. The override persists no state of its own: if its condition is retained Knowledge, the travel benefit is derived from that Knowledge on every loop rather than stored as a second shortcut flag.
+
 ## Exploration tracks
 
 A region can declare an exploration track. The Explore action that works it is
@@ -276,7 +301,7 @@ Use the generic read-only condition:
 { "type": "healthBelow", "value": 100 }
 ```
 
-The threshold must be finite and within `0..100`; semantics are strict `currentHealth < value`. The Slice-8 PR #9 implementation candidate's `Rest and tend yourself` action uses `healthBelow(100)`, takes 1,800 in-loop seconds, restores +20 Health on completion and authors zero Mastery gain so repeating Rest does not become faster.
+The threshold must be finite and within `0..100`; semantics are strict `currentHealth < value`. The shipped Slice-8 `Rest and tend yourself` action uses `healthBelow(100)`, takes 1,800 in-loop seconds, restores +20 Health on completion and authors zero Mastery gain so repeating Rest does not become faster.
 
 Health and its disclosure latch are loop-local physical/presentation state. Same-loop save/load preserves wounds and disclosure. A newly created loop starts at 100 Health with disclosure false. Do not author permanent max-Health, wound, scar, resistance or “Health known” progression.
 
@@ -520,8 +545,8 @@ For local work, use those same commands before committing.
 
 When experimenting in Content Studio, **Apply live** is intentionally quick and permissive. Use **Save browser override & reload** to test a full reload. Export the resolved JSON once the experiment feels right, then move the intended changes into the repository JSON files for source control.
 
-## Future food/water survival
+## Food/water Survival timing
 
-The engine already distinguishes wall-clock time from **lived in-world time**. If the player is idle in menus, in-world time does not move. Actions, travel and study advance lived time.
+The shipped Survival engine distinguishes wall-clock time from **lived in-world time**. If the player is idle in menus, in-world time does not move. Actions, travel and study advance lived time.
 
-Food/water should therefore drain from the same lived-time path when introduced. That keeps survival fair: reading a menu for ten real minutes should not make the character starve, while spending three in-game hours fighting or travelling should.
+Hydration and Satiety drain from that same lived-time path, with the authored/resolved exertion multiplier applied to the lived interval. Reading a menu for ten real minutes therefore does not make the character starve or dehydrate, while spending three in-game hours fighting or travelling does.

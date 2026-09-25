@@ -1081,3 +1081,112 @@ test("Slice 9 production supplies, advisories and auto-use emit one coherent acc
   await expect(page.locator('.res-chip[title="Gold"]')).toContainText("4");
   await expect(page.getByLabel("Carried supplies")).toContainText("Rations ×2", { timeout: 7_000 });
 });
+
+
+test("Slice 10 Routes exposes learned shortcuts truthfully with keyboard, pointer and compact-screen access", async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 800 });
+  await page.getByRole("button", { name: "A boy" }).click();
+  await closeDialogue(page);
+
+  const nav = page.getByRole("navigation", { name: "Game screens" });
+  await nav.getByRole("button", { name: /Settings/ }).click();
+  await page.getByLabel("Text size").selectOption("1.3");
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export save" }).click();
+  const download = await downloadPromise;
+  const downloadPath = await download.path();
+  if (!downloadPath) throw new Error("Exported save had no local path");
+  const exported = readFileSync(downloadPath, "utf8").trim();
+  const save = JSON.parse(Buffer.from(exported, "base64").toString("utf8"));
+
+  save.flags ??= {};
+  save.flags.wore_amulet_once = true;
+  save.flags.map_known_village_bellhollow = true;
+  save.loop.loopNumber = 2;
+  save.loop.currentRegionId = "amulet_hollow";
+  save.loop.activeTask = null;
+  save.loop.ended = null;
+  save.loop.resources ??= {};
+  save.loop.resources.water_portion = 0;
+  save.loop.resources.food_ration = 0;
+  save.persistent.journal ??= { topics: [] };
+  save.persistent.journal.topics = ["poi_hollow_spring"];
+  save.persistent.unlockedRegions ??= [];
+  if (!save.persistent.unlockedRegions.includes("village_bellhollow")) {
+    save.persistent.unlockedRegions.push("village_bellhollow");
+  }
+  save.persistent.progress ??= {};
+  save.persistent.progress.explore_amulet_hollow = 20;
+  save.persistent.progress.milestone_poi_hollow_spring = 1;
+
+  const importCurrent = async () => {
+    await nav.getByRole("button", { name: /Settings/ }).click();
+    const encoded = Buffer.from(JSON.stringify(save), "utf8").toString("base64");
+    await page.getByPlaceholder("Paste an exported save here to import…").fill(encoded);
+    await page.getByRole("button", { name: "Import save" }).click();
+    await expect(page.getByText("Save imported.")).toBeVisible();
+  };
+
+  await importCurrent();
+  await nav.getByRole("button", { name: /Routes/ }).click();
+
+  const hollowNode = page.locator('.map-region-node[aria-label*="The Hollow"]');
+  const bellNode = page.locator('.map-region-node[aria-label*="Bellhollow"]');
+  await expect(hollowNode).toBeVisible();
+  await expect(bellNode).toBeVisible();
+
+  const bellHit = bellNode.locator(".map-hit-target");
+  const targetBox = await bellHit.boundingBox();
+  expect(targetBox?.width ?? 0).toBeGreaterThanOrEqual(44);
+  expect(targetBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+  await hollowNode.focus();
+  await expect(hollowNode).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "The Hollow" })).toBeVisible();
+  await expect(page.getByLabel("Known local preparation")).toContainText(
+    "Known water source — Fill water at the Cold Spring",
+  );
+  await expect(page.getByText(/Water ×/)).toHaveCount(0);
+
+  await bellNode.focus();
+  await expect(bellNode).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("heading", { name: "Bellhollow" })).toBeVisible();
+  const route = page.locator(".route-execute");
+  await expect(route.getByRole("button", { name: "Travel · 25m" })).toBeVisible();
+  await expect(route).not.toContainText("Known shortcut in use");
+
+  // Pointer activation uses the same region control; a touch browser synthesizes
+  // this click from the same hit target, so there is no separate hover-only path.
+  await hollowNode.click();
+  await expect(page.getByRole("heading", { name: "The Hollow" })).toBeVisible();
+
+  await nav.getByRole("button", { name: /World/ }).click();
+  const springPoi = page.locator(".poi-chip", { hasText: "Cold Spring" });
+  await expect(springPoi).toBeVisible();
+  expect((await springPoi.innerText()).length).toBeGreaterThan("Cold Spring".length + 5);
+  await expect(page.getByText("Herb Banks", { exact: true })).toHaveCount(0);
+
+  let noHorizontalOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth,
+  );
+  expect(noHorizontalOverflow).toBe(true);
+
+  save.persistent.journal.topics.push("poi_bellhollow_back_lanes");
+  await importCurrent();
+  await nav.getByRole("button", { name: /Routes/ }).click();
+
+  const learnedBell = page.locator('.map-region-node[aria-label*="Bellhollow"]');
+  await learnedBell.focus();
+  await page.keyboard.press("Space");
+  const learnedRoute = page.locator(".route-execute");
+  await expect(learnedRoute.getByRole("button", { name: "Travel · 15m" })).toBeVisible();
+  await expect(learnedRoute).toContainText("Known shortcut in use");
+
+  noHorizontalOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth,
+  );
+  expect(noHorizontalOverflow).toBe(true);
+});

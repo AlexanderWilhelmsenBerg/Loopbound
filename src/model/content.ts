@@ -321,6 +321,13 @@ export interface RegionExplorationDef {
 export interface TravelEdge extends ActionSemanticsDef {
   toRegionId: string;
   baseTimeCostSec: number;
+  /** Optional generic Knowledge/capability-conditioned replacement for the authored base.
+   *  This is resolved before normal Travel Mastery and never persists state itself. */
+  baseTimeOverride?: {
+    conditions: Condition[];
+    baseTimeCostSec: number;
+    activeLabel: string;
+  };
 }
 
 export interface RegionDef {

@@ -5,6 +5,7 @@ import type {
   ExactMasteryCurveConfig,
   ExplorationMilestone,
   MasteryCurveConfig,
+  TravelEdge,
 } from "../model/content";
 import type { GameState, SchoolId } from "../model/types";
 import { allConditionsMet } from "./conditions";
@@ -458,8 +459,8 @@ export function actionSpeedMultiplier(
 // Travel familiarity
 // ---------------------------------------------------------------------------
 
-/** Route knowledge is local. Repeatedly leaving the Hollow teaches Hollow paths
- * and shortcuts; it does not make an unseen mountain road mysteriously faster. */
+/** Route familiarity is local. Repeatedly leaving the Hollow teaches execution
+ * of Hollow departures; it does not create discovery Knowledge or speed an unseen road. */
 export function travelPracticeRepId(originRegionId: string): string {
   return `rep_travel_${originRegionId}`;
 }
@@ -497,6 +498,63 @@ export function effectiveTravelTimeSec(
   originRegionId = state.loop.currentRegionId
 ): number {
   return Math.max(1, baseTimeCostSec * travelTimeMultiplier(state, content, originRegionId));
+}
+
+export interface ResolvedTravelEdgeTime {
+  /** Authored fallback or the active conditional replacement, before Mastery. */
+  baseTimeCostSec: number;
+  /** Final route duration after the normal local + broad Travel Mastery curve. */
+  effectiveTimeSec: number;
+  /** Presentation copy exists only while the override conditions legitimately pass. */
+  activeLabel: string | null;
+}
+
+/** Canonical route timing resolver shared by execution, Survival projection and UI.
+ *  A conditional base is selected first, then normal Travel Mastery applies exactly once. */
+export function resolveTravelEdgeTime(
+  state: GameState,
+  content: ContentIndex,
+  edge: TravelEdge,
+  originRegionId = state.loop.currentRegionId
+): ResolvedTravelEdgeTime {
+  const rawOverride = edge.baseTimeOverride as unknown;
+  let activeOverride: NonNullable<TravelEdge["baseTimeOverride"]> | null = null;
+
+  if (rawOverride && typeof rawOverride === "object" && !Array.isArray(rawOverride)) {
+    const candidate = rawOverride as Partial<NonNullable<TravelEdge["baseTimeOverride"]>>;
+    const conditions = candidate.conditions;
+    const validConditions =
+      Array.isArray(conditions) &&
+      conditions.length > 0 &&
+      conditions.every(
+        (condition) => !!condition && typeof condition === "object" && !Array.isArray(condition)
+      );
+    const validOverride =
+      validConditions &&
+      typeof candidate.baseTimeCostSec === "number" &&
+      Number.isFinite(candidate.baseTimeCostSec) &&
+      candidate.baseTimeCostSec > 0 &&
+      typeof candidate.activeLabel === "string" &&
+      candidate.activeLabel.trim().length > 0;
+
+    if (
+      validOverride &&
+      allConditionsMet(
+        state,
+        content,
+        conditions as NonNullable<TravelEdge["baseTimeOverride"]>["conditions"]
+      )
+    ) {
+      activeOverride = candidate as NonNullable<TravelEdge["baseTimeOverride"]>;
+    }
+  }
+
+  const baseTimeCostSec = activeOverride?.baseTimeCostSec ?? edge.baseTimeCostSec;
+  return {
+    baseTimeCostSec,
+    effectiveTimeSec: effectiveTravelTimeSec(state, content, baseTimeCostSec, originRegionId),
+    activeLabel: activeOverride?.activeLabel ?? null,
+  };
 }
 
 // ---------------------------------------------------------------------------

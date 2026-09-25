@@ -643,7 +643,32 @@ export function validateEditableContent(value: unknown): ContentIndex {
     validateConditionList(region.exploration?.visibleIf, content, `Region ${id} exploration.visibleIf`, false, false);
     if (!Array.isArray(region.travelEdges)) throw new Error(`Region ${id} has no travelEdges array.`);
     for (const edge of region.travelEdges) {
-      validateSemantics(edge, `Region ${id} travel edge to ${edge.toRegionId}`);
+      const edgeWhere = `Region ${id} travel edge to ${edge.toRegionId}`;
+      validateSemantics(edge, edgeWhere);
+      finiteNumber(edge.baseTimeCostSec, `${edgeWhere} baseTimeCostSec`, {
+        min: 0,
+        exclusiveMin: true,
+      });
+      if (edge.baseTimeOverride !== undefined) {
+        const override = edge.baseTimeOverride as unknown as Record<string, unknown>;
+        if (!override || typeof override !== "object" || Array.isArray(override)) {
+          throw new Error(`${edgeWhere} baseTimeOverride must be an object.`);
+        }
+        validateConditionList(
+          override.conditions,
+          content,
+          `${edgeWhere} baseTimeOverride.conditions`,
+          true
+        );
+        finiteNumber(
+          override.baseTimeCostSec,
+          `${edgeWhere} baseTimeOverride.baseTimeCostSec`,
+          { min: 0, exclusiveMin: true }
+        );
+        if (typeof override.activeLabel !== "string" || override.activeLabel.trim().length === 0) {
+          throw new Error(`${edgeWhere} baseTimeOverride.activeLabel must be a non-blank string.`);
+        }
+      }
     }
   }
   for (const [id, action] of Object.entries(content.actions)) {

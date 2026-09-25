@@ -416,7 +416,34 @@ function checkPack(file, pack) {
       }
     }
     for (const e of region.travelEdges ?? []) {
-      if (typeof e.baseTimeCostSec !== "number" || e.baseTimeCostSec <= 0) err(file, `${where}: bad edge time`);
+      if (
+        typeof e.baseTimeCostSec !== "number" ||
+        !Number.isFinite(e.baseTimeCostSec) ||
+        e.baseTimeCostSec <= 0
+      ) err(file, `${where}: bad edge time`);
+      if (e.baseTimeOverride !== undefined) {
+        const override = e.baseTimeOverride;
+        const overrideWhere = `${where} edge to ${e.toRegionId ?? "?"} baseTimeOverride`;
+        if (!override || typeof override !== "object" || Array.isArray(override)) {
+          err(file, `${overrideWhere}: must be an object`);
+        } else {
+          if (!Array.isArray(override.conditions) || override.conditions.length === 0) {
+            err(file, `${overrideWhere}: conditions must be a non-empty array`);
+          } else {
+            checkConditions(file, overrideWhere, override.conditions);
+          }
+          if (
+            typeof override.baseTimeCostSec !== "number" ||
+            !Number.isFinite(override.baseTimeCostSec) ||
+            override.baseTimeCostSec <= 0
+          ) {
+            err(file, `${overrideWhere}: baseTimeCostSec must be finite and greater than zero`);
+          }
+          if (typeof override.activeLabel !== "string" || override.activeLabel.trim().length === 0) {
+            err(file, `${overrideWhere}: activeLabel must be a non-blank string`);
+          }
+        }
+      }
     }
   }
 

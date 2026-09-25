@@ -552,4 +552,32 @@ describe("content-schema/validate.mjs", () => {
     expect(output).toContain("needAbove value must be finite and within 0..100");
   });
 
+  it("rejects malformed TravelEdge baseTimeOverride shape and values", () => {
+    patchPack("src/content/core.json", (pack) => {
+      const hollow = pack.regions.find((region: { id: string }) => region.id === "amulet_hollow");
+      const bell = hollow.travelEdges.find((candidate: { toRegionId: string }) => candidate.toRegionId === "village_bellhollow");
+      bell.baseTimeOverride.conditions = [];
+      bell.baseTimeOverride.baseTimeCostSec = 0;
+      bell.baseTimeOverride.activeLabel = " ";
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("conditions must be a non-empty array");
+    expect(output).toContain("baseTimeCostSec must be finite and greater than zero");
+    expect(output).toContain("activeLabel must be a non-blank string");
+  });
+
+  it("applies normal Condition reference validation inside TravelEdge baseTimeOverride", () => {
+    patchPack("src/content/core.json", (pack) => {
+      const hollow = pack.regions.find((region: { id: string }) => region.id === "amulet_hollow");
+      const bell = hollow.travelEdges.find((candidate: { toRegionId: string }) => candidate.toRegionId === "village_bellhollow");
+      bell.baseTimeOverride.conditions = [
+        { type: "journalTopic", topicId: "poi_missing_shortcut" },
+      ];
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain('unknown journalTopic "poi_missing_shortcut"');
+  });
+
 });

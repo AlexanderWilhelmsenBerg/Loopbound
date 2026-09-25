@@ -43,7 +43,7 @@ These defaults exist only so older/imported/browser-override content can continu
 
 Initial inventory verified against `main` at `8e8381fc2357f9a65734eebd6dc7b9f56d9a42e7`.
 
-The unmerged Slice-8 PR #9 candidate resolves to **55 `ActionDef`s**: 42 JSON-authored actions, 9 repository-owned actions constructed in `src/content/index.ts`, and 4 generated Explore actions. Current `main` remains the shipped authority until PR #9 is accepted and manually merged. `src/content/story/order.json` is presentation/composition order metadata and does not define another set of actions.
+The Slice-10 implementation candidate resolves to **58 `ActionDef`s**: 45 JSON-authored actions, 9 repository-owned actions constructed in `src/content/index.ts`, and 4 generated Explore actions. Slice 8 and Slice 9 are merged; the one additional Slice-10 action below remains subject to independent acceptance. `src/content/story/order.json` is presentation/composition order metadata and does not define another set of actions.
 
 ### Core-authored actions
 
@@ -109,11 +109,24 @@ Forgejo PR #6 was independently accepted at exact implementation HEAD `817310458
 | --- | --- | --- | --- | :---: | :---: | :---: | :---: | --- |
 | `act_learn_quiet_footwork_from_serah` | Learn quiet footwork from Serah | Train | Moderate | — | ✓ | — | — | 900-second watch-drill instruction. Grants only the retained quiet-footwork capability; zero authored exact/broad Mastery and no formal Skill relationship. |
 
-### Slice 8 Health addition — implementation complete on unmerged PR #9
+### Slice 8 Health addition — shipped
 
 | Action ID | Readable name | Category | Exertion | L | P | C | M | Gameplay rationale |
 | --- | --- | --- | --- | :---: | :---: | :---: | :---: | --- |
 | `act_rest_tend_self` | Rest and tend yourself | Rest | None | ✓ | — | — | — | Fixed 1,800-second Hollow recovery action; +20 Health only on completion; zero authored exact/broad Mastery gain. |
+
+### Slice 9 Survival additions — shipped
+
+| Action ID | Readable name | Category | Exertion | L | P | C | M | Gameplay rationale |
+| --- | --- | --- | --- | :---: | :---: | :---: | :---: | --- |
+| `act_fill_water_at_hollow_spring` | Fill water at the Cold Spring | Gather | Light | ✓ | — | — | ✓ | Existing Spring Knowledge reveals a 300-second physical fill that grants two loop-local water portions. |
+| `act_buy_travel_provisions` | Buy travel provisions | Social | None | ✓ | — | — | ✓ | Bellhollow market transaction: 300 seconds + 4 gold for two loop-local rations. |
+
+### Slice 10 community addition — implementation candidate
+
+| Action ID | Readable name | Category | Exertion | L | P | C | M | Gameplay rationale |
+| --- | --- | --- | --- | :---: | :---: | :---: | :---: | --- |
+| `act_maren_treat_wounds` | Have Maren treat your wounds | Treat | None | ✓ | — | — | — | 600-second community treatment while injured; costs 4 herbs, restores +30 Health, and explicitly awards zero exact/broad Mastery or Skill progress. |
 
 ### Prologue-authored actions
 
@@ -228,7 +241,7 @@ The following groups are the authoritative combinations for actions that declare
 | C+M | `act_follow_bandits`, `act_scout_patrols`, `act_eavesdrop_camp`, `act_listen_gossip` |
 | L+C | `act_search_quartermaster_tent` |
 
-For completeness, the single-semantic actions are intentional: `act_rest_tend_self` is **L only** on the unmerged Slice-8 candidate; `act_train_swordplay` and `act_walk_with_wren` are **M only**; `act_search_hollow`, `act_wear_amulet`, `act_read_creek_trail`, `act_search_command_tent`, `act_search_reliquary_tent`, `act_rare_magic_shelf`, `act_stolen_grimoires`, `act_tower_field_library`, and `act_vane_master_folios` are **C only**.
+For completeness, the single-semantic actions are intentional: `act_rest_tend_self` and `act_maren_treat_wounds` are **L only**; `act_train_swordplay` and `act_walk_with_wren` are **M only**; `act_search_hollow`, `act_wear_amulet`, `act_read_creek_trail`, `act_search_command_tent`, `act_search_reliquary_tent`, `act_rare_magic_shelf`, `act_stolen_grimoires`, `act_tower_field_library`, and `act_vane_master_folios` are **C only**.
 
 ## Generated and system behavior boundaries
 

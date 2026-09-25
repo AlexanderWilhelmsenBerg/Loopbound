@@ -215,10 +215,13 @@ function RegionKnowledge() {
             <span
               key={milestone.id}
               className={locked ? "poi-chip locked" : "poi-chip"}
-              title={g.template(milestone.hint)}
             >
-              <span aria-hidden="true">{locked ? "🔒" : "◈"}</span> {g.template(milestone.title)}
-              {locked && <span className="dim"> — needs {milestone.requires}</span>}
+              <span aria-hidden="true">{locked ? "🔒" : "◈"}</span>
+              <span>
+                <strong>{g.template(milestone.title)}</strong>
+                <span className="poi-hint"> — {g.template(milestone.hint)}</span>
+                {locked && <span className="dim"> — needs {milestone.requires}</span>}
+              </span>
             </span>
           );
         })}
