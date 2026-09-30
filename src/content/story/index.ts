@@ -28,6 +28,9 @@ const ORDERED_KEYS = [
   "loreFragments",
   "journalTopics",
   "deposits",
+  "loopStateMachines",
+  "catastropheProfiles",
+  "deadlineKnowledge",
 ] as const;
 
 type OrderedKey = (typeof ORDERED_KEYS)[number];
