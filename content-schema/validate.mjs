@@ -630,6 +630,10 @@ function checkReferences(packs) {
   const regions = ids("regions"), resources = ids("resources"), actions = ids("actions"), skills = ids("skills");
   const dialogues = ids("dialogues"), topics = ids("journalTopics"), lore = ids("loreFragments");
   const generators = ids("generators"), deposits = ids("deposits");
+  const loopStateMachines = ids("loopStateMachines"), catastropheProfiles = ids("catastropheProfiles");
+  const deadlineKnowledge = ids("deadlineKnowledge");
+  const machineById = new Map(all("loopStateMachines").map((machine) => [machine.id, machine]));
+  const eventById = new Map(all("storyEvents").map((event) => [event.id, event]));
   const flags = new Set(packs.flatMap(([, pack]) => pack?.flagsDefined ?? []));
 
   const need = (set, id, file, where, kind) => {
@@ -646,6 +650,12 @@ function checkReferences(packs) {
         if (e.type === "unlockRegion") need(regions, e.regionId, file, where, "region");
         if (e.type === "grantResource") need(resources, e.resourceId, file, where, "resource");
         if (e.type === "raiseSkillCeilingAtLeast") need(skills, e.skillId, file, where, "Skill");
+        if (e.type === "transitionLoopState") {
+          need(loopStateMachines, e.machineId, file, where, "loop state machine");
+          const machine = machineById.get(e.machineId);
+          if (machine && !machine.states?.includes(e.to)) err(file, `${where}: unknown state "${e.to}" on "${e.machineId}"`);
+        }
+        if (e.type === "interruptActiveTask") need(actions, e.actionId, file, where, "action");
       }
     };
     const refConditions = (where, node) => {
@@ -656,6 +666,12 @@ function checkReferences(packs) {
       if (!node || typeof node !== "object") return;
       if (node.type === "region") need(regions, node.regionId, file, where, "region");
       if (node.type === "journalTopic") need(topics, node.topicId, file, where, "journalTopic");
+      if (node.type === "loreKnown") need(lore, node.loreId, file, where, "loreFragment");
+      if (node.type === "loopState") {
+        need(loopStateMachines, node.machineId, file, where, "loop state machine");
+        const machine = machineById.get(node.machineId);
+        if (machine && !machine.states?.includes(node.state)) err(file, `${where}: unknown state "${node.state}" on "${node.machineId}"`);
+      }
       if (node.type === "resourceAtLeast") need(resources, node.resourceId, file, where, "resource");
       if (
         node.type === "skillAtLeast" ||
@@ -732,12 +748,41 @@ function checkReferences(packs) {
       if (evt.trigger?.type === "actionPerformed") need(actions, evt.trigger.actionId, file, `event ${evt.id}`, "action");
       if (evt.trigger?.type === "resourceThreshold") need(resources, evt.trigger.resourceId, file, `event ${evt.id}`, "resource");
       if (evt.trigger?.type === "explorationAtLeast") need(regions, evt.trigger.regionId, file, `event ${evt.id}`, "region");
+      if (evt.trigger?.type === "catastropheDeadlineReached") {
+        need(catastropheProfiles, evt.trigger.profileId, file, `event ${evt.id}`, "catastrophe profile");
+        for (const effect of evt.effects ?? []) {
+          if (effect.type === "transitionLoopState" || effect.type === "interruptActiveTask" || effect.type === "endLoop") {
+            err(file, `event ${evt.id}: catastropheDeadlineReached hooks cannot escape or mutate physical expiry`);
+          }
+        }
+      }
     }
     for (const dlg of pack?.dialogues ?? []) {
       for (const line of dlg.lines ?? []) {
         for (const ch of line.choices ?? []) refEffects(`dialogue ${dlg.id}`, ch.effects);
       }
     }
+
+    for (const machine of pack?.loopStateMachines ?? []) {
+      for (const [state, profileId] of Object.entries(machine.catastropheProfileByState ?? {})) {
+        if (!machine.states?.includes(state)) err(file, `loopStateMachine ${machine.id}: maps undeclared state "${state}"`);
+        need(catastropheProfiles, profileId, file, `loopStateMachine ${machine.id} state ${state}`, "catastrophe profile");
+      }
+    }
+    for (const def of pack?.deadlineKnowledge ?? []) {
+      if (def.target?.type === "catastropheProfile") {
+        need(catastropheProfiles, def.target.profileId, file, `deadlineKnowledge ${def.id}`, "catastrophe profile");
+      }
+      if (def.target?.type === "boundaryEvent") {
+        const event = eventById.get(def.target.eventId);
+        if (!event || event.trigger?.type !== "inLoopBoundary") {
+          err(file, `deadlineKnowledge ${def.id}: target "${def.target.eventId}" is not an inLoopBoundary event`);
+        }
+      }
+      refConditions(`deadlineKnowledge ${def.id} appliesWhen`, def.appliesWhen);
+      for (const stage of def.stages ?? []) refConditions(`deadlineKnowledge ${def.id} stage ${stage.id}`, stage.conditions);
+    }
+
     for (const school of pack?.schools ?? []) {
       for (const tier of school.tiers ?? []) {
         for (const a of tier.unlocksActions ?? []) need(actions, a, file, `school ${school.id} tier ${tier.tier}`, "action");
@@ -957,6 +1002,13 @@ for (const packId of manifest?.packs ?? []) {
   for (const file of files) loadValidatedPack(file);
 }
 for (const file of EXTRA_PACK_FILES) loadValidatedPack(file);
+
+const controllingMachines = loadedPacks.flatMap(([, pack]) =>
+  (pack?.loopStateMachines ?? []).filter((machine) => machine.catastropheProfileByState !== undefined)
+);
+if (controllingMachines.length > 1) {
+  err("content", `only one loopStateMachine may control catastrophe profiles; found ${controllingMachines.map((machine) => machine.id).join(", ")}`);
+}
 
 checkReferences(loadedPacks);
 
