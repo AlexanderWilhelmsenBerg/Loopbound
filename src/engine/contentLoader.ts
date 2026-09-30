@@ -22,6 +22,9 @@ export function buildContentIndex(balance: BalanceConfig, packs: ContentPack[]):
     loreFragments: {},
     journalTopics: {},
     deposits: {},
+    loopStateMachines: {},
+    catastropheProfiles: {},
+    deadlineKnowledge: {},
     flagsDefined: [],
   };
 
@@ -51,6 +54,9 @@ export function buildContentIndex(balance: BalanceConfig, packs: ContentPack[]):
     put(idx.loreFragments, pack.loreFragments, "lore", pack.packId);
     put(idx.journalTopics, pack.journalTopics, "journalTopic", pack.packId);
     put(idx.deposits, pack.deposits, "deposit", pack.packId);
+    put(idx.loopStateMachines, pack.loopStateMachines, "loop state machine", pack.packId);
+    put(idx.catastropheProfiles, pack.catastropheProfiles, "catastrophe profile", pack.packId);
+    put(idx.deadlineKnowledge, pack.deadlineKnowledge, "deadline Knowledge", pack.packId);
     for (const flag of pack.flagsDefined ?? []) {
       if (!idx.flagsDefined.includes(flag)) idx.flagsDefined.push(flag);
     }
