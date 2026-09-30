@@ -217,9 +217,20 @@ function applyEffect(ctx: EffectContext, eff: Effect, sourceEventId: string): vo
       break;
     case "interruptActiveTask": {
       const task = state.loop.activeTask;
-      if (task?.kind === "action" && task.id === eff.actionId) {
-        state.loop.worldState["engine:lastInterruptedTask"] = `${task.id}|${task.methodId ?? ""}|${state.loop.inLoopClockSec}`;
+      const actionMatches =
+        task?.kind === "action" &&
+        (eff.actionId === undefined || task.id === eff.actionId);
+      const methodMatches =
+        actionMatches &&
+        (eff.methodIds === undefined ||
+          (task.methodId !== undefined && eff.methodIds.includes(task.methodId)));
+      if (task?.kind === "action" && actionMatches && methodMatches) {
+        state.loop.worldState["engine:lastInterruptedTask"] =
+          `${task.id}|${task.methodId ?? ""}|${state.loop.inLoopClockSec}`;
         state.loop.activeTask = null;
+        if (eff.logText) {
+          appendActivityLog(state, { kind: "story", text: eff.logText });
+        }
       }
       break;
     }
