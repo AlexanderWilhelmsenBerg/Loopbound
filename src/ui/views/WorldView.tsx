@@ -158,7 +158,7 @@ function LogRow({ entry }: { entry: LogEntry }) {
       className={`log-entry log-${kind}${narration ? " log-narration" : ""}${isNarrative(entry) ? "" : " log-activity"}`}
     >
       <div className="log-meta">
-        <span className="at">{fmtLoopTime(entry.atLoopSec)}</span>
+        <span className="at">{safeDeadlineTimestampText(g.state, g.content, entry.atLoopSec, fmtLoopTime)}</span>
         {entry.kind && !spoken && <span className="log-kind">{entry.kind}</span>}
         {entry.title && <strong>{g.template(entry.title)}</strong>}
         {entry.speaker && spoken && <span className="log-speaker">{entry.speaker}</span>}
@@ -373,6 +373,12 @@ function MethodOutcome({ method, action }: { method: ActionMethod; action: Actio
   const anyNeedDisclosed =
     g.state.loop.hydrationDisclosed || g.state.loop.satietyDisclosed;
   const advisory = g.survivalAdvisory(semantics.exertion, effSec);
+  const deadlineFeasibility = resolveCompletionDeadlineFeasibility(
+    g.state,
+    g.content,
+    method.completionDeadlineKnowledgeId,
+    effSec
+  );
   return (
     <>
       <span className="time-cost">{fmtLoopTime(effSec)}</span>
@@ -405,6 +411,12 @@ function MethodOutcome({ method, action }: { method: ActionMethod; action: Actio
         <span className="survival-advisory">Light supply use while time passes</span>
       )}
       {advisory && <span className="survival-advisory">⚠ {advisory}</span>}
+      {deadlineFeasibility.known && deadlineFeasibility.text && (
+        <span className="deadline-feasibility">
+          {deadlineFeasibility.succeeds ? "✓ " : "⚠ "}
+          {deadlineFeasibility.text}
+        </span>
+      )}
     </>
   );
 }
