@@ -304,6 +304,46 @@ export function resolveDeadlineProjection(
   return { id, stage: "unknown", targetSec: null, text: null, exact: false };
 }
 
+export interface DeadlineCompletionFeasibility {
+  known: boolean;
+  succeeds: boolean | null;
+  text: string | null;
+}
+
+/** Strict completion comparison exposed only through exact active Knowledge. */
+export function resolveCompletionDeadlineFeasibility(
+  state: GameState,
+  content: ContentIndex,
+  knowledgeId: string | undefined,
+  resultingDurationSec: number
+): DeadlineCompletionFeasibility {
+  if (!knowledgeId || !Number.isFinite(resultingDurationSec) || resultingDurationSec < 0) {
+    return { known: false, succeeds: null, text: null };
+  }
+  const projection = resolveDeadlineProjection(state, content, knowledgeId);
+  if (projection.stage !== "exact" || !projection.exact || projection.targetSec === null) {
+    return { known: false, succeeds: null, text: null };
+  }
+  const finishesBefore =
+    state.loop.inLoopClockSec + resultingDurationSec < projection.targetSec;
+  return {
+    known: true,
+    succeeds: finishesBefore,
+    text: finishesBefore
+      ? "Completes before the known deadline."
+      : "Too late — completion would reach or pass the known deadline.",
+  };
+}
+
+export function activeCatastropheDeadlineProjection(
+  state: GameState,
+  content: ContentIndex
+): DeadlineProjection | null {
+  const id = catastropheKnowledgeIdForProfile(content, state.loop.doomClock.profileId);
+  if (!id) return null;
+  return resolveDeadlineProjection(state, content, id);
+}
+
 export function catastropheKnowledgeIdForProfile(
   content: ContentIndex,
   profileId: string
