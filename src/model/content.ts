@@ -277,6 +277,8 @@ export interface ActionMethod {
   /** Optional authored discovery truth. Omit for legacy Methods that are player-known
    *  whenever their parent action is visible. This is evaluated, never persisted. */
   discoveredIf?: Condition[];
+  /** Player-facing completion feasibility may compare against this deadline only when its projection is exact. */
+  completionDeadlineKnowledgeId?: string;
   /** Execution requirements are evaluated only after discovery. */
   requirements?: Condition[];
   /** Player-safe wording for a legitimately discovered but unavailable Method.
