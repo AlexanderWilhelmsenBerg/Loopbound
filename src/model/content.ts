@@ -80,19 +80,26 @@ export interface CatastropheProfileDef {
 }
 
 export type DeadlineKnowledgeTarget =
-  | { type: "inLoopBoundary"; eventId: string }
+  | { type: "boundaryEvent"; eventId: string }
   | { type: "catastropheProfile"; profileId: string };
+
+export interface DeadlineKnowledgeStageDef {
+  id: string;
+  rank: number;
+  precision: "approximate" | "exact";
+  conditions: Condition[];
+  /** Required for approximate stages. Exact text derives the target from engine truth. */
+  text?: string;
+}
 
 export interface DeadlineKnowledgeDef {
   id: string;
   target: DeadlineKnowledgeTarget;
-  /** Whether this forecast describes the current physical state. */
-  applicableIf?: Condition[];
-  /** Authored prose only; never computed by rounding a hidden deadline. */
-  approximateText: string;
-  approximateIf?: Condition[];
-  exactIf?: Condition[];
-  historicalIf?: Condition[];
+  /** Extra applicability beyond target activity, e.g. unresolved terminal coupling. */
+  appliesWhen?: Condition[];
+  stages: DeadlineKnowledgeStageDef[];
+  /** Retain learned timing as historical Knowledge when its target is inactive. */
+  historicalWhenInactive?: boolean;
   /** Optional authored prefix such as "complete before"; the target time itself is engine-derived. */
   exactPrefix?: string;
 }
