@@ -19,6 +19,8 @@ export type Condition =
   | { type: "healthBelow"; value: number }
   | { type: "needAbove"; need: SurvivalNeedId; value: number }
   | { type: "journalTopicCountAtLeast"; prefix: string; count: number }
+  | { type: "loopState"; machineId: string; state: string }
+  | { type: "loreKnown"; loreId: string }
   | { type: "region"; regionId: string };
 
 export type Trigger =
@@ -27,6 +29,8 @@ export type Trigger =
   | { type: "actionPerformed"; actionId: string }
   | { type: "flagSet"; flag: string }
   | { type: "inLoopTimeAtLeast"; sec: number }
+  | { type: "inLoopBoundary"; sec: number }
+  | { type: "catastropheDeadlineReached"; profileId: string }
   | { type: "resourceThreshold"; resourceId: string; amount: number }
   | { type: "aptitudeAtLeast"; school: SchoolId; level: number }
   | { type: "explorationAtLeast"; regionId: string; percent: number };
@@ -42,6 +46,8 @@ export type Effect =
   | { type: "grantResource"; resourceId: string; amount: number }
   | { type: "grantAptitudeXp"; school: SchoolId; amount: number; sourceType: XpSourceType }
   | { type: "raiseSkillCeilingAtLeast"; skillId: string; value: number }
+  | { type: "transitionLoopState"; machineId: string; to: string }
+  | { type: "interruptActiveTask"; actionId: string }
   | { type: "grantMuscleMemory"; points: number }
   | { type: "grantRecipe"; recipeId: string }
   | { type: "gateAptitudeTier"; school: SchoolId; tier: number }
@@ -50,6 +56,46 @@ export type Effect =
   | { type: "notable"; text: string }
   | { type: "playMusicCue"; cueId: string }
   | { type: "achievement"; id: string };
+
+export interface LoopStateTransitionDef {
+  from: string;
+  to: string;
+}
+
+export interface LoopStateMachineDef {
+  id: string;
+  initialState: string;
+  states: string[];
+  transitions: LoopStateTransitionDef[];
+  /** Optional physical-clock mapping. A state transition replaces the active absolute profile atomically. */
+  catastropheProfileByState?: Record<string, string>;
+}
+
+export interface CatastropheProfileDef {
+  id: string;
+  /** Absolute in-loop deadline measured from loop start. */
+  absoluteDeadlineSec: number;
+  /** Story-authored loop-end line. The engine never hard-codes profile prose. */
+  expiryHeadline: string;
+}
+
+export type DeadlineKnowledgeTarget =
+  | { type: "inLoopBoundary"; eventId: string }
+  | { type: "catastropheProfile"; profileId: string };
+
+export interface DeadlineKnowledgeDef {
+  id: string;
+  target: DeadlineKnowledgeTarget;
+  /** Whether this forecast describes the current physical state. */
+  applicableIf?: Condition[];
+  /** Authored prose only; never computed by rounding a hidden deadline. */
+  approximateText: string;
+  approximateIf?: Condition[];
+  exactIf?: Condition[];
+  historicalIf?: Condition[];
+  /** Optional authored prefix such as "complete before"; the target time itself is engine-derived. */
+  exactPrefix?: string;
+}
 
 export interface StoryEvent {
   id: string;
@@ -415,6 +461,7 @@ export interface LoreFragment {
 export interface JournalTopicDef {
   id: string;
   category: "intel" | "lore" | "people" | "places";
+  evidenceKind?: "theory" | "observed" | "contradiction";
   title: string;
   entryText: string;
 }
@@ -557,6 +604,9 @@ export interface ContentPack {
   journalTopics?: JournalTopicDef[];
   deposits?: DepositDef[];
   flagsDefined?: string[];
+  loopStateMachines?: LoopStateMachineDef[];
+  catastropheProfiles?: CatastropheProfileDef[];
+  deadlineKnowledge?: DeadlineKnowledgeDef[];
 }
 
 /**
@@ -578,6 +628,9 @@ export interface ContentIndex {
   loreFragments: Record<string, LoreFragment>;
   journalTopics: Record<string, JournalTopicDef>;
   deposits: Record<string, DepositDef>;
+  loopStateMachines: Record<string, LoopStateMachineDef>;
+  catastropheProfiles: Record<string, CatastropheProfileDef>;
+  deadlineKnowledge: Record<string, DeadlineKnowledgeDef>;
   /** Declared persistent flags retained from content packs for editable-content reference validation. */
   flagsDefined: string[];
 }
