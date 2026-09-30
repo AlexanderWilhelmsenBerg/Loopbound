@@ -320,14 +320,14 @@
       "id": "topic_wizard_trail",
       "category": "intel",
       "title": "Where They Took {friend}",
-      "entryText": "The bandits were hired hands. Their captive was delivered to the basalt tower beyond the ridge — to the wizard Aldous Vane."
+      "entryText": "The written delivery order names {friend} specifically: living, undamaged, no substitution, delivered to the basalt tower beyond the ridge — to Aldous Vane."
     }
   ],
   "loreFragments": [
     {
       "id": "lore_bandit_ledger",
       "title": "The Bandits' Ledger",
-      "text": "A page of sums: payment received in tower-minted coin, 'cargo, living, undamaged.' They weren't kidnappers by trade. They were couriers."
+      "text": "A tower-minted order names {friend}: 'living, undamaged; no substitution.' The bandits were paid to deliver a particular living person intact, not seize whoever was easiest."
     }
   ]
 }
