@@ -245,8 +245,14 @@ export function resolveDeadlineProjection(
   if (!def) return { id, stage: "unknown", targetSec: null, text: null, exact: false };
 
   const applicable = allConditionsMet(state, content, def.applicableIf);
-  const approximate = allConditionsMet(state, content, def.approximateIf);
-  const exact = allConditionsMet(state, content, def.exactIf);
+  const approximate =
+    Array.isArray(def.approximateIf) &&
+    def.approximateIf.length > 0 &&
+    allConditionsMet(state, content, def.approximateIf);
+  const exact =
+    Array.isArray(def.exactIf) &&
+    def.exactIf.length > 0 &&
+    allConditionsMet(state, content, def.exactIf);
   const historical =
     Array.isArray(def.historicalIf) &&
     def.historicalIf.length > 0 &&
