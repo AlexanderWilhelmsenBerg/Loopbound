@@ -5,6 +5,7 @@ import { explorationProgress } from "./modifiers";
 import { D } from "./num";
 import { appendActivityLog, humanizeId } from "./activityLog";
 import { raiseSkillCeilingAtLeast } from "./skills";
+import { transitionLoopState } from "./deadlines";
 
 // ---------------------------------------------------------------------------
 // EventEngine (spec §9.2) — a generic rules evaluator, never per-event code.
@@ -29,6 +30,8 @@ export type TriggerPayload =
   | { kind: "location"; regionId: string }
   | { kind: "actionPerformed"; actionId: string }
   | { kind: "flagSet"; flag: string }
+  | { kind: "inLoopBoundary"; sec: number }
+  | { kind: "catastropheDeadlineReached"; profileId: string }
   | { kind: "tick" };
 
 function triggerMatches(state: GameState, trigger: Trigger, payload: TriggerPayload): boolean {
@@ -41,6 +44,10 @@ function triggerMatches(state: GameState, trigger: Trigger, payload: TriggerPayl
       return trigger.type === "actionPerformed" && trigger.actionId === payload.actionId;
     case "flagSet":
       return trigger.type === "flagSet" && trigger.flag === payload.flag;
+    case "inLoopBoundary":
+      return trigger.type === "inLoopBoundary" && trigger.sec === payload.sec;
+    case "catastropheDeadlineReached":
+      return trigger.type === "catastropheDeadlineReached" && trigger.profileId === payload.profileId;
     case "tick":
       if (trigger.type === "inLoopTimeAtLeast") return state.loop.inLoopClockSec >= trigger.sec;
       if (trigger.type === "resourceThreshold") {
@@ -104,7 +111,7 @@ export function evaluateEvents(ctx: EffectContext, payload: TriggerPayload): str
   const fired: string[] = [];
   const candidates = content.storyEvents
     .filter((e) => triggerMatches(state, e.trigger, payload))
-    .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
+    .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || a.id.localeCompare(b.id));
 
   eventDepth += 1;
   try {
@@ -205,6 +212,17 @@ function applyEffect(ctx: EffectContext, eff: Effect, sourceEventId: string): vo
     case "raiseSkillCeilingAtLeast":
       raiseSkillCeilingAtLeast(state, content, eff.skillId, eff.value);
       break;
+    case "transitionLoopState":
+      transitionLoopState(state, content, eff.machineId, eff.to);
+      break;
+    case "interruptActiveTask": {
+      const task = state.loop.activeTask;
+      if (task?.kind === "action" && task.id === eff.actionId) {
+        state.loop.worldState["engine:lastInterruptedTask"] = `${task.id}|${task.methodId ?? ""}|${state.loop.inLoopClockSec}`;
+        state.loop.activeTask = null;
+      }
+      break;
+    }
     case "gateAptitudeTier": {
       const aptitude = state.persistent.aptitude[eff.school];
       if (!aptitude || aptitude.level < eff.tier) break;
