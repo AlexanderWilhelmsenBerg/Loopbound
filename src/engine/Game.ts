@@ -56,6 +56,13 @@ import {
   type SurvivalUseEvent,
 } from "./survival";
 import { deserializeGameState, SAVE_VERSION, serializeGameState } from "./serialize";
+import {
+  activeCatastropheProfile,
+  dueStrictBoundarySeconds,
+  markBoundaryResolvedAt,
+  repairPhysicalDeadlineState,
+  secondsUntilNextPhysicalBoundary,
+} from "./deadlines";
 import type { SaveAdapter } from "../platform/saveAdapter";
 
 const SAVE_KEY = "loopbound-save-v1";
@@ -164,6 +171,7 @@ export class Game {
     this.dialogueQueue = [];
     this.loggedDialogueLines.clear();
 
+    repairPhysicalDeadlineState(this.state, this.content);
     ensureResourceDefaults(this.state, this.content);
     this.discloseSurvivalFromCurrentState();
 
@@ -178,6 +186,10 @@ export class Game {
       this.endLoop("death", "Your body gives out.");
       return;
     } else {
+      // Restored saves settle already-due catastrophe/strict boundaries before
+      // any offline or resumed gameplay can grant a same-timestamp completion.
+      this.settleDuePhysicalBoundaries();
+      if (this.state.loop.ended) return;
       // Only an active living body may reconcile imported threshold stock.
       // Ended saves stay frozen behind their summary and malformed Health-zero
       // saves settle death before any physical inventory can be spent.
@@ -326,42 +338,133 @@ export class Game {
     return false;
   }
 
-  /** Advance the in-loop simulation by `loopDt` in-loop seconds. */
-  advanceLoop(loopDt: number): void {
+  /** Resolve physical boundaries already reached by the authoritative clock.
+   *  Ordering is deliberate: catastrophe expiry beats strict in-loop boundaries,
+   *  and both beat completion. */
+  protected settleDuePhysicalBoundaries(): boolean {
     const loop = this.state.loop;
+    if (loop.ended) return true;
 
-    // Doom clock — the fixed, non-negotiable deadline (spec §6.3).
-    loop.doomClock.elapsedSec += loopDt;
-    loop.inLoopClockSec += loopDt;
-    if (loop.doomClock.elapsedSec >= loop.doomClock.totalDurationSec) {
+    if (loop.doomClock.elapsedSec >= loop.doomClock.totalDurationSec - 1e-6) {
       loop.doomClock.elapsedSec = loop.doomClock.totalDurationSec;
-      // Clamp the in-loop clock too — it feeds the summary duration, log
-      // timestamps and inLoopTimeAtLeast triggers, and a frame hitch at 60x
-      // could otherwise report a loop as lasting longer than the fixed deadline.
       loop.inLoopClockSec = Math.min(loop.inLoopClockSec, loop.doomClock.totalDurationSec);
-      this.endLoop("doom_clock_expired", "Dusk, day 2. Far away, the ritual completes.");
-      return;
+      const profile = activeCatastropheProfile(this.state, this.content);
+      if (profile) {
+        evaluateEvents(this.ctx(), {
+          kind: "catastropheDeadlineReached",
+          profileId: profile.id,
+        });
+        if (!this.state.loop.ended) {
+          this.endLoop("doom_clock_expired", profile.expiryHeadline);
+        }
+      } else {
+        this.endLoop("doom_clock_expired", "The world ends — and rewinds.");
+      }
+      return true;
     }
 
-    // Active task (action / travel), or open-ended study session.
-    const task = loop.activeTask;
-    if (task) {
-      if (task.kind === "study") {
-        this.accrueStudy(task.id as SchoolId, loopDt);
-      } else {
-        task.remainingLoopSec -= loopDt;
-        if (task.remainingLoopSec <= 0) {
-          loop.activeTask = null;
-          this.completeTask(task.kind, task.id, task.methodId);
+    for (const sec of dueStrictBoundarySeconds(this.state, this.content)) {
+      // Mark the timestamp resolved whether its conditions pass or fail: a strict
+      // boundary is an instant, not a late-firing threshold.
+      evaluateEvents(this.ctx(), { kind: "inLoopBoundary", sec });
+      markBoundaryResolvedAt(this.state, this.content, sec);
+      if (this.state.loop.ended) return true;
+    }
+    return false;
+  }
+
+  protected physicalBoundaryLeftSec(): number {
+    return secondsUntilNextPhysicalBoundary(this.state, this.content);
+  }
+
+  /** Advance in-loop time with deterministic physical-boundary partitioning.
+   *  The same ordering is used when called with zero to settle an offline
+   *  completion that landed exactly on a boundary. */
+  advanceLoop(loopDt: number): void {
+    if (!Number.isFinite(loopDt) || loopDt < 0) return;
+    const loop = this.state.loop;
+    let remaining = loopDt;
+    let firstPass = true;
+
+    while ((firstPass || remaining > 1e-6) && !loop.ended) {
+      firstPass = false;
+
+      this.settleDuePhysicalBoundaries();
+      if (loop.ended) return;
+
+      let task = loop.activeTask;
+      if (task && task.kind !== "study" && task.remainingLoopSec <= 1e-6) {
+        loop.activeTask = null;
+        this.completeTask(task.kind, task.id, task.methodId);
+        if (loop.ended) return;
+        task = loop.activeTask;
+      }
+
+      if (remaining <= 1e-6) {
+        evaluateEvents(this.ctx(), { kind: "tick" });
+        return;
+      }
+
+      const physicalLeft = this.physicalBoundaryLeftSec();
+      const taskLeft =
+        task && task.kind !== "study"
+          ? Math.max(0, task.remainingLoopSec)
+          : Number.POSITIVE_INFINITY;
+      const step = Math.min(
+        remaining,
+        physicalLeft,
+        taskLeft > 1e-6 ? taskLeft : Number.POSITIVE_INFINITY
+      );
+
+      if (!Number.isFinite(step) || step <= 1e-6) {
+        // Either a boundary or a zero-remaining task became due between loop
+        // iterations. The next pass resolves it without advancing time.
+        if (physicalLeft <= 1e-6) {
+          this.settleDuePhysicalBoundaries();
+          if (loop.ended) return;
+          continue;
+        }
+        if (task && task.kind !== "study" && task.remainingLoopSec <= 1e-6) continue;
+        return;
+      }
+
+      loop.doomClock.elapsedSec = Math.min(
+        loop.doomClock.totalDurationSec,
+        loop.doomClock.elapsedSec + step
+      );
+      loop.inLoopClockSec = Math.min(
+        loop.doomClock.totalDurationSec,
+        loop.inLoopClockSec + step
+      );
+
+      if (task) {
+        if (task.kind === "study") {
+          this.accrueStudy(task.id as SchoolId, step);
+        } else {
+          task.remainingLoopSec = Math.max(0, task.remainingLoopSec - step);
         }
       }
+      remaining -= step;
+
+      // Physical boundaries are settled before an exact-tie completion.
+      this.settleDuePhysicalBoundaries();
+      if (loop.ended) return;
+
+      if (
+        task &&
+        task.kind !== "study" &&
+        loop.activeTask === task &&
+        task.remainingLoopSec <= 1e-6
+      ) {
+        loop.activeTask = null;
+        this.completeTask(task.kind, task.id, task.methodId);
+        if (loop.ended) return;
+      }
+
+      this.tickGenerators(step);
+      // Legacy threshold/tick events intentionally remain post-completion.
+      evaluateEvents(this.ctx(), { kind: "tick" });
     }
-    if (this.state.loop.ended) return;
-
-    this.tickGenerators(loopDt);
-
-    // Tick-driven triggers: nested deadlines, resource thresholds, aptitude gates.
-    evaluateEvents(this.ctx(), { kind: "tick" });
   }
 
   protected tickGenerators(loopDt: number): void {
