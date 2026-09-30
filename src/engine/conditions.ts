@@ -93,6 +93,12 @@ export function conditionMet(state: GameState, content: ContentIndex, c: Conditi
       return (
         state.persistent.journal.topics.filter((t) => t.startsWith(c.prefix)).length >= c.count
       );
+    case "loopState": {
+      const machine = content.loopStateMachines[c.machineId];
+      return !!machine && machine.states.includes(c.state) && state.loop.worldState[c.machineId] === c.state;
+    }
+    case "loreKnown":
+      return !!content.loreFragments[c.loreId] && state.persistent.lore.includes(c.loreId);
     case "region":
       return state.loop.currentRegionId === c.regionId;
     default:
