@@ -717,6 +717,7 @@ function checkReferences(packs) {
           }
         }
         for (const c of m.costs ?? []) need(resources, c.resourceId, file, `action ${action.id}`, "resource");
+        if (m.completionDeadlineKnowledgeId !== undefined) need(deadlineKnowledge, m.completionDeadlineKnowledgeId, file, `action ${action.id}/${m.id}`, "Deadline Knowledge");
         if (m.skillRelationship) {
           need(skills, m.skillRelationship.skillId, file, `action ${action.id}/${m.id}`, "Skill");
           const profileId = m.skillRelationship.practice?.challengeProfileId;
@@ -987,7 +988,7 @@ function loadValidatedPack(file) {
   const pack = load(file);
   checkPack(file, pack);
   loadedPacks.push([file, pack]);
-  for (const list of ["actions", "regions", "generators", "storyEvents", "dialogues", "journalTopics", "loreFragments", "deposits", "resources", "skills"]) {
+  for (const list of ["actions", "regions", "generators", "storyEvents", "dialogues", "journalTopics", "loreFragments", "deposits", "resources", "skills", "loopStateMachines", "catastropheProfiles", "deadlineKnowledge"]) {
     for (const item of pack?.[list] ?? []) {
       const key = `${list}:${item.id}`;
       if (seenIds.has(key)) err(file, `duplicate id across packs: ${key}`);
