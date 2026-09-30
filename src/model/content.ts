@@ -47,7 +47,7 @@ export type Effect =
   | { type: "grantAptitudeXp"; school: SchoolId; amount: number; sourceType: XpSourceType }
   | { type: "raiseSkillCeilingAtLeast"; skillId: string; value: number }
   | { type: "transitionLoopState"; machineId: string; to: string }
-  | { type: "interruptActiveTask"; actionId: string }
+  | { type: "interruptActiveTask"; actionId?: string; methodIds?: string[]; logText?: string }
   | { type: "grantMuscleMemory"; points: number }
   | { type: "grantRecipe"; recipeId: string }
   | { type: "gateAptitudeTier"; school: SchoolId; tier: number }
