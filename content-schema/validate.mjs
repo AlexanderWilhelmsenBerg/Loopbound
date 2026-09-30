@@ -26,19 +26,20 @@ function load(rel) {
 
 const TRIGGER_TYPES = new Set([
   "loopStart", "location", "actionPerformed", "flagSet",
-  "inLoopTimeAtLeast", "resourceThreshold", "aptitudeAtLeast",
-  "explorationAtLeast",
+  "inLoopTimeAtLeast", "inLoopBoundary", "catastropheDeadlineReached",
+  "resourceThreshold", "aptitudeAtLeast", "explorationAtLeast",
 ]);
 const EFFECT_TYPES = new Set([
   "setFlag", "setLoopFlag", "showDialogue", "grantLore", "grantJournal",
   "unlockAction", "unlockRegion", "grantResource", "grantAptitudeXp",
-  "grantMuscleMemory", "grantRecipe", "raiseSkillCeilingAtLeast", "endLoop", "log", "notable",
+  "grantMuscleMemory", "grantRecipe", "raiseSkillCeilingAtLeast", "transitionLoopState",
+  "interruptActiveTask", "endLoop", "log", "notable",
   "playMusicCue", "achievement",
 ]);
 const CONDITION_TYPES = new Set([
   "flag", "loopFlag", "aptitudeAtLeast", "aptitudeBelow", "journalTopic",
   "loopNumberAtLeast", "resourceAtLeast", "journalTopicCountAtLeast",
-  "region", "skillAtLeast", "skillKnown", "skillCeilingBelow", "skillAtCurrentCeiling",
+  "loopState", "loreKnown", "region", "skillAtLeast", "skillKnown", "skillCeilingBelow", "skillAtCurrentCeiling",
   "healthBelow", "needAbove",
 ]);
 const SOURCE_TYPES = new Set(["instruction", "dedicatedStudy", "appliedUse", "passiveExposure"]);
@@ -99,6 +100,19 @@ function checkConditions(file, where, conditions) {
     if (c.type === "journalTopic") {
       if (typeof c.topicId !== "string" || c.topicId.trim().length === 0) {
         err(file, `${at}: journalTopic needs a non-empty topicId`);
+      }
+    }
+    if (c.type === "loopState") {
+      if (typeof c.machineId !== "string" || c.machineId.trim().length === 0) {
+        err(file, `${at}: loopState needs a non-empty machineId`);
+      }
+      if (typeof c.state !== "string" || c.state.trim().length === 0) {
+        err(file, `${at}: loopState needs a non-empty state`);
+      }
+    }
+    if (c.type === "loreKnown") {
+      if (typeof c.loreId !== "string" || c.loreId.trim().length === 0) {
+        err(file, `${at}: loreKnown needs a non-empty loreId`);
       }
     }
 
@@ -194,6 +208,19 @@ function checkEffects(file, where, effects) {
       if (!SCHOOLS.has(e.school)) err(file, `${where}: unknown school "${e.school}"`);
       if (!SOURCE_TYPES.has(e.sourceType)) err(file, `${where}: unknown sourceType "${e.sourceType}"`);
     }
+    if (e.type === "transitionLoopState") {
+      if (typeof e.machineId !== "string" || e.machineId.trim().length === 0) {
+        err(file, `${where}: transitionLoopState needs non-empty machineId`);
+      }
+      if (typeof e.to !== "string" || e.to.trim().length === 0) {
+        err(file, `${where}: transitionLoopState needs non-empty to state`);
+      }
+    }
+    if (e.type === "interruptActiveTask") {
+      if (typeof e.actionId !== "string" || e.actionId.trim().length === 0) {
+        err(file, `${where}: interruptActiveTask needs non-empty actionId`);
+      }
+    }
     if (e.type === "raiseSkillCeilingAtLeast") {
       const competenceMax = balance?.skillLearning?.competenceMax;
       if (typeof e.skillId !== "string" || e.skillId.trim().length === 0) {
@@ -221,6 +248,77 @@ function checkPack(file, pack) {
     if (!skill || typeof skill.id !== "string" || skill.id.trim().length === 0) err(file, `${where}: id must be a non-empty string`);
     if (typeof skill?.name !== "string" || skill.name.trim().length === 0) err(file, `${where}: name must be a non-blank string`);
     if (typeof skill?.description !== "string" || skill.description.trim().length === 0) err(file, `${where}: description must be a non-blank string`);
+  }
+
+
+  for (const machine of pack.loopStateMachines ?? []) {
+    const where = `loopStateMachine ${String(machine?.id ?? "?")}`;
+    if (!machine || typeof machine.id !== "string" || machine.id.trim().length === 0) {
+      err(file, `${where}: id must be non-empty`);
+      continue;
+    }
+    if (!Array.isArray(machine.states) || machine.states.length === 0) {
+      err(file, `${where}: needs states[]`);
+      continue;
+    }
+    const states = new Set(machine.states);
+    if (states.size !== machine.states.length || [...states].some((state) => typeof state !== "string" || state.trim().length === 0)) {
+      err(file, `${where}: states must be unique non-empty strings`);
+    }
+    if (!states.has(machine.initialState)) err(file, `${where}: initialState must be declared`);
+    if (!Array.isArray(machine.transitions)) err(file, `${where}: needs transitions[]`);
+    for (const edge of machine.transitions ?? []) {
+      if (!states.has(edge?.from) || !states.has(edge?.to) || edge.from === edge.to) {
+        err(file, `${where}: transition must reference distinct declared states`);
+      }
+    }
+    if (machine.catastropheProfileByState !== undefined) {
+      if (!machine.catastropheProfileByState || typeof machine.catastropheProfileByState !== "object" || Array.isArray(machine.catastropheProfileByState)) {
+        err(file, `${where}: catastropheProfileByState must be an object`);
+      } else {
+        for (const state of states) {
+          if (typeof machine.catastropheProfileByState[state] !== "string" || machine.catastropheProfileByState[state].trim().length === 0) {
+            err(file, `${where}: state "${state}" needs a catastrophe profile id`);
+          }
+        }
+      }
+    }
+  }
+
+  for (const profile of pack.catastropheProfiles ?? []) {
+    const where = `catastropheProfile ${String(profile?.id ?? "?")}`;
+    if (!profile || typeof profile.id !== "string" || profile.id.trim().length === 0) err(file, `${where}: id must be non-empty`);
+    if (typeof profile?.absoluteDeadlineSec !== "number" || !Number.isFinite(profile.absoluteDeadlineSec) || profile.absoluteDeadlineSec <= 0) {
+      err(file, `${where}: absoluteDeadlineSec must be finite and > 0`);
+    }
+    if (typeof profile?.expiryHeadline !== "string" || profile.expiryHeadline.trim().length === 0) {
+      err(file, `${where}: expiryHeadline must be non-blank`);
+    }
+  }
+
+  for (const def of pack.deadlineKnowledge ?? []) {
+    const where = `deadlineKnowledge ${String(def?.id ?? "?")}`;
+    if (!def || typeof def.id !== "string" || def.id.trim().length === 0) err(file, `${where}: id must be non-empty`);
+    if (def?.target?.type !== "catastropheProfile" && def?.target?.type !== "boundaryEvent") {
+      err(file, `${where}: target must be catastropheProfile or boundaryEvent`);
+    }
+    checkConditions(file, `${where} appliesWhen`, def?.appliesWhen);
+    if (!Array.isArray(def?.stages) || def.stages.length === 0) {
+      err(file, `${where}: needs stages[]`);
+    }
+    const stageIds = new Set();
+    for (const stage of def?.stages ?? []) {
+      if (typeof stage.id !== "string" || stage.id.trim().length === 0 || stageIds.has(stage.id)) {
+        err(file, `${where}: stage ids must be unique non-empty strings`);
+      } else stageIds.add(stage.id);
+      if (typeof stage.rank !== "number" || !Number.isFinite(stage.rank)) err(file, `${where}/${stage.id}: rank must be finite`);
+      if (stage.precision !== "approximate" && stage.precision !== "exact") err(file, `${where}/${stage.id}: invalid precision`);
+      if (!Array.isArray(stage.conditions) || stage.conditions.length === 0) err(file, `${where}/${stage.id}: conditions must be non-empty`);
+      else checkConditions(file, `${where}/${stage.id}`, stage.conditions);
+      if (stage.precision === "approximate" && (typeof stage.text !== "string" || stage.text.trim().length === 0)) {
+        err(file, `${where}/${stage.id}: approximate stage needs authored text`);
+      }
+    }
   }
 
   for (const action of pack.actions ?? []) {
@@ -475,6 +573,7 @@ function checkPack(file, pack) {
     const where = `journalTopic ${topic.id}`;
     if (!topic.id || !topic.title || !topic.entryText) err(file, `${where}: missing id/title/entryText`);
     if (!JOURNAL_CATEGORIES.has(topic.category)) err(file, `${where}: unknown category "${topic.category}"`);
+    if (topic.evidenceKind !== undefined && !["theory", "observed", "contradiction"].includes(topic.evidenceKind)) err(file, `${where}: invalid evidenceKind "${topic.evidenceKind}"`);
   }
 
   for (const lore of pack.loreFragments ?? []) {
