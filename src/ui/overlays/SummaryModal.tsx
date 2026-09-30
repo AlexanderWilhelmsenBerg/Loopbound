@@ -1,6 +1,7 @@
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import { game, useGameRev } from "../gameInstance";
 import { fmt, fmtLoopTime } from "../../engine/num";
+import { safeDeadlineTimestampText } from "../../engine/deadlines";
 import { masterySpeedFromReps } from "../../engine/modifiers";
 import { Sprite } from "../Sprite";
 
@@ -12,6 +13,7 @@ export function SummaryModal() {
   const interruptionRef = useRef<HTMLElement>(null);
   const beginButtonRef = useRef<HTMLButtonElement>(null);
   const interrupted = Boolean(s?.interruptedAction);
+  const act1CompletedThisLoop = g.state.loop.worldState["act1_completed_this_loop"] === true;
   const summaryKey = s
     ? `${s.loopNumber}:${interrupted ? "interrupted" : "complete"}`
     : "";
@@ -43,9 +45,15 @@ export function SummaryModal() {
         <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
           <Sprite />
           <div>
-            <h2 id="loop-summary-title">Loop {s.loopNumber} — {g.template(s.headline)}</h2>
+            <h2 id="loop-summary-title">
+              {act1CompletedThisLoop
+                ? "Act I complete — The Hollow"
+                : `Loop ${s.loopNumber} — ${g.template(s.headline)}`}
+            </h2>
             <div className="flavor">{g.template(s.flavor)}</div>
-            <div className="dim">Lasted {fmtLoopTime(s.inLoopDurationSec)} of in-loop time.</div>
+            <div className="dim">
+              Lasted {safeDeadlineTimestampText(g.state, g.content, s.inLoopDurationSec, fmtLoopTime)} of in-loop time.
+            </div>
             {/* The sprite used to say this under itself on the World screen,
                 where it was a caption nobody was looking at. Here it sits
                 beside the one large drawing of the body it is about, on the
@@ -55,6 +63,18 @@ export function SummaryModal() {
             )}
           </div>
         </div>
+
+        {act1CompletedThisLoop && (
+          <section className="summary-section act-complete-summary" aria-label="Act I completion">
+            <h4>The rescue mattered. The mystery did not end.</h4>
+            <div className="dim">
+              {g.friendName()} was saved from terminal coupling in this loop. The ending you had
+              learned to expect did not arrive when it used to. Days later, the world still broke.
+              Vane changed the timing, but he was not the root cause. Whatever lies beneath that
+              contradiction belongs to the next question, not a solved world.
+            </div>
+          </section>
+        )}
 
         {s.interruptedAction && (
           <section
