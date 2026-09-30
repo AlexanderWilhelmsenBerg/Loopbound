@@ -148,6 +148,8 @@ export interface LoopState {
   takenThisLoop: Record<string, number>;
   unlockedActions: string[];
   firedEvents: string[];
+  /** Strict physical boundaries already resolved this loop, even when their conditions were false. */
+  resolvedBoundaries: string[];
   activeTask: ActiveTask | null;
   pendingDialogue: { id: string; lineIndex: number; queue: string[] } | null;
   notable: string[];
