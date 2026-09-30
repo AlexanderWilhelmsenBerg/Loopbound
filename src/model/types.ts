@@ -44,6 +44,8 @@ export interface LoopRecord {
   muscleMemoryGained: string;
   notable: string[];
   endedAtReal: number;
+  /** Active catastrophe profile at loop end; optional on legacy history. */
+  catastropheProfileId?: string;
 }
 
 export interface JournalState {
@@ -87,10 +89,12 @@ export interface ActiveTask {
 export interface InterruptedAction {
   actionLabel: string;
   methodLabel?: string;
-  reason: "health";
+  reason: "health" | "boundary";
 }
 
 export interface DoomClock {
+  /** Authoritative content profile that owns totalDurationSec. */
+  profileId: string;
   totalDurationSec: number;
   elapsedSec: number;
 }
@@ -196,6 +200,8 @@ export interface LoopSummary {
   /** Present when Health ended an action before completion. */
   interruptedAction?: InterruptedAction;
   nextLoopNumber: number;
+  /** Physical catastrophe profile at the instant this loop ended. */
+  catastropheProfileId?: string;
 }
 
 export function emptyAptitude(): Record<SchoolId, AptitudeState> {
