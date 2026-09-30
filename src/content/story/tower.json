@@ -214,9 +214,20 @@
           "level": 2
         },
         {
-          "type": "journalTopicCountAtLeast",
-          "prefix": "evidence_",
-          "count": 3
+          "type": "journalTopic",
+          "topicId": "evidence_glyph_grammar"
+        },
+        {
+          "type": "journalTopic",
+          "topicId": "evidence_living_anchor"
+        },
+        {
+          "type": "journalTopic",
+          "topicId": "evidence_flow_imbalance"
+        },
+        {
+          "type": "journalTopic",
+          "topicId": "evidence_scale_error"
         }
       ],
       "methods": [
@@ -238,6 +249,29 @@
               "school": "manaFusion",
               "amount": 40,
               "sourceType": "appliedUse"
+            }
+          ],
+          "requirements": [
+            {
+              "type": "aptitudeAtLeast",
+              "school": "manaFusion",
+              "level": 2
+            },
+            {
+              "type": "journalTopic",
+              "topicId": "evidence_glyph_grammar"
+            },
+            {
+              "type": "journalTopic",
+              "topicId": "evidence_living_anchor"
+            },
+            {
+              "type": "journalTopic",
+              "topicId": "evidence_flow_imbalance"
+            },
+            {
+              "type": "journalTopic",
+              "topicId": "evidence_scale_error"
             }
           ]
         }
@@ -266,9 +300,17 @@
               "topicId": "evidence_unified_proof"
             },
             {
-              "type": "journalTopicCountAtLeast",
-              "prefix": "evidence_",
-              "count": 4
+              "type": "journalTopic",
+              "topicId": "evidence_candidate_screening"
+            },
+            {
+              "type": "journalTopic",
+              "topicId": "evidence_vane_authorization"
+            },
+            {
+              "type": "loopState",
+              "machineId": "terminal_coupling",
+              "state": "unresolved"
             }
           ],
           "primaryStat": "aptitude:manaFusion",
@@ -295,6 +337,11 @@
               "type": "aptitudeAtLeast",
               "school": "manaFusion",
               "level": 2
+            },
+            {
+              "type": "loopState",
+              "machineId": "terminal_coupling",
+              "state": "unresolved"
             }
           ],
           "primaryStat": "aptitude:evocation",
@@ -314,7 +361,17 @@
             }
           ],
           "category": "Combat",
-          "exertion": "Heavy"
+          "exertion": "Heavy",
+          "discoveredIf": [
+            {
+              "type": "journalTopic",
+              "topicId": "evidence_glyph_grammar"
+            },
+            {
+              "type": "journalTopic",
+              "topicId": "evidence_living_anchor"
+            }
+          ]
         },
         {
           "id": "m_plead",
@@ -336,6 +393,184 @@
       "persistence": [
         "loopLocalPhysicalOutcome",
         "persistentMastery"
+      ]
+    },
+    {
+      "id": "act_read_candidate_screening",
+      "displayName": "Read the candidate screening record",
+      "description": "Vane kept the rejected names beside the chosen one. The pattern matters.",
+      "regionId": "wizard_tower_inner",
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "journalTopic",
+          "topicId": "topic_ritual_anchor"
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_read_candidate_screening",
+          "label": "Read the candidate screening record",
+          "primaryStat": "muscleMemory:investigation",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 1800
+        }
+      ],
+      "category": "Study",
+      "exertion": "None",
+      "persistence": [
+        "persistentCompletion"
+      ]
+    },
+    {
+      "id": "act_read_vane_authorization",
+      "displayName": "Read Vane's authorization",
+      "description": "A signed order sits beside the anchor protocol. Read what Vane chose with full knowledge of the cost.",
+      "regionId": "wizard_tower_inner",
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "journalTopic",
+          "topicId": "evidence_living_anchor"
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_read_vane_authorization",
+          "label": "Read Vane's authorization",
+          "primaryStat": "muscleMemory:investigation",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 1800
+        }
+      ],
+      "category": "Study",
+      "exertion": "None",
+      "persistence": [
+        "persistentCompletion"
+      ]
+    },
+    {
+      "id": "act_calibrate_terminal_mark",
+      "displayName": "Calibrate the terminal mark",
+      "description": "Match the chamber's phase regulator to ordinary world time and fix the one-way lock to a repeatable mark.",
+      "regionId": "wizard_tower_inner",
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "journalTopic",
+          "topicId": "evidence_living_anchor"
+        },
+        {
+          "type": "flag",
+          "flag": "ritual_layout_memorized",
+          "equals": true
+        },
+        {
+          "type": "flag",
+          "flag": "deadline_terminal_exact_known",
+          "equals": false
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_calibrate_terminal_mark",
+          "label": "Calibrate the terminal mark",
+          "primaryStat": "muscleMemory:investigation",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 1200
+        }
+      ],
+      "category": "Study",
+      "exertion": "None",
+      "persistence": [
+        "persistentCompletion"
+      ]
+    },
+    {
+      "id": "act_calibrate_opening_catastrophe",
+      "displayName": "Calibrate the remembered catastrophe",
+      "description": "Use the tower instruments to turn a remembered ending into an exact forecast.",
+      "regionId": "wizard_tower_inner",
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "journalTopic",
+          "topicId": "knowledge_catastrophe_uncorrected_observed"
+        },
+        {
+          "type": "journalTopic",
+          "topicId": "evidence_flow_imbalance"
+        },
+        {
+          "type": "flag",
+          "flag": "ritual_layout_memorized",
+          "equals": true
+        },
+        {
+          "type": "flag",
+          "flag": "deadline_uncorrected_exact_known",
+          "equals": false
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_calibrate_opening_catastrophe",
+          "label": "Calibrate the remembered catastrophe",
+          "primaryStat": "muscleMemory:investigation",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 1800
+        }
+      ],
+      "category": "Study",
+      "exertion": "None",
+      "persistence": [
+        "persistentCompletion"
+      ]
+    },
+    {
+      "id": "act_calibrate_corrected_catastrophe",
+      "displayName": "Calibrate the later catastrophe",
+      "description": "You have lived past the old ending once. Recreate the rescue, then measure what the changed world is actually doing.",
+      "regionId": "wizard_tower_inner",
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "loopState",
+          "machineId": "terminal_coupling",
+          "state": "prevented"
+        },
+        {
+          "type": "journalTopic",
+          "topicId": "knowledge_catastrophe_corrected_observed"
+        },
+        {
+          "type": "journalTopic",
+          "topicId": "evidence_flow_imbalance"
+        },
+        {
+          "type": "flag",
+          "flag": "ritual_layout_memorized",
+          "equals": true
+        },
+        {
+          "type": "flag",
+          "flag": "deadline_corrected_exact_known",
+          "equals": false
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_calibrate_corrected_catastrophe",
+          "label": "Calibrate the later catastrophe",
+          "primaryStat": "muscleMemory:investigation",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 1800
+        }
+      ],
+      "category": "Study",
+      "exertion": "None",
+      "persistence": [
+        "persistentCompletion"
       ]
     }
   ],
@@ -397,6 +632,10 @@
         {
           "type": "grantLore",
           "loreId": "lore_ritual_purpose"
+        },
+        {
+          "type": "grantJournal",
+          "topicId": "topic_vane_relief_anchor_theory"
         },
         {
           "type": "achievement",
@@ -474,7 +713,7 @@
         },
         {
           "type": "log",
-          "text": "The bindings assume a vessel that doesn't breathe. {friend} breathes."
+          "text": "A living anchor never stops drifting. Wren/Kestrel drifts unusually little, but terminal lock is one-way and there is no safe release after it."
         }
       ]
     },
@@ -491,7 +730,7 @@
         },
         {
           "type": "log",
-          "text": "The intake never balances. The excess goes outward. Into everything."
+          "text": "Local flow rises as Vane predicted, yet the measured input and output still do not close inside the system he claims to describe."
         }
       ]
     },
@@ -564,9 +803,19 @@
           "type": "loopFlag",
           "flag": "confront_mode",
           "equals": "argue"
+        },
+        {
+          "type": "loopState",
+          "machineId": "terminal_coupling",
+          "state": "unresolved"
         }
       ],
       "effects": [
+        {
+          "type": "transitionLoopState",
+          "machineId": "terminal_coupling",
+          "to": "prevented"
+        },
         {
           "type": "showDialogue",
           "dialogueId": "dlg_ending_argue"
@@ -584,9 +833,19 @@
           "type": "loopFlag",
           "flag": "confront_mode",
           "equals": "fight"
+        },
+        {
+          "type": "loopState",
+          "machineId": "terminal_coupling",
+          "state": "unresolved"
         }
       ],
       "effects": [
+        {
+          "type": "transitionLoopState",
+          "machineId": "terminal_coupling",
+          "to": "prevented"
+        },
         {
           "type": "showDialogue",
           "dialogueId": "dlg_ending_fight"
@@ -613,7 +872,306 @@
         },
         {
           "type": "log",
-          "text": "The sky over the tower has gone the color of a bruise. Four hours, maybe less."
+          "text": "The light over the tower bruises violet. Whatever is building toward the horizon is close enough to feel now."
+        }
+      ]
+    },
+    {
+      "id": "evt_evidence_candidate_screening",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_read_candidate_screening"
+      },
+      "priority": 100,
+      "effects": [
+        {
+          "type": "grantJournal",
+          "topicId": "evidence_candidate_screening"
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_candidate_screening"
+        }
+      ]
+    },
+    {
+      "id": "evt_evidence_vane_authorization",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_read_vane_authorization"
+      },
+      "priority": 100,
+      "effects": [
+        {
+          "type": "grantJournal",
+          "topicId": "evidence_vane_authorization"
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_vane_authorization"
+        }
+      ]
+    },
+    {
+      "id": "evt_terminal_mark_calibrated",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_calibrate_terminal_mark"
+      },
+      "priority": 100,
+      "effects": [
+        {
+          "type": "grantJournal",
+          "topicId": "knowledge_terminal_coupling_exact"
+        },
+        {
+          "type": "setFlag",
+          "flag": "deadline_terminal_exact_known",
+          "value": true
+        },
+        {
+          "type": "log",
+          "text": "The phase regulator aligns with ordinary time. You can now place terminal lock exactly."
+        }
+      ]
+    },
+    {
+      "id": "evt_opening_catastrophe_calibrated",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_calibrate_opening_catastrophe"
+      },
+      "priority": 100,
+      "effects": [
+        {
+          "type": "grantJournal",
+          "topicId": "knowledge_catastrophe_uncorrected_exact"
+        },
+        {
+          "type": "setFlag",
+          "flag": "deadline_uncorrected_exact_known",
+          "value": true
+        },
+        {
+          "type": "log",
+          "text": "Instrument readings and remembered catastrophe line up. The old forecast is exact now."
+        }
+      ]
+    },
+    {
+      "id": "evt_corrected_catastrophe_calibrated",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_calibrate_corrected_catastrophe"
+      },
+      "priority": 100,
+      "effects": [
+        {
+          "type": "grantJournal",
+          "topicId": "knowledge_catastrophe_corrected_exact"
+        },
+        {
+          "type": "setFlag",
+          "flag": "deadline_corrected_exact_known",
+          "value": true
+        },
+        {
+          "type": "log",
+          "text": "The later failure has a repeatable timing of its own. You have measured it, not guessed it."
+        }
+      ]
+    },
+    {
+      "id": "evt_terminal_coupling_deadline",
+      "trigger": {
+        "type": "inLoopBoundary",
+        "sec": 129600
+      },
+      "conditions": [
+        {
+          "type": "loopState",
+          "machineId": "terminal_coupling",
+          "state": "unresolved"
+        }
+      ],
+      "priority": 1000,
+      "effects": [
+        {
+          "type": "transitionLoopState",
+          "machineId": "terminal_coupling",
+          "to": "coupled"
+        },
+        {
+          "type": "interruptActiveTask",
+          "actionId": "act_confront_wizard"
+        },
+        {
+          "type": "notable",
+          "text": "Terminal coupling completed. Wren/Kestrel could not be released this loop."
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_terminal_coupling_failed"
+        }
+      ]
+    },
+    {
+      "id": "evt_catastrophe_uncorrected_observed",
+      "trigger": {
+        "type": "catastropheDeadlineReached",
+        "profileId": "catastrophe_uncorrected"
+      },
+      "priority": 300,
+      "effects": [
+        {
+          "type": "grantJournal",
+          "topicId": "knowledge_catastrophe_uncorrected_observed"
+        },
+        {
+          "type": "notable",
+          "text": "You witnessed the opening catastrophe window."
+        }
+      ]
+    },
+    {
+      "id": "evt_old_catastrophe_window_passed",
+      "trigger": {
+        "type": "inLoopBoundary",
+        "sec": 172800
+      },
+      "conditions": [
+        {
+          "type": "loopState",
+          "machineId": "terminal_coupling",
+          "state": "prevented"
+        },
+        {
+          "type": "journalTopic",
+          "topicId": "knowledge_catastrophe_uncorrected_observed"
+        }
+      ],
+      "priority": 300,
+      "effects": [
+        {
+          "type": "grantJournal",
+          "topicId": "knowledge_old_forecast_invalidated"
+        },
+        {
+          "type": "notable",
+          "text": "The ending you remembered did not come. The ordinary world continued."
+        },
+        {
+          "type": "log",
+          "text": "You brace for the ending you remember. It does not come. The ordinary world continues."
+        }
+      ]
+    },
+    {
+      "id": "evt_catastrophe_corrected_observed",
+      "trigger": {
+        "type": "catastropheDeadlineReached",
+        "profileId": "catastrophe_corrected"
+      },
+      "priority": 300,
+      "effects": [
+        {
+          "type": "grantJournal",
+          "topicId": "knowledge_catastrophe_corrected_observed"
+        },
+        {
+          "type": "notable",
+          "text": "The world ended later, after the old forecast had been changed."
+        }
+      ]
+    },
+    {
+      "id": "evt_vane_acceleration_proven",
+      "trigger": {
+        "type": "catastropheDeadlineReached",
+        "profileId": "catastrophe_corrected"
+      },
+      "conditions": [
+        {
+          "type": "journalTopic",
+          "topicId": "knowledge_old_forecast_invalidated"
+        }
+      ],
+      "priority": 200,
+      "effects": [
+        {
+          "type": "grantJournal",
+          "topicId": "knowledge_vane_acceleration_proven"
+        },
+        {
+          "type": "log",
+          "text": "Stopping Vane changed when the world ended. It did not remove the deeper cause."
+        }
+      ]
+    },
+    {
+      "id": "evt_act1_complete",
+      "trigger": {
+        "type": "catastropheDeadlineReached",
+        "profileId": "catastrophe_corrected"
+      },
+      "conditions": [
+        {
+          "type": "journalTopic",
+          "topicId": "knowledge_old_forecast_invalidated"
+        },
+        {
+          "type": "journalTopic",
+          "topicId": "knowledge_vane_acceleration_proven"
+        },
+        {
+          "type": "journalTopic",
+          "topicId": "evidence_candidate_screening"
+        },
+        {
+          "type": "journalTopic",
+          "topicId": "evidence_vane_authorization"
+        },
+        {
+          "type": "journalTopic",
+          "topicId": "evidence_living_anchor"
+        },
+        {
+          "type": "journalTopic",
+          "topicId": "evidence_flow_imbalance"
+        },
+        {
+          "type": "journalTopic",
+          "topicId": "evidence_unified_proof"
+        },
+        {
+          "type": "loreKnown",
+          "loreId": "lore_vane_kindness"
+        },
+        {
+          "type": "flag",
+          "flag": "act1_complete",
+          "equals": false
+        }
+      ],
+      "priority": 100,
+      "effects": [
+        {
+          "type": "setFlag",
+          "flag": "act1_complete",
+          "value": true
+        },
+        {
+          "type": "setLoopFlag",
+          "flag": "act1_completed_this_loop",
+          "value": true
+        },
+        {
+          "type": "notable",
+          "text": "Act I complete — The Hollow"
+        },
+        {
+          "type": "log",
+          "text": "Vane mattered, but he was not the root cause. Saving Wren/Kestrel changed the ending without solving the world."
         }
       ]
     }
@@ -667,32 +1225,7 @@
         },
         {
           "speaker": "narration",
-          "text": "It is masterwork glyphcraft. And its termination clause leans on a constant its author never defines. You have him. Part of him."
-        },
-        {
-          "speaker": "narration",
-          "text": "There is nothing more this loop can teach you standing here. The layout is yours forever now.",
-          "choices": [
-            {
-              "text": "Let the loop go. (End loop — objective complete)",
-              "effects": [
-                {
-                  "type": "endLoop",
-                  "cause": "objective_complete",
-                  "headline": "You memorized the ritual layout. It will be waiting in every loop to come."
-                }
-              ]
-            },
-            {
-              "text": "Stay a while longer.",
-              "effects": [
-                {
-                  "type": "log",
-                  "text": "You stay. The rings keep turning."
-                }
-              ]
-            }
-          ]
+          "text": "It is masterwork glyphcraft, but its grammar treats every crossing as though the world ends at the edge of Vane's diagram. The layout is yours now; the missing boundary is not yet explained."
         }
       ]
     },
@@ -702,15 +1235,15 @@
       "lines": [
         {
           "speaker": "narration",
-          "text": "You run Vane's conversion honestly, bench to continent, carrying every remainder he rounds away."
+          "text": "You compare Vane's predicted circulation with the tower's own measurements. The local rise is real. The system still will not close."
         },
         {
           "speaker": "narration",
-          "text": "The remainder is not a rounding error. At full scale it is a body of energy the size of a mountain range, and the ritual's own grammar routes it outward — into soil, into rivers, into bells and orchards and everyone standing near them."
+          "text": "Something crosses the boundary his equations treat as complete. His model records the consequence and has no term for the source."
         },
         {
           "speaker": "player",
-          "text": "He's not evil. He's wrong. He did the math at the wrong size."
+          "text": "The arithmetic isn't the problem. The model leaves something out."
         }
       ]
     },
@@ -725,27 +1258,15 @@
         },
         {
           "speaker": "vane",
-          "text": "And this ritual is everyone's best chance, child. One life held safely — I checked the bindings myself — against a mana-starved continent. You'd need to show me something truer than tears."
+          "text": "I know what terminal coupling costs. I signed the order. I also know what the projections say happens to everyone else if I stop."
+        },
+        {
+          "speaker": "vane",
+          "text": "One life against millions is an obscenity. It is still the lesser death unless you can show me the model is wrong."
         },
         {
           "speaker": "narration",
-          "text": "He isn't cruel about it. His apprentices are, a little."
-        },
-        {
-          "speaker": "narration",
-          "text": "You need evidence. His kind of evidence.",
-          "choices": [
-            {
-              "text": "Wake up.",
-              "effects": [
-                {
-                  "type": "endLoop",
-                  "cause": "death",
-                  "headline": "Pleading isn't proof. Out-arguing the ritual will take mastery you don't have yet."
-                }
-              ]
-            }
-          ]
+          "text": "He does not release {friend}. He does not strike you down either. Tears are not enough to change the machine."
         }
       ]
     },
@@ -756,57 +1277,27 @@
       "lines": [
         {
           "speaker": "player",
-          "text": "Master Vane. Your termination clause references an undefined scale constant. Your anchor math assumes a vessel that doesn't breathe. Your intake never balances. And your bench conversion, run honestly at continent scale, leaves a remainder the size of the Graywall mountains."
+          "text": "Master Vane. Your own measurements do not close under the system your grammar assumes. The anchor drift, the flow surplus, the boundary term — your model cannot explain what the ritual is actually doing."
         },
         {
           "speaker": "narration",
-          "text": "You hang the unified proof in the air between you — four threads of light, braided, turning. His own grammar. His own numbers. Airtight."
+          "text": "You hang the unified proof between you: not a clever arithmetic correction, but his measurements contradicting the boundary his theory requires."
         },
         {
           "speaker": "vane",
-          "text": "...The remainder term. I rounded the remainder term. Seventy years, and I rounded—"
+          "text": "...That crossing should be circulation. If it is not, then I have been measuring an outside I refused to name."
         },
         {
           "speaker": "narration",
-          "text": "He reads it twice. Then he sits down on the floor of his own cathedral like an old man at a graveside, and with four spoken syllables he unwinds seven rings of masterwork glyphcraft."
+          "text": "He looks at {friend}, then at the authorization bearing his own signature. Four syllables unwind the terminal sequence before it can lock."
         },
         {
           "speaker": "narration",
-          "text": "The amber light releases {friend} gently, like something being set down that was always meant to be carried home."
+          "text": "The amber light releases {friend}. The chamber quiets. The sky does not end. It also does not explain itself."
         },
         {
           "speaker": "best_friend",
-          "text": "...you followed me. You absolute idiot. You followed me."
-        },
-        {
-          "speaker": "narration",
-          "text": "The doom clock stops. Not paused — stopped. For the first time since the clasp clicked shut, the night simply continues.",
-          "choices": [
-            {
-              "text": "Walk home together.",
-              "effects": [
-                {
-                  "type": "setFlag",
-                  "flag": "campaignComplete",
-                  "value": true
-                },
-                {
-                  "type": "setFlag",
-                  "flag": "campaignEndingPeaceful",
-                  "value": true
-                },
-                {
-                  "type": "achievement",
-                  "id": "out_argued_the_end_of_the_world"
-                },
-                {
-                  "type": "endLoop",
-                  "cause": "objective_complete",
-                  "headline": "You out-argued the end of the world. Act 1 complete."
-                }
-              ]
-            }
-          ]
+          "text": "You followed me. You absolute idiot. You followed me."
         }
       ]
     },
@@ -817,44 +1308,73 @@
       "lines": [
         {
           "speaker": "narration",
-          "text": "He doesn't believe you — or you never gave him the chance. Either way, the rings keep turning, so you stop them yourself."
+          "text": "He does not consent — or you do not wait for consent. The terminal sequence is still open, so you break the bridge before it can close."
         },
         {
           "speaker": "narration",
-          "text": "Evocation for the outer rings. Fusion to hold the backlash in a shape that doesn't include {friend}. It is the hardest thing your body has ever done, and your body has died learning easier things."
+          "text": "Evocation tears at the outer rings while Fusion holds the backlash away from {friend}. It is controlled destruction, not a victory over the world."
         },
         {
           "speaker": "vane",
-          "text": "You don't understand what you're — no. No, look at the flows. Look at what you're... oh. Oh, child. What was I building?"
+          "text": "Stop! If the relief flow collapses—"
         },
         {
           "speaker": "narration",
-          "text": "The last ring dies as a ring of scorch-marks. {friend} drops three feet into your arms and immediately complains about it."
+          "text": "The final live connection burns out. {friend} drops free. The wider currents keep moving beyond the tower, unanswered."
         },
         {
           "speaker": "narration",
-          "text": "It worked. It cost more, and taught him less, but it worked.",
-          "choices": [
-            {
-              "text": "Carry your friend home.",
-              "effects": [
-                {
-                  "type": "setFlag",
-                  "flag": "campaignComplete",
-                  "value": true
-                },
-                {
-                  "type": "achievement",
-                  "id": "the_loud_solution"
-                },
-                {
-                  "type": "endLoop",
-                  "cause": "objective_complete",
-                  "headline": "You tore the ritual down by force. Act 1 complete."
-                }
-              ]
-            }
-          ]
+          "text": "You saved one life this loop. Whatever Vane was trying to prevent is still a question."
+        }
+      ]
+    },
+    {
+      "id": "dlg_candidate_screening",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "narration",
+          "text": "The ledger is not a list of one miraculous child. It is pages of names, measurements and rejections."
+        },
+        {
+          "speaker": "narration",
+          "text": "Several candidates were viable. {friend} showed unusually low phase drift, was healthy, nearby, and could be taken before the working's window closed."
+        },
+        {
+          "speaker": "player",
+          "text": "You weren't chosen by fate. You were convenient — and compatible."
+        }
+      ]
+    },
+    {
+      "id": "dlg_vane_authorization",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "narration",
+          "text": "The final page is signed in Vane's own hand."
+        },
+        {
+          "speaker": "vane",
+          "text": "No safe separation exists after terminal coupling. The anchor will not survive it. Proceed. One life against the projected loss remains the lesser death."
+        },
+        {
+          "speaker": "narration",
+          "text": "He knew. He did not misunderstand the price. He chose it."
+        }
+      ]
+    },
+    {
+      "id": "dlg_terminal_coupling_failed",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "narration",
+          "text": "The amber field changes pitch. A final glyph closes like a lock turning."
+        },
+        {
+          "speaker": "narration",
+          "text": "Whatever you were doing, you are too late. Terminal coupling is complete. There is no safe release left in this loop."
         }
       ]
     }
@@ -869,32 +1389,100 @@
     {
       "id": "evidence_glyph_grammar",
       "category": "intel",
-      "title": "Evidence: Glyph Grammar",
-      "entryText": "The ritual's outer rings use a recursive grammar. Its termination clause references a scale constant defined nowhere in the working."
+      "title": "Evidence: Missing Boundary Grammar",
+      "entryText": "Vane's rings treat every crossing he calls an obstructed channel as though opening it simply continues circulation. The grammar has no adequate term for what lies beyond that assumed system boundary.",
+      "evidenceKind": "contradiction"
     },
     {
       "id": "evidence_living_anchor",
       "category": "intel",
-      "title": "Evidence: Anchor Strain",
-      "entryText": "The anchor bindings assume a static vessel. A living anchor drifts — heartbeat, breath — and the drift compounds."
+      "title": "Evidence: Lethal Terminal Coupling",
+      "entryText": "A living anchor drifts with heartbeat, breath, fear and injury. {friend} drifts unusually little, but not zero. Terminal lock is one-way, and there is no safe release after it.",
+      "evidenceKind": "observed"
     },
     {
       "id": "evidence_flow_imbalance",
       "category": "intel",
-      "title": "Evidence: Flow Imbalance",
-      "entryText": "Inflow exceeds the working's dissipation capacity within the first hour. The excess has to go somewhere. It goes outward."
+      "title": "Evidence: Unclosed Flow",
+      "entryText": "Local mana flow genuinely rises as Vane predicts, but measured input and output cannot close inside his claimed circulation model. Something crosses a boundary the model does not account for.",
+      "evidenceKind": "contradiction"
     },
     {
       "id": "evidence_scale_error",
       "category": "intel",
-      "title": "Evidence: The Scale Error",
-      "entryText": "Vane's conversion math is correct at bench scale and catastrophically wrong at continent scale. The remainder term he discards is a mountain range."
+      "title": "Evidence: Boundary Mismatch",
+      "entryText": "The tower's measured behavior cannot be reconciled with Vane's system boundary. The model leaves out a source or domain it nevertheless measures the consequences of.",
+      "evidenceKind": "contradiction"
     },
     {
       "id": "evidence_unified_proof",
       "category": "intel",
       "title": "Evidence: The Unified Proof",
-      "entryText": "Fused into one demonstration: grammar flaw, anchor drift, flow excess, scale remainder. Performed as designed, the ritual consumes the continent. This is not an opinion. It is arithmetic."
+      "entryText": "Taken together, grammar, living-anchor drift, flow measurements and boundary mismatch falsify Vane's Relief Anchor model on its own observations. The proof shows his intervention worsens instability; it does not reveal the deeper cosmology.",
+      "evidenceKind": "contradiction"
+    },
+    {
+      "id": "topic_vane_relief_anchor_theory",
+      "category": "intel",
+      "evidenceKind": "theory",
+      "title": "Vane's Relief Anchor Theory",
+      "entryText": "Vane believes the ritual restores a mana-starved world's circulation. It is his working theory, not yet an established fact."
+    },
+    {
+      "id": "evidence_candidate_screening",
+      "category": "intel",
+      "evidenceKind": "observed",
+      "title": "Evidence: Candidate Screening",
+      "entryText": "Vane screened several viable people. {friend} was selected for unusually low phase drift plus health, proximity and timing — not because they were uniquely destined."
+    },
+    {
+      "id": "evidence_vane_authorization",
+      "category": "intel",
+      "evidenceKind": "observed",
+      "title": "Evidence: Vane's Authorization",
+      "entryText": "Vane signed an order acknowledging that terminal coupling is lethal and that no safe separation exists afterward. He chose to proceed because he believed one death would prevent millions."
+    },
+    {
+      "id": "knowledge_terminal_coupling_exact",
+      "category": "intel",
+      "title": "Knowledge: Terminal Coupling Timing",
+      "entryText": "You calibrated the terminal-lock phase mark against ordinary world time. The Journal can now present the exact rescue boundary."
+    },
+    {
+      "id": "knowledge_catastrophe_uncorrected_observed",
+      "category": "intel",
+      "title": "Knowledge: The Remembered Ending",
+      "entryText": "You have lived through the opening catastrophe. Memory gives you a real forecast, but observation alone is not exact instrumentation."
+    },
+    {
+      "id": "knowledge_catastrophe_uncorrected_exact",
+      "category": "intel",
+      "title": "Knowledge: Opening Catastrophe Calibration",
+      "entryText": "Tower instrumentation and retained observation now fix the opening catastrophe to an exact repeatable world-time mark."
+    },
+    {
+      "id": "knowledge_old_forecast_invalidated",
+      "category": "intel",
+      "title": "Knowledge: The Old Ending Did Not Come",
+      "entryText": "After terminal coupling was prevented, the catastrophe you expected passed without happening. Vane's intervention affected the timing."
+    },
+    {
+      "id": "knowledge_catastrophe_corrected_observed",
+      "category": "intel",
+      "title": "Knowledge: A Later Ending",
+      "entryText": "Even after {friend} was saved and the old ending passed, the world still broke later. The rescue changed the deadline; it did not solve the deeper failure."
+    },
+    {
+      "id": "knowledge_catastrophe_corrected_exact",
+      "category": "intel",
+      "title": "Knowledge: Corrected Catastrophe Calibration",
+      "entryText": "After observing the later catastrophe and recreating the rescue, you calibrated its exact repeatable world-time mark."
+    },
+    {
+      "id": "knowledge_vane_acceleration_proven",
+      "category": "intel",
+      "title": "Knowledge: Vane Accelerated the End",
+      "entryText": "Preventing Vane's terminal coupling changed when catastrophe arrived. The world still ended later, so his ritual was causal without being the root cause."
     }
   ],
   "loreFragments": [
@@ -903,5 +1491,186 @@
       "title": "The Ritual's Purpose",
       "text": "Notes in Vane's hand: 'To pull the old ley-sea back to the surface, so no child of this land is ever born mana-starved again.' He is trying to help."
     }
+  ],
+  "loopStateMachines": [
+    {
+      "id": "terminal_coupling",
+      "initialState": "unresolved",
+      "states": [
+        "unresolved",
+        "prevented",
+        "coupled"
+      ],
+      "transitions": [
+        {
+          "from": "unresolved",
+          "to": "prevented"
+        },
+        {
+          "from": "unresolved",
+          "to": "coupled"
+        }
+      ],
+      "catastropheProfileByState": {
+        "unresolved": "catastrophe_uncorrected",
+        "prevented": "catastrophe_corrected",
+        "coupled": "catastrophe_uncorrected"
+      }
+    }
+  ],
+  "catastropheProfiles": [
+    {
+      "id": "catastrophe_uncorrected",
+      "absoluteDeadlineSec": 172800,
+      "expiryHeadline": "The sky gives way. The world ends — and rewinds."
+    },
+    {
+      "id": "catastrophe_corrected",
+      "absoluteDeadlineSec": 432000,
+      "expiryHeadline": "Days beyond the old ending, the world breaks anyway — and rewinds."
+    }
+  ],
+  "deadlineKnowledge": [
+    {
+      "id": "deadline_terminal_coupling",
+      "target": {
+        "type": "boundaryEvent",
+        "eventId": "evt_terminal_coupling_deadline"
+      },
+      "appliesWhen": [
+        {
+          "type": "loopState",
+          "machineId": "terminal_coupling",
+          "state": "unresolved"
+        }
+      ],
+      "exactPrefix": "complete before",
+      "stages": [
+        {
+          "id": "terminal_approximate",
+          "rank": 100,
+          "precision": "approximate",
+          "conditions": [
+            {
+              "type": "journalTopic",
+              "topicId": "evidence_living_anchor"
+            },
+            {
+              "type": "flag",
+              "flag": "ritual_layout_memorized",
+              "equals": true
+            }
+          ],
+          "text": "Terminal lock comes in the later phase of the second day."
+        },
+        {
+          "id": "terminal_exact",
+          "rank": 200,
+          "precision": "exact",
+          "conditions": [
+            {
+              "type": "flag",
+              "flag": "deadline_terminal_exact_known",
+              "equals": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "deadline_catastrophe_uncorrected",
+      "target": {
+        "type": "catastropheProfile",
+        "profileId": "catastrophe_uncorrected"
+      },
+      "historicalWhenInactive": true,
+      "stages": [
+        {
+          "id": "uncorrected_observed",
+          "rank": 100,
+          "precision": "approximate",
+          "conditions": [
+            {
+              "type": "journalTopic",
+              "topicId": "knowledge_catastrophe_uncorrected_observed"
+            }
+          ],
+          "text": "Around the end of the second day."
+        },
+        {
+          "id": "uncorrected_instrumented_approximate",
+          "rank": 150,
+          "precision": "approximate",
+          "conditions": [
+            {
+              "type": "journalTopic",
+              "topicId": "knowledge_catastrophe_uncorrected_observed"
+            },
+            {
+              "type": "journalTopic",
+              "topicId": "evidence_flow_imbalance"
+            },
+            {
+              "type": "flag",
+              "flag": "ritual_layout_memorized",
+              "equals": true
+            }
+          ],
+          "text": "Late in the remembered second-day window."
+        },
+        {
+          "id": "uncorrected_exact",
+          "rank": 200,
+          "precision": "exact",
+          "conditions": [
+            {
+              "type": "flag",
+              "flag": "deadline_uncorrected_exact_known",
+              "equals": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "deadline_catastrophe_corrected",
+      "target": {
+        "type": "catastropheProfile",
+        "profileId": "catastrophe_corrected"
+      },
+      "historicalWhenInactive": true,
+      "stages": [
+        {
+          "id": "corrected_observed",
+          "rank": 100,
+          "precision": "approximate",
+          "conditions": [
+            {
+              "type": "journalTopic",
+              "topicId": "knowledge_catastrophe_corrected_observed"
+            }
+          ],
+          "text": "Days beyond the old ending, but not forever."
+        },
+        {
+          "id": "corrected_exact",
+          "rank": 200,
+          "precision": "exact",
+          "conditions": [
+            {
+              "type": "flag",
+              "flag": "deadline_corrected_exact_known",
+              "equals": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "flagsDefined": [
+    "deadline_terminal_exact_known",
+    "deadline_uncorrected_exact_known",
+    "deadline_corrected_exact_known",
+    "act1_complete"
   ]
 }
