@@ -322,7 +322,8 @@
               "flag": "confront_mode",
               "value": "argue"
             }
-          ]
+          ],
+          "completionDeadlineKnowledgeId": "deadline_terminal_coupling"
         },
         {
           "id": "m_disrupt_by_force",
@@ -371,7 +372,8 @@
               "type": "journalTopic",
               "topicId": "evidence_living_anchor"
             }
-          ]
+          ],
+          "completionDeadlineKnowledgeId": "deadline_terminal_coupling"
         },
         {
           "id": "m_plead",
