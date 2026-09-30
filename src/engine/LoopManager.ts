@@ -36,6 +36,18 @@ export function createLoopState(
   const xpGained = {} as Record<SchoolId, Decimal>;
   for (const s of ALL_SCHOOLS) xpGained[s] = D(0);
 
+  const worldState: LoopState["worldState"] = {};
+  for (const machine of Object.values(content.loopStateMachines)) {
+    worldState[machine.id] = machine.initialState;
+  }
+  const initialProfile = Object.values(content.loopStateMachines)
+    .map((machine) => machine.catastropheProfileByState?.[machine.initialState])
+    .filter((id): id is string => typeof id === "string")
+    .map((id) => content.catastropheProfiles[id])
+    .find((profile) => !!profile);
+  const initialProfileId = initialProfile?.id ?? "catastrophe_uncorrected";
+  const initialDeadline = initialProfile?.absoluteDeadlineSec ?? content.balance.doomClockTotalSec;
+
   return {
     loopNumber,
     inLoopClockSec: 0,
@@ -45,7 +57,7 @@ export function createLoopState(
     healthDisclosed: false,
     hydrationDisclosed: false,
     satietyDisclosed: false,
-    doomClock: { totalDurationSec: content.balance.doomClockTotalSec, elapsedSec: 0 },
+    doomClock: { profileId: initialProfileId, totalDurationSec: initialDeadline, elapsedSec: 0 },
     currentRegionId: startRegion,
     resources,
     generators: {},
@@ -53,12 +65,13 @@ export function createLoopState(
     xpGainedThisLoop: xpGained,
     loreGainedThisLoop: [],
     journalGainedThisLoop: [],
-    worldState: {},
+    worldState,
     searchesThisLoop: {},
     sweepsThisLoop: {},
     takenThisLoop: {},
     unlockedActions: [],
     firedEvents: [],
+    resolvedBoundaries: [],
     activeTask: null,
     pendingDialogue: null,
     notable: [],
@@ -82,7 +95,7 @@ const CAUSE_HEADLINES: Record<LoopEndCause, string> = {
   death: "You died.",
   voluntary_reset: "You let go of the loop.",
   objective_complete: "Objective complete.",
-  doom_clock_expired: "The ritual completed. The world ended — and rewound.",
+  doom_clock_expired: "The world ends — and rewinds.",
 };
 
 function flavorLine(loopNumber: number, cause: LoopEndCause): string {
@@ -162,6 +175,7 @@ export function settleLoop(
     muscleMemoryGained: totalPractice.toString(),
     notable: [...loop.notable],
     endedAtReal: state.meta.lastSeenAt,
+    catastropheProfileId: loop.doomClock.profileId,
   };
   p.loopHistory.push(record);
   const historyCap = content.balance.loopHistoryCap ?? 60;
@@ -187,6 +201,7 @@ export function settleLoop(
       .map((entry) => ({ title: entry.title ?? "New learning", text: entry.text })),
     interruptedAction: loop.interruptedAction ?? undefined,
     nextLoopNumber: loop.loopNumber + 1,
+    catastropheProfileId: loop.doomClock.profileId,
   };
 }
 
