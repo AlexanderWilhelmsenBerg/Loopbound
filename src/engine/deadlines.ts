@@ -244,19 +244,25 @@ export function resolveDeadlineProjection(
   const def = content.deadlineKnowledge[id];
   if (!def) return { id, stage: "unknown", targetSec: null, text: null, exact: false };
 
-  const applicable = allConditionsMet(state, content, def.applicableIf);
-  const approximate =
-    Array.isArray(def.approximateIf) &&
-    def.approximateIf.length > 0 &&
-    allConditionsMet(state, content, def.approximateIf);
-  const exact =
-    Array.isArray(def.exactIf) &&
-    def.exactIf.length > 0 &&
-    allConditionsMet(state, content, def.exactIf);
-  const historical =
-    Array.isArray(def.historicalIf) &&
-    def.historicalIf.length > 0 &&
-    allConditionsMet(state, content, def.historicalIf);
+  const targetActive =
+    def.target.type === "catastropheProfile"
+      ? state.loop.doomClock.profileId === def.target.profileId
+      : true;
+  const applicable =
+    targetActive && allConditionsMet(state, content, def.appliesWhen);
+
+  const matched = [...(def.stages ?? [])]
+    .filter(
+      (stage) =>
+        Array.isArray(stage.conditions) &&
+        stage.conditions.length > 0 &&
+        allConditionsMet(state, content, stage.conditions)
+    )
+    .sort((a, b) => b.rank - a.rank || a.id.localeCompare(b.id))[0];
+
+  if (!matched) {
+    return { id, stage: "unknown", targetSec: null, text: null, exact: false };
+  }
 
   const rawTarget = deadlineTargetSec(content, def);
   const exactText =
@@ -264,23 +270,36 @@ export function resolveDeadlineProjection(
       ? null
       : `${def.exactPrefix ? `${def.exactPrefix.trim()} ` : ""}${formatAbsoluteDayTime(rawTarget)}`;
 
-  if (historical) {
+  if (!applicable) {
+    if (!def.historicalWhenInactive) {
+      return { id, stage: "unknown", targetSec: null, text: null, exact: false };
+    }
     return {
       id,
       stage: "historical",
-      targetSec: exact && rawTarget !== null ? rawTarget : null,
-      text: exact && exactText ? exactText : approximate ? def.approximateText : null,
-      exact: exact && rawTarget !== null,
+      targetSec:
+        matched.precision === "exact" && rawTarget !== null ? rawTarget : null,
+      text:
+        matched.precision === "exact"
+          ? exactText
+          : typeof matched.text === "string"
+            ? matched.text
+            : null,
+      exact: matched.precision === "exact" && rawTarget !== null,
     };
   }
-  if (!applicable) {
-    return { id, stage: "unknown", targetSec: null, text: null, exact: false };
-  }
-  if (exact && rawTarget !== null && exactText) {
+
+  if (matched.precision === "exact" && rawTarget !== null && exactText) {
     return { id, stage: "exact", targetSec: rawTarget, text: exactText, exact: true };
   }
-  if (approximate) {
-    return { id, stage: "approximate", targetSec: null, text: def.approximateText, exact: false };
+  if (matched.precision === "approximate" && typeof matched.text === "string") {
+    return {
+      id,
+      stage: "approximate",
+      targetSec: null,
+      text: matched.text,
+      exact: false,
+    };
   }
   return { id, stage: "unknown", targetSec: null, text: null, exact: false };
 }
