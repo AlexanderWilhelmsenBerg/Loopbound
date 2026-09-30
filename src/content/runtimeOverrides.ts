@@ -581,6 +581,15 @@ function validateMethodConditionContract(
   where: string
 ): void {
   validateConditionList(method.requirements, content, `${where} requirements`);
+  if (method.completionDeadlineKnowledgeId !== undefined) {
+    if (
+      typeof method.completionDeadlineKnowledgeId !== "string" ||
+      !content.deadlineKnowledge ||
+      !content.deadlineKnowledge[method.completionDeadlineKnowledgeId]
+    ) {
+      throw new Error(`${where} references unknown completion Deadline Knowledge: ${String(method.completionDeadlineKnowledgeId)}`);
+    }
+  }
   if (method.discoveredIf !== undefined) {
     validateConditionList(method.discoveredIf, content, `${where} discoveredIf`, true);
   }
