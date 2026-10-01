@@ -900,7 +900,7 @@ describe("Slice 11 deterministic acceptance proofs 1-79", () => {
     addTopics(g, "poi_bellhollow_back_lanes");
     g.state.flags.map_known_village_bellhollow = true;
     const edge = g.content.regions.amulet_hollow.travelEdges.find((candidate) => candidate.toRegionId === "village_bellhollow")!;
-    expect(resolveTravelEdgeTime(g.state, g.content, "amulet_hollow", edge).timeSec).toBe(900);
+    expect(resolveTravelEdgeTime(g.state, g.content, edge, "amulet_hollow").baseTimeSec).toBe(900);
     expect(g.state.loop.doomClock.totalDurationSec).toBe(UNCORRECTED);
   });
 
