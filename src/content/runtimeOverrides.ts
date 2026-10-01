@@ -836,6 +836,7 @@ function validateStoryEventArchitecture(content: Partial<ContentIndex>): void {
       }
     }
 
+    validateReservedLoopStateWrites(event.effects, content, `StoryEvent ${event.id}`);
     validateRescueEffectContract(event.effects, `StoryEvent ${event.id}`);
 
     for (const [index, rawEffect] of event.effects.entries()) {
