@@ -220,8 +220,26 @@ function checkEffects(file, where, effects) {
       }
     }
     if (e.type === "interruptActiveTask") {
-      if (typeof e.actionId !== "string" || e.actionId.trim().length === 0) {
-        err(file, `${where}: interruptActiveTask needs non-empty actionId`);
+      if (
+        e.actionId !== undefined &&
+        (typeof e.actionId !== "string" || e.actionId.trim().length === 0)
+      ) {
+        err(file, `${where}: interruptActiveTask actionId must be non-empty when present`);
+      }
+      if (e.methodIds !== undefined) {
+        if (
+          !Array.isArray(e.methodIds) ||
+          e.methodIds.length === 0 ||
+          e.methodIds.some((id) => typeof id !== "string" || id.trim().length === 0)
+        ) {
+          err(file, `${where}: interruptActiveTask methodIds must be non-empty method ids when present`);
+        }
+      }
+      if (
+        e.logText !== undefined &&
+        (typeof e.logText !== "string" || e.logText.trim().length === 0)
+      ) {
+        err(file, `${where}: interruptActiveTask logText must be non-blank when present`);
       }
     }
     if (e.type === "raiseSkillCeilingAtLeast") {
