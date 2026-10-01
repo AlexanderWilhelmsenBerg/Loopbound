@@ -704,7 +704,20 @@ function checkReferences(packs) {
           const machine = machineById.get(e.machineId);
           if (machine && !machine.states?.includes(e.to)) err(file, `${where}: unknown state "${e.to}" on "${e.machineId}"`);
         }
-        if (e.type === "interruptActiveTask") need(actions, e.actionId, file, where, "action");
+        if (e.type === "interruptActiveTask") {
+          if (e.actionId !== undefined) need(actions, e.actionId, file, where, "action");
+          if (e.methodIds !== undefined && Array.isArray(e.methodIds)) {
+            const action = e.actionId !== undefined ? actionById.get(e.actionId) : undefined;
+            const allowed = action
+              ? new Set((action.methods ?? []).map((method) => method.id))
+              : allMethodIds;
+            for (const methodId of e.methodIds) {
+              if (!allowed.has(methodId)) {
+                err(file, `${where}: unknown Method "${methodId}" for interruptActiveTask`);
+              }
+            }
+          }
+        }
       }
     };
     const refConditions = (where, node) => {
