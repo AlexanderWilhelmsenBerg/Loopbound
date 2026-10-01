@@ -761,6 +761,27 @@ function validateDeadlineArchitecture(content: Partial<ContentIndex>): void {
   }
 }
 
+function validateReservedLoopStateWrites(
+  effects: readonly unknown[] | undefined,
+  content: Partial<ContentIndex>,
+  where: string
+): void {
+  for (const raw of effects ?? []) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+    const effect = raw as Record<string, unknown>;
+    if (
+      effect.type === "setLoopFlag" &&
+      typeof effect.flag === "string" &&
+      content.loopStateMachines &&
+      hasOwn(content.loopStateMachines, effect.flag)
+    ) {
+      throw new Error(
+        `${where} cannot write loop state machine "${effect.flag}" with setLoopFlag; use transitionLoopState.`
+      );
+    }
+  }
+}
+
 function validateRescueEffectContract(
   effects: readonly unknown[] | undefined,
   where: string
