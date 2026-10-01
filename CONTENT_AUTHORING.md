@@ -414,8 +414,10 @@ aligned with `balance.doomClockTotalSec`. Only one active state machine may cont
 catastrophe profile.
 
 Use `transitionLoopState` for authored transitions. Same-state transitions are
-idempotent; undeclared edges fail closed. A successful rescue transition must not also
-`endLoop` or set the legacy `campaignComplete` flag.
+idempotent; undeclared edges fail closed. A loop-state-machine ID is reserved physical
+state: do not write that key with ordinary `setLoopFlag` effects or Method grants.
+Validation rejects those writes, and runtime application fails closed. A successful
+rescue transition must not also `endLoop` or set the legacy `campaignComplete` flag.
 
 ### Strict physical boundaries
 
