@@ -385,6 +385,9 @@ function checkPack(file, pack) {
       if (stage.precision === "approximate" && (typeof stage.text !== "string" || stage.text.trim().length === 0)) {
         err(file, `${where}/${stage.id}: approximate stage needs authored text`);
       }
+      if (stage.precision === "exact" && stage.text !== undefined) {
+        err(file, `${where}/${stage.id}: exact stage cannot author text; exact target is engine-derived`);
+      }
     }
   }
 
