@@ -312,6 +312,12 @@ function checkPack(file, pack) {
     if (typeof profile?.absoluteDeadlineSec !== "number" || !Number.isFinite(profile.absoluteDeadlineSec) || profile.absoluteDeadlineSec <= 0) {
       err(file, `${where}: absoluteDeadlineSec must be finite and > 0`);
     }
+    if (profile?.id === "catastrophe_uncorrected" && profile.absoluteDeadlineSec !== 172800) {
+      err(file, `${where}: must remain exactly 172800 seconds from loop start`);
+    }
+    if (profile?.id === "catastrophe_corrected" && profile.absoluteDeadlineSec !== 432000) {
+      err(file, `${where}: must remain exactly 432000 seconds from loop start`);
+    }
     if (typeof profile?.expiryHeadline !== "string" || profile.expiryHeadline.trim().length === 0) {
       err(file, `${where}: expiryHeadline must be non-blank`);
     }
