@@ -354,6 +354,15 @@ function checkPack(file, pack) {
       err(file, `${where}: target must be catastropheProfile or boundaryEvent`);
     }
     checkConditions(file, `${where} appliesWhen`, def?.appliesWhen);
+    if (
+      def?.historicalWhenInactive !== undefined &&
+      typeof def.historicalWhenInactive !== "boolean"
+    ) {
+      err(file, `${where}: historicalWhenInactive must be boolean when present`);
+    }
+    if (def?.exactPrefix !== undefined && typeof def.exactPrefix !== "string") {
+      err(file, `${where}: exactPrefix must be a string when present`);
+    }
     if (!Array.isArray(def?.stages) || def.stages.length === 0) {
       err(file, `${where}: needs stages[]`);
     }
