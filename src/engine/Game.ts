@@ -161,6 +161,14 @@ export class Game {
    *  never saw), and (b) a dialogue open at save time (restore it, so
    *  choice-gated effects like unlockAction/endLoop are never lost). */
   private adoptState(state: GameState, opts: { offline: boolean }): void {
+    // Deadline/profile state is content-coupled and intentionally repairable.
+    // A missing/malformed doomClock must not cause a long-running save to be
+    // discarded before the conservative unresolved/uncorrected repair can run.
+    if (!state || typeof state !== "object" || !state.loop || typeof state.loop !== "object") {
+      throw new Error("save has no loop state");
+    }
+    repairPhysicalDeadlineState(state, this.content);
+
     // Validate BEFORE committing. Assigning first and throwing later left the
     // engine holding an unusable object, and onInterval() touches this.state
     // outside its try/catch — that meant a bad import froze the game until reload.
@@ -170,8 +178,6 @@ export class Game {
     this.activeDialogue = null;
     this.dialogueQueue = [];
     this.loggedDialogueLines.clear();
-
-    repairPhysicalDeadlineState(this.state, this.content);
     ensureResourceDefaults(this.state, this.content);
     this.discloseSurvivalFromCurrentState();
 
