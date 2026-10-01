@@ -580,4 +580,67 @@ describe("content-schema/validate.mjs", () => {
     expect(output).toContain('unknown journalTopic "poi_missing_shortcut"');
   });
 
+
+  it("rejects drift in the canonical Slice 11 physical deadlines", () => {
+    patchPack("src/content/story/tower.json", (pack) => {
+      pack.catastropheProfiles.find((p: { id: string }) => p.id === "catastrophe_uncorrected").absoluteDeadlineSec = 172801;
+      pack.catastropheProfiles.find((p: { id: string }) => p.id === "catastrophe_corrected").absoluteDeadlineSec = 431999;
+      pack.storyEvents.find((e: { id: string }) => e.id === "evt_terminal_coupling_deadline").trigger.sec = 129601;
+      pack.storyEvents.find((e: { id: string }) => e.id === "evt_old_catastrophe_window_passed").trigger.sec = 172799;
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("catastrophe_uncorrected");
+    expect(output).toContain("catastrophe_corrected");
+    expect(output).toContain("129600");
+    expect(output).toContain("172800");
+  });
+
+  it("rejects duplicate DeadlineKnowledge ranks", () => {
+    patchPack("src/content/story/tower.json", (pack) => {
+      const deadline = pack.deadlineKnowledge.find((d: { id: string }) => d.id === "deadline_terminal_coupling");
+      deadline.stages[1].rank = deadline.stages[0].rank;
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("stage rank");
+    expect(output).toContain("unique");
+  });
+
+  it("validates interruptActiveTask Method references", () => {
+    patchPack("src/content/story/tower.json", (pack) => {
+      const deadline = pack.storyEvents.find((e: { id: string }) => e.id === "evt_terminal_coupling_deadline");
+      const interrupt = deadline.effects.find((e: { type: string }) => e.type === "interruptActiveTask");
+      interrupt.methodIds = ["m_typo"];
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain('unknown Method "m_typo"');
+  });
+
+  it("rejects evidence-prefix count gates for the technical proof", () => {
+    patchPack("src/content/story/tower.json", (pack) => {
+      const proof = pack.actions.find((a: { id: string }) => a.id === "act_fuse_the_proof");
+      proof.visibleIf = [{ type: "journalTopicCountAtLeast", prefix: "evidence_", count: 4 }];
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("evidence_");
+    expect(output).toContain("count gate");
+  });
+
+  it("rejects rescue transitions that end the loop or set legacy campaignComplete", () => {
+    patchPack("src/content/story/tower.json", (pack) => {
+      const rescue = pack.storyEvents.find((e: { id: string }) => e.id === "evt_ending_argue");
+      rescue.effects.push(
+        { type: "setFlag", flag: "campaignComplete", value: true },
+        { type: "endLoop", cause: "objective_complete", headline: "Done" },
+      );
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("successful rescue cannot set legacy campaignComplete");
+    expect(output).toContain("successful rescue cannot end the loop");
+  });
+
 });
