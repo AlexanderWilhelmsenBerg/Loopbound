@@ -689,8 +689,9 @@ function validateDeadlineArchitecture(content: Partial<ContentIndex>): void {
         throw new Error(`Deadline Knowledge ${id} references unknown catastrophe profile: ${String(def.target.profileId)}`);
       }
     } else if (def.target?.type === "boundaryEvent") {
-      const event = (content.storyEvents ?? []).find((candidate) => candidate.id === def.target.eventId);
-      if (!eventIds.has(def.target.eventId) || event?.trigger.type !== "inLoopBoundary") {
+      const target = def.target;
+      const event = (content.storyEvents ?? []).find((candidate) => candidate.id === target.eventId);
+      if (!eventIds.has(target.eventId) || event?.trigger.type !== "inLoopBoundary") {
         throw new Error(`Deadline Knowledge ${id} must reference an inLoopBoundary event.`);
       }
     } else {
