@@ -834,6 +834,12 @@ function checkReferences(packs) {
         }
         for (const gr of m.grants ?? []) {
           if (gr.type === "resource") need(resources, gr.resourceId, file, `action ${action.id}`, "resource");
+          if (gr.type === "setLoopFlag" && loopStateMachines.has(gr.flag)) {
+            err(
+              file,
+              `action ${action.id}/${m.id}: setLoopFlag cannot write loop state machine "${gr.flag}"; use transitionLoopState`
+            );
+          }
         }
       }
     }
