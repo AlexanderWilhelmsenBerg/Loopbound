@@ -717,6 +717,7 @@ function validateDeadlineArchitecture(content: Partial<ContentIndex>): void {
       throw new Error(`Deadline Knowledge ${id} needs at least one stage.`);
     }
     const stageIds = new Set<string>();
+    const stageRanks = new Set<number>();
     for (const [index, stage] of def.stages.entries()) {
       const where = `Deadline Knowledge ${id} stage[${index}]`;
       if (typeof stage.id !== "string" || stage.id.trim().length === 0 || stageIds.has(stage.id)) {
