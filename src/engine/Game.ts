@@ -1082,7 +1082,9 @@ export class Game {
         break;
       }
       case "setLoopFlag":
-        loop.worldState[grant.flag] = grant.value;
+        if (!this.content.loopStateMachines[grant.flag]) {
+          loop.worldState[grant.flag] = grant.value;
+        }
         break;
       case "setFlag":
         this.state.flags[grant.flag] = grant.value;
