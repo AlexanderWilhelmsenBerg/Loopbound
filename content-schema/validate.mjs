@@ -737,6 +737,9 @@ function checkReferences(packs) {
         if (e.type === "unlockRegion") need(regions, e.regionId, file, where, "region");
         if (e.type === "grantResource") need(resources, e.resourceId, file, where, "resource");
         if (e.type === "raiseSkillCeilingAtLeast") need(skills, e.skillId, file, where, "Skill");
+        if (e.type === "setLoopFlag" && loopStateMachines.has(e.flag)) {
+          err(file, `${where}: setLoopFlag cannot write loop state machine "${e.flag}"; use transitionLoopState`);
+        }
         if (e.type === "transitionLoopState") {
           need(loopStateMachines, e.machineId, file, where, "loop state machine");
           const machine = machineById.get(e.machineId);
