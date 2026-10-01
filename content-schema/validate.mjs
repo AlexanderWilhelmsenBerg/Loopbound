@@ -131,6 +131,9 @@ function checkConditions(file, where, conditions) {
       if (typeof c.prefix !== "string" || c.prefix.length === 0) {
         err(file, `${at}: journalTopicCountAtLeast needs a non-empty prefix`);
       }
+      if (c.prefix === "evidence_") {
+        err(file, `${at}: evidence_ cannot be used as a technical proof count gate`);
+      }
       finiteAtLeast(c.count, 0, `${at}: journalTopicCountAtLeast count`);
     }
 
