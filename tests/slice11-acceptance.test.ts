@@ -883,6 +883,11 @@ describe("Slice 11 deterministic acceptance proofs 1-79", () => {
     g.state.persistent.aptitude.manaFusion.level = 2;
     g.state.persistent.aptitude.manaControl.level = 1;
     g.state.flags.school_evocation_known = true;
+    g.state.flags.magic_evocation_tier_2_known = true;
+    g.state.flags.magic_evocation_tier_3_known = true;
+    g.state.flags.school_manaFusion_known = true;
+    g.state.flags.magic_manaFusion_tier_2_known = true;
+    g.state.flags.school_manaControl_known = true;
     for (let i = 0; i < 2; i += 1) {
       const duration = actionDuration(g, "act_overchannel", "m_overchannel");
       expect(g.performAction("act_overchannel", "m_overchannel")).toBe(true);
