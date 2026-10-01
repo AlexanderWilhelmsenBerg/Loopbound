@@ -643,4 +643,50 @@ describe("content-schema/validate.mjs", () => {
     expect(output).toContain("successful rescue cannot end the loop");
   });
 
+
+  it("rejects setLoopFlag writes to registered loop-state-machine IDs", () => {
+    patchPack("src/content/story/tower.json", (pack) => {
+      const rescue = pack.storyEvents.find((e: { id: string }) => e.id === "evt_ending_argue");
+      rescue.effects.push({ type: "setLoopFlag", flag: "terminal_coupling", value: "prevented" });
+
+      const plead = pack.actions
+        .find((a: { id: string }) => a.id === "act_confront_wizard")
+        .methods.find((m: { id: string }) => m.id === "m_plead");
+      plead.grants ??= [];
+      plead.grants.push({ type: "setLoopFlag", flag: "terminal_coupling", value: "prevented" });
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain('setLoopFlag cannot write loop state machine "terminal_coupling"');
+  });
+
+  it("validates DeadlineKnowledge optional fields and forbids exact-stage authored text", () => {
+    patchPack("src/content/story/tower.json", (pack) => {
+      const deadline = pack.deadlineKnowledge.find(
+        (d: { id: string }) => d.id === "deadline_terminal_coupling",
+      );
+      deadline.historicalWhenInactive = "false";
+      deadline.exactPrefix = 42;
+      deadline.stages.find((stage: { precision: string }) => stage.precision === "exact").text = "129600";
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("historicalWhenInactive must be boolean");
+    expect(output).toContain("exactPrefix must be a string");
+    expect(output).toContain("exact stage cannot author text");
+  });
+
+  it("accepts a generic zero-second inLoopBoundary", () => {
+    patchPack("src/content/story/tower.json", (pack) => {
+      pack.storyEvents.push({
+        id: "__loop_start_boundary",
+        trigger: { type: "inLoopBoundary", sec: 0 },
+        effects: [{ type: "log", text: "Loop-start boundary probe." }],
+      });
+    });
+    const { status, output } = validate();
+    expect(output).toContain("Content valid");
+    expect(status).toBe(0);
+  });
+
 });
