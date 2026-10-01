@@ -486,6 +486,9 @@ function validateConditionList(
       if (typeof c.prefix !== "string" || c.prefix.length === 0) {
         throw new Error(`${at} needs a non-empty prefix.`);
       }
+      if (c.prefix === "evidence_") {
+        throw new Error(`${at} cannot use the evidence_ prefix as a technical proof gate.`);
+      }
       finiteNumber(c.count, `${at} count`, { min: 0 });
     }
     if (
