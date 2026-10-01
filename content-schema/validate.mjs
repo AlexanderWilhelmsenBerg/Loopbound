@@ -334,6 +334,7 @@ function checkPack(file, pack) {
       err(file, `${where}: needs stages[]`);
     }
     const stageIds = new Set();
+    const stageRanks = new Set();
     for (const stage of def?.stages ?? []) {
       if (typeof stage.id !== "string" || stage.id.trim().length === 0 || stageIds.has(stage.id)) {
         err(file, `${where}: stage ids must be unique non-empty strings`);
