@@ -821,8 +821,31 @@ function validateStoryEventArchitecture(content: Partial<ContentIndex>): void {
         }
       }
       if (effect.type === "interruptActiveTask") {
-        if (typeof effect.actionId !== "string" || !actionIds.has(effect.actionId)) {
-          throw new Error(`${where} references unknown action: ${String(effect.actionId)}`);
+        if (effect.actionId !== undefined) {
+          if (typeof effect.actionId !== "string" || !actionIds.has(effect.actionId)) {
+            throw new Error(`${where} references unknown action: ${String(effect.actionId)}`);
+          }
+        }
+        if (effect.methodIds !== undefined) {
+          if (!Array.isArray(effect.methodIds) || effect.methodIds.length === 0) {
+            throw new Error(`${where} methodIds must be a non-empty array when present.`);
+          }
+          const action =
+            typeof effect.actionId === "string" ? content.actions?.[effect.actionId] : undefined;
+          const allowedMethodIds = action
+            ? new Set(action.methods.map((method) => method.id))
+            : allMethodIds;
+          for (const methodId of effect.methodIds) {
+            if (typeof methodId !== "string" || !allowedMethodIds.has(methodId)) {
+              throw new Error(`${where} references unknown Method: ${String(methodId)}`);
+            }
+          }
+        }
+        if (
+          effect.logText !== undefined &&
+          (typeof effect.logText !== "string" || effect.logText.trim().length === 0)
+        ) {
+          throw new Error(`${where} logText must be non-blank when present.`);
         }
       }
       if (
