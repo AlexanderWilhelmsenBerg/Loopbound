@@ -787,10 +787,16 @@ function validateStoryEventArchitecture(content: Partial<ContentIndex>): void {
   for (const event of content.storyEvents ?? []) {
     const trigger = event.trigger as unknown as Record<string, unknown>;
     if (trigger.type === "inLoopBoundary") {
-      finiteNumber(trigger.sec, `StoryEvent ${event.id} inLoopBoundary sec`, {
+      const sec = finiteNumber(trigger.sec, `StoryEvent ${event.id} inLoopBoundary sec`, {
         min: 0,
         exclusiveMin: true,
       });
+      if (event.id === "evt_terminal_coupling_deadline" && sec !== 129600) {
+        throw new Error("evt_terminal_coupling_deadline must remain exactly 129600 seconds.");
+      }
+      if (event.id === "evt_old_catastrophe_window_passed" && sec !== 172800) {
+        throw new Error("evt_old_catastrophe_window_passed must remain exactly 172800 seconds.");
+      }
     }
     if (trigger.type === "catastropheDeadlineReached") {
       if (typeof trigger.profileId !== "string" || !profileIds.has(trigger.profileId)) {
