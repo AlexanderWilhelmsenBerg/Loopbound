@@ -804,6 +804,8 @@ function validateStoryEventArchitecture(content: Partial<ContentIndex>): void {
       }
     }
 
+    validateRescueEffectContract(event.effects, `StoryEvent ${event.id}`);
+
     for (const [index, rawEffect] of event.effects.entries()) {
       const effect = rawEffect as unknown as Record<string, unknown>;
       const where = `StoryEvent ${event.id} effects[${index}]`;
