@@ -748,6 +748,9 @@ function validateDeadlineArchitecture(content: Partial<ContentIndex>): void {
       ) {
         throw new Error(`${where} approximate stages need authored text.`);
       }
+      if (stage.precision === "exact" && stage.text !== undefined) {
+        throw new Error(`${where} exact stages cannot author text; the exact target is engine-derived.`);
+      }
     }
   }
 
