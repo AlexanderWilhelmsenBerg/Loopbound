@@ -484,6 +484,17 @@ function checkPack(file, pack) {
     const where = `event ${evt.id}`;
     if (!evt.id) err(file, "storyEvent missing id");
     if (!evt.trigger || !TRIGGER_TYPES.has(evt.trigger.type)) err(file, `${where}: missing/unknown trigger`);
+    if (evt.trigger?.type === "inLoopBoundary") {
+      if (typeof evt.trigger.sec !== "number" || !Number.isFinite(evt.trigger.sec) || evt.trigger.sec < 0) {
+        err(file, `${where}: inLoopBoundary sec must be finite and non-negative`);
+      }
+      if (evt.id === "evt_terminal_coupling_deadline" && evt.trigger.sec !== 129600) {
+        err(file, `${where}: must remain exactly 129600 seconds`);
+      }
+      if (evt.id === "evt_old_catastrophe_window_passed" && evt.trigger.sec !== 172800) {
+        err(file, `${where}: must remain exactly 172800 seconds`);
+      }
+    }
     if (!Array.isArray(evt.effects) || evt.effects.length === 0) err(file, `${where}: needs effects[]`);
     checkConditions(file, where, evt.conditions);
     checkEffects(file, where, evt.effects);
