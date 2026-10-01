@@ -339,7 +339,13 @@ function checkPack(file, pack) {
       if (typeof stage.id !== "string" || stage.id.trim().length === 0 || stageIds.has(stage.id)) {
         err(file, `${where}: stage ids must be unique non-empty strings`);
       } else stageIds.add(stage.id);
-      if (typeof stage.rank !== "number" || !Number.isFinite(stage.rank)) err(file, `${where}/${stage.id}: rank must be finite`);
+      if (typeof stage.rank !== "number" || !Number.isFinite(stage.rank)) {
+        err(file, `${where}/${stage.id}: rank must be finite`);
+      } else if (stageRanks.has(stage.rank)) {
+        err(file, `${where}: stage rank ${stage.rank} must be unique`);
+      } else {
+        stageRanks.add(stage.rank);
+      }
       if (stage.precision !== "approximate" && stage.precision !== "exact") err(file, `${where}/${stage.id}: invalid precision`);
       if (!Array.isArray(stage.conditions) || stage.conditions.length === 0) err(file, `${where}/${stage.id}: conditions must be non-empty`);
       else checkConditions(file, `${where}/${stage.id}`, stage.conditions);
