@@ -17,6 +17,10 @@ import {
   takenThisLoop,
 } from "../../engine/modifiers";
 import { allConditionsMet } from "../../engine/conditions";
+import {
+  resolveCompletionDeadlineFeasibility,
+  safeDeadlineTimestampText,
+} from "../../engine/deadlines";
 import { isSkillKnown } from "../../engine/skills";
 import { formatHealth } from "../../engine/health";
 import {
