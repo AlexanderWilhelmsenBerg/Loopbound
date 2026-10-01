@@ -1,0 +1,133 @@
+import { describe, expect, it } from "vitest";
+import { evaluateEvents } from "../src/engine/EventEngine";
+import { newTestGame, veteranTestGame } from "./helpers";
+
+function fireFlagEvent(
+  g: ReturnType<typeof newTestGame>,
+  flag: string,
+): string[] {
+  return evaluateEvents(
+    {
+      state: g.state,
+      content: g.content,
+      showDialogue: () => undefined,
+      endLoop: () => undefined,
+      grantAptitudeXp: () => undefined,
+      grantResource: () => undefined,
+      toast: () => undefined,
+      playMusicCue: () => undefined,
+    },
+    { kind: "flagSet", flag },
+  );
+}
+
+describe("Slice 11 generic primitive invariants", () => {
+  it("fails closed when setLoopFlag targets a registered loop-state machine", () => {
+    const g = veteranTestGame();
+    g.content.storyEvents.push({
+      id: "__reserved_loop_state_write",
+      trigger: { type: "flagSet", flag: "__reserved_write_probe" },
+      effects: [
+        { type: "setLoopFlag", flag: "terminal_coupling", value: "prevented" },
+      ],
+    });
+
+    fireFlagEvent(g, "__reserved_write_probe");
+
+    expect(g.state.loop.worldState.terminal_coupling).toBe("unresolved");
+    expect(g.state.loop.doomClock).toMatchObject({
+      profileId: "catastrophe_uncorrected",
+      totalDurationSec: 172800,
+    });
+  });
+
+  it("fails closed when a Method grant targets a registered loop-state machine", () => {
+    const g = veteranTestGame();
+    g.state.loop.currentRegionId = "amulet_hollow";
+    g.content.actions.__reserved_loop_grant = {
+      id: "__reserved_loop_grant",
+      displayName: "Reserved loop-state grant probe",
+      regionId: "amulet_hollow",
+      repeatable: false,
+      category: "Utility",
+      exertion: "None",
+      persistence: [],
+      methods: [
+        {
+          id: "m_reserved_loop_grant",
+          label: "Probe reserved loop state",
+          primaryStat: "muscleMemory:investigation",
+          animationCategory: "idle",
+          baseTimeCostSec: 1,
+          grants: [
+            { type: "setLoopFlag", flag: "terminal_coupling", value: "prevented" },
+          ],
+        },
+      ],
+    };
+
+    expect(g.performAction("__reserved_loop_grant", "m_reserved_loop_grant")).toBe(true);
+    g.advanceLoop(1);
+
+    expect(g.state.loop.worldState.terminal_coupling).toBe("unresolved");
+    expect(g.state.loop.doomClock.profileId).toBe("catastrophe_uncorrected");
+  });
+
+  it("selector-free interruptActiveTask cancels travel", () => {
+    const g = veteranTestGame();
+    g.state.loop.worldState.path_open = true;
+    expect(g.travelTo("forest_path")).toBe(true);
+    expect(g.state.loop.activeTask?.kind).toBe("travel");
+
+    g.content.storyEvents.push({
+      id: "__interrupt_any_travel",
+      trigger: { type: "flagSet", flag: "__interrupt_any_travel_probe" },
+      effects: [{ type: "interruptActiveTask" }],
+    });
+
+    fireFlagEvent(g, "__interrupt_any_travel_probe");
+
+    expect(g.state.loop.activeTask).toBeNull();
+    expect(g.state.loop.currentRegionId).toBe("amulet_hollow");
+  });
+
+  it("selector-free interruptActiveTask cancels study", () => {
+    const g = veteranTestGame();
+    g.state.loop.activeTask = {
+      kind: "study",
+      id: "evocation",
+      label: "Study Evocation",
+      totalLoopSec: 100,
+      remainingLoopSec: 100,
+      animationCategory: "study",
+    };
+    g.content.storyEvents.push({
+      id: "__interrupt_any_study",
+      trigger: { type: "flagSet", flag: "__interrupt_any_study_probe" },
+      effects: [{ type: "interruptActiveTask" }],
+    });
+
+    fireFlagEvent(g, "__interrupt_any_study_probe");
+
+    expect(g.state.loop.activeTask).toBeNull();
+  });
+
+  it("action selectors do not cancel travel", () => {
+    const g = veteranTestGame();
+    g.state.loop.worldState.path_open = true;
+    expect(g.travelTo("forest_path")).toBe(true);
+    expect(g.state.loop.activeTask?.kind).toBe("travel");
+
+    g.content.storyEvents.push({
+      id: "__interrupt_action_only",
+      trigger: { type: "flagSet", flag: "__interrupt_action_only_probe" },
+      effects: [
+        { type: "interruptActiveTask", actionId: "act_confront_wizard" },
+      ],
+    });
+
+    fireFlagEvent(g, "__interrupt_action_only_probe");
+
+    expect(g.state.loop.activeTask?.kind).toBe("travel");
+  });
+});
