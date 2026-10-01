@@ -484,9 +484,13 @@ resolve what the player may know:
 ```
 
 Stage IDs and ranks must both be unique. Approximate wording is authored prose: never
-derive it by rounding a hidden exact target. Exact seconds become available to UI only
-when an exact stage is legitimately satisfied. `historicalWhenInactive` may retain a
-learned forecast as history while another profile is active. Method
+derive it by rounding a hidden exact target. Exact stages must not author `text`: their
+target is always derived from the referenced engine boundary/profile. Use optional
+`exactPrefix` only for non-numeric phrasing before that engine-derived target, for
+example `"complete before"`. When present, `exactPrefix` must be a string.
+`historicalWhenInactive` is an optional boolean that may retain learned timing as
+historical Knowledge while another profile/state is active. Exact seconds become
+available to UI only when an exact stage is legitimately satisfied. Method
 `completionDeadlineKnowledgeId` opts a Method into the generic strict completion
 feasibility message; it does not itself reveal the target.
 
