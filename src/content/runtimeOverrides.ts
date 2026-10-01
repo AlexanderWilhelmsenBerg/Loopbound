@@ -957,6 +957,13 @@ export function validateEditableContent(value: unknown): ContentIndex {
     validateConditionList(region.unlockCondition, content, `Region ${id} unlockCondition`, false, false);
     validateConditionList(region.exploration?.visibleIf, content, `Region ${id} exploration.visibleIf`, false, false);
     if (!Array.isArray(region.travelEdges)) throw new Error(`Region ${id} has no travelEdges array.`);
+    for (const [milestoneIndex, milestone] of (region.exploration?.milestones ?? []).entries()) {
+      validateReservedLoopStateWrites(
+        milestone.effects,
+        content,
+        `Region ${id} exploration milestone[${milestoneIndex}]`
+      );
+    }
     for (const edge of region.travelEdges) {
       const edgeWhere = `Region ${id} travel edge to ${edge.toRegionId}`;
       validateSemantics(edge, edgeWhere);
