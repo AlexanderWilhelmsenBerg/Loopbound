@@ -366,7 +366,7 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
     expect(after).toBeLessThanOrEqual(15);
   });
 
-  it("the climax argue ending requires the evidence case and completes the campaign", () => {
+  it("the proof rescue requires the signed evidence case and prevents terminal coupling without ending the loop", () => {
     const g = veteranTestGame("girl");
     g.state.flags["bandit_wall_cleared"] = true;
     g.state.flags["ritual_seen"] = true;
@@ -385,6 +385,13 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
     ]) {
       g.state.persistent.journal.topics.push(t);
     }
+    const withoutSignedRecords = confront.methods.filter((m) => g.methodAvailable(m));
+    expect(withoutSignedRecords.map((m) => m.id)).not.toContain("m_present_proof");
+
+    g.state.persistent.journal.topics.push(
+      "evidence_candidate_screening",
+      "evidence_vane_authorization",
+    );
     const withEvidence = confront.methods.filter((m) => g.methodAvailable(m));
     expect(withEvidence.map((m) => m.id)).toContain("m_present_proof");
 
@@ -394,8 +401,12 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
     g.advanceLoop(2000);
     expect(g.activeDialogue?.def.id).toBe("dlg_ending_argue");
     skipDialogue(g);
-    expect(g.state.flags["campaignComplete"]).toBe(true);
-    expect(g.state.loop.ended?.cause).toBe("objective_complete");
+
+    expect(g.state.loop.worldState["terminal_coupling"]).toBe("prevented");
+    expect(g.state.loop.doomClock.profileId).toBe("catastrophe_corrected");
+    expect(g.state.loop.doomClock.totalDurationSec).toBe(432000);
+    expect(g.state.flags["campaignComplete"]).not.toBe(true);
+    expect(g.state.loop.ended).toBeNull();
   });
 
   it("magical backfire is a real death vector without Mana Control", () => {
