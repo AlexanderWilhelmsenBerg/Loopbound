@@ -313,6 +313,7 @@ describe("Slice 11 deterministic acceptance proofs 1-79", () => {
 
   it("22. catastrophe expiry exact tie still beats completion", () => {
     const g = baseGame();
+    g.state.loop.currentRegionId = "amulet_hollow";
     addProbeAction(g, "__slice11_catastrophe_tie", 100);
     transitionLoopState(g.state, g.content, "terminal_coupling", "coupled");
     setClock(g, UNCORRECTED - 100);
@@ -890,6 +891,16 @@ describe("Slice 11 deterministic acceptance proofs 1-79", () => {
     expect(g.state.loop.resources.mana.toNumber()).toBeGreaterThanOrEqual(80);
     g.state.loop.currentRegionId = "wizard_tower_inner";
     addTopics(g, "evidence_glyph_grammar", "evidence_living_anchor");
+    const force = g.content.actions.act_confront_wizard.methods.find(
+      (method) => method.id === "m_disrupt_by_force",
+    )!;
+    expect(g.state.loop.ended, "force benchmark loop must still be alive").toBeNull();
+    expect(g.state.loop.activeTask, "force benchmark must not retain prior work").toBeNull();
+    expect(g.state.loop.health, "force benchmark must remain physically alive").toBeGreaterThan(0);
+    expect(g.state.loop.worldState.terminal_coupling).toBe("unresolved");
+    expect(g.methodDiscovered(force), "force Method should be discovered").toBe(true);
+    expect(g.methodAvailable(force), "force Method requirements should pass").toBe(true);
+    expect(g.canAffordMethod(force), "two Overchannels should fund 60 mana").toBe(true);
     performAndFinish(g, "act_confront_wizard", "m_disrupt_by_force");
     expect(g.state.loop.worldState.terminal_coupling).toBe("prevented");
     expect(g.state.loop.resources.mana.toNumber()).toBeGreaterThanOrEqual(20);
@@ -946,7 +957,20 @@ describe("Slice 11 deterministic acceptance proofs 1-79", () => {
     expect(training.skillRelationship?.skillId).toBe("swordsmanship");
     const teacher = g.content.actions.act_learn_measure_and_recovery_from_serah;
     expect(JSON.stringify(teacher)).toContain("swordsmanship");
-    expect(JSON.stringify(teacher)).toContain("raiseSkillCeilingAtLeast");
+    const teacherCompletion = g.content.storyEvents.find(
+      (event) =>
+        event.trigger.type === "actionPerformed" &&
+        event.trigger.actionId === "act_learn_measure_and_recovery_from_serah",
+    );
+    expect(teacherCompletion).toBeDefined();
+    expect(
+      teacherCompletion?.effects.some(
+        (effect) =>
+          effect.type === "raiseSkillCeilingAtLeast" &&
+          effect.skillId === "swordsmanship" &&
+          effect.value === 50,
+      ),
+    ).toBe(true);
   });
 
   it("79. Health, Hydration, Satiety and auto-supply contracts remain intact", () => {
