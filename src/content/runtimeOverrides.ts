@@ -684,6 +684,18 @@ function validateDeadlineArchitecture(content: Partial<ContentIndex>): void {
     }
   }
 
+  const uncorrected = content.catastropheProfiles["catastrophe_uncorrected"];
+  const corrected = content.catastropheProfiles["catastrophe_corrected"];
+  if (!uncorrected || uncorrected.absoluteDeadlineSec !== 172800) {
+    throw new Error("catastrophe_uncorrected must remain exactly 172800 seconds from loop start.");
+  }
+  if (!corrected || corrected.absoluteDeadlineSec !== 432000) {
+    throw new Error("catastrophe_corrected must remain exactly 432000 seconds from loop start.");
+  }
+  if (content.balance?.doomClockTotalSec !== 172800) {
+    throw new Error("balance.doomClockTotalSec must remain aligned with catastrophe_uncorrected at 172800 seconds.");
+  }
+
   const eventIds = new Set((content.storyEvents ?? []).map((event) => event.id));
   for (const [id, def] of Object.entries(content.deadlineKnowledge)) {
     if (!def || def.id !== id) throw new Error(`Deadline Knowledge key/id mismatch: ${id}`);
