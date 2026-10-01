@@ -724,7 +724,11 @@ function validateDeadlineArchitecture(content: Partial<ContentIndex>): void {
         throw new Error(`${where} needs a unique non-empty id.`);
       }
       stageIds.add(stage.id);
-      finiteNumber(stage.rank, `${where} rank`);
+      const rank = finiteNumber(stage.rank, `${where} rank`);
+      if (stageRanks.has(rank)) {
+        throw new Error(`Deadline Knowledge ${id} repeats stage rank: ${rank}.`);
+      }
+      stageRanks.add(rank);
       if (stage.precision !== "approximate" && stage.precision !== "exact") {
         throw new Error(`${where} precision must be approximate or exact.`);
       }
