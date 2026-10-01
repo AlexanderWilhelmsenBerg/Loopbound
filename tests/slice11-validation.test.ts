@@ -93,4 +93,49 @@ describe("Slice 11 editable-content validation", () => {
     rescue.effects.push({ type: "setFlag", flag: "campaignComplete", value: true });
     expect(() => validateEditableContent(content)).toThrow(/campaignComplete/i);
   });
+
+  it("rejects setLoopFlag writes to registered loop-state-machine IDs", () => {
+    const eventContent = editable();
+    const rescue = eventContent.storyEvents.find((event) => event.id === "evt_ending_argue")!;
+    rescue.effects.push({ type: "setLoopFlag", flag: "terminal_coupling", value: "prevented" });
+    expect(() => validateEditableContent(eventContent)).toThrow(/cannot write loop state machine "terminal_coupling"/i);
+
+    const grantContent = editable();
+    const method = grantContent.actions.act_confront_wizard.methods.find(
+      (candidate) => candidate.id === "m_plead",
+    )!;
+    method.grants ??= [];
+    method.grants.push({ type: "setLoopFlag", flag: "terminal_coupling", value: "prevented" });
+    expect(() => validateEditableContent(grantContent)).toThrow(/cannot write loop state machine "terminal_coupling"/i);
+  });
+
+  it("validates DeadlineKnowledge optional field types and exact-stage source of truth", () => {
+    const historical = editable();
+    (historical.deadlineKnowledge.deadline_terminal_coupling as unknown as Record<string, unknown>)
+      .historicalWhenInactive = "false";
+    expect(() => validateEditableContent(historical)).toThrow(/historicalWhenInactive must be boolean/i);
+
+    const prefix = editable();
+    (prefix.deadlineKnowledge.deadline_terminal_coupling as unknown as Record<string, unknown>)
+      .exactPrefix = 42;
+    expect(() => validateEditableContent(prefix)).toThrow(/exactPrefix must be a string/i);
+
+    const exactText = editable();
+    const exactStage = exactText.deadlineKnowledge.deadline_terminal_coupling.stages.find(
+      (stage) => stage.precision === "exact",
+    )!;
+    exactStage.text = "129600";
+    expect(() => validateEditableContent(exactText)).toThrow(/exact stages cannot author text/i);
+  });
+
+  it("accepts a generic strict boundary at loop start", () => {
+    const content = editable();
+    content.storyEvents.push({
+      id: "__loop_start_boundary",
+      trigger: { type: "inLoopBoundary", sec: 0 },
+      effects: [{ type: "log", text: "Loop-start boundary probe." }],
+    });
+    expect(() => validateEditableContent(content)).not.toThrow();
+  });
+
 });
