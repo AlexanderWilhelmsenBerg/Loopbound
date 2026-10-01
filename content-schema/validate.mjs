@@ -532,6 +532,7 @@ function checkPack(file, pack) {
       if (typeof line.text !== "string") err(file, `${where}: line missing text`);
       for (const choice of line.choices ?? []) {
         checkEffects(file, `${where} choice "${choice.text}"`, choice.effects);
+        checkRescueEffects(file, `${where} choice "${choice.text}"`, choice.effects);
         checkConditions(file, `${where} choice "${choice.text}"`, choice.conditions);
       }
     }
