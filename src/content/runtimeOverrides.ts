@@ -801,7 +801,6 @@ function validateStoryEventArchitecture(content: Partial<ContentIndex>): void {
     if (trigger.type === "inLoopBoundary") {
       const sec = finiteNumber(trigger.sec, `StoryEvent ${event.id} inLoopBoundary sec`, {
         min: 0,
-        exclusiveMin: true,
       });
       if (event.id === "evt_terminal_coupling_deadline" && sec !== 129600) {
         throw new Error("evt_terminal_coupling_deadline must remain exactly 129600 seconds.");
