@@ -204,6 +204,30 @@ function checkConditions(file, where, conditions) {
   }
 }
 
+function checkRescueEffects(file, where, effects) {
+  const list = effects ?? [];
+  const preventsCoupling = list.some(
+    (effect) =>
+      effect?.type === "transitionLoopState" &&
+      effect.machineId === "terminal_coupling" &&
+      effect.to === "prevented"
+  );
+  if (!preventsCoupling) return;
+  if (list.some((effect) => effect?.type === "endLoop")) {
+    err(file, `${where}: successful rescue cannot end the loop`);
+  }
+  if (
+    list.some(
+      (effect) =>
+        effect?.type === "setFlag" &&
+        effect.flag === "campaignComplete" &&
+        effect.value === true
+    )
+  ) {
+    err(file, `${where}: successful rescue cannot set legacy campaignComplete`);
+  }
+}
+
 function checkEffects(file, where, effects) {
   for (const e of effects ?? []) {
     if (!EFFECT_TYPES.has(e.type)) err(file, `${where}: unknown effect type "${e.type}"`);
