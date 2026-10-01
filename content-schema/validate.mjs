@@ -522,6 +522,7 @@ function checkPack(file, pack) {
     if (!Array.isArray(evt.effects) || evt.effects.length === 0) err(file, `${where}: needs effects[]`);
     checkConditions(file, where, evt.conditions);
     checkEffects(file, where, evt.effects);
+    checkRescueEffects(file, where, evt.effects);
   }
 
   for (const dlg of pack.dialogues ?? []) {
