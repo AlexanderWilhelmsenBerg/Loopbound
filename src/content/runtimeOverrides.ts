@@ -1027,6 +1027,15 @@ export function validateEditableContent(value: unknown): ContentIndex {
         });
       }
       for (const [grantIndex, grant] of (method.grants ?? []).entries()) {
+        if (
+          grant.type === "setLoopFlag" &&
+          content.loopStateMachines &&
+          hasOwn(content.loopStateMachines, grant.flag)
+        ) {
+          throw new Error(
+            `Action ${id} method ${method.id} grants[${grantIndex}] cannot write loop state machine "${grant.flag}" with setLoopFlag; use transitionLoopState.`
+          );
+        }
         if (grant.type !== "resource") continue;
         if (!content.resources || !hasOwn(content.resources, grant.resourceId)) {
           throw new Error(`Action ${id} method ${method.id} grants[${grantIndex}] references unknown resource: ${grant.resourceId}`);
