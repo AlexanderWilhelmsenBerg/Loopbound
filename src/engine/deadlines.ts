@@ -85,11 +85,27 @@ export function repairPhysicalDeadlineState(state: GameState, content: ContentIn
   const loop = state.loop;
   if (!loop.resolvedBoundaries) loop.resolvedBoundaries = [];
 
-  const rawDoom = loop.doomClock as unknown as Record<string, unknown>;
-  if (typeof rawDoom.elapsedSec !== "number" || !Number.isFinite(rawDoom.elapsedSec)) {
-    loop.doomClock.elapsedSec = 0;
+  const loopRecord = loop as unknown as Record<string, unknown>;
+  const rawDoomValue = loopRecord.doomClock;
+  const rawDoom =
+    rawDoomValue && typeof rawDoomValue === "object" && !Array.isArray(rawDoomValue)
+      ? (rawDoomValue as Record<string, unknown>)
+      : {};
+  const repairedElapsed =
+    typeof rawDoom.elapsedSec === "number" && Number.isFinite(rawDoom.elapsedSec)
+      ? Math.max(0, rawDoom.elapsedSec)
+      : Number.isFinite(loop.inLoopClockSec)
+        ? Math.max(0, loop.inLoopClockSec)
+        : 0;
+
+  if (rawDoomValue !== rawDoom) {
+    loop.doomClock = {
+      profileId: "",
+      totalDurationSec: 0,
+      elapsedSec: repairedElapsed,
+    };
   } else {
-    loop.doomClock.elapsedSec = Math.max(0, rawDoom.elapsedSec);
+    loop.doomClock.elapsedSec = repairedElapsed;
   }
 
   for (const machine of Object.values(content.loopStateMachines)) {
