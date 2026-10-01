@@ -150,7 +150,9 @@ function applyEffect(ctx: EffectContext, eff: Effect, sourceEventId: string): vo
       evaluateEvents(ctx, { kind: "flagSet", flag: eff.flag });
       break;
     case "setLoopFlag":
-      state.loop.worldState[eff.flag] = eff.value;
+      if (!content.loopStateMachines[eff.flag]) {
+        state.loop.worldState[eff.flag] = eff.value;
+      }
       break;
     case "showDialogue":
       ctx.showDialogue(eff.dialogueId);
