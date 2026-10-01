@@ -713,6 +713,15 @@ function validateDeadlineArchitecture(content: Partial<ContentIndex>): void {
       throw new Error(`Deadline Knowledge ${id} has an invalid target.`);
     }
     validateConditionList(def.appliesWhen, content, `Deadline Knowledge ${id} appliesWhen`, false, false);
+    if (
+      def.historicalWhenInactive !== undefined &&
+      typeof def.historicalWhenInactive !== "boolean"
+    ) {
+      throw new Error(`Deadline Knowledge ${id} historicalWhenInactive must be boolean when present.`);
+    }
+    if (def.exactPrefix !== undefined && typeof def.exactPrefix !== "string") {
+      throw new Error(`Deadline Knowledge ${id} exactPrefix must be a string when present.`);
+    }
     if (!Array.isArray(def.stages) || def.stages.length === 0) {
       throw new Error(`Deadline Knowledge ${id} needs at least one stage.`);
     }
