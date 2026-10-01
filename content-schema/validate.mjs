@@ -678,6 +678,10 @@ function checkReferences(packs) {
   const loopStateMachines = ids("loopStateMachines"), catastropheProfiles = ids("catastropheProfiles");
   const deadlineKnowledge = ids("deadlineKnowledge");
   const machineById = new Map(all("loopStateMachines").map((machine) => [machine.id, machine]));
+  const actionById = new Map(all("actions").map((action) => [action.id, action]));
+  const allMethodIds = new Set(
+    all("actions").flatMap((action) => (action.methods ?? []).map((method) => method.id))
+  );
   const eventById = new Map(all("storyEvents").map((event) => [event.id, event]));
   const flags = new Set(packs.flatMap(([, pack]) => pack?.flagsDefined ?? []));
 
