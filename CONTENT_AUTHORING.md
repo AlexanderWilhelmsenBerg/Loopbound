@@ -441,11 +441,11 @@ completion, and records the instant as resolved even when its conditions do not 
 Do not replace a strict boundary with `inLoopTimeAtLeast`.
 
 `interruptActiveTask` is generic. `actionId` and `methodIds` are optional selectors;
-when supplied they must reference real authored actions/Methods. With both omitted it
-matches any active action/travel task. A matching interruption clears the task
-synchronously, never refunds paid costs, never awards completion grants, and may include
-optional authored `logText`. Lived-time Skill/Mastery already earned remains governed by
-the normal progression rules.
+when supplied they must reference real authored actions/Methods and therefore match only
+action tasks. With both omitted it matches any active task (action, travel or study). A
+matching interruption clears the task synchronously, never refunds paid costs, never
+awards completion grants, and may include optional authored `logText`. Lived-time
+Skill/Mastery already earned remains governed by the normal progression rules.
 
 `catastropheDeadlineReached` is the authored observation hook at the active profile's
 expiry. Its effects may record Knowledge/narrative/progression, but must not change the
