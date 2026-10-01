@@ -749,8 +749,40 @@ function validateDeadlineArchitecture(content: Partial<ContentIndex>): void {
   }
 }
 
+function validateRescueEffectContract(
+  effects: readonly unknown[] | undefined,
+  where: string
+): void {
+  const records = (effects ?? []) as Record<string, unknown>[];
+  const preventsCoupling = records.some(
+    (effect) =>
+      effect?.type === "transitionLoopState" &&
+      effect.machineId === "terminal_coupling" &&
+      effect.to === "prevented"
+  );
+  if (!preventsCoupling) return;
+  if (records.some((effect) => effect?.type === "endLoop")) {
+    throw new Error(`${where} successful rescue cannot end the loop.`);
+  }
+  if (
+    records.some(
+      (effect) =>
+        effect?.type === "setFlag" &&
+        effect.flag === "campaignComplete" &&
+        effect.value === true
+    )
+  ) {
+    throw new Error(`${where} successful rescue cannot set legacy campaignComplete.`);
+  }
+}
+
 function validateStoryEventArchitecture(content: Partial<ContentIndex>): void {
   const actionIds = new Set(Object.keys(content.actions ?? {}));
+  const allMethodIds = new Set(
+    Object.values(content.actions ?? {}).flatMap(
+      (action) => action?.methods?.map((method) => method.id) ?? []
+    )
+  );
   const profileIds = new Set(Object.keys(content.catastropheProfiles ?? {}));
   for (const event of content.storyEvents ?? []) {
     const trigger = event.trigger as unknown as Record<string, unknown>;
