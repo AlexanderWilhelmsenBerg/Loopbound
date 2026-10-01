@@ -1099,6 +1099,19 @@ if (controllingMachines.length > 1) {
   err("content", `only one loopStateMachine may control catastrophe profiles; found ${controllingMachines.map((machine) => machine.id).join(", ")}`);
 }
 
+const authoredProfiles = new Map(
+  loadedPacks.flatMap(([, pack]) => (pack?.catastropheProfiles ?? []).map((profile) => [profile.id, profile]))
+);
+if (authoredProfiles.get("catastrophe_uncorrected")?.absoluteDeadlineSec !== 172800) {
+  err("content", "catastrophe_uncorrected must exist at exactly 172800 seconds");
+}
+if (authoredProfiles.get("catastrophe_corrected")?.absoluteDeadlineSec !== 432000) {
+  err("content", "catastrophe_corrected must exist at exactly 432000 seconds");
+}
+if (balance?.doomClockTotalSec !== 172800) {
+  err("balance.json", "doomClockTotalSec must remain aligned with catastrophe_uncorrected at 172800 seconds");
+}
+
 checkReferences(loadedPacks);
 
 if (balance?.skillLearning?.skills && typeof balance.skillLearning.skills === "object" && !Array.isArray(balance.skillLearning.skills)) {
