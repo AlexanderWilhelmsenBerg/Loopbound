@@ -1055,9 +1055,11 @@ export function validateEditableContent(value: unknown): ContentIndex {
   for (const [id, dialogue] of Object.entries(content.dialogues)) {
     for (const [lineIndex, line] of dialogue.lines.entries()) {
       for (const [choiceIndex, choice] of (line.choices ?? []).entries()) {
+        const choiceWhere = `Dialogue ${id} line ${lineIndex} choice ${choiceIndex}`;
+        validateReservedLoopStateWrites(choice.effects, content, choiceWhere);
         validateRescueEffectContract(
           choice.effects,
-          `Dialogue ${id} line ${lineIndex} choice ${choiceIndex}`
+          choiceWhere
         );
         validateConditionList(
           choice.conditions,
