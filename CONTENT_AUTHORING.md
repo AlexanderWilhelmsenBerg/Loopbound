@@ -464,7 +464,8 @@ Skill/Mastery already earned remains governed by the normal progression rules.
 expiry. Its effects may record Knowledge/narrative/progression, but must not change the
 active profile, rescue physical state, start or interrupt a task, or end the loop itself.
 Runtime enforces this independently of authoring validation: catastrophe hooks execute
-under an observation-only effect policy, and that policy propagates through nested events.
+under an observation-only effect policy, and that policy is carried by the effect context
+through direct nested events and engine-service cascades such as aptitude level-up checks.
 Effects outside the observation-safe allowlist are ignored, so malformed hooks cannot
 replace or mutate the authoritative physical expiry. If observation content throws, the
 engine records the error and still ends the loop at the authoritative deadline.
