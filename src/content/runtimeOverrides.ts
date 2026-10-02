@@ -859,7 +859,11 @@ function validateStoryEventArchitecture(content: Partial<ContentIndex>): void {
     evt_vane_acceleration_proven: 200,
     evt_act1_complete: 100,
   };
+  const correctedExpiryIds = new Set(Object.keys(correctedExpiryPriorities));
   for (const event of content.storyEvents ?? []) {
+    if (typeof event.id !== "string" || event.id.trim().length === 0) {
+      throw new Error("StoryEvent id must be a non-blank string.");
+    }
     if (event.priority !== undefined) {
       finiteNumber(event.priority, `StoryEvent ${event.id} priority`);
     }
