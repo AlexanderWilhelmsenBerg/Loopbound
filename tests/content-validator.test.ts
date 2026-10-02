@@ -689,4 +689,45 @@ describe("content-schema/validate.mjs", () => {
     expect(status).toBe(0);
   });
 
+
+  it("validates event priorities and locks the corrected-catastrophe 300/200/100 chain", () => {
+    patchPack("src/content/story/tower.json", (pack) => {
+      pack.storyEvents.find((e: { id: string }) => e.id === "evt_act1_complete").priority = 400;
+      pack.storyEvents.find((e: { id: string }) => e.id === "evt_terminal_coupling_deadline").priority = "high";
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("evt_act1_complete");
+    expect(output).toContain("priority 100");
+    expect(output).toContain("priority must be finite");
+  });
+
+  it("applies rescue safety validation to exploration milestone effects", () => {
+    patchPack("src/content/core.json", (pack) => {
+      const region = pack.regions.find((candidate: any) => candidate.exploration?.milestones?.length);
+      const milestone = region.exploration.milestones[0];
+      milestone.effects.push(
+        { type: "transitionLoopState", machineId: "terminal_coupling", to: "prevented" },
+        { type: "setFlag", flag: "campaignComplete", value: true },
+        { type: "endLoop", cause: "objective_complete", headline: "Done" },
+      );
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("successful rescue cannot set legacy campaignComplete");
+    expect(output).toContain("successful rescue cannot end the loop");
+  });
+
+  it("rejects duplicate loop-state-machine transitions in repository content", () => {
+    patchPack("src/content/story/tower.json", (pack) => {
+      const machine = pack.loopStateMachines.find(
+        (candidate: { id: string }) => candidate.id === "terminal_coupling",
+      );
+      machine.transitions.push({ ...machine.transitions[0] });
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("repeats transition");
+  });
+
 });
