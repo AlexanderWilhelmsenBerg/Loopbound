@@ -259,7 +259,7 @@ function applyEffect(
       ctx.grantResource(eff.resourceId, eff.amount);
       break;
     case "grantAptitudeXp":
-      ctx.grantAptitudeXp(eff.school, eff.amount, eff.sourceType);
+      ctx.grantAptitudeXp(eff.school, eff.amount, eff.sourceType, effectPolicy);
       break;
     case "raiseSkillCeilingAtLeast":
       raiseSkillCeilingAtLeast(state, content, eff.skillId, eff.value);
