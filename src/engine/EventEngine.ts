@@ -197,7 +197,7 @@ function applyEffect(
   switch (eff.type) {
     case "setFlag":
       state.flags[eff.flag] = eff.value;
-      evaluateEvents(ctx, { kind: "flagSet", flag: eff.flag }, effectPolicy);
+      evaluateEvents(ctx, { kind: "flagSet", flag: eff.flag });
       break;
     case "setLoopFlag":
       if (!content.loopStateMachines[eff.flag]) {
