@@ -545,6 +545,13 @@ function checkPack(file, pack) {
       err(file, `${where}: must retain corrected-catastrophe priority ${correctedExpiryPriorities[evt.id]}`);
     }
     if (!evt.trigger || !TRIGGER_TYPES.has(evt.trigger.type)) err(file, `${where}: missing/unknown trigger`);
+    if (
+      correctedExpiryIds.has(evt.id) &&
+      (evt.trigger?.type !== "catastropheDeadlineReached" ||
+        evt.trigger?.profileId !== "catastrophe_corrected")
+    ) {
+      err(file, `${where}: must remain a catastropheDeadlineReached hook for catastrophe_corrected`);
+    }
     if (evt.trigger?.type === "inLoopBoundary") {
       if (typeof evt.trigger.sec !== "number" || !Number.isFinite(evt.trigger.sec) || evt.trigger.sec < 0) {
         err(file, `${where}: inLoopBoundary sec must be finite and non-negative`);
