@@ -997,6 +997,10 @@ export class Game {
     // straight out of createLoopState, but nothing in the signature says so.
     if (this.state.loop.log.length === 0) this.logArrival(this.state.loop.currentRegionId);
     this.resolveStandingMilestones();
+    // A strict boundary at t=0 is already due when the fresh body exists. Settle
+    // it synchronously before normal loop-start events or player actions can run.
+    this.settleDuePhysicalBoundaries();
+    if (this.state.loop.ended) return;
     evaluateEvents(this.ctx(), { kind: "loopStart" });
   }
 
