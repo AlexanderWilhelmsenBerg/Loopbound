@@ -129,12 +129,9 @@ function effectAllowed(policy: EffectPolicy, effect: Effect): boolean {
 }
 
 /** Evaluate all story events against a trigger payload. Returns fired event ids. */
-export function evaluateEvents(
-  ctx: EffectContext,
-  payload: TriggerPayload,
-  effectPolicy: EffectPolicy = "normal"
-): string[] {
+export function evaluateEvents(ctx: EffectContext, payload: TriggerPayload): string[] {
   const { state, content } = ctx;
+  const effectPolicy = ctx.effectPolicy ?? "normal";
   if (state.loop.ended) return [];
   if (eventDepth >= MAX_EVENT_DEPTH) {
     console.warn("[events] max cascade depth reached; dropping nested evaluation", payload);
