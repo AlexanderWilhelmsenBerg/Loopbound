@@ -524,9 +524,23 @@ function checkPack(file, pack) {
     }
   }
 
+  const correctedExpiryPriorities = {
+    evt_catastrophe_corrected_observed: 300,
+    evt_vane_acceleration_proven: 200,
+    evt_act1_complete: 100,
+  };
   for (const evt of pack.storyEvents ?? []) {
     const where = `event ${evt.id}`;
     if (!evt.id) err(file, "storyEvent missing id");
+    if (evt.priority !== undefined && (typeof evt.priority !== "number" || !Number.isFinite(evt.priority))) {
+      err(file, `${where}: priority must be finite when present`);
+    }
+    if (
+      Object.prototype.hasOwnProperty.call(correctedExpiryPriorities, evt.id) &&
+      evt.priority !== correctedExpiryPriorities[evt.id]
+    ) {
+      err(file, `${where}: must retain corrected-catastrophe priority ${correctedExpiryPriorities[evt.id]}`);
+    }
     if (!evt.trigger || !TRIGGER_TYPES.has(evt.trigger.type)) err(file, `${where}: missing/unknown trigger`);
     if (evt.trigger?.type === "inLoopBoundary") {
       if (typeof evt.trigger.sec !== "number" || !Number.isFinite(evt.trigger.sec) || evt.trigger.sec < 0) {
