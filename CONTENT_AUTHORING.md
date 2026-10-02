@@ -462,9 +462,12 @@ Skill/Mastery already earned remains governed by the normal progression rules.
 
 `catastropheDeadlineReached` is the authored observation hook at the active profile's
 expiry. Its effects may record Knowledge/narrative/progression, but must not change the
-active profile, rescue physical state, start a task, or prevent the engine from ending the
-loop. Physical expiry is fail-safe: if malformed observation content throws at runtime,
-the engine records the error and still ends the loop at the authoritative deadline.
+active profile, rescue physical state, start or interrupt a task, or end the loop itself.
+Runtime enforces this independently of authoring validation: catastrophe hooks execute
+under an observation-only effect policy, and that policy propagates through nested events.
+Effects outside the observation-safe allowlist are ignored, so malformed hooks cannot
+replace or mutate the authoritative physical expiry. If observation content throws, the
+engine records the error and still ends the loop at the authoritative deadline.
 
 ### Deadline Knowledge: engine truth versus player projection
 
