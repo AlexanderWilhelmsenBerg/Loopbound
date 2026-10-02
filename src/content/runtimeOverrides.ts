@@ -972,11 +972,13 @@ export function validateEditableContent(value: unknown): ContentIndex {
     validateConditionList(region.exploration?.visibleIf, content, `Region ${id} exploration.visibleIf`, false, false);
     if (!Array.isArray(region.travelEdges)) throw new Error(`Region ${id} has no travelEdges array.`);
     for (const [milestoneIndex, milestone] of (region.exploration?.milestones ?? []).entries()) {
+      const milestoneWhere = `Region ${id} exploration milestone[${milestoneIndex}]`;
       validateReservedLoopStateWrites(
         milestone.effects,
         content,
-        `Region ${id} exploration milestone[${milestoneIndex}]`
+        milestoneWhere
       );
+      validateRescueEffectContract(milestone.effects, milestoneWhere);
     }
     for (const edge of region.travelEdges) {
       const edgeWhere = `Region ${id} travel edge to ${edge.toRegionId}`;
