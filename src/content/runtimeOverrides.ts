@@ -673,6 +673,43 @@ function validateDeadlineArchitecture(content: Partial<ContentIndex>): void {
     throw new Error(`Only one loop state machine may control the catastrophe profile; found ${controllingMachines.join(", ")}.`);
   }
 
+  const terminalCoupling = content.loopStateMachines["terminal_coupling"];
+  if (!terminalCoupling) {
+    throw new Error("terminal_coupling loop state machine is required.");
+  }
+  const terminalStates = new Set(terminalCoupling.states);
+  if (
+    terminalCoupling.states.length !== 3 ||
+    !["unresolved", "prevented", "coupled"].every((state) => terminalStates.has(state))
+  ) {
+    throw new Error("terminal_coupling states must remain exactly unresolved, prevented, coupled.");
+  }
+  if (terminalCoupling.initialState !== "unresolved") {
+    throw new Error("terminal_coupling initialState must remain unresolved.");
+  }
+  const terminalEdges = new Set(
+    terminalCoupling.transitions.map((edge) => `${edge.from}->${edge.to}`)
+  );
+  if (
+    terminalCoupling.transitions.length !== 2 ||
+    !terminalEdges.has("unresolved->prevented") ||
+    !terminalEdges.has("unresolved->coupled")
+  ) {
+    throw new Error(
+      "terminal_coupling transitions must remain exactly unresolved->prevented and unresolved->coupled."
+    );
+  }
+  const terminalProfiles = terminalCoupling.catastropheProfileByState;
+  if (
+    terminalProfiles?.unresolved !== "catastrophe_uncorrected" ||
+    terminalProfiles?.prevented !== "catastrophe_corrected" ||
+    terminalProfiles?.coupled !== "catastrophe_uncorrected"
+  ) {
+    throw new Error(
+      "terminal_coupling catastrophe profile mapping must remain unresolved/coupled -> catastrophe_uncorrected and prevented -> catastrophe_corrected."
+    );
+  }
+
   for (const [id, profile] of Object.entries(content.catastropheProfiles)) {
     if (!profile || profile.id !== id) throw new Error(`Catastrophe profile key/id mismatch: ${id}`);
     finiteNumber(profile.absoluteDeadlineSec, `Catastrophe profile ${id} absoluteDeadlineSec`, {
