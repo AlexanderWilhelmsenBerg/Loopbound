@@ -529,9 +529,12 @@ function checkPack(file, pack) {
     evt_vane_acceleration_proven: 200,
     evt_act1_complete: 100,
   };
+  const correctedExpiryIds = new Set(Object.keys(correctedExpiryPriorities));
   for (const evt of pack.storyEvents ?? []) {
-    const where = `event ${evt.id}`;
-    if (!evt.id) err(file, "storyEvent missing id");
+    const where = `event ${String(evt?.id ?? "?")}`;
+    if (typeof evt?.id !== "string" || evt.id.trim().length === 0) {
+      err(file, `${where}: id must be a non-blank string`);
+    }
     if (evt.priority !== undefined && (typeof evt.priority !== "number" || !Number.isFinite(evt.priority))) {
       err(file, `${where}: priority must be finite when present`);
     }
