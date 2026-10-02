@@ -164,4 +164,34 @@ describe("Slice 11 editable-content validation", () => {
     expect(() => validateEditableContent(content)).toThrow(/successful rescue cannot end the loop|campaignComplete/i);
   });
 
+
+  it("rejects malformed StoryEvent IDs and corrected-event profile drift", () => {
+    const badId = editable();
+    (badId.storyEvents[0] as unknown as Record<string, unknown>).id = 42;
+    expect(() => validateEditableContent(badId)).toThrow(/StoryEvent id must be a non-blank string/i);
+
+    const wrongProfile = editable();
+    const act1 = wrongProfile.storyEvents.find((event) => event.id === "evt_act1_complete")!;
+    if (act1.trigger.type !== "catastropheDeadlineReached") throw new Error("expected catastrophe hook");
+    act1.trigger.profileId = "catastrophe_uncorrected";
+    expect(() => validateEditableContent(wrongProfile)).toThrow(/evt_act1_complete.*catastrophe_corrected/i);
+  });
+
+  it("locks the canonical terminal_coupling physical wiring", () => {
+    const initial = editable();
+    initial.loopStateMachines.terminal_coupling.initialState = "prevented";
+    expect(() => validateEditableContent(initial)).toThrow(/initialState must remain unresolved/i);
+
+    const mapping = editable();
+    mapping.loopStateMachines.terminal_coupling.catastropheProfileByState!.prevented =
+      "catastrophe_uncorrected";
+    expect(() => validateEditableContent(mapping)).toThrow(/profile mapping/i);
+
+    const transitions = editable();
+    transitions.loopStateMachines.terminal_coupling.transitions = [
+      { from: "unresolved", to: "prevented" },
+    ];
+    expect(() => validateEditableContent(transitions)).toThrow(/transitions must remain exactly/i);
+  });
+
 });
