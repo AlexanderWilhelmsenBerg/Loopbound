@@ -817,7 +817,21 @@ function validateStoryEventArchitecture(content: Partial<ContentIndex>): void {
     )
   );
   const profileIds = new Set(Object.keys(content.catastropheProfiles ?? {}));
+  const correctedExpiryPriorities: Record<string, number> = {
+    evt_catastrophe_corrected_observed: 300,
+    evt_vane_acceleration_proven: 200,
+    evt_act1_complete: 100,
+  };
   for (const event of content.storyEvents ?? []) {
+    if (event.priority !== undefined) {
+      finiteNumber(event.priority, `StoryEvent ${event.id} priority`);
+    }
+    const requiredPriority = correctedExpiryPriorities[event.id];
+    if (requiredPriority !== undefined && event.priority !== requiredPriority) {
+      throw new Error(
+        `StoryEvent ${event.id} must retain corrected-catastrophe priority ${requiredPriority}.`
+      );
+    }
     const trigger = event.trigger as unknown as Record<string, unknown>;
     if (trigger.type === "inLoopBoundary") {
       const sec = finiteNumber(trigger.sec, `StoryEvent ${event.id} inLoopBoundary sec`, {
