@@ -14,12 +14,21 @@ import { transitionLoopState } from "./deadlines";
 // EffectContext so this module stays pure and testable.
 // ---------------------------------------------------------------------------
 
+export type EffectPolicy = "normal" | "observationOnly";
+
 export interface EffectContext {
   state: GameState;
   content: ContentIndex;
+  /** Policy is part of the execution context so every nested event cascade inherits it. */
+  effectPolicy?: EffectPolicy;
   showDialogue: (dialogueId: string) => void;
   endLoop: (cause: LoopEndCause, headline: string) => void;
-  grantAptitudeXp: (school: SchoolId, amount: number, sourceType: XpSourceType) => void;
+  grantAptitudeXp: (
+    school: SchoolId,
+    amount: number,
+    sourceType: XpSourceType,
+    effectPolicy: EffectPolicy
+  ) => void;
   grantResource: (resourceId: string, amount: number) => void;
   toast: (text: string) => void;
   playMusicCue: (cueId: string) => void;
