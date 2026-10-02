@@ -356,10 +356,16 @@ export class Game {
       loop.inLoopClockSec = Math.min(loop.inLoopClockSec, loop.doomClock.totalDurationSec);
       const profile = activeCatastropheProfile(this.state, this.content);
       if (profile) {
-        evaluateEvents(this.ctx(), {
-          kind: "catastropheDeadlineReached",
-          profileId: profile.id,
-        });
+        try {
+          evaluateEvents(this.ctx(), {
+            kind: "catastropheDeadlineReached",
+            profileId: profile.id,
+          });
+        } catch (err) {
+          // Observation/narrative content is subordinate to the physical clock.
+          // Malformed authored hooks must never let a due catastrophe fail open.
+          console.error("[deadline] catastrophe observation failed; enforcing expiry", err);
+        }
         if (!this.state.loop.ended) {
           this.endLoop("doom_clock_expired", profile.expiryHeadline);
         }
