@@ -138,4 +138,30 @@ describe("Slice 11 editable-content validation", () => {
     expect(() => validateEditableContent(content)).not.toThrow();
   });
 
+
+  it("validates event priorities and locks the corrected-catastrophe 300/200/100 chain", () => {
+    const drift = editable();
+    drift.storyEvents.find((event) => event.id === "evt_act1_complete")!.priority = 400;
+    expect(() => validateEditableContent(drift)).toThrow(/evt_act1_complete.*priority 100/i);
+
+    const malformed = editable();
+    const probe = malformed.storyEvents.find((event) => event.id === "evt_bandit_ambush")!;
+    (probe as unknown as Record<string, unknown>).priority = Number.POSITIVE_INFINITY;
+    expect(() => validateEditableContent(malformed)).toThrow(/priority.*finite/i);
+  });
+
+  it("applies rescue safety validation to exploration milestone effects", () => {
+    const content = editable();
+    const region = Object.values(content.regions).find(
+      (candidate) => candidate.exploration?.milestones?.length,
+    )!;
+    const milestone = region.exploration!.milestones[0];
+    milestone.effects.push(
+      { type: "transitionLoopState", machineId: "terminal_coupling", to: "prevented" },
+      { type: "setFlag", flag: "campaignComplete", value: true },
+      { type: "endLoop", cause: "objective_complete", headline: "Done" },
+    );
+    expect(() => validateEditableContent(content)).toThrow(/successful rescue cannot end the loop|campaignComplete/i);
+  });
+
 });
