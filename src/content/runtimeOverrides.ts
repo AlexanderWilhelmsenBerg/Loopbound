@@ -890,6 +890,15 @@ function validateStoryEventArchitecture(content: Partial<ContentIndex>): void {
         throw new Error(`StoryEvent ${event.id} references unknown catastrophe profile: ${String(trigger.profileId)}`);
       }
     }
+    if (
+      correctedExpiryIds.has(event.id) &&
+      (trigger.type !== "catastropheDeadlineReached" ||
+        trigger.profileId !== "catastrophe_corrected")
+    ) {
+      throw new Error(
+        `StoryEvent ${event.id} must remain a catastropheDeadlineReached hook for catastrophe_corrected.`
+      );
+    }
 
     validateReservedLoopStateWrites(event.effects, content, `StoryEvent ${event.id}`);
     validateRescueEffectContract(event.effects, `StoryEvent ${event.id}`);
