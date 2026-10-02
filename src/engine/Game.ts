@@ -273,14 +273,15 @@ export class Game {
 
   // ---- effect context for the event engine ---------------------------------
 
-  private ctx(): EffectContext {
+  private ctx(effectPolicy: EffectPolicy = "normal"): EffectContext {
     return {
       state: this.state,
       content: this.content,
+      effectPolicy,
       showDialogue: (id) => this.enqueueDialogue(id),
       endLoop: (cause, headline) => this.endLoop(cause, headline),
-      grantAptitudeXp: (school, amount, sourceType) =>
-        this.grantAptitudeXp(school, amount, sourceType),
+      grantAptitudeXp: (school, amount, sourceType, nestedEffectPolicy) =>
+        this.grantAptitudeXp(school, amount, sourceType, false, nestedEffectPolicy),
       grantResource: (resourceId, amount) => {
         this.addResource(resourceId, amount);
       },
