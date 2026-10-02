@@ -956,6 +956,12 @@ function validateStoryEventArchitecture(content: Partial<ContentIndex>): void {
       }
     }
   }
+
+  for (const eventId of correctedExpiryIds) {
+    if (!(content.storyEvents ?? []).some((event) => event.id === eventId)) {
+      throw new Error(`Required corrected-catastrophe StoryEvent is missing: ${eventId}.`);
+    }
+  }
 }
 
 export function cloneContent(content: ContentIndex): ContentIndex {
