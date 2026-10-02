@@ -547,7 +547,13 @@ export class Game {
 
   /** All aptitude XP flows through here: sourceType multipliers (§7.7) and
    *  level-ups with their content triggers. */
-  grantAptitudeXp(school: SchoolId, amount: number, sourceType: XpSourceType, quiet = false): void {
+  grantAptitudeXp(
+    school: SchoolId,
+    amount: number,
+    sourceType: XpSourceType,
+    quiet = false,
+    effectPolicy: EffectPolicy = "normal"
+  ): void {
     const mult =
       (this.content.balance.xpSourceMultipliers[sourceType] ?? 1) *
       xpMultiplier(this.state, this.content, school);
