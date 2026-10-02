@@ -20,7 +20,12 @@ import type {
 } from "../model/types";
 import { emptyPersistent } from "../model/types";
 import { allConditionsMet } from "./conditions";
-import { applyEffects, evaluateEvents, type EffectContext } from "./EventEngine";
+import {
+  applyEffects,
+  evaluateEvents,
+  type EffectContext,
+  type EffectPolicy,
+} from "./EventEngine";
 import { createLoopState, regionKnown, regionUnlocked, settleLoop, xpForNextLevel } from "./LoopManager";
 import {
   canSearchAgain,
