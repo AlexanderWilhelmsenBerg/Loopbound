@@ -130,4 +130,40 @@ describe("Slice 11 generic primitive invariants", () => {
 
     expect(g.state.loop.activeTask?.kind).toBe("travel");
   });
+
+  it("ends the loop even when catastrophe observation content throws", () => {
+    const g = veteranTestGame();
+    g.content.storyEvents.push({
+      id: 42,
+      repeatable: true,
+      trigger: {
+        type: "catastropheDeadlineReached",
+        profileId: "catastrophe_uncorrected",
+      },
+      effects: [{ type: "log", text: "Malformed observation probe." }],
+    } as any);
+    g.state.loop.doomClock.elapsedSec = g.state.loop.doomClock.totalDurationSec;
+    g.state.loop.inLoopClockSec = g.state.loop.doomClock.totalDurationSec;
+
+    expect(() => g.advanceLoop(0)).not.toThrow();
+    expect(g.state.loop.ended?.cause).toBe("doom_clock_expired");
+    expect(g.summary?.cause).toBe("doom_clock_expired");
+  });
+
+  it("settles a zero-second strict boundary synchronously on fresh-loop start", () => {
+    const g = newTestGame();
+    g.content.storyEvents.push({
+      id: "__loop_start_zero_boundary_runtime",
+      trigger: { type: "inLoopBoundary", sec: 0 },
+      effects: [{ type: "setLoopFlag", flag: "__zero_boundary_fired", value: true }],
+    });
+
+    expect(g.state.loop.worldState.__zero_boundary_fired).toBeUndefined();
+    g.selectGender("boy");
+
+    expect(g.state.loop.inLoopClockSec).toBe(0);
+    expect(g.state.loop.worldState.__zero_boundary_fired).toBe(true);
+    expect(g.state.loop.resolvedBoundaries).toContain("__loop_start_zero_boundary_runtime");
+  });
+
 });
