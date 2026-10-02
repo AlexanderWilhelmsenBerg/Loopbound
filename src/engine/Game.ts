@@ -578,7 +578,7 @@ export class Game {
     if (!quiet && !leveled && sourceType !== "dedicatedStudy") {
       this.log(`+${gained.toFixed(0)} ${school} aptitude (${sourceType})`);
     }
-    if (leveled) evaluateEvents(this.ctx(), { kind: "tick" });
+    if (leveled) evaluateEvents(this.ctx(effectPolicy), { kind: "tick" });
   }
 
   log(text: string): void {
