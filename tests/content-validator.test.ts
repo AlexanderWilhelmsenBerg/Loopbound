@@ -730,4 +730,35 @@ describe("content-schema/validate.mjs", () => {
     expect(output).toContain("repeats transition");
   });
 
+
+  it("rejects malformed StoryEvent IDs and corrected-event profile drift", () => {
+    patchPack("src/content/story/tower.json", (pack) => {
+      pack.storyEvents.find((event: { id: string }) => event.id === "evt_act1_complete").trigger.profileId =
+        "catastrophe_uncorrected";
+      pack.storyEvents.find((event: { id: string }) => event.id === "evt_old_catastrophe_window_passed").id =
+        42;
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("id must be a non-blank string");
+    expect(output).toContain("evt_act1_complete");
+    expect(output).toContain("catastrophe_corrected");
+  });
+
+  it("locks the canonical terminal_coupling physical wiring", () => {
+    patchPack("src/content/story/tower.json", (pack) => {
+      const machine = pack.loopStateMachines.find(
+        (candidate: { id: string }) => candidate.id === "terminal_coupling",
+      );
+      machine.initialState = "prevented";
+      machine.catastropheProfileByState.prevented = "catastrophe_uncorrected";
+      machine.transitions = [{ from: "unresolved", to: "prevented" }];
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("initialState must remain unresolved");
+    expect(output).toContain("profile mapping");
+    expect(output).toContain("transitions must remain exactly");
+  });
+
 });
