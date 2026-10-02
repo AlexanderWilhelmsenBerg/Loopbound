@@ -106,8 +106,6 @@ function enforceAuthoredAptitudeCaps(ctx: EffectContext): void {
 const MAX_EVENT_DEPTH = 8;
 let eventDepth = 0;
 
-export type EffectPolicy = "normal" | "observationOnly";
-
 const OBSERVATION_ONLY_EFFECT_TYPES = new Set<Effect["type"]>([
   "setFlag",
   "setLoopFlag",
