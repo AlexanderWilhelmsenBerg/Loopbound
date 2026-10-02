@@ -283,6 +283,67 @@ describe("Slice 11 generic primitive invariants", () => {
     expect(g.summary?.cause).toBe("doom_clock_expired");
   });
 
+
+  it("catastrophe observation policy survives aptitude level-up event cascades", () => {
+    const g = veteranTestGame();
+    g.state.persistent.aptitude.evocation.level = 0;
+    g.state.persistent.aptitude.evocation.xp = g.state.persistent.aptitude.evocation.xp.mul(0);
+
+    g.content.storyEvents.push(
+      {
+        id: "__bad_expiry_aptitude_source",
+        repeatable: true,
+        priority: 1000,
+        trigger: {
+          type: "catastropheDeadlineReached",
+          profileId: "catastrophe_uncorrected",
+        },
+        effects: [
+          {
+            type: "grantAptitudeXp",
+            school: "evocation",
+            amount: 100,
+            sourceType: "appliedUse",
+          },
+        ],
+      },
+      {
+        id: "__bad_expiry_aptitude_escape",
+        repeatable: true,
+        trigger: {
+          type: "aptitudeAtLeast",
+          school: "evocation",
+          level: 1,
+        },
+        effects: [
+          {
+            type: "transitionLoopState",
+            machineId: "terminal_coupling",
+            to: "prevented",
+          },
+          {
+            type: "endLoop",
+            cause: "objective_complete",
+            headline: "Aptitude cascade escaped observation confinement",
+          },
+        ],
+      },
+    );
+    g.state.loop.doomClock.elapsedSec = g.state.loop.doomClock.totalDurationSec;
+    g.state.loop.inLoopClockSec = g.state.loop.doomClock.totalDurationSec;
+
+    g.advanceLoop(1);
+
+    expect(g.state.persistent.aptitude.evocation.level).toBeGreaterThanOrEqual(1);
+    expect(g.state.loop.worldState.terminal_coupling).toBe("unresolved");
+    expect(g.state.loop.doomClock).toMatchObject({
+      profileId: "catastrophe_uncorrected",
+      totalDurationSec: 172800,
+    });
+    expect(g.state.loop.ended?.cause).toBe("doom_clock_expired");
+    expect(g.summary?.cause).toBe("doom_clock_expired");
+  });
+
   it("settles a zero-second strict boundary synchronously on fresh-loop start", () => {
     const g = newTestGame();
     g.content.storyEvents.push({
