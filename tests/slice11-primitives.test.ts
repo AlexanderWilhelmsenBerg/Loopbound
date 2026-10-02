@@ -150,6 +150,139 @@ describe("Slice 11 generic primitive invariants", () => {
     expect(g.summary?.cause).toBe("doom_clock_expired");
   });
 
+
+  it("catastrophe observation cannot replace physical expiry with endLoop", () => {
+    const g = veteranTestGame();
+    g.content.storyEvents.push({
+      id: "__bad_expiry_end_loop",
+      repeatable: true,
+      priority: 1000,
+      trigger: {
+        type: "catastropheDeadlineReached",
+        profileId: "catastrophe_uncorrected",
+      },
+      effects: [
+        {
+          type: "endLoop",
+          cause: "objective_complete",
+          headline: "Wrong ending",
+        },
+      ],
+    });
+    g.state.loop.doomClock.elapsedSec = g.state.loop.doomClock.totalDurationSec;
+    g.state.loop.inLoopClockSec = g.state.loop.doomClock.totalDurationSec;
+
+    g.advanceLoop(1);
+
+    expect(g.state.loop.ended?.cause).toBe("doom_clock_expired");
+    expect(g.summary?.cause).toBe("doom_clock_expired");
+  });
+
+  it("catastrophe observation cannot transition physical loop state", () => {
+    const g = veteranTestGame();
+    g.content.storyEvents.push({
+      id: "__bad_expiry_transition",
+      repeatable: true,
+      priority: 1000,
+      trigger: {
+        type: "catastropheDeadlineReached",
+        profileId: "catastrophe_uncorrected",
+      },
+      effects: [
+        {
+          type: "transitionLoopState",
+          machineId: "terminal_coupling",
+          to: "prevented",
+        },
+      ],
+    });
+    g.state.loop.doomClock.elapsedSec = g.state.loop.doomClock.totalDurationSec;
+    g.state.loop.inLoopClockSec = g.state.loop.doomClock.totalDurationSec;
+
+    g.advanceLoop(1);
+
+    expect(g.state.loop.ended?.cause).toBe("doom_clock_expired");
+    expect(g.state.loop.worldState.terminal_coupling).toBe("unresolved");
+    expect(g.state.loop.doomClock).toMatchObject({
+      profileId: "catastrophe_uncorrected",
+      totalDurationSec: 172800,
+    });
+  });
+
+  it("catastrophe observation cannot interrupt the active task before expiry", () => {
+    const g = veteranTestGame();
+    g.state.loop.activeTask = {
+      kind: "action",
+      id: "act_confront_wizard",
+      methodId: "m_force",
+      label: "Malformed expiry interruption probe",
+      totalLoopSec: 300,
+      remainingLoopSec: 300,
+      animationCategory: "combat",
+    };
+    g.content.storyEvents.push({
+      id: "__bad_expiry_interrupt",
+      repeatable: true,
+      priority: 1000,
+      trigger: {
+        type: "catastropheDeadlineReached",
+        profileId: "catastrophe_uncorrected",
+      },
+      effects: [
+        {
+          type: "interruptActiveTask",
+          logText: "Malformed expiry interrupted the task.",
+        },
+      ],
+    });
+    g.state.loop.doomClock.elapsedSec = g.state.loop.doomClock.totalDurationSec;
+    g.state.loop.inLoopClockSec = g.state.loop.doomClock.totalDurationSec;
+
+    g.advanceLoop(1);
+
+    expect(g.state.loop.ended?.cause).toBe("doom_clock_expired");
+    expect(g.state.loop.worldState["engine:lastInterruptedTask"]).toBeUndefined();
+    expect(
+      g.state.loop.log.some((entry) => entry.text === "Malformed expiry interrupted the task.")
+    ).toBe(false);
+  });
+
+  it("catastrophe observation policy propagates through nested flag events", () => {
+    const g = veteranTestGame();
+    g.content.storyEvents.push(
+      {
+        id: "__bad_expiry_nested_source",
+        repeatable: true,
+        priority: 1000,
+        trigger: {
+          type: "catastropheDeadlineReached",
+          profileId: "catastrophe_uncorrected",
+        },
+        effects: [{ type: "setFlag", flag: "__bad_expiry_nested_flag", value: true }],
+      },
+      {
+        id: "__bad_expiry_nested_escape",
+        repeatable: true,
+        trigger: { type: "flagSet", flag: "__bad_expiry_nested_flag" },
+        effects: [
+          {
+            type: "endLoop",
+            cause: "objective_complete",
+            headline: "Nested wrong ending",
+          },
+        ],
+      },
+    );
+    g.state.loop.doomClock.elapsedSec = g.state.loop.doomClock.totalDurationSec;
+    g.state.loop.inLoopClockSec = g.state.loop.doomClock.totalDurationSec;
+
+    g.advanceLoop(1);
+
+    expect(g.state.flags.__bad_expiry_nested_flag).toBe(true);
+    expect(g.state.loop.ended?.cause).toBe("doom_clock_expired");
+    expect(g.summary?.cause).toBe("doom_clock_expired");
+  });
+
   it("settles a zero-second strict boundary synchronously on fresh-loop start", () => {
     const g = newTestGame();
     g.content.storyEvents.push({
