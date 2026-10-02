@@ -357,10 +357,14 @@ export class Game {
       const profile = activeCatastropheProfile(this.state, this.content);
       if (profile) {
         try {
-          evaluateEvents(this.ctx(), {
-            kind: "catastropheDeadlineReached",
-            profileId: profile.id,
-          });
+          evaluateEvents(
+            this.ctx(),
+            {
+              kind: "catastropheDeadlineReached",
+              profileId: profile.id,
+            },
+            "observationOnly"
+          );
         } catch (err) {
           // Observation/narrative content is subordinate to the physical clock.
           // Malformed authored hooks must never let a due catastrophe fail open.
