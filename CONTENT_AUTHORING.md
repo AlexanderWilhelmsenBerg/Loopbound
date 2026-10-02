@@ -384,6 +384,10 @@ Story events are data:
 
 Knowledge and skill are intentionally separate. Repeating an action can make execution faster, but it cannot invent a location, spell, construction plan or story fact the character never learned.
 
+Event `priority`, when authored, must be a finite number. Events sharing one trigger instant resolve by descending priority and then stable event ID. Slice 11's corrected-catastrophe causal chain is deliberately locked to `evt_catastrophe_corrected_observed = 300`, `evt_vane_acceleration_proven = 200`, and `evt_act1_complete = 100`; changing that order can suppress Act-1 completion because later conditions depend on Knowledge granted earlier in the same expiry evaluation.
+
+The rescue safety rule applies to every authored `Effect[]` surface, including story events, dialogue choices and exploration milestones: a list that transitions `terminal_coupling` to `prevented` must not also set legacy `campaignComplete` or `endLoop`.
+
 ### Physical loop state and catastrophe profiles
 
 Slice 11 adds generic authored physical state without creating a second engine clock. A
