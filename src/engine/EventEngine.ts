@@ -158,7 +158,7 @@ export function evaluateEvents(ctx: EffectContext, payload: TriggerPayload): str
         title: evt.displayName ?? humanizeId(evt.id),
         text: `Event triggered: ${evt.displayName ?? humanizeId(evt.id)}`,
       });
-      applyEffects(ctx, evt.effects, evt.id, effectPolicy);
+      applyEffects(ctx, evt.effects, evt.id);
       fired.push(evt.id);
     }
   } finally {
