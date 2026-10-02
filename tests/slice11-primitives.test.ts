@@ -145,7 +145,7 @@ describe("Slice 11 generic primitive invariants", () => {
     g.state.loop.doomClock.elapsedSec = g.state.loop.doomClock.totalDurationSec;
     g.state.loop.inLoopClockSec = g.state.loop.doomClock.totalDurationSec;
 
-    expect(() => g.advanceLoop(0)).not.toThrow();
+    expect(() => g.advanceLoop(1)).not.toThrow();
     expect(g.state.loop.ended?.cause).toBe("doom_clock_expired");
     expect(g.summary?.cause).toBe("doom_clock_expired");
   });
