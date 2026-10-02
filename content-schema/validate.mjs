@@ -1153,6 +1153,62 @@ if (controllingMachines.length > 1) {
   err("content", `only one loopStateMachine may control catastrophe profiles; found ${controllingMachines.map((machine) => machine.id).join(", ")}`);
 }
 
+const authoredMachines = new Map(
+  loadedPacks.flatMap(([, pack]) => (pack?.loopStateMachines ?? []).map((machine) => [machine.id, machine]))
+);
+const terminalCoupling = authoredMachines.get("terminal_coupling");
+if (!terminalCoupling) {
+  err("content", "terminal_coupling loopStateMachine is required");
+} else {
+  const states = new Set(terminalCoupling.states ?? []);
+  if (
+    (terminalCoupling.states ?? []).length !== 3 ||
+    !["unresolved", "prevented", "coupled"].every((state) => states.has(state))
+  ) {
+    err("content", "terminal_coupling states must remain exactly unresolved, prevented, coupled");
+  }
+  if (terminalCoupling.initialState !== "unresolved") {
+    err("content", "terminal_coupling initialState must remain unresolved");
+  }
+  const edges = new Set(
+    (terminalCoupling.transitions ?? []).map((edge) => `${edge.from}->${edge.to}`)
+  );
+  if (
+    (terminalCoupling.transitions ?? []).length !== 2 ||
+    !edges.has("unresolved->prevented") ||
+    !edges.has("unresolved->coupled")
+  ) {
+    err("content", "terminal_coupling transitions must remain exactly unresolved->prevented and unresolved->coupled");
+  }
+  const mapping = terminalCoupling.catastropheProfileByState ?? {};
+  if (
+    mapping.unresolved !== "catastrophe_uncorrected" ||
+    mapping.prevented !== "catastrophe_corrected" ||
+    mapping.coupled !== "catastrophe_uncorrected"
+  ) {
+    err("content", "terminal_coupling profile mapping must remain unresolved/coupled -> catastrophe_uncorrected and prevented -> catastrophe_corrected");
+  }
+}
+
+const authoredEvents = new Map(
+  loadedPacks.flatMap(([, pack]) => (pack?.storyEvents ?? []).map((event) => [event.id, event]))
+);
+for (const eventId of [
+  "evt_catastrophe_corrected_observed",
+  "evt_vane_acceleration_proven",
+  "evt_act1_complete",
+]) {
+  const event = authoredEvents.get(eventId);
+  if (!event) {
+    err("content", `required corrected-catastrophe event is missing: ${eventId}`);
+  } else if (
+    event.trigger?.type !== "catastropheDeadlineReached" ||
+    event.trigger?.profileId !== "catastrophe_corrected"
+  ) {
+    err("content", `${eventId} must remain a catastropheDeadlineReached hook for catastrophe_corrected`);
+  }
+}
+
 const authoredProfiles = new Map(
   loadedPacks.flatMap(([, pack]) => (pack?.catastropheProfiles ?? []).map((profile) => [profile.id, profile]))
 );
