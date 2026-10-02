@@ -312,9 +312,17 @@ function checkPack(file, pack) {
     }
     if (!states.has(machine.initialState)) err(file, `${where}: initialState must be declared`);
     if (!Array.isArray(machine.transitions)) err(file, `${where}: needs transitions[]`);
+    const transitionEdges = new Set();
     for (const edge of machine.transitions ?? []) {
       if (!states.has(edge?.from) || !states.has(edge?.to) || edge.from === edge.to) {
         err(file, `${where}: transition must reference distinct declared states`);
+        continue;
+      }
+      const key = `${edge.from}->${edge.to}`;
+      if (transitionEdges.has(key)) {
+        err(file, `${where}: repeats transition ${key}`);
+      } else {
+        transitionEdges.add(key);
       }
     }
     if (machine.catastropheProfileByState !== undefined) {
