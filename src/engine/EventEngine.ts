@@ -170,9 +170,9 @@ export function evaluateEvents(ctx: EffectContext, payload: TriggerPayload): str
 export function applyEffects(
   ctx: EffectContext,
   effects: Effect[],
-  sourceEventId: string,
-  effectPolicy: EffectPolicy = "normal"
+  sourceEventId: string
 ): void {
+  const effectPolicy = ctx.effectPolicy ?? "normal";
   for (const eff of effects) {
     applyEffect(ctx, eff, sourceEventId, effectPolicy);
     if (ctx.state.loop.ended) break;
