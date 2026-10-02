@@ -611,6 +611,7 @@ function checkPack(file, pack) {
           err(file, `${mWhere}: needs effects[]`);
         }
         checkEffects(file, mWhere, milestone.effects);
+        checkRescueEffects(file, mWhere, milestone.effects);
       }
       for (const hint of ex.tierHints ?? []) {
         if (typeof hint.atPercent !== "number" || typeof hint.text !== "string") {
