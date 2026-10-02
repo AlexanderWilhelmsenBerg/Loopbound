@@ -163,14 +163,32 @@ export function evaluateEvents(
   return fired;
 }
 
-export function applyEffects(ctx: EffectContext, effects: Effect[], sourceEventId: string): void {
+export function applyEffects(
+  ctx: EffectContext,
+  effects: Effect[],
+  sourceEventId: string,
+  effectPolicy: EffectPolicy = "normal"
+): void {
   for (const eff of effects) {
-    applyEffect(ctx, eff, sourceEventId);
+    applyEffect(ctx, eff, sourceEventId, effectPolicy);
     if (ctx.state.loop.ended) break;
   }
 }
 
-function applyEffect(ctx: EffectContext, eff: Effect, sourceEventId: string): void {
+function applyEffect(
+  ctx: EffectContext,
+  eff: Effect,
+  sourceEventId: string,
+  effectPolicy: EffectPolicy
+): void {
+  if (!effectAllowed(effectPolicy, eff)) {
+    console.warn("[events] blocked non-observation effect", {
+      sourceEventId,
+      effectType: eff.type,
+    });
+    return;
+  }
+
   const { state, content } = ctx;
   switch (eff.type) {
     case "setFlag":
