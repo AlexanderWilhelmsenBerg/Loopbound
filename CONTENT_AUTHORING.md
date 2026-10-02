@@ -417,6 +417,13 @@ and `catastrophe_corrected = 432000`. The initial uncorrected profile must remai
 aligned with `balance.doomClockTotalSec`. Only one active state machine may control the
 catastrophe profile.
 
+The canonical Act-1 physical wiring is validation-locked, not merely conventional.
+`terminal_coupling` starts at `unresolved`; only `unresolved -> prevented` and
+`unresolved -> coupled` are allowed; `unresolved` and `coupled` map to
+`catastrophe_uncorrected`, while `prevented` maps to `catastrophe_corrected`.
+The corrected-observed, Vane-acceleration, and Act-1-complete events must all remain
+`catastropheDeadlineReached` hooks for `catastrophe_corrected`.
+
 Use `transitionLoopState` for authored transitions. Same-state transitions are
 idempotent; undeclared edges fail closed. A loop-state-machine ID is reserved physical
 state: do not write that key with ordinary `setLoopFlag` effects or Method grants.
@@ -442,7 +449,9 @@ threshold that may fire late:
 Strict boundaries are scheduler boundaries: the engine partitions live and safe-offline
 progression at them, resolves catastrophe/boundary effects before an exact-tie task
 completion, and records the instant as resolved even when its conditions do not fire.
-Do not replace a strict boundary with `inLoopTimeAtLeast`.
+A boundary at `sec: 0` is settled synchronously during fresh-loop startup before normal
+`loopStart` events or player actions can run. Do not replace a strict boundary with
+`inLoopTimeAtLeast`.
 
 `interruptActiveTask` is generic. `actionId` and `methodIds` are optional selectors;
 when supplied they must reference real authored actions/Methods and therefore match only
@@ -454,7 +463,8 @@ Skill/Mastery already earned remains governed by the normal progression rules.
 `catastropheDeadlineReached` is the authored observation hook at the active profile's
 expiry. Its effects may record Knowledge/narrative/progression, but must not change the
 active profile, rescue physical state, start a task, or prevent the engine from ending the
-loop.
+loop. Physical expiry is fail-safe: if malformed observation content throws at runtime,
+the engine records the error and still ends the loop at the authoritative deadline.
 
 ### Deadline Knowledge: engine truth versus player projection
 
