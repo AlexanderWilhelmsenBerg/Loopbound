@@ -395,7 +395,7 @@
         },
         {
           "type": "log",
-          "text": "The amulet moment, again. The doom clock is running."
+          "text": "The abduction begins again. What you know survives; the night itself does not."
         }
       ]
     },
@@ -663,7 +663,7 @@
       "lines": [
         {
           "speaker": "narration",
-          "text": "Loop {loop}. The clasp clicks shut. The night takes a breath. Somewhere out there, {friend} is being carried toward a tower, and the clock is already running."
+          "text": "Loop {loop}. The clasp clicks shut. The night takes a breath. Somewhere out there, {friend} is being carried away again."
         }
       ],
       "loopVariants": [
@@ -677,12 +677,11 @@
         },
         {
           "condition": {
-            "type": "flag",
-            "flag": "campaignComplete",
-            "equals": true
+            "type": "journalTopic",
+            "topicId": "topic_wizard_trail"
           },
           "overrideLineIndex": 0,
-          "text": "Loop {loop}. The world is saved and the amulet doesn't care — the clasp clicks shut all the same. There is more to learn out there, whenever you're ready."
+          "text": "Loop {loop}. The clasp clicks shut. {friend} is being taken again. You remember the tower, the route, and every mistake the last night taught you."
         }
       ]
     },

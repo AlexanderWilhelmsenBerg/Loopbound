@@ -62,6 +62,11 @@ const expectedActions: Record<string, ExpectedSemantics> = {
   act_run_scale_calculation: ["Study", "None", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
   act_fuse_the_proof: ["Study", "None", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
   act_confront_wizard: ["Social", "None", ["loopLocalPhysicalOutcome", "persistentMastery"]],
+  act_read_candidate_screening: ["Study", "None", ["persistentCompletion"]],
+  act_read_vane_authorization: ["Study", "None", ["persistentCompletion"]],
+  act_calibrate_terminal_mark: ["Study", "None", ["persistentCompletion"]],
+  act_calibrate_opening_catastrophe: ["Study", "None", ["persistentCompletion"]],
+  act_calibrate_corrected_catastrophe: ["Study", "None", ["persistentCompletion"]],
   act_run_for_help: ["Travel", "Heavy", []],
   act_give_up_chase: ["Utility", "None", []],
   act_read_creek_trail: ["Search", "Light", ["persistentCompletion"]],
@@ -155,9 +160,9 @@ describe("Slice 2 action semantics", () => {
     });
   });
 
-  it("classifies the complete current 58-ActionDef inventory exactly", () => {
+  it("classifies the complete current 63-ActionDef inventory exactly", () => {
     const content = loadContent();
-    expect(Object.keys(expectedActions)).toHaveLength(58);
+    expect(Object.keys(expectedActions)).toHaveLength(63);
     expect(Object.keys(content.actions).sort()).toEqual(Object.keys(expectedActions).sort());
 
     for (const [id, [category, exertion, persistence]] of Object.entries(expectedActions)) {

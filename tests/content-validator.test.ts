@@ -580,4 +580,185 @@ describe("content-schema/validate.mjs", () => {
     expect(output).toContain('unknown journalTopic "poi_missing_shortcut"');
   });
 
+
+  it("rejects drift in the canonical Slice 11 physical deadlines", () => {
+    patchPack("src/content/story/tower.json", (pack) => {
+      pack.catastropheProfiles.find((p: { id: string }) => p.id === "catastrophe_uncorrected").absoluteDeadlineSec = 172801;
+      pack.catastropheProfiles.find((p: { id: string }) => p.id === "catastrophe_corrected").absoluteDeadlineSec = 431999;
+      pack.storyEvents.find((e: { id: string }) => e.id === "evt_terminal_coupling_deadline").trigger.sec = 129601;
+      pack.storyEvents.find((e: { id: string }) => e.id === "evt_old_catastrophe_window_passed").trigger.sec = 172799;
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("catastrophe_uncorrected");
+    expect(output).toContain("catastrophe_corrected");
+    expect(output).toContain("129600");
+    expect(output).toContain("172800");
+  });
+
+  it("rejects duplicate DeadlineKnowledge ranks", () => {
+    patchPack("src/content/story/tower.json", (pack) => {
+      const deadline = pack.deadlineKnowledge.find((d: { id: string }) => d.id === "deadline_terminal_coupling");
+      deadline.stages[1].rank = deadline.stages[0].rank;
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("stage rank");
+    expect(output).toContain("unique");
+  });
+
+  it("validates interruptActiveTask Method references", () => {
+    patchPack("src/content/story/tower.json", (pack) => {
+      const deadline = pack.storyEvents.find((e: { id: string }) => e.id === "evt_terminal_coupling_deadline");
+      const interrupt = deadline.effects.find((e: { type: string }) => e.type === "interruptActiveTask");
+      interrupt.methodIds = ["m_typo"];
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain('unknown Method "m_typo"');
+  });
+
+  it("rejects evidence-prefix count gates for the technical proof", () => {
+    patchPack("src/content/story/tower.json", (pack) => {
+      const proof = pack.actions.find((a: { id: string }) => a.id === "act_fuse_the_proof");
+      proof.visibleIf = [{ type: "journalTopicCountAtLeast", prefix: "evidence_", count: 4 }];
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("evidence_");
+    expect(output).toContain("count gate");
+  });
+
+  it("rejects rescue transitions that end the loop or set legacy campaignComplete", () => {
+    patchPack("src/content/story/tower.json", (pack) => {
+      const rescue = pack.storyEvents.find((e: { id: string }) => e.id === "evt_ending_argue");
+      rescue.effects.push(
+        { type: "setFlag", flag: "campaignComplete", value: true },
+        { type: "endLoop", cause: "objective_complete", headline: "Done" },
+      );
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("successful rescue cannot set legacy campaignComplete");
+    expect(output).toContain("successful rescue cannot end the loop");
+  });
+
+
+  it("rejects setLoopFlag writes to registered loop-state-machine IDs", () => {
+    patchPack("src/content/story/tower.json", (pack) => {
+      const rescue = pack.storyEvents.find((e: { id: string }) => e.id === "evt_ending_argue");
+      rescue.effects.push({ type: "setLoopFlag", flag: "terminal_coupling", value: "prevented" });
+
+      const plead = pack.actions
+        .find((a: { id: string }) => a.id === "act_confront_wizard")
+        .methods.find((m: { id: string }) => m.id === "m_plead");
+      plead.grants ??= [];
+      plead.grants.push({ type: "setLoopFlag", flag: "terminal_coupling", value: "prevented" });
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain('setLoopFlag cannot write loop state machine "terminal_coupling"');
+  });
+
+  it("validates DeadlineKnowledge optional fields and forbids exact-stage authored text", () => {
+    patchPack("src/content/story/tower.json", (pack) => {
+      const deadline = pack.deadlineKnowledge.find(
+        (d: { id: string }) => d.id === "deadline_terminal_coupling",
+      );
+      deadline.historicalWhenInactive = "false";
+      deadline.exactPrefix = 42;
+      deadline.stages.find((stage: { precision: string }) => stage.precision === "exact").text = "129600";
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("historicalWhenInactive must be boolean");
+    expect(output).toContain("exactPrefix must be a string");
+    expect(output).toContain("exact stage cannot author text");
+  });
+
+  it("accepts a generic zero-second inLoopBoundary", () => {
+    patchPack("src/content/story/tower.json", (pack) => {
+      pack.storyEvents.push({
+        id: "__loop_start_boundary",
+        trigger: { type: "inLoopBoundary", sec: 0 },
+        effects: [{ type: "log", text: "Loop-start boundary probe." }],
+      });
+    });
+    const { status, output } = validate();
+    expect(output).toContain("Content valid");
+    expect(status).toBe(0);
+  });
+
+
+  it("validates event priorities and locks the corrected-catastrophe 300/200/100 chain", () => {
+    patchPack("src/content/story/tower.json", (pack) => {
+      pack.storyEvents.find((e: { id: string }) => e.id === "evt_act1_complete").priority = 400;
+      pack.storyEvents.find((e: { id: string }) => e.id === "evt_terminal_coupling_deadline").priority = "high";
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("evt_act1_complete");
+    expect(output).toContain("priority 100");
+    expect(output).toContain("priority must be finite");
+  });
+
+  it("applies rescue safety validation to exploration milestone effects", () => {
+    patchPack("src/content/core.json", (pack) => {
+      const region = pack.regions.find((candidate: any) => candidate.exploration?.milestones?.length);
+      const milestone = region.exploration.milestones[0];
+      milestone.effects.push(
+        { type: "transitionLoopState", machineId: "terminal_coupling", to: "prevented" },
+        { type: "setFlag", flag: "campaignComplete", value: true },
+        { type: "endLoop", cause: "objective_complete", headline: "Done" },
+      );
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("successful rescue cannot set legacy campaignComplete");
+    expect(output).toContain("successful rescue cannot end the loop");
+  });
+
+  it("rejects duplicate loop-state-machine transitions in repository content", () => {
+    patchPack("src/content/story/tower.json", (pack) => {
+      const machine = pack.loopStateMachines.find(
+        (candidate: { id: string }) => candidate.id === "terminal_coupling",
+      );
+      machine.transitions.push({ ...machine.transitions[0] });
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("repeats transition");
+  });
+
+
+  it("rejects malformed StoryEvent IDs and corrected-event profile drift", () => {
+    patchPack("src/content/story/tower.json", (pack) => {
+      pack.storyEvents.find((event: { id: string }) => event.id === "evt_act1_complete").trigger.profileId =
+        "catastrophe_uncorrected";
+      pack.storyEvents.find((event: { id: string }) => event.id === "evt_old_catastrophe_window_passed").id =
+        42;
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("id must be a non-blank string");
+    expect(output).toContain("evt_act1_complete");
+    expect(output).toContain("catastrophe_corrected");
+  });
+
+  it("locks the canonical terminal_coupling physical wiring", () => {
+    patchPack("src/content/story/tower.json", (pack) => {
+      const machine = pack.loopStateMachines.find(
+        (candidate: { id: string }) => candidate.id === "terminal_coupling",
+      );
+      machine.initialState = "prevented";
+      machine.catastropheProfileByState.prevented = "catastrophe_uncorrected";
+      machine.transitions = [{ from: "unresolved", to: "prevented" }];
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("initialState must remain unresolved");
+    expect(output).toContain("profile mapping");
+    expect(output).toContain("transitions must remain exactly");
+  });
+
 });

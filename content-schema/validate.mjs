@@ -26,19 +26,20 @@ function load(rel) {
 
 const TRIGGER_TYPES = new Set([
   "loopStart", "location", "actionPerformed", "flagSet",
-  "inLoopTimeAtLeast", "resourceThreshold", "aptitudeAtLeast",
-  "explorationAtLeast",
+  "inLoopTimeAtLeast", "inLoopBoundary", "catastropheDeadlineReached",
+  "resourceThreshold", "aptitudeAtLeast", "explorationAtLeast",
 ]);
 const EFFECT_TYPES = new Set([
   "setFlag", "setLoopFlag", "showDialogue", "grantLore", "grantJournal",
   "unlockAction", "unlockRegion", "grantResource", "grantAptitudeXp",
-  "grantMuscleMemory", "grantRecipe", "raiseSkillCeilingAtLeast", "endLoop", "log", "notable",
+  "grantMuscleMemory", "grantRecipe", "raiseSkillCeilingAtLeast", "transitionLoopState",
+  "interruptActiveTask", "endLoop", "log", "notable",
   "playMusicCue", "achievement",
 ]);
 const CONDITION_TYPES = new Set([
   "flag", "loopFlag", "aptitudeAtLeast", "aptitudeBelow", "journalTopic",
   "loopNumberAtLeast", "resourceAtLeast", "journalTopicCountAtLeast",
-  "region", "skillAtLeast", "skillKnown", "skillCeilingBelow", "skillAtCurrentCeiling",
+  "loopState", "loreKnown", "region", "skillAtLeast", "skillKnown", "skillCeilingBelow", "skillAtCurrentCeiling",
   "healthBelow", "needAbove",
 ]);
 const SOURCE_TYPES = new Set(["instruction", "dedicatedStudy", "appliedUse", "passiveExposure"]);
@@ -101,6 +102,19 @@ function checkConditions(file, where, conditions) {
         err(file, `${at}: journalTopic needs a non-empty topicId`);
       }
     }
+    if (c.type === "loopState") {
+      if (typeof c.machineId !== "string" || c.machineId.trim().length === 0) {
+        err(file, `${at}: loopState needs a non-empty machineId`);
+      }
+      if (typeof c.state !== "string" || c.state.trim().length === 0) {
+        err(file, `${at}: loopState needs a non-empty state`);
+      }
+    }
+    if (c.type === "loreKnown") {
+      if (typeof c.loreId !== "string" || c.loreId.trim().length === 0) {
+        err(file, `${at}: loreKnown needs a non-empty loreId`);
+      }
+    }
 
     if (c.type === "loopNumberAtLeast") {
       finiteAtLeast(c.loop, 1, `${at}: loopNumberAtLeast loop`);
@@ -116,6 +130,9 @@ function checkConditions(file, where, conditions) {
     if (c.type === "journalTopicCountAtLeast") {
       if (typeof c.prefix !== "string" || c.prefix.length === 0) {
         err(file, `${at}: journalTopicCountAtLeast needs a non-empty prefix`);
+      }
+      if (c.prefix === "evidence_") {
+        err(file, `${at}: evidence_ cannot be used as a technical proof count gate`);
       }
       finiteAtLeast(c.count, 0, `${at}: journalTopicCountAtLeast count`);
     }
@@ -187,12 +204,67 @@ function checkConditions(file, where, conditions) {
   }
 }
 
+function checkRescueEffects(file, where, effects) {
+  const list = effects ?? [];
+  const preventsCoupling = list.some(
+    (effect) =>
+      effect?.type === "transitionLoopState" &&
+      effect.machineId === "terminal_coupling" &&
+      effect.to === "prevented"
+  );
+  if (!preventsCoupling) return;
+  if (list.some((effect) => effect?.type === "endLoop")) {
+    err(file, `${where}: successful rescue cannot end the loop`);
+  }
+  if (
+    list.some(
+      (effect) =>
+        effect?.type === "setFlag" &&
+        effect.flag === "campaignComplete" &&
+        effect.value === true
+    )
+  ) {
+    err(file, `${where}: successful rescue cannot set legacy campaignComplete`);
+  }
+}
+
 function checkEffects(file, where, effects) {
   for (const e of effects ?? []) {
     if (!EFFECT_TYPES.has(e.type)) err(file, `${where}: unknown effect type "${e.type}"`);
     if (e.type === "grantAptitudeXp") {
       if (!SCHOOLS.has(e.school)) err(file, `${where}: unknown school "${e.school}"`);
       if (!SOURCE_TYPES.has(e.sourceType)) err(file, `${where}: unknown sourceType "${e.sourceType}"`);
+    }
+    if (e.type === "transitionLoopState") {
+      if (typeof e.machineId !== "string" || e.machineId.trim().length === 0) {
+        err(file, `${where}: transitionLoopState needs non-empty machineId`);
+      }
+      if (typeof e.to !== "string" || e.to.trim().length === 0) {
+        err(file, `${where}: transitionLoopState needs non-empty to state`);
+      }
+    }
+    if (e.type === "interruptActiveTask") {
+      if (
+        e.actionId !== undefined &&
+        (typeof e.actionId !== "string" || e.actionId.trim().length === 0)
+      ) {
+        err(file, `${where}: interruptActiveTask actionId must be non-empty when present`);
+      }
+      if (e.methodIds !== undefined) {
+        if (
+          !Array.isArray(e.methodIds) ||
+          e.methodIds.length === 0 ||
+          e.methodIds.some((id) => typeof id !== "string" || id.trim().length === 0)
+        ) {
+          err(file, `${where}: interruptActiveTask methodIds must be non-empty method ids when present`);
+        }
+      }
+      if (
+        e.logText !== undefined &&
+        (typeof e.logText !== "string" || e.logText.trim().length === 0)
+      ) {
+        err(file, `${where}: interruptActiveTask logText must be non-blank when present`);
+      }
     }
     if (e.type === "raiseSkillCeilingAtLeast") {
       const competenceMax = balance?.skillLearning?.competenceMax;
@@ -221,6 +293,110 @@ function checkPack(file, pack) {
     if (!skill || typeof skill.id !== "string" || skill.id.trim().length === 0) err(file, `${where}: id must be a non-empty string`);
     if (typeof skill?.name !== "string" || skill.name.trim().length === 0) err(file, `${where}: name must be a non-blank string`);
     if (typeof skill?.description !== "string" || skill.description.trim().length === 0) err(file, `${where}: description must be a non-blank string`);
+  }
+
+
+  for (const machine of pack.loopStateMachines ?? []) {
+    const where = `loopStateMachine ${String(machine?.id ?? "?")}`;
+    if (!machine || typeof machine.id !== "string" || machine.id.trim().length === 0) {
+      err(file, `${where}: id must be non-empty`);
+      continue;
+    }
+    if (!Array.isArray(machine.states) || machine.states.length === 0) {
+      err(file, `${where}: needs states[]`);
+      continue;
+    }
+    const states = new Set(machine.states);
+    if (states.size !== machine.states.length || [...states].some((state) => typeof state !== "string" || state.trim().length === 0)) {
+      err(file, `${where}: states must be unique non-empty strings`);
+    }
+    if (!states.has(machine.initialState)) err(file, `${where}: initialState must be declared`);
+    if (!Array.isArray(machine.transitions)) err(file, `${where}: needs transitions[]`);
+    const transitionEdges = new Set();
+    for (const edge of machine.transitions ?? []) {
+      if (!states.has(edge?.from) || !states.has(edge?.to) || edge.from === edge.to) {
+        err(file, `${where}: transition must reference distinct declared states`);
+        continue;
+      }
+      const key = `${edge.from}->${edge.to}`;
+      if (transitionEdges.has(key)) {
+        err(file, `${where}: repeats transition ${key}`);
+      } else {
+        transitionEdges.add(key);
+      }
+    }
+    if (machine.catastropheProfileByState !== undefined) {
+      if (!machine.catastropheProfileByState || typeof machine.catastropheProfileByState !== "object" || Array.isArray(machine.catastropheProfileByState)) {
+        err(file, `${where}: catastropheProfileByState must be an object`);
+      } else {
+        for (const state of states) {
+          if (typeof machine.catastropheProfileByState[state] !== "string" || machine.catastropheProfileByState[state].trim().length === 0) {
+            err(file, `${where}: state "${state}" needs a catastrophe profile id`);
+          }
+        }
+      }
+    }
+  }
+
+  for (const profile of pack.catastropheProfiles ?? []) {
+    const where = `catastropheProfile ${String(profile?.id ?? "?")}`;
+    if (!profile || typeof profile.id !== "string" || profile.id.trim().length === 0) err(file, `${where}: id must be non-empty`);
+    if (typeof profile?.absoluteDeadlineSec !== "number" || !Number.isFinite(profile.absoluteDeadlineSec) || profile.absoluteDeadlineSec <= 0) {
+      err(file, `${where}: absoluteDeadlineSec must be finite and > 0`);
+    }
+    if (profile?.id === "catastrophe_uncorrected" && profile.absoluteDeadlineSec !== 172800) {
+      err(file, `${where}: must remain exactly 172800 seconds from loop start`);
+    }
+    if (profile?.id === "catastrophe_corrected" && profile.absoluteDeadlineSec !== 432000) {
+      err(file, `${where}: must remain exactly 432000 seconds from loop start`);
+    }
+    if (typeof profile?.expiryHeadline !== "string" || profile.expiryHeadline.trim().length === 0) {
+      err(file, `${where}: expiryHeadline must be non-blank`);
+    }
+  }
+
+  for (const def of pack.deadlineKnowledge ?? []) {
+    const where = `deadlineKnowledge ${String(def?.id ?? "?")}`;
+    if (!def || typeof def.id !== "string" || def.id.trim().length === 0) err(file, `${where}: id must be non-empty`);
+    if (def?.target?.type !== "catastropheProfile" && def?.target?.type !== "boundaryEvent") {
+      err(file, `${where}: target must be catastropheProfile or boundaryEvent`);
+    }
+    checkConditions(file, `${where} appliesWhen`, def?.appliesWhen);
+    if (
+      def?.historicalWhenInactive !== undefined &&
+      typeof def.historicalWhenInactive !== "boolean"
+    ) {
+      err(file, `${where}: historicalWhenInactive must be boolean when present`);
+    }
+    if (def?.exactPrefix !== undefined && typeof def.exactPrefix !== "string") {
+      err(file, `${where}: exactPrefix must be a string when present`);
+    }
+    if (!Array.isArray(def?.stages) || def.stages.length === 0) {
+      err(file, `${where}: needs stages[]`);
+    }
+    const stageIds = new Set();
+    const stageRanks = new Set();
+    for (const stage of def?.stages ?? []) {
+      if (typeof stage.id !== "string" || stage.id.trim().length === 0 || stageIds.has(stage.id)) {
+        err(file, `${where}: stage ids must be unique non-empty strings`);
+      } else stageIds.add(stage.id);
+      if (typeof stage.rank !== "number" || !Number.isFinite(stage.rank)) {
+        err(file, `${where}/${stage.id}: rank must be finite`);
+      } else if (stageRanks.has(stage.rank)) {
+        err(file, `${where}: stage rank ${stage.rank} must be unique`);
+      } else {
+        stageRanks.add(stage.rank);
+      }
+      if (stage.precision !== "approximate" && stage.precision !== "exact") err(file, `${where}/${stage.id}: invalid precision`);
+      if (!Array.isArray(stage.conditions) || stage.conditions.length === 0) err(file, `${where}/${stage.id}: conditions must be non-empty`);
+      else checkConditions(file, `${where}/${stage.id}`, stage.conditions);
+      if (stage.precision === "approximate" && (typeof stage.text !== "string" || stage.text.trim().length === 0)) {
+        err(file, `${where}/${stage.id}: approximate stage needs authored text`);
+      }
+      if (stage.precision === "exact" && stage.text !== undefined) {
+        err(file, `${where}/${stage.id}: exact stage cannot author text; exact target is engine-derived`);
+      }
+    }
   }
 
   for (const action of pack.actions ?? []) {
@@ -348,13 +524,49 @@ function checkPack(file, pack) {
     }
   }
 
+  const correctedExpiryPriorities = {
+    evt_catastrophe_corrected_observed: 300,
+    evt_vane_acceleration_proven: 200,
+    evt_act1_complete: 100,
+  };
+  const correctedExpiryIds = new Set(Object.keys(correctedExpiryPriorities));
   for (const evt of pack.storyEvents ?? []) {
-    const where = `event ${evt.id}`;
-    if (!evt.id) err(file, "storyEvent missing id");
+    const where = `event ${String(evt?.id ?? "?")}`;
+    if (typeof evt?.id !== "string" || evt.id.trim().length === 0) {
+      err(file, `${where}: id must be a non-blank string`);
+    }
+    if (evt.priority !== undefined && (typeof evt.priority !== "number" || !Number.isFinite(evt.priority))) {
+      err(file, `${where}: priority must be finite when present`);
+    }
+    if (
+      Object.prototype.hasOwnProperty.call(correctedExpiryPriorities, evt.id) &&
+      evt.priority !== correctedExpiryPriorities[evt.id]
+    ) {
+      err(file, `${where}: must retain corrected-catastrophe priority ${correctedExpiryPriorities[evt.id]}`);
+    }
     if (!evt.trigger || !TRIGGER_TYPES.has(evt.trigger.type)) err(file, `${where}: missing/unknown trigger`);
+    if (
+      correctedExpiryIds.has(evt.id) &&
+      (evt.trigger?.type !== "catastropheDeadlineReached" ||
+        evt.trigger?.profileId !== "catastrophe_corrected")
+    ) {
+      err(file, `${where}: must remain a catastropheDeadlineReached hook for catastrophe_corrected`);
+    }
+    if (evt.trigger?.type === "inLoopBoundary") {
+      if (typeof evt.trigger.sec !== "number" || !Number.isFinite(evt.trigger.sec) || evt.trigger.sec < 0) {
+        err(file, `${where}: inLoopBoundary sec must be finite and non-negative`);
+      }
+      if (evt.id === "evt_terminal_coupling_deadline" && evt.trigger.sec !== 129600) {
+        err(file, `${where}: must remain exactly 129600 seconds`);
+      }
+      if (evt.id === "evt_old_catastrophe_window_passed" && evt.trigger.sec !== 172800) {
+        err(file, `${where}: must remain exactly 172800 seconds`);
+      }
+    }
     if (!Array.isArray(evt.effects) || evt.effects.length === 0) err(file, `${where}: needs effects[]`);
     checkConditions(file, where, evt.conditions);
     checkEffects(file, where, evt.effects);
+    checkRescueEffects(file, where, evt.effects);
   }
 
   for (const dlg of pack.dialogues ?? []) {
@@ -364,6 +576,7 @@ function checkPack(file, pack) {
       if (typeof line.text !== "string") err(file, `${where}: line missing text`);
       for (const choice of line.choices ?? []) {
         checkEffects(file, `${where} choice "${choice.text}"`, choice.effects);
+        checkRescueEffects(file, `${where} choice "${choice.text}"`, choice.effects);
         checkConditions(file, `${where} choice "${choice.text}"`, choice.conditions);
       }
     }
@@ -408,6 +621,7 @@ function checkPack(file, pack) {
           err(file, `${mWhere}: needs effects[]`);
         }
         checkEffects(file, mWhere, milestone.effects);
+        checkRescueEffects(file, mWhere, milestone.effects);
       }
       for (const hint of ex.tierHints ?? []) {
         if (typeof hint.atPercent !== "number" || typeof hint.text !== "string") {
@@ -475,6 +689,7 @@ function checkPack(file, pack) {
     const where = `journalTopic ${topic.id}`;
     if (!topic.id || !topic.title || !topic.entryText) err(file, `${where}: missing id/title/entryText`);
     if (!JOURNAL_CATEGORIES.has(topic.category)) err(file, `${where}: unknown category "${topic.category}"`);
+    if (topic.evidenceKind !== undefined && !["theory", "observed", "contradiction"].includes(topic.evidenceKind)) err(file, `${where}: invalid evidenceKind "${topic.evidenceKind}"`);
   }
 
   for (const lore of pack.loreFragments ?? []) {
@@ -531,6 +746,14 @@ function checkReferences(packs) {
   const regions = ids("regions"), resources = ids("resources"), actions = ids("actions"), skills = ids("skills");
   const dialogues = ids("dialogues"), topics = ids("journalTopics"), lore = ids("loreFragments");
   const generators = ids("generators"), deposits = ids("deposits");
+  const loopStateMachines = ids("loopStateMachines"), catastropheProfiles = ids("catastropheProfiles");
+  const deadlineKnowledge = ids("deadlineKnowledge");
+  const machineById = new Map(all("loopStateMachines").map((machine) => [machine.id, machine]));
+  const actionById = new Map(all("actions").map((action) => [action.id, action]));
+  const allMethodIds = new Set(
+    all("actions").flatMap((action) => (action.methods ?? []).map((method) => method.id))
+  );
+  const eventById = new Map(all("storyEvents").map((event) => [event.id, event]));
   const flags = new Set(packs.flatMap(([, pack]) => pack?.flagsDefined ?? []));
 
   const need = (set, id, file, where, kind) => {
@@ -547,6 +770,28 @@ function checkReferences(packs) {
         if (e.type === "unlockRegion") need(regions, e.regionId, file, where, "region");
         if (e.type === "grantResource") need(resources, e.resourceId, file, where, "resource");
         if (e.type === "raiseSkillCeilingAtLeast") need(skills, e.skillId, file, where, "Skill");
+        if (e.type === "setLoopFlag" && loopStateMachines.has(e.flag)) {
+          err(file, `${where}: setLoopFlag cannot write loop state machine "${e.flag}"; use transitionLoopState`);
+        }
+        if (e.type === "transitionLoopState") {
+          need(loopStateMachines, e.machineId, file, where, "loop state machine");
+          const machine = machineById.get(e.machineId);
+          if (machine && !machine.states?.includes(e.to)) err(file, `${where}: unknown state "${e.to}" on "${e.machineId}"`);
+        }
+        if (e.type === "interruptActiveTask") {
+          if (e.actionId !== undefined) need(actions, e.actionId, file, where, "action");
+          if (e.methodIds !== undefined && Array.isArray(e.methodIds)) {
+            const action = e.actionId !== undefined ? actionById.get(e.actionId) : undefined;
+            const allowed = action
+              ? new Set((action.methods ?? []).map((method) => method.id))
+              : allMethodIds;
+            for (const methodId of e.methodIds) {
+              if (!allowed.has(methodId)) {
+                err(file, `${where}: unknown Method "${methodId}" for interruptActiveTask`);
+              }
+            }
+          }
+        }
       }
     };
     const refConditions = (where, node) => {
@@ -557,6 +802,12 @@ function checkReferences(packs) {
       if (!node || typeof node !== "object") return;
       if (node.type === "region") need(regions, node.regionId, file, where, "region");
       if (node.type === "journalTopic") need(topics, node.topicId, file, where, "journalTopic");
+      if (node.type === "loreKnown") need(lore, node.loreId, file, where, "loreFragment");
+      if (node.type === "loopState") {
+        need(loopStateMachines, node.machineId, file, where, "loop state machine");
+        const machine = machineById.get(node.machineId);
+        if (machine && !machine.states?.includes(node.state)) err(file, `${where}: unknown state "${node.state}" on "${node.machineId}"`);
+      }
       if (node.type === "resourceAtLeast") need(resources, node.resourceId, file, where, "resource");
       if (
         node.type === "skillAtLeast" ||
@@ -602,6 +853,7 @@ function checkReferences(packs) {
           }
         }
         for (const c of m.costs ?? []) need(resources, c.resourceId, file, `action ${action.id}`, "resource");
+        if (m.completionDeadlineKnowledgeId !== undefined) need(deadlineKnowledge, m.completionDeadlineKnowledgeId, file, `action ${action.id}/${m.id}`, "Deadline Knowledge");
         if (m.skillRelationship) {
           need(skills, m.skillRelationship.skillId, file, `action ${action.id}/${m.id}`, "Skill");
           const profileId = m.skillRelationship.practice?.challengeProfileId;
@@ -615,6 +867,12 @@ function checkReferences(packs) {
         }
         for (const gr of m.grants ?? []) {
           if (gr.type === "resource") need(resources, gr.resourceId, file, `action ${action.id}`, "resource");
+          if (gr.type === "setLoopFlag" && loopStateMachines.has(gr.flag)) {
+            err(
+              file,
+              `action ${action.id}/${m.id}: setLoopFlag cannot write loop state machine "${gr.flag}"; use transitionLoopState`
+            );
+          }
         }
       }
     }
@@ -633,12 +891,41 @@ function checkReferences(packs) {
       if (evt.trigger?.type === "actionPerformed") need(actions, evt.trigger.actionId, file, `event ${evt.id}`, "action");
       if (evt.trigger?.type === "resourceThreshold") need(resources, evt.trigger.resourceId, file, `event ${evt.id}`, "resource");
       if (evt.trigger?.type === "explorationAtLeast") need(regions, evt.trigger.regionId, file, `event ${evt.id}`, "region");
+      if (evt.trigger?.type === "catastropheDeadlineReached") {
+        need(catastropheProfiles, evt.trigger.profileId, file, `event ${evt.id}`, "catastrophe profile");
+        for (const effect of evt.effects ?? []) {
+          if (effect.type === "transitionLoopState" || effect.type === "interruptActiveTask" || effect.type === "endLoop") {
+            err(file, `event ${evt.id}: catastropheDeadlineReached hooks cannot escape or mutate physical expiry`);
+          }
+        }
+      }
     }
     for (const dlg of pack?.dialogues ?? []) {
       for (const line of dlg.lines ?? []) {
         for (const ch of line.choices ?? []) refEffects(`dialogue ${dlg.id}`, ch.effects);
       }
     }
+
+    for (const machine of pack?.loopStateMachines ?? []) {
+      for (const [state, profileId] of Object.entries(machine.catastropheProfileByState ?? {})) {
+        if (!machine.states?.includes(state)) err(file, `loopStateMachine ${machine.id}: maps undeclared state "${state}"`);
+        need(catastropheProfiles, profileId, file, `loopStateMachine ${machine.id} state ${state}`, "catastrophe profile");
+      }
+    }
+    for (const def of pack?.deadlineKnowledge ?? []) {
+      if (def.target?.type === "catastropheProfile") {
+        need(catastropheProfiles, def.target.profileId, file, `deadlineKnowledge ${def.id}`, "catastrophe profile");
+      }
+      if (def.target?.type === "boundaryEvent") {
+        const event = eventById.get(def.target.eventId);
+        if (!event || event.trigger?.type !== "inLoopBoundary") {
+          err(file, `deadlineKnowledge ${def.id}: target "${def.target.eventId}" is not an inLoopBoundary event`);
+        }
+      }
+      refConditions(`deadlineKnowledge ${def.id} appliesWhen`, def.appliesWhen);
+      for (const stage of def.stages ?? []) refConditions(`deadlineKnowledge ${def.id} stage ${stage.id}`, stage.conditions);
+    }
+
     for (const school of pack?.schools ?? []) {
       for (const tier of school.tiers ?? []) {
         for (const a of tier.unlocksActions ?? []) need(actions, a, file, `school ${school.id} tier ${tier.tier}`, "action");
@@ -843,7 +1130,7 @@ function loadValidatedPack(file) {
   const pack = load(file);
   checkPack(file, pack);
   loadedPacks.push([file, pack]);
-  for (const list of ["actions", "regions", "generators", "storyEvents", "dialogues", "journalTopics", "loreFragments", "deposits", "resources", "skills"]) {
+  for (const list of ["actions", "regions", "generators", "storyEvents", "dialogues", "journalTopics", "loreFragments", "deposits", "resources", "skills", "loopStateMachines", "catastropheProfiles", "deadlineKnowledge"]) {
     for (const item of pack?.[list] ?? []) {
       const key = `${list}:${item.id}`;
       if (seenIds.has(key)) err(file, `duplicate id across packs: ${key}`);
@@ -858,6 +1145,82 @@ for (const packId of manifest?.packs ?? []) {
   for (const file of files) loadValidatedPack(file);
 }
 for (const file of EXTRA_PACK_FILES) loadValidatedPack(file);
+
+const controllingMachines = loadedPacks.flatMap(([, pack]) =>
+  (pack?.loopStateMachines ?? []).filter((machine) => machine.catastropheProfileByState !== undefined)
+);
+if (controllingMachines.length > 1) {
+  err("content", `only one loopStateMachine may control catastrophe profiles; found ${controllingMachines.map((machine) => machine.id).join(", ")}`);
+}
+
+const authoredMachines = new Map(
+  loadedPacks.flatMap(([, pack]) => (pack?.loopStateMachines ?? []).map((machine) => [machine.id, machine]))
+);
+const terminalCoupling = authoredMachines.get("terminal_coupling");
+if (!terminalCoupling) {
+  err("content", "terminal_coupling loopStateMachine is required");
+} else {
+  const states = new Set(terminalCoupling.states ?? []);
+  if (
+    (terminalCoupling.states ?? []).length !== 3 ||
+    !["unresolved", "prevented", "coupled"].every((state) => states.has(state))
+  ) {
+    err("content", "terminal_coupling states must remain exactly unresolved, prevented, coupled");
+  }
+  if (terminalCoupling.initialState !== "unresolved") {
+    err("content", "terminal_coupling initialState must remain unresolved");
+  }
+  const edges = new Set(
+    (terminalCoupling.transitions ?? []).map((edge) => `${edge.from}->${edge.to}`)
+  );
+  if (
+    (terminalCoupling.transitions ?? []).length !== 2 ||
+    !edges.has("unresolved->prevented") ||
+    !edges.has("unresolved->coupled")
+  ) {
+    err("content", "terminal_coupling transitions must remain exactly unresolved->prevented and unresolved->coupled");
+  }
+  const mapping = terminalCoupling.catastropheProfileByState ?? {};
+  if (
+    mapping.unresolved !== "catastrophe_uncorrected" ||
+    mapping.prevented !== "catastrophe_corrected" ||
+    mapping.coupled !== "catastrophe_uncorrected"
+  ) {
+    err("content", "terminal_coupling profile mapping must remain unresolved/coupled -> catastrophe_uncorrected and prevented -> catastrophe_corrected");
+  }
+}
+
+const authoredEvents = new Map(
+  loadedPacks.flatMap(([, pack]) => (pack?.storyEvents ?? []).map((event) => [event.id, event]))
+);
+for (const eventId of [
+  "evt_catastrophe_corrected_observed",
+  "evt_vane_acceleration_proven",
+  "evt_act1_complete",
+]) {
+  const event = authoredEvents.get(eventId);
+  if (!event) {
+    err("content", `required corrected-catastrophe event is missing: ${eventId}`);
+  } else if (
+    event.trigger?.type !== "catastropheDeadlineReached" ||
+    event.trigger?.profileId !== "catastrophe_corrected"
+  ) {
+    err("content", `${eventId} must remain a catastropheDeadlineReached hook for catastrophe_corrected`);
+  }
+}
+
+const authoredProfiles = new Map(
+  loadedPacks.flatMap(([, pack]) => (pack?.catastropheProfiles ?? []).map((profile) => [profile.id, profile]))
+);
+if (authoredProfiles.get("catastrophe_uncorrected")?.absoluteDeadlineSec !== 172800) {
+  err("content", "catastrophe_uncorrected must exist at exactly 172800 seconds");
+}
+if (authoredProfiles.get("catastrophe_corrected")?.absoluteDeadlineSec !== 432000) {
+  err("content", "catastrophe_corrected must exist at exactly 432000 seconds");
+}
+if (balance?.doomClockTotalSec !== 172800) {
+  err("balance.json", "doomClockTotalSec must remain aligned with catastrophe_uncorrected at 172800 seconds");
+}
 
 checkReferences(loadedPacks);
 

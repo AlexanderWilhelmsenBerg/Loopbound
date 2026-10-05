@@ -16,7 +16,8 @@ That baseline includes:
 - Slice 8 planning merged through Forgejo PR #7;
 - Slice 8 Health was independently accepted and merged through Forgejo PR #9;
 - Slice 9 Hydration/Satiety/exertion was independently accepted and merged through Forgejo PR #12 with all required exact-head checks green;
-- Slice 10 wider Hollow/Bellhollow planning is merged through Forgejo PR #11 and its implementation is active on Forgejo PR #14 pending exact-head CI and independent Agent-50 acceptance.
+- Slice 10 wider Hollow/Bellhollow implementation was independently accepted and merged through Forgejo PR #14;
+- Slice 11 rescue / failed-salvation reveal / Act-1 acceptance planning is merged, and Agent-40 implementation is active on Forgejo PR #15 pending repaired exact-head CI and a new independent Agent-50 acceptance pass.
 
 Historical GitHub PR numbers remain useful history only. Forgejo `alexander/Loopbound` is authoritative.
 
@@ -62,19 +63,27 @@ The authoritative design contract is `sprint-planning/slice 7/00-integration.md`
 
 Slice 6 remains shipped and separate: its Swordsmanship demonstration/lesson raises learning potential rather than granting the quiet-footwork capability.
 
-## Active
-
 ### Slice 10 — Wider Hollow/Bellhollow content
 
-**Status:** integrated planning is merged through Forgejo PR #11 and Agent-40 implementation is active on Forgejo PR #14 (`mcp/slice-10-implementation`). It remains unshipped until exact-head required CI, independent Agent-50 acceptance and manual merge.
+**Status:** shipped after independent Agent-50 acceptance and manual merge through Forgejo PR #14.
 
 The implementation composes the shipped Slice-9 Survival path with retained route Knowledge and existing content primitives. It adds the generic conditional TravelEdge base-time override, the Back Lanes route payoff, Maren's herb-cost Health treatment, truthful route/Survival presentation, accessibility coverage, validation parity and Slice-10 acceptance tests without adding a shortcut persistence ledger, new Skill or parallel survival subsystem.
 
 The authoritative implementation contract is `sprint-planning/slice 10/00-integration.md`.
 
+## Active
+
+### Slice 11 — Rescue, failed-salvation reveal and Act-1 acceptance
+
+**Status:** planning is merged and Agent-40 implementation is active on Forgejo PR #15 (`mcp/slice-11-implementation`). The first independent Agent-50 pass returned **NOT ACCEPTED** because the implementation lacked the required Slice-11 proof/guardrail layer despite green generic CI.
+
+The repair scope is focused: deterministic proofs 1–79, Slice-11 browser coverage, validator parity for physical deadline/rescue rules, conservative malformed deadline-state repair, and synchronized authoring/gameplay documentation. The implementation remains unshipped until the repaired exact HEAD is green, independently accepted by Agent 50, and manually merged.
+
+The authoritative implementation contract is `sprint-planning/slice 11/00-integration.md`.
+
 ## Documentation synchronization
 
-`CONTENT_AUTHORING.md`, `docs/gameplay/survival.md`, `docs/gameplay/skill.md`, `docs/gameplay/gameplay-tables.md` and `plan.md` are synchronized to the current boundary: Slice 8 Health and Slice 9 Survival are shipped; Slice 10 planning is merged and implementation is active on PR #14 pending acceptance and manual merge.
+`CONTENT_AUTHORING.md`, `docs/gameplay/survival.md`, `docs/gameplay/skill.md`, `docs/gameplay/gameplay-tables.md` and `plan.md` are synchronized to the current boundary: Slice 10 is shipped; Slice 11 implementation is active on PR #15 and is undergoing the proof/guardrail repair required by the first independent Agent-50 pass.
 
 ## Workflow
 

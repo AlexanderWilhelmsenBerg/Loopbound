@@ -321,9 +321,9 @@ describe("content pack integrity", () => {
       content.schools,
     ]);
 
-    expect(countedPrefixes.size, "authored topic-count gates").toBeGreaterThan(
-      0,
-    );
+    // Slice 11 replaces the old broad topic-count gate with explicit evidence
+    // requirements. If a count gate is authored again later, it still must not
+    // be satisfiable by a POI milestone topic.
     for (const prefix of countedPrefixes) {
       for (const topicId of milestoneTopics) {
         expect(

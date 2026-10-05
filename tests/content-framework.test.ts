@@ -13,20 +13,31 @@ describe("location-focused Act 1 authoring packs", () => {
     expect(act1.packId).toBe("act1_kidnapping");
     expect(act1.npcs).toHaveLength(6);
     expect(act1.regions).toHaveLength(1);
-    expect(act1.actions).toHaveLength(32);
-    expect(act1.storyEvents).toHaveLength(44);
-    expect(act1.dialogues).toHaveLength(27);
+    expect(act1.actions).toHaveLength(37);
+    expect(act1.storyEvents).toHaveLength(55);
+    expect(act1.dialogues).toHaveLength(30);
     expect(act1.loreFragments).toHaveLength(5);
-    expect(act1.journalTopics).toHaveLength(10);
+    expect(act1.journalTopics).toHaveLength(20);
     expect(act1.deposits).toHaveLength(2);
 
     expect(act1.actions?.[0]?.id).toBe("act_search_hedgerow");
-    expect(act1.actions?.[act1.actions.length - 4]?.id).toBe("act_fill_water_at_hollow_spring");
-    expect(act1.actions?.[act1.actions.length - 3]?.id).toBe("act_rest_tend_self");
-    expect(act1.actions?.[act1.actions.length - 2]?.id).toBe("act_maren_treat_wounds");
-    expect(act1.actions?.[act1.actions.length - 1]?.id).toBe("act_buy_travel_provisions");
+    expect(act1.actions?.slice(-9).map((action) => action.id)).toEqual([
+      "act_fill_water_at_hollow_spring",
+      "act_rest_tend_self",
+      "act_maren_treat_wounds",
+      "act_buy_travel_provisions",
+      "act_read_candidate_screening",
+      "act_read_vane_authorization",
+      "act_calibrate_terminal_mark",
+      "act_calibrate_opening_catastrophe",
+      "act_calibrate_corrected_catastrophe",
+    ]);
     expect(act1.storyEvents?.[0]?.id).toBe("evt_opening");
-    expect(act1.storyEvents?.[act1.storyEvents.length - 1]?.id).toBe("evt_orchard_stranded");
+    expect(act1.storyEvents?.some((event) => event.id === "evt_orchard_stranded")).toBe(true);
+    expect(act1.storyEvents?.[act1.storyEvents.length - 1]?.id).toBe("evt_act1_complete");
+    expect(act1.loopStateMachines).toHaveLength(1);
+    expect(act1.catastropheProfiles).toHaveLength(2);
+    expect(act1.deadlineKnowledge).toHaveLength(3);
   });
 });
 

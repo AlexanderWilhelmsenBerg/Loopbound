@@ -130,9 +130,10 @@ Rules worth knowing before you author one:
   milestone's effects run on a *sweep*.
 - **Milestone payloads use `Effect`**, the same union as events and dialogue
   choices — not `Grant`. A wrong `type` silently does nothing.
-- **Point-of-interest journal topics use the `poi_` prefix.** The ending gate in
-  `tower.json` counts topics with the prefix `evidence_`; an unnamespaced topic
-  could satisfy it by accident and hand the player the endgame.
+- **Point-of-interest journal topics use the `poi_` prefix.** Slice 11 technical
+  proof gates name their required evidence topics explicitly. Do **not** use
+  `journalTopicCountAtLeast` with the `evidence_` prefix as an ending/proof
+  shortcut: unrelated evidence must never satisfy the Relief Anchor case by count.
 - **Set `requires`** when the point of interest names a capability the player
   cannot have yet. The chip then reads as locked and says what is missing.
   Naming an action they cannot take instead is a promise the game will not keep.
@@ -382,6 +383,149 @@ Story events are data:
 ```
 
 Knowledge and skill are intentionally separate. Repeating an action can make execution faster, but it cannot invent a location, spell, construction plan or story fact the character never learned.
+
+Event `priority`, when authored, must be a finite number. Events sharing one trigger instant resolve by descending priority and then stable event ID. Slice 11's corrected-catastrophe causal chain is deliberately locked to `evt_catastrophe_corrected_observed = 300`, `evt_vane_acceleration_proven = 200`, and `evt_act1_complete = 100`; changing that order can suppress Act-1 completion because later conditions depend on Knowledge granted earlier in the same expiry evaluation.
+
+The rescue safety rule applies to every authored `Effect[]` surface, including story events, dialogue choices and exploration milestones: a list that transitions `terminal_coupling` to `prevented` must not also set legacy `campaignComplete` or `endLoop`.
+
+### Physical loop state and catastrophe profiles
+
+Slice 11 adds generic authored physical state without creating a second engine clock. A
+`loopStateMachine` owns current-loop state, and may map each state to one authored
+`catastropheProfile`:
+
+```json
+{
+  "id": "terminal_coupling",
+  "initialState": "unresolved",
+  "states": ["unresolved", "prevented", "coupled"],
+  "transitions": [
+    { "from": "unresolved", "to": "prevented" },
+    { "from": "unresolved", "to": "coupled" }
+  ],
+  "catastropheProfileByState": {
+    "unresolved": "catastrophe_uncorrected",
+    "prevented": "catastrophe_corrected",
+    "coupled": "catastrophe_uncorrected"
+  }
+}
+```
+
+Profiles are **absolute seconds from loop start**, never durations added to the current
+clock. For Act 1 the validated physical truths are `catastrophe_uncorrected = 172800`
+and `catastrophe_corrected = 432000`. The initial uncorrected profile must remain
+aligned with `balance.doomClockTotalSec`. Only one active state machine may control the
+catastrophe profile.
+
+The canonical Act-1 physical wiring is validation-locked, not merely conventional.
+`terminal_coupling` starts at `unresolved`; only `unresolved -> prevented` and
+`unresolved -> coupled` are allowed; `unresolved` and `coupled` map to
+`catastrophe_uncorrected`, while `prevented` maps to `catastrophe_corrected`.
+The corrected-observed, Vane-acceleration, and Act-1-complete events must all remain
+`catastropheDeadlineReached` hooks for `catastrophe_corrected`.
+
+Use `transitionLoopState` for authored transitions. Same-state transitions are
+idempotent; undeclared edges fail closed. A loop-state-machine ID is reserved physical
+state: do not write that key with ordinary `setLoopFlag` effects or Method grants.
+Validation rejects those writes, and runtime application fails closed. A successful
+rescue transition must not also `endLoop` or set the legacy `campaignComplete` flag.
+
+### Strict physical boundaries
+
+Use `inLoopBoundary` when an event belongs to one exact physical instant rather than a
+threshold that may fire late:
+
+```json
+{
+  "id": "evt_terminal_coupling_deadline",
+  "trigger": { "type": "inLoopBoundary", "sec": 129600 },
+  "effects": [
+    { "type": "transitionLoopState", "machineId": "terminal_coupling", "to": "coupled" },
+    { "type": "interruptActiveTask", "actionId": "act_confront_wizard" }
+  ]
+}
+```
+
+Strict boundaries are scheduler boundaries: the engine partitions live and safe-offline
+progression at them, resolves catastrophe/boundary effects before an exact-tie task
+completion, and records the instant as resolved even when its conditions do not fire.
+A boundary at `sec: 0` is settled synchronously during fresh-loop startup before normal
+`loopStart` events or player actions can run. Do not replace a strict boundary with
+`inLoopTimeAtLeast`.
+
+`interruptActiveTask` is generic. `actionId` and `methodIds` are optional selectors;
+when supplied they must reference real authored actions/Methods and therefore match only
+action tasks. With both omitted it matches any active task (action, travel or study). A
+matching interruption clears the task synchronously, never refunds paid costs, never
+awards completion grants, and may include optional authored `logText`. Lived-time
+Skill/Mastery already earned remains governed by the normal progression rules.
+
+`catastropheDeadlineReached` is the authored observation hook at the active profile's
+expiry. Its effects may record Knowledge/narrative/progression, but must not change the
+active profile, rescue physical state, start or interrupt a task, or end the loop itself.
+Runtime enforces this independently of authoring validation: catastrophe hooks execute
+under an observation-only effect policy, and that policy is carried by the effect context
+through direct nested events and engine-service cascades such as aptitude level-up checks.
+Effects outside the observation-safe allowlist are ignored, so malformed hooks cannot
+replace or mutate the authoritative physical expiry. If observation content throws, the
+engine records the error and still ends the loop at the authoritative deadline.
+
+### Deadline Knowledge: engine truth versus player projection
+
+Never display a raw physical deadline directly from `doomClock`, a boundary event, or a
+profile. Author a `deadlineKnowledge` definition and let the centralized projection
+resolve what the player may know:
+
+```json
+{
+  "id": "deadline_terminal_coupling",
+  "target": { "type": "boundaryEvent", "eventId": "evt_terminal_coupling_deadline" },
+  "appliesWhen": [
+    { "type": "loopState", "machineId": "terminal_coupling", "state": "unresolved" }
+  ],
+  "stages": [
+    {
+      "id": "approximate",
+      "rank": 10,
+      "precision": "approximate",
+      "conditions": [{ "type": "journalTopic", "topicId": "evidence_living_anchor" }],
+      "text": "Terminal lock comes in the later phase of the second day."
+    },
+    {
+      "id": "exact",
+      "rank": 20,
+      "precision": "exact",
+      "conditions": [{ "type": "flag", "flag": "deadline_terminal_exact_known", "equals": true }]
+    }
+  ]
+}
+```
+
+Stage IDs and ranks must both be unique. Approximate wording is authored prose: never
+derive it by rounding a hidden exact target. Exact stages must not author `text`: their
+target is always derived from the referenced engine boundary/profile. Use optional
+`exactPrefix` only for non-numeric phrasing before that engine-derived target, for
+example `"complete before"`. When present, `exactPrefix` must be a string.
+`historicalWhenInactive` is an optional boolean that may retain learned timing as
+historical Knowledge while another profile/state is active. Exact seconds become
+available to UI only when an exact stage is legitimately satisfied. Method
+`completionDeadlineKnowledgeId` opts a Method into the generic strict completion
+feasibility message; it does not itself reveal the target.
+
+Summary, loop history and activity timestamps also use the same projection boundary.
+Authors should assume that a timestamp equal to a hidden deadline will be masked until
+exact Knowledge permits it.
+
+### Evidence kinds
+
+Journal topics may add `evidenceKind` for player-facing epistemic labels:
+
+- `theory` — a model, claim or interpretation not established as fact;
+- `observed` — directly retained observation/documentary evidence;
+- `contradiction` — evidence that falsifies or conflicts with a model.
+
+These labels are presentation/meaning metadata, not a proof-count mechanic. Technical
+proof actions should require the actual topic IDs they depend on.
 
 ## The activity transcript
 

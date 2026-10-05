@@ -1190,3 +1190,163 @@ test("Slice 10 Routes exposes learned shortcuts truthfully with keyboard, pointe
   );
   expect(noHorizontalOverflow).toBe(true);
 });
+
+
+test("Slice 11 deadline knowledge stays safe, strict and accessible at 400px / 1.3x", async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 800 });
+  await page.getByRole("button", { name: "A boy" }).click();
+  await closeDialogue(page);
+
+  const nav = page.getByRole("navigation", { name: "Game screens" });
+  await nav.getByRole("button", { name: /Settings/ }).click();
+  await page.getByLabel("Text size").selectOption("1.3");
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export save" }).click();
+  const download = await downloadPromise;
+  const downloadPath = await download.path();
+  if (!downloadPath) throw new Error("Exported save had no local path");
+  const exported = readFileSync(downloadPath, "utf8").trim();
+  const save = JSON.parse(Buffer.from(exported, "base64").toString("utf8"));
+
+  save.flags ??= {};
+  save.flags.wore_amulet_once = true;
+  save.flags.ritual_layout_memorized = false;
+  save.flags.deadline_terminal_exact_known = false;
+  save.loop.loopNumber = 2;
+  save.loop.currentRegionId = "wizard_tower_inner";
+  save.loop.activeTask = null;
+  save.loop.pendingDialogue = null;
+  save.loop.ended = null;
+  save.loop.inLoopClockSec = 128400;
+  save.loop.doomClock = {
+    profileId: "catastrophe_uncorrected",
+    totalDurationSec: 172800,
+    elapsedSec: 128400,
+  };
+  save.loop.worldState ??= {};
+  save.loop.worldState.terminal_coupling = "unresolved";
+  save.loop.resolvedBoundaries = [];
+  save.persistent.journal ??= { topics: [], discoveredVia: {}, discoveredIn: {} };
+  save.persistent.journal.topics ??= [];
+  for (const topic of [
+    "topic_ritual_anchor",
+    "evidence_glyph_grammar",
+    "evidence_living_anchor",
+    "evidence_flow_imbalance",
+    "evidence_scale_error",
+    "evidence_unified_proof",
+    "evidence_candidate_screening",
+    "evidence_vane_authorization",
+  ]) {
+    if (!save.persistent.journal.topics.includes(topic)) save.persistent.journal.topics.push(topic);
+  }
+
+  const importCurrent = async () => {
+    await nav.getByRole("button", { name: /Settings/ }).click();
+    const encoded = Buffer.from(JSON.stringify(save), "utf8").toString("base64");
+    await page.getByPlaceholder("Paste an exported save here to import…").fill(encoded);
+    await page.getByRole("button", { name: "Import save" }).click();
+    await expect(page.getByText("Save imported.")).toBeVisible();
+    await nav.getByRole("button", { name: /World/ }).click();
+  };
+
+  await importCurrent();
+  await expect(page.locator(".rescue-status")).toContainText("terminal timing unknown");
+  await expect(page.getByText("Day 2 · 12:00", { exact: true })).toHaveCount(0);
+  await expect(page.locator(".catastrophe-forecast")).toHaveCount(0);
+
+  save.flags.ritual_layout_memorized = true;
+  await importCurrent();
+  await expect(page.locator(".rescue-status")).toContainText(
+    "Terminal lock comes in the later phase of the second day.",
+  );
+  await expect(page.getByText("Day 2 · 12:00", { exact: true })).toHaveCount(0);
+
+  save.flags.deadline_terminal_exact_known = true;
+  if (!save.persistent.journal.topics.includes("knowledge_terminal_coupling_exact")) {
+    save.persistent.journal.topics.push("knowledge_terminal_coupling_exact");
+  }
+  await importCurrent();
+  const rescue = page.locator(".rescue-status");
+  await expect(rescue).toHaveAttribute("aria-label", /complete before Day 2 · 12:00/);
+  await expect(rescue).toContainText("complete before Day 2 · 12:00");
+
+  const confront = page.locator(".action-row", { hasText: "Confront Aldous Vane" });
+  await expect(confront).toContainText("Too late — completion would reach or pass the known deadline.");
+  const proofChoice = confront.getByRole("button", { name: /Present the unified proof/ }).first();
+  await proofChoice.focus();
+  await expect(proofChoice).toBeFocused();
+
+  const noHorizontalOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth,
+  );
+  expect(noHorizontalOverflow).toBe(true);
+});
+
+test("Slice 11 summary and loop history mask hidden deadline timestamps", async ({ page }) => {
+  await page.getByRole("button", { name: "A girl" }).click();
+  await closeDialogue(page);
+  const nav = page.getByRole("navigation", { name: "Game screens" });
+  await nav.getByRole("button", { name: /Settings/ }).click();
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export save" }).click();
+  const download = await downloadPromise;
+  const downloadPath = await download.path();
+  if (!downloadPath) throw new Error("Exported save had no local path");
+  const exported = readFileSync(downloadPath, "utf8").trim();
+  const save = JSON.parse(Buffer.from(exported, "base64").toString("utf8"));
+
+  save.flags ??= {};
+  save.flags.wore_amulet_once = true;
+  save.flags.deadline_terminal_exact_known = false;
+  save.loop.loopNumber = 2;
+  save.loop.ended = { cause: "death", headline: "The attempt ends." };
+  save.loop.inLoopClockSec = 129600;
+  save.loop.doomClock = {
+    profileId: "catastrophe_uncorrected",
+    totalDurationSec: 172800,
+    elapsedSec: 129600,
+  };
+  save.loop.worldState ??= {};
+  save.loop.worldState.terminal_coupling = "unresolved";
+  save.loop.resolvedBoundaries = [];
+  save.pendingSummary = {
+    loopNumber: 2,
+    cause: "death",
+    headline: "The attempt ends.",
+    flavor: "The loop pulls you back.",
+    inLoopDurationSec: 129600,
+    muscleMemory: { total: { __dec: "0" }, perAction: [] },
+    aptitude: [],
+    lore: [],
+    journal: [],
+    nextLoopNumber: 3,
+    catastropheProfileId: "catastrophe_uncorrected",
+  };
+  save.persistent.loopHistory ??= [];
+  save.persistent.loopHistory.push({
+    loopNumber: 2,
+    cause: "death",
+    inLoopDurationSec: 129600,
+    muscleMemoryGained: "0",
+    notable: [],
+    endedAtReal: Date.now(),
+    catastropheProfileId: "catastrophe_uncorrected",
+  });
+
+  const encoded = Buffer.from(JSON.stringify(save), "utf8").toString("base64");
+  await page.getByPlaceholder("Paste an exported save here to import…").fill(encoded);
+  await page.getByRole("button", { name: "Import save" }).click();
+  const summary = page.getByRole("dialog");
+  await expect(summary).toContainText("Lasted time known only approximately of in-loop time.");
+  await expect(summary).not.toContainText("1d 12h");
+
+  await summary.getByRole("button", { name: "Begin Loop 3" }).click();
+  await closeDialogue(page);
+  await nav.getByRole("button", { name: /Journal/ }).click();
+  const history = page.locator(".card", { hasText: "Loop History" });
+  await expect(history).toContainText("time known only approximately");
+  await expect(history).not.toContainText("1d 12h");
+});

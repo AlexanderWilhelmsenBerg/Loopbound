@@ -91,6 +91,8 @@ function repair(state: GameState): void {
   // with no sweep ledger; the first completed sweep would then throw there.
   if (state.loop && !state.loop.sweepsThisLoop) state.loop.sweepsThisLoop = {};
   if (state.loop && !state.loop.takenThisLoop) state.loop.takenThisLoop = {};
+  if (state.loop && !state.loop.worldState) state.loop.worldState = {};
+  if (state.loop && !Array.isArray(state.loop.resolvedBoundaries)) state.loop.resolvedBoundaries = [];
   if (state.loop && !Number.isFinite(state.loop.inLoopClockSec)) state.loop.inLoopClockSec = 0;
   if (state.loop) {
     const loopRecord = state.loop as unknown as Record<string, unknown>;

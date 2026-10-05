@@ -396,6 +396,8 @@ const conditionTypes = new Set([
   "healthBelow",
   "needAbove",
   "journalTopicCountAtLeast",
+  "loopState",
+  "loreKnown",
   "region",
 ]);
 
@@ -438,6 +440,28 @@ function validateConditionList(
         throw new Error(`${at} references unknown journalTopic: ${String(c.topicId)}`);
       }
     }
+    if (type === "loopState") {
+      if (
+        typeof c.machineId !== "string" ||
+        !content.loopStateMachines ||
+        !hasOwn(content.loopStateMachines, c.machineId)
+      ) {
+        throw new Error(`${at} references unknown loop state machine: ${String(c.machineId)}`);
+      }
+      const machine = content.loopStateMachines[c.machineId as string];
+      if (typeof c.state !== "string" || !machine.states.includes(c.state)) {
+        throw new Error(`${at} references unknown state "${String(c.state)}" on ${String(c.machineId)}`);
+      }
+    }
+    if (type === "loreKnown") {
+      if (
+        typeof c.loreId !== "string" ||
+        !content.loreFragments ||
+        !hasOwn(content.loreFragments, c.loreId)
+      ) {
+        throw new Error(`${at} references unknown loreFragment: ${String(c.loreId)}`);
+      }
+    }
     if (type === "region") {
       if (typeof c.regionId !== "string" || !content.regions || !hasOwn(content.regions, c.regionId)) {
         throw new Error(`${at} references unknown region: ${String(c.regionId)}`);
@@ -461,6 +485,9 @@ function validateConditionList(
     if (type === "journalTopicCountAtLeast") {
       if (typeof c.prefix !== "string" || c.prefix.length === 0) {
         throw new Error(`${at} needs a non-empty prefix.`);
+      }
+      if (c.prefix === "evidence_") {
+        throw new Error(`${at} cannot use the evidence_ prefix as a technical proof gate.`);
       }
       finiteNumber(c.count, `${at} count`, { min: 0 });
     }
@@ -549,6 +576,7 @@ function validateMethodHealthContract(method: Record<string, unknown>, where: st
       }
     }
   }
+
 }
 
 function validateMethodConditionContract(
@@ -557,6 +585,15 @@ function validateMethodConditionContract(
   where: string
 ): void {
   validateConditionList(method.requirements, content, `${where} requirements`);
+  if (method.completionDeadlineKnowledgeId !== undefined) {
+    if (
+      typeof method.completionDeadlineKnowledgeId !== "string" ||
+      !content.deadlineKnowledge ||
+      !content.deadlineKnowledge[method.completionDeadlineKnowledgeId]
+    ) {
+      throw new Error(`${where} references unknown completion Deadline Knowledge: ${String(method.completionDeadlineKnowledgeId)}`);
+    }
+  }
   if (method.discoveredIf !== undefined) {
     validateConditionList(method.discoveredIf, content, `${where} discoveredIf`, true);
   }
@@ -582,6 +619,351 @@ function validateMethodConditionContract(
   }
 }
 
+const evidenceKinds = new Set(["theory", "observed", "contradiction"]);
+
+function validateDeadlineArchitecture(content: Partial<ContentIndex>): void {
+  if (!content.loopStateMachines || typeof content.loopStateMachines !== "object" || Array.isArray(content.loopStateMachines)) {
+    throw new Error("Missing loopStateMachines object.");
+  }
+  if (!content.catastropheProfiles || typeof content.catastropheProfiles !== "object" || Array.isArray(content.catastropheProfiles)) {
+    throw new Error("Missing catastropheProfiles object.");
+  }
+  if (!content.deadlineKnowledge || typeof content.deadlineKnowledge !== "object" || Array.isArray(content.deadlineKnowledge)) {
+    throw new Error("Missing deadlineKnowledge object.");
+  }
+
+  const controllingMachines: string[] = [];
+  for (const [id, raw] of Object.entries(content.loopStateMachines)) {
+    if (!raw || raw.id !== id) throw new Error(`Loop state machine key/id mismatch: ${id}`);
+    if (!Array.isArray(raw.states) || raw.states.length === 0 || new Set(raw.states).size !== raw.states.length) {
+      throw new Error(`Loop state machine ${id} needs unique non-empty states.`);
+    }
+    if (!raw.states.every((state) => typeof state === "string" && state.trim().length > 0)) {
+      throw new Error(`Loop state machine ${id} states must be non-empty strings.`);
+    }
+    if (!raw.states.includes(raw.initialState)) {
+      throw new Error(`Loop state machine ${id} initialState is not declared.`);
+    }
+    if (!Array.isArray(raw.transitions)) {
+      throw new Error(`Loop state machine ${id} transitions must be an array.`);
+    }
+    const edges = new Set<string>();
+    for (const [index, edge] of raw.transitions.entries()) {
+      if (!edge || !raw.states.includes(edge.from) || !raw.states.includes(edge.to) || edge.from === edge.to) {
+        throw new Error(`Loop state machine ${id} transition[${index}] must reference two distinct declared states.`);
+      }
+      const key = `${edge.from}->${edge.to}`;
+      if (edges.has(key)) throw new Error(`Loop state machine ${id} repeats transition ${key}.`);
+      edges.add(key);
+    }
+    if (raw.catastropheProfileByState !== undefined) {
+      controllingMachines.push(id);
+      const mapping = raw.catastropheProfileByState;
+      if (!mapping || typeof mapping !== "object" || Array.isArray(mapping)) {
+        throw new Error(`Loop state machine ${id} catastropheProfileByState must be an object.`);
+      }
+      for (const state of raw.states) {
+        const profileId = mapping[state];
+        if (typeof profileId !== "string" || !content.catastropheProfiles[profileId]) {
+          throw new Error(`Loop state machine ${id} state ${state} references unknown catastrophe profile: ${String(profileId)}`);
+        }
+      }
+    }
+  }
+  if (controllingMachines.length > 1) {
+    throw new Error(`Only one loop state machine may control the catastrophe profile; found ${controllingMachines.join(", ")}.`);
+  }
+
+  const terminalCoupling = content.loopStateMachines["terminal_coupling"];
+  if (!terminalCoupling) {
+    throw new Error("terminal_coupling loop state machine is required.");
+  }
+  const terminalStates = new Set(terminalCoupling.states);
+  if (
+    terminalCoupling.states.length !== 3 ||
+    !["unresolved", "prevented", "coupled"].every((state) => terminalStates.has(state))
+  ) {
+    throw new Error("terminal_coupling states must remain exactly unresolved, prevented, coupled.");
+  }
+  if (terminalCoupling.initialState !== "unresolved") {
+    throw new Error("terminal_coupling initialState must remain unresolved.");
+  }
+  const terminalEdges = new Set(
+    terminalCoupling.transitions.map((edge) => `${edge.from}->${edge.to}`)
+  );
+  if (
+    terminalCoupling.transitions.length !== 2 ||
+    !terminalEdges.has("unresolved->prevented") ||
+    !terminalEdges.has("unresolved->coupled")
+  ) {
+    throw new Error(
+      "terminal_coupling transitions must remain exactly unresolved->prevented and unresolved->coupled."
+    );
+  }
+  const terminalProfiles = terminalCoupling.catastropheProfileByState;
+  if (
+    terminalProfiles?.unresolved !== "catastrophe_uncorrected" ||
+    terminalProfiles?.prevented !== "catastrophe_corrected" ||
+    terminalProfiles?.coupled !== "catastrophe_uncorrected"
+  ) {
+    throw new Error(
+      "terminal_coupling catastrophe profile mapping must remain unresolved/coupled -> catastrophe_uncorrected and prevented -> catastrophe_corrected."
+    );
+  }
+
+  for (const [id, profile] of Object.entries(content.catastropheProfiles)) {
+    if (!profile || profile.id !== id) throw new Error(`Catastrophe profile key/id mismatch: ${id}`);
+    finiteNumber(profile.absoluteDeadlineSec, `Catastrophe profile ${id} absoluteDeadlineSec`, {
+      min: 0,
+      exclusiveMin: true,
+    });
+    if (typeof profile.expiryHeadline !== "string" || profile.expiryHeadline.trim().length === 0) {
+      throw new Error(`Catastrophe profile ${id} needs a non-blank expiryHeadline.`);
+    }
+  }
+
+  const uncorrected = content.catastropheProfiles["catastrophe_uncorrected"];
+  const corrected = content.catastropheProfiles["catastrophe_corrected"];
+  if (!uncorrected || uncorrected.absoluteDeadlineSec !== 172800) {
+    throw new Error("catastrophe_uncorrected must remain exactly 172800 seconds from loop start.");
+  }
+  if (!corrected || corrected.absoluteDeadlineSec !== 432000) {
+    throw new Error("catastrophe_corrected must remain exactly 432000 seconds from loop start.");
+  }
+  if (content.balance?.doomClockTotalSec !== 172800) {
+    throw new Error("balance.doomClockTotalSec must remain aligned with catastrophe_uncorrected at 172800 seconds.");
+  }
+
+  const eventIds = new Set((content.storyEvents ?? []).map((event) => event.id));
+  for (const [id, def] of Object.entries(content.deadlineKnowledge)) {
+    if (!def || def.id !== id) throw new Error(`Deadline Knowledge key/id mismatch: ${id}`);
+    if (def.target?.type === "catastropheProfile") {
+      if (!content.catastropheProfiles[def.target.profileId]) {
+        throw new Error(`Deadline Knowledge ${id} references unknown catastrophe profile: ${String(def.target.profileId)}`);
+      }
+    } else if (def.target?.type === "boundaryEvent") {
+      const target = def.target;
+      const event = (content.storyEvents ?? []).find((candidate) => candidate.id === target.eventId);
+      if (!eventIds.has(target.eventId) || event?.trigger.type !== "inLoopBoundary") {
+        throw new Error(`Deadline Knowledge ${id} must reference an inLoopBoundary event.`);
+      }
+    } else {
+      throw new Error(`Deadline Knowledge ${id} has an invalid target.`);
+    }
+    validateConditionList(def.appliesWhen, content, `Deadline Knowledge ${id} appliesWhen`, false, false);
+    if (
+      def.historicalWhenInactive !== undefined &&
+      typeof def.historicalWhenInactive !== "boolean"
+    ) {
+      throw new Error(`Deadline Knowledge ${id} historicalWhenInactive must be boolean when present.`);
+    }
+    if (def.exactPrefix !== undefined && typeof def.exactPrefix !== "string") {
+      throw new Error(`Deadline Knowledge ${id} exactPrefix must be a string when present.`);
+    }
+    if (!Array.isArray(def.stages) || def.stages.length === 0) {
+      throw new Error(`Deadline Knowledge ${id} needs at least one stage.`);
+    }
+    const stageIds = new Set<string>();
+    const stageRanks = new Set<number>();
+    for (const [index, stage] of def.stages.entries()) {
+      const where = `Deadline Knowledge ${id} stage[${index}]`;
+      if (typeof stage.id !== "string" || stage.id.trim().length === 0 || stageIds.has(stage.id)) {
+        throw new Error(`${where} needs a unique non-empty id.`);
+      }
+      stageIds.add(stage.id);
+      const rank = finiteNumber(stage.rank, `${where} rank`);
+      if (stageRanks.has(rank)) {
+        throw new Error(`Deadline Knowledge ${id} repeats stage rank: ${rank}.`);
+      }
+      stageRanks.add(rank);
+      if (stage.precision !== "approximate" && stage.precision !== "exact") {
+        throw new Error(`${where} precision must be approximate or exact.`);
+      }
+      validateConditionList(stage.conditions, content, `${where} conditions`, true, false);
+      if (
+        stage.precision === "approximate" &&
+        (typeof stage.text !== "string" || stage.text.trim().length === 0)
+      ) {
+        throw new Error(`${where} approximate stages need authored text.`);
+      }
+      if (stage.precision === "exact" && stage.text !== undefined) {
+        throw new Error(`${where} exact stages cannot author text; the exact target is engine-derived.`);
+      }
+    }
+  }
+
+  for (const [id, topic] of Object.entries(content.journalTopics ?? {})) {
+    if (topic.evidenceKind !== undefined && !evidenceKinds.has(topic.evidenceKind)) {
+      throw new Error(`Journal topic ${id} has invalid evidenceKind: ${String(topic.evidenceKind)}`);
+    }
+  }
+}
+
+function validateReservedLoopStateWrites(
+  effects: readonly unknown[] | undefined,
+  content: Partial<ContentIndex>,
+  where: string
+): void {
+  for (const raw of effects ?? []) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+    const effect = raw as Record<string, unknown>;
+    if (
+      effect.type === "setLoopFlag" &&
+      typeof effect.flag === "string" &&
+      content.loopStateMachines &&
+      hasOwn(content.loopStateMachines, effect.flag)
+    ) {
+      throw new Error(
+        `${where} cannot write loop state machine "${effect.flag}" with setLoopFlag; use transitionLoopState.`
+      );
+    }
+  }
+}
+
+function validateRescueEffectContract(
+  effects: readonly unknown[] | undefined,
+  where: string
+): void {
+  const records = (effects ?? []) as Record<string, unknown>[];
+  const preventsCoupling = records.some(
+    (effect) =>
+      effect?.type === "transitionLoopState" &&
+      effect.machineId === "terminal_coupling" &&
+      effect.to === "prevented"
+  );
+  if (!preventsCoupling) return;
+  if (records.some((effect) => effect?.type === "endLoop")) {
+    throw new Error(`${where} successful rescue cannot end the loop.`);
+  }
+  if (
+    records.some(
+      (effect) =>
+        effect?.type === "setFlag" &&
+        effect.flag === "campaignComplete" &&
+        effect.value === true
+    )
+  ) {
+    throw new Error(`${where} successful rescue cannot set legacy campaignComplete.`);
+  }
+}
+
+function validateStoryEventArchitecture(content: Partial<ContentIndex>): void {
+  const actionIds = new Set(Object.keys(content.actions ?? {}));
+  const allMethodIds = new Set(
+    Object.values(content.actions ?? {}).flatMap(
+      (action) => action?.methods?.map((method) => method.id) ?? []
+    )
+  );
+  const profileIds = new Set(Object.keys(content.catastropheProfiles ?? {}));
+  const correctedExpiryPriorities: Record<string, number> = {
+    evt_catastrophe_corrected_observed: 300,
+    evt_vane_acceleration_proven: 200,
+    evt_act1_complete: 100,
+  };
+  const correctedExpiryIds = new Set(Object.keys(correctedExpiryPriorities));
+  for (const event of content.storyEvents ?? []) {
+    if (typeof event.id !== "string" || event.id.trim().length === 0) {
+      throw new Error("StoryEvent id must be a non-blank string.");
+    }
+    if (event.priority !== undefined) {
+      finiteNumber(event.priority, `StoryEvent ${event.id} priority`);
+    }
+    const requiredPriority = correctedExpiryPriorities[event.id];
+    if (requiredPriority !== undefined && event.priority !== requiredPriority) {
+      throw new Error(
+        `StoryEvent ${event.id} must retain corrected-catastrophe priority ${requiredPriority}.`
+      );
+    }
+    const trigger = event.trigger as unknown as Record<string, unknown>;
+    if (trigger.type === "inLoopBoundary") {
+      const sec = finiteNumber(trigger.sec, `StoryEvent ${event.id} inLoopBoundary sec`, {
+        min: 0,
+      });
+      if (event.id === "evt_terminal_coupling_deadline" && sec !== 129600) {
+        throw new Error("evt_terminal_coupling_deadline must remain exactly 129600 seconds.");
+      }
+      if (event.id === "evt_old_catastrophe_window_passed" && sec !== 172800) {
+        throw new Error("evt_old_catastrophe_window_passed must remain exactly 172800 seconds.");
+      }
+    }
+    if (trigger.type === "catastropheDeadlineReached") {
+      if (typeof trigger.profileId !== "string" || !profileIds.has(trigger.profileId)) {
+        throw new Error(`StoryEvent ${event.id} references unknown catastrophe profile: ${String(trigger.profileId)}`);
+      }
+    }
+    if (
+      correctedExpiryIds.has(event.id) &&
+      (trigger.type !== "catastropheDeadlineReached" ||
+        trigger.profileId !== "catastrophe_corrected")
+    ) {
+      throw new Error(
+        `StoryEvent ${event.id} must remain a catastropheDeadlineReached hook for catastrophe_corrected.`
+      );
+    }
+
+    validateReservedLoopStateWrites(event.effects, content, `StoryEvent ${event.id}`);
+    validateRescueEffectContract(event.effects, `StoryEvent ${event.id}`);
+
+    for (const [index, rawEffect] of event.effects.entries()) {
+      const effect = rawEffect as unknown as Record<string, unknown>;
+      const where = `StoryEvent ${event.id} effects[${index}]`;
+      if (effect.type === "transitionLoopState") {
+        if (
+          typeof effect.machineId !== "string" ||
+          !content.loopStateMachines ||
+          !content.loopStateMachines[effect.machineId]
+        ) {
+          throw new Error(`${where} references unknown loop state machine: ${String(effect.machineId)}`);
+        }
+        const machine = content.loopStateMachines[effect.machineId];
+        if (typeof effect.to !== "string" || !machine.states.includes(effect.to)) {
+          throw new Error(`${where} references unknown target state: ${String(effect.to)}`);
+        }
+      }
+      if (effect.type === "interruptActiveTask") {
+        if (effect.actionId !== undefined) {
+          if (typeof effect.actionId !== "string" || !actionIds.has(effect.actionId)) {
+            throw new Error(`${where} references unknown action: ${String(effect.actionId)}`);
+          }
+        }
+        if (effect.methodIds !== undefined) {
+          if (!Array.isArray(effect.methodIds) || effect.methodIds.length === 0) {
+            throw new Error(`${where} methodIds must be a non-empty array when present.`);
+          }
+          const action =
+            typeof effect.actionId === "string" ? content.actions?.[effect.actionId] : undefined;
+          const allowedMethodIds = action
+            ? new Set(action.methods.map((method) => method.id))
+            : allMethodIds;
+          for (const methodId of effect.methodIds) {
+            if (typeof methodId !== "string" || !allowedMethodIds.has(methodId)) {
+              throw new Error(`${where} references unknown Method: ${String(methodId)}`);
+            }
+          }
+        }
+        if (
+          effect.logText !== undefined &&
+          (typeof effect.logText !== "string" || effect.logText.trim().length === 0)
+        ) {
+          throw new Error(`${where} logText must be non-blank when present.`);
+        }
+      }
+      if (
+        trigger.type === "catastropheDeadlineReached" &&
+        (effect.type === "transitionLoopState" || effect.type === "interruptActiveTask" || effect.type === "endLoop")
+      ) {
+        throw new Error(`${where} cannot mutate/escape physical catastrophe expiry.`);
+      }
+    }
+  }
+
+  for (const eventId of correctedExpiryIds) {
+    if (!(content.storyEvents ?? []).some((event) => event.id === eventId)) {
+      throw new Error(`Required corrected-catastrophe StoryEvent is missing: ${eventId}.`);
+    }
+  }
+}
+
 export function cloneContent(content: ContentIndex): ContentIndex {
   return JSON.parse(JSON.stringify(content)) as ContentIndex;
 }
@@ -601,6 +983,9 @@ export function validateEditableContent(value: unknown): ContentIndex {
   if (!content.loreFragments || typeof content.loreFragments !== "object") throw new Error("Missing loreFragments object.");
   if (!content.journalTopics || typeof content.journalTopics !== "object") throw new Error("Missing journalTopics object.");
   if (!Array.isArray(content.flagsDefined)) throw new Error("flagsDefined must be an array.");
+  if (!content.loopStateMachines || typeof content.loopStateMachines !== "object") throw new Error("Missing loopStateMachines object.");
+  if (!content.catastropheProfiles || typeof content.catastropheProfiles !== "object") throw new Error("Missing catastropheProfiles object.");
+  if (!content.deadlineKnowledge || typeof content.deadlineKnowledge !== "object") throw new Error("Missing deadlineKnowledge object.");
   const declaredFlags = new Set<string>();
   for (const flag of content.flagsDefined) {
     if (typeof flag !== "string" || flag.trim().length === 0) {
@@ -617,6 +1002,7 @@ export function validateEditableContent(value: unknown): ContentIndex {
 
   validateSkillLearning(content);
   validateSurvival(content);
+  validateDeadlineArchitecture(content);
 
   for (const [id, skill] of Object.entries(content.skills)) {
     if (!skill || typeof skill !== "object") throw new Error(`Skill ${id} must be an object.`);
@@ -642,6 +1028,15 @@ export function validateEditableContent(value: unknown): ContentIndex {
     validateConditionList(region.unlockCondition, content, `Region ${id} unlockCondition`, false, false);
     validateConditionList(region.exploration?.visibleIf, content, `Region ${id} exploration.visibleIf`, false, false);
     if (!Array.isArray(region.travelEdges)) throw new Error(`Region ${id} has no travelEdges array.`);
+    for (const [milestoneIndex, milestone] of (region.exploration?.milestones ?? []).entries()) {
+      const milestoneWhere = `Region ${id} exploration milestone[${milestoneIndex}]`;
+      validateReservedLoopStateWrites(
+        milestone.effects,
+        content,
+        milestoneWhere
+      );
+      validateRescueEffectContract(milestone.effects, milestoneWhere);
+    }
     for (const edge of region.travelEdges) {
       const edgeWhere = `Region ${id} travel edge to ${edge.toRegionId}`;
       validateSemantics(edge, edgeWhere);
@@ -705,6 +1100,15 @@ export function validateEditableContent(value: unknown): ContentIndex {
         });
       }
       for (const [grantIndex, grant] of (method.grants ?? []).entries()) {
+        if (
+          grant.type === "setLoopFlag" &&
+          content.loopStateMachines &&
+          hasOwn(content.loopStateMachines, grant.flag)
+        ) {
+          throw new Error(
+            `Action ${id} method ${method.id} grants[${grantIndex}] cannot write loop state machine "${grant.flag}" with setLoopFlag; use transitionLoopState.`
+          );
+        }
         if (grant.type !== "resource") continue;
         if (!content.resources || !hasOwn(content.resources, grant.resourceId)) {
           throw new Error(`Action ${id} method ${method.id} grants[${grantIndex}] references unknown resource: ${grant.resourceId}`);
@@ -736,9 +1140,16 @@ export function validateEditableContent(value: unknown): ContentIndex {
   for (const event of content.storyEvents) {
     validateConditionList(event.conditions, content, `StoryEvent ${event.id} conditions`, false, false);
   }
+  validateStoryEventArchitecture(content);
   for (const [id, dialogue] of Object.entries(content.dialogues)) {
     for (const [lineIndex, line] of dialogue.lines.entries()) {
       for (const [choiceIndex, choice] of (line.choices ?? []).entries()) {
+        const choiceWhere = `Dialogue ${id} line ${lineIndex} choice ${choiceIndex}`;
+        validateReservedLoopStateWrites(choice.effects, content, choiceWhere);
+        validateRescueEffectContract(
+          choice.effects,
+          choiceWhere
+        );
         validateConditionList(
           choice.conditions,
           content,

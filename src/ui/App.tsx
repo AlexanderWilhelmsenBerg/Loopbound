@@ -4,6 +4,11 @@ import { fmt, fmtLoopTime } from "../engine/num";
 import { isSkillKnown } from "../engine/skills";
 import { formatHealth, healthSeverity } from "../engine/health";
 import {
+  activeCatastropheDeadlineProjection,
+  loopStateValue,
+  resolveDeadlineProjection,
+} from "../engine/deadlines";
+import {
   formatNeed,
   hydrationState,
   resolvedSurvivalResource,
@@ -171,6 +176,31 @@ function CharacterPanel() {
     satiety: satietySemantic,
   });
   const [survivalAnnouncement, setSurvivalAnnouncement] = useState("");
+  const terminalState = loopStateValue(g.state, g.content, "terminal_coupling");
+  const terminalProjection = resolveDeadlineProjection(
+    g.state,
+    g.content,
+    "deadline_terminal_coupling"
+  );
+  const rescueContextKnown =
+    g.state.persistent.journal.topics.includes("topic_ritual_anchor") ||
+    terminalState === "prevented" ||
+    terminalState === "coupled";
+  const rescueStatus =
+    terminalState === "prevented"
+      ? `${g.friendName()} safe this loop · terminal coupling prevented`
+      : terminalState === "coupled"
+        ? "Terminal coupling completed · rescue failed this loop"
+        : rescueContextKnown
+          ? terminalProjection.stage === "exact" || terminalProjection.stage === "approximate"
+            ? `Rescue · ${terminalProjection.text}`
+            : "Rescue · terminal timing unknown"
+          : null;
+  const previousRescueStatus = useRef({
+    loopNumber: loop.loopNumber,
+    text: rescueStatus,
+  });
+  const [rescueAnnouncement, setRescueAnnouncement] = useState("");
 
   useEffect(() => {
     g.discloseSurvivalFromState();
@@ -241,6 +271,19 @@ function CharacterPanel() {
     loop.satietyDisclosed,
     loop.loopNumber,
   ]);
+
+  useEffect(() => {
+    const previous = previousRescueStatus.current;
+    if (previous.loopNumber !== loop.loopNumber) {
+      previousRescueStatus.current = { loopNumber: loop.loopNumber, text: rescueStatus };
+      setRescueAnnouncement("");
+      return;
+    }
+    if (rescueStatus && rescueStatus !== previous.text) {
+      setRescueAnnouncement(rescueStatus);
+    }
+    previousRescueStatus.current = { loopNumber: loop.loopNumber, text: rescueStatus };
+  }, [loop.loopNumber, rescueStatus]);
 
   useEffect(() => {
     const previous = previousHealth.current;
@@ -374,6 +417,20 @@ function CharacterPanel() {
             </div>
           )}
 
+          {rescueStatus && (
+            <div className="rescue-status" aria-label={rescueStatus}>
+              <strong>{g.template(rescueStatus)}</strong>
+            </div>
+          )}
+          <div
+            className="visually-hidden rescue-announcement"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {g.template(rescueAnnouncement)}
+          </div>
+
           {carriedSupplies.length > 0 && (
             <div className="supplies" aria-label="Carried supplies">
               <strong className="supplies-title">Supplies</strong>
@@ -505,6 +562,7 @@ function TopBar({ inert = false }: { inert?: boolean }) {
   const loop = g.state.loop;
   const firstBoundLoop =
     loop.loopNumber === 1 && g.state.flags["wore_amulet_once"] === true;
+  const catastropheForecast = activeCatastropheDeadlineProjection(g.state, g.content);
 
   return (
     <header className="topbar" inert={inert ? true : undefined}>
@@ -528,6 +586,13 @@ function TopBar({ inert = false }: { inert?: boolean }) {
         >
           {formatWorldClock(loop.inLoopClockSec)}
         </span>
+        {catastropheForecast &&
+          catastropheForecast.stage !== "unknown" &&
+          catastropheForecast.text && (
+            <span className="res-chip catastrophe-forecast">
+              Forecast · {catastropheForecast.text}
+            </span>
+          )}
         <button
           className="small danger"
           disabled={firstBoundLoop}

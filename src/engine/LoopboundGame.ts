@@ -99,6 +99,18 @@ export class LoopboundGame extends Game {
     return ok;
   }
 
+  private consumeBoundaryInterruption(actionId: string, methodId?: string): boolean {
+    const marker = this.state.loop.worldState["engine:lastInterruptedTask"];
+    if (typeof marker !== "string") return false;
+    const [markedAction, markedMethod, markedAt] = marker.split("|");
+    const matches =
+      markedAction === actionId &&
+      markedMethod === (methodId ?? "") &&
+      Math.abs(Number(markedAt) - this.state.loop.inLoopClockSec) <= 1e-6;
+    if (matches) delete this.state.loop.worldState["engine:lastInterruptedTask"];
+    return matches;
+  }
+
   private taskExertion(task: NonNullable<typeof this.state.loop.activeTask>): ActionExertion {
     if (task.kind === "action") {
       const action = this.content.actions[task.id];
@@ -276,6 +288,8 @@ export class LoopboundGame extends Game {
     let remaining = loopDt;
 
     while (remaining > 0) {
+      this.settleDuePhysicalBoundaries();
+      if (this.state.loop.ended) return;
       const task = this.state.loop.activeTask;
 
       // No chosen activity = no in-world time. Survival is lived-time pressure,
@@ -296,15 +310,18 @@ export class LoopboundGame extends Game {
         super.advanceLoop(0);
 
         if (action && method && !this.state.loop.ended) {
+          const interrupted = this.consumeBoundaryInterruption(action.id, method.id);
           this.recordSkillEpisode(
             resolveSkillPracticeEpisode(this.state, this.content, action, method)
           );
-          const now = actionMasteryBreakdown(this.state, this.content, action, method);
-          appendActivityLog(this.state, {
-            kind: "action",
-            title: action.displayName,
-            text: `Completed. ${now.taskSpeed.toFixed(2)}× task familiarity${now.groupId ? ` · ${now.groupSpeed.toFixed(2)}× ${this.content.balance.mastery.groups[now.groupId]?.displayName ?? now.groupId}` : ""}.`,
-          });
+          if (!interrupted) {
+            const now = actionMasteryBreakdown(this.state, this.content, action, method);
+            appendActivityLog(this.state, {
+              kind: "action",
+              title: action.displayName,
+              text: `Completed. ${now.taskSpeed.toFixed(2)}× task familiarity${now.groupId ? ` · ${now.groupSpeed.toFixed(2)}× ${this.content.balance.mastery.groups[now.groupId]?.displayName ?? now.groupId}` : ""}.`,
+            });
+          }
         }
         if (
           travelOrigin &&
@@ -381,6 +398,7 @@ export class LoopboundGame extends Game {
         const step = Math.min(
           plannedStep,
           doomLeft,
+          this.physicalBoundaryLeftSec(),
           healthBoundary,
           survivalBoundary
         );
@@ -475,6 +493,7 @@ export class LoopboundGame extends Game {
         remaining -= step;
 
         if (!this.state.loop.ended && this.state.loop.activeTask?.id !== actionId) {
+          const interrupted = this.consumeBoundaryInterruption(action.id, method.id);
           const skillEpisode = resolveSkillPracticeEpisode(
             this.state,
             this.content,
@@ -482,12 +501,14 @@ export class LoopboundGame extends Game {
             method
           );
           this.recordSkillEpisode(skillEpisode);
-          const now = actionMasteryBreakdown(this.state, this.content, action, method);
-          appendActivityLog(this.state, {
-            kind: "action",
-            title: action.displayName,
-            text: `Completed. ${now.taskSpeed.toFixed(2)}× task familiarity${now.groupId ? ` · ${now.groupSpeed.toFixed(2)}× ${this.content.balance.mastery.groups[now.groupId]?.displayName ?? now.groupId}` : ""}.`,
-          });
+          if (!interrupted) {
+            const now = actionMasteryBreakdown(this.state, this.content, action, method);
+            appendActivityLog(this.state, {
+              kind: "action",
+              title: action.displayName,
+              text: `Completed. ${now.taskSpeed.toFixed(2)}× task familiarity${now.groupId ? ` · ${now.groupSpeed.toFixed(2)}× ${this.content.balance.mastery.groups[now.groupId]?.displayName ?? now.groupId}` : ""}.`,
+            });
+          }
         }
         if (this.state.loop.ended) return;
         continue;
@@ -512,7 +533,13 @@ export class LoopboundGame extends Game {
         super.advanceLoop(0);
         return;
       }
-      const step = Math.min(plannedStep, doomLeft, healthBoundary, survivalBoundary);
+      const step = Math.min(
+        plannedStep,
+        doomLeft,
+        this.physicalBoundaryLeftSec(),
+        healthBoundary,
+        survivalBoundary
+      );
       if (!Number.isFinite(step) || step <= 0) return;
 
       const travelOrigin = task.kind === "travel" ? this.state.loop.currentRegionId : null;
@@ -604,6 +631,8 @@ export class LoopboundGame extends Game {
     const beforeClock = this.state.loop.inLoopClockSec;
 
     while (remaining > 0 && !this.state.loop.ended) {
+      this.settleDuePhysicalBoundaries();
+      if (this.state.loop.ended) break;
       const task = this.state.loop.activeTask;
       if (!task || task !== initialTask) break;
       if (task.kind !== "study" && task.remainingLoopSec <= 0) break;
@@ -629,6 +658,7 @@ export class LoopboundGame extends Game {
         remaining,
         taskLeft,
         currentDoomLeft,
+        this.physicalBoundaryLeftSec(),
         secondsUntilHealthZero(this.state.loop.health, healthRate),
         secondsUntilSurvivalBoundary(this.state, this.content, exertion)
       );
@@ -693,16 +723,8 @@ export class LoopboundGame extends Game {
         break;
       }
 
-      if (
-        this.state.loop.doomClock.elapsedSec >=
-        this.state.loop.doomClock.totalDurationSec
-      ) {
-        this.endLoop(
-          "doom_clock_expired",
-          "Dusk, day 2. Far away, the ritual completes."
-        );
-        break;
-      }
+      this.settleDuePhysicalBoundaries();
+      if (this.state.loop.ended || this.state.loop.activeTask !== task) break;
 
       this.tickGenerators(step);
 

@@ -5,6 +5,7 @@ import { explorationProgress } from "./modifiers";
 import { D } from "./num";
 import { appendActivityLog, humanizeId } from "./activityLog";
 import { raiseSkillCeilingAtLeast } from "./skills";
+import { transitionLoopState } from "./deadlines";
 
 // ---------------------------------------------------------------------------
 // EventEngine (spec §9.2) — a generic rules evaluator, never per-event code.
@@ -13,12 +14,21 @@ import { raiseSkillCeilingAtLeast } from "./skills";
 // EffectContext so this module stays pure and testable.
 // ---------------------------------------------------------------------------
 
+export type EffectPolicy = "normal" | "observationOnly";
+
 export interface EffectContext {
   state: GameState;
   content: ContentIndex;
+  /** Policy is part of the execution context so every nested event cascade inherits it. */
+  effectPolicy?: EffectPolicy;
   showDialogue: (dialogueId: string) => void;
   endLoop: (cause: LoopEndCause, headline: string) => void;
-  grantAptitudeXp: (school: SchoolId, amount: number, sourceType: XpSourceType) => void;
+  grantAptitudeXp: (
+    school: SchoolId,
+    amount: number,
+    sourceType: XpSourceType,
+    effectPolicy: EffectPolicy
+  ) => void;
   grantResource: (resourceId: string, amount: number) => void;
   toast: (text: string) => void;
   playMusicCue: (cueId: string) => void;
@@ -29,6 +39,8 @@ export type TriggerPayload =
   | { kind: "location"; regionId: string }
   | { kind: "actionPerformed"; actionId: string }
   | { kind: "flagSet"; flag: string }
+  | { kind: "inLoopBoundary"; sec: number }
+  | { kind: "catastropheDeadlineReached"; profileId: string }
   | { kind: "tick" };
 
 function triggerMatches(state: GameState, trigger: Trigger, payload: TriggerPayload): boolean {
@@ -41,6 +53,10 @@ function triggerMatches(state: GameState, trigger: Trigger, payload: TriggerPayl
       return trigger.type === "actionPerformed" && trigger.actionId === payload.actionId;
     case "flagSet":
       return trigger.type === "flagSet" && trigger.flag === payload.flag;
+    case "inLoopBoundary":
+      return trigger.type === "inLoopBoundary" && trigger.sec === payload.sec;
+    case "catastropheDeadlineReached":
+      return trigger.type === "catastropheDeadlineReached" && trigger.profileId === payload.profileId;
     case "tick":
       if (trigger.type === "inLoopTimeAtLeast") return state.loop.inLoopClockSec >= trigger.sec;
       if (trigger.type === "resourceThreshold") {
@@ -90,9 +106,32 @@ function enforceAuthoredAptitudeCaps(ctx: EffectContext): void {
 const MAX_EVENT_DEPTH = 8;
 let eventDepth = 0;
 
+const OBSERVATION_ONLY_EFFECT_TYPES = new Set<Effect["type"]>([
+  "setFlag",
+  "setLoopFlag",
+  "grantLore",
+  "grantJournal",
+  "unlockAction",
+  "unlockRegion",
+  "grantResource",
+  "grantAptitudeXp",
+  "raiseSkillCeilingAtLeast",
+  "grantMuscleMemory",
+  "grantRecipe",
+  "log",
+  "notable",
+  "playMusicCue",
+  "achievement",
+]);
+
+function effectAllowed(policy: EffectPolicy, effect: Effect): boolean {
+  return policy === "normal" || OBSERVATION_ONLY_EFFECT_TYPES.has(effect.type);
+}
+
 /** Evaluate all story events against a trigger payload. Returns fired event ids. */
 export function evaluateEvents(ctx: EffectContext, payload: TriggerPayload): string[] {
   const { state, content } = ctx;
+  const effectPolicy = ctx.effectPolicy ?? "normal";
   if (state.loop.ended) return [];
   if (eventDepth >= MAX_EVENT_DEPTH) {
     console.warn("[events] max cascade depth reached; dropping nested evaluation", payload);
@@ -104,7 +143,7 @@ export function evaluateEvents(ctx: EffectContext, payload: TriggerPayload): str
   const fired: string[] = [];
   const candidates = content.storyEvents
     .filter((e) => triggerMatches(state, e.trigger, payload))
-    .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
+    .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || a.id.localeCompare(b.id));
 
   eventDepth += 1;
   try {
@@ -128,14 +167,32 @@ export function evaluateEvents(ctx: EffectContext, payload: TriggerPayload): str
   return fired;
 }
 
-export function applyEffects(ctx: EffectContext, effects: Effect[], sourceEventId: string): void {
+export function applyEffects(
+  ctx: EffectContext,
+  effects: Effect[],
+  sourceEventId: string
+): void {
+  const effectPolicy = ctx.effectPolicy ?? "normal";
   for (const eff of effects) {
-    applyEffect(ctx, eff, sourceEventId);
+    applyEffect(ctx, eff, sourceEventId, effectPolicy);
     if (ctx.state.loop.ended) break;
   }
 }
 
-function applyEffect(ctx: EffectContext, eff: Effect, sourceEventId: string): void {
+function applyEffect(
+  ctx: EffectContext,
+  eff: Effect,
+  sourceEventId: string,
+  effectPolicy: EffectPolicy
+): void {
+  if (!effectAllowed(effectPolicy, eff)) {
+    console.warn("[events] blocked non-observation effect", {
+      sourceEventId,
+      effectType: eff.type,
+    });
+    return;
+  }
+
   const { state, content } = ctx;
   switch (eff.type) {
     case "setFlag":
@@ -143,7 +200,9 @@ function applyEffect(ctx: EffectContext, eff: Effect, sourceEventId: string): vo
       evaluateEvents(ctx, { kind: "flagSet", flag: eff.flag });
       break;
     case "setLoopFlag":
-      state.loop.worldState[eff.flag] = eff.value;
+      if (!content.loopStateMachines[eff.flag]) {
+        state.loop.worldState[eff.flag] = eff.value;
+      }
       break;
     case "showDialogue":
       ctx.showDialogue(eff.dialogueId);
@@ -200,11 +259,37 @@ function applyEffect(ctx: EffectContext, eff: Effect, sourceEventId: string): vo
       ctx.grantResource(eff.resourceId, eff.amount);
       break;
     case "grantAptitudeXp":
-      ctx.grantAptitudeXp(eff.school, eff.amount, eff.sourceType);
+      ctx.grantAptitudeXp(eff.school, eff.amount, eff.sourceType, effectPolicy);
       break;
     case "raiseSkillCeilingAtLeast":
       raiseSkillCeilingAtLeast(state, content, eff.skillId, eff.value);
       break;
+    case "transitionLoopState":
+      transitionLoopState(state, content, eff.machineId, eff.to);
+      break;
+    case "interruptActiveTask": {
+      const task = state.loop.activeTask;
+      const hasSelector = eff.actionId !== undefined || eff.methodIds !== undefined;
+      const actionMatches =
+        task?.kind === "action" &&
+        (eff.actionId === undefined || task.id === eff.actionId);
+      const methodMatches =
+        task?.kind === "action" &&
+        (eff.methodIds === undefined ||
+          (task.methodId !== undefined && eff.methodIds.includes(task.methodId)));
+      const matches = !!task && (!hasSelector || (actionMatches && methodMatches));
+      if (task && matches) {
+        if (task.kind === "action") {
+          state.loop.worldState["engine:lastInterruptedTask"] =
+            `${task.id}|${task.methodId ?? ""}|${state.loop.inLoopClockSec}`;
+        }
+        state.loop.activeTask = null;
+        if (eff.logText) {
+          appendActivityLog(state, { kind: "story", text: eff.logText });
+        }
+      }
+      break;
+    }
     case "gateAptitudeTier": {
       const aptitude = state.persistent.aptitude[eff.school];
       if (!aptitude || aptitude.level < eff.tier) break;

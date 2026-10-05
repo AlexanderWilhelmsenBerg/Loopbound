@@ -1,5 +1,6 @@
 import { game, useGameRev } from "../gameInstance";
 import { fmtLoopTime } from "../../engine/num";
+import { safeDeadlineTimestampText } from "../../engine/deadlines";
 
 const CATEGORY_ORDER = ["intel", "people", "places", "lore"] as const;
 const CATEGORY_LABELS: Record<string, string> = {
@@ -36,6 +37,9 @@ export function JournalView() {
               <div key={t.id} className="journal-topic">
                 <div>
                   <span className="cat-tag">{CATEGORY_LABELS[t.category]}</span>
+                  {t.evidenceKind && (
+                    <span className="evidence-kind">{t.evidenceKind}</span>
+                  )}
                   <strong>{g.template(t.title)}</strong>
                 </div>
                 <div className="dim">{g.template(t.entryText)}</div>
@@ -87,7 +91,7 @@ export function JournalView() {
               <div key={rec.loopNumber} className="journal-topic">
                 <strong>Loop {rec.loopNumber}</strong>{" "}
                 <span className="dim">
-                  — {rec.cause.replace(/_/g, " ")} after {fmtLoopTime(rec.inLoopDurationSec)}; +{rec.muscleMemoryGained} muscle memory
+                  — {rec.cause.replace(/_/g, " ")} after {safeDeadlineTimestampText(g.state, g.content, rec.inLoopDurationSec, fmtLoopTime)}; +{rec.muscleMemoryGained} muscle memory
                 </span>
                 {rec.notable.length > 0 && <div className="where">{rec.notable.map((n) => g.template(n)).join(" · ")}</div>}
               </div>

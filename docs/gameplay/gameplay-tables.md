@@ -43,7 +43,7 @@ These defaults exist only so older/imported/browser-override content can continu
 
 Initial inventory verified against `main` at `8e8381fc2357f9a65734eebd6dc7b9f56d9a42e7`.
 
-The Slice-10 implementation candidate resolves to **58 `ActionDef`s**: 45 JSON-authored actions, 9 repository-owned actions constructed in `src/content/index.ts`, and 4 generated Explore actions. Slice 8 and Slice 9 are merged; the one additional Slice-10 action below remains subject to independent acceptance. `src/content/story/order.json` is presentation/composition order metadata and does not define another set of actions.
+The Slice-11 implementation candidate resolves to **63 `ActionDef`s**: the accepted Slice-10 inventory plus five Slice-11 Study actions for signed evidence and deadline calibration. Slice 10 is shipped; the Slice-11 rows below remain subject to independent acceptance. `src/content/story/order.json` is presentation/composition order metadata and does not define another set of actions.
 
 ### Core-authored actions
 
@@ -90,6 +90,16 @@ The Slice-10 implementation candidate resolves to **58 `ActionDef`s**: 45 JSON-a
 | `act_fuse_the_proof` | Fuse the evidence into one proof | Study | None | — | ✓ | ✓ | ✓ | |
 | `act_confront_wizard` | Confront Aldous Vane | Social | None | ✓ | — | — | ✓ | Base covers the social resolutions; force overrides only where listed below. |
 
+### Slice 11 evidence and deadline-calibration additions — implementation candidate
+
+| Action ID | Readable name | Category | Exertion | L | P | C | M | Gameplay rationale |
+| --- | --- | --- | --- | :---: | :---: | :---: | :---: | --- |
+| `act_read_candidate_screening` | Read the candidate screening record | Study | None | — | — | ✓ | — | Persistent documentary evidence; no separate Skill relationship or rescue progression. |
+| `act_read_vane_authorization` | Read Vane's authorization | Study | None | — | — | ✓ | — | Persistent signed evidence of Vane's informed lethal choice. |
+| `act_calibrate_terminal_mark` | Calibrate the terminal mark | Study | None | — | — | ✓ | — | Converts retained evidence + chamber calibration into exact terminal-deadline Knowledge. |
+| `act_calibrate_opening_catastrophe` | Calibrate the remembered catastrophe | Study | None | — | — | ✓ | — | Converts observed opening-catastrophe timing into exact retained Knowledge. |
+| `act_calibrate_corrected_catastrophe` | Calibrate the later catastrophe | Study | None | — | — | ✓ | — | Requires a rescued loop plus prior corrected-world observation; grants exact later-catastrophe Knowledge. |
+
 ### Slice 6 teacher additions — shipped
 
 Forgejo PR #5 was independently accepted and merged. These two Bellhollow `ActionDef`s are shipped on `main`.
@@ -122,7 +132,7 @@ Forgejo PR #6 was independently accepted at exact implementation HEAD `817310458
 | `act_fill_water_at_hollow_spring` | Fill water at the Cold Spring | Gather | Light | ✓ | — | — | ✓ | Existing Spring Knowledge reveals a 300-second physical fill that grants two loop-local water portions. |
 | `act_buy_travel_provisions` | Buy travel provisions | Social | None | ✓ | — | — | ✓ | Bellhollow market transaction: 300 seconds + 4 gold for two loop-local rations. |
 
-### Slice 10 community addition — implementation candidate
+### Slice 10 community addition — shipped
 
 | Action ID | Readable name | Category | Exertion | L | P | C | M | Gameplay rationale |
 | --- | --- | --- | --- | :---: | :---: | :---: | :---: | --- |
@@ -241,7 +251,7 @@ The following groups are the authoritative combinations for actions that declare
 | C+M | `act_follow_bandits`, `act_scout_patrols`, `act_eavesdrop_camp`, `act_listen_gossip` |
 | L+C | `act_search_quartermaster_tent` |
 
-For completeness, the single-semantic actions are intentional: `act_rest_tend_self` and `act_maren_treat_wounds` are **L only**; `act_train_swordplay` and `act_walk_with_wren` are **M only**; `act_search_hollow`, `act_wear_amulet`, `act_read_creek_trail`, `act_search_command_tent`, `act_search_reliquary_tent`, `act_rare_magic_shelf`, `act_stolen_grimoires`, `act_tower_field_library`, and `act_vane_master_folios` are **C only**.
+For completeness, the single-semantic actions are intentional: `act_rest_tend_self` and `act_maren_treat_wounds` are **L only**; `act_train_swordplay` and `act_walk_with_wren` are **M only**; `act_search_hollow`, `act_wear_amulet`, `act_read_creek_trail`, `act_search_command_tent`, `act_search_reliquary_tent`, `act_rare_magic_shelf`, `act_stolen_grimoires`, `act_tower_field_library`, `act_vane_master_folios`, `act_read_candidate_screening`, `act_read_vane_authorization`, `act_calibrate_terminal_mark`, `act_calibrate_opening_catastrophe`, and `act_calibrate_corrected_catastrophe` are **C only**.
 
 ## Generated and system behavior boundaries
 
