@@ -487,6 +487,11 @@ the encounter: content owns the target action and authored death text.
 an encounter before a later scheduled boundary. Starting is distinct from completing; it does
 not award completion effects.
 
+`actionCancelled` fires only after a normal cancellable action has actually been abandoned.
+It does not fire for a rejected cancellation of a committed or content-forced action. Use it
+when authored physical pressure must resume after the player disengages; costs remain spent
+and only progression earned through lived time survives.
+
 `catastropheDeadlineReached` is the authored observation hook at the active profile's
 expiry. Its effects may record Knowledge/narrative/progression, but must not change the
 active profile, rescue physical state, start or interrupt a task, or end the loop itself.

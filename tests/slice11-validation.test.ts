@@ -208,6 +208,12 @@ describe("Slice 11 editable-content validation", () => {
     if (!force || force.type !== "forceAction") throw new Error("missing forceAction");
     force.actionId = "missing_action";
     expect(() => validateEditableContent(badForce)).toThrow(/forceAction.*unknown action|unknown action/i);
+
+    const badCancel = editable();
+    const disengaged = badCancel.storyEvents.find((event) => event.id === "evt_sentry_disengaged")!;
+    if (disengaged.trigger.type !== "actionCancelled") throw new Error("missing actionCancelled");
+    disengaged.trigger.actionId = "missing_action";
+    expect(() => validateEditableContent(badCancel)).toThrow(/unknown action trigger|unknown action/i);
   });
 
 });
