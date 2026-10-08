@@ -492,6 +492,13 @@ It does not fire for a rejected cancellation of a committed or content-forced ac
 when authored physical pressure must resume after the player disengages; costs remain spent
 and only progression earned through lived time survives.
 
+`travelStarted` is the equivalent authored start hook for movement. It names an origin region,
+fires only after a legitimate route has established its travel task, and therefore composes with
+`interruptActiveTask` when local physical pressure controls the exits. The engine does not know
+why travel is intercepted; content decides whether to interrupt, log, force an encounter or allow
+the journey to continue. Use this instead of special-casing a location or encounter inside
+`travelTo()`.
+
 `catastropheDeadlineReached` is the authored observation hook at the active profile's
 expiry. Its effects may record Knowledge/narrative/progression, but must not change the
 active profile, rescue physical state, start or interrupt a task, or end the loop itself.
