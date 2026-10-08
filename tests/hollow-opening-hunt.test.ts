@@ -1,5 +1,6 @@
 import { Buffer } from "node:buffer";
 import { describe, expect, it } from "vitest";
+import { D } from "../src/engine/num";
 import { explorationActionId, explorationProgress } from "../src/engine/modifiers";
 import { serializeGameState } from "../src/engine/serialize";
 import { newTestGame, skipDialogue, veteranTestGame } from "./helpers";
@@ -31,6 +32,31 @@ function triggerKidnappingDuringSearch(g: ReturnType<typeof newTestGame>): void 
   g.advanceLoop(untilRaid);
 }
 
+function finishActiveTask(g: ReturnType<typeof newTestGame>): void {
+  const remaining = g.state.loop.activeTask?.remainingLoopSec;
+  expect(remaining).toBeTypeOf("number");
+  expect(remaining).toBeGreaterThan(0);
+  g.advanceLoop(remaining!);
+  skipDialogue(g);
+}
+
+function followProductionChaseToHollow(g: ReturnType<typeof newTestGame>): void {
+  expect(g.performAction("act_follow_bandits", "m_follow")).toBe(true);
+  finishActiveTask(g);
+
+  for (const regionId of ["orchard_gate", "briar_lane", "creek_ford"] as const) {
+    expect(g.travelTo(regionId)).toBe(true);
+    finishActiveTask(g);
+  }
+  expect(g.performAction("act_read_creek_trail", "m_read_creek")).toBe(true);
+  finishActiveTask(g);
+  for (const regionId of ["fallen_oak", "amulet_hollow"] as const) {
+    expect(g.travelTo(regionId)).toBe(true);
+    finishActiveTask(g);
+  }
+  expect(g.state.loop.currentRegionId).toBe("amulet_hollow");
+}
+
 describe("Hollow opening sentry hunt", () => {
   it("exercises the production opening from kidnapping through Hide, sword retrieval, and pre-emptive sentry combat", () => {
     const g = newTestGame();
@@ -41,11 +67,7 @@ describe("Hollow opening sentry hunt", () => {
 
     expect(g.state.loop.activeTask).toBeNull();
     expect(g.state.loop.worldState.raid_happened).toBe(true);
-    expect(g.performAction("act_follow_bandits", "m_follow")).toBe(true);
-    g.advanceLoop(1800);
-    expect(g.travelTo("amulet_hollow")).toBe(true);
-    g.advanceLoop(1800);
-    skipDialogue(g);
+    followProductionChaseToHollow(g);
 
     expect(g.performAction("act_search_hollow", "m_search")).toBe(true);
     g.advanceLoop(600);
@@ -188,12 +210,56 @@ describe("Hollow opening sentry hunt", () => {
     g.advanceLoop(660);
 
     expect(g.state.loop.worldState.sentry_down).toBe(true);
+    expect(g.state.loop.worldState.sentry_hunt_active).toBe(false);
     expect(g.state.loop.worldState.path_open).toBe(true);
     expect(g.state.loop.worldState["engine:forcedActionId"]).toBeUndefined();
 
     g.advanceLoop(540);
     expect(g.state.loop.ended).toBeNull();
     expect(g.travelTo("forest_path")).toBe(true);
+  });
+
+  it("keeps proactive cancellable Evocation cancellable without turning disengagement into safety", () => {
+    const g = huntGame();
+    g.state.flags.school_evocation_known = true;
+    g.state.persistent.aptitude.evocation.level = 1;
+    g.state.loop.resources.mana = D(20);
+
+    expect(g.state.loop.worldState.sentry_hunt_active).toBe(true);
+    expect(g.performAction("act_fight_bandit_sentry", "method_evocation")).toBe(true);
+    g.advanceLoop(30);
+    const manaAfterStart = g.state.loop.resources.mana.toNumber();
+    g.cancelTask();
+
+    expect(g.state.loop.activeTask).toBeNull();
+    expect(g.state.loop.resources.mana.toNumber()).toBe(manaAfterStart);
+    expect(g.state.loop.worldState.sentry_engaged).toBe(false);
+    expect(g.state.loop.worldState["engine:forcedActionId"]).toBe("act_fight_bandit_sentry");
+    expect(g.visibleActions().map((action) => action.id)).toEqual(["act_fight_bandit_sentry"]);
+    expect(g.performAction("act_fight_bandit_sentry", "method_evocation")).toBe(true);
+  });
+
+  it("does not let a forced Evocation cancellation abandon the active encounter", () => {
+    const g = huntGame();
+    g.state.flags.school_evocation_known = true;
+    g.state.persistent.aptitude.evocation.level = 1;
+    g.state.loop.resources.mana = D(20);
+    const explore = explorationActionId("amulet_hollow");
+    expect(g.performAction(explore)).toBe(true);
+
+    g.advanceLoop(1500);
+    expect(g.state.loop.ended).toBeNull();
+    expect(g.performAction("act_fight_bandit_sentry", "method_evocation")).toBe(true);
+    g.advanceLoop(30);
+    const remaining = g.state.loop.activeTask?.remainingLoopSec;
+    g.cancelTask();
+
+    expect(g.state.loop.activeTask).toMatchObject({
+      kind: "action",
+      id: "act_fight_bandit_sentry",
+      methodId: "method_evocation",
+      remainingLoopSec: remaining,
+    });
   });
 
   it("resets physical sword/hunt state while retaining legitimate campsite and sword-location knowledge", () => {
@@ -211,6 +277,7 @@ describe("Hollow opening sentry hunt", () => {
     expect(g.state.loop.worldState.has_sword).not.toBe(true);
     expect(g.state.loop.worldState.hidden).not.toBe(true);
     expect(g.state.loop.worldState.sentry_down).not.toBe(true);
+    expect(g.state.loop.worldState.sentry_hunt_active).toBe(true);
     expect(g.state.flags.hollow_campsite_known).toBe(true);
     expect(g.state.flags.known_old_campsite_sword).toBe(true);
     expect(g.visibleActions().map((action) => action.id)).toContain("act_get_known_sword");

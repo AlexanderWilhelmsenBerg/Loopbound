@@ -543,10 +543,33 @@
       "conditions": [
         { "type": "loopFlag", "flag": "sentry_down", "equals": false }
       ],
+      "repeatable": true,
       "priority": 90,
       "effects": [
-        { "type": "setLoopFlag", "flag": "sentry_engaged", "value": true },
-        { "type": "forceAction", "actionId": "act_fight_bandit_sentry" }
+        { "type": "setLoopFlag", "flag": "sentry_engaged", "value": true }
+      ]
+    },
+    {
+      "id": "evt_sentry_disengaged",
+      "trigger": { "type": "actionCancelled", "actionId": "act_fight_bandit_sentry" },
+      "conditions": [
+        { "type": "flag", "flag": "bandit_wall_cleared", "equals": false },
+        { "type": "loopFlag", "flag": "sentry_down", "equals": false },
+        { "type": "loopFlag", "flag": "sentry_hunt_active", "equals": true }
+      ],
+      "repeatable": true,
+      "priority": 90,
+      "effects": [
+        { "type": "setLoopFlag", "flag": "sentry_engaged", "value": false },
+        { "type": "log", "text": "You break off, but the sentry is already on you. There is no return to casual work." },
+        {
+          "type": "forceAction",
+          "actionId": "act_fight_bandit_sentry",
+          "unavailableEndLoop": {
+            "cause": "death",
+            "headline": "You break from the sentry with no viable defense left. He catches and kills you in the Hollow."
+          }
+        }
       ]
     },
     {
@@ -557,6 +580,7 @@
       ],
       "priority": -10,
       "effects": [
+        { "type": "setLoopFlag", "flag": "sentry_hunt_active", "value": true },
         { "type": "scheduleBoundary", "boundaryId": "hollow_sentry_first_search", "delaySec": 1500 },
         { "type": "scheduleBoundary", "boundaryId": "hollow_sentry_final_search", "delaySec": 2700 },
         {
@@ -574,6 +598,7 @@
       ],
       "priority": 80,
       "effects": [
+        { "type": "setLoopFlag", "flag": "sentry_hunt_active", "value": true },
         { "type": "scheduleBoundary", "boundaryId": "hollow_sentry_first_search", "delaySec": 1500 },
         { "type": "scheduleBoundary", "boundaryId": "hollow_sentry_final_search", "delaySec": 2700 },
         {
@@ -663,6 +688,11 @@
           "type": "setLoopFlag",
           "flag": "sentry_down",
           "value": true
+        },
+        {
+          "type": "setLoopFlag",
+          "flag": "sentry_hunt_active",
+          "value": false
         },
         {
           "type": "setLoopFlag",
