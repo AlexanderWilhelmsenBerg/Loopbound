@@ -27,9 +27,11 @@ export type Trigger =
   | { type: "loopStart" }
   | { type: "location"; regionId: string }
   | { type: "actionPerformed"; actionId: string }
+  | { type: "actionStarted"; actionId: string }
   | { type: "flagSet"; flag: string }
   | { type: "inLoopTimeAtLeast"; sec: number }
   | { type: "inLoopBoundary"; sec: number }
+  | { type: "scheduledBoundary"; boundaryId: string }
   | { type: "catastropheDeadlineReached"; profileId: string }
   | { type: "resourceThreshold"; resourceId: string; amount: number }
   | { type: "aptitudeAtLeast"; school: SchoolId; level: number }
@@ -48,6 +50,8 @@ export type Effect =
   | { type: "raiseSkillCeilingAtLeast"; skillId: string; value: number }
   | { type: "transitionLoopState"; machineId: string; to: string }
   | { type: "interruptActiveTask"; actionId?: string; methodIds?: string[]; logText?: string }
+  | { type: "forceAction"; actionId: string; unavailableEndLoop?: { cause: LoopEndCause; headline: string } }
+  | { type: "scheduleBoundary"; boundaryId: string; delaySec: number }
   | { type: "grantMuscleMemory"; points: number }
   | { type: "grantRecipe"; recipeId: string }
   | { type: "gateAptitudeTier"; school: SchoolId; tier: number }

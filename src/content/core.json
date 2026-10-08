@@ -161,7 +161,7 @@
             "percent": 45,
             "id": "poi_hollow_campsite",
             "title": "The Old Hunter's Campsite",
-            "hint": "A stone ring, a rotted pack — and something with an edge under the roots.",
+            "hint": "The old hunter's fire-ring and rotted pack tell you more about a place you can also spot from the root hollow.",
             "effects": [
               {
                 "type": "setFlag",
@@ -171,10 +171,6 @@
               {
                 "type": "grantJournal",
                 "topicId": "poi_hollow_campsite"
-              },
-              {
-                "type": "showDialogue",
-                "dialogueId": "dlg_hollow_campsite_found"
               }
             ]
           },

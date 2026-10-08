@@ -202,6 +202,8 @@ He should speak little until the protagonist demonstrates that they notice detai
 
 The sentry is not a boss chosen by destiny. He is a competent man assigned to a route the protagonist desperately needs.
 
+The opening Hollow sequence is active pressure, not a safe sandbox: the kidnapping interrupts ordinary work, the sentry begins searching, a completed Hide makes the first sweep miss, and that borrowed time exposes the old hunter's campsite so the protagonist can search for the abandoned sword. The sentry searches again; if still unresolved he finds the protagonist regardless of the earlier hiding place. The sword remains physical loop state, while learned campsite/sword-location knowledge can make later loops faster.
+
 Repeated combat should gradually reveal his habits without granting him cross-loop awareness. The emotional oddness comes from the protagonist knowing increasingly intimate details about someone who has never met them before.
 
 A later Story pass can decide whether he is a mercenary, Vane retainer or bandit specialist. That choice affects how sympathetic later nonviolent routes should be.
