@@ -25,7 +25,7 @@ function load(rel) {
 }
 
 const TRIGGER_TYPES = new Set([
-  "loopStart", "location", "actionPerformed", "actionStarted", "actionCancelled", "flagSet",
+  "loopStart", "location", "actionPerformed", "actionStarted", "actionCancelled", "travelStarted", "flagSet",
   "inLoopTimeAtLeast", "inLoopBoundary", "scheduledBoundary", "catastropheDeadlineReached",
   "resourceThreshold", "aptitudeAtLeast", "explorationAtLeast",
 ]);
@@ -923,6 +923,7 @@ function checkReferences(packs) {
     for (const evt of pack?.storyEvents ?? []) {
       refEffects(`event ${evt.id}`, evt.effects);
       if (evt.trigger?.type === "location") need(regions, evt.trigger.regionId, file, `event ${evt.id}`, "region");
+      if (evt.trigger?.type === "travelStarted") need(regions, evt.trigger.fromRegionId, file, `event ${evt.id}`, "region");
       if (evt.trigger?.type === "actionPerformed" || evt.trigger?.type === "actionStarted" || evt.trigger?.type === "actionCancelled") need(actions, evt.trigger.actionId, file, `event ${evt.id}`, "action");
       if (evt.trigger?.type === "resourceThreshold") need(resources, evt.trigger.resourceId, file, `event ${evt.id}`, "resource");
       if (evt.trigger?.type === "explorationAtLeast") need(regions, evt.trigger.regionId, file, `event ${evt.id}`, "region");

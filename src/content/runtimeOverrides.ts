@@ -925,6 +925,16 @@ function validateStoryEventArchitecture(content: Partial<ContentIndex>): void {
         throw new Error(`StoryEvent ${event.id} references unknown action trigger: ${String(trigger.actionId)}`);
       }
     }
+    if (trigger.type === "travelStarted") {
+      if (
+        typeof trigger.fromRegionId !== "string" ||
+        !Object.prototype.hasOwnProperty.call(content.regions, trigger.fromRegionId)
+      ) {
+        throw new Error(
+          `StoryEvent ${event.id} references unknown travel-start region: ${String(trigger.fromRegionId)}`
+        );
+      }
+    }
     if (trigger.type === "scheduledBoundary") {
       if (typeof trigger.boundaryId !== "string" || trigger.boundaryId.trim().length === 0) {
         throw new Error(`StoryEvent ${event.id} scheduledBoundary boundaryId must be non-empty.`);

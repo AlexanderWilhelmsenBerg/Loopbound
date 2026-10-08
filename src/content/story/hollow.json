@@ -538,6 +538,34 @@
       ]
     },
     {
+      "id": "evt_sentry_exit_intercept",
+      "trigger": { "type": "travelStarted", "fromRegionId": "amulet_hollow" },
+      "conditions": [
+        { "type": "flag", "flag": "bandit_wall_cleared", "equals": false },
+        { "type": "loopFlag", "flag": "sentry_down", "equals": false },
+        { "type": "loopFlag", "flag": "sentry_hunt_active", "equals": true },
+        { "type": "loopFlag", "flag": "sentry_engaged", "equals": false }
+      ],
+      "repeatable": true,
+      "priority": 95,
+      "effects": [
+        {
+          "type": "interruptActiveTask",
+          "logText": "You try to leave the Hollow, but the sentry cuts across the trail before you can get clear."
+        },
+        { "type": "setLoopFlag", "flag": "sentry_engaged", "value": true },
+        { "type": "log", "text": "The unresolved sentry controls the Hollow exits. Leaving means facing him now." },
+        {
+          "type": "forceAction",
+          "actionId": "act_fight_bandit_sentry",
+          "unavailableEndLoop": {
+            "cause": "death",
+            "headline": "The sentry catches you trying to leave the Hollow with no viable defense and kills you."
+          }
+        }
+      ]
+    },
+    {
       "id": "evt_sentry_engaged",
       "trigger": { "type": "actionStarted", "actionId": "act_fight_bandit_sentry" },
       "conditions": [
