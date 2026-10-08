@@ -219,6 +219,26 @@ describe("Hollow opening sentry hunt", () => {
     expect(g.travelTo("forest_path")).toBe(true);
   });
 
+  it("intercepts an unresolved attempt to leave the Hollow instead of letting the hunt expire elsewhere", () => {
+    const g = huntGame();
+    g.state.loop.worldState.has_sword = true;
+    g.state.flags.map_known_village_bellhollow = true;
+    if (!g.state.persistent.unlockedRegions.includes("village_bellhollow")) {
+      g.state.persistent.unlockedRegions.push("village_bellhollow");
+    }
+
+    expect(g.travelTo("village_bellhollow")).toBe(false);
+
+    expect(g.state.loop.currentRegionId).toBe("amulet_hollow");
+    expect(g.state.loop.activeTask).toBeNull();
+    expect(g.forcedAction()?.id).toBe("act_fight_bandit_sentry");
+    expect(g.state.loop.worldState.sentry_engaged).toBe(true);
+    expect(g.visibleActions().map((action) => action.id)).toEqual(["act_fight_bandit_sentry"]);
+    expect(g.state.loop.worldState["engine:scheduledBoundary:hollow_sentry_final_search"]).toBeTypeOf("number");
+
+    expect(g.performAction("act_fight_bandit_sentry", "method_sword")).toBe(true);
+  });
+
   it("keeps proactive cancellable Evocation cancellable without turning disengagement into safety", () => {
     const g = huntGame();
     g.state.flags.school_evocation_known = true;

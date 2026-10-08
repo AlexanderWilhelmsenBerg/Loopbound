@@ -214,6 +214,12 @@ describe("Slice 11 editable-content validation", () => {
     if (disengaged.trigger.type !== "actionCancelled") throw new Error("missing actionCancelled");
     disengaged.trigger.actionId = "missing_action";
     expect(() => validateEditableContent(badCancel)).toThrow(/unknown action trigger|unknown action/i);
+
+    const badTravel = editable();
+    const intercept = badTravel.storyEvents.find((event) => event.id === "evt_sentry_exit_intercept")!;
+    if (intercept.trigger.type !== "travelStarted") throw new Error("missing travelStarted");
+    intercept.trigger.fromRegionId = "missing_region";
+    expect(() => validateEditableContent(badTravel)).toThrow(/unknown travel-start region|unknown.*region/i);
   });
 
 });

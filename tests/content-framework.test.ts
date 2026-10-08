@@ -14,7 +14,7 @@ describe("location-focused Act 1 authoring packs", () => {
     expect(act1.npcs).toHaveLength(6);
     expect(act1.regions).toHaveLength(1);
     expect(act1.actions).toHaveLength(37);
-    expect(act1.storyEvents).toHaveLength(63);
+    expect(act1.storyEvents).toHaveLength(64);
     expect(act1.dialogues).toHaveLength(30);
     expect(act1.loreFragments).toHaveLength(5);
     expect(act1.journalTopics).toHaveLength(20);
