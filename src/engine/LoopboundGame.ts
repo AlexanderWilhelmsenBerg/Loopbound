@@ -750,6 +750,9 @@ export class LoopboundGame extends Game {
   }
 
   override cancelTask(): void {
+    // Forced encounter tasks cannot be cancelled. Check before touching the
+    // Skill episode so a rejected cancel attempt does not abandon lived practice.
+    if (this.forcedActionId()) return;
     const task = this.state.loop.activeTask;
     if (task?.kind === "action") {
       const action = this.content.actions[task.id];

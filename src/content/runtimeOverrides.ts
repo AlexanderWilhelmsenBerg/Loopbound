@@ -916,7 +916,11 @@ function validateStoryEventArchitecture(content: Partial<ContentIndex>): void {
       );
     }
     const trigger = event.trigger as unknown as Record<string, unknown>;
-    if (trigger.type === "actionStarted" || trigger.type === "actionPerformed") {
+    if (
+      trigger.type === "actionStarted" ||
+      trigger.type === "actionCancelled" ||
+      trigger.type === "actionPerformed"
+    ) {
       if (typeof trigger.actionId !== "string" || !actionIds.has(trigger.actionId)) {
         throw new Error(`StoryEvent ${event.id} references unknown action trigger: ${String(trigger.actionId)}`);
       }
