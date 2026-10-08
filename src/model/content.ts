@@ -28,6 +28,7 @@ export type Trigger =
   | { type: "location"; regionId: string }
   | { type: "actionPerformed"; actionId: string }
   | { type: "actionStarted"; actionId: string }
+  | { type: "actionCancelled"; actionId: string }
   | { type: "flagSet"; flag: string }
   | { type: "inLoopTimeAtLeast"; sec: number }
   | { type: "inLoopBoundary"; sec: number }

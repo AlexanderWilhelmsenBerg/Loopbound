@@ -597,7 +597,7 @@ export class Game {
   /** A content-authored forced action is loop-local physical state. It survives
    *  save/load through worldState, resets with the loop, and keeps the engine
    *  generic: events choose the action; the engine only enforces focus. */
-  private forcedActionId(): string | null {
+  protected forcedActionId(): string | null {
     const value = this.state.loop.worldState["engine:forcedActionId"];
     return typeof value === "string" && value.length > 0 ? value : null;
   }
@@ -984,8 +984,13 @@ export class Game {
     // A content-forced encounter is already physically underway; cancelling it
     // would let the player erase the threat while leaving authored hunt state resolved.
     if (this.forcedActionId()) return;
-    // No refunds — abandoning work costs what it cost (deliberate).
+    // No refunds — abandoning work costs what it cost (deliberate). Cancellation
+    // is an authored event boundary so local threats can resume without naming them here.
+    const task = this.state.loop.activeTask;
     this.state.loop.activeTask = null;
+    if (task?.kind === "action") {
+      evaluateEvents(this.ctx(), { kind: "actionCancelled", actionId: task.id });
+    }
     this.notify();
   }
 
