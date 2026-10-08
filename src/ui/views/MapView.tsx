@@ -52,6 +52,8 @@ export function MapView() {
   const g = game();
   const loop = g.state.loop;
   const busy = loop.activeTask !== null;
+  const forcedAction = g.forcedAction();
+  const travelBlockedByForcedAction = forcedAction !== null;
   const localTravelSpeed = travelSpeedMultiplier(g.state, g.content, loop.currentRegionId);
 
   const regions = Object.values(g.content.regions).filter((region) =>
@@ -307,9 +309,22 @@ export function MapView() {
                   <span className="survival-advisory">⚠ {selectedAdvisory}</span>
                 )}
               </div>
-              <button disabled={busy} onClick={() => g.travelTo(selected.id)}>
+              <button
+                disabled={busy || travelBlockedByForcedAction}
+                title={
+                  travelBlockedByForcedAction
+                    ? `Resolve ${g.template(forcedAction!.displayName)} before leaving.`
+                    : undefined
+                }
+                onClick={() => g.travelTo(selected.id)}
+              >
                 Travel · {fmtLoopTime(selectedEff)}
               </button>
+              {travelBlockedByForcedAction && (
+                <div className="hint">
+                  Resolve {g.template(forcedAction!.displayName)} before leaving.
+                </div>
+              )}
               {(localTravelSpeed > 1.0005 || selectedRoute?.activeLabel) && (
                 <div className="route-knowledge" aria-label="Why this route is faster">
                   {localTravelSpeed > 1.0005 && (

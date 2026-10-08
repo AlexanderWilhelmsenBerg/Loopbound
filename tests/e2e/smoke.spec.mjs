@@ -1350,3 +1350,70 @@ test("Slice 11 summary and loop history mask hidden deadline timestamps", async 
   await expect(history).toContainText("time known only approximately");
   await expect(history).not.toContainText("1d 12h");
 });
+
+
+test("forced sentry state explains blocked travel and removes the misleading Stop control", async ({ page }) => {
+  await page.getByRole("button", { name: "A boy" }).click();
+  await closeDialogue(page);
+  const nav = page.getByRole("navigation", { name: "Game screens" });
+
+  await nav.getByRole("button", { name: /Settings/ }).click();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export save" }).click();
+  const download = await downloadPromise;
+  const downloadPath = await download.path();
+  if (!downloadPath) throw new Error("Exported save had no local path");
+  const exported = readFileSync(downloadPath, "utf8").trim();
+  const save = JSON.parse(Buffer.from(exported, "base64").toString("utf8"));
+
+  save.flags ??= {};
+  save.flags.wore_amulet_once = true;
+  save.flags.map_known_village_bellhollow = true;
+  save.flags.school_evocation_known = true;
+  save.loop.loopNumber = 2;
+  save.loop.currentRegionId = "amulet_hollow";
+  save.loop.activeTask = null;
+  save.loop.ended = null;
+  save.loop.worldState ??= {};
+  save.loop.worldState.sentry_hunt_active = true;
+  save.loop.worldState.sentry_engaged = true;
+  save.loop.worldState["engine:forcedActionId"] = "act_fight_bandit_sentry";
+  save.loop.resources ??= {};
+  save.loop.resources.mana = 20;
+  save.persistent.aptitude.evocation.level = 1;
+  save.persistent.unlockedRegions ??= [];
+  if (!save.persistent.unlockedRegions.includes("village_bellhollow")) {
+    save.persistent.unlockedRegions.push("village_bellhollow");
+  }
+
+  const importSave = async () => {
+    await nav.getByRole("button", { name: /Settings/ }).click();
+    const encoded = Buffer.from(JSON.stringify(save), "utf8").toString("base64");
+    await page.getByPlaceholder("Paste an exported save here to import…").fill(encoded);
+    await page.getByRole("button", { name: "Import save" }).click();
+    await expect(page.getByText("Save imported.")).toBeVisible();
+  };
+
+  await importSave();
+  await nav.getByRole("button", { name: /Routes/ }).click();
+  await page.getByRole("button", { name: "Bellhollow" }).click();
+  const travel = page.getByRole("button", { name: /Travel ·/ });
+  await expect(travel).toBeDisabled();
+  await expect(page.getByText(/Resolve Deal with the bandit sentry before leaving/i)).toBeVisible();
+
+  save.loop.activeTask = {
+    kind: "action",
+    id: "act_fight_bandit_sentry",
+    methodId: "method_evocation",
+    label: "Deal with the bandit sentry",
+    totalLoopSec: 600,
+    remainingLoopSec: 600,
+    animationCategory: "spellcast_evocation",
+  };
+
+  await importSave();
+  await nav.getByRole("button", { name: /World/ }).click();
+  await expect(page.locator(".task-method")).toContainText("Approach: Evocation");
+  await expect(page.getByRole("button", { name: "Stop", exact: true })).toHaveCount(0);
+  await expect(page.getByText(/Forced encounter — resolve Deal with the bandit sentry/i)).toBeVisible();
+});
