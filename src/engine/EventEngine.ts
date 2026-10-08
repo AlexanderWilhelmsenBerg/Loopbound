@@ -41,6 +41,7 @@ export type TriggerPayload =
   | { kind: "actionPerformed"; actionId: string }
   | { kind: "actionStarted"; actionId: string }
   | { kind: "actionCancelled"; actionId: string }
+  | { kind: "travelStarted"; fromRegionId: string; toRegionId: string }
   | { kind: "flagSet"; flag: string }
   | { kind: "inLoopBoundary"; sec: number }
   | { kind: "scheduledBoundary"; boundaryId: string }
@@ -59,6 +60,8 @@ function triggerMatches(state: GameState, trigger: Trigger, payload: TriggerPayl
       return trigger.type === "actionStarted" && trigger.actionId === payload.actionId;
     case "actionCancelled":
       return trigger.type === "actionCancelled" && trigger.actionId === payload.actionId;
+    case "travelStarted":
+      return trigger.type === "travelStarted" && trigger.fromRegionId === payload.fromRegionId;
     case "flagSet":
       return trigger.type === "flagSet" && trigger.flag === payload.flag;
     case "inLoopBoundary":

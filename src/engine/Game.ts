@@ -602,6 +602,13 @@ export class Game {
     return typeof value === "string" && value.length > 0 ? value : null;
   }
 
+  /** Presentation-safe view of an authored forced encounter. UI uses this
+   *  instead of peeking at engine worldState keys. */
+  forcedAction(): ActionDef | null {
+    const id = this.forcedActionId();
+    return id ? this.content.actions[id] ?? null : null;
+  }
+
   private forceAction(
     actionId: string,
     unavailableEndLoop?: { cause: LoopEndCause; headline: string }
@@ -1344,6 +1351,7 @@ export class Game {
       edge,
       loop.currentRegionId
     ).effectiveTimeSec;
+    const fromRegionId = loop.currentRegionId;
     loop.activeTask = {
       kind: "travel",
       id: regionId,
@@ -1352,8 +1360,13 @@ export class Game {
       remainingLoopSec: durationSec,
       animationCategory: "travel_walk",
     };
+    evaluateEvents(this.ctx(), { kind: "travelStarted", fromRegionId, toRegionId: regionId });
     this.notify();
-    return true;
+    return (
+      !loop.ended &&
+      loop.activeTask?.kind === "travel" &&
+      loop.activeTask.id === regionId
+    );
   }
 
   // ---- study -------------------------------------------------------------------
