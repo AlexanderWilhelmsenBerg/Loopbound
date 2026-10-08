@@ -33,7 +33,7 @@ jobs:
 
       - name: Report job-visible resources
         run: |
-          set -euo pipefail
+          set -eu
           echo "logical_cpus=$(nproc)"
           echo "Note: nested container memory visibility may reflect the host rather than the runner allocation."
           grep -E '^(MemTotal|MemAvailable):' /proc/meminfo || true
@@ -101,7 +101,7 @@ jobs:
 
       - name: Report Playwright runtime and manifest
         run: |
-          set -euo pipefail
+          set -eu
           node --version
           npx --yes playwright@1.63.0 --version
           node - <<'NODE'

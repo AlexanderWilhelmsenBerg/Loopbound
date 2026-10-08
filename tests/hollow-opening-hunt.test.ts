@@ -16,15 +16,28 @@ function encodedState(g: ReturnType<typeof huntGame>): string {
   return Buffer.from(serializeGameState(g.state), "utf8").toString("base64");
 }
 
+function triggerKidnappingDuringSearch(g: ReturnType<typeof newTestGame>): void {
+  while (2700 - g.state.loop.inLoopClockSec > 420) {
+    expect(g.performAction("act_walk_with_wren", "m_walk")).toBe(true);
+    g.advanceLoop(300);
+    skipDialogue(g);
+  }
+
+  const untilRaid = 2700 - g.state.loop.inLoopClockSec;
+  expect(untilRaid).toBeGreaterThan(0);
+  expect(untilRaid).toBeLessThanOrEqual(420);
+  expect(g.performAction("act_search_hedgerow", "m_search_hedge")).toBe(true);
+  expect(g.state.loop.activeTask?.id).toBe("act_search_hedgerow");
+  g.advanceLoop(untilRaid);
+}
+
 describe("Hollow opening sentry hunt", () => {
   it("exercises the production opening from kidnapping through Hide, sword retrieval, and pre-emptive sentry combat", () => {
     const g = newTestGame();
     g.selectGender("boy");
     skipDialogue(g);
 
-    g.advanceLoop(2500);
-    expect(g.performAction("act_search_hedgerow", "m_search_hedge")).toBe(true);
-    g.advanceLoop(200);
+    triggerKidnappingDuringSearch(g);
 
     expect(g.state.loop.activeTask).toBeNull();
     expect(g.state.loop.worldState.raid_happened).toBe(true);
@@ -59,11 +72,7 @@ describe("Hollow opening sentry hunt", () => {
     g.selectGender("boy");
     skipDialogue(g);
 
-    g.advanceLoop(2500);
-    expect(g.performAction("act_search_hedgerow", "m_search_hedge")).toBe(true);
-    expect(g.state.loop.activeTask?.id).toBe("act_search_hedgerow");
-
-    g.advanceLoop(200);
+    triggerKidnappingDuringSearch(g);
 
     expect(g.state.loop.inLoopClockSec).toBeCloseTo(2700, 6);
     expect(g.state.loop.activeTask).toBeNull();
@@ -119,7 +128,10 @@ describe("Hollow opening sentry hunt", () => {
 
   it("does not award Hide protection when the first boundary interrupts Hide before completion", () => {
     const g = huntGame();
+    const explore = explorationActionId("amulet_hollow");
+    expect(g.performAction(explore)).toBe(true);
     g.advanceLoop(400);
+    g.cancelTask();
     expect(g.performAction("act_hide_in_hollow", "m_hide")).toBe(true);
 
     g.advanceLoop(1100);
@@ -133,6 +145,8 @@ describe("Hollow opening sentry hunt", () => {
     const g = huntGame();
     expect(g.performAction("act_hide_in_hollow", "m_hide")).toBe(true);
     g.advanceLoop(1200);
+    const explore = explorationActionId("amulet_hollow");
+    expect(g.performAction(explore)).toBe(true);
     g.advanceLoop(300);
 
     expect(g.state.loop.ended).toBeNull();
@@ -146,18 +160,27 @@ describe("Hollow opening sentry hunt", () => {
   it("forces the existing encounter instead of auto-killing an armed protagonist", () => {
     const g = huntGame();
     g.state.loop.worldState.has_sword = true;
+    const explore = explorationActionId("amulet_hollow");
+    expect(g.performAction(explore)).toBe(true);
 
     g.advanceLoop(1500);
 
     expect(g.state.loop.ended).toBeNull();
     expect(g.visibleActions().map((action) => action.id)).toEqual(["act_fight_bandit_sentry"]);
     expect(g.performAction("act_fight_bandit_sentry", "method_sword")).toBe(true);
+    g.cancelTask();
+    expect(g.state.loop.activeTask).toMatchObject({
+      kind: "action",
+      id: "act_fight_bandit_sentry",
+    });
   });
 
   it("preserves the legitimate Slip Past Method and makes later hunt boundaries no-op after resolution", () => {
     const g = huntGame();
     g.state.flags.skill_shadowstep_known = true;
     g.state.persistent.journal.topics.push("poi_hollow_west_watch");
+    const explore = explorationActionId("amulet_hollow");
+    expect(g.performAction(explore)).toBe(true);
 
     g.advanceLoop(1500);
     expect(g.state.loop.ended).toBeNull();
@@ -196,6 +219,8 @@ describe("Hollow opening sentry hunt", () => {
 
   it("preserves scheduled hunt boundaries across save/load", () => {
     const source = huntGame();
+    const explore = explorationActionId("amulet_hollow");
+    expect(source.performAction(explore)).toBe(true);
     source.advanceLoop(1400);
 
     const target = newTestGame();

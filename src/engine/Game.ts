@@ -608,6 +608,11 @@ export class Game {
   ): void {
     const loop = this.state.loop;
     if (loop.ended || loop.health <= 0) return;
+    if (loop.activeTask?.kind === "action" && loop.activeTask.id === actionId) {
+      loop.worldState["engine:forcedActionId"] = actionId;
+      return;
+    }
+
     const action = this.content.actions[actionId];
     const actionStartable =
       !!action &&
@@ -617,6 +622,7 @@ export class Game {
       allConditionsMet(this.state, this.content, action.visibleIf) &&
       this.actionReady(action);
     const hasUsableMethod =
+      !!action &&
       actionStartable &&
       action.methods.some((method) => this.methodAvailable(method) && this.canAffordMethod(method));
 
@@ -975,6 +981,9 @@ export class Game {
   }
 
   cancelTask(): void {
+    // A content-forced encounter is already physically underway; cancelling it
+    // would let the player erase the threat while leaving authored hunt state resolved.
+    if (this.forcedActionId()) return;
     // No refunds — abandoning work costs what it cost (deliberate).
     this.state.loop.activeTask = null;
     this.notify();

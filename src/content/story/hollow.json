@@ -545,7 +545,8 @@
       ],
       "priority": 90,
       "effects": [
-        { "type": "setLoopFlag", "flag": "sentry_engaged", "value": true }
+        { "type": "setLoopFlag", "flag": "sentry_engaged", "value": true },
+        { "type": "forceAction", "actionId": "act_fight_bandit_sentry" }
       ]
     },
     {

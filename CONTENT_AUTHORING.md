@@ -477,8 +477,9 @@ before completion grants or later resource production can cross it. Do not add a
 
 `forceAction` is the generic follow-up for an authored interruption that leaves the player
 inside an existing encounter/action rather than free to resume unrelated work. It restricts
-normal action/travel/study starts to the referenced action until that action completes. If no
-currently discovered, requirement-satisfying and affordable Method can start, an optional
+normal action/travel/study starts to the referenced action until that action completes. Once
+the referenced action is underway, it cannot be cancelled back into ordinary free action.
+If no currently discovered, requirement-satisfying and affordable Method can start, an optional
 `unavailableEndLoop` outcome may resolve the physical consequence. The engine never names
 the encounter: content owns the target action and authored death text.
 
@@ -696,7 +697,7 @@ Both repository validation (`content-schema/validate.mjs`) and runtime/editable 
 
 ## Testing content changes
 
-A normal pull request now runs Forgejo Actions. The repository CI contract is `CI_CHECKS.md`; the core commands include:
+A normal pull request now runs GitHub Actions. The repository CI contract is `CI_CHECKS.md`; the core commands include:
 
 ```bash
 npm ci

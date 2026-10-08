@@ -896,11 +896,6 @@ function validateStoryEventArchitecture(content: Partial<ContentIndex>): void {
     )
   );
   const profileIds = new Set(Object.keys(content.catastropheProfiles ?? {}));
-  const scheduledBoundaryIds = new Set(
-    (content.storyEvents ?? [])
-      .filter((event) => event.trigger?.type === "scheduledBoundary")
-      .map((event) => (event.trigger as { type: "scheduledBoundary"; boundaryId: string }).boundaryId)
-  );
   const correctedExpiryPriorities: Record<string, number> = {
     evt_catastrophe_corrected_observed: 300,
     evt_vane_acceleration_proven: 200,
