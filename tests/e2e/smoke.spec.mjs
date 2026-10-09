@@ -1395,6 +1395,13 @@ test("forced sentry state explains blocked travel and removes the misleading Sto
   };
 
   await importSave();
+  await nav.getByRole("button", { name: /Schools/ }).click();
+  const study = page.getByRole("button", { name: /Practice evocation forms/i });
+  await expect(study).toBeDisabled();
+  await expect(
+    page.getByText(/Forced encounter — resolve Deal with the bandit sentry before studying/i),
+  ).toBeVisible();
+
   await nav.getByRole("button", { name: /Routes/ }).click();
   await page.getByRole("button", { name: "Bellhollow" }).click();
   const travel = page.getByRole("button", { name: /Travel ·/ });

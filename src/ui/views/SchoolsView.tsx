@@ -11,6 +11,10 @@ export function SchoolsView() {
   useGameRev();
   const g = game();
   const task = g.state.loop.activeTask;
+  const forcedAction = g.forcedAction();
+  const forcedStudyMessage = forcedAction
+    ? `Forced encounter — resolve ${g.template(forcedAction.displayName)} before studying.`
+    : null;
 
   return (
     <div className="view">
@@ -20,6 +24,11 @@ export function SchoolsView() {
         discovered from a tutor, book or other real source of instruction, and every tier boundary
         requires the spell, form or lesson that explains what comes next.
       </p>
+      {forcedStudyMessage && (
+        <div className="hint" role="status" style={{ marginBottom: 10 }}>
+          {forcedStudyMessage}
+        </div>
+      )}
       {ALL_SCHOOLS.map((schoolId) => {
         const def = g.content.schools[schoolId];
         if (!def) return null;
@@ -60,9 +69,12 @@ export function SchoolsView() {
                     <button onClick={() => g.stopStudy()}>Stop studying</button>
                   ) : (
                     <button
-                      disabled={g.state.loop.activeTask !== null || knowledgeCapped}
+                      disabled={g.state.loop.activeTask !== null || knowledgeCapped || forcedAction !== null}
                       onClick={() => g.startStudy(schoolId)}
-                      title={knowledgeCapped ? (nextTier?.knowledgeHint ?? "Find the missing lesson first.") : ""}
+                      title={
+                        forcedStudyMessage ??
+                        (knowledgeCapped ? (nextTier?.knowledgeHint ?? "Find the missing lesson first.") : "")
+                      }
                     >
                       {def.studyActionLabel}
                     </button>
