@@ -460,6 +460,45 @@ matching interruption clears the task synchronously, never refunds paid costs, n
 awards completion grants, and may include optional authored `logText`. Lived-time
 Skill/Mastery already earned remains governed by the normal progression rules.
 
+For local encounter pressure that begins partway through a loop, use a scheduled boundary
+instead of inventing a second timer or misusing the catastrophe clock. A normal event can
+arm an exact loop-local boundary relative to the current physical clock:
+
+```json
+{ "type": "scheduleBoundary", "boundaryId": "hollow_sentry_first_search", "delaySec": 1500 }
+```
+
+Target it with `{ "type": "scheduledBoundary", "boundaryId": "hollow_sentry_first_search" }`.
+Scheduled boundaries are serialized as loop-local physical state, partition live progression
+exactly like strict absolute boundaries, and are cleared at their due instant even when the
+target event conditions no-op. Offline fast-forward stops at an armed scheduled boundary
+before completion grants or later resource production can cross it. Do not add a
+`deadlineKnowledge` entry unless the player has legitimately learned exact timing.
+
+`forceAction` is the generic follow-up for an authored interruption that leaves the player
+inside an existing encounter/action rather than free to resume unrelated work. It restricts
+normal action/travel/study starts to the referenced action until that action completes. Once
+the referenced action is underway, it cannot be cancelled back into ordinary free action.
+If no currently discovered, requirement-satisfying and affordable Method can start, an optional
+`unavailableEndLoop` outcome may resolve the physical consequence. The engine never names
+the encounter: content owns the target action and authored death text.
+
+`actionStarted` is available when content needs to mark that a player has proactively entered
+an encounter before a later scheduled boundary. Starting is distinct from completing; it does
+not award completion effects.
+
+`actionCancelled` fires only after a normal cancellable action has actually been abandoned.
+It does not fire for a rejected cancellation of a committed or content-forced action. Use it
+when authored physical pressure must resume after the player disengages; costs remain spent
+and only progression earned through lived time survives.
+
+`travelStarted` is the equivalent authored start hook for movement. It names an origin region,
+fires only after a legitimate route has established its travel task, and therefore composes with
+`interruptActiveTask` when local physical pressure controls the exits. The engine does not know
+why travel is intercepted; content decides whether to interrupt, log, force an encounter or allow
+the journey to continue. Use this instead of special-casing a location or encounter inside
+`travelTo()`.
+
 `catastropheDeadlineReached` is the authored observation hook at the active profile's
 expiry. Its effects may record Knowledge/narrative/progression, but must not change the
 active profile, rescue physical state, start or interrupt a task, or end the loop itself.
@@ -670,7 +709,7 @@ Both repository validation (`content-schema/validate.mjs`) and runtime/editable 
 
 ## Testing content changes
 
-A normal pull request now runs Forgejo Actions. The repository CI contract is `CI_CHECKS.md`; the core commands include:
+A normal pull request now runs GitHub Actions. The repository CI contract is `CI_CHECKS.md`; the core commands include:
 
 ```bash
 npm ci

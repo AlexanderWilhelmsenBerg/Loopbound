@@ -317,8 +317,10 @@ function patchedAct1Pack(): ContentPack {
 
   // First discovery is a real scavenging job. After that, the character knows
   // exactly which roots the abandoned sword is under and simply retrieves it.
-  // The campsite itself has to be found by walking the Hollow: a sword nobody
-  // has ever seen should not appear because the loop counter ticked over.
+  // The campsite must be legitimately discovered first: the opening Hide can
+  // reveal it under sentry pressure, while ordinary Hollow exploration remains
+  // an alternate discovery route. A sword nobody has seen never appears merely
+  // because the loop counter ticked over.
   const scavengeSword = pack.actions?.find((action) => action.id === "act_scavenge_sword");
   const scavengeMethod = scavengeSword?.methods.find((method) => method.id === "m_scavenge");
   if (scavengeSword && scavengeMethod) {

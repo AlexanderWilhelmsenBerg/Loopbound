@@ -63,10 +63,13 @@ import {
 import { deserializeGameState, SAVE_VERSION, serializeGameState } from "./serialize";
 import {
   activeCatastropheProfile,
+  clearScheduledBoundary,
+  dueScheduledBoundaryIds,
   dueStrictBoundarySeconds,
   markBoundaryResolvedAt,
   repairPhysicalDeadlineState,
   secondsUntilNextPhysicalBoundary,
+  secondsUntilNextScheduledBoundary,
 } from "./deadlines";
 import type { SaveAdapter } from "../platform/saveAdapter";
 
@@ -285,6 +288,7 @@ export class Game {
       grantResource: (resourceId, amount) => {
         this.addResource(resourceId, amount);
       },
+      forceAction: (actionId, unavailableEndLoop) => this.forceAction(actionId, unavailableEndLoop),
       toast: (text) => this.toast(text),
       playMusicCue: (cueId) => {
         this.currentMusicCue = cueId; // AudioManager hook — pre-rendered loops post-MVP (spec §11.6)
@@ -386,6 +390,13 @@ export class Game {
       // boundary is an instant, not a late-firing threshold.
       evaluateEvents(this.ctx(), { kind: "inLoopBoundary", sec });
       markBoundaryResolvedAt(this.state, this.content, sec);
+      if (this.state.loop.ended) return true;
+    }
+    for (const boundaryId of dueScheduledBoundaryIds(this.state, this.content)) {
+      // Scheduled local boundaries are also instants. Clear the schedule even
+      // when authored conditions no-op so an old encounter cannot fire late.
+      evaluateEvents(this.ctx(), { kind: "scheduledBoundary", boundaryId });
+      clearScheduledBoundary(this.state, boundaryId);
       if (this.state.loop.ended) return true;
     }
     return false;
@@ -583,11 +594,62 @@ export class Game {
 
   // ---- actions ---------------------------------------------------------------
 
+  /** A content-authored forced action is loop-local physical state. It survives
+   *  save/load through worldState, resets with the loop, and keeps the engine
+   *  generic: events choose the action; the engine only enforces focus. */
+  protected forcedActionId(): string | null {
+    const value = this.state.loop.worldState["engine:forcedActionId"];
+    return typeof value === "string" && value.length > 0 ? value : null;
+  }
+
+  /** Presentation-safe view of an authored forced encounter. UI uses this
+   *  instead of peeking at engine worldState keys. */
+  forcedAction(): ActionDef | null {
+    const id = this.forcedActionId();
+    return id ? this.content.actions[id] ?? null : null;
+  }
+
+  private forceAction(
+    actionId: string,
+    unavailableEndLoop?: { cause: LoopEndCause; headline: string }
+  ): void {
+    const loop = this.state.loop;
+    if (loop.ended || loop.health <= 0) return;
+    if (loop.activeTask?.kind === "action" && loop.activeTask.id === actionId) {
+      loop.worldState["engine:forcedActionId"] = actionId;
+      return;
+    }
+
+    const action = this.content.actions[actionId];
+    const actionStartable =
+      !!action &&
+      action.regionId === loop.currentRegionId &&
+      !(action.repeatable === false && this.actionDoneThisLoop(actionId)) &&
+      (!action.hidden || loop.unlockedActions.includes(actionId) || this.tierUnlocksAction(actionId)) &&
+      allConditionsMet(this.state, this.content, action.visibleIf) &&
+      this.actionReady(action);
+    const hasUsableMethod =
+      !!action &&
+      actionStartable &&
+      action.methods.some((method) => this.methodAvailable(method) && this.canAffordMethod(method));
+
+    if (!hasUsableMethod) {
+      if (unavailableEndLoop) {
+        this.endLoop(unavailableEndLoop.cause, unavailableEndLoop.headline);
+      }
+      return;
+    }
+
+    loop.worldState["engine:forcedActionId"] = actionId;
+  }
+
   /** Actions visible in the current region right now (spec §7.7 availability). */
   visibleActions(): ActionDef[] {
     const loop = this.state.loop;
     if (loop.ended || loop.health <= 0) return [];
+    const forcedActionId = this.forcedActionId();
     return Object.values(this.content.actions).filter((a) => {
+      if (forcedActionId && a.id !== forcedActionId) return false;
       if (a.regionId !== loop.currentRegionId) return false;
       if (a.hidden && !loop.unlockedActions.includes(a.id) && !this.tierUnlocksAction(a.id)) {
         return false;
@@ -876,6 +938,8 @@ export class Game {
   performAction(actionId: string, methodId?: string): boolean {
     const loop = this.state.loop;
     if (loop.ended || loop.activeTask || loop.health <= 0) return false;
+    const forcedActionId = this.forcedActionId();
+    if (forcedActionId && forcedActionId !== actionId) return false;
     const action = this.content.actions[actionId];
     if (!action || action.regionId !== loop.currentRegionId) return false;
     if (action.repeatable === false && this.actionDoneThisLoop(actionId)) return false;
@@ -913,13 +977,27 @@ export class Game {
       remainingLoopSec: durationSec,
       animationCategory: method.animationCategory,
     };
+    evaluateEvents(this.ctx(), { kind: "actionStarted", actionId });
     this.notify();
-    return true;
+    return (
+      !loop.ended &&
+      loop.activeTask?.kind === "action" &&
+      loop.activeTask.id === actionId &&
+      loop.activeTask.methodId === method.id
+    );
   }
 
   cancelTask(): void {
-    // No refunds — abandoning work costs what it cost (deliberate).
+    // A content-forced encounter is already physically underway; cancelling it
+    // would let the player erase the threat while leaving authored hunt state resolved.
+    if (this.forcedActionId()) return;
+    // No refunds — abandoning work costs what it cost (deliberate). Cancellation
+    // is an authored event boundary so local threats can resume without naming them here.
+    const task = this.state.loop.activeTask;
     this.state.loop.activeTask = null;
+    if (task?.kind === "action") {
+      evaluateEvents(this.ctx(), { kind: "actionCancelled", actionId: task.id });
+    }
     this.notify();
   }
 
@@ -939,6 +1017,9 @@ export class Game {
 
     if (action.repeatable === false) {
       this.state.loop.worldState[`done_${id}`] = true;
+    }
+    if (this.forcedActionId() === id) {
+      delete this.state.loop.worldState["engine:forcedActionId"];
     }
     if (method.onceSolvedFlag && this.state.flags[method.onceSolvedFlag] !== true) {
       this.state.flags[method.onceSolvedFlag] = true;
@@ -1256,7 +1337,7 @@ export class Game {
 
   travelTo(regionId: string): boolean {
     const loop = this.state.loop;
-    if (loop.ended || loop.activeTask) return false;
+    if (loop.ended || loop.activeTask || this.forcedActionId()) return false;
     const from = this.content.regions[loop.currentRegionId];
     const edge = from?.travelEdges.find((e) => e.toRegionId === regionId);
     if (!edge || !regionUnlocked(this.state, this.content, regionId)) return false;
@@ -1270,6 +1351,7 @@ export class Game {
       edge,
       loop.currentRegionId
     ).effectiveTimeSec;
+    const fromRegionId = loop.currentRegionId;
     loop.activeTask = {
       kind: "travel",
       id: regionId,
@@ -1278,8 +1360,13 @@ export class Game {
       remainingLoopSec: durationSec,
       animationCategory: "travel_walk",
     };
+    evaluateEvents(this.ctx(), { kind: "travelStarted", fromRegionId, toRegionId: regionId });
     this.notify();
-    return true;
+    return (
+      !loop.ended &&
+      loop.activeTask?.kind === "travel" &&
+      loop.activeTask.id === regionId
+    );
   }
 
   // ---- study -------------------------------------------------------------------
@@ -1291,7 +1378,7 @@ export class Game {
 
   startStudy(school: SchoolId): boolean {
     const loop = this.state.loop;
-    if (loop.ended || loop.activeTask) return false;
+    if (loop.ended || loop.activeTask || this.forcedActionId()) return false;
     const def = this.content.schools[school];
     if (!def || !this.schoolUnlocked(school)) return false;
     this.reconcileRoutineSurvivalSupplies();
@@ -1608,11 +1695,18 @@ export class Game {
     const capped = Math.min(awayRealSec, this.content.balance.offlineCapRealSec);
     let loopDt = capped * this.content.balance.timeScale;
 
-    // Never simulate past the doom clock; the first tick fires the loop end.
+    // Never simulate past the doom clock. Local scheduled encounter boundaries
+    // also stop offline fast-forward so work/resources cannot accrue beyond an
+    // interruption the live simulation would already have enforced.
     const doomLeft =
       this.state.loop.doomClock.totalDurationSec - this.state.loop.doomClock.elapsedSec;
-    loopDt = Math.min(loopDt, doomLeft);
-    if (loopDt <= 0) return;
+    const scheduledLeft = secondsUntilNextScheduledBoundary(this.state, this.content);
+    const reachesScheduledBoundary = Number.isFinite(scheduledLeft) && scheduledLeft <= loopDt + 1e-6;
+    loopDt = Math.min(loopDt, doomLeft, scheduledLeft);
+    if (loopDt <= 0) {
+      if (reachesScheduledBoundary) this.settleDuePhysicalBoundaries();
+      return;
+    }
 
     this.state.loop.doomClock.elapsedSec += loopDt;
     this.state.loop.inLoopClockSec += loopDt;
@@ -1626,6 +1720,7 @@ export class Game {
       }
     }
     this.tickGenerators(loopDt);
+    if (reachesScheduledBoundary) this.settleDuePhysicalBoundaries();
     this.state.meta.lastSeenAt = now;
     this.offlineReport = { awayRealSec: capped, loopSecAdvanced: loopDt };
   }

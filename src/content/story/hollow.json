@@ -58,7 +58,7 @@
     {
       "id": "act_hide_in_hollow",
       "displayName": "Hide in the root hollow",
-      "description": "You know a gap under the old oak the sweep never checks. Costs the morning; keeps your blood inside you.",
+      "description": "The sentry is sweeping the Hollow. The root gap can make his first pass miss you, but he will search again.",
       "regionId": "amulet_hollow",
       "repeatable": false,
       "visibleIf": [
@@ -103,7 +103,7 @@
     {
       "id": "act_scavenge_sword",
       "displayName": "Scavenge the old campsite",
-      "description": "Hunters camped here last autumn. One of them left in a hurry.",
+      "description": "You know where the old hunters left their rotted camp. Search the roots for the abandoned blade.",
       "regionId": "amulet_hollow",
       "repeatable": false,
       "visibleIf": [
@@ -425,6 +425,217 @@
       ]
     },
     {
+      "id": "evt_hide_reveals_campsite",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_hide_in_hollow"
+      },
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "hollow_campsite_known",
+          "equals": false
+        }
+      ],
+      "priority": 70,
+      "effects": [
+        {
+          "type": "setFlag",
+          "flag": "hollow_campsite_known",
+          "value": true
+        },
+        {
+          "type": "grantJournal",
+          "topicId": "poi_hollow_campsite"
+        },
+        {
+          "type": "log",
+          "text": "From the root hollow you spot the old hunter's fire-ring. Steel lies under the roots nearby."
+        }
+      ]
+    },
+    {
+      "id": "evt_sentry_first_search_hidden",
+      "trigger": {
+        "type": "scheduledBoundary",
+        "boundaryId": "hollow_sentry_first_search"
+      },
+      "conditions": [
+        { "type": "region", "regionId": "amulet_hollow" },
+        { "type": "flag", "flag": "bandit_wall_cleared", "equals": false },
+        { "type": "loopFlag", "flag": "sentry_down", "equals": false },
+        { "type": "loopFlag", "flag": "sentry_engaged", "equals": false },
+        { "type": "loopFlag", "flag": "hidden", "equals": true }
+      ],
+      "priority": 80,
+      "effects": [
+        { "type": "setLoopFlag", "flag": "sentry_first_pass_avoided", "value": true },
+        {
+          "type": "log",
+          "text": "Brush cracks nearby. The sentry checks the clearing, misses the root hollow, and moves on. He is still searching."
+        }
+      ]
+    },
+    {
+      "id": "evt_sentry_first_search_found",
+      "trigger": {
+        "type": "scheduledBoundary",
+        "boundaryId": "hollow_sentry_first_search"
+      },
+      "conditions": [
+        { "type": "region", "regionId": "amulet_hollow" },
+        { "type": "flag", "flag": "bandit_wall_cleared", "equals": false },
+        { "type": "loopFlag", "flag": "sentry_down", "equals": false },
+        { "type": "loopFlag", "flag": "sentry_engaged", "equals": false },
+        { "type": "loopFlag", "flag": "hidden", "equals": false }
+      ],
+      "priority": 70,
+      "effects": [
+        {
+          "type": "interruptActiveTask",
+          "logText": "The sentry crashes through the brush and tears you away from what you were doing."
+        },
+        { "type": "setLoopFlag", "flag": "sentry_engaged", "value": true },
+        { "type": "log", "text": "The west sentry finds you in the Hollow." },
+        {
+          "type": "forceAction",
+          "actionId": "act_fight_bandit_sentry",
+          "unavailableEndLoop": {
+            "cause": "death",
+            "headline": "The sentry finds you unarmed. With no viable way past him, he kills you in the Hollow."
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_sentry_final_search_found",
+      "trigger": {
+        "type": "scheduledBoundary",
+        "boundaryId": "hollow_sentry_final_search"
+      },
+      "conditions": [
+        { "type": "region", "regionId": "amulet_hollow" },
+        { "type": "flag", "flag": "bandit_wall_cleared", "equals": false },
+        { "type": "loopFlag", "flag": "sentry_down", "equals": false },
+        { "type": "loopFlag", "flag": "sentry_engaged", "equals": false }
+      ],
+      "priority": 70,
+      "effects": [
+        {
+          "type": "interruptActiveTask",
+          "logText": "The search tightens. The sentry reaches you before the work is finished."
+        },
+        { "type": "setLoopFlag", "flag": "sentry_engaged", "value": true },
+        { "type": "log", "text": "Hiding bought one pass, not safety. The west sentry finds you." },
+        {
+          "type": "forceAction",
+          "actionId": "act_fight_bandit_sentry",
+          "unavailableEndLoop": {
+            "cause": "death",
+            "headline": "The sentry finds you without a usable defense. He kills you in the Hollow."
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_sentry_exit_intercept",
+      "trigger": { "type": "travelStarted", "fromRegionId": "amulet_hollow" },
+      "conditions": [
+        { "type": "flag", "flag": "bandit_wall_cleared", "equals": false },
+        { "type": "loopFlag", "flag": "sentry_down", "equals": false },
+        { "type": "loopFlag", "flag": "sentry_hunt_active", "equals": true },
+        { "type": "loopFlag", "flag": "sentry_engaged", "equals": false }
+      ],
+      "repeatable": true,
+      "priority": 95,
+      "effects": [
+        {
+          "type": "interruptActiveTask",
+          "logText": "You try to leave the Hollow, but the sentry cuts across the trail before you can get clear."
+        },
+        { "type": "setLoopFlag", "flag": "sentry_engaged", "value": true },
+        { "type": "log", "text": "The unresolved sentry controls the Hollow exits. Leaving means facing him now." },
+        {
+          "type": "forceAction",
+          "actionId": "act_fight_bandit_sentry",
+          "unavailableEndLoop": {
+            "cause": "death",
+            "headline": "The sentry catches you trying to leave the Hollow with no viable defense and kills you."
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_sentry_engaged",
+      "trigger": { "type": "actionStarted", "actionId": "act_fight_bandit_sentry" },
+      "conditions": [
+        { "type": "loopFlag", "flag": "sentry_down", "equals": false }
+      ],
+      "repeatable": true,
+      "priority": 90,
+      "effects": [
+        { "type": "setLoopFlag", "flag": "sentry_engaged", "value": true }
+      ]
+    },
+    {
+      "id": "evt_sentry_disengaged",
+      "trigger": { "type": "actionCancelled", "actionId": "act_fight_bandit_sentry" },
+      "conditions": [
+        { "type": "flag", "flag": "bandit_wall_cleared", "equals": false },
+        { "type": "loopFlag", "flag": "sentry_down", "equals": false },
+        { "type": "loopFlag", "flag": "sentry_hunt_active", "equals": true }
+      ],
+      "repeatable": true,
+      "priority": 90,
+      "effects": [
+        { "type": "setLoopFlag", "flag": "sentry_engaged", "value": false },
+        { "type": "log", "text": "You break off, but the sentry is already on you. There is no return to casual work." },
+        {
+          "type": "forceAction",
+          "actionId": "act_fight_bandit_sentry",
+          "unavailableEndLoop": {
+            "cause": "death",
+            "headline": "You break from the sentry with no viable defense left. He catches and kills you in the Hollow."
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_hollow_hunt_after_binding",
+      "trigger": { "type": "actionPerformed", "actionId": "act_wear_amulet" },
+      "conditions": [
+        { "type": "flag", "flag": "bandit_wall_cleared", "equals": false }
+      ],
+      "priority": -10,
+      "effects": [
+        { "type": "setLoopFlag", "flag": "sentry_hunt_active", "value": true },
+        { "type": "scheduleBoundary", "boundaryId": "hollow_sentry_first_search", "delaySec": 1500 },
+        { "type": "scheduleBoundary", "boundaryId": "hollow_sentry_final_search", "delaySec": 2700 },
+        {
+          "type": "log",
+          "text": "Boots move through the brush. The west sentry is searching the Hollow; you cannot stay exposed."
+        }
+      ]
+    },
+    {
+      "id": "evt_hollow_hunt_loop_start",
+      "trigger": { "type": "loopStart" },
+      "conditions": [
+        { "type": "flag", "flag": "wore_amulet_once", "equals": true },
+        { "type": "flag", "flag": "bandit_wall_cleared", "equals": false }
+      ],
+      "priority": 80,
+      "effects": [
+        { "type": "setLoopFlag", "flag": "sentry_hunt_active", "value": true },
+        { "type": "scheduleBoundary", "boundaryId": "hollow_sentry_first_search", "delaySec": 1500 },
+        { "type": "scheduleBoundary", "boundaryId": "hollow_sentry_final_search", "delaySec": 2700 },
+        {
+          "type": "log",
+          "text": "The west sentry is already searching the Hollow. You know the first sweep will not be the last."
+        }
+      ]
+    },
+    {
       "id": "evt_shadowed",
       "trigger": {
         "type": "location",
@@ -501,6 +712,16 @@
         "actionId": "act_fight_bandit_sentry"
       },
       "effects": [
+        {
+          "type": "setLoopFlag",
+          "flag": "sentry_down",
+          "value": true
+        },
+        {
+          "type": "setLoopFlag",
+          "flag": "sentry_hunt_active",
+          "value": false
+        },
         {
           "type": "setLoopFlag",
           "flag": "path_open",

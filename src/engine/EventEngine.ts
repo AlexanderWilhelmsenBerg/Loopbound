@@ -5,7 +5,7 @@ import { explorationProgress } from "./modifiers";
 import { D } from "./num";
 import { appendActivityLog, humanizeId } from "./activityLog";
 import { raiseSkillCeilingAtLeast } from "./skills";
-import { transitionLoopState } from "./deadlines";
+import { scheduleBoundary, transitionLoopState } from "./deadlines";
 
 // ---------------------------------------------------------------------------
 // EventEngine (spec §9.2) — a generic rules evaluator, never per-event code.
@@ -30,6 +30,7 @@ export interface EffectContext {
     effectPolicy: EffectPolicy
   ) => void;
   grantResource: (resourceId: string, amount: number) => void;
+  forceAction?: (actionId: string, unavailableEndLoop?: { cause: LoopEndCause; headline: string }) => void;
   toast: (text: string) => void;
   playMusicCue: (cueId: string) => void;
 }
@@ -38,8 +39,12 @@ export type TriggerPayload =
   | { kind: "loopStart" }
   | { kind: "location"; regionId: string }
   | { kind: "actionPerformed"; actionId: string }
+  | { kind: "actionStarted"; actionId: string }
+  | { kind: "actionCancelled"; actionId: string }
+  | { kind: "travelStarted"; fromRegionId: string; toRegionId: string }
   | { kind: "flagSet"; flag: string }
   | { kind: "inLoopBoundary"; sec: number }
+  | { kind: "scheduledBoundary"; boundaryId: string }
   | { kind: "catastropheDeadlineReached"; profileId: string }
   | { kind: "tick" };
 
@@ -51,10 +56,18 @@ function triggerMatches(state: GameState, trigger: Trigger, payload: TriggerPayl
       return trigger.type === "location" && trigger.regionId === payload.regionId;
     case "actionPerformed":
       return trigger.type === "actionPerformed" && trigger.actionId === payload.actionId;
+    case "actionStarted":
+      return trigger.type === "actionStarted" && trigger.actionId === payload.actionId;
+    case "actionCancelled":
+      return trigger.type === "actionCancelled" && trigger.actionId === payload.actionId;
+    case "travelStarted":
+      return trigger.type === "travelStarted" && trigger.fromRegionId === payload.fromRegionId;
     case "flagSet":
       return trigger.type === "flagSet" && trigger.flag === payload.flag;
     case "inLoopBoundary":
       return trigger.type === "inLoopBoundary" && trigger.sec === payload.sec;
+    case "scheduledBoundary":
+      return trigger.type === "scheduledBoundary" && trigger.boundaryId === payload.boundaryId;
     case "catastropheDeadlineReached":
       return trigger.type === "catastropheDeadlineReached" && trigger.profileId === payload.profileId;
     case "tick":
@@ -290,6 +303,16 @@ function applyEffect(
       }
       break;
     }
+    case "forceAction":
+      if (!ctx.forceAction) {
+        console.warn("[events] forceAction requires an injected engine service", { sourceEventId });
+        break;
+      }
+      ctx.forceAction(eff.actionId, eff.unavailableEndLoop);
+      break;
+    case "scheduleBoundary":
+      scheduleBoundary(state, eff.boundaryId, eff.delaySec);
+      break;
     case "gateAptitudeTier": {
       const aptitude = state.persistent.aptitude[eff.school];
       if (!aptitude || aptitude.level < eff.tier) break;

@@ -9,6 +9,46 @@ import { allConditionsMet } from "./conditions";
 
 const EPSILON = 1e-6;
 
+const SCHEDULED_BOUNDARY_PREFIX = "engine:scheduledBoundary:";
+
+export function scheduleBoundary(
+  state: GameState,
+  boundaryId: string,
+  delaySec: number
+): void {
+  if (!boundaryId || !Number.isFinite(delaySec) || delaySec < 0) return;
+  state.loop.worldState[`${SCHEDULED_BOUNDARY_PREFIX}${boundaryId}`] =
+    state.loop.inLoopClockSec + delaySec;
+}
+
+function scheduledBoundarySec(state: GameState, boundaryId: string): number | null {
+  const value = state.loop.worldState[`${SCHEDULED_BOUNDARY_PREFIX}${boundaryId}`];
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+export function dueScheduledBoundaryIds(
+  state: GameState,
+  content: ContentIndex
+): string[] {
+  const ids = new Set<string>();
+  for (const event of content.storyEvents) {
+    if (event.trigger.type !== "scheduledBoundary") continue;
+    const sec = scheduledBoundarySec(state, event.trigger.boundaryId);
+    if (sec !== null && sec <= state.loop.inLoopClockSec + EPSILON) {
+      ids.add(event.trigger.boundaryId);
+    }
+  }
+  return [...ids].sort((a, b) => {
+    const aSec = scheduledBoundarySec(state, a) ?? Number.POSITIVE_INFINITY;
+    const bSec = scheduledBoundarySec(state, b) ?? Number.POSITIVE_INFINITY;
+    return aSec - bSec || a.localeCompare(b);
+  });
+}
+
+export function clearScheduledBoundary(state: GameState, boundaryId: string): void {
+  delete state.loop.worldState[`${SCHEDULED_BOUNDARY_PREFIX}${boundaryId}`];
+}
+
 function hasOwn(record: object, key: PropertyKey): boolean {
   return Object.prototype.hasOwnProperty.call(record, key);
 }
@@ -84,6 +124,15 @@ export function transitionLoopState(
 export function repairPhysicalDeadlineState(state: GameState, content: ContentIndex): void {
   const loop = state.loop;
   if (!loop.resolvedBoundaries) loop.resolvedBoundaries = [];
+
+  // Scheduled local boundaries are physical loop state. Malformed imported
+  // timestamps fail closed at the current clock rather than silently erasing a threat.
+  for (const [key, value] of Object.entries(loop.worldState)) {
+    if (!key.startsWith(SCHEDULED_BOUNDARY_PREFIX)) continue;
+    if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
+      loop.worldState[key] = Math.max(0, loop.inLoopClockSec);
+    }
+  }
 
   const loopRecord = loop as unknown as Record<string, unknown>;
   const rawDoomValue = loopRecord.doomClock;
@@ -191,6 +240,20 @@ export function unresolvedStrictBoundaryEvents(
     });
 }
 
+export function secondsUntilNextScheduledBoundary(
+  state: GameState,
+  content: ContentIndex
+): number {
+  let next = Number.POSITIVE_INFINITY;
+  for (const event of content.storyEvents) {
+    if (event.trigger.type !== "scheduledBoundary") continue;
+    const sec = scheduledBoundarySec(state, event.trigger.boundaryId);
+    if (sec === null) continue;
+    next = Math.min(next, Math.max(0, sec - state.loop.inLoopClockSec));
+  }
+  return next;
+}
+
 /** Physical split point used by both live and offline progression. */
 export function secondsUntilNextPhysicalBoundary(
   state: GameState,
@@ -206,6 +269,15 @@ export function secondsUntilNextPhysicalBoundary(
     const left = event.trigger.sec - state.loop.inLoopClockSec;
     if (left > EPSILON) next = Math.min(next, left);
     else if (left >= -EPSILON) return 0;
+  }
+  for (const event of content.storyEvents) {
+    if (event.trigger.type !== "scheduledBoundary") continue;
+    const sec = scheduledBoundarySec(state, event.trigger.boundaryId);
+    if (sec === null) continue;
+    const left = sec - state.loop.inLoopClockSec;
+    if (left > EPSILON) next = Math.min(next, left);
+    else if (left >= -EPSILON) return 0;
+    else return 0;
   }
   return Math.max(0, next);
 }

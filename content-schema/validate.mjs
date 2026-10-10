@@ -25,15 +25,15 @@ function load(rel) {
 }
 
 const TRIGGER_TYPES = new Set([
-  "loopStart", "location", "actionPerformed", "flagSet",
-  "inLoopTimeAtLeast", "inLoopBoundary", "catastropheDeadlineReached",
+  "loopStart", "location", "actionPerformed", "actionStarted", "actionCancelled", "travelStarted", "flagSet",
+  "inLoopTimeAtLeast", "inLoopBoundary", "scheduledBoundary", "catastropheDeadlineReached",
   "resourceThreshold", "aptitudeAtLeast", "explorationAtLeast",
 ]);
 const EFFECT_TYPES = new Set([
   "setFlag", "setLoopFlag", "showDialogue", "grantLore", "grantJournal",
   "unlockAction", "unlockRegion", "grantResource", "grantAptitudeXp",
   "grantMuscleMemory", "grantRecipe", "raiseSkillCeilingAtLeast", "transitionLoopState",
-  "interruptActiveTask", "endLoop", "log", "notable",
+  "interruptActiveTask", "forceAction", "scheduleBoundary", "endLoop", "log", "notable",
   "playMusicCue", "achievement",
 ]);
 const CONDITION_TYPES = new Set([
@@ -264,6 +264,32 @@ function checkEffects(file, where, effects) {
         (typeof e.logText !== "string" || e.logText.trim().length === 0)
       ) {
         err(file, `${where}: interruptActiveTask logText must be non-blank when present`);
+      }
+    }
+    if (e.type === "scheduleBoundary") {
+      if (typeof e.boundaryId !== "string" || e.boundaryId.trim().length === 0) {
+        err(file, `${where}: scheduleBoundary needs a non-empty boundaryId`);
+      }
+      if (typeof e.delaySec !== "number" || !Number.isFinite(e.delaySec) || e.delaySec < 0) {
+        err(file, `${where}: scheduleBoundary delaySec must be finite and non-negative`);
+      }
+    }
+    if (e.type === "forceAction") {
+      if (typeof e.actionId !== "string" || e.actionId.trim().length === 0) {
+        err(file, `${where}: forceAction needs a non-empty actionId`);
+      }
+      if (e.unavailableEndLoop !== undefined) {
+        const fallback = e.unavailableEndLoop;
+        if (!fallback || typeof fallback !== "object" || Array.isArray(fallback)) {
+          err(file, `${where}: forceAction unavailableEndLoop must be an object when present`);
+        } else {
+          if (!["death", "voluntary_reset", "objective_complete", "doom_clock_expired"].includes(fallback.cause)) {
+            err(file, `${where}: forceAction unavailableEndLoop has invalid cause`);
+          }
+          if (typeof fallback.headline !== "string" || fallback.headline.trim().length === 0) {
+            err(file, `${where}: forceAction unavailableEndLoop headline must be non-blank`);
+          }
+        }
       }
     }
     if (e.type === "raiseSkillCeilingAtLeast") {
@@ -745,6 +771,11 @@ function checkReferences(packs) {
   const ids = (key) => new Set(all(key).map((x) => x.id));
   const regions = ids("regions"), resources = ids("resources"), actions = ids("actions"), skills = ids("skills");
   const dialogues = ids("dialogues"), topics = ids("journalTopics"), lore = ids("loreFragments");
+  const scheduledBoundaryIds = new Set(
+    all("storyEvents")
+      .filter((event) => event?.trigger?.type === "scheduledBoundary")
+      .map((event) => event.trigger.boundaryId)
+  );
   const generators = ids("generators"), deposits = ids("deposits");
   const loopStateMachines = ids("loopStateMachines"), catastropheProfiles = ids("catastropheProfiles");
   const deadlineKnowledge = ids("deadlineKnowledge");
@@ -767,6 +798,10 @@ function checkReferences(packs) {
         if (e.type === "grantJournal") need(topics, e.topicId, file, where, "journalTopic");
         if (e.type === "grantLore") need(lore, e.loreId, file, where, "loreFragment");
         if (e.type === "unlockAction") need(actions, e.actionId, file, where, "action");
+        if (e.type === "forceAction") need(actions, e.actionId, file, where, "action");
+        if (e.type === "scheduleBoundary" && !scheduledBoundaryIds.has(e.boundaryId)) {
+          err(file, `${where}: scheduleBoundary references unknown scheduled boundary "${e.boundaryId}"`);
+        }
         if (e.type === "unlockRegion") need(regions, e.regionId, file, where, "region");
         if (e.type === "grantResource") need(resources, e.resourceId, file, where, "resource");
         if (e.type === "raiseSkillCeilingAtLeast") need(skills, e.skillId, file, where, "Skill");
@@ -888,13 +923,19 @@ function checkReferences(packs) {
     for (const evt of pack?.storyEvents ?? []) {
       refEffects(`event ${evt.id}`, evt.effects);
       if (evt.trigger?.type === "location") need(regions, evt.trigger.regionId, file, `event ${evt.id}`, "region");
-      if (evt.trigger?.type === "actionPerformed") need(actions, evt.trigger.actionId, file, `event ${evt.id}`, "action");
+      if (evt.trigger?.type === "travelStarted") need(regions, evt.trigger.fromRegionId, file, `event ${evt.id}`, "region");
+      if (evt.trigger?.type === "actionPerformed" || evt.trigger?.type === "actionStarted" || evt.trigger?.type === "actionCancelled") need(actions, evt.trigger.actionId, file, `event ${evt.id}`, "action");
       if (evt.trigger?.type === "resourceThreshold") need(resources, evt.trigger.resourceId, file, `event ${evt.id}`, "resource");
       if (evt.trigger?.type === "explorationAtLeast") need(regions, evt.trigger.regionId, file, `event ${evt.id}`, "region");
+      if (evt.trigger?.type === "scheduledBoundary") {
+        if (typeof evt.trigger.boundaryId !== "string" || evt.trigger.boundaryId.trim().length === 0) {
+          err(file, `event ${evt.id}: scheduledBoundary boundaryId must be non-empty`);
+        }
+      }
       if (evt.trigger?.type === "catastropheDeadlineReached") {
         need(catastropheProfiles, evt.trigger.profileId, file, `event ${evt.id}`, "catastrophe profile");
         for (const effect of evt.effects ?? []) {
-          if (effect.type === "transitionLoopState" || effect.type === "interruptActiveTask" || effect.type === "endLoop") {
+          if (effect.type === "transitionLoopState" || effect.type === "interruptActiveTask" || effect.type === "forceAction" || effect.type === "scheduleBoundary" || effect.type === "endLoop") {
             err(file, `event ${evt.id}: catastropheDeadlineReached hooks cannot escape or mutate physical expiry`);
           }
         }

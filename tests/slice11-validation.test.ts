@@ -194,4 +194,32 @@ describe("Slice 11 editable-content validation", () => {
     expect(() => validateEditableContent(transitions)).toThrow(/transitions must remain exactly/i);
   });
 
+  it("validates scheduled local boundaries and forced-action references", () => {
+    const badSchedule = editable();
+    const huntStart = badSchedule.storyEvents.find((event) => event.id === "evt_hollow_hunt_loop_start")!;
+    const schedule = huntStart.effects.find((effect) => effect.type === "scheduleBoundary");
+    if (!schedule || schedule.type !== "scheduleBoundary") throw new Error("missing scheduleBoundary");
+    schedule.boundaryId = "missing_boundary";
+    expect(() => validateEditableContent(badSchedule)).toThrow(/unknown boundary|unknown scheduled boundary/i);
+
+    const badForce = editable();
+    const found = badForce.storyEvents.find((event) => event.id === "evt_sentry_first_search_found")!;
+    const force = found.effects.find((effect) => effect.type === "forceAction");
+    if (!force || force.type !== "forceAction") throw new Error("missing forceAction");
+    force.actionId = "missing_action";
+    expect(() => validateEditableContent(badForce)).toThrow(/forceAction.*unknown action|unknown action/i);
+
+    const badCancel = editable();
+    const disengaged = badCancel.storyEvents.find((event) => event.id === "evt_sentry_disengaged")!;
+    if (disengaged.trigger.type !== "actionCancelled") throw new Error("missing actionCancelled");
+    disengaged.trigger.actionId = "missing_action";
+    expect(() => validateEditableContent(badCancel)).toThrow(/unknown action trigger|unknown action/i);
+
+    const badTravel = editable();
+    const intercept = badTravel.storyEvents.find((event) => event.id === "evt_sentry_exit_intercept")!;
+    if (intercept.trigger.type !== "travelStarted") throw new Error("missing travelStarted");
+    intercept.trigger.fromRegionId = "missing_region";
+    expect(() => validateEditableContent(badTravel)).toThrow(/unknown travel-start region|unknown.*region/i);
+  });
+
 });

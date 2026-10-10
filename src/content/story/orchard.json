@@ -301,7 +301,7 @@
     {
       "id": "evt_orchard_raid",
       "trigger": {
-        "type": "inLoopTimeAtLeast",
+        "type": "inLoopBoundary",
         "sec": 2700
       },
       "conditions": [
@@ -313,6 +313,10 @@
       ],
       "priority": 80,
       "effects": [
+        {
+          "type": "interruptActiveTask",
+          "logText": "The raid erupts across the orchard. Whatever you were doing stops now."
+        },
         {
           "type": "setFlag",
           "flag": "prologue_played",

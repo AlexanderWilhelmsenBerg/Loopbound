@@ -817,6 +817,47 @@ function validateReservedLoopStateWrites(
         `${where} cannot write loop state machine "${effect.flag}" with setLoopFlag; use transitionLoopState.`
       );
     }
+    if (effect.type === "scheduleBoundary") {
+      if (typeof effect.boundaryId !== "string" || effect.boundaryId.trim().length === 0) {
+        throw new Error(`${where} scheduleBoundary boundaryId must be non-empty.`);
+      }
+      if (typeof effect.delaySec !== "number" || !Number.isFinite(effect.delaySec) || effect.delaySec < 0) {
+        throw new Error(`${where} scheduleBoundary delaySec must be finite and non-negative.`);
+      }
+      const knownBoundary = (content.storyEvents ?? []).some(
+        (event) => event.trigger?.type === "scheduledBoundary" && event.trigger.boundaryId === effect.boundaryId
+      );
+      if (!knownBoundary) {
+        throw new Error(`${where} scheduleBoundary references unknown boundary: ${effect.boundaryId}`);
+      }
+    }
+    if (effect.type === "forceAction") {
+      if (
+        typeof effect.actionId !== "string" ||
+        !content.actions ||
+        !hasOwn(content.actions, effect.actionId)
+      ) {
+        throw new Error(`${where} forceAction references unknown action: ${String(effect.actionId)}`);
+      }
+      if (effect.unavailableEndLoop !== undefined) {
+        const fallback = effect.unavailableEndLoop;
+        if (!fallback || typeof fallback !== "object" || Array.isArray(fallback)) {
+          throw new Error(`${where} forceAction unavailableEndLoop must be an object when present.`);
+        }
+        const record = fallback as Record<string, unknown>;
+        if (
+          record.cause !== "death" &&
+          record.cause !== "voluntary_reset" &&
+          record.cause !== "objective_complete" &&
+          record.cause !== "doom_clock_expired"
+        ) {
+          throw new Error(`${where} forceAction unavailableEndLoop has invalid cause.`);
+        }
+        if (typeof record.headline !== "string" || record.headline.trim().length === 0) {
+          throw new Error(`${where} forceAction unavailableEndLoop headline must be non-blank.`);
+        }
+      }
+    }
   }
 }
 
@@ -875,6 +916,30 @@ function validateStoryEventArchitecture(content: Partial<ContentIndex>): void {
       );
     }
     const trigger = event.trigger as unknown as Record<string, unknown>;
+    if (
+      trigger.type === "actionStarted" ||
+      trigger.type === "actionCancelled" ||
+      trigger.type === "actionPerformed"
+    ) {
+      if (typeof trigger.actionId !== "string" || !actionIds.has(trigger.actionId)) {
+        throw new Error(`StoryEvent ${event.id} references unknown action trigger: ${String(trigger.actionId)}`);
+      }
+    }
+    if (trigger.type === "travelStarted") {
+      if (
+        typeof trigger.fromRegionId !== "string" ||
+        !Object.prototype.hasOwnProperty.call(content.regions, trigger.fromRegionId)
+      ) {
+        throw new Error(
+          `StoryEvent ${event.id} references unknown travel-start region: ${String(trigger.fromRegionId)}`
+        );
+      }
+    }
+    if (trigger.type === "scheduledBoundary") {
+      if (typeof trigger.boundaryId !== "string" || trigger.boundaryId.trim().length === 0) {
+        throw new Error(`StoryEvent ${event.id} scheduledBoundary boundaryId must be non-empty.`);
+      }
+    }
     if (trigger.type === "inLoopBoundary") {
       const sec = finiteNumber(trigger.sec, `StoryEvent ${event.id} inLoopBoundary sec`, {
         min: 0,
@@ -950,7 +1015,7 @@ function validateStoryEventArchitecture(content: Partial<ContentIndex>): void {
       }
       if (
         trigger.type === "catastropheDeadlineReached" &&
-        (effect.type === "transitionLoopState" || effect.type === "interruptActiveTask" || effect.type === "endLoop")
+        (effect.type === "transitionLoopState" || effect.type === "interruptActiveTask" || effect.type === "forceAction" || effect.type === "scheduleBoundary" || effect.type === "endLoop")
       ) {
         throw new Error(`${where} cannot mutate/escape physical catastrophe expiry.`);
       }

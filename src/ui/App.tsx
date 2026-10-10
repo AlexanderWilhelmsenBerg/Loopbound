@@ -326,8 +326,10 @@ function CharacterPanel() {
           (m) => m.id === task.methodId,
         ) ?? g.content.actions[task.id]?.methods[0])
       : null;
+  const forcedAction = g.forcedAction();
   const canStopTask =
-    task?.kind === "study" || task?.kind === "travel" || !taskMethod?.committed;
+    !forcedAction &&
+    (task?.kind === "study" || task?.kind === "travel" || !taskMethod?.committed);
   const takingDamage =
     task?.kind === "action" &&
     (task.healthLostThisAttempt ?? 0) > 0 &&
@@ -519,6 +521,10 @@ function CharacterPanel() {
                 >
                   Stop
                 </button>
+              ) : forcedAction ? (
+                <span className="hint">
+                  Forced encounter — resolve {g.template(forcedAction.displayName)}
+                </span>
               ) : (
                 <span className="hint">Committed</span>
               )}

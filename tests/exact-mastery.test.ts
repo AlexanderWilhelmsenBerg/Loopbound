@@ -181,6 +181,8 @@ describe("Slice 3 finite exact Mastery", () => {
     const local = travelPracticeRepId("amulet_hollow");
     g.state.persistent.muscleMemory.lifetimeReps[local] = curve.hardCapReps - 0.1;
     g.state.loop.worldState.path_open = true;
+    g.state.loop.worldState.sentry_down = true;
+    g.state.loop.worldState.sentry_hunt_active = false;
 
     expect(g.travelTo("forest_path")).toBe(true);
     g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec + 1);
@@ -191,6 +193,8 @@ describe("Slice 3 finite exact Mastery", () => {
     g.voluntaryReset();
     g.beginNextLoop();
     g.state.loop.worldState.path_open = true;
+    g.state.loop.worldState.sentry_down = true;
+    g.state.loop.worldState.sentry_hunt_active = false;
     const broadBefore = practiceReps(g.state, TRAVEL_GROUP_REP);
     const localSpeedAtCap = masteryCurveSpeed(exactPracticeReps(g.state, local, curve), curve);
 

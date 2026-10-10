@@ -676,6 +676,26 @@ describe("content-schema/validate.mjs", () => {
     expect(output).toContain("exact stage cannot author text");
   });
 
+  it("rejects an actionCancelled trigger that references an unknown action", () => {
+    patchPack("src/content/story/hollow.json", (pack) => {
+      const disengaged = pack.storyEvents.find((event: { id: string }) => event.id === "evt_sentry_disengaged");
+      disengaged.trigger.actionId = "missing_action";
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain('unknown action "missing_action"');
+  });
+
+  it("rejects a travelStarted trigger that references an unknown origin region", () => {
+    patchPack("src/content/story/hollow.json", (pack) => {
+      const intercept = pack.storyEvents.find((event: { id: string }) => event.id === "evt_sentry_exit_intercept");
+      intercept.trigger.fromRegionId = "missing_region";
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain('unknown region "missing_region"');
+  });
+
   it("accepts a generic zero-second inLoopBoundary", () => {
     patchPack("src/content/story/tower.json", (pack) => {
       pack.storyEvents.push({
