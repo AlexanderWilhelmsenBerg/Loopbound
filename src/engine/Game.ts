@@ -36,7 +36,6 @@ import {
   depositRemaining,
   effectiveActionTimeSec,
   resolveTravelEdgeTime,
-  explorationKey,
   explorationMilestoneKey,
   explorationProgress,
   persistentWorkProgress,
