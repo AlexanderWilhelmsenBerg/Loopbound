@@ -93,6 +93,9 @@ describe("editable content framework", () => {
     b.persistentWork.key = "work_research_unique";
     a.persistentWork.unitsPerAction = Infinity;
     expect(() => validateEditableContent(content)).toThrow(/persistentWork.unitsPerAction/i);
+    a.persistentWork.unitsPerAction = 25;
+    a.persistentWork.key = "explore_amulet_hollow";
+    expect(() => validateEditableContent(content)).toThrow(/research key/i);
   });
 
   it("uses separate exact-task and group ledgers for a real action", () => {
