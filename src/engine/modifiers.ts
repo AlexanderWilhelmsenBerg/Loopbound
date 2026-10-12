@@ -4,6 +4,7 @@ import type {
   ContentIndex,
   ExactMasteryCurveConfig,
   ExplorationMilestone,
+  PersistentWorkDef,
   MasteryCurveConfig,
   TravelEdge,
 } from "../model/content";
@@ -379,13 +380,33 @@ export function sweepsThisLoop(state: GameState, regionId: string): number {
   return state.loop.sweepsThisLoop?.[regionId] ?? 0;
 }
 
-export function maxSweepsPerLoop(content: ContentIndex): number {
-  return Math.max(1, content.balance.exploration?.maxSweepsPerLoop ?? 3);
+/** There is no artificial per-loop survey quota. Time, danger, and the
+ *  escalating cost of revisiting already-known ground constrain the player. */
+export function canSweepAgain(state: GameState, _content: ContentIndex, regionId: string): boolean {
+  return explorationProgress(state, regionId) < 100;
 }
 
-export function canSweepAgain(state: GameState, content: ContentIndex, regionId: string): boolean {
-  if (explorationProgress(state, regionId) >= 100) return false;
-  return sweepsThisLoop(state, regionId) < maxSweepsPerLoop(content);
+/** All work projects share the same persistent numeric ledger. A research
+ *  project's key must be independent of the region survey key, including on
+ *  imported saves already at 100% survey. */
+export function validPersistentWork(work: PersistentWorkDef | undefined): boolean {
+  return !!work &&
+    /^(work_[a-zA-Z0-9_]+|explore_[a-zA-Z0-9_]+)$/.test(work.key) &&
+    Number.isFinite(work.goal) && work.goal > 0 &&
+    Number.isFinite(work.unitsPerAction) && work.unitsPerAction > 0 &&
+    work.unitsPerAction <= work.goal;
+}
+
+export function persistentWorkProgress(state: GameState, work: PersistentWorkDef): number {
+  if (!validPersistentWork(work)) return 0;
+  const raw = state.persistent.progress?.[work.key] ?? 0;
+  return typeof raw === "number" && Number.isFinite(raw)
+    ? Math.max(0, Math.min(work.goal, raw))
+    : 0;
+}
+
+export function persistentWorkRemaining(state: GameState, work: PersistentWorkDef): number {
+  return Math.max(0, work.goal - persistentWorkProgress(state, work));
 }
 
 /** Milestones at or below current progress. Progress only ever rises, so this
@@ -441,6 +462,13 @@ export function effectiveActionTimeSec(
     const divisor = Math.max(1, cfg?.crossLoopTimePenaltyDivisor ?? 200);
     effective *= Math.pow(growth, sweepsThisLoop(state, action.regionId));
     effective *= 1 + explorationProgress(state, action.regionId) / divisor;
+  }
+  if (action.persistentWork && validPersistentWork(action.persistentWork)) {
+    // A partly finished project needs only the outstanding work, never another
+    // full sweep. This applies equally to research and region surveys.
+    const work = action.persistentWork;
+    const remaining = persistentWorkRemaining(state, work);
+    effective *= Math.min(work.unitsPerAction, remaining) / work.unitsPerAction;
   }
   return Math.max(1, effective);
 }
