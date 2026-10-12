@@ -1118,7 +1118,10 @@ export class Game {
     const region = this.content.regions[regionId];
     if (!region?.exploration) return;
     for (const milestone of region.exploration.milestones) {
-      if (milestone.percent <= before || milestone.percent > after) continue;
+      // Floating-point time partitions may land a completed sweep a few
+      // nanounits short of an authored threshold. This tolerance must never
+      // jump a meaningful amount of unearned work.
+      if (milestone.percent <= before || milestone.percent > after + 1e-6) continue;
       this.resolveMilestone(milestone);
       if (this.state.loop.ended) return;
     }
