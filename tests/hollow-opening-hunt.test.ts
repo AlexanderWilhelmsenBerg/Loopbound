@@ -145,7 +145,10 @@ describe("Hollow opening sentry hunt", () => {
     expect(g.state.loop.ended?.cause).toBe("death");
     expect(g.summary?.headline).toMatch(/sentry finds you unarmed/i);
     expect(g.state.loop.activeTask).toBeNull();
-    expect(explorationProgress(g.state, "amulet_hollow")).toBe(0);
+    // Interrupted work retains the ground actually walked; the sentry still
+    // kills at the same boundary, and no full-sweep rewards are awarded.
+    expect(explorationProgress(g.state, "amulet_hollow")).toBeGreaterThan(0);
+    expect(explorationProgress(g.state, "amulet_hollow")).toBeLessThan(10);
   });
 
   it("does not award Hide protection when the first boundary interrupts Hide before completion", () => {
@@ -329,6 +332,9 @@ describe("Hollow opening sentry hunt", () => {
 
     expect(g.state.loop.inLoopClockSec).toBeCloseTo(1500, 3);
     expect(g.state.loop.ended?.cause).toBe("death");
-    expect(explorationProgress(g.state, "amulet_hollow")).toBe(0);
+    // Interrupted work retains the ground actually walked; the sentry still
+    // kills at the same boundary, and no full-sweep rewards are awarded.
+    expect(explorationProgress(g.state, "amulet_hollow")).toBeGreaterThan(0);
+    expect(explorationProgress(g.state, "amulet_hollow")).toBeLessThan(10);
   });
 });
