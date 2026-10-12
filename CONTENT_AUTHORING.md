@@ -118,16 +118,20 @@ has exactly one home and an explorable region cannot ship without its verb:
 
 Rules worth knowing before you author one:
 
-- **Percentages ascend strictly**, and a milestone normally fires on the sweep
-  that *crosses* it. What makes it once-per-save is not the crossing, though: it
-  is the ledger entry `persistent.progress["milestone_<id>"]` the engine writes
-  when it resolves one. That distinction matters the moment you *add* a
-  milestone. A save already standing at or past its percent can never cross it —
-  a fully surveyed region never moves again, and Explore stops being offered
-  there — so the engine also resolves any unrecorded standing milestone at the
-  next loop start. Saves therefore pick up POIs authored later, one loop late,
-  and never twice. Nothing you author has to opt in; just do not assume a
-  milestone's effects run on a *sweep*.
+- **Survey progress is continuous and permanent.** The engine banks each
+  legitimately lived second of a generated Explore action into
+  `persistent.progress["explore_<regionId>"]` (0–100). Cancellation, death,
+  saving mid-action and a new loop keep partial work. A complete sweep still
+  increments this loop's sweep counter for time growth, but there is **no**
+  arbitrary per-loop sweep quota. The project's final fraction is awarded on
+  action completion, after physical deadline resolution.
+- **Milestone percentages ascend strictly.** Crossing one while exploring writes
+  `persistent.progress["milestone_<id>"]`, applying its effects once.
+  A pre-existing 100% survey is **not proof of any newly introduced discovery**:
+  new milestones are not automatically backfilled from old percentage saves.
+  Use `"backfillFromSurvey": true` *only* when a separately audited legacy
+  milestone was unavoidably earned by the old survey. The default is false;
+  advanced Skill-gated findings should instead have their own work project.
 - **Milestone payloads use `Effect`**, the same union as events and dialogue
   choices — not `Grant`. A wrong `type` silently does nothing.
 - **Point-of-interest journal topics use the `poi_` prefix.** Slice 11 technical
@@ -143,6 +147,68 @@ Rules worth knowing before you author one:
   some milestone. A test in `tests/content.test.ts` enforces exactly that; the
   orchard, which has no track, keeps search-based discovery because nothing else
   there could ever make the discovery.
+
+## Persistent research / work projects
+
+Any repeatable authored action can own a `persistentWork` block. It shares the
+same simulation-clock primitive as generated region surveys, without sharing
+their progress. This is the foundation for later Skill-gated investigations
+(including previously 100%-surveyed regions), inscriptions and magical literacy.
+
+```json
+{
+  "id": "act_research_forest_spoor",
+  "displayName": "Study old spoor",
+  "regionId": "forest_path",
+  "category": "Study",
+  "exertion": "Light",
+  "persistence": ["persistentProgress", "persistentCompletion"],
+  "repeatable": true,
+  "visibleIf": [
+    { "type": "skillAtLeast", "skillId": "swordsmanship", "competence": 10 }
+  ],
+  "persistentWork": {
+    "key": "work_forest_spoor",
+    "goal": 100,
+    "unitsPerAction": 20,
+    "completionEffects": [
+      { "type": "grantJournal", "topicId": "poi_forest_path_blind" }
+    ]
+  },
+  "methods": [{
+    "id": "m_research_forest_spoor",
+    "label": "Investigate",
+    "primaryStat": "muscleMemory:exploration",
+    "animationCategory": "explore",
+    "baseTimeCostSec": 1200
+  }]
+}
+```
+
+The example uses an existing Skill and Journal topic to illustrate the schema,
+**not** a shipped spoor feature. Later slices own actual Tracking/Mycology
+content and corresponding learning sources.
+
+- Keys must be unique across all authored and generated actions. Research uses
+  `work_<stable_id>`; only generated surveys use `explore_<regionId>`.
+  Never reuse a survey key for a gated advanced discovery.
+- `goal` and `unitsPerAction` are finite, positive work units. One completed
+  action earns up to `unitsPerAction` and a shorter final attempt automatically
+  handles the remainder. The ledger banks proportional lived effort during each
+  attempt. This is persistent **knowledge/research**, not physical resources,
+  Skills, magic Aptitude or repeated Mastery.
+- `completionEffects` fire only after the final successful action finishes.
+  Do not put project rewards in method grants or `onceSolvedFlag`; both are
+  rejected for work projects. Death/expiry at the exact completion boundary
+  defeats those rewards. The project itself can survive that final attempt
+  just short of the goal, allowing a later legitimate completion.
+- `visibleIf` controls access using ordinary, independently earned conditions;
+  it does not mint competence. After reaching the goal, the action is blocked
+  and the completed research is retained. Do not couple a new discovery to
+  `explorationAtLeast` on an existing survey: old 100% saves would qualify.
+- The World view labels retained progress in purple and current-task progress
+  in yellow. Both have descriptive accessible labels; never rely on hue alone.
+  The authoring validator and Content Studio validator check work configuration.
 
 `explorationAtLeast { regionId, percent }` is a tick trigger, so an authored
 event can react to the state of the world rather than to the sweep that caused
