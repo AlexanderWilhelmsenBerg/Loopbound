@@ -77,6 +77,35 @@ describe("content-schema/validate.mjs", () => {
     },
   );
 
+  it.each(["zero", "nonfinite", "badkey", "overgoal"])(
+    "rejects %s persistent work definitions in repository content",
+    (bad) => {
+      patchPack("src/content/core.json", (pack) => {
+        const action = pack.actions.find((a: { id: string }) => a.id === "act_train_swordplay");
+        action.persistentWork = { key: "work_test_research", goal: 100, unitsPerAction: 10 };
+        if (bad === "zero") action.persistentWork.goal = 0;
+        if (bad === "nonfinite") action.persistentWork.unitsPerAction = "1e9999";
+        if (bad === "badkey") action.persistentWork.key = "explore_<unknown>";
+        if (bad === "overgoal") action.persistentWork.unitsPerAction = 101;
+      });
+      const { status, output } = validate();
+      expect(status).toBe(1);
+      expect(output).toContain("persistentWork");
+    },
+  );
+
+  it("rejects duplicate research keys across authored actions", () => {
+    patchPack("src/content/core.json", (pack) => {
+      const first = pack.actions.find((a: { id: string }) => a.id === "act_train_swordplay");
+      const second = pack.actions.find((a: { id: string }) => a.id === "act_gather_wood");
+      first.persistentWork = { key: "work_duplicate", goal: 10, unitsPerAction: 2 };
+      second.persistentWork = { key: "work_duplicate", goal: 10, unitsPerAction: 2 };
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("duplicate persistentWork key");
+  });
+
   it("rejects a region condition naming a region that does not exist", () => {
     patchPack("src/content/story/bandit-camp.json", (pack) => {
       const ambush = pack.storyEvents.find((e: { id: string }) => e.id === "evt_bandit_ambush");
