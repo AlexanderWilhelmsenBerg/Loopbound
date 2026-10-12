@@ -279,6 +279,7 @@ export class LoopboundGame extends Game {
       this.accrueStudy(task.id as SchoolId, step);
     } else {
       task.remainingLoopSec = Math.max(0, task.remainingLoopSec - step);
+      if (task.kind === "action") this.accruePersistentWork(task, step);
     }
   }
 
@@ -704,6 +705,7 @@ export class LoopboundGame extends Game {
         this.accrueStudy(task.id as SchoolId, step);
       } else {
         task.remainingLoopSec = Math.max(0, task.remainingLoopSec - step);
+        if (task.kind === "action") this.accruePersistentWork(task, step);
       }
       remaining -= step;
 
