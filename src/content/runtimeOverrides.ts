@@ -1148,6 +1148,11 @@ export function validateEditableContent(value: unknown): ContentIndex {
         typeof work.key !== "string" || !/^(work_[a-zA-Z0-9_]+|explore_[a-zA-Z0-9_]+)$/.test(work.key)) {
         throw new Error(`Action ${id} persistentWork needs a stable work_/explore_ key.`);
       }
+      if (action.actionKind === "explore"
+        ? work.key !== `explore_${action.regionId}` || work.goal !== 100
+        : !work.key.startsWith("work_")) {
+        throw new Error(`Action ${id} persistentWork must use its own research key or the exact region survey key with goal 100.`);
+      }
       finiteNumber(work.goal, `Action ${id} persistentWork.goal`, { min: 0, exclusiveMin: true });
       finiteNumber(work.unitsPerAction, `Action ${id} persistentWork.unitsPerAction`, { min: 0, exclusiveMin: true });
       if (work.unitsPerAction > work.goal) throw new Error(`Action ${id} persistentWork unitsPerAction cannot exceed goal.`);
