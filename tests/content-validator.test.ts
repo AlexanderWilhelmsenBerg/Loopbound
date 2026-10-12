@@ -77,7 +77,7 @@ describe("content-schema/validate.mjs", () => {
     },
   );
 
-  it.each(["zero", "nonfinite", "badkey", "overgoal"])(
+  it.each(["zero", "nonfinite", "badkey", "surveyAlias", "overgoal"])(
     "rejects %s persistent work definitions in repository content",
     (bad) => {
       patchPack("src/content/core.json", (pack) => {
@@ -86,6 +86,7 @@ describe("content-schema/validate.mjs", () => {
         if (bad === "zero") action.persistentWork.goal = 0;
         if (bad === "nonfinite") action.persistentWork.unitsPerAction = "1e9999";
         if (bad === "badkey") action.persistentWork.key = "explore_<unknown>";
+        if (bad === "surveyAlias") action.persistentWork.key = "explore_amulet_hollow";
         if (bad === "overgoal") action.persistentWork.unitsPerAction = 101;
       });
       const { status, output } = validate();
