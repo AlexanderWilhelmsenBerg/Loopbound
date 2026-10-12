@@ -1075,7 +1075,7 @@ export class Game {
    *  research attempt survives cancellation, lethal Health loss and loop reset.
    *  The last sliver of a project is deliberately completion-gated: catastrophe
    *  and fatal boundaries always settle before final reward effects. */
-  private accruePersistentWork(task: NonNullable<GameState["loop"]["activeTask"]>, step: number): void {
+  protected accruePersistentWork(task: NonNullable<GameState["loop"]["activeTask"]>, step: number): void {
     const action = this.content.actions[task.id];
     const work = action?.persistentWork;
     if (!work || !validPersistentWork(work)) return;
