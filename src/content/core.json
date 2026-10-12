@@ -102,6 +102,7 @@
           {
             "percent": 15,
             "id": "poi_hollow_spring",
+            "backfillFromSurvey": true,
             "title": "The Cold Spring",
             "hint": "A spring comes up cold and clean under the north bank.",
             "effects": [
@@ -118,6 +119,7 @@
           {
             "percent": 25,
             "id": "poi_hollow_deadfall",
+            "backfillFromSurvey": true,
             "title": "The Storm Deadfall",
             "hint": "Storm-dropped limbs along the eastern treeline, dry and unburied.",
             "effects": [
@@ -139,6 +141,7 @@
           {
             "percent": 35,
             "id": "poi_hollow_herb_banks",
+            "backfillFromSurvey": true,
             "title": "The Herb Banks",
             "hint": "The good stems grow on the damp banks below the spring.",
             "effects": [
@@ -160,6 +163,7 @@
           {
             "percent": 45,
             "id": "poi_hollow_campsite",
+            "backfillFromSurvey": true,
             "title": "The Old Hunter's Campsite",
             "hint": "The old hunter's fire-ring and rotted pack tell you more about a place you can also spot from the root hollow.",
             "effects": [
@@ -177,6 +181,7 @@
           {
             "percent": 60,
             "id": "poi_hollow_game_trail",
+            "backfillFromSurvey": true,
             "title": "The Deer Trail",
             "hint": "Something heavy uses the western bracken every night. You can see the prints perfectly well.",
             "requires": "tracking you have never been taught",
@@ -194,6 +199,7 @@
           {
             "percent": 75,
             "id": "poi_hollow_shrine",
+            "backfillFromSurvey": true,
             "title": "The Shrine Stones",
             "hint": "Three standing stones, cut with marks that weather does not make.",
             "requires": "letters you cannot read",
@@ -211,6 +217,7 @@
           {
             "percent": 90,
             "id": "poi_hollow_west_watch",
+            "backfillFromSurvey": true,
             "title": "The Western Watch Route",
             "hint": "You have watched the sentry's beat long enough to time it, and the camp's behind him.",
             "requires": "a way of moving you have not been taught",
@@ -233,6 +240,7 @@
           {
             "percent": 100,
             "id": "poi_hollow_surveyed",
+            "backfillFromSurvey": true,
             "title": "The Hollow, Surveyed",
             "hint": "Every bank, every trail, every stone.",
             "effects": [
@@ -325,6 +333,7 @@
           {
             "percent": 25,
             "id": "poi_forest_path_blind",
+            "backfillFromSurvey": true,
             "title": "The Bracken Blind",
             "hint": "A stand of bracken off the second bend, thick enough to lie in all day.",
             "effects": [
@@ -341,6 +350,7 @@
           {
             "percent": 50,
             "id": "poi_forest_path_sidecut",
+            "backfillFromSurvey": true,
             "title": "The Sidecut",
             "hint": "A cut through the ridge that skips the trail's most open stretch.",
             "effects": [
@@ -357,6 +367,7 @@
           {
             "percent": 75,
             "id": "poi_forest_path_snare_line",
+            "backfillFromSurvey": true,
             "title": "The Old Snare Line",
             "hint": "Abandoned snares along the north slope, still set after all this time.",
             "requires": "trapcraft nobody has shown you",
@@ -374,6 +385,7 @@
           {
             "percent": 100,
             "id": "poi_forest_path_surveyed",
+            "backfillFromSurvey": true,
             "title": "The Forest Path, Surveyed",
             "hint": "Every bend, every blind, every way around.",
             "effects": [
@@ -510,6 +522,7 @@
           {
             "percent": 20,
             "id": "poi_bellhollow_back_lanes",
+            "backfillFromSurvey": true,
             "title": "The Back Lanes",
             "hint": "The lanes behind the cooperage cut straight through the village.",
             "effects": [
@@ -526,6 +539,7 @@
           {
             "percent": 45,
             "id": "poi_bellhollow_bell_loft",
+            "backfillFromSurvey": true,
             "title": "The Bell Loft",
             "hint": "The loft under the bells looks north over the whole treeline.",
             "effects": [
@@ -542,6 +556,7 @@
           {
             "percent": 70,
             "id": "poi_bellhollow_carters_yard",
+            "backfillFromSurvey": true,
             "title": "The Carter's Yard",
             "hint": "A wagon ledger nailed to the yard wall, and nobody minds you reading it.",
             "effects": [
@@ -558,6 +573,7 @@
           {
             "percent": 100,
             "id": "poi_bellhollow_surveyed",
+            "backfillFromSurvey": true,
             "title": "Bellhollow, Surveyed",
             "hint": "Every lane, every yard, every back door.",
             "effects": [
@@ -660,6 +676,7 @@
           {
             "percent": 25,
             "id": "poi_tower_supply_track",
+            "backfillFromSurvey": true,
             "title": "The Supply Track",
             "hint": "A rutted service track up the eastern slope. Somebody delivers here.",
             "effects": [
@@ -676,6 +693,7 @@
           {
             "percent": 50,
             "id": "poi_tower_dry_cistern",
+            "backfillFromSurvey": true,
             "title": "The Dry Cistern",
             "hint": "A dry stone cistern behind the spire, deep enough to stand in unseen.",
             "effects": [
@@ -692,6 +710,7 @@
           {
             "percent": 75,
             "id": "poi_tower_glyph_seam",
+            "backfillFromSurvey": true,
             "title": "The Seam in the Light",
             "hint": "The glyph-light has a seam in it, and the seam has writing along its edge.",
             "requires": "glyph-reading you do not have",
@@ -709,6 +728,7 @@
           {
             "percent": 100,
             "id": "poi_tower_surveyed",
+            "backfillFromSurvey": true,
             "title": "The Tower Approach, Surveyed",
             "hint": "Every slope, every blind spot, every unwatched stone.",
             "effects": [
