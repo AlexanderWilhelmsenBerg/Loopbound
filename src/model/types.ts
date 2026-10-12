@@ -84,6 +84,9 @@ export interface ActiveTask {
   animationCategory: string;
   /** Positive once this physical attempt has actually lost Health. */
   healthLostThisAttempt?: number;
+  /** Work units this individual action attempt can legitimately earn. Stored
+   *  with the task so a mid-attempt save can resume without multiplying work. */
+  workGainUnits?: number;
 }
 
 export interface InterruptedAction {
