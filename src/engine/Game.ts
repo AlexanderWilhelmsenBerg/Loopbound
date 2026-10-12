@@ -1765,7 +1765,9 @@ export class Game {
       if (task.kind === "study") {
         this.accrueStudy(task.id as SchoolId, loopDt);
       } else {
-        task.remainingLoopSec -= loopDt; // completion handled by first live tick
+        const livedTaskSec = Math.min(Math.max(0, task.remainingLoopSec), loopDt);
+        task.remainingLoopSec -= livedTaskSec; // completion handled by first live tick
+        if (task.kind === "action") this.accruePersistentWork(task, livedTaskSec);
       }
     }
     this.tickGenerators(loopDt);
