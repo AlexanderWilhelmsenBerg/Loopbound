@@ -85,6 +85,10 @@ describe("editable content framework", () => {
     const b = content.actions.act_gather_wood;
     a.persistentWork = { key: "work_research_shared", goal: 100, unitsPerAction: 25 };
     b.persistentWork = { key: "work_research_shared", goal: 100, unitsPerAction: 25 };
+    for (const method of b.methods) {
+      delete method.grants;
+      delete method.onceSolvedFlag;
+    }
     expect(() => validateEditableContent(content)).toThrow(/duplicate persistentWork/i);
     b.persistentWork.key = "work_research_unique";
     a.persistentWork.unitsPerAction = Infinity;
