@@ -79,6 +79,18 @@ describe("editable content framework", () => {
     expect(clone.balance.mastery.totalMaxSpeed).toBe(6);
   });
 
+  it("rejects malformed and colliding work contracts in editable content", () => {
+    const content = cloneContent(loadContent());
+    const a = content.actions.act_train_swordplay;
+    const b = content.actions.act_gather_wood;
+    a.persistentWork = { key: "work_research_shared", goal: 100, unitsPerAction: 25 };
+    b.persistentWork = { key: "work_research_shared", goal: 100, unitsPerAction: 25 };
+    expect(() => validateEditableContent(content)).toThrow(/duplicate persistentWork/i);
+    b.persistentWork.key = "work_research_unique";
+    a.persistentWork.unitsPerAction = Infinity;
+    expect(() => validateEditableContent(content)).toThrow(/persistentWork.unitsPerAction/i);
+  });
+
   it("uses separate exact-task and group ledgers for a real action", () => {
     const g = veteranTestGame();
     const action = g.content.actions.act_gather_hedgerow_herbs;
