@@ -397,6 +397,16 @@ export function validPersistentWork(work: PersistentWorkDef | undefined): boolea
     work.unitsPerAction <= work.goal;
 }
 
+/** Guard the distinction between a region's legacy survey and independently
+ *  authored investigations, even when imported editable content is malformed. */
+export function validActionPersistentWork(action: ActionDef): boolean {
+  const work = action.persistentWork;
+  if (!validPersistentWork(work) || !work) return false;
+  return action.actionKind === "explore"
+    ? work.key === explorationKey(action.regionId) && work.goal === 100
+    : work.key.startsWith("work_");
+}
+
 export function persistentWorkProgress(state: GameState, work: PersistentWorkDef): number {
   if (!validPersistentWork(work)) return 0;
   const raw = state.persistent.progress?.[work.key] ?? 0;
@@ -463,7 +473,7 @@ export function effectiveActionTimeSec(
     effective *= Math.pow(growth, sweepsThisLoop(state, action.regionId));
     effective *= 1 + explorationProgress(state, action.regionId) / divisor;
   }
-  if (action.persistentWork && validPersistentWork(action.persistentWork)) {
+  if (action.persistentWork && validActionPersistentWork(action)) {
     // A partly finished project needs only the outstanding work, never another
     // full sweep. This applies equally to research and region surveys.
     const work = action.persistentWork;
