@@ -436,6 +436,11 @@ function checkPack(file, pack) {
         work.unitsPerAction > work.goal) {
         err(file, `${where}: persistentWork needs a stable work_/explore_ key, positive finite goal and unitsPerAction <= goal`);
       }
+      if (work && typeof work.key === "string" && (
+        action.actionKind === "explore"
+          ? work.key !== `explore_${action.regionId}` || work.goal !== 100
+          : !work.key.startsWith("work_")
+      )) err(file, `${where}: persistentWork must use a distinct work_ research key, or its exact region survey key at goal 100`);
       if (action.repeatable === false) err(file, `${where}: persistentWork actions must be repeatable`);
       if (work?.completionEffects !== undefined) {
         if (!Array.isArray(work.completionEffects)) {
