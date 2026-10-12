@@ -39,7 +39,7 @@ import {
   explorationProgress,
   persistentWorkProgress,
   persistentWorkRemaining,
-  validPersistentWork,
+  validActionPersistentWork,
   isExactPracticeRepId,
   milestoneResolved,
   xpMultiplier,
@@ -910,7 +910,7 @@ export class Game {
       }
     }
     if (action.persistentWork) {
-      if (!validPersistentWork(action.persistentWork)) return "This work project is unavailable.";
+      if (!validActionPersistentWork(action)) return "This work project is unavailable.";
       if (persistentWorkRemaining(this.state, action.persistentWork) <= 0) {
         return "This work is complete and the knowledge is retained.";
       }
@@ -1078,7 +1078,7 @@ export class Game {
   protected accruePersistentWork(task: NonNullable<GameState["loop"]["activeTask"]>, step: number): void {
     const action = this.content.actions[task.id];
     const work = action?.persistentWork;
-    if (!work || !validPersistentWork(work)) return;
+    if (!work || !validActionPersistentWork(action)) return;
     if (!Number.isFinite(task.totalLoopSec) || task.totalLoopSec <= 0) return;
     const before = persistentWorkProgress(this.state, work);
     const gain = Number.isFinite(task.workGainUnits)
@@ -1098,7 +1098,7 @@ export class Game {
    *  completion effects. Projects with different keys never share progress. */
   private finalizePersistentWork(action: ActionDef): void {
     const work = action.persistentWork;
-    if (!work || !validPersistentWork(work)) return;
+    if (!work || !validActionPersistentWork(action)) return;
     const before = persistentWorkProgress(this.state, work);
     const epsilon = Math.min(1e-6, work.goal / 1e6);
     const after = work.goal - before <= epsilon * 1.1 ? work.goal : before;
