@@ -39,6 +39,9 @@ import {
   explorationKey,
   explorationMilestoneKey,
   explorationProgress,
+  persistentWorkProgress,
+  persistentWorkRemaining,
+  validPersistentWork,
   isExactPracticeRepId,
   milestoneResolved,
   xpMultiplier,
@@ -471,9 +474,11 @@ export class Game {
           this.accrueStudy(task.id as SchoolId, step);
         } else {
           task.remainingLoopSec = Math.max(0, task.remainingLoopSec - step);
+          if (task.kind === "action") this.accruePersistentWork(task, step);
         }
       }
       remaining -= step;
+      if (loop.ended) return;
 
       // Physical boundaries are settled before an exact-tie completion.
       this.settleDuePhysicalBoundaries();
@@ -902,12 +907,15 @@ export class Game {
    *  Returns a reason string when blocked, so the UI can say why. */
   actionBlockedReason(action: ActionDef): string | null {
     if (action.actionKind === "explore") {
-      if (explorationProgress(this.state, action.regionId) >= 100) {
+      if (!canSweepAgain(this.state, this.content, action.regionId)) {
         return "You have walked every part of this place. There is nothing left to find.";
       }
-      return canSweepAgain(this.state, this.content, action.regionId)
-        ? null
-        : "You have covered as much new ground as one day allows here.";
+    }
+    if (action.persistentWork) {
+      if (!validPersistentWork(action.persistentWork)) return "This work project is unavailable.";
+      if (persistentWorkRemaining(this.state, action.persistentWork) <= 0) {
+        return "This work is complete and the knowledge is retained.";
+      }
     }
     if (!action.depositId || !this.content.deposits[action.depositId]) return null;
     if (action.actionKind === "gather") {
@@ -968,6 +976,9 @@ export class Game {
     }
 
     const durationSec = effectiveActionTimeSec(this.state, this.content, action, method);
+    const workGainUnits = action.persistentWork
+      ? Math.min(action.persistentWork.unitsPerAction, persistentWorkRemaining(this.state, action.persistentWork))
+      : undefined;
     loop.activeTask = {
       kind: "action",
       id: actionId,
@@ -976,6 +987,7 @@ export class Game {
       totalLoopSec: durationSec,
       remainingLoopSec: durationSec,
       animationCategory: method.animationCategory,
+      workGainUnits,
     };
     evaluateEvents(this.ctx(), { kind: "actionStarted", actionId });
     this.notify();
@@ -1030,8 +1042,11 @@ export class Game {
     // the discovery permanently, so later loops follow the clue instead of
     // starting from scratch.
     const region = this.content.regions[action.regionId];
+    if (action.persistentWork) this.finalizePersistentWork(action);
     if (action.actionKind === "explore" && region?.exploration) {
-      this.applyExplorationSweep(region);
+      this.state.loop.sweepsThisLoop[region.id] =
+        (this.state.loop.sweepsThisLoop[region.id] ?? 0) + 1;
+      this.log(`${region.displayName}: surveyed ${Math.round(explorationProgress(this.state, region.id))}% of the ground.`);
     }
 
     const deposit = action.depositId ? this.content.deposits[action.depositId] : undefined;
@@ -1058,21 +1073,53 @@ export class Game {
     evaluateEvents(this.ctx(), { kind: "actionPerformed", actionId: id });
   }
 
-  /** Bank one sweep: permanent progress up, this loop's sweep count up, and
-   *  any milestone the sweep crossed resolved. Crossing is the normal route;
-   *  the ledger entry each milestone leaves behind is what actually makes it
-   *  once-per-save, and lets resolveStandingMilestones() catch the ones no
-   *  future sweep can cross. */
-  private applyExplorationSweep(region: RegionDef): void {
-    const cfg = this.content.balance.exploration;
-    const before = explorationProgress(this.state, region.id);
-    const after = Math.min(100, before + (cfg?.sweepYieldPercent ?? 10));
-    this.state.persistent.progress[explorationKey(region.id)] = after;
-    this.state.loop.sweepsThisLoop[region.id] =
-      (this.state.loop.sweepsThisLoop[region.id] ?? 0) + 1;
-    this.log(`${region.displayName}: surveyed ${Math.round(after)}% of the ground.`);
+  /** Earn permanent work only from lived action time. A partial survey or
+   *  research attempt survives cancellation, lethal Health loss and loop reset.
+   *  The last sliver of a project is deliberately completion-gated: catastrophe
+   *  and fatal boundaries always settle before final reward effects. */
+  private accruePersistentWork(task: NonNullable<GameState["loop"]["activeTask"]>, step: number): void {
+    const action = this.content.actions[task.id];
+    const work = action?.persistentWork;
+    if (!work || !validPersistentWork(work)) return;
+    if (!Number.isFinite(task.totalLoopSec) || task.totalLoopSec <= 0) return;
+    const before = persistentWorkProgress(this.state, work);
+    const gain = Number.isFinite(task.workGainUnits)
+      ? Math.min(work.unitsPerAction, Math.max(0, task.workGainUnits ?? 0))
+      : Math.min(work.unitsPerAction, persistentWorkRemaining(this.state, work));
+    const epsilon = Math.min(1e-6, work.goal / 1e6);
+    const after = Math.min(work.goal - epsilon, before + gain * (step / task.totalLoopSec));
+    if (after <= before) return;
+    this.state.persistent.progress[work.key] = after;
+    if (action.actionKind === "explore") {
+      this.resolveCrossedSurveyMilestones(action.regionId, before, after);
+    }
+  }
 
-    for (const milestone of region.exploration?.milestones ?? []) {
+  /** Complete the last fraction only after physical boundary settlement. An
+   *  interrupted final attempt keeps all legitimately worked time, not its
+   *  completion effects. Projects with different keys never share progress. */
+  private finalizePersistentWork(action: ActionDef): void {
+    const work = action.persistentWork;
+    if (!work || !validPersistentWork(work)) return;
+    const before = persistentWorkProgress(this.state, work);
+    const epsilon = Math.min(1e-6, work.goal / 1e6);
+    const after = work.goal - before <= epsilon * 1.1 ? work.goal : before;
+    this.state.persistent.progress[work.key] = after;
+    if (action.actionKind === "explore") {
+      this.resolveCrossedSurveyMilestones(action.regionId, before, after);
+    }
+    if (before < work.goal && after === work.goal) {
+      // Only completion effects, not a death counter or a previously surveyed
+      // region, can unlock this project's new knowledge.
+      applyEffects(this.ctx(), work.completionEffects ?? [], `work_${work.key}`);
+      this.toast(`Completed: ${action.displayName}`);
+    }
+  }
+
+  private resolveCrossedSurveyMilestones(regionId: string, before: number, after: number): void {
+    const region = this.content.regions[regionId];
+    if (!region?.exploration) return;
+    for (const milestone of region.exploration.milestones) {
       if (milestone.percent <= before || milestone.percent > after) continue;
       this.resolveMilestone(milestone);
       if (this.state.loop.ended) return;
@@ -1122,7 +1169,10 @@ export class Game {
       const progress = explorationProgress(this.state, region.id);
       if (progress <= 0) continue;
       for (const milestone of region.exploration?.milestones ?? []) {
-        if (milestone.percent > progress) continue;
+        // Survey percentage from an older version is not proof that newly
+        // introduced advanced discoveries were ever investigated. Only an
+        // explicit, author-audited legacy backfill may resolve retroactively.
+        if (!milestone.backfillFromSurvey || milestone.percent > progress) continue;
         this.resolveMilestone(milestone);
         if (this.state.loop.ended) return;
       }
