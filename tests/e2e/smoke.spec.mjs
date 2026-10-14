@@ -899,10 +899,13 @@ test("Slice 9 discloses Health then Hydration then Satiety through legitimate pr
   save.loop.worldState ??= {};
   delete save.loop.worldState.sentry_down;
   delete save.loop.worldState.has_sword;
-  // This is a fresh loop. Setting 999 sweeps used to exhaust the old three-sweep
-  // cap; now it creates a legal, extremely long Explore projection that correctly
-  // discloses Hydration before the Cold Spring choice this test exercises.
+  // This veteran already surveyed the Hollow in an earlier loop. The old
+  // three-sweep cap made a 999-sweep fixture hide Explore; without that cap,
+  // an unfinished survey legitimately projects Survival needs before this test's
+  // intended Cold Spring -> sentry disclosure sequence.
   save.loop.sweepsThisLoop = {};
+  save.persistent.progress ??= {};
+  save.persistent.progress.explore_amulet_hollow = 100;
   save.loop.health = 100;
   save.loop.healthDisclosed = false;
   save.loop.hydration = 100;
