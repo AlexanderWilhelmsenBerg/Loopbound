@@ -899,8 +899,10 @@ test("Slice 9 discloses Health then Hydration then Satiety through legitimate pr
   save.loop.worldState ??= {};
   delete save.loop.worldState.sentry_down;
   delete save.loop.worldState.has_sword;
-  save.loop.sweepsThisLoop ??= {};
-  save.loop.sweepsThisLoop.amulet_hollow = 999;
+  // This is a fresh loop. Setting 999 sweeps used to exhaust the old three-sweep
+  // cap; now it creates a legal, extremely long Explore projection that correctly
+  // discloses Hydration before the Cold Spring choice this test exercises.
+  save.loop.sweepsThisLoop = {};
   save.loop.health = 100;
   save.loop.healthDisclosed = false;
   save.loop.hydration = 100;
