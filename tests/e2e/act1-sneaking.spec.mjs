@@ -49,6 +49,23 @@ async function expectFits(page) {
     .toBe(true);
 }
 
+test("field curricula explain their prerequisites at phone width", async ({ page }) => {
+  const { nav, save } = await bellhollowFixture(page);
+  const lesson = page.locator(".action-row", { hasText: "Learn the approach from Toren" });
+  await expect(lesson).toBeVisible();
+  await expect(lesson).toContainText("a followed animal trail and more Tracking practice");
+  const locked = lesson.getByRole("group", { name: /Unavailable/ });
+  await expect(locked).toBeVisible();
+  await locked.focus(); await expect(locked).toBeFocused();
+  save.flags.tracked_first_animal = true;
+  save.persistent.progress["skill:tracking:competence"] = 5;
+  await importSave(page, nav, save);
+  const button = lesson.getByRole("button", { name: /Learn the approach from Toren/ });
+  await expect(button).toBeEnabled();
+  await button.focus(); await expect(button).toBeFocused();
+  await expectFits(page);
+});
+
 test("Sneaking instruction, legacy access and plateau stay truthful at 400px / 1.3x", async ({ page }) => {
   const { nav, save } = await bellhollowFixture(page);
   const practice = page.locator(".action-row", { hasText: "Practice quiet footwork" });

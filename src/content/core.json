@@ -2028,6 +2028,21 @@
       "id": "sneaking",
       "name": "Sneaking",
       "description": "Moving quietly through controlled foot placement, balance, and weight transfer."
+    },
+    {
+      "id": "tracking",
+      "name": "Tracking",
+      "description": "Reading signs of passage and following a trail through changing ground."
+    },
+    {
+      "id": "mycology",
+      "name": "Mycology",
+      "description": "Distinguishing fungi by the whole specimen rather than a familiar-looking cap."
+    },
+    {
+      "id": "hunting",
+      "name": "Hunting",
+      "description": "Planning and executing an animal approach using wind, cover and a safe retreat."
     }
   ]
 }

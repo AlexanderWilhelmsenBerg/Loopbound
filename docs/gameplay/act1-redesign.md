@@ -61,6 +61,25 @@ curriculum, hazard, ingredient or magic tuning from it.
 
 ## Remaining increments and protected boundaries
 
+### Slice 2b — mundane field curricula
+
+Agent 40 Lane A implements the new Story/Mechanics decisions: Toren Vale is a
+minor Bellhollow hunter; Maren teaches mundane Mycology. Raw game-trail and
+herb-bank discoveries expose 600-second adaptive Tracking/Mycology practice.
+Their self ceilings are 15, rates 5 / 3.5 per effective hour, snap 0.05.
+Tracking 5 permits a separate 1,800-second trail investigation (100 work units,
+50 per 900-second attempt). Its completion and Tracking 5 unlock Hunting
+instruction; Hunting has self ceiling 15 and rate 3.5. The 900/900/1,200-second
+Tracking/Mycology/Hunting lessons raise ceilings to 50/40/50 without competence
+or recognition. Hunting practice is a 600-second approach-and-withdrawal drill.
+All drills grant zero Mastery. Hunting 5 permits Toren's 600-second market-catch
+Field Dressing lesson: a retained technique, never a separate Skill or carcass.
+
+Discovery, partial research, instruction and genuine competence use existing
+sparse persistence. Old surveys, deaths and Mastery do not mint the new Skills.
+Locks use the existing focusable Method presentation. These are new specialist
+decisions, not claims to have recovered inaccessible historical reports.
+
 - Finish Slice 2's Tracking, beginner Mycology and Hunting curricula and the
   Field Dressing/learned-extraction boundary after their detailed contracts are
   reconciled. Production Sneaking field applications remain subsequent work.

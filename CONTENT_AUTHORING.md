@@ -191,9 +191,11 @@ their progress. This is the foundation for later Skill-gated investigations
 }
 ```
 
-The example uses an existing Skill and Journal topic to illustrate the schema,
-**not** a shipped spoor feature. Later slices own actual Tracking/Mycology
-content and corresponding learning sources.
+The example illustrates the schema. Shipped Tracking research now uses
+`work_first_animal_trail`, independently of the Hollow survey. Beginner Tracking
+and Mycology drills require discovered places, never the competence they teach.
+Instruction raises a Skill ceiling without awarding competence; Field Dressing
+is a retained technique flag, not a broad Skill or physical specimen.
 
 - Keys must be unique across all authored and generated actions. Research uses
   `work_<stable_id>`; only generated surveys use `explore_<regionId>`.
