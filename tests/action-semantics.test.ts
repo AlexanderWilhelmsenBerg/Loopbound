@@ -20,6 +20,13 @@ type ExpectedSemantics = readonly [
 ];
 
 const expectedActions: Record<string, ExpectedSemantics> = {
+  act_taste_unknown_fungus: ["Consume", "None", ["persistentCompletion"]],
+  act_ask_sema_about_archive: ["Social","None",["persistentCompletion"]],
+  act_deliver_sema_materials: ["Social","None",["loopLocalPhysicalOutcome"]],
+  act_identify_sema_inkcap: ["Study","Light",["persistentProgress","persistentCompletion"]],
+  act_gather_sema_inkcap: ["Gather","Light",["loopLocalPhysicalOutcome"]],
+  act_hunt_boar: ["Hunt","Heavy",["loopLocalPhysicalOutcome","persistentMastery","persistentProgress"]],
+  act_extract_boar_tusks: ["Craft","Light",["loopLocalPhysicalOutcome"]],
   act_trace_camp_approach: ["Study","Light",["persistentProgress","persistentCompletion"]],
   act_infiltrate_bandit_camp: ["Stealth","Moderate",["loopLocalPhysicalOutcome","persistentMastery","persistentProgress"]],
   act_camp_guarded_approach: ["Combat","Heavy",[]],
@@ -174,7 +181,7 @@ describe("Slice 2 action semantics", () => {
 
   it("classifies the complete current 64-ActionDef inventory exactly", () => {
     const content = loadContent();
-    expect(Object.keys(expectedActions)).toHaveLength(75);
+    expect(Object.keys(expectedActions)).toHaveLength(82);
     expect(Object.keys(content.actions).sort()).toEqual(Object.keys(expectedActions).sort());
 
     for (const [id, [category, exertion, persistence]] of Object.entries(expectedActions)) {

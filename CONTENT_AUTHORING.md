@@ -211,6 +211,12 @@ and Mycology drills require discovered places, never the competence they teach.
 Instruction raises a Skill ceiling without awarding competence; Field Dressing
 is a retained technique flag, not a broad Skill or physical specimen.
 
+Sema's commission uses ordinary loop resources with `startAmount: 0` and no
+Survival policy. Identification projects grant Knowledge only. Gathering/hunting
+create specimens, extraction consumes the carcass through Method costs, and
+delivery consumes the exact inkcap plus intact tusks. Never substitute remembered
+request/location flags for inventory or make quest items routine supplies.
+
 - Keys must be unique across all authored and generated actions. Research uses
   `work_<stable_id>`; only generated surveys use `explore_<regionId>`.
   Never reuse a survey key for a gated advanced discovery.

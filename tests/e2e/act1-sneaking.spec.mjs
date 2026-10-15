@@ -93,6 +93,43 @@ test("camp route warnings use retained observation and disappear for a prepared 
   await expect(route).not.toContainText("Known danger");
 });
 
+test("Sema's delivery shows exact physical costs and resets the key at phone width", async ({ page }) => {
+  const { nav, save } = await bellhollowFixture(page);
+  save.flags.sema_commission_known = true;
+  save.loop.resources.herbs = 100;
+  save.loop.resources.ruined_boar_tusks = 1;
+  await importSave(page, nav, save);
+  const delivery = page.locator(".action-row", { hasText: "Bring Sema the requested specimens" });
+  const button = delivery.getByRole("button", { name: /Deliver both specimens/ });
+  await expect(delivery).toContainText("1 Silver-gill inkcap, 1 Intact boar tusk pair");
+  await expect(button).toBeDisabled();
+  save.loop.resources.inkcap_sample = 1; save.loop.resources.intact_boar_tusk_pair = 1;
+  await importSave(page, nav, save);
+  await expect(button).toBeEnabled(); await button.focus(); await expect(button).toBeFocused();
+  await button.press("Enter");
+  await expect(page.getByText("Approach: Deliver both specimens", { exact: true })).toBeVisible();
+  await expect(delivery).toHaveCount(0, { timeout: 15_000 });
+  for (let guard = 0; guard < 5; guard++) {
+    const dialogue = page.locator(".dialogue-box");
+    if (!(await dialogue.isVisible())) break;
+    await dialogue.getByRole("button").first().click();
+  }
+  const earned = await exportSave(page, nav);
+  expect(Number(earned.loop.resources.sema_archive_key.__dec)).toBe(1);
+  expect(Number(earned.loop.resources.inkcap_sample.__dec)).toBe(0);
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Voluntary reset", exact: true }).click();
+  await page.getByRole("button", { name: "Begin Loop 3", exact: true }).click();
+  for (let guard = 0; guard < 12; guard++) {
+    const dialogue = page.locator(".dialogue-box");
+    if (!(await dialogue.isVisible())) break;
+    await dialogue.getByRole("button").first().click();
+  }
+  const reset = await exportSave(page, nav);
+  expect(Number(reset.loop.resources.sema_archive_key.__dec)).toBe(0);
+  await expectFits(page);
+});
+
 test("Sneaking instruction, legacy access and plateau stay truthful at 400px / 1.3x", async ({ page }) => {
   const { nav, save } = await bellhollowFixture(page);
   const practice = page.locator(".action-row", { hasText: "Practice quiet footwork" });

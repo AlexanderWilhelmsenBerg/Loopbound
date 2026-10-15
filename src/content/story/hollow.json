@@ -538,6 +538,325 @@
           ]
         }
       ]
+    },
+    {
+      "id": "act_identify_sema_inkcap",
+      "displayName": "Identify the silver-gill inkcap",
+      "description": "Compare cap, gills and stem with Sema’s description. A familiar cap alone is not enough.",
+      "regionId": "amulet_hollow",
+      "category": "Study",
+      "exertion": "Light",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "sema_commission_known",
+          "equals": true
+        },
+        {
+          "type": "journalTopic",
+          "topicId": "poi_hollow_herb_banks"
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_identify_sema_inkcap",
+          "label": "Compare the whole specimens",
+          "baseTimeCostSec": 900,
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "gather",
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "skillAtLeast",
+              "skillId": "mycology",
+              "competence": 5
+            }
+          ],
+          "lockedHint": "more Mycology practice"
+        }
+      ],
+      "repeatable": true,
+      "persistentWork": {
+        "key": "work_sema_inkcap_identification",
+        "goal": 100,
+        "unitsPerAction": 50,
+        "completionEffects": [
+          {
+            "type": "setFlag",
+            "flag": "silver_gill_inkcap_identified",
+            "value": true
+          },
+          {
+            "type": "grantJournal",
+            "topicId": "topic_silver_gill_inkcap"
+          }
+        ]
+      }
+    },
+    {
+      "id": "act_gather_sema_inkcap",
+      "displayName": "Gather a silver-gill inkcap",
+      "description": "Check the whole specimen against what you learned. Sema wants one mature silver-gill inkcap, not something with a similar cap.",
+      "regionId": "amulet_hollow",
+      "category": "Gather",
+      "exertion": "Light",
+      "persistence": [
+        "loopLocalPhysicalOutcome"
+      ],
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "silver_gill_inkcap_identified",
+          "equals": true
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_gather_sema_inkcap",
+          "label": "Gather the identified specimen",
+          "baseTimeCostSec": 600,
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "gather",
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "grants": [
+            {
+              "type": "resource",
+              "resourceId": "inkcap_sample",
+              "amount": 1
+            }
+          ]
+        }
+      ],
+      "repeatable": false
+    },
+    {
+      "id": "act_hunt_boar",
+      "displayName": "Hunt the boar",
+      "description": "Follow the boar’s fresh passage and approach from cover. Leave yourself a way out before you commit.",
+      "regionId": "amulet_hollow",
+      "category": "Hunt",
+      "exertion": "Heavy",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentMastery",
+        "persistentProgress"
+      ],
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "tracked_first_animal",
+          "equals": true
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_hunt_boar_prepared",
+          "label": "Approach from cover",
+          "baseTimeCostSec": 3600,
+          "primaryStat": "instruction:hunting",
+          "animationCategory": "combat_melee",
+          "mastery": {
+            "taskRepGain": 1,
+            "groupRepGain": 0.2,
+            "groupId": "combat"
+          },
+          "requirements": [
+            {
+              "type": "skillAtLeast",
+              "skillId": "hunting",
+              "competence": 5
+            },
+            {
+              "type": "loopFlag",
+              "flag": "has_sword",
+              "equals": true
+            }
+          ],
+          "lockedHint": "more Hunting practice and a sword in this loop",
+          "committed": true,
+          "skillRelationship": {
+            "skillId": "hunting",
+            "performance": "time",
+            "practice": {
+              "quality": 0.75,
+              "challengeProfileId": "fixed_boar_hunt"
+            }
+          },
+          "danger": {
+            "healthDamagePerHour": 45,
+            "disclosure": "known",
+            "deathHeadline": "The boar closes the distance before you can withdraw."
+          },
+          "grants": [
+            {
+              "type": "resource",
+              "resourceId": "boar_carcass",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "m_charge_boar",
+          "label": "Charge the boar",
+          "baseTimeCostSec": 5400,
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "combat_melee",
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "committed": true,
+          "danger": {
+            "healthDamagePerHour": 180,
+            "disclosure": "known",
+            "deathHeadline": "The boar turns faster than you can retreat."
+          },
+          "grants": [
+            {
+              "type": "resource",
+              "resourceId": "boar_carcass",
+              "amount": 1
+            }
+          ]
+        }
+      ],
+      "repeatable": false
+    },
+    {
+      "id": "act_extract_boar_tusks",
+      "displayName": "Free the boar’s tusks intact",
+      "description": "Work around each root rather than forcing the ivory. The carcass can only be used once.",
+      "regionId": "amulet_hollow",
+      "category": "Craft",
+      "exertion": "Light",
+      "persistence": [
+        "loopLocalPhysicalOutcome"
+      ],
+      "visibleIf": [
+        {
+          "type": "resourceAtLeast",
+          "resourceId": "boar_carcass",
+          "amount": 1
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_extract_boar_tusks_carefully",
+          "label": "Use Toren’s dressing technique",
+          "baseTimeCostSec": 1200,
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "gather",
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "flag",
+              "flag": "field_dressing_known",
+              "equals": true
+            },
+            {
+              "type": "skillAtLeast",
+              "skillId": "hunting",
+              "competence": 5
+            }
+          ],
+          "lockedHint": "Toren’s Field Dressing technique and more Hunting practice",
+          "costs": [
+            {
+              "resourceId": "boar_carcass",
+              "amount": 1
+            }
+          ],
+          "grants": [
+            {
+              "type": "resource",
+              "resourceId": "intact_boar_tusk_pair",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "m_force_boar_tusks",
+          "label": "Force the tusks free",
+          "baseTimeCostSec": 900,
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "gather",
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "costs": [
+            {
+              "resourceId": "boar_carcass",
+              "amount": 1
+            }
+          ],
+          "grants": [
+            {
+              "type": "resource",
+              "resourceId": "ruined_boar_tusks",
+              "amount": 1
+            }
+          ]
+        }
+      ],
+      "repeatable": true
+    },
+    {
+      "id": "act_taste_unknown_fungus",
+      "displayName": "Taste an unidentified mushroom",
+      "description": "You have no reliable identification for this specimen. Try a bite anyway.",
+      "regionId": "amulet_hollow",
+      "category": "Consume",
+      "exertion": "None",
+      "persistence": [
+        "persistentCompletion"
+      ],
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "journalTopic",
+          "topicId": "poi_hollow_herb_banks"
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_taste_unidentified_fungus",
+          "label": "Taste an unidentified mushroom",
+          "primaryStat": "instruction:tasting",
+          "animationCategory": "gather",
+          "baseTimeCostSec": 600,
+          "committed": true,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "danger": {
+            "healthDamagePerHour": 36000,
+            "disclosure": "onFirstLoss",
+            "knownIf": [
+              {
+                "type": "journalTopic",
+                "topicId": "topic_unknown_fungus_poison"
+              }
+            ],
+            "knownWarning": "an unidentified specimen from this bank caused sudden weakness.",
+            "deathHeadline": "The mushroom’s bitterness fades. The weakness does not."
+          }
+        }
+      ]
     }
   ],
   "storyEvents": [
@@ -631,15 +950,38 @@
         "boundaryId": "hollow_sentry_first_search"
       },
       "conditions": [
-        { "type": "region", "regionId": "amulet_hollow" },
-        { "type": "flag", "flag": "bandit_wall_cleared", "equals": false },
-        { "type": "loopFlag", "flag": "sentry_down", "equals": false },
-        { "type": "loopFlag", "flag": "sentry_engaged", "equals": false },
-        { "type": "loopFlag", "flag": "hidden", "equals": true }
+        {
+          "type": "region",
+          "regionId": "amulet_hollow"
+        },
+        {
+          "type": "flag",
+          "flag": "bandit_wall_cleared",
+          "equals": false
+        },
+        {
+          "type": "loopFlag",
+          "flag": "sentry_down",
+          "equals": false
+        },
+        {
+          "type": "loopFlag",
+          "flag": "sentry_engaged",
+          "equals": false
+        },
+        {
+          "type": "loopFlag",
+          "flag": "hidden",
+          "equals": true
+        }
       ],
       "priority": 80,
       "effects": [
-        { "type": "setLoopFlag", "flag": "sentry_first_pass_avoided", "value": true },
+        {
+          "type": "setLoopFlag",
+          "flag": "sentry_first_pass_avoided",
+          "value": true
+        },
         {
           "type": "log",
           "text": "Brush cracks nearby. The sentry checks the clearing, misses the root hollow, and moves on. He is still searching."
@@ -653,11 +995,30 @@
         "boundaryId": "hollow_sentry_first_search"
       },
       "conditions": [
-        { "type": "region", "regionId": "amulet_hollow" },
-        { "type": "flag", "flag": "bandit_wall_cleared", "equals": false },
-        { "type": "loopFlag", "flag": "sentry_down", "equals": false },
-        { "type": "loopFlag", "flag": "sentry_engaged", "equals": false },
-        { "type": "loopFlag", "flag": "hidden", "equals": false }
+        {
+          "type": "region",
+          "regionId": "amulet_hollow"
+        },
+        {
+          "type": "flag",
+          "flag": "bandit_wall_cleared",
+          "equals": false
+        },
+        {
+          "type": "loopFlag",
+          "flag": "sentry_down",
+          "equals": false
+        },
+        {
+          "type": "loopFlag",
+          "flag": "sentry_engaged",
+          "equals": false
+        },
+        {
+          "type": "loopFlag",
+          "flag": "hidden",
+          "equals": false
+        }
       ],
       "priority": 70,
       "effects": [
@@ -665,8 +1026,15 @@
           "type": "interruptActiveTask",
           "logText": "The sentry crashes through the brush and tears you away from what you were doing."
         },
-        { "type": "setLoopFlag", "flag": "sentry_engaged", "value": true },
-        { "type": "log", "text": "The west sentry finds you in the Hollow." },
+        {
+          "type": "setLoopFlag",
+          "flag": "sentry_engaged",
+          "value": true
+        },
+        {
+          "type": "log",
+          "text": "The west sentry finds you in the Hollow."
+        },
         {
           "type": "forceAction",
           "actionId": "act_fight_bandit_sentry",
@@ -684,10 +1052,25 @@
         "boundaryId": "hollow_sentry_final_search"
       },
       "conditions": [
-        { "type": "region", "regionId": "amulet_hollow" },
-        { "type": "flag", "flag": "bandit_wall_cleared", "equals": false },
-        { "type": "loopFlag", "flag": "sentry_down", "equals": false },
-        { "type": "loopFlag", "flag": "sentry_engaged", "equals": false }
+        {
+          "type": "region",
+          "regionId": "amulet_hollow"
+        },
+        {
+          "type": "flag",
+          "flag": "bandit_wall_cleared",
+          "equals": false
+        },
+        {
+          "type": "loopFlag",
+          "flag": "sentry_down",
+          "equals": false
+        },
+        {
+          "type": "loopFlag",
+          "flag": "sentry_engaged",
+          "equals": false
+        }
       ],
       "priority": 70,
       "effects": [
@@ -695,8 +1078,15 @@
           "type": "interruptActiveTask",
           "logText": "The search tightens. The sentry reaches you before the work is finished."
         },
-        { "type": "setLoopFlag", "flag": "sentry_engaged", "value": true },
-        { "type": "log", "text": "Hiding bought one pass, not safety. The west sentry finds you." },
+        {
+          "type": "setLoopFlag",
+          "flag": "sentry_engaged",
+          "value": true
+        },
+        {
+          "type": "log",
+          "text": "Hiding bought one pass, not safety. The west sentry finds you."
+        },
         {
           "type": "forceAction",
           "actionId": "act_fight_bandit_sentry",
@@ -709,12 +1099,31 @@
     },
     {
       "id": "evt_sentry_exit_intercept",
-      "trigger": { "type": "travelStarted", "fromRegionId": "amulet_hollow" },
+      "trigger": {
+        "type": "travelStarted",
+        "fromRegionId": "amulet_hollow"
+      },
       "conditions": [
-        { "type": "flag", "flag": "bandit_wall_cleared", "equals": false },
-        { "type": "loopFlag", "flag": "sentry_down", "equals": false },
-        { "type": "loopFlag", "flag": "sentry_hunt_active", "equals": true },
-        { "type": "loopFlag", "flag": "sentry_engaged", "equals": false }
+        {
+          "type": "flag",
+          "flag": "bandit_wall_cleared",
+          "equals": false
+        },
+        {
+          "type": "loopFlag",
+          "flag": "sentry_down",
+          "equals": false
+        },
+        {
+          "type": "loopFlag",
+          "flag": "sentry_hunt_active",
+          "equals": true
+        },
+        {
+          "type": "loopFlag",
+          "flag": "sentry_engaged",
+          "equals": false
+        }
       ],
       "repeatable": true,
       "priority": 95,
@@ -723,8 +1132,15 @@
           "type": "interruptActiveTask",
           "logText": "You try to leave the Hollow, but the sentry cuts across the trail before you can get clear."
         },
-        { "type": "setLoopFlag", "flag": "sentry_engaged", "value": true },
-        { "type": "log", "text": "The unresolved sentry controls the Hollow exits. Leaving means facing him now." },
+        {
+          "type": "setLoopFlag",
+          "flag": "sentry_engaged",
+          "value": true
+        },
+        {
+          "type": "log",
+          "text": "The unresolved sentry controls the Hollow exits. Leaving means facing him now."
+        },
         {
           "type": "forceAction",
           "actionId": "act_fight_bandit_sentry",
@@ -737,29 +1153,62 @@
     },
     {
       "id": "evt_sentry_engaged",
-      "trigger": { "type": "actionStarted", "actionId": "act_fight_bandit_sentry" },
+      "trigger": {
+        "type": "actionStarted",
+        "actionId": "act_fight_bandit_sentry"
+      },
       "conditions": [
-        { "type": "loopFlag", "flag": "sentry_down", "equals": false }
+        {
+          "type": "loopFlag",
+          "flag": "sentry_down",
+          "equals": false
+        }
       ],
       "repeatable": true,
       "priority": 90,
       "effects": [
-        { "type": "setLoopFlag", "flag": "sentry_engaged", "value": true }
+        {
+          "type": "setLoopFlag",
+          "flag": "sentry_engaged",
+          "value": true
+        }
       ]
     },
     {
       "id": "evt_sentry_disengaged",
-      "trigger": { "type": "actionCancelled", "actionId": "act_fight_bandit_sentry" },
+      "trigger": {
+        "type": "actionCancelled",
+        "actionId": "act_fight_bandit_sentry"
+      },
       "conditions": [
-        { "type": "flag", "flag": "bandit_wall_cleared", "equals": false },
-        { "type": "loopFlag", "flag": "sentry_down", "equals": false },
-        { "type": "loopFlag", "flag": "sentry_hunt_active", "equals": true }
+        {
+          "type": "flag",
+          "flag": "bandit_wall_cleared",
+          "equals": false
+        },
+        {
+          "type": "loopFlag",
+          "flag": "sentry_down",
+          "equals": false
+        },
+        {
+          "type": "loopFlag",
+          "flag": "sentry_hunt_active",
+          "equals": true
+        }
       ],
       "repeatable": true,
       "priority": 90,
       "effects": [
-        { "type": "setLoopFlag", "flag": "sentry_engaged", "value": false },
-        { "type": "log", "text": "You break off, but the sentry is already on you. There is no return to casual work." },
+        {
+          "type": "setLoopFlag",
+          "flag": "sentry_engaged",
+          "value": false
+        },
+        {
+          "type": "log",
+          "text": "You break off, but the sentry is already on you. There is no return to casual work."
+        },
         {
           "type": "forceAction",
           "actionId": "act_fight_bandit_sentry",
@@ -772,15 +1221,34 @@
     },
     {
       "id": "evt_hollow_hunt_after_binding",
-      "trigger": { "type": "actionPerformed", "actionId": "act_wear_amulet" },
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_wear_amulet"
+      },
       "conditions": [
-        { "type": "flag", "flag": "bandit_wall_cleared", "equals": false }
+        {
+          "type": "flag",
+          "flag": "bandit_wall_cleared",
+          "equals": false
+        }
       ],
       "priority": -10,
       "effects": [
-        { "type": "setLoopFlag", "flag": "sentry_hunt_active", "value": true },
-        { "type": "scheduleBoundary", "boundaryId": "hollow_sentry_first_search", "delaySec": 1500 },
-        { "type": "scheduleBoundary", "boundaryId": "hollow_sentry_final_search", "delaySec": 2700 },
+        {
+          "type": "setLoopFlag",
+          "flag": "sentry_hunt_active",
+          "value": true
+        },
+        {
+          "type": "scheduleBoundary",
+          "boundaryId": "hollow_sentry_first_search",
+          "delaySec": 1500
+        },
+        {
+          "type": "scheduleBoundary",
+          "boundaryId": "hollow_sentry_final_search",
+          "delaySec": 2700
+        },
         {
           "type": "log",
           "text": "Boots move through the brush. The west sentry is searching the Hollow; you cannot stay exposed."
@@ -789,16 +1257,38 @@
     },
     {
       "id": "evt_hollow_hunt_loop_start",
-      "trigger": { "type": "loopStart" },
+      "trigger": {
+        "type": "loopStart"
+      },
       "conditions": [
-        { "type": "flag", "flag": "wore_amulet_once", "equals": true },
-        { "type": "flag", "flag": "bandit_wall_cleared", "equals": false }
+        {
+          "type": "flag",
+          "flag": "wore_amulet_once",
+          "equals": true
+        },
+        {
+          "type": "flag",
+          "flag": "bandit_wall_cleared",
+          "equals": false
+        }
       ],
       "priority": 80,
       "effects": [
-        { "type": "setLoopFlag", "flag": "sentry_hunt_active", "value": true },
-        { "type": "scheduleBoundary", "boundaryId": "hollow_sentry_first_search", "delaySec": 1500 },
-        { "type": "scheduleBoundary", "boundaryId": "hollow_sentry_final_search", "delaySec": 2700 },
+        {
+          "type": "setLoopFlag",
+          "flag": "sentry_hunt_active",
+          "value": true
+        },
+        {
+          "type": "scheduleBoundary",
+          "boundaryId": "hollow_sentry_first_search",
+          "delaySec": 1500
+        },
+        {
+          "type": "scheduleBoundary",
+          "boundaryId": "hollow_sentry_final_search",
+          "delaySec": 2700
+        },
         {
           "type": "log",
           "text": "The west sentry is already searching the Hollow. You know the first sweep will not be the last."
@@ -941,6 +1431,24 @@
           "dialogueId": "dlg_sentry_down"
         }
       ]
+    },
+    {
+      "id": "evt_unknown_fungus_ingested",
+      "trigger": {
+        "type": "actionStarted",
+        "actionId": "act_taste_unknown_fungus"
+      },
+      "effects": [
+        {
+          "type": "grantJournal",
+          "topicId": "topic_unknown_fungus_poison"
+        },
+        {
+          "type": "log",
+          "text": "First a dry mouth. Then your knees fail beneath you."
+        }
+      ],
+      "priority": 50
     }
   ],
   "dialogues": [
@@ -1096,6 +1604,14 @@
       "id": "lore_amulet_first",
       "title": "Cold Stone",
       "text": "The amulet is cold in your palm, and colder against your chest — like it's checking whether you're the one it's been waiting for."
+    }
+  ],
+  "journalTopics": [
+    {
+      "id": "topic_unknown_fungus_poison",
+      "category": "intel",
+      "title": "The Bitter Specimen",
+      "entryText": "A specimen from the damp bank made you weak soon after you tasted it. Familiar-looking caps are not enough to identify food."
     }
   ]
 }

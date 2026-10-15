@@ -82,6 +82,6 @@ describe("Act-1 mundane field curricula", () => {
     expect(g.performAction("act_learn_field_dressing_from_toren")).toBe(true); g.advanceLoop(600); skipDialogue(g);
     expect(g.state.flags.field_dressing_known).toBe(true);
     expect(g.content.skills.field_dressing).toBeUndefined();
-    expect(g.state.loop.resources.boar_carcass ?? 0).toBe(0);
+    expect(g.state.loop.resources.boar_carcass?.toNumber() ?? 0).toBe(0);
   });
 });
