@@ -299,12 +299,10 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
     ).toContain("method_sword");
     expect(g.shownLockedMethods(action)).toContain(slip);
 
-    // And nothing else in the game opted in, so nothing else started talking.
-    for (const other of Object.values(g.content.actions)) {
-      for (const method of other.methods) {
-        if (method === slip) continue;
-        expect(method.lockedHint, `${other.id}/${method.id}`).toBeUndefined();
-      }
+    // The other sentry approaches keep their existing discovery presentation.
+    for (const method of action.methods) {
+      if (method === slip) continue;
+      expect(method.lockedHint, method.id).toBeUndefined();
     }
 
     // Force a prior kill here too: the bypass must not re-award first blood.

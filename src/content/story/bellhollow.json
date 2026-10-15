@@ -392,6 +392,189 @@
         "loopLocalPhysicalOutcome",
         "persistentMastery"
       ]
+    },
+    {
+      "id": "act_learn_tracking_from_toren",
+      "displayName": "Learn to read spoor from Toren",
+      "description": "Let Toren correct the difference between a mark you noticed and a trail you can follow.",
+      "regionId": "village_bellhollow",
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "tracking_curriculum_known",
+          "equals": false
+        }
+      ],
+      "category": "Study",
+      "exertion": "Light",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "methods": [
+        {
+          "id": "m_tracking_lesson",
+          "label": "Learn to read spoor from Toren",
+          "primaryStat": "instruction:tracking",
+          "animationCategory": "study",
+          "baseTimeCostSec": 900,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [],
+          "grants": [
+            {
+              "type": "setFlag",
+              "flag": "tracking_curriculum_known",
+              "value": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act_learn_mycology_from_maren",
+      "displayName": "Learn mushroom identification from Maren",
+      "description": "Compare whole specimens with Maren. A familiar cap is a starting point, not an identification.",
+      "regionId": "village_bellhollow",
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "mycology_curriculum_known",
+          "equals": false
+        }
+      ],
+      "category": "Study",
+      "exertion": "Light",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "methods": [
+        {
+          "id": "m_mycology_lesson",
+          "label": "Learn mushroom identification from Maren",
+          "primaryStat": "instruction:mycology",
+          "animationCategory": "study",
+          "baseTimeCostSec": 900,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [],
+          "grants": [
+            {
+              "type": "setFlag",
+              "flag": "mycology_curriculum_known",
+              "value": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act_learn_hunting_from_toren",
+      "displayName": "Learn the approach from Toren",
+      "description": "Use the trail you actually followed to plan an approach: wind, cover, distance, and somewhere to retreat.",
+      "regionId": "village_bellhollow",
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "hunting_curriculum_known",
+          "equals": false
+        }
+      ],
+      "category": "Study",
+      "exertion": "Light",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "methods": [
+        {
+          "id": "m_hunting_lesson",
+          "label": "Learn the approach from Toren",
+          "primaryStat": "instruction:hunting",
+          "animationCategory": "study",
+          "baseTimeCostSec": 1200,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "skillAtLeast",
+              "skillId": "tracking",
+              "competence": 5
+            },
+            {
+              "type": "flag",
+              "flag": "tracked_first_animal",
+              "equals": true
+            }
+          ],
+          "lockedHint": "a followed animal trail and more Tracking practice",
+          "grants": [
+            {
+              "type": "setFlag",
+              "flag": "hunting_curriculum_known",
+              "value": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act_learn_field_dressing_from_toren",
+      "displayName": "Learn careful field dressing",
+      "description": "Work beside Toren on his market catch. Learn where to cut, what to preserve, and how to free bone without breaking it.",
+      "regionId": "village_bellhollow",
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "field_dressing_known",
+          "equals": false
+        }
+      ],
+      "category": "Study",
+      "exertion": "Light",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "methods": [
+        {
+          "id": "m_field_dressing_lesson",
+          "label": "Learn careful field dressing",
+          "primaryStat": "instruction:field_dressing",
+          "animationCategory": "study",
+          "baseTimeCostSec": 600,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "skillAtLeast",
+              "skillId": "hunting",
+              "competence": 5
+            }
+          ],
+          "lockedHint": "more Hunting practice",
+          "grants": [
+            {
+              "type": "setFlag",
+              "flag": "field_dressing_known",
+              "value": true
+            }
+          ]
+        }
+      ]
     }
   ],
   "storyEvents": [
@@ -690,6 +873,81 @@
         }
       ],
       "priority": 50
+    },
+    {
+      "id": "evt_tracking_lesson_complete",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_learn_tracking_from_toren"
+      },
+      "effects": [
+        {
+          "type": "raiseSkillCeilingAtLeast",
+          "skillId": "tracking",
+          "value": 50
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_tracking_lesson"
+        }
+      ],
+      "priority": 50
+    },
+    {
+      "id": "evt_mycology_lesson_complete",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_learn_mycology_from_maren"
+      },
+      "effects": [
+        {
+          "type": "raiseSkillCeilingAtLeast",
+          "skillId": "mycology",
+          "value": 40
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_mycology_lesson"
+        }
+      ],
+      "priority": 50
+    },
+    {
+      "id": "evt_hunting_lesson_complete",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_learn_hunting_from_toren"
+      },
+      "effects": [
+        {
+          "type": "raiseSkillCeilingAtLeast",
+          "skillId": "hunting",
+          "value": 50
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_hunting_lesson"
+        }
+      ],
+      "priority": 50
+    },
+    {
+      "id": "evt_field_dressing_lesson_complete",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_learn_field_dressing_from_toren"
+      },
+      "effects": [
+        {
+          "type": "grantJournal",
+          "topicId": "topic_field_dressing"
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_field_dressing_lesson"
+        }
+      ],
+      "priority": 50
     }
   ],
   "journalTopics": [
@@ -698,6 +956,12 @@
       "category": "lore",
       "title": "The Amulet",
       "entryText": "Bellhollow's oldest stories mention a 'patient stone' that keeps what its bearer learns, even when the world forgets."
+    },
+    {
+      "id": "topic_field_dressing",
+      "title": "Careful Field Dressing",
+      "entryText": "Toren showed you the cutting sequence and how to free bone without forcing it. The technique stays with you. The animal and everything taken from it do not.",
+      "category": "intel"
     }
   ],
   "loreFragments": [
@@ -716,6 +980,11 @@
     {
       "id": "serah",
       "name": "Serah Rook",
+      "role": "minor"
+    },
+    {
+      "id": "toren",
+      "name": "Toren Vale",
       "role": "minor"
     }
   ],
@@ -791,9 +1060,82 @@
           "text": "You have learned the quiet footwork Serah was drilling: controlled placement, balance, and weight transfer."
         }
       ]
+    },
+    {
+      "id": "dlg_tracking_lesson",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "toren",
+          "text": "Start with what made the mark. Then ask how long ago. Don't give me a story because the mud won't answer back."
+        },
+        {
+          "speaker": "player",
+          "text": "And if I can't tell?"
+        },
+        {
+          "speaker": "toren",
+          "text": "Then you've found the first honest answer."
+        }
+      ]
+    },
+    {
+      "id": "dlg_mycology_lesson",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "maren",
+          "text": "Turn it over. A cap tells you where to start, not whether to trust it."
+        },
+        {
+          "speaker": "player",
+          "text": "These looked the same."
+        },
+        {
+          "speaker": "maren",
+          "text": "Good. Now show me why they aren't."
+        }
+      ]
+    },
+    {
+      "id": "dlg_hunting_lesson",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "toren",
+          "text": "Wind first. Cover second. Somewhere to run before either."
+        },
+        {
+          "speaker": "player",
+          "text": "I'm supposed to be hunting it."
+        },
+        {
+          "speaker": "toren",
+          "text": "It may disagree."
+        }
+      ]
+    },
+    {
+      "id": "dlg_field_dressing_lesson",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "toren",
+          "text": "Look before you cut. A hurried knife wastes meat. A hurried lever breaks a tusk."
+        },
+        {
+          "speaker": "narration",
+          "text": "You learn the sequence on Toren’s catch. Remembering it will not put a carcass in your hands."
+        }
+      ]
     }
   ],
   "flagsDefined": [
-    "serah_swordsmanship_source_known"
+    "serah_swordsmanship_source_known",
+    "tracking_curriculum_known",
+    "mycology_curriculum_known",
+    "hunting_curriculum_known",
+    "field_dressing_known",
+    "tracked_first_animal"
   ]
 }

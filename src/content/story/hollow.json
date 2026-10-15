@@ -368,6 +368,176 @@
       "persistence": [
         "loopLocalPhysicalOutcome"
       ]
+    },
+    {
+      "id": "act_practice_tracking",
+      "displayName": "Read the game-trail signs",
+      "description": "Compare prints, bent stems and rubbed bark along the trail. Work out which marks belong to the same passage.",
+      "regionId": "amulet_hollow",
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "journalTopic",
+          "topicId": "poi_hollow_game_trail"
+        }
+      ],
+      "category": "Train",
+      "exertion": "Moderate",
+      "persistence": [
+        "persistentProgress"
+      ],
+      "methods": [
+        {
+          "id": "m_practice_tracking",
+          "label": "Read the game-trail signs",
+          "primaryStat": "instruction:tracking",
+          "animationCategory": "explore",
+          "baseTimeCostSec": 600,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "skillRelationship": {
+            "skillId": "tracking",
+            "performance": "time",
+            "practice": {
+              "quality": 1,
+              "challengeProfileId": "adaptive_self_practice"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "act_practice_mycology",
+      "displayName": "Inspect the bank fungi",
+      "description": "Turn the specimens over. Compare cap, gills and stem before deciding which differences matter.",
+      "regionId": "amulet_hollow",
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "journalTopic",
+          "topicId": "poi_hollow_herb_banks"
+        }
+      ],
+      "category": "Train",
+      "exertion": "Moderate",
+      "persistence": [
+        "persistentProgress"
+      ],
+      "methods": [
+        {
+          "id": "m_practice_mycology",
+          "label": "Inspect the bank fungi",
+          "primaryStat": "instruction:mycology",
+          "animationCategory": "explore",
+          "baseTimeCostSec": 600,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "skillRelationship": {
+            "skillId": "mycology",
+            "performance": "time",
+            "practice": {
+              "quality": 1,
+              "challengeProfileId": "adaptive_self_practice"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "act_practice_hunting",
+      "displayName": "Practice a hunting approach",
+      "description": "Follow the signs to a clear sighting, choose your approach, then withdraw before the animal is cornered.",
+      "regionId": "amulet_hollow",
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "hunting_curriculum_known",
+          "equals": true
+        }
+      ],
+      "category": "Train",
+      "exertion": "Moderate",
+      "persistence": [
+        "persistentProgress"
+      ],
+      "methods": [
+        {
+          "id": "m_practice_hunting",
+          "label": "Practice a hunting approach",
+          "primaryStat": "instruction:hunting",
+          "animationCategory": "explore",
+          "baseTimeCostSec": 600,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "skillRelationship": {
+            "skillId": "hunting",
+            "performance": "time",
+            "practice": {
+              "quality": 1,
+              "challengeProfileId": "adaptive_self_practice"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "act_follow_animal_trail",
+      "displayName": "Follow the animal trail",
+      "description": "Follow one passage far enough to test which signs actually belong together.",
+      "regionId": "amulet_hollow",
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "journalTopic",
+          "topicId": "poi_hollow_game_trail"
+        }
+      ],
+      "category": "Study",
+      "exertion": "Light",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "persistentWork": {
+        "key": "work_first_animal_trail",
+        "goal": 100,
+        "unitsPerAction": 50,
+        "completionEffects": [
+          {
+            "type": "setFlag",
+            "flag": "tracked_first_animal",
+            "value": true
+          }
+        ]
+      },
+      "methods": [
+        {
+          "id": "m_follow_animal_trail",
+          "label": "Follow the connected signs",
+          "lockedHint": "more Tracking practice",
+          "primaryStat": "instruction:tracking",
+          "animationCategory": "explore",
+          "baseTimeCostSec": 900,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "skillAtLeast",
+              "skillId": "tracking",
+              "competence": 5
+            }
+          ]
+        }
+      ]
     }
   ],
   "storyEvents": [
