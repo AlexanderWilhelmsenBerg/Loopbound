@@ -61,6 +61,28 @@ curriculum, hazard, ingredient or magic tuning from it.
 
 ## Remaining increments and protected boundaries
 
+### Slice 4 — Sema's commission
+
+Agent 40 Lane A content implements Story's practical copying-ink/ivory request.
+An independent Mycology-5 identification project (100/50 units, 900-second
+sessions) identifies silver-gill inkcaps; gathering a specimen costs 600 seconds.
+Tracking's genuine trail unlocks boar hunting. The prepared Hunting-5/sword
+approach is committed, 3,600 seconds, 45 Health/hour, with 0.75 fixed-challenge
+Hunting practice. A reckless 5,400-second charge risks 180 Health/hour.
+Only a survived completion yields a current-loop carcass.
+
+Extraction consumes that carcass at start. Forcing costs 900 seconds and ruins
+the tusks; Field Dressing plus Hunting 5 permits a 1,200-second intact extraction.
+The 600-second committed delivery consumes one exact inkcap and intact pair,
+granting one physical key and no competence. Request/identification/technique
+persist; all specimens, carcass, delivery and key reset, including old saves with
+missing inventory. Quest resources have no Survival auto-use behavior.
+
+Optional unidentified ingestion is a separate committed 600-second hazard at
+36,000 Health/hour. Its witnessed symptoms teach only the warning. Collecting
+and touching fungi remain harmless; poisoning is never required for identification.
+Lane B browser coverage verifies exact costs, transactions and phone usability.
+
 ### Slice 3 — camp access
 
 Agent 40 cross-lane implementation: Tracking 5 enables independent Forest Path

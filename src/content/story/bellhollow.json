@@ -575,6 +575,105 @@
           ]
         }
       ]
+    },
+    {
+      "id": "act_ask_sema_about_archive",
+      "displayName": "Ask Sema about the locked cabinet",
+      "description": "The study hall’s real magical books are kept behind a small iron lock. Ask what Sema wants in return for the key.",
+      "regionId": "village_bellhollow",
+      "category": "Social",
+      "exertion": "None",
+      "persistence": [
+        "persistentCompletion"
+      ],
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "sema_commission_known",
+          "equals": false
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_ask_sema_about_archive",
+          "label": "Ask about the cabinet",
+          "baseTimeCostSec": 300,
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "gather",
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "grants": [
+            {
+              "type": "setFlag",
+              "flag": "sema_commission_known",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "repeatable": false
+    },
+    {
+      "id": "act_deliver_sema_materials",
+      "displayName": "Bring Sema the requested specimens",
+      "description": "Bring the mature inkcap and the intact pair of tusks together. Sema needs copying ink and ivory for his scoring tools.",
+      "regionId": "village_bellhollow",
+      "category": "Social",
+      "exertion": "None",
+      "persistence": [
+        "loopLocalPhysicalOutcome"
+      ],
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "sema_commission_known",
+          "equals": true
+        },
+        {
+          "type": "loopFlag",
+          "flag": "sema_commission_delivered",
+          "equals": false
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_deliver_sema_materials",
+          "label": "Deliver both specimens",
+          "baseTimeCostSec": 600,
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "gather",
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "committed": true,
+          "costs": [
+            {
+              "resourceId": "inkcap_sample",
+              "amount": 1
+            },
+            {
+              "resourceId": "intact_boar_tusk_pair",
+              "amount": 1
+            }
+          ],
+          "grants": [
+            {
+              "type": "resource",
+              "resourceId": "sema_archive_key",
+              "amount": 1
+            },
+            {
+              "type": "setLoopFlag",
+              "flag": "sema_commission_delivered",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "repeatable": false
     }
   ],
   "storyEvents": [
@@ -948,6 +1047,38 @@
         }
       ],
       "priority": 50
+    },
+    {
+      "id": "evt_sema_commission",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_ask_sema_about_archive"
+      },
+      "effects": [
+        {
+          "type": "grantJournal",
+          "topicId": "topic_sema_commission"
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_sema_commission"
+        }
+      ],
+      "priority": 50
+    },
+    {
+      "id": "evt_sema_delivery",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_deliver_sema_materials"
+      },
+      "effects": [
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_sema_delivery"
+        }
+      ],
+      "priority": 50
     }
   ],
   "journalTopics": [
@@ -962,6 +1093,18 @@
       "title": "Careful Field Dressing",
       "entryText": "Toren showed you the cutting sequence and how to free bone without forcing it. The technique stays with you. The animal and everything taken from it do not.",
       "category": "intel"
+    },
+    {
+      "id": "topic_sema_commission",
+      "category": "intel",
+      "title": "Sema’s Commission",
+      "entryText": "Sema will lend the cabinet key for one mature silver-gill inkcap and one intact pair of boar tusks. He needs black copying ink and uncracked ivory. The request is remembered; specimens and key must be obtained in the current loop."
+    },
+    {
+      "id": "topic_silver_gill_inkcap",
+      "category": "intel",
+      "title": "The Silver-gill Inkcap",
+      "entryText": "You can distinguish Sema’s inkcap by cap, gills and stem together. You still need to gather a mature specimen in the current loop."
     }
   ],
   "loreFragments": [
@@ -1128,6 +1271,38 @@
           "text": "You learn the sequence on Toren’s catch. Remembering it will not put a carcass in your hands."
         }
       ]
+    },
+    {
+      "id": "dlg_sema_commission",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "sema",
+          "text": "One mature silver-gill inkcap. One intact pair of boar tusks."
+        },
+        {
+          "speaker": "player",
+          "text": "For a key?"
+        },
+        {
+          "speaker": "sema",
+          "text": "For copying ink and scoring tools. The key is what you want. Do try to remember which part is which."
+        }
+      ]
+    },
+    {
+      "id": "dlg_sema_delivery",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "sema",
+          "text": "These will do. Bring the key back when you leave the books."
+        },
+        {
+          "speaker": "narration",
+          "text": "The little iron key is real weight in your hand. Whatever you learn inside will be easier to keep."
+        }
+      ]
     }
   ],
   "flagsDefined": [
@@ -1136,6 +1311,8 @@
     "mycology_curriculum_known",
     "hunting_curriculum_known",
     "field_dressing_known",
-    "tracked_first_animal"
+    "tracked_first_animal",
+    "sema_commission_known",
+    "silver_gill_inkcap_identified"
   ]
 }

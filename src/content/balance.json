@@ -139,6 +139,14 @@
         "zeroRelevanceAtOrAbove": 24,
         "exactMasteryWeight": 6,
         "broadMasteryWeight": 4
+      },
+      "fixed_boar_hunt": {
+        "kind": "fixedCapability",
+        "masteryGroupId": "combat",
+        "fullRelevanceAtOrBelow": 8,
+        "zeroRelevanceAtOrAbove": 24,
+        "exactMasteryWeight": 6,
+        "broadMasteryWeight": 4
       }
     }
   },

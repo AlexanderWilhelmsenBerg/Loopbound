@@ -56,6 +56,41 @@
         "routinePriority": 100
       },
       "showFromStart": false
+    },
+    {
+      "id": "inkcap_sample",
+      "displayName": "Silver-gill inkcap",
+      "icon": "♧",
+      "startAmount": 0,
+      "showFromStart": false
+    },
+    {
+      "id": "boar_carcass",
+      "displayName": "Boar carcass",
+      "icon": "♜",
+      "startAmount": 0,
+      "showFromStart": false
+    },
+    {
+      "id": "intact_boar_tusk_pair",
+      "displayName": "Intact boar tusk pair",
+      "icon": "⌁",
+      "startAmount": 0,
+      "showFromStart": false
+    },
+    {
+      "id": "ruined_boar_tusks",
+      "displayName": "Ruined tusks",
+      "icon": "×",
+      "startAmount": 0,
+      "showFromStart": false
+    },
+    {
+      "id": "sema_archive_key",
+      "displayName": "Sema’s cabinet key",
+      "icon": "⚿",
+      "startAmount": 0,
+      "showFromStart": false
     }
   ],
   "regions": [
