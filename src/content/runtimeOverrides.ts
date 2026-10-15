@@ -1095,6 +1095,9 @@ export function validateEditableContent(value: unknown): ContentIndex {
     if (!Array.isArray(region.travelEdges)) throw new Error(`Region ${id} has no travelEdges array.`);
     for (const [milestoneIndex, milestone] of (region.exploration?.milestones ?? []).entries()) {
       const milestoneWhere = `Region ${id} exploration milestone[${milestoneIndex}]`;
+      if (milestone.backfillFromSurvey !== undefined && typeof milestone.backfillFromSurvey !== "boolean") {
+        throw new Error(`${milestoneWhere} backfillFromSurvey must be boolean.`);
+      }
       validateReservedLoopStateWrites(
         milestone.effects,
         content,
@@ -1131,6 +1134,7 @@ export function validateEditableContent(value: unknown): ContentIndex {
       }
     }
   }
+  const persistentWorkKeys = new Set<string>();
   for (const [id, action] of Object.entries(content.actions)) {
     if (!action || action.id !== id) throw new Error(`Action key/id mismatch: ${id}`);
     if (!Array.isArray(action.methods) || action.methods.length === 0) {
@@ -1138,6 +1142,29 @@ export function validateEditableContent(value: unknown): ContentIndex {
     }
     validateSemantics(action, `Action ${id}`);
     validateConditionList(action.visibleIf, content, `Action ${id} visibleIf`, false, false);
+    if (action.persistentWork !== undefined) {
+      const work = action.persistentWork;
+      if (!work || typeof work !== "object" || Array.isArray(work) ||
+        typeof work.key !== "string" || !/^(work_[a-zA-Z0-9_]+|explore_[a-zA-Z0-9_]+)$/.test(work.key)) {
+        throw new Error(`Action ${id} persistentWork needs a stable work_/explore_ key.`);
+      }
+      if (action.actionKind === "explore"
+        ? work.key !== `explore_${action.regionId}` || work.goal !== 100
+        : !work.key.startsWith("work_")) {
+        throw new Error(`Action ${id} persistentWork must use its own research key or the exact region survey key with goal 100.`);
+      }
+      finiteNumber(work.goal, `Action ${id} persistentWork.goal`, { min: 0, exclusiveMin: true });
+      finiteNumber(work.unitsPerAction, `Action ${id} persistentWork.unitsPerAction`, { min: 0, exclusiveMin: true });
+      if (work.unitsPerAction > work.goal) throw new Error(`Action ${id} persistentWork unitsPerAction cannot exceed goal.`);
+      if (persistentWorkKeys.has(work.key)) throw new Error(`Duplicate persistentWork key: ${work.key}.`);
+      persistentWorkKeys.add(work.key);
+      if (action.repeatable === false) throw new Error(`Action ${id} persistentWork must be repeatable.`);
+      if (work.completionEffects !== undefined && !Array.isArray(work.completionEffects)) {
+        throw new Error(`Action ${id} persistentWork.completionEffects must be an array.`);
+      }
+      validateReservedLoopStateWrites(work.completionEffects, content, `Action ${id} work completion`);
+      validateRescueEffectContract(work.completionEffects, `Action ${id} work completion`);
+    }
     const methodIds = new Set<string>();
     for (const method of action.methods) {
       if (typeof method.id !== "string" || method.id.trim().length === 0) {
@@ -1145,6 +1172,9 @@ export function validateEditableContent(value: unknown): ContentIndex {
       }
       if (methodIds.has(method.id)) throw new Error(`Action ${id} repeats Method id: ${method.id}`);
       methodIds.add(method.id);
+      if (action.persistentWork && ((method.grants?.length ?? 0) > 0 || method.onceSolvedFlag)) {
+        throw new Error(`Action ${id} persistentWork methods cannot grant rewards or onceSolved flags.`);
+      }
       validateSemantics(method, `Action ${id} method ${method.id}`);
       validateMethodConditionContract(
         method as unknown as Record<string, unknown>,

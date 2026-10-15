@@ -157,6 +157,11 @@ function addExplorationActions(pack: ContentPack, balance: BalanceConfig): void 
       exertion: "Light",
       persistence: ["persistentProgress", "persistentCompletion", "persistentMastery"],
       actionKind: "explore",
+      persistentWork: {
+        key: `explore_${region.id}`,
+        goal: 100,
+        unitsPerAction: balance.exploration.sweepYieldPercent,
+      },
       repeatable: true,
       visibleIf: exploration.visibleIf,
       masteryGroup: balance.exploration.masteryGroupId,

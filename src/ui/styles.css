@@ -12,6 +12,8 @@
   --text-dim: #9a92b8;
   --accent: #c9a84c;
   --accent-soft: #8d7a45;
+  --persistent-progress: #ba9af6;
+  --current-activity: #f1d56b;
   --danger: #e2574c;
   --ok: #63c7b2;
   --doom: #e2574c;
@@ -548,7 +550,7 @@ button.method-choice { width: 100%; }
   border-radius: 999px;
   overflow: hidden;
 }
-.survey-bar .fill { height: 100%; background: linear-gradient(90deg, var(--accent-soft), var(--accent)); transition: width 0.2s linear; }
+.survey-bar .fill { height: 100%; background: var(--persistent-progress); transition: width 0.2s linear; }
 .reduce-motion .survey-bar .fill { transition: none; }
 .survey-notch {
   position: absolute; top: 0; bottom: 0; width: 2px;
@@ -579,12 +581,20 @@ button.method-choice { width: 100%; }
 .cost-tag { font-size: 0.82em; color: var(--accent); }
 .done-tag { color: var(--ok); font-size: 0.85em; }
 
+/* Purple always indicates retained knowledge; yellow means work happening
+   in the current body. Labels remain explicit for colorblind/AT readers. */
+.persistent-work { display: grid; gap: 4px; padding: 5px 0; }
+.persistent-work-label { color: var(--persistent-progress); font-size: 0.83em; font-variant-numeric: tabular-nums; }
+.persistent-work-bar { height: 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-raise2); overflow: hidden; }
+.persistent-work-bar .fill { display: block; height: 100%; background: var(--persistent-progress); }
+.reduce-motion .persistent-work-bar .fill { transition: none; }
+
 /* ---- progress bars --------------------------------------------------------- */
 
 .task-progress { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .task-method { color: var(--text-dim); font-size: 0.82em; overflow-wrap: anywhere; }
 .task-bar { background: var(--bg-raise2); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; height: 30px; position: relative; min-width: 0; }
-.task-bar .fill { height: 100%; background: linear-gradient(90deg, var(--accent-soft), var(--accent)); transition: width 0.1s linear; }
+.task-bar .fill { height: 100%; background: var(--current-activity); transition: width 0.1s linear; }
 .reduce-motion .task-bar .fill { transition: none; }
 .task-bar .label {
   position: absolute; inset: 0;
