@@ -3,6 +3,7 @@ import { newTestGame, skipDialogue, veteranTestGame } from "./helpers";
 import type { LoopboundGame } from "../src/engine/LoopboundGame";
 import { createLoopState } from "../src/engine/LoopManager";
 import { deserializeGameState, serializeGameState } from "../src/engine/serialize";
+import { setSkillCompetence } from "../src/engine/skills";
 import {
   canSweepAgain,
   depositDiscoveredBySearch,
@@ -12,6 +13,7 @@ import {
   explorationMilestoneKey,
   explorationProgress,
   explorationVisible,
+  persistentWorkProgress,
   sweepsThisLoop,
 } from "../src/engine/modifiers";
 
@@ -123,6 +125,112 @@ describe("the permanent progress ledger", () => {
   });
 });
 
+describe("continuous permanent work", () => {
+  it("banks lived partial surveying on cancellation, death/reset and save repair", () => {
+    const g = explorer();
+    expect(g.performAction(EXPLORE_HOLLOW)).toBe(true);
+    const duration = g.state.loop.activeTask!.totalLoopSec;
+    g.advanceLoop(duration / 3);
+    const earned = explorationProgress(g.state, HOLLOW);
+    expect(earned).toBeGreaterThan(2);
+    expect(earned).toBeLessThan(10);
+    g.cancelTask();
+    const restored = deserializeGameState(serializeGameState(g.state));
+    expect(explorationProgress(restored, HOLLOW)).toBeCloseTo(earned, 4);
+    nextLoop(g);
+    expect(explorationProgress(g.state, HOLLOW)).toBeCloseTo(earned, 4);
+  });
+
+  it("repairs malformed research and survey ledgers without manufacturing credit", () => {
+    const g = explorer();
+    const parsed = JSON.parse(serializeGameState(g.state));
+    parsed.persistent.progress.work_new_advanced_research = "100";
+    parsed.persistent.progress.explore_amulet_hollow = -999;
+    parsed.persistent.progress.work_legacy = null;
+    parsed.persistent.progress.milestone_fake = 999;
+    const restored = deserializeGameState(JSON.stringify(parsed));
+    expect(restored.persistent.progress.work_new_advanced_research).toBe(0);
+    expect(restored.persistent.progress.explore_amulet_hollow).toBe(0);
+    expect(restored.persistent.progress.work_legacy).toBe(0);
+    expect(restored.persistent.progress.milestone_fake).toBe(1);
+  });
+
+  it("supports a Skill-gated independent research project in an already surveyed region", () => {
+    const g = explorer();
+    const key = "work_test_skill_gated_spoor";
+    g.content.actions.act_test_spoor = {
+      id: "act_test_spoor",
+      regionId: HOLLOW,
+      displayName: "Investigate old spoor",
+      category: "Study",
+      exertion: "Light",
+      persistence: ["persistentProgress", "persistentCompletion"],
+      visibleIf: [{ type: "skillAtLeast", skillId: "swordsmanship", competence: 5 }],
+      repeatable: true,
+      persistentWork: {
+        key, goal: 100, unitsPerAction: 50,
+        completionEffects: [{ type: "setFlag", flag: "advanced_spoor_understood", value: true }],
+      },
+      methods: [{
+        id: "m_test_spoor", label: "Study", primaryStat: "muscleMemory:exploration",
+        animationCategory: "study", baseTimeCostSec: 600,
+      }],
+    };
+    g.state.persistent.progress[explorationKey(HOLLOW)] = 100;
+    expect(g.visibleActions().some((action) => action.id === "act_test_spoor")).toBe(false);
+    expect(g.performAction("act_test_spoor")).toBe(false);
+
+    setSkillCompetence(g.state, "swordsmanship", 10);
+    expect(g.visibleActions().some((action) => action.id === "act_test_spoor")).toBe(true);
+    expect(g.performAction("act_test_spoor")).toBe(true);
+    const first = g.state.loop.activeTask!.totalLoopSec;
+    g.advanceLoop(first / 2);
+    g.cancelTask();
+    expect(persistentWorkProgress(g.state, g.content.actions.act_test_spoor.persistentWork!))
+      .toBeCloseTo(25, 2);
+    expect(g.state.flags.advanced_spoor_understood).toBeUndefined();
+    nextLoop(g);
+    g.state.loop.currentRegionId = HOLLOW;
+
+    for (let i = 0; i < 2; i++) {
+      expect(g.performAction("act_test_spoor")).toBe(true);
+      const remaining = g.state.loop.activeTask!.remainingLoopSec;
+      g.advanceLoop(remaining);
+      skipDialogue(g);
+    }
+    expect(g.state.persistent.progress[key]).toBe(100);
+    expect(g.state.flags.advanced_spoor_understood).toBe(true);
+    expect(g.performAction("act_test_spoor")).toBe(false);
+    expect(g.state.persistent.progress[explorationKey(HOLLOW)]).toBe(100);
+  });
+
+  it("does not grant final research effects at a fatal catastrophe tie", () => {
+    const g = explorer();
+    g.content.actions.act_test_boundary = {
+      id: "act_test_boundary", regionId: HOLLOW, displayName: "Investigate a boundary",
+      category: "Study", exertion: "None", persistence: ["persistentProgress"],
+      repeatable: true,
+      persistentWork: {
+        key: "work_fatal_tie", goal: 1, unitsPerAction: 1,
+        completionEffects: [{ type: "setFlag", flag: "fatal_tie_completion", value: true }],
+      },
+      methods: [{ id: "m_boundary", label: "Work", baseTimeCostSec: 100,
+        primaryStat: "muscleMemory:exploration", animationCategory: "study" }],
+    };
+    const action = g.content.actions.act_test_boundary;
+    const duration = effectiveActionTimeSec(g.state, g.content, action, action.methods[0]);
+    const doom = g.state.loop.doomClock;
+    doom.elapsedSec = doom.totalDurationSec - duration;
+    g.state.loop.inLoopClockSec = doom.elapsedSec;
+    expect(g.performAction(action.id)).toBe(true);
+    g.advanceLoop(duration);
+    expect(g.state.loop.ended?.cause).toBe("doom_clock_expired");
+    expect(g.state.flags.fatal_tie_completion).toBeUndefined();
+    expect(g.state.persistent.progress.work_fatal_tie).toBeGreaterThan(0);
+    expect(g.state.persistent.progress.work_fatal_tie).toBeLessThan(1);
+  });
+});
+
 describe("the knowledge the card is allowed to show", () => {
   // The card used to gate on the region merely *having* a track, so the
   // prologue Hollow announced "0% surveyed" and its 0% tier hint about the
@@ -167,18 +275,14 @@ describe("sweeping a region", () => {
     expect(nextLoopFirst).toBeLessThan(second);
   });
 
-  it("refuses to survey the same place forever in one day", () => {
+  it("has no arbitrary three-sweep per-loop cap while unwalked ground remains", () => {
     const g = explorer();
-    const max = g.content.balance.exploration.maxSweepsPerLoop;
-
-    for (let i = 0; i < max; i++) expect(sweep(g)).toBe(true);
-
-    expect(canSweepAgain(g.state, g.content, HOLLOW)).toBe(false);
-    expect(g.actionReady(g.content.actions[EXPLORE_HOLLOW])).toBe(false);
-    expect(g.performAction(EXPLORE_HOLLOW)).toBe(false);
-
-    g.state.loop = createLoopState(g.state, g.content, 3);
+    for (let i = 0; i < 4; i++) {
+      expect(sweep(g)).toBe(true);
+    }
     expect(canSweepAgain(g.state, g.content, HOLLOW)).toBe(true);
+    expect(g.actionReady(g.content.actions[EXPLORE_HOLLOW])).toBe(true);
+    expect(g.state.loop.sweepsThisLoop[HOLLOW]).toBe(4);
   });
 
   it("stops offering the walk once every part of the region is surveyed", () => {
@@ -301,7 +405,8 @@ describe("milestones", () => {
       percent: 100,
       id: "poi_hollow_late_addition",
       title: "A late addition",
-      hint: "Authored after this save had already walked every inch of it.",
+      hint: "Audited legacy observation that the old survey necessarily included.",
+      backfillFromSurvey: true,
       effects: [
         { type: "setFlag", flag: "brand_new", value: true },
         { type: "notable", text: "The late addition was here the whole time." },
@@ -322,6 +427,21 @@ describe("milestones", () => {
       expect(additions(), `loop ${loop}`).toBe(0);
       expect(g.state.flags["brand_new"]).toBe(true);
     }
+  });
+
+  it("never auto-awards a newly authored discovery from an old 100% survey", () => {
+    const g = explorer();
+    g.state.persistent.progress[explorationKey(HOLLOW)] = 100;
+    g.content.regions[HOLLOW].exploration!.milestones.push({
+      percent: 95,
+      id: "poi_advanced_only",
+      title: "A later advanced clue",
+      hint: "Not earned from the earlier walk.",
+      effects: [{ type: "setFlag", flag: "advanced_auto_awarded", value: true }],
+    });
+    nextLoop(g);
+    expect(g.state.flags["advanced_auto_awarded"]).toBeUndefined();
+    expect(g.state.persistent.progress[explorationMilestoneKey("poi_advanced_only")]).toBeUndefined();
   });
 
   it("earns the stealth answer to the sentry by looking rather than fighting", () => {

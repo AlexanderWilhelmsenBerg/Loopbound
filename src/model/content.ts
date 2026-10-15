@@ -326,7 +326,20 @@ export interface ActionDef extends ActionSemanticsDef {
   /** Optional completion gains; balance defaults are used when omitted. */
   taskRepGain?: number;
   groupRepGain?: number;
+  /** Reusable, independently earned persistent project. Each completed attempt
+   *  contributes work, and lived partial attempts survive interruption/death.
+   *  Its effects fire only after the final action actually completes. */
+  persistentWork?: PersistentWorkDef;
   methods: ActionMethod[];
+}
+
+/** Stable progress key: work_<id> for research, explore_<region> for surveys.
+ *  Never infer a new project's progress from a region's old survey percentage. */
+export interface PersistentWorkDef {
+  key: string;
+  goal: number;
+  unitsPerAction: number;
+  completionEffects?: Effect[];
 }
 
 export interface DepositDef {
@@ -358,6 +371,9 @@ export interface ExplorationMilestone {
    *  working. Omit only for a capability no flag will ever grant. */
   requiresClearedBy?: string;
   effects: Effect[];
+  /** Explicit migration-only opt-in for milestones already guaranteed by a
+   *  previously completed survey. New discoveries must be earned independently. */
+  backfillFromSurvey?: boolean;
 }
 
 export interface RegionExplorationDef {
@@ -584,7 +600,6 @@ export interface BalanceConfig {
   exploration: {
     sweepYieldPercent: number;
     timeGrowth: number;
-    maxSweepsPerLoop: number;
     /** Later sweeps of a well-known place cost more: already-walked ground has
      *  to be crossed again to reach what is left. */
     crossLoopTimePenaltyDivisor: number;

@@ -126,7 +126,6 @@
   "exploration": {
     "sweepYieldPercent": 10,
     "timeGrowth": 1.5,
-    "maxSweepsPerLoop": 3,
     "crossLoopTimePenaltyDivisor": 200,
     "masteryGroupId": "exploration"
   },

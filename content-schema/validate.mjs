@@ -427,11 +427,38 @@ function checkPack(file, pack) {
 
   for (const action of pack.actions ?? []) {
     const where = `action ${action.id}`;
+    if (action.persistentWork !== undefined) {
+      const work = action.persistentWork;
+      if (!work || typeof work !== "object" || Array.isArray(work) ||
+        typeof work.key !== "string" || !/^(work_[a-zA-Z0-9_]+|explore_[a-zA-Z0-9_]+)$/.test(work.key) ||
+        !Number.isFinite(work.goal) || work.goal <= 0 ||
+        !Number.isFinite(work.unitsPerAction) || work.unitsPerAction <= 0 ||
+        work.unitsPerAction > work.goal) {
+        err(file, `${where}: persistentWork needs a stable work_/explore_ key, positive finite goal and unitsPerAction <= goal`);
+      }
+      if (work && typeof work.key === "string" && (
+        action.actionKind === "explore"
+          ? work.key !== `explore_${action.regionId}` || work.goal !== 100
+          : !work.key.startsWith("work_")
+      )) err(file, `${where}: persistentWork must use a distinct work_ research key, or its exact region survey key at goal 100`);
+      if (action.repeatable === false) err(file, `${where}: persistentWork actions must be repeatable`);
+      if (work?.completionEffects !== undefined) {
+        if (!Array.isArray(work.completionEffects)) {
+          err(file, `${where}: persistentWork.completionEffects must be an array`);
+        } else {
+          checkEffects(file, `${where} persistentWork completion`, work.completionEffects);
+          checkRescueEffects(file, `${where} persistentWork completion`, work.completionEffects);
+        }
+      }
+    }
     if (!action.id || !action.displayName || !action.regionId) err(file, `${where}: missing id/displayName/regionId`);
     if (!Array.isArray(action.methods) || action.methods.length === 0) err(file, `${where}: needs methods[]`);
     checkConditions(file, where, action.visibleIf);
     const methodIds = new Set();
     for (const m of action.methods ?? []) {
+      if (action.persistentWork && ((m.grants?.length ?? 0) > 0 || m.onceSolvedFlag)) {
+        err(file, `${where}/${m.id}: work milestones and project completion must own rewards; methods cannot grant resources or onceSolved flags`);
+      }
       if (typeof m.id !== "string" || m.id.trim().length === 0) {
         err(file, `${where}: method id must be a non-blank string`);
       } else if (methodIds.has(m.id)) {
@@ -633,6 +660,9 @@ function checkPack(file, pack) {
       let previous = 0;
       for (const milestone of ex.milestones ?? []) {
         const mWhere = `${where} milestone ${milestone.id ?? "?"}`;
+        if (milestone.backfillFromSurvey !== undefined && typeof milestone.backfillFromSurvey !== "boolean") {
+          err(file, `${mWhere}: backfillFromSurvey must be boolean`);
+        }
         if (!milestone.id || !milestone.title || !milestone.hint) {
           err(file, `${mWhere}: missing id/title/hint`);
         }
@@ -875,6 +905,9 @@ function checkReferences(packs) {
         }
       } else if ((action.depositId === undefined) !== (action.actionKind === undefined)) {
         err(file, `action ${action.id}: depositId and actionKind must be set together`);
+      }
+      if (action.persistentWork?.completionEffects) {
+        refEffects(`action ${action.id} work completion`, action.persistentWork.completionEffects);
       }
       if (action.actionKind !== undefined && !ACTION_KINDS.has(action.actionKind)) {
         err(file, `action ${action.id}: unknown actionKind "${action.actionKind}"`);
@@ -1127,9 +1160,6 @@ if (balance) {
     if (typeof ex.timeGrowth !== "number" || ex.timeGrowth < 1) {
       err("balance.json", "exploration.timeGrowth must be a number >= 1");
     }
-    if (typeof ex.maxSweepsPerLoop !== "number" || ex.maxSweepsPerLoop < 1) {
-      err("balance.json", "exploration.maxSweepsPerLoop must be a number >= 1");
-    }
     if (typeof ex.crossLoopTimePenaltyDivisor !== "number" || ex.crossLoopTimePenaltyDivisor < 1) {
       err("balance.json", "exploration.crossLoopTimePenaltyDivisor must be a number >= 1");
     }
@@ -1165,12 +1195,20 @@ const PACK_FILES = {
 };
 const EXTRA_PACK_FILES = ["src/content/prologue-expansion.json"];
 const seenIds = new Set();
+const seenWorkKeys = new Set();
 const loadedPacks = [];
 
 function loadValidatedPack(file) {
   const pack = load(file);
   checkPack(file, pack);
   loadedPacks.push([file, pack]);
+  for (const action of pack?.actions ?? []) {
+    const key = action.persistentWork?.key;
+    if (typeof key === "string") {
+      if (seenWorkKeys.has(key)) err(file, `duplicate persistentWork key across actions: ${key}`);
+      seenWorkKeys.add(key);
+    }
+  }
   for (const list of ["actions", "regions", "generators", "storyEvents", "dialogues", "journalTopics", "loreFragments", "deposits", "resources", "skills", "loopStateMachines", "catastropheProfiles", "deadlineKnowledge"]) {
     for (const item of pack?.[list] ?? []) {
       const key = `${list}:${item.id}`;
