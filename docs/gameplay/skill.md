@@ -1,10 +1,10 @@
 # Loopbound Skills — Tree, Learning Math, and Act Gates
 
-**Status:** Slice 5 applied Swordsmanship learning, Slice 6 teacher-raised ceiling, Slice 7 Method integration, Slice 8 Health and Slice 9 Survival are shipped. Slice 10 is active on Forgejo PR #14 and deliberately preserves the existing Skill boundary: no new Skill, teacher or Skill-learning path is introduced.  
+**Status:** GitHub `main` contains the original Swordsmanship, teacher, Method, Survival and rescue/deadline implementation. The Act-1 redesign adds a bounded Sneaking foundation in Slice 2a; later mundane curricula and field applications remain separate increments. Resolve current PR/merge status from GitHub.
 **Owner:** Agent 20 — Gameplay Mechanics & Balance.  
 **Related:** `plan.md`, `docs/story/acts/act-01-the-hollow.md`, `act-02-the-schools-and-the-prison.md`, `act-03-arenthia-and-the-source-of-magic.md`.
 
-## Current implementation boundary — through Slice 9 shipped; Slice 10 preserves Skill separation
+## Original implementation boundary and Act-1 redesign
 
 Shipped through Slice 7:
 
@@ -18,6 +18,17 @@ Shipped through Slice 7:
 Slice 7 adds a separate axis rather than another Skill. `ActionMethod.discoveredIf` expresses whether a contextual solution is legitimately conceived; ordinary Method `requirements` then decide whether it is executable. The west-sentry **Slip past him** Method is discovered only from exact retained Journal Knowledge `poi_hollow_west_watch`, while execution additionally requires the independently learned quiet-footwork capability.
 
 Quiet footwork is **not** a formal Skill in Slice 7. Serah's separate 900-second watch-drill lesson grants the existing persistent capability `skill_shadowstep_known` and nothing else: no Swordsmanship competence, ceiling, recognition, practice relationship, Method discovery, Journal topic or Mastery. The internal flag name is not player-facing. Capability-first therefore does not reveal the Method; observation-first reveals it as unavailable until the capability is learned.
+
+Act-1 redesign Slice 2a defines `sneaking` / **Sneaking** separately from that
+capability. A new 600-second Bellhollow quiet-footwork drill becomes available
+after instruction and develops competence through the existing lived-time Skill
+primitive. Agent 20's tuning for this increment is self ceiling `30`, rate `5`
+per effective hour and plateau snap `0.05`; adaptive quality is `1`. Sneaking
+shortens this drill through normal time performance, without any exact, broad or
+legacy Mastery award. Instruction and capability-only old saves grant no
+competence or recognition. Hide, the west sentry and camp content remain
+unchanged. This is the first foundation increment, not the complete Sneaking
+curriculum: field applications and other mundane Skills remain later work.
 
 Method familiarity remains derived from the existing exact/broad Mastery architecture. There is no Method XP, Method level, Method-known persistence or global Method screen, and `✓ Fully familiar` still means exact-Mastery completion only.
 

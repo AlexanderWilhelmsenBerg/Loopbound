@@ -54,7 +54,7 @@ describe("Slice 5 Skill learning sources and formula", () => {
     });
     const sources = Object.values(content.actions)
       .flatMap((action) => action.methods.map((method) => ({ action, method })))
-      .filter(({ method }) => method.skillRelationship?.practice)
+      .filter(({ method }) => method.skillRelationship?.skillId === SKILL && method.skillRelationship.practice)
       .map(({ action, method }) => `${action.id}/${method.id}`)
       .sort();
     expect(sources).toEqual([
