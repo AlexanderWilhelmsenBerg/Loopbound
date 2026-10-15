@@ -51,12 +51,14 @@ describe("world knowledge becomes practical on later loops", () => {
     g.advanceLoop(5000);
     skipDialogue(g);
     expect(g.state.persistent.journal.topics).not.toContain("topic_wizard_trail");
+    expect(g.state.persistent.lore).not.toContain("lore_bandit_ledger");
 
     expect(g.performAction("act_search_command_tent")).toBe(true);
     g.advanceLoop(1900);
     expect(g.state.persistent.journal.topics).toContain("topic_wizard_trail");
     expect(g.state.flags.map_known_wizard_tower_outer).toBe(true);
     expect(g.state.flags.camp_grimoires_found).toBe(true);
+    expect(g.state.persistent.lore).toContain("lore_bandit_ledger");
     skipDialogue(g);
 
     expect(g.performAction("act_search_reliquary_tent")).toBe(true);

@@ -10,6 +10,19 @@ import {
   travelSpeedMultiplier,
 } from "../src/engine/modifiers";
 import { skipDialogue, veteranTestGame } from "./helpers";
+import { D } from "../src/engine/num";
+
+function readEvocationFoundation(g: ReturnType<typeof veteranTestGame>) {
+  g.state.loop.currentRegionId = "village_bellhollow";
+  g.state.flags.sema_commission_known = true;
+  g.state.loop.resources.sema_archive_key = D(1);
+  expect(g.performAction("act_rare_magic_shelf", "m_open_magic_cabinet")).toBe(true);
+  g.advanceLoop(300); skipDialogue(g);
+  for (let i = 0; i < 4; i++) {
+    expect(g.performAction("act_read_magic_foundation_evocation")).toBe(true);
+    g.advanceLoop(900);
+  }
+}
 
 describe("automatic mastery, combat wall and knowledge-gated magic progression", () => {
   it("makes the sentry a 3h45m wall where two fatal attempts teach enough for the third to complete", () => {
@@ -191,6 +204,7 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
   it("requires a real book/tutor source before a school can be practiced", () => {
     const g = veteranTestGame();
     g.state.loop.currentRegionId = "village_bellhollow";
+    readEvocationFoundation(g);
 
     expect(g.performAction("act_rare_magic_shelf", "m_learn_evocation_tier_1")).toBe(true);
     g.advanceLoop(1900);
@@ -214,6 +228,7 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
     expect(g.state.loop.activeTask).toBeNull();
 
     g.state.loop.currentRegionId = "village_bellhollow";
+    readEvocationFoundation(g);
     expect(g.performAction("act_rare_magic_shelf", "m_learn_evocation_tier_2")).toBe(true);
     g.advanceLoop(2500);
     expect(g.state.flags.magic_evocation_tier_2_known).toBe(true);

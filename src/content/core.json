@@ -130,7 +130,7 @@
           },
           {
             "atPercent": 100,
-            "text": "There is nothing left in the Hollow you have not stood in front of."
+            "text": "Every part is surveyed. Further understanding may still require new skills and investigation."
           }
         ],
         "milestones": [
@@ -248,7 +248,8 @@
                 "type": "notable",
                 "text": "You found three cut standing stones in the Hollow's west."
               }
-            ]
+            ],
+            "requiresClearedBy": "magic_glyphs_foundation_known"
           },
           {
             "percent": 90,
@@ -362,7 +363,7 @@
           },
           {
             "atPercent": 100,
-            "text": "The Forest Path holds nothing you have not already walked around."
+            "text": "Every part is surveyed. Further understanding may still require new skills and investigation."
           }
         ],
         "milestones": [
@@ -571,7 +572,7 @@
           },
           {
             "atPercent": 100,
-            "text": "There is not a lane, yard or back door in Bellhollow you have not used."
+            "text": "Every part is surveyed. Further understanding may still require new skills and investigation."
           }
         ],
         "milestones": [
@@ -725,7 +726,7 @@
           },
           {
             "atPercent": 100,
-            "text": "Every stone of the approach is accounted for. Only the tower itself is still a stranger."
+            "text": "Every part is surveyed. Further understanding may still require new skills and investigation."
           }
         ],
         "milestones": [
@@ -901,7 +902,7 @@
         {
           "tier": 4,
           "title": "Storm",
-          "unlockText": "Multi-target evocation. Bandits stop being a threat entirely."
+          "unlockText": "You can sustain evocation across several targets. Position, attention and a safe approach still matter."
         },
         {
           "tier": 5,
@@ -1199,7 +1200,7 @@
       "displayName": "Transmutation",
       "color": "#e6a4c4",
       "verb": "Transform",
-      "description": "Matter and state transformation. The ritual's fatal flaw is a transmutation-scale miscalculation. This school is how you see it.",
+      "description": "Matter and state transformation. Vane’s working changes real flows; this school helps you test what his model leaves out.",
       "unlockCondition": [
         {
           "type": "flag",

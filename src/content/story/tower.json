@@ -586,21 +586,15 @@
       "conditions": [
         {
           "type": "flag",
-          "flag": "school_transmutation_known",
+          "flag": "tower_conversion_observed",
           "equals": false
         }
       ],
       "effects": [
         {
           "type": "setFlag",
-          "flag": "school_transmutation_known",
+          "flag": "tower_conversion_observed",
           "value": true
-        },
-        {
-          "type": "grantAptitudeXp",
-          "school": "transmutation",
-          "amount": 20,
-          "sourceType": "passiveExposure"
         },
         {
           "type": "showDialogue",
@@ -1673,6 +1667,7 @@
     "deadline_terminal_exact_known",
     "deadline_uncorrected_exact_known",
     "deadline_corrected_exact_known",
-    "act1_complete"
+    "act1_complete",
+    "tower_conversion_observed"
   ]
 }

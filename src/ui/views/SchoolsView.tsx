@@ -73,7 +73,7 @@ export function SchoolsView() {
                       onClick={() => g.startStudy(schoolId)}
                       title={
                         forcedStudyMessage ??
-                        (knowledgeCapped ? (nextTier?.knowledgeHint ?? "Find the missing lesson first.") : "")
+                        (knowledgeCapped ? "Further instruction is needed." : "")
                       }
                     >
                       {def.studyActionLabel}
@@ -104,7 +104,7 @@ export function SchoolsView() {
                 {!knowledgeReady && nextTier && (
                   <div className="hint" style={{ marginTop: 5 }}>
                     📖 {knowledgeCapped ? "Practice cap reached. " : "Tier boundary: "}
-                    {nextTier.knowledgeHint ?? "Find the missing spell or lesson before this tier can be crossed."}
+                    Further instruction is needed.
                   </div>
                 )}
               </div>
@@ -120,10 +120,10 @@ export function SchoolsView() {
                     <div key={tier.tier} className={`tier-row ${reached ? "reached" : "locked"}`}>
                       <span className="tier-num">{tier.tier}</span>
                       <span>
-                        <strong>{tier.title}.</strong>{" "}
-                        {reached || isNext ? tier.unlockText : "…"}
+                        <strong>{reached || tierKnowledgeKnown ? tier.title : "Unlearned tier"}.</strong>{" "}
+                        {reached || tierKnowledgeKnown ? tier.unlockText : "Further instruction is needed."}
                         {isNext && !tierKnowledgeKnown && (
-                          <span className="hint"> — requires knowledge: {tier.knowledgeHint ?? "unknown lesson"}</span>
+                          <span className="hint"> — instruction not yet learned</span>
                         )}
                       </span>
                     </div>
