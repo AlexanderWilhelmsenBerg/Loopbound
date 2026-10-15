@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { setSkillCompetence } from "../src/engine/skills";
 import { newTestGame, skipDialogue, veteranTestGame } from "./helpers";
 import {
   effectiveActionTimeSec,
@@ -219,8 +220,17 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
     expect(g.travelTo("forest_path")).toBe(true);
     g.advanceLoop(2000);
     expect(g.state.loop.currentRegionId).toBe("forest_path");
+    setSkillCompetence(g.state, "tracking", 5);
+    setSkillCompetence(g.state, "sneaking", 5);
+    for (let i = 0; i < 4; i++) {
+      expect(g.performAction("act_trace_camp_approach")).toBe(true);
+      g.advanceLoop(900);
+    }
     expect(g.travelTo("bandit_camp")).toBe(true);
-    g.advanceLoop(2000);
+    g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec);
+    expect(g.state.flags["bandit_wall_cleared"]).not.toBe(true);
+    expect(g.performAction("act_infiltrate_bandit_camp")).toBe(true);
+    g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec);
 
     expect(g.state.flags["bandit_wall_cleared"]).toBe(true);
     expect(g.state.persistent.journal.topics).not.toContain(

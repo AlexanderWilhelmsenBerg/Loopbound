@@ -309,7 +309,9 @@ export function MapView() {
                   <span className="survival-advisory">⚠ {selectedAdvisory}</span>
                 )}
               </div>
+              {g.arrivalWarning(selected.id) && <div id="arrival-danger-warning" className="health-risk-tag">⚠ Known danger — {g.arrivalWarning(selected.id)}</div>}
               <button
+                aria-describedby={g.arrivalWarning(selected.id) ? "arrival-danger-warning" : undefined}
                 disabled={busy || travelBlockedByForcedAction}
                 title={
                   travelBlockedByForcedAction

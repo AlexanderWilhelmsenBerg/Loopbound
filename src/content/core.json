@@ -482,7 +482,27 @@
           ]
         }
       ],
-      "generatorsAvailable": []
+      "generatorsAvailable": [],
+      "arrivalEncounter": {
+        "actionId": "act_camp_guarded_approach",
+        "safeIf": [
+          {
+            "type": "skillAtLeast",
+            "skillId": "sneaking",
+            "competence": 5
+          },
+          {
+            "type": "skillAtLeast",
+            "skillId": "tracking",
+            "competence": 5
+          },
+          {
+            "type": "flag",
+            "flag": "camp_patrol_approach_known",
+            "equals": true
+          }
+        ]
+      }
     },
     {
       "id": "village_bellhollow",

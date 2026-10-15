@@ -131,6 +131,14 @@
         "zeroRelevanceAtOrAbove": 24,
         "exactMasteryWeight": 6,
         "broadMasteryWeight": 4
+      },
+      "fixed_camp_infiltration": {
+        "kind": "fixedCapability",
+        "masteryGroupId": "stealth",
+        "fullRelevanceAtOrBelow": 8,
+        "zeroRelevanceAtOrAbove": 24,
+        "exactMasteryWeight": 6,
+        "broadMasteryWeight": 4
       }
     }
   },

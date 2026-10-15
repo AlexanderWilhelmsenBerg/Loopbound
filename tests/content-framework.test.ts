@@ -13,19 +13,15 @@ describe("location-focused Act 1 authoring packs", () => {
     expect(act1.packId).toBe("act1_kidnapping");
     expect(act1.npcs).toHaveLength(7);
     expect(act1.regions).toHaveLength(1);
-    expect(act1.actions).toHaveLength(46);
-    expect(act1.storyEvents).toHaveLength(68);
+    expect(act1.actions).toHaveLength(49);
+    expect(act1.storyEvents).toHaveLength(72);
     expect(act1.dialogues).toHaveLength(34);
     expect(act1.loreFragments).toHaveLength(5);
-    expect(act1.journalTopics).toHaveLength(21);
+    expect(act1.journalTopics).toHaveLength(23);
     expect(act1.deposits).toHaveLength(2);
 
     expect(act1.actions?.[0]?.id).toBe("act_search_hedgerow");
-    expect(act1.actions?.slice(-9).map((action) => action.id)).toEqual([
-      "act_fill_water_at_hollow_spring",
-      "act_rest_tend_self",
-      "act_maren_treat_wounds",
-      "act_buy_travel_provisions",
+    expect(act1.actions?.slice(-5).map((action) => action.id)).toEqual([
       "act_read_candidate_screening",
       "act_read_vane_authorization",
       "act_calibrate_terminal_mark",
@@ -115,6 +111,7 @@ describe("rich activity transcript", () => {
     const g = veteranTestGame();
     g.state.flags.bandit_wall_cleared = true;
     g.state.loop.currentRegionId = "bandit_camp";
+    g.state.loop.worldState.camp_infiltrated = true;
 
     expect(g.performAction("act_search_command_tent")).toBe(true);
     g.advanceLoop(2000);

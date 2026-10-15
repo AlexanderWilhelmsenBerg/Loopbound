@@ -418,7 +418,7 @@ function MethodOutcome({ method, action }: { method: ActionMethod; action: Actio
         </span>
       )}
       {g.methodHasKnownHealthRisk(method) && (
-        <span className="health-risk-tag">⚠ Health risk</span>
+        <span className="health-risk-tag">{g.methodKnownDangerWarning(method) ? `⚠ Known danger — ${g.methodKnownDangerWarning(method)}` : "⚠ Health risk"}</span>
       )}
       {(() => {
         const recovery = (method.grants ?? []).find((grant) => grant.type === "restoreHealth");
@@ -470,6 +470,7 @@ function LockedMethodCard({ action, method }: { action: ActionDef; method: Actio
         <strong>Unavailable</strong>
       </div>
       <div className="hint">{reason}</div>
+      {g.methodKnownDangerWarning(method) && <div className="health-risk-tag">⚠ Known danger — {g.methodKnownDangerWarning(method)}</div>}
     </div>
   );
 }

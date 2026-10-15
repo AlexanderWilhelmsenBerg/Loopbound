@@ -156,6 +156,20 @@ Rules worth knowing before you author one:
 
 ## Persistent research / work projects
 
+Entry encounters may use `forceAction.autoStart: true` to begin the selected
+available, affordable Method immediately. Omission preserves the existing
+manual forced-action behavior. Use explicit interruption first if another task
+can be active. A `stateRestored` event runs after physical deadline settlement
+and before offline progress or player commands; it can reconcile legacy physical
+access through ordinary loop flags, without inventing persistent competence.
+
+`MethodDanger.knownIf` is an optional non-empty condition list for a remembered,
+specific danger; `knownWarning` is safe authored copy. It changes disclosure,
+never damage. A region's `arrivalEncounter: { actionId, safeIf? }` links Routes
+to exactly one action in that destination. Its optional non-empty `safeIf` must
+match the authored safe-arrival bypass. The engine projects only the first usable
+Method's learned warning; Routes does not scan interior fights or run events.
+
 Any repeatable authored action can own a `persistentWork` block. It shares the
 same simulation-clock primitive as generated region surveys, without sharing
 their progress. This is the foundation for later Skill-gated investigations
