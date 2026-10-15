@@ -210,6 +210,9 @@ export class Game {
       // Ended saves stay frozen behind their summary and malformed Health-zero
       // saves settle death before any physical inventory can be spent.
       this.reconcileRoutineSurvivalSupplies();
+      // Content reconciles physical access from older mid-loop saves before any action or offline work.
+      evaluateEvents(this.ctx(), { kind: "stateRestored" });
+      if (this.state.loop.ended) return;
       if (opts.offline) this.applyOfflineProgress();
     }
 
@@ -290,7 +293,7 @@ export class Game {
       grantResource: (resourceId, amount) => {
         this.addResource(resourceId, amount);
       },
-      forceAction: (actionId, unavailableEndLoop) => this.forceAction(actionId, unavailableEndLoop),
+      forceAction: (actionId, unavailableEndLoop, autoStart) => this.forceAction(actionId, unavailableEndLoop, autoStart),
       toast: (text) => this.toast(text),
       playMusicCue: (cueId) => {
         this.currentMusicCue = cueId; // AudioManager hook — pre-rendered loops post-MVP (spec §11.6)
@@ -615,7 +618,8 @@ export class Game {
 
   private forceAction(
     actionId: string,
-    unavailableEndLoop?: { cause: LoopEndCause; headline: string }
+    unavailableEndLoop?: { cause: LoopEndCause; headline: string },
+    autoStart = false
   ): void {
     const loop = this.state.loop;
     if (loop.ended || loop.health <= 0) return;
@@ -645,6 +649,22 @@ export class Game {
     }
 
     loop.worldState["engine:forcedActionId"] = actionId;
+    if (autoStart) {
+      const method = this.forcedEncounterMethod(action);
+      if (method) this.performAction(actionId, method.id);
+    }
+  }
+
+  private forcedEncounterMethod(action: ActionDef): ActionMethod | undefined {
+    return action.methods.find((method) => this.methodAvailable(method) && this.canAffordMethod(method));
+  }
+
+  arrivalWarning(regionId: string): string | null {
+    const encounter = this.content.regions[regionId]?.arrivalEncounter;
+    if (!encounter || (encounter.safeIf && allConditionsMet(this.state, this.content, encounter.safeIf))) return null;
+    const action = this.content.actions[encounter.actionId];
+    const method = action && this.forcedEncounterMethod(action);
+    return method ? this.methodKnownDangerWarning(method) : null;
   }
 
   /** Actions visible in the current region right now (spec §7.7 availability). */
@@ -744,7 +764,17 @@ export class Game {
 
   methodHasKnownHealthRisk(method: ActionMethod): boolean {
     const danger = resolvedMethodDanger(method);
-    return danger !== undefined && danger !== null && danger.disclosure === "known";
+    if (!danger) return false;
+    if (danger.disclosure === "known") return true;
+    const conditions = danger.knownIf;
+    return Array.isArray(conditions) && conditions.length > 0 &&
+      conditions.every((condition) => condition && typeof condition.type === "string") &&
+      allConditionsMet(this.state, this.content, conditions);
+  }
+
+  methodKnownDangerWarning(method: ActionMethod): string | null {
+    if (!this.methodDiscovered(method) || !this.methodHasKnownHealthRisk(method)) return null;
+    return typeof method.danger?.knownWarning === "string" ? method.danger.knownWarning : null;
   }
 
   /** The caller has already established that this Method is legitimately

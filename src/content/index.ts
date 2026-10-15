@@ -708,6 +708,12 @@ function patchedAct1Pack(): ContentPack {
     });
   }
 
+  for (const action of pack.actions ?? []) {
+    if (action.regionId === "bandit_camp" && !["act_infiltrate_bandit_camp", "act_camp_guarded_approach"].includes(action.id)) {
+      action.visibleIf = [...(action.visibleIf ?? []), { type: "loopFlag", flag: "camp_infiltrated", equals: true }];
+    }
+  }
+
   return pack;
 }
 

@@ -698,6 +698,7 @@ describe("Slice 11 deterministic acceptance proofs 1-79", () => {
   it("58. command-tent clue still reveals the tower route", () => {
     const g = baseGame();
     g.state.loop.currentRegionId = "bandit_camp";
+    g.state.loop.worldState.camp_infiltrated = true;
     performAndFinish(g, "act_search_command_tent", "m_search_command_tent");
     expect(g.state.persistent.journal.topics).toContain("topic_wizard_trail");
     expect(g.state.flags.map_known_wizard_tower_outer).toBe(true);

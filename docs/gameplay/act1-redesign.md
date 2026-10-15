@@ -61,6 +61,28 @@ curriculum, hazard, ingredient or magic tuning from it.
 
 ## Remaining increments and protected boundaries
 
+### Slice 3 — camp access
+
+Agent 40 cross-lane implementation: Tracking 5 enables independent Forest Path
+patrol research (100 units, 25 per 900-second session). Prepared arrival requires
+that completed Knowledge plus Tracking 5 and Sneaking 5. Arrival grants nothing;
+a committed 900-second infiltration separately establishes current-loop access.
+It uses Sneaking performance and 0.75 fixed-challenge practice, exact/broad
+Mastery 1/0.15. All camp searches, equipment and books require that physical access.
+Only the command tent proves the captive's destination.
+
+An exposed arrival auto-starts a committed 600-second ambush at 36,000 Health/hour.
+It teaches the witnessed warning at start but no Skill, Mastery, success or loot.
+Full Health dies after ten lived seconds. The specific warning survives; physical
+access resets. Old saves already inside camp keep that loop's legitimate access
+through the generic restore hook; historical success never manufactures Skills.
+New arrivals record their evaluation, so saving a sprung trap cannot bypass it.
+
+Optional generic forced auto-start, restore reconciliation and read-only learned
+warnings are validated in both authoring paths. Physical Health/completion ties
+share a microsecond tolerance, preventing floating dust from awarding fatal-tie
+rewards without changing the accepted Hollow balance or clock contract.
+
 ### Slice 2b — mundane field curricula
 
 Agent 40 Lane A implements the new Story/Mechanics decisions: Toren Vale is a

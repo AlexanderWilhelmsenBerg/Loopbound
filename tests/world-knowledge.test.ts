@@ -41,6 +41,7 @@ describe("world knowledge becomes practical on later loops", () => {
     const g = veteranTestGame();
     g.state.flags.bandit_wall_cleared = true;
     g.state.loop.currentRegionId = "bandit_camp";
+    g.state.loop.worldState.camp_infiltrated = true;
 
     expect(g.state.persistent.journal.topics).not.toContain("topic_wizard_trail");
 
@@ -82,6 +83,11 @@ describe("world knowledge becomes practical on later loops", () => {
     skipDialogue(g);
     g.state.loop.currentRegionId = "bandit_camp";
 
+    expect(g.performAction("act_get_better_sword")).toBe(false);
+    g.state.loop.worldState.camp_entry_safe = true;
+    expect(g.performAction("act_infiltrate_bandit_camp")).toBe(true);
+    g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec);
+    skipDialogue(g);
     const ids = g.visibleActions().map((action) => action.id);
     expect(ids).not.toContain("act_search_quartermaster_tent");
     expect(ids).toContain("act_get_better_sword");

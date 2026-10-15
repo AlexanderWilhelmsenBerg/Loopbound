@@ -30,12 +30,13 @@ export interface EffectContext {
     effectPolicy: EffectPolicy
   ) => void;
   grantResource: (resourceId: string, amount: number) => void;
-  forceAction?: (actionId: string, unavailableEndLoop?: { cause: LoopEndCause; headline: string }) => void;
+  forceAction?: (actionId: string, unavailableEndLoop?: { cause: LoopEndCause; headline: string }, autoStart?: boolean) => void;
   toast: (text: string) => void;
   playMusicCue: (cueId: string) => void;
 }
 
 export type TriggerPayload =
+  | { kind: "stateRestored" }
   | { kind: "loopStart" }
   | { kind: "location"; regionId: string }
   | { kind: "actionPerformed"; actionId: string }
@@ -50,6 +51,8 @@ export type TriggerPayload =
 
 function triggerMatches(state: GameState, trigger: Trigger, payload: TriggerPayload): boolean {
   switch (payload.kind) {
+    case "stateRestored":
+      return trigger.type === "stateRestored";
     case "loopStart":
       return trigger.type === "loopStart";
     case "location":
@@ -308,7 +311,7 @@ function applyEffect(
         console.warn("[events] forceAction requires an injected engine service", { sourceEventId });
         break;
       }
-      ctx.forceAction(eff.actionId, eff.unavailableEndLoop);
+      ctx.forceAction(eff.actionId, eff.unavailableEndLoop, eff.autoStart);
       break;
     case "scheduleBoundary":
       scheduleBoundary(state, eff.boundaryId, eff.delaySec);

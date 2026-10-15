@@ -585,6 +585,11 @@ function validateMethodConditionContract(
   where: string
 ): void {
   validateConditionList(method.requirements, content, `${where} requirements`);
+  if (method.danger && typeof method.danger === "object") {
+    const danger = method.danger as Record<string, unknown>;
+    validateConditionList(danger.knownIf, content, `${where} danger.knownIf`, true);
+    if (danger.knownWarning !== undefined && (typeof danger.knownWarning !== "string" || !danger.knownWarning.trim())) throw new Error(`${where} danger.knownWarning must be non-blank.`);
+  }
   if (method.completionDeadlineKnowledgeId !== undefined) {
     if (
       typeof method.completionDeadlineKnowledgeId !== "string" ||
@@ -832,6 +837,7 @@ function validateReservedLoopStateWrites(
       }
     }
     if (effect.type === "forceAction") {
+      if (effect.autoStart !== undefined && typeof effect.autoStart !== "boolean") throw new Error(`${where} forceAction autoStart must be boolean.`);
       if (
         typeof effect.actionId !== "string" ||
         !content.actions ||
@@ -1093,6 +1099,11 @@ export function validateEditableContent(value: unknown): ContentIndex {
     validateConditionList(region.unlockCondition, content, `Region ${id} unlockCondition`, false, false);
     validateConditionList(region.exploration?.visibleIf, content, `Region ${id} exploration.visibleIf`, false, false);
     if (!Array.isArray(region.travelEdges)) throw new Error(`Region ${id} has no travelEdges array.`);
+    if (region.arrivalEncounter !== undefined) {
+      const encounter = region.arrivalEncounter;
+      if (!encounter || !content.actions?.[encounter.actionId] || content.actions[encounter.actionId].regionId !== id) throw new Error(`Region ${id} arrivalEncounter must reference an action in that region.`);
+      validateConditionList(encounter.safeIf, content, `Region ${id} arrivalEncounter.safeIf`, true);
+    }
     for (const [milestoneIndex, milestone] of (region.exploration?.milestones ?? []).entries()) {
       const milestoneWhere = `Region ${id} exploration milestone[${milestoneIndex}]`;
       if (milestone.backfillFromSurvey !== undefined && typeof milestone.backfillFromSurvey !== "boolean") {

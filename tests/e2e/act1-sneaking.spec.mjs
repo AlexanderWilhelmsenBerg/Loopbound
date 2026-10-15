@@ -66,6 +66,33 @@ test("field curricula explain their prerequisites at phone width", async ({ page
   await expectFits(page);
 });
 
+test("camp route warnings use retained observation and disappear for a prepared approach", async ({ page }) => {
+  const { nav, save } = await bellhollowFixture(page);
+  save.flags.map_known_bandit_camp = true;
+  save.loop.currentRegionId = "forest_path";
+  save.loop.worldState.path_open = true;
+  const selectCamp = async () => {
+    await nav.getByRole("button", { name: /Routes/ }).click();
+    const node = page.locator('.map-region-node[aria-label*="Bandit Camp"]');
+    await node.focus(); await node.press("Enter");
+  };
+  await importSave(page, nav, save); await selectCamp();
+  const route = page.locator(".route-execute");
+  await expect(route.getByRole("button", { name: /Travel/ })).toBeEnabled();
+  await expect(route).not.toContainText("Known danger");
+  save.persistent.journal.topics.push("topic_camp_guarded_approach");
+  await importSave(page, nav, save); await selectCamp();
+  await expect(route).toContainText("Known danger — the guarded approach exposes you to the patrol.");
+  await expect(route.getByRole("button", { name: /Travel/ }))
+    .toHaveAttribute("aria-describedby", "arrival-danger-warning");
+  await expectFits(page);
+  save.flags.camp_patrol_approach_known = true;
+  save.persistent.progress["skill:tracking:competence"] = 5;
+  save.persistent.progress["skill:sneaking:competence"] = 5;
+  await importSave(page, nav, save); await selectCamp();
+  await expect(route).not.toContainText("Known danger");
+});
+
 test("Sneaking instruction, legacy access and plateau stay truthful at 400px / 1.3x", async ({ page }) => {
   const { nav, save } = await bellhollowFixture(page);
   const practice = page.locator(".action-row", { hasText: "Practice quiet footwork" });
