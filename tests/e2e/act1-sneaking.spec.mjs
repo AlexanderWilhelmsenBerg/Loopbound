@@ -1,0 +1,117 @@
+import { test, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
+
+async function exportSave(page, nav) {
+  await nav.getByRole("button", { name: /Settings/ }).click();
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export save" }).click();
+  const path = await (await pending).path();
+  if (!path) throw new Error("Exported save had no local path");
+  return JSON.parse(Buffer.from(readFileSync(path, "utf8").trim(), "base64").toString("utf8"));
+}
+
+async function importSave(page, nav, save) {
+  await nav.getByRole("button", { name: /Settings/ }).click();
+  await page.getByPlaceholder("Paste an exported save here to import…")
+    .fill(Buffer.from(JSON.stringify(save), "utf8").toString("base64"));
+  await page.getByRole("button", { name: "Import save" }).click();
+  await expect(page.getByText("Save imported.")).toBeVisible();
+  await nav.getByRole("button", { name: /World/ }).click();
+}
+
+async function bellhollowFixture(page) {
+  await page.setViewportSize({ width: 400, height: 800 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "A boy" }).click();
+  for (let guard = 0; guard < 12; guard++) {
+    const dialogue = page.locator(".dialogue-box");
+    if (!(await dialogue.isVisible())) break;
+    await dialogue.getByRole("button").first().click();
+  }
+  const nav = page.getByRole("navigation", { name: "Game screens" });
+  const save = await exportSave(page, nav);
+  save.settings.textScale = 1.3;
+  save.flags.wore_amulet_once = true;
+  save.flags.bandit_wall_cleared = true;
+  delete save.flags.skill_shadowstep_known;
+  save.loop.loopNumber = 2;
+  save.loop.currentRegionId = "village_bellhollow";
+  save.loop.activeTask = null;
+  save.loop.pendingDialogue = null;
+  save.loop.ended = null;
+  save.pendingSummary = null;
+  await importSave(page, nav, save);
+  return { nav, save };
+}
+
+async function expectFits(page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+    .toBe(true);
+}
+
+test("Sneaking instruction, legacy access and plateau stay truthful at 400px / 1.3x", async ({ page }) => {
+  const { nav, save } = await bellhollowFixture(page);
+  const practice = page.locator(".action-row", { hasText: "Practice quiet footwork" });
+  const lesson = page.locator(".action-row", { hasText: "Learn quiet footwork from Serah" });
+  await expect(lesson).toBeVisible();
+  await expect(lesson.getByRole("button", { name: /Learn quiet footwork/ })).toContainText("15m");
+  await expect(practice).toHaveCount(0);
+
+  save.flags.skill_shadowstep_known = true;
+  await importSave(page, nav, save);
+  await expect(lesson).toHaveCount(0);
+  await expect(practice).toBeVisible();
+  const button = practice.getByRole("button", { name: /Practice quiet footwork/ });
+  await expect(button).toContainText("10m");
+  expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await button.focus();
+  await expect(button).toBeFocused();
+  await expectFits(page);
+  await nav.getByRole("button", { name: /Mastery/ }).click();
+  await expect(page.getByText("Sneaking", { exact: true })).toHaveCount(0);
+
+  save.persistent.progress["skill:sneaking:competence"] = 30;
+  save.persistent.progress["skill:sneaking:known"] = 1;
+  await importSave(page, nav, save);
+  await expect(button).toBeEnabled();
+  const explanation = practice.locator("details.progression-detail summary");
+  await explanation.focus();
+  await explanation.press("Enter");
+  await expect(practice.locator("details.progression-detail")).toContainText("Sneaking 1.30×");
+  await nav.getByRole("button", { name: /Learning/ }).click();
+  const skill = page.locator(".mastery-row", { hasText: "Sneaking" });
+  await expect(skill).toContainText("30.00 competence");
+  await expect(skill).toContainText("Self-taught limit reached");
+  await expect(skill).toContainText("New instruction or insight is required.");
+  await expect(skill).not.toContainText("+0.00");
+  await expectFits(page);
+});
+
+test("Sneaking cancellation retains learning without recognition until positive practice resolves", async ({ page }) => {
+  const { nav, save } = await bellhollowFixture(page);
+  save.flags.skill_shadowstep_known = true;
+  await importSave(page, nav, save);
+  const practice = page.locator(".action-row", { hasText: "Practice quiet footwork" });
+  const button = practice.getByRole("button", { name: /Practice quiet footwork/ });
+  await button.focus();
+  await button.press("Enter");
+  await expect(page.getByText("Approach: Practice quiet footwork", { exact: true })).toBeVisible();
+  await expect.poll(async () => parseFloat(await page.locator(".task-bar .fill").evaluate((el) => el.style.width)))
+    .toBeGreaterThan(10);
+  await page.getByRole("button", { name: "Stop", exact: true }).click();
+  const cancelled = await exportSave(page, nav);
+  expect(cancelled.persistent.progress["skill:sneaking:competence"]).toBeGreaterThan(0);
+  expect(cancelled.persistent.progress["skill:sneaking:known"]).toBeUndefined();
+  await importSave(page, nav, cancelled);
+  await nav.getByRole("button", { name: /Mastery/ }).click();
+  await expect(page.getByText("Sneaking", { exact: true })).toHaveCount(0);
+  await nav.getByRole("button", { name: /World/ }).click();
+  await button.click();
+  await expect(nav.getByRole("button", { name: /Learning/ })).toBeVisible({ timeout: 15_000 });
+  await nav.getByRole("button", { name: /Learning/ }).click();
+  const skill = page.locator(".mastery-row", { hasText: "Sneaking" });
+  await expect(skill).toContainText("competence");
+  await expect(skill).toContainText("this loop");
+  await expect(page.getByRole("heading", { name: "Mastery / Familiarity" })).toBeVisible();
+  await expectFits(page);
+});

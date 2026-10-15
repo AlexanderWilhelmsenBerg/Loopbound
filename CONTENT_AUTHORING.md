@@ -584,7 +584,7 @@ The log is meant to be readable history, not merely a debug console. If a dialog
 
 ## Mundane Skills and Method relationships
 
-Slice 5 activates the broad mundane Skill foundation. `SkillDef` remains ordinary content-pack data; production currently defines only `swordsmanship`:
+Slice 5 activates the broad mundane Skill foundation. `SkillDef` remains ordinary content-pack data; production defines `swordsmanship` and the Act-1 redesign's `sneaking` foundation:
 
 ```json
 {
@@ -595,6 +595,19 @@ Slice 5 activates the broad mundane Skill foundation. `SkillDef` remains ordinar
 ```
 
 Skill IDs are stable references. They must be unique across loaded packs and use a non-empty ID, non-blank name and description. Skill competence, the current ceiling and the persistent known marker are engine-owned state; content must not duplicate those facts as story flags or Mastery counters. Skills remain distinct from exact/broad **Mastery** and magical **Aptitude**.
+
+Act-1 redesign Slice 2a adds `act_practice_quiet_footwork` in Bellhollow after
+Serah's existing quiet-footwork capability is learned. The 600-second
+Train/Moderate drill uses `sneaking`, time performance, quality `1` and
+`adaptive_self_practice`. Its per-Skill tuning is ceiling `30`, rate `5` per
+effective hour and snap `0.05`. Exact/broad Mastery gains are explicitly zero;
+the instruction primary stat supplies no legacy repetition ledger.
+The original 900-second lesson is unchanged and grants no Skill competence or
+recognition. Older `skill_shadowstep_known` saves gain access to practice only;
+they receive no inferred historical Sneaking. Recognition still requires a
+resolved positive practice episode. Production field applications, Tracking,
+Mycology, Hunting and Field Dressing remain subsequent increments; this slice
+adds no new progression requirement or magical-learning gate.
 
 Content can use the generic read-only Skill conditions:
 

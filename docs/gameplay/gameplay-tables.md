@@ -43,7 +43,7 @@ These defaults exist only so older/imported/browser-override content can continu
 
 Initial inventory verified against `main` at `8e8381fc2357f9a65734eebd6dc7b9f56d9a42e7`.
 
-The Slice-11 implementation candidate resolves to **63 `ActionDef`s**: the accepted Slice-10 inventory plus five Slice-11 Study actions for signed evidence and deadline calibration. Slice 10 is shipped; the Slice-11 rows below remain subject to independent acceptance. `src/content/story/order.json` is presentation/composition order metadata and does not define another set of actions.
+The original expansion resolves to **63 `ActionDef`s**, including five Slice-11 Study actions for signed evidence and deadline calibration. Act-1 redesign Slice 2a adds the quiet-footwork practice action for **64 `ActionDef`s**. Resolve live merge/acceptance status from GitHub. `src/content/story/order.json` is presentation/composition order metadata and does not define another set of actions.
 
 ### Core-authored actions
 
@@ -118,6 +118,7 @@ Forgejo PR #6 was independently accepted at exact implementation HEAD `817310458
 | Action ID | Readable name | Category | Exertion | L | P | C | M | Gameplay rationale |
 | --- | --- | --- | --- | :---: | :---: | :---: | :---: | --- |
 | `act_learn_quiet_footwork_from_serah` | Learn quiet footwork from Serah | Train | Moderate | — | ✓ | — | — | 900-second watch-drill instruction. Grants only the retained quiet-footwork capability; zero authored exact/broad Mastery and no formal Skill relationship. |
+| `act_practice_quiet_footwork` | Practice quiet footwork | Train | Moderate | — | ✓ | — | — | Act-1 redesign Slice 2a: 600-second deliberate Sneaking practice after quiet-footwork instruction. Zero exact/broad/legacy Mastery. |
 
 ### Slice 8 Health addition — shipped
 
@@ -215,6 +216,13 @@ Exact Mastery, broad group Mastery and Skill are independent ledgers: one qualif
 The shipped Slice-6 demonstration and lesson methods intentionally have **no** `skillRelationship`, so neither is a Swordsmanship practice source and neither grants competence. The lesson's progression is the separate generic `raiseSkillCeilingAtLeast(swordsmanship, 50)` event effect; its method authors `taskRepGain: 0` and `groupRepGain: 0`.
 
 Slice 7 does not add a formal quiet-footwork Skill. `method_slip_past` still has no Swordsmanship relationship: its exact sentry familiarity is shared with the encounter, its broad Method family is Stealth, and its discovery/availability gates are separate from Skill progression. The quiet-footwork lesson also has no `skillRelationship` and authors zero exact/broad Mastery gain.
+
+Act-1 redesign Slice 2a separately adds `sneaking` / Sneaking through
+`act_practice_quiet_footwork / m_practice_quiet_footwork`: time performance,
+quality `1.00`, `adaptive_self_practice`. Its per-Skill ceiling/rate/snap are
+`30 / 5.0 / 0.05`. The original lesson, all sentry Methods and camp content are
+unchanged; the old capability grants access only, never inferred competence or
+recognition. Field applications remain subsequent work.
 
 ## Slice 6 teacher-raised ceiling table — shipped
 

@@ -274,6 +274,46 @@
       ]
     },
     {
+      "id": "act_practice_quiet_footwork",
+      "displayName": "Practice quiet footwork",
+      "description": "Repeat the drill at the edge of the watch yard: place each foot, settle your balance, then move your weight. Practice can develop broader Sneaking technique.",
+      "regionId": "village_bellhollow",
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "skill_shadowstep_known",
+          "equals": true
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_practice_quiet_footwork",
+          "label": "Practice quiet footwork",
+          "primaryStat": "instruction:quiet-footwork",
+          "animationCategory": "train_footwork",
+          "baseTimeCostSec": 600,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "skillRelationship": {
+            "skillId": "sneaking",
+            "performance": "time",
+            "practice": {
+              "quality": 1,
+              "challengeProfileId": "adaptive_self_practice"
+            }
+          }
+        }
+      ],
+      "category": "Train",
+      "exertion": "Moderate",
+      "persistence": [
+        "persistentProgress"
+      ]
+    },
+    {
       "id": "act_maren_treat_wounds",
       "displayName": "Have Maren treat your wounds",
       "description": "Maren cleans and binds what you cannot manage quickly yourself. Bring enough herbs for the work.",

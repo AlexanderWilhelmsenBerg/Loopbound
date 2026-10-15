@@ -1,0 +1,81 @@
+# Act-1 progression redesign — incremental delivery
+
+GitHub `AlexanderWilhelmsenBerg/Loopbound` is authoritative. Resolve the current
+default branch, HEAD, PRs and checks for every implementation and acceptance pass.
+The redesign numbering below is separate from the original expansion slices in
+`plan.md`.
+
+## Reconciled foundation
+
+[PR #58](https://github.com/AlexanderWilhelmsenBerg/Loopbound/pull/58) implements
+persistent exploration/research. Its independent acceptance repairs retain an
+unfinished survey's original same-loop duration and work allotment, snapshot
+legacy in-flight allotments once, and withhold the final survey milestone until
+completion survives physical boundary settlement. Read live PR status before
+building on or merging that foundation.
+
+## Slice 2a — Sneaking foundation
+
+**Implementation owner:** Agent 40, primarily Lane A (authored content and
+regression tests), with Lane B browser verification. Agents 10, 20 and 30 supply
+design; Agent 50 independently reviews. This increment uses the existing Skill
+primitive and does not require PR #58's work-project API.
+
+**Player experience / Story:** Serah's existing 15-minute quiet-footwork lesson
+teaches controlled placement, balance and weight transfer. A new Bellhollow
+self-practice action repeats that drill. Its access depends on remembered
+instruction, not on Serah remembering a previous loop. Preserve the existing
+lesson, Swordsmanship chain and sentry observation/capability distinction.
+
+**Mechanics:** formal `sneaking` / Sneaking; self ceiling 30; rate 5 per effective
+hour; plateau snap 0.05. The new drill is 600 seconds, Train/Moderate, quality 1
+with `adaptive_self_practice` and normal Skill time performance. It grants zero
+exact, broad and legacy Mastery. These are Agent 20's tuning decisions for this
+increment, adopting the existing Stealth prototype's rate/ceiling; they are not
+represented as recovered historical specialist approval.
+
+**UX:** the original lesson remains visible until the quiet-footwork capability
+is learned; practice replaces it afterward. Instruction and legacy access grant
+no Skill row or recognition. Only a resolved episode with positive practice gain
+reveals Sneaking in the existing Learning screen. Use current time/cost controls,
+learning-state copy and keyboard/mobile presentation; no new UI state owner.
+
+**Persistence:** `skill_shadowstep_known` continues to authorize the existing
+bypass and new practice. It never converts to competence or recognition. Old
+stealth Mastery, 100% surveys and deaths grant no inferred Sneaking. Existing
+sparse Skill storage/repair carries actual learning across cancellation,
+save/load and resets; physical needs reset normally. No new serialized field or
+migration is necessary in this increment.
+
+**Acceptance:** prove fresh/legacy source access, zero unearned learning,
+proportional partial practice, recognition, reset/save/offline retention,
+no-overflow plateau, zero Mastery awards, transferable performance at zero exact
+familiarity, unchanged sentry times, and 400px / 1.3× text usability. Run the
+current `CI_CHECKS.md` contract and obtain independent exact-head Agent 50 review.
+
+The earlier chats expose the implementation handoffs and specialist briefs, but
+their completed assistant reports were unavailable as readable text during this
+reconciliation. This narrow contract is grounded in current source, those briefs
+and new specialist decisions. Do not infer approval for unspecified later
+curriculum, hazard, ingredient or magic tuning from it.
+
+## Remaining increments and protected boundaries
+
+- Finish Slice 2's Tracking, beginner Mycology and Hunting curricula and the
+  Field Dressing/learned-extraction boundary after their detailed contracts are
+  reconciled. Production Sneaking field applications remain subsequent work.
+- Slice 3 owns lethal camp entry, Tracking/patrol prerequisites and the repair
+  separating entry from infiltration. Slice 2a changes no camp content.
+- Slice 4 owns Sema's correct mushroom, boar, extraction, delivery and resetting
+  physical key. Serah remains a separate instructor.
+- Slice 5 owns cabinet access and persistent tier-0 literacy. Before replacing
+  public lessons, prove reachable sources for every existing higher Aptitude
+  requirement; foundational literacy must never require the magic it teaches.
+- Slice 6 owns tower-glyph hazards and Vane's informed test solution. Slice 7
+  verifies the complete novice and optimized rescue paths.
+
+Keep kidnapping → hide → sword → sentry and its accepted balance unchanged.
+Prevention must complete before 36h; the baseline catastrophe is at 48h and
+legitimate prevention replaces it with absolute 120h. Preserve the seven magical
+Aptitudes. This foundation adds no new route, literacy or rescue prerequisite.
+Never merge or manually dispatch CI without user authorization.

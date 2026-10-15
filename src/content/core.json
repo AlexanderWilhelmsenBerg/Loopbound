@@ -2003,6 +2003,11 @@
       "id": "swordsmanship",
       "name": "Swordsmanship",
       "description": "Broad transferable mundane competence in fighting effectively with swords."
+    },
+    {
+      "id": "sneaking",
+      "name": "Sneaking",
+      "description": "Moving quietly through controlled foot placement, balance, and weight transfer."
     }
   ]
 }

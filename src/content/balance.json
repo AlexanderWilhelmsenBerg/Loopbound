@@ -95,6 +95,11 @@
         "selfTaughtCeiling": 25,
         "baseRatePerEffectiveHour": 3.5,
         "plateauSnap": 0.05
+      },
+      "sneaking": {
+        "selfTaughtCeiling": 30,
+        "baseRatePerEffectiveHour": 5,
+        "plateauSnap": 0.05
       }
     },
     "performancePerCompetence": 0.01,
