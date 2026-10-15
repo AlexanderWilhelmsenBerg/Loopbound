@@ -123,7 +123,13 @@ Rules worth knowing before you author one:
   `persistent.progress["explore_<regionId>"]` (0–100). Cancellation, death,
   saving mid-action and a new loop keep partial work. A complete sweep still
   increments this loop's sweep counter for time growth, but there is **no**
-  arbitrary per-loop sweep quota. The project's final fraction is awarded on
+  arbitrary per-loop sweep quota. An unfinished survey reserves its original
+  duration and work allotment in loop-local `surveyAttempts`: cancellation,
+  travel, save/load and interruption resume the same sweep rather than creating
+  another cheap allotment. A loop reset clears that physical reservation while
+  retaining the survey knowledge already earned. Legacy active tasks snapshot a
+  missing work allotment once, on their first lived interval.
+  The project's final fraction and 100% milestone are awarded on
   action completion, after physical deadline resolution.
 - **Milestone percentages ascend strictly.** Crossing one while exploring writes
   `persistent.progress["milestone_<id>"]`, applying its effects once.

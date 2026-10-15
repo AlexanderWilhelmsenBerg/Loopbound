@@ -380,6 +380,18 @@ export function sweepsThisLoop(state: GameState, regionId: string): number {
   return state.loop.sweepsThisLoop?.[regionId] ?? 0;
 }
 
+export function pausedSurveyAttempt(state: GameState, action: ActionDef, method: ActionMethod) {
+  if (action.actionKind !== "explore" || !validActionPersistentWork(action)) return null;
+  const attempt = state.loop.surveyAttempts?.[action.regionId];
+  if (!attempt || attempt.actionId !== action.id || attempt.methodId !== method.id ||
+    !Number.isFinite(attempt.totalLoopSec) || attempt.totalLoopSec <= 0 ||
+    !Number.isFinite(attempt.remainingLoopSec) || attempt.remainingLoopSec <= 0 ||
+    attempt.remainingLoopSec > attempt.totalLoopSec ||
+    !Number.isFinite(attempt.workGainUnits) || attempt.workGainUnits <= 0 ||
+    attempt.workGainUnits > action.persistentWork!.unitsPerAction) return null;
+  return attempt;
+}
+
 /** There is no artificial per-loop survey quota. Time, danger, and the
  *  escalating cost of revisiting already-known ground constrain the player. */
 export function canSweepAgain(state: GameState, _content: ContentIndex, regionId: string): boolean {
@@ -451,6 +463,8 @@ export function effectiveActionTimeSec(
   action: ActionDef,
   method: ActionMethod
 ): number {
+  const pausedSurvey = pausedSurveyAttempt(state, action, method);
+  if (pausedSurvey) return pausedSurvey.remainingLoopSec;
   const solvedBase =
     method.onceSolvedFlag && state.flags[method.onceSolvedFlag] === true
       ? (method.onceSolvedTimeCostSec ?? method.baseTimeCostSec)

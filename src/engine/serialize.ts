@@ -102,6 +102,23 @@ function repair(state: GameState): void {
   // A mid-loop save written before exploration existed reaches the tick loop
   // with no sweep ledger; the first completed sweep would then throw there.
   if (state.loop && !state.loop.sweepsThisLoop) state.loop.sweepsThisLoop = {};
+  if (state.loop) {
+    const attempts = state.loop.surveyAttempts;
+    if (!attempts || typeof attempts !== "object" || Array.isArray(attempts)) {
+      state.loop.surveyAttempts = {};
+    } else {
+      for (const [regionId, attempt] of Object.entries(attempts)) {
+        if (!attempt || typeof attempt !== "object" ||
+          typeof attempt.actionId !== "string" || typeof attempt.methodId !== "string" ||
+          !Number.isFinite(attempt.totalLoopSec) || attempt.totalLoopSec <= 0 ||
+          !Number.isFinite(attempt.remainingLoopSec) || attempt.remainingLoopSec < 0 ||
+          attempt.remainingLoopSec > attempt.totalLoopSec ||
+          !Number.isFinite(attempt.workGainUnits) || attempt.workGainUnits <= 0) {
+          delete attempts[regionId];
+        }
+      }
+    }
+  }
   if (state.loop && !state.loop.takenThisLoop) state.loop.takenThisLoop = {};
   if (state.loop && !state.loop.worldState) state.loop.worldState = {};
   if (state.loop && !Array.isArray(state.loop.resolvedBoundaries)) state.loop.resolvedBoundaries = [];

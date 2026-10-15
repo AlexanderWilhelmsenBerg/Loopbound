@@ -89,6 +89,15 @@ export interface ActiveTask {
   workGainUnits?: number;
 }
 
+/** An unfinished physical survey keeps its original rate within this loop. */
+export interface SurveyAttempt {
+  actionId: string;
+  methodId: string;
+  totalLoopSec: number;
+  remainingLoopSec: number;
+  workGainUnits: number;
+}
+
 export interface InterruptedAction {
   actionLabel: string;
   methodLabel?: string;
@@ -148,6 +157,7 @@ export interface LoopState {
   /** Exploration sweeps performed per region this loop. Resets with the loop;
    *  the progress it buys does not. */
   sweepsThisLoop: Record<string, number>;
+  surveyAttempts: Record<string, SurveyAttempt>;
   takenThisLoop: Record<string, number>;
   unlockedActions: string[];
   firedEvents: string[];

@@ -68,6 +68,7 @@ export function createLoopState(
     worldState,
     searchesThisLoop: {},
     sweepsThisLoop: {},
+    surveyAttempts: {},
     takenThisLoop: {},
     unlockedActions: [],
     firedEvents: [],

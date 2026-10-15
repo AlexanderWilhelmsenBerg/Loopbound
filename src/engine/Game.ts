@@ -39,6 +39,7 @@ import {
   explorationProgress,
   persistentWorkProgress,
   persistentWorkRemaining,
+  pausedSurveyAttempt,
   validActionPersistentWork,
   isExactPracticeRepId,
   milestoneResolved,
@@ -974,19 +975,27 @@ export class Game {
     }
 
     const durationSec = effectiveActionTimeSec(this.state, this.content, action, method);
-    const workGainUnits = action.persistentWork
+    const pausedSurvey = pausedSurveyAttempt(this.state, action, method);
+    const workGainUnits = pausedSurvey?.workGainUnits ?? (action.persistentWork
       ? Math.min(action.persistentWork.unitsPerAction, persistentWorkRemaining(this.state, action.persistentWork))
-      : undefined;
+      : undefined);
     loop.activeTask = {
       kind: "action",
       id: actionId,
       methodId: method.id,
       label: action.displayName,
-      totalLoopSec: durationSec,
+      totalLoopSec: pausedSurvey?.totalLoopSec ?? durationSec,
       remainingLoopSec: durationSec,
       animationCategory: method.animationCategory,
       workGainUnits,
     };
+    if (action.actionKind === "explore" && workGainUnits !== undefined) {
+      this.state.loop.surveyAttempts[action.regionId] = {
+        actionId, methodId: method.id,
+        totalLoopSec: loop.activeTask.totalLoopSec,
+        remainingLoopSec: durationSec, workGainUnits,
+      };
+    }
     evaluateEvents(this.ctx(), { kind: "actionStarted", actionId });
     this.notify();
     return (
@@ -1042,6 +1051,7 @@ export class Game {
     const region = this.content.regions[action.regionId];
     if (action.persistentWork) this.finalizePersistentWork(action);
     if (action.actionKind === "explore" && region?.exploration) {
+      delete this.state.loop.surveyAttempts[region.id];
       this.state.loop.sweepsThisLoop[region.id] =
         (this.state.loop.sweepsThisLoop[region.id] ?? 0) + 1;
       this.log(`${region.displayName}: surveyed ${Math.round(explorationProgress(this.state, region.id))}% of the ground.`);
@@ -1081,9 +1091,19 @@ export class Game {
     if (!work || !validActionPersistentWork(action)) return;
     if (!Number.isFinite(task.totalLoopSec) || task.totalLoopSec <= 0) return;
     const before = persistentWorkProgress(this.state, work);
-    const gain = Number.isFinite(task.workGainUnits)
-      ? Math.min(work.unitsPerAction, Math.max(0, task.workGainUnits ?? 0))
-      : Math.min(work.unitsPerAction, persistentWorkRemaining(this.state, work));
+    // Legacy active tasks have no allotment. Snapshot it once, rather than
+    // shrinking the rate every tick as the remaining project gets smaller.
+    if (!Number.isFinite(task.workGainUnits)) {
+      task.workGainUnits = Math.min(work.unitsPerAction, persistentWorkRemaining(this.state, work));
+    }
+    const gain = Math.min(work.unitsPerAction, Math.max(0, task.workGainUnits ?? 0));
+    if (action.actionKind === "explore" && task.methodId) {
+      this.state.loop.surveyAttempts[action.regionId] = {
+        actionId: action.id, methodId: task.methodId,
+        totalLoopSec: task.totalLoopSec,
+        remainingLoopSec: task.remainingLoopSec, workGainUnits: gain,
+      };
+    }
     const epsilon = Math.min(1e-6, work.goal / 1e6);
     const after = Math.min(work.goal - epsilon, before + gain * (step / task.totalLoopSec));
     if (after <= before) return;
@@ -1122,6 +1142,8 @@ export class Game {
       // nanounits short of an authored threshold. This tolerance must never
       // jump a meaningful amount of unearned work.
       if (milestone.percent <= before || milestone.percent > after + 1e-6) continue;
+      // The final sliver is completion-gated even inside the rounding tolerance.
+      if (milestone.percent === 100 && after < 100) continue;
       this.resolveMilestone(milestone);
       if (this.state.loop.ended) return;
     }
