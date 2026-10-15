@@ -184,7 +184,7 @@
             "backfillFromSurvey": true,
             "title": "The Deer Trail",
             "hint": "Something heavy uses the western bracken every night. You can see the prints perfectly well.",
-            "requires": "tracking you have never been taught",
+            "requires": "a practiced reading of the trail",
             "effects": [
               {
                 "type": "grantJournal",
@@ -194,7 +194,8 @@
                 "type": "notable",
                 "text": "You found a game trail through the western bracken."
               }
-            ]
+            ],
+            "requiresClearedBy": "tracked_first_animal"
           },
           {
             "percent": 75,

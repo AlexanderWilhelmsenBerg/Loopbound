@@ -54,6 +54,10 @@ describe("Act-1 mundane field curricula", () => {
       expect(g.performAction("act_follow_animal_trail")).toBe(true); g.advanceLoop(900);
     }
     expect(g.state.flags.tracked_first_animal).toBe(true);
+    const trail = g.content.regions.amulet_hollow.exploration!.milestones
+      .find((milestone) => milestone.id === "poi_hollow_game_trail")!;
+    expect(trail.requiresClearedBy).toBe("tracked_first_animal");
+    expect(g.state.flags[trail.requiresClearedBy!]).toBe(true);
     expect(getSkillCompetence(g.state, "hunting")).toBe(0);
     g.state.loop.currentRegionId = "village_bellhollow";
     expect(g.performAction("act_learn_hunting_from_toren")).toBe(true); g.advanceLoop(1200); skipDialogue(g);
