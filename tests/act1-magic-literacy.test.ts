@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ALL_SCHOOLS } from "../src/model/types";
 import { D } from "../src/engine/num";
+import { cloneContent, validateEditableContent } from "../src/content/runtimeOverrides";
 import { skipDialogue, veteranTestGame } from "./helpers";
 
 function fixture() {
@@ -27,11 +28,25 @@ describe("Act-1 cabinet literacy and source ladder", () => {
     expect(g.state.flags.magic_cabinet_seen).toBe(true);
     expect(g.state.loop.worldState.magic_cabinet_open).toBe(true);
     for (const id of ALL_SCHOOLS) {
+      expect(g.schoolDiscovered(id)).toBe(true);
+      expect(g.schoolUnlocked(id)).toBe(false);
       expect(g.state.flags[`magic_${id}_foundation_known`]).not.toBe(true);
       expect(g.state.persistent.aptitude[id].level).toBe(0);
       expect(g.state.persistent.aptitude[id].xp.eq(0)).toBe(true);
     }
     expect(g.state.loop.repsThisLoop).toEqual({});
+  });
+
+  it("validates name discovery separately from practical access and preserves legacy defaults", () => {
+    const g = fixture();
+    expect(g.schoolDiscovered("evocation")).toBe(false);
+    const content = cloneContent(g.content);
+    content.schools.evocation.nameKnownIf = [];
+    expect(() => validateEditableContent(content)).toThrow(/nameKnownIf/);
+    delete g.content.schools.evocation.nameKnownIf;
+    expect(g.schoolDiscovered("evocation")).toBe(false);
+    g.state.flags.school_evocation_known = true;
+    expect(g.schoolDiscovered("evocation")).toBe(true);
   });
 
   it.each(ALL_SCHOOLS)("teaches %s foundations without an Aptitude prerequisite or XP reward", (school) => {

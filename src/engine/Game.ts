@@ -1479,6 +1479,14 @@ export class Game {
     return !!def && allConditionsMet(this.state, this.content, def.unlockCondition);
   }
 
+  schoolDiscovered(school: SchoolId): boolean {
+    if (this.schoolUnlocked(school)) return true;
+    const conditions = this.content.schools[school]?.nameKnownIf;
+    return Array.isArray(conditions) && conditions.length > 0 &&
+      conditions.every((condition) => condition && typeof condition.type === "string") &&
+      allConditionsMet(this.state, this.content, conditions);
+  }
+
   startStudy(school: SchoolId): boolean {
     const loop = this.state.loop;
     if (loop.ended || loop.activeTask || this.forcedActionId()) return false;

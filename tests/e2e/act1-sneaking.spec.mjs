@@ -176,6 +176,16 @@ test("completed foundations grant comprehension without Aptitude or future tier 
   expect(complete.flags.magic_evocation_foundation_known).toBe(true);
   expect(complete.persistent.aptitude.evocation.level).toBe(0);
   expect(Number(complete.persistent.aptitude.evocation.xp.__dec)).toBe(0);
+  await nav.getByRole("button", { name: /Schools/ }).click();
+  const named = page.locator(".school-card", { hasText: "Evocation" });
+  await expect(named).toContainText("Practical study needs a first formula or lesson.");
+  await expect(named).not.toContainText("Undiscovered School");
+  await expect(named).not.toContainText("XP");
+  await expect(named.getByRole("button")).toHaveCount(0);
+  await expect(named.locator(".school-tiers")).toHaveCount(0);
+  const life = page.locator(".school-card", { hasText: "Life" });
+  await expect(life).not.toContainText("anchor");
+  await expectFits(page);
   complete.flags.school_evocation_known = true;
   await importSave(page, nav, complete);
   await nav.getByRole("button", { name: /Schools/ }).click();

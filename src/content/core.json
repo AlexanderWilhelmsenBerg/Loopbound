@@ -916,7 +916,14 @@
         "persistence": [
           "persistentProgress"
         ]
-      }
+      },
+      "nameKnownIf": [
+        {
+          "type": "flag",
+          "flag": "magic_cabinet_seen",
+          "equals": true
+        }
+      ]
     },
     {
       "id": "glyphs",
@@ -971,7 +978,14 @@
         "persistence": [
           "persistentProgress"
         ]
-      }
+      },
+      "nameKnownIf": [
+        {
+          "type": "flag",
+          "flag": "magic_cabinet_seen",
+          "equals": true
+        }
+      ]
     },
     {
       "id": "magitek",
@@ -1026,7 +1040,14 @@
         "persistence": [
           "persistentProgress"
         ]
-      }
+      },
+      "nameKnownIf": [
+        {
+          "type": "flag",
+          "flag": "magic_cabinet_seen",
+          "equals": true
+        }
+      ]
     },
     {
       "id": "manaControl",
@@ -1078,7 +1099,14 @@
         "persistence": [
           "persistentProgress"
         ]
-      }
+      },
+      "nameKnownIf": [
+        {
+          "type": "flag",
+          "flag": "magic_cabinet_seen",
+          "equals": true
+        }
+      ]
     },
     {
       "id": "life",
@@ -1133,7 +1161,14 @@
         "persistence": [
           "persistentProgress"
         ]
-      }
+      },
+      "nameKnownIf": [
+        {
+          "type": "flag",
+          "flag": "magic_cabinet_seen",
+          "equals": true
+        }
+      ]
     },
     {
       "id": "manaFusion",
@@ -1193,7 +1228,14 @@
         "persistence": [
           "persistentProgress"
         ]
-      }
+      },
+      "nameKnownIf": [
+        {
+          "type": "flag",
+          "flag": "magic_cabinet_seen",
+          "equals": true
+        }
+      ]
     },
     {
       "id": "transmutation",
@@ -1248,7 +1290,14 @@
         "persistence": [
           "persistentProgress"
         ]
-      }
+      },
+      "nameKnownIf": [
+        {
+          "type": "flag",
+          "flag": "magic_cabinet_seen",
+          "equals": true
+        }
+      ]
     }
   ],
   "generators": [
