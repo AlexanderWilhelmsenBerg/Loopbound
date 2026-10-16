@@ -1,188 +1,183 @@
-# Act-1 progression redesign — incremental delivery
+# Act-1 progression redesign
 
-GitHub `AlexanderWilhelmsenBerg/Loopbound` is authoritative. Resolve the current
-default branch, HEAD, PRs and checks for every implementation and acceptance pass.
-The redesign numbering below is separate from the original expansion slices in
-`plan.md`.
+The redesign is implemented in the slices below. GitHub
+`AlexanderWilhelmsenBerg/Loopbound` is authoritative; resolve current `main`, PRs
+and exact-head checks during each acceptance pass. This numbering is separate
+from the original expansion slices in `plan.md`.
 
-## Reconciled foundation
+Agent 40 owns implementation in Lane A (engine, content, persistence and tests)
+and Lane B (presentation and browser coverage). Agents 10, 20 and 30 own Story,
+Mechanics and UX design; Agent 50 independently reviews each implementation.
+Earlier chats supplied handoffs and briefs, while some completed specialist
+reports were unavailable as readable text. The contracts here record the
+reconciled source and the specialists' subsequent explicit decisions.
 
-[PR #58](https://github.com/AlexanderWilhelmsenBerg/Loopbound/pull/58) implements
-persistent exploration/research. Its independent acceptance repairs retain an
-unfinished survey's original same-loop duration and work allotment, snapshot
-legacy in-flight allotments once, and withhold the final survey milestone until
-completion survives physical boundary settlement. Read live PR status before
-building on or merging that foundation.
+## Delivery
 
-## Slice 2a — Sneaking foundation
+| Slice | Implementation | Player outcome |
+| --- | --- | --- |
+| 1 | [PR #58](https://github.com/AlexanderWilhelmsenBerg/Loopbound/pull/58) | Persistent surveys and independent retained research |
+| 2a | [PR #59](https://github.com/AlexanderWilhelmsenBerg/Loopbound/pull/59) | Earned Sneaking through Serah's drill |
+| 2b | [PR #60](https://github.com/AlexanderWilhelmsenBerg/Loopbound/pull/60) | Tracking, Mycology, Hunting and Field Dressing |
+| 3 | [PR #61](https://github.com/AlexanderWilhelmsenBerg/Loopbound/pull/61) | Prepared camp approach and physical infiltration |
+| 4 | [PR #62](https://github.com/AlexanderWilhelmsenBerg/Loopbound/pull/62) | Sema's material commission and current-loop key |
+| 5 | [PR #63](https://github.com/AlexanderWilhelmsenBerg/Loopbound/pull/63) | Seven independent foundations and legitimate formula sources |
+| 6 | [PR #64](https://github.com/AlexanderWilhelmsenBerg/Loopbound/pull/64) | Observed ward danger, independent research and physical release |
+| 7 | [Integrated acceptance](../../tests/act1-redesign-journey.test.ts) | Novice progression, faster remembered rescue and both endings |
 
-**Implementation owner:** Agent 40, primarily Lane A (authored content and
-regression tests), with Lane B browser verification. Agents 10, 20 and 30 supply
-design; Agent 50 independently reviews. This increment uses the existing Skill
-primitive and does not require PR #58's work-project API.
+## Protected opening and clock
 
-**Player experience / Story:** Serah's existing 15-minute quiet-footwork lesson
-teaches controlled placement, balance and weight transfer. A new Bellhollow
-self-practice action repeats that drill. Its access depends on remembered
-instruction, not on Serah remembering a previous loop. Preserve the existing
-lesson, Swordsmanship chain and sentry observation/capability distinction.
+Kidnapping → Hide → sword → sentry retains its accepted timing and difficulty.
+Only practice and witnessed experience grant their authored progression; death
+itself grants no XP, Skill, successful action or solution. The protagonist remains
+an ordinary person learning to save Wren/Kestrel.
 
-**Mechanics:** formal `sneaking` / Sneaking; self ceiling 30; rate 5 per effective
-hour; plateau snap 0.05. The new drill is 600 seconds, Train/Moderate, quality 1
-with `adaptive_self_practice` and normal Skill time performance. It grants zero
-exact, broad and legacy Mastery. These are Agent 20's tuning decisions for this
-increment, adopting the existing Stealth prototype's rate/ceiling; they are not
-represented as recovered historical specialist approval.
+Prevention must complete strictly before 36 hours. Exact completion ties lose.
+The baseline catastrophe remains at 48 hours; legitimate prevention replaces it
+with the absolute 120-hour deadline. It never adds 120 hours to elapsed time or
+stacks extensions. Each new loop starts at 48 hours. Ordinary Skills, Mastery,
+survival supplies and ward release do not extend that clock. In-world time still
+advances only during chosen actions, travel or study.
 
-**UX:** the original lesson remains visible until the quiet-footwork capability
-is learned; practice replaces it afterward. Instruction and legacy access grant
-no Skill row or recognition. Only a resolved episode with positive practice gain
-reveals Sneaking in the existing Learning screen. Use current time/cost controls,
-learning-state copy and keyboard/mobile presentation; no new UI state owner.
+## Discovery, instruction and mundane competence
 
-**Persistence:** `skill_shadowstep_known` continues to authorize the existing
-bypass and new practice. It never converts to competence or recognition. Old
-stealth Mastery, 100% surveys and deaths grant no inferred Sneaking. Existing
-sparse Skill storage/repair carries actual learning across cancellation,
-save/load and resets; physical needs reset normally. No new serialized field or
-migration is necessary in this increment.
+Surveys retain the ground actually walked, including interrupted attempts.
+Independent work projects retain only their own effort. An unfinished survey
+keeps its original same-loop duration and work allotment, including legacy
+in-flight repair; cancellation cannot farm allotment. Physical death and deadline
+settlement precede final completion rewards.
 
-**Acceptance:** prove fresh/legacy source access, zero unearned learning,
-proportional partial practice, recognition, reset/save/offline retention,
-no-overflow plateau, zero Mastery awards, transferable performance at zero exact
-familiarity, unchanged sentry times, and 400px / 1.3× text usability. Run the
-current `CI_CHECKS.md` contract and obtain independent exact-head Agent 50 review.
+Serah's existing 900-second quiet-footwork lesson retains its movement capability
+and grants no competence. A separate 600-second adaptive drill earns Sneaking,
+with self ceiling 30, rate 5 per effective hour and snap 0.05. Its exact, broad and
+legacy Mastery gains are zero. Capability-only old saves gain practice access,
+without inferred Sneaking or recognition.
 
-The earlier chats expose the implementation handoffs and specialist briefs, but
-their completed assistant reports were unavailable as readable text during this
-reconciliation. This narrow contract is grounded in current source, those briefs
-and new specialist decisions. Do not infer approval for unspecified later
-curriculum, hazard, ingredient or magic tuning from it.
+Raw Hollow herb banks and the game trail expose beginner Mycology and Tracking
+practice without requiring the Skills they teach. Their 600-second adaptive
+drills have self ceilings 15, rates 3.5 / 5 and snap 0.05. Maren's 900-second
+Mycology lesson raises its ceiling to 40; Toren Vale's 900-second Tracking lesson
+raises its ceiling to 50. Neither lesson grants competence or recognition.
 
-## Remaining increments and protected boundaries
+Tracking 5 permits a separate trail investigation (100 units, 50 per 900-second
+session). Completing it and retaining Tracking 5 unlocks Toren's 1,200-second
+Hunting instruction, raising its ceiling to 50. Hunting self practice uses a
+600-second approach-and-withdrawal drill, ceiling 15 and rate 3.5. All three drills
+grant zero Mastery. Hunting 5 permits the 600-second Field Dressing lesson on
+Toren's market catch. Field Dressing is retained technique Knowledge; it never
+requires the player's own first carcass or creates a separate Skill.
 
-### Slice 6 — Vane's defensive glyph
+## Camp access
 
-Agent 40 cross-lane content uses the existing danger/work/loop-state primitives.
+Tracking 5 permits independent Forest Path patrol research (100 units, 25 per
+900-second session). Prepared arrival requires that Knowledge, Tracking 5 and
+Sneaking 5. Arrival itself is not successful infiltration. The separate committed
+900-second infiltration uses Sneaking time performance and 0.75 fixed-challenge
+practice, with exact/broad Mastery 1/0.15. Every camp search, equipment source and
+book requires this loop's physical infiltration. Only the command tent proves
+the captive's destination; eavesdropping does not reveal its documentary ledger.
+
+Unprepared arrival starts a committed 600-second ambush at 36,000 Health/hour.
+Full Health dies after ten lived seconds. The observed warning persists, with no
+Skill, Mastery, success or loot. Old saves already inside the camp retain that
+loop's legitimate access through restore reconciliation, without invented Skills.
+A new arrival records its evaluation before a save can bypass its sprung trap.
+
+Learned warnings appear in action and route presentation. Route danger projects
+only an authored arrival encounter; it does not scan unrelated interior fights.
+Fatal Health/completion ties share a microsecond tolerance so floating-point dust
+cannot award a survived completion.
+
+## Sema's commission and physical access
+
+Sema's 300-second request records a practical copying-ink/ivory commission.
+Mycology 5 permits inkcap identification (100 units, 50 per 900-second session).
+Gathering a correctly identified specimen costs 600 seconds. Optional ingestion
+of an unidentified fungus is a separate committed hazard, not an identification
+prerequisite: its symptoms teach only a warning, with no Skill, XP or material
+reward. Ordinary collection and touch are harmless.
+
+The prepared boar hunt requires Hunting 5, the genuine trail investigation and a
+current sword. It costs 3,600 seconds at 45 Health/hour, using 0.75 fixed-challenge
+Hunting practice. A reckless 5,400-second charge risks 180 Health/hour. Only a
+survived completion grants a carcass. Extraction consumes it at start: forcing
+costs 900 seconds and ruins the tusks; Field Dressing and Hunting 5 permit the
+1,200-second intact extraction.
+
+The committed 600-second delivery consumes one exact inkcap and intact tusk pair
+for one current-loop key, without competence. Request, identification and
+technique persist. Specimens, carcasses, tusks, delivery, key and cabinet opening
+reset. Quest resources have zero defaults and no Survival auto-use behavior.
+Serah remains the separate movement/sword instructor.
+
+## Magical literacy and the source ladder
+
+The seven magical Aptitudes and their tier numbering remain intact. A 300-second
+current-key opening reveals seven primer titles. Catalogue Knowledge persists;
+the physical opening resets. Each foundation is independent retained work
+(100 units, 25 per 900-second session), without an Aptitude prerequisite, XP or
+Mastery. Comprehension does not grant a practical tier. Every cabinet reading or
+formula session requires the current key and open cabinet.
+
+Book formula Methods require their own foundation. Public Glyphs, Life and
+Magitek teachers remain independent first sources. The cabinet teaches
+Evocation 1, Mana Control 1 and Transmutation 1, plus tier 2. Infiltrated camp
+grimoires teach tier 3 and Mana Fusion 1; Fusion retains its Evocation 1 and
+Mana Control 1 prerequisites. Outer library and inner folios teach tiers 4 and 5.
+Tower arrival grants observation rather than free Transmutation comprehension.
+
+Catalogue discovery may reveal school names before practical access. Name-only
+cards have neutral access copy without tiers, XP, study buttons or practical plot
+descriptions. Untaught future tier names/rewards remain hidden. Practical study
+still needs a first formula or lesson; a full survey never completes literacy.
+Early discipline descriptions do not disclose the ritual, anchor or proof route.
+
+## Vane's ward
+
 A separate committed assault (600 seconds, 36,000 Health/hour) is intercepted by
-the ward. It teaches the observed response before death, never the solution,
-Skill or XP. A safe 600-second observation also teaches response Knowledge.
-The outer library independently explains the mark: Glyphs 2 permits retained
-research (100/25 units, 1,200-second sessions), without requiring death or entry
-into the protected circle. Source-neutral Journal copy supports either discovery.
+the ward. It teaches the observed response before death, never a solution, Skill
+or XP. Safe 600-second observation provides the same response Knowledge. The
+outer library independently explains the release: Glyphs 2 permits retained
+research (100 units, 25 per 1,200-second session), with no assault, death or inner
+entry prerequisite. Journal copy supports either source.
 
-The separate 900-second release action opens only the current defense. It does
-not mark the confrontation done, rescue the living anchor, prevent terminal
-coupling or extend the clock. The existing strict 36-hour boundary interrupts
-release and wins exact completion ties. Knowledge persists and the physical ward
-resets. Proof, controlled-force and pleading Methods retain their original rules;
-legitimate old saves do not acquire a new rescue prerequisite. No second unsafe
-tower-gate Method or mandatory first-visit death is introduced.
+The separate 900-second release opens only this loop's defense. It does not mark
+the confrontation done, rescue the living anchor, prevent terminal coupling or
+extend the clock. The strict 36-hour boundary interrupts release and wins exact
+completion ties. Knowledge persists and physical release resets. Existing proof,
+controlled-force and pleading Methods retain their rules. Legitimate old proof
+saves do not acquire a new ward prerequisite. There is no second unsafe tower
+gate or mandatory first-visit death.
 
-### Slice 5 — tier-zero reading and legitimate formula sources
+## Existing saves and acceptance
 
-Agent 40 cross-lane implementation keeps the seven Aptitudes and tier numbering.
-A 300-second current-key opening reveals seven primer titles, retaining catalogue
-Knowledge while resetting physical opening each loop. Every primer session and
-cabinet formula requires both the current key and open cabinet. Each foundation
-is independent retained work (100/25 units, 900-second sessions), with no Aptitude
-prerequisite, XP or Mastery. Comprehension does not grant a practical tier.
+Existing formulas, Aptitudes, practice and factual accomplishments remain valid.
+Old Mastery, deaths and surveys never manufacture new competence, literacy,
+quest inventory or ward solutions. Sparse/default repair and the camp restore
+hook preserve the distinction between historical Knowledge and current access.
 
-Book formula Methods require their own foundation. Public Glyphs/Life/Magitek
-teachers remain independent first sources. Cabinet first sources include
-Evocation, Mana Control and new 1,800-second Transmutation notes; tier 2 remains
-in the cabinet, tier 3 in infiltrated camp grimoires, tier 4 in the outer library,
-tier 5 in inner folios. Camp Mana Fusion retains its two-school prerequisite.
-Existing learned formulas, Aptitude and practice remain valid without invented
-new literacy or inventory. Tower arrival now teaches observation only.
+`tests/act1-redesign-journey.test.ts` drives the full production opening from
+`newTestGame()` with player commands only: no assigned Skill, XP, inventory,
+Knowledge or clock. It earns discovery, practice, curricula, repeated commissions,
+camp investigation, foundations and practical formulas across loops. Genuine
+study reaches Glyphs 2, Life 2, Mana Control 2, Transmutation 3 and Mana Fusion 2;
+actual controlled Overchannel supplies proof mana. The player researches the ward,
+releases it, gathers every proof source and completes a first rescue before 36h.
 
-World shows retained comprehension and current access separately; Schools hides
-untaught future tier titles/rewards. Full surveys never complete new research.
-Catalogue discovery reveals school names independently of practical study. Named
-but unavailable schools show no tiers, XP, buttons or practical descriptions.
-Early practical descriptions of Glyphs, Life and Fusion explain their disciplines
-without revealing the ritual, anchor or eventual proof route.
-The Story audit also removes documentary ledger lore from eavesdropping: that
-written evidence belongs only to actual command-tent investigation.
+After reset, ordinary carried supplies and ongoing activity reach the real 48h
+uncorrected ending. That earned save is exported/imported and reused for a direct
+rescue within a conservative 4,815-second base-route bound, faster than the first
+research/rescue loop. No new key, camp infiltration or ward release is inferred.
+The corrected world then passes the old ending and reaches its actual 120h
+deadline, satisfying the original Act-1 completion conditions. Repeated drills
+in this check exercise elapsed-time boundaries; they add no new progression gate.
 
-### Slice 4 — Sema's commission
+The per-slice `tests/act1-*.test.ts` suites cover cancellation, save/reset/offline
+behavior, old saves, physical settlement and source locks. The original
+`tests/slice11-acceptance.test.ts` retains the strict clock/evidence contract.
+`tests/e2e/act1-sneaking.spec.mjs` covers the new Learning, camp, commission,
+literacy and ward presentation, including 400px and text-scaling cases.
 
-Agent 40 Lane A content implements Story's practical copying-ink/ivory request.
-An independent Mycology-5 identification project (100/50 units, 900-second
-sessions) identifies silver-gill inkcaps; gathering a specimen costs 600 seconds.
-Tracking's genuine trail unlocks boar hunting. The prepared Hunting-5/sword
-approach is committed, 3,600 seconds, 45 Health/hour, with 0.75 fixed-challenge
-Hunting practice. A reckless 5,400-second charge risks 180 Health/hour.
-Only a survived completion yields a current-loop carcass.
-
-Extraction consumes that carcass at start. Forcing costs 900 seconds and ruins
-the tusks; Field Dressing plus Hunting 5 permits a 1,200-second intact extraction.
-The 600-second committed delivery consumes one exact inkcap and intact pair,
-granting one physical key and no competence. Request/identification/technique
-persist; all specimens, carcass, delivery and key reset, including old saves with
-missing inventory. Quest resources have no Survival auto-use behavior.
-
-Optional unidentified ingestion is a separate committed 600-second hazard at
-36,000 Health/hour. Its witnessed symptoms teach only the warning. Collecting
-and touching fungi remain harmless; poisoning is never required for identification.
-Lane B browser coverage verifies exact costs, transactions and phone usability.
-
-### Slice 3 — camp access
-
-Agent 40 cross-lane implementation: Tracking 5 enables independent Forest Path
-patrol research (100 units, 25 per 900-second session). Prepared arrival requires
-that completed Knowledge plus Tracking 5 and Sneaking 5. Arrival grants nothing;
-a committed 900-second infiltration separately establishes current-loop access.
-It uses Sneaking performance and 0.75 fixed-challenge practice, exact/broad
-Mastery 1/0.15. All camp searches, equipment and books require that physical access.
-Only the command tent proves the captive's destination.
-
-An exposed arrival auto-starts a committed 600-second ambush at 36,000 Health/hour.
-It teaches the witnessed warning at start but no Skill, Mastery, success or loot.
-Full Health dies after ten lived seconds. The specific warning survives; physical
-access resets. Old saves already inside camp keep that loop's legitimate access
-through the generic restore hook; historical success never manufactures Skills.
-New arrivals record their evaluation, so saving a sprung trap cannot bypass it.
-
-Optional generic forced auto-start, restore reconciliation and read-only learned
-warnings are validated in both authoring paths. Physical Health/completion ties
-share a microsecond tolerance, preventing floating dust from awarding fatal-tie
-rewards without changing the accepted Hollow balance or clock contract.
-
-### Slice 2b — mundane field curricula
-
-Agent 40 Lane A implements the new Story/Mechanics decisions: Toren Vale is a
-minor Bellhollow hunter; Maren teaches mundane Mycology. Raw game-trail and
-herb-bank discoveries expose 600-second adaptive Tracking/Mycology practice.
-Their self ceilings are 15, rates 5 / 3.5 per effective hour, snap 0.05.
-Tracking 5 permits a separate 1,800-second trail investigation (100 work units,
-50 per 900-second attempt). Its completion and Tracking 5 unlock Hunting
-instruction; Hunting has self ceiling 15 and rate 3.5. The 900/900/1,200-second
-Tracking/Mycology/Hunting lessons raise ceilings to 50/40/50 without competence
-or recognition. Hunting practice is a 600-second approach-and-withdrawal drill.
-All drills grant zero Mastery. Hunting 5 permits Toren's 600-second market-catch
-Field Dressing lesson: a retained technique, never a separate Skill or carcass.
-
-Discovery, partial research, instruction and genuine competence use existing
-sparse persistence. Old surveys, deaths and Mastery do not mint the new Skills.
-Locks use the existing focusable Method presentation. These are new specialist
-decisions, not claims to have recovered inaccessible historical reports.
-
-- Finish Slice 2's Tracking, beginner Mycology and Hunting curricula and the
-  Field Dressing/learned-extraction boundary after their detailed contracts are
-  reconciled. Production Sneaking field applications remain subsequent work.
-- Slice 3 owns lethal camp entry, Tracking/patrol prerequisites and the repair
-  separating entry from infiltration. Slice 2a changes no camp content.
-- Slice 4 owns Sema's correct mushroom, boar, extraction, delivery and resetting
-  physical key. Serah remains a separate instructor.
-- Slice 5 owns cabinet access and persistent tier-0 literacy. Before replacing
-  public lessons, prove reachable sources for every existing higher Aptitude
-  requirement; foundational literacy must never require the magic it teaches.
-- Slice 6 owns tower-glyph hazards and Vane's informed test solution. Slice 7
-  verifies the complete novice and optimized rescue paths.
-
-Keep kidnapping → hide → sword → sentry and its accepted balance unchanged.
-Prevention must complete before 36h; the baseline catastrophe is at 48h and
-legitimate prevention replaces it with absolute 120h. Preserve the seven magical
-Aptitudes. This foundation adds no new route, literacy or rescue prerequisite.
-Never merge or manually dispatch CI without user authorization.
+Use `CI_CHECKS.md` for the complete validation contract. Substantial changes need
+independent Agent-50 acceptance and all four exact-head GitHub checks. Merging
+and manual CI dispatch still require explicit user authorization.

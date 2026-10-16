@@ -43,7 +43,7 @@ These defaults exist only so older/imported/browser-override content can continu
 
 Initial inventory verified against `main` at `8e8381fc2357f9a65734eebd6dc7b9f56d9a42e7`.
 
-The original expansion resolves to **63 `ActionDef`s**, including five Slice-11 Study actions for signed evidence and deadline calibration. Act-1 redesign Slice 2a adds the quiet-footwork practice action for **64 `ActionDef`s**. Resolve live merge/acceptance status from GitHub. `src/content/story/order.json` is presentation/composition order metadata and does not define another set of actions.
+The original expansion resolves to **63 `ActionDef`s**, including five Slice-11 Study actions for signed evidence and deadline calibration. The implemented Act-1 redesign adds 30 for **93 `ActionDef`s**. Resolve live merge/acceptance status from GitHub. `src/content/story/order.json` is presentation/composition order metadata and does not define another set of actions.
 
 ### Core-authored actions
 
@@ -119,6 +119,43 @@ Forgejo PR #6 was independently accepted at exact implementation HEAD `817310458
 | --- | --- | --- | --- | :---: | :---: | :---: | :---: | --- |
 | `act_learn_quiet_footwork_from_serah` | Learn quiet footwork from Serah | Train | Moderate | — | ✓ | — | — | 900-second watch-drill instruction. Grants only the retained quiet-footwork capability; zero authored exact/broad Mastery and no formal Skill relationship. |
 | `act_practice_quiet_footwork` | Practice quiet footwork | Train | Moderate | — | ✓ | — | — | Act-1 redesign Slice 2a: 600-second deliberate Sneaking practice after quiet-footwork instruction. Zero exact/broad/legacy Mastery. |
+
+### Act-1 redesign field, literacy and ward additions
+
+The following accepted classifications complete the redesign inventory. Their
+costs, gates and source contracts are in [Act-1 progression redesign](act1-redesign.md).
+
+| Action ID | Category | Exertion | Persistence | Gameplay rationale |
+| --- | --- | --- | --- | --- |
+| `act_practice_tracking` | Train | Moderate | P | Adaptive deliberate practice; zero Mastery |
+| `act_practice_mycology` | Train | Moderate | P | Adaptive deliberate practice; zero Mastery |
+| `act_practice_hunting` | Train | Moderate | P | Approach-and-withdrawal practice; zero Mastery |
+| `act_follow_animal_trail` | Study | Light | P+C | Independent retained trail investigation |
+| `act_learn_tracking_from_toren` | Study | Light | P+C | Instruction raises potential without competence |
+| `act_learn_mycology_from_maren` | Study | Light | P+C | Instruction raises potential without competence |
+| `act_learn_hunting_from_toren` | Study | Light | P+C | Instruction after a genuine trail demonstration |
+| `act_learn_field_dressing_from_toren` | Study | Light | P+C | Retained technique learned on a market catch |
+| `act_trace_camp_approach` | Study | Light | P+C | Independent patrol research |
+| `act_infiltrate_bandit_camp` | Stealth | Moderate | L+P+M | Physical access with authored Sneaking practice and Mastery |
+| `act_camp_guarded_approach` | Combat | Heavy | none | Fatal exposed arrival; no learning or success reward |
+| `act_ask_sema_about_archive` | Social | None | C | Remember the material commission |
+| `act_identify_sema_inkcap` | Study | Light | P+C | Independent Mycology-gated identification |
+| `act_gather_sema_inkcap` | Gather | Light | L | Current-loop specimen |
+| `act_hunt_boar` | Hunt | Heavy | L+P+M | Current carcass only after survival; authored Hunting practice |
+| `act_extract_boar_tusks` | Craft | Light | L | Consume carcass; preserve or ruin physical tusks |
+| `act_deliver_sema_materials` | Social | None | L | Exact physical exchange for a resetting key |
+| `act_taste_unknown_fungus` | Consume | None | C | Witnessed symptoms teach a warning, no Skill or XP |
+| `act_read_magic_foundation_evocation` | Study | None | P+C | Independent retained foundation, no Aptitude XP |
+| `act_read_magic_foundation_glyphs` | Study | None | P+C | Independent retained foundation, no Aptitude XP |
+| `act_read_magic_foundation_magitek` | Study | None | P+C | Independent retained foundation, no Aptitude XP |
+| `act_read_magic_foundation_manaControl` | Study | None | P+C | Independent retained foundation, no Aptitude XP |
+| `act_read_magic_foundation_life` | Study | None | P+C | Independent retained foundation, no Aptitude XP |
+| `act_read_magic_foundation_manaFusion` | Study | None | P+C | Independent retained foundation, no Aptitude XP |
+| `act_read_magic_foundation_transmutation` | Study | None | P+C | Independent retained foundation, no Aptitude XP |
+| `act_observe_vane_ward` | Study | None | C | Safe observation of response, without a release solution |
+| `act_study_vane_ward` | Study | None | P+C | Independent release research outside the protected circle |
+| `act_release_vane_ward` | Craft | Light | L | Physical defense only; distinct from rescue/prevention |
+| `act_attack_vane` | Combat | Heavy | C | Committed intercepted assault teaches only observed response |
 
 ### Slice 8 Health addition — shipped
 
@@ -243,6 +280,7 @@ Exactly these shipped actions have no persistence flags:
 
 - `act_run_for_help`
 - `act_give_up_chase`
+- `act_camp_guarded_approach`
 
 ### Multiple persistence semantics
 
@@ -258,6 +296,21 @@ The following groups are the authoritative combinations for actions that declare
 | P+M | `act_firebolt_drill`, `act_carve_ward` |
 | C+M | `act_follow_bandits`, `act_scout_patrols`, `act_eavesdrop_camp`, `act_listen_gossip` |
 | L+C | `act_search_quartermaster_tent` |
+
+The redesign adds these combinations to the original groups above:
+
+| Combination | Actions |
+| --- | --- |
+| L+P+M | `act_infiltrate_bandit_camp`, `act_hunt_boar` |
+| P+C | `act_follow_animal_trail`, `act_learn_tracking_from_toren`, `act_learn_mycology_from_maren`, `act_learn_hunting_from_toren`, `act_learn_field_dressing_from_toren`, `act_trace_camp_approach`, `act_identify_sema_inkcap`, the seven `act_read_magic_foundation_*` actions, `act_study_vane_ward` |
+
+Its additional single-semantic actions are intentional: `act_practice_quiet_footwork`,
+`act_practice_tracking`, `act_practice_mycology` and `act_practice_hunting` are
+**P only**; `act_gather_sema_inkcap`, `act_extract_boar_tusks`,
+`act_deliver_sema_materials` and `act_release_vane_ward` are **L only**;
+`act_ask_sema_about_archive`, `act_taste_unknown_fungus`, `act_observe_vane_ward`
+and `act_attack_vane` are **C only**. Retained warning Knowledge is not a survived
+physical completion reward.
 
 For completeness, the single-semantic actions are intentional: `act_rest_tend_self` and `act_maren_treat_wounds` are **L only**; `act_train_swordplay` and `act_walk_with_wren` are **M only**; `act_search_hollow`, `act_wear_amulet`, `act_read_creek_trail`, `act_search_command_tent`, `act_search_reliquary_tent`, `act_rare_magic_shelf`, `act_stolen_grimoires`, `act_tower_field_library`, `act_vane_master_folios`, `act_read_candidate_screening`, `act_read_vane_authorization`, `act_calibrate_terminal_mark`, `act_calibrate_opening_catastrophe`, and `act_calibrate_corrected_catastrophe` are **C only**.
 
