@@ -217,6 +217,19 @@ create specimens, extraction consumes the carcass through Method costs, and
 delivery consumes the exact inkcap plus intact tusks. Never substitute remembered
 request/location flags for inventory or make quest items routine supplies.
 
+Cabinet primer projects use `work_magic_foundation_<school>` and completion
+flags `magic_<school>_foundation_known`. They represent tier-zero comprehension,
+not new Aptitude tiers. Require current `sema_archive_key` and loop-local
+`magic_cabinet_open` for every session; retained `magic_cabinet_seen` controls
+source/title discovery. Book formulas require their own foundation, while
+existing public first teachers remain accessible. Never revoke old legitimate
+formulas or Aptitude when adding a new source prerequisite.
+
+`SchoolDef.nameKnownIf` optionally declares a non-empty condition list for name
+discovery separately from practical `unlockCondition`. Omission keeps the legacy
+practical-unlock discovery behavior. The engine projects this distinction;
+name-only Schools cards show no practical description, tiers, XP or study control.
+
 - Keys must be unique across all authored and generated actions. Research uses
   `work_<stable_id>`; only generated surveys use `explore_<regionId>`.
   Never reuse a survey key for a gated advanced discovery.

@@ -20,9 +20,9 @@ export function SchoolsView() {
     <div className="view">
       <h2 className="screen-title">Seven Schools</h2>
       <p className="dim">
-        Practice builds Aptitude, but practice cannot invent magic. A school first has to be
-        discovered from a tutor, book or other real source of instruction, and every tier boundary
-        requires the spell, form or lesson that explains what comes next.
+        Knowing a school's name and understanding its foundations are separate from practical
+        Aptitude. Practical study begins with a real formula or lesson; later tiers require
+        further knowledge.
       </p>
       {forcedStudyMessage && (
         <div className="hint" role="status" style={{ marginBottom: 10 }}>
@@ -38,6 +38,7 @@ export function SchoolsView() {
         const next = maxed ? null : xpForNextLevel(apt.level, g.content);
         const pct = next ? Math.min(100, apt.xp.div(next).toNumber() * 100) : 100;
         const unlocked = g.schoolUnlocked(schoolId);
+        const discovered = g.schoolDiscovered(schoolId);
         const studying = task?.kind === "study" && task.id === schoolId;
         const nextTier = def.tiers.find((tier) => tier.tier === apt.level + 1);
         const knowledgeReady =
@@ -52,13 +53,15 @@ export function SchoolsView() {
                   {unlocked ? (
                     <>{def.displayName} <span className="dim">— tier {apt.level}</span></>
                   ) : (
-                    <>Undiscovered School</>
+                    <>{discovered ? def.displayName : "Undiscovered School"}</>
                   )}
                 </h3>
                 <div className="dim">
                   {unlocked
                     ? def.description
-                    : "You know there are branches of magic you have never been taught. Knowing that is not the same as knowing their names."}
+                    : discovered
+                      ? "🔒 Practical study needs a first formula or lesson."
+                      : "You know there are branches of magic you have never been taught. Knowing that is not the same as knowing their names."}
                 </div>
               </div>
               <div>
@@ -73,15 +76,15 @@ export function SchoolsView() {
                       onClick={() => g.startStudy(schoolId)}
                       title={
                         forcedStudyMessage ??
-                        (knowledgeCapped ? (nextTier?.knowledgeHint ?? "Find the missing lesson first.") : "")
+                        (knowledgeCapped ? "Further instruction is needed." : "")
                       }
                     >
                       {def.studyActionLabel}
                     </button>
                   )
-                ) : (
+                ) : !discovered ? (
                   <span className="hint">🔒 {def.unlockHint ?? "Find a tutor or book that teaches this school."}</span>
-                )}
+                ) : null}
               </div>
             </div>
 
@@ -104,7 +107,7 @@ export function SchoolsView() {
                 {!knowledgeReady && nextTier && (
                   <div className="hint" style={{ marginTop: 5 }}>
                     📖 {knowledgeCapped ? "Practice cap reached. " : "Tier boundary: "}
-                    {nextTier.knowledgeHint ?? "Find the missing spell or lesson before this tier can be crossed."}
+                    Further instruction is needed.
                   </div>
                 )}
               </div>
@@ -120,10 +123,10 @@ export function SchoolsView() {
                     <div key={tier.tier} className={`tier-row ${reached ? "reached" : "locked"}`}>
                       <span className="tier-num">{tier.tier}</span>
                       <span>
-                        <strong>{tier.title}.</strong>{" "}
-                        {reached || isNext ? tier.unlockText : "…"}
+                        <strong>{reached || tierKnowledgeKnown ? tier.title : "Unlearned tier"}.</strong>{" "}
+                        {reached || tierKnowledgeKnown ? tier.unlockText : "Further instruction is needed."}
                         {isNext && !tierKnowledgeKnown && (
-                          <span className="hint"> — requires knowledge: {tier.knowledgeHint ?? "unknown lesson"}</span>
+                          <span className="hint"> — instruction not yet learned</span>
                         )}
                       </span>
                     </div>

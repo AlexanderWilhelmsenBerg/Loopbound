@@ -61,6 +61,32 @@ curriculum, hazard, ingredient or magic tuning from it.
 
 ## Remaining increments and protected boundaries
 
+### Slice 5 — tier-zero reading and legitimate formula sources
+
+Agent 40 cross-lane implementation keeps the seven Aptitudes and tier numbering.
+A 300-second current-key opening reveals seven primer titles, retaining catalogue
+Knowledge while resetting physical opening each loop. Every primer session and
+cabinet formula requires both the current key and open cabinet. Each foundation
+is independent retained work (100/25 units, 900-second sessions), with no Aptitude
+prerequisite, XP or Mastery. Comprehension does not grant a practical tier.
+
+Book formula Methods require their own foundation. Public Glyphs/Life/Magitek
+teachers remain independent first sources. Cabinet first sources include
+Evocation, Mana Control and new 1,800-second Transmutation notes; tier 2 remains
+in the cabinet, tier 3 in infiltrated camp grimoires, tier 4 in the outer library,
+tier 5 in inner folios. Camp Mana Fusion retains its two-school prerequisite.
+Existing learned formulas, Aptitude and practice remain valid without invented
+new literacy or inventory. Tower arrival now teaches observation only.
+
+World shows retained comprehension and current access separately; Schools hides
+untaught future tier titles/rewards. Full surveys never complete new research.
+Catalogue discovery reveals school names independently of practical study. Named
+but unavailable schools show no tiers, XP, buttons or practical descriptions.
+Early practical descriptions of Glyphs, Life and Fusion explain their disciplines
+without revealing the ritual, anchor or eventual proof route.
+The Story audit also removes documentary ledger lore from eavesdropping: that
+written evidence belongs only to actual command-tent investigation.
+
 ### Slice 4 — Sema's commission
 
 Agent 40 Lane A content implements Story's practical copying-ink/ivory request.

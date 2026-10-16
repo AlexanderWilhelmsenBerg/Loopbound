@@ -472,6 +472,8 @@ export interface SchoolDef {
   color: string;
   verb: string;
   description: string;
+  /** Legitimately learned name/catalogue, independently of practical study access. */
+  nameKnownIf?: Condition[];
   unlockCondition?: Condition[];
   unlockHint?: string;
   studyActionLabel: string;

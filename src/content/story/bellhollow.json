@@ -674,6 +674,412 @@
         }
       ],
       "repeatable": false
+    },
+    {
+      "id": "act_read_magic_foundation_evocation",
+      "displayName": "Read the Evocation primer",
+      "description": "Work through the elementary explanations until the terms and instructions make sense together. Remembered understanding; no practical Aptitude yet.",
+      "regionId": "village_bellhollow",
+      "category": "Study",
+      "exertion": "None",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "magic_cabinet_seen",
+          "equals": true
+        }
+      ],
+      "persistentWork": {
+        "key": "work_magic_foundation_evocation",
+        "goal": 100,
+        "unitsPerAction": 25,
+        "completionEffects": [
+          {
+            "type": "setFlag",
+            "flag": "magic_evocation_foundation_known",
+            "value": true
+          }
+        ]
+      },
+      "methods": [
+        {
+          "id": "m_read_magic_foundation_evocation",
+          "label": "Read the Evocation primer",
+          "primaryStat": "instruction:magic-foundation",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 900,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "resourceAtLeast",
+              "resourceId": "sema_archive_key",
+              "amount": 1
+            },
+            {
+              "type": "loopFlag",
+              "flag": "magic_cabinet_open",
+              "equals": true
+            }
+          ],
+          "lockedHint": "an open cabinet and Sema’s key from this loop"
+        }
+      ]
+    },
+    {
+      "id": "act_read_magic_foundation_glyphs",
+      "displayName": "Read the Glyphs primer",
+      "description": "Work through the elementary explanations until the terms and instructions make sense together. Remembered understanding; no practical Aptitude yet.",
+      "regionId": "village_bellhollow",
+      "category": "Study",
+      "exertion": "None",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "magic_cabinet_seen",
+          "equals": true
+        }
+      ],
+      "persistentWork": {
+        "key": "work_magic_foundation_glyphs",
+        "goal": 100,
+        "unitsPerAction": 25,
+        "completionEffects": [
+          {
+            "type": "setFlag",
+            "flag": "magic_glyphs_foundation_known",
+            "value": true
+          }
+        ]
+      },
+      "methods": [
+        {
+          "id": "m_read_magic_foundation_glyphs",
+          "label": "Read the Glyphs primer",
+          "primaryStat": "instruction:magic-foundation",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 900,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "resourceAtLeast",
+              "resourceId": "sema_archive_key",
+              "amount": 1
+            },
+            {
+              "type": "loopFlag",
+              "flag": "magic_cabinet_open",
+              "equals": true
+            }
+          ],
+          "lockedHint": "an open cabinet and Sema’s key from this loop"
+        }
+      ]
+    },
+    {
+      "id": "act_read_magic_foundation_magitek",
+      "displayName": "Read the Magitek primer",
+      "description": "Work through the elementary explanations until the terms and instructions make sense together. Remembered understanding; no practical Aptitude yet.",
+      "regionId": "village_bellhollow",
+      "category": "Study",
+      "exertion": "None",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "magic_cabinet_seen",
+          "equals": true
+        }
+      ],
+      "persistentWork": {
+        "key": "work_magic_foundation_magitek",
+        "goal": 100,
+        "unitsPerAction": 25,
+        "completionEffects": [
+          {
+            "type": "setFlag",
+            "flag": "magic_magitek_foundation_known",
+            "value": true
+          }
+        ]
+      },
+      "methods": [
+        {
+          "id": "m_read_magic_foundation_magitek",
+          "label": "Read the Magitek primer",
+          "primaryStat": "instruction:magic-foundation",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 900,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "resourceAtLeast",
+              "resourceId": "sema_archive_key",
+              "amount": 1
+            },
+            {
+              "type": "loopFlag",
+              "flag": "magic_cabinet_open",
+              "equals": true
+            }
+          ],
+          "lockedHint": "an open cabinet and Sema’s key from this loop"
+        }
+      ]
+    },
+    {
+      "id": "act_read_magic_foundation_manaControl",
+      "displayName": "Read the Mana Control primer",
+      "description": "Work through the elementary explanations until the terms and instructions make sense together. Remembered understanding; no practical Aptitude yet.",
+      "regionId": "village_bellhollow",
+      "category": "Study",
+      "exertion": "None",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "magic_cabinet_seen",
+          "equals": true
+        }
+      ],
+      "persistentWork": {
+        "key": "work_magic_foundation_manaControl",
+        "goal": 100,
+        "unitsPerAction": 25,
+        "completionEffects": [
+          {
+            "type": "setFlag",
+            "flag": "magic_manaControl_foundation_known",
+            "value": true
+          }
+        ]
+      },
+      "methods": [
+        {
+          "id": "m_read_magic_foundation_manaControl",
+          "label": "Read the Mana Control primer",
+          "primaryStat": "instruction:magic-foundation",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 900,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "resourceAtLeast",
+              "resourceId": "sema_archive_key",
+              "amount": 1
+            },
+            {
+              "type": "loopFlag",
+              "flag": "magic_cabinet_open",
+              "equals": true
+            }
+          ],
+          "lockedHint": "an open cabinet and Sema’s key from this loop"
+        }
+      ]
+    },
+    {
+      "id": "act_read_magic_foundation_life",
+      "displayName": "Read the Life primer",
+      "description": "Work through the elementary explanations until the terms and instructions make sense together. Remembered understanding; no practical Aptitude yet.",
+      "regionId": "village_bellhollow",
+      "category": "Study",
+      "exertion": "None",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "magic_cabinet_seen",
+          "equals": true
+        }
+      ],
+      "persistentWork": {
+        "key": "work_magic_foundation_life",
+        "goal": 100,
+        "unitsPerAction": 25,
+        "completionEffects": [
+          {
+            "type": "setFlag",
+            "flag": "magic_life_foundation_known",
+            "value": true
+          }
+        ]
+      },
+      "methods": [
+        {
+          "id": "m_read_magic_foundation_life",
+          "label": "Read the Life primer",
+          "primaryStat": "instruction:magic-foundation",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 900,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "resourceAtLeast",
+              "resourceId": "sema_archive_key",
+              "amount": 1
+            },
+            {
+              "type": "loopFlag",
+              "flag": "magic_cabinet_open",
+              "equals": true
+            }
+          ],
+          "lockedHint": "an open cabinet and Sema’s key from this loop"
+        }
+      ]
+    },
+    {
+      "id": "act_read_magic_foundation_manaFusion",
+      "displayName": "Read the Mana Fusion primer",
+      "description": "Work through the elementary explanations until the terms and instructions make sense together. Remembered understanding; no practical Aptitude yet.",
+      "regionId": "village_bellhollow",
+      "category": "Study",
+      "exertion": "None",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "magic_cabinet_seen",
+          "equals": true
+        }
+      ],
+      "persistentWork": {
+        "key": "work_magic_foundation_manaFusion",
+        "goal": 100,
+        "unitsPerAction": 25,
+        "completionEffects": [
+          {
+            "type": "setFlag",
+            "flag": "magic_manaFusion_foundation_known",
+            "value": true
+          }
+        ]
+      },
+      "methods": [
+        {
+          "id": "m_read_magic_foundation_manaFusion",
+          "label": "Read the Mana Fusion primer",
+          "primaryStat": "instruction:magic-foundation",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 900,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "resourceAtLeast",
+              "resourceId": "sema_archive_key",
+              "amount": 1
+            },
+            {
+              "type": "loopFlag",
+              "flag": "magic_cabinet_open",
+              "equals": true
+            }
+          ],
+          "lockedHint": "an open cabinet and Sema’s key from this loop"
+        }
+      ]
+    },
+    {
+      "id": "act_read_magic_foundation_transmutation",
+      "displayName": "Read the Transmutation primer",
+      "description": "Work through the elementary explanations until the terms and instructions make sense together. Remembered understanding; no practical Aptitude yet.",
+      "regionId": "village_bellhollow",
+      "category": "Study",
+      "exertion": "None",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "magic_cabinet_seen",
+          "equals": true
+        }
+      ],
+      "persistentWork": {
+        "key": "work_magic_foundation_transmutation",
+        "goal": 100,
+        "unitsPerAction": 25,
+        "completionEffects": [
+          {
+            "type": "setFlag",
+            "flag": "magic_transmutation_foundation_known",
+            "value": true
+          }
+        ]
+      },
+      "methods": [
+        {
+          "id": "m_read_magic_foundation_transmutation",
+          "label": "Read the Transmutation primer",
+          "primaryStat": "instruction:magic-foundation",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 900,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "resourceAtLeast",
+              "resourceId": "sema_archive_key",
+              "amount": 1
+            },
+            {
+              "type": "loopFlag",
+              "flag": "magic_cabinet_open",
+              "equals": true
+            }
+          ],
+          "lockedHint": "an open cabinet and Sema’s key from this loop"
+        }
+      ]
     }
   ],
   "storyEvents": [
@@ -1303,6 +1709,24 @@
           "text": "The little iron key is real weight in your hand. Whatever you learn inside will be easier to keep."
         }
       ]
+    },
+    {
+      "id": "dlg_magic_cabinet_opened",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "narration",
+          "text": "The little iron key turns. Behind the cabinet door are seven thin primers, each annotated in a different hand."
+        },
+        {
+          "speaker": "narration",
+          "text": "You can read the titles. Understanding what their instructions mean will take longer."
+        },
+        {
+          "speaker": "sema",
+          "text": "I can teach you to read the marks. The books teach the rest. Those are different promises."
+        }
+      ]
     }
   ],
   "flagsDefined": [
@@ -1313,6 +1737,14 @@
     "field_dressing_known",
     "tracked_first_animal",
     "sema_commission_known",
-    "silver_gill_inkcap_identified"
+    "silver_gill_inkcap_identified",
+    "magic_cabinet_seen",
+    "magic_evocation_foundation_known",
+    "magic_glyphs_foundation_known",
+    "magic_magitek_foundation_known",
+    "magic_manaControl_foundation_known",
+    "magic_life_foundation_known",
+    "magic_manaFusion_foundation_known",
+    "magic_transmutation_foundation_known"
   ]
 }

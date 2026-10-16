@@ -130,7 +130,7 @@
           },
           {
             "atPercent": 100,
-            "text": "There is nothing left in the Hollow you have not stood in front of."
+            "text": "Every part is surveyed. Further understanding may still require new skills and investigation."
           }
         ],
         "milestones": [
@@ -248,7 +248,8 @@
                 "type": "notable",
                 "text": "You found three cut standing stones in the Hollow's west."
               }
-            ]
+            ],
+            "requiresClearedBy": "magic_glyphs_foundation_known"
           },
           {
             "percent": 90,
@@ -362,7 +363,7 @@
           },
           {
             "atPercent": 100,
-            "text": "The Forest Path holds nothing you have not already walked around."
+            "text": "Every part is surveyed. Further understanding may still require new skills and investigation."
           }
         ],
         "milestones": [
@@ -571,7 +572,7 @@
           },
           {
             "atPercent": 100,
-            "text": "There is not a lane, yard or back door in Bellhollow you have not used."
+            "text": "Every part is surveyed. Further understanding may still require new skills and investigation."
           }
         ],
         "milestones": [
@@ -725,7 +726,7 @@
           },
           {
             "atPercent": 100,
-            "text": "Every stone of the approach is accounted for. Only the tower itself is still a stranger."
+            "text": "Every part is surveyed. Further understanding may still require new skills and investigation."
           }
         ],
         "milestones": [
@@ -901,7 +902,7 @@
         {
           "tier": 4,
           "title": "Storm",
-          "unlockText": "Multi-target evocation. Bandits stop being a threat entirely."
+          "unlockText": "You can sustain evocation across several targets. Position, attention and a safe approach still matter."
         },
         {
           "tier": 5,
@@ -915,14 +916,21 @@
         "persistence": [
           "persistentProgress"
         ]
-      }
+      },
+      "nameKnownIf": [
+        {
+          "type": "flag",
+          "flag": "magic_cabinet_seen",
+          "equals": true
+        }
+      ]
     },
     {
       "id": "glyphs",
       "displayName": "Glyphs",
       "color": "#5aa9e6",
       "verb": "Inscribe",
-      "description": "Programmable, persistent magic. The ritual itself is glyphwork — you cannot critique what you cannot read.",
+      "description": "Marks, grammar, and rules that carry magical instructions.",
       "unlockCondition": [
         {
           "type": "flag",
@@ -970,7 +978,14 @@
         "persistence": [
           "persistentProgress"
         ]
-      }
+      },
+      "nameKnownIf": [
+        {
+          "type": "flag",
+          "flag": "magic_cabinet_seen",
+          "equals": true
+        }
+      ]
     },
     {
       "id": "magitek",
@@ -1025,7 +1040,14 @@
         "persistence": [
           "persistentProgress"
         ]
-      }
+      },
+      "nameKnownIf": [
+        {
+          "type": "flag",
+          "flag": "magic_cabinet_seen",
+          "equals": true
+        }
+      ]
     },
     {
       "id": "manaControl",
@@ -1077,14 +1099,21 @@
         "persistence": [
           "persistentProgress"
         ]
-      }
+      },
+      "nameKnownIf": [
+        {
+          "type": "flag",
+          "flag": "magic_cabinet_seen",
+          "equals": true
+        }
+      ]
     },
     {
       "id": "life",
       "displayName": "Life",
       "color": "#63c7b2",
       "verb": "Tend",
-      "description": "Healing, biology, growth. The ritual uses a living anchor. Destroying it is easy; disentangling a person is not.",
+      "description": "Mana in living systems. Study how it changes with growth, injury, breath and recovery.",
       "unlockCondition": [
         {
           "type": "flag",
@@ -1132,14 +1161,21 @@
         "persistence": [
           "persistentProgress"
         ]
-      }
+      },
+      "nameKnownIf": [
+        {
+          "type": "flag",
+          "flag": "magic_cabinet_seen",
+          "equals": true
+        }
+      ]
     },
     {
       "id": "manaFusion",
       "displayName": "Mana Fusion",
       "color": "#b48ce6",
       "verb": "Combine",
-      "description": "Hybrid effects from combined schools. The winning argument is not one insight — it is several, fused.",
+      "description": "Hybrid effects from combined schools. Learn how separate currents can interact without losing their structure.",
       "unlockCondition": [
         {
           "type": "aptitudeAtLeast",
@@ -1192,14 +1228,21 @@
         "persistence": [
           "persistentProgress"
         ]
-      }
+      },
+      "nameKnownIf": [
+        {
+          "type": "flag",
+          "flag": "magic_cabinet_seen",
+          "equals": true
+        }
+      ]
     },
     {
       "id": "transmutation",
       "displayName": "Transmutation",
       "color": "#e6a4c4",
       "verb": "Transform",
-      "description": "Matter and state transformation. The ritual's fatal flaw is a transmutation-scale miscalculation. This school is how you see it.",
+      "description": "Matter and state transformation. Vane’s working changes real flows; this school helps you test what his model leaves out.",
       "unlockCondition": [
         {
           "type": "flag",
@@ -1247,7 +1290,14 @@
         "persistence": [
           "persistentProgress"
         ]
-      }
+      },
+      "nameKnownIf": [
+        {
+          "type": "flag",
+          "flag": "magic_cabinet_seen",
+          "equals": true
+        }
+      ]
     }
   ],
   "generators": [

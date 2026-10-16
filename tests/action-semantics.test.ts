@@ -20,6 +20,13 @@ type ExpectedSemantics = readonly [
 ];
 
 const expectedActions: Record<string, ExpectedSemantics> = {
+  act_read_magic_foundation_evocation: ["Study","None",["persistentProgress","persistentCompletion"]],
+  act_read_magic_foundation_glyphs: ["Study","None",["persistentProgress","persistentCompletion"]],
+  act_read_magic_foundation_magitek: ["Study","None",["persistentProgress","persistentCompletion"]],
+  act_read_magic_foundation_manaControl: ["Study","None",["persistentProgress","persistentCompletion"]],
+  act_read_magic_foundation_life: ["Study","None",["persistentProgress","persistentCompletion"]],
+  act_read_magic_foundation_manaFusion: ["Study","None",["persistentProgress","persistentCompletion"]],
+  act_read_magic_foundation_transmutation: ["Study","None",["persistentProgress","persistentCompletion"]],
   act_taste_unknown_fungus: ["Consume", "None", ["persistentCompletion"]],
   act_ask_sema_about_archive: ["Social","None",["persistentCompletion"]],
   act_deliver_sema_materials: ["Social","None",["loopLocalPhysicalOutcome"]],
@@ -181,7 +188,7 @@ describe("Slice 2 action semantics", () => {
 
   it("classifies the complete current 64-ActionDef inventory exactly", () => {
     const content = loadContent();
-    expect(Object.keys(expectedActions)).toHaveLength(82);
+    expect(Object.keys(expectedActions)).toHaveLength(89);
     expect(Object.keys(content.actions).sort()).toEqual(Object.keys(expectedActions).sort());
 
     for (const [id, [category, exertion, persistence]] of Object.entries(expectedActions)) {

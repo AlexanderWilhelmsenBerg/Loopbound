@@ -130,6 +130,76 @@ test("Sema's delivery shows exact physical costs and resets the key at phone wid
   await expectFits(page);
 });
 
+test("cabinet discovery, partial literacy and current access stay distinct at phone width", async ({ page }) => {
+  const { nav, save } = await bellhollowFixture(page);
+  save.flags.sema_commission_known = true;
+  await importSave(page, nav, save);
+  const primer = page.locator(".action-row", { hasText: "Read the Evocation primer" });
+  await expect(primer).toHaveCount(0);
+  const cabinet = page.locator(".action-row", { hasText: "Open Sema’s magic cabinet" });
+  await expect(cabinet.getByRole("group", { name: /Unavailable/ })).toContainText("key from this loop");
+  save.loop.resources.sema_archive_key = 1;
+  await importSave(page, nav, save);
+  await cabinet.getByRole("button", { name: /Open the cabinet/ }).click();
+  await expect(primer).toBeVisible({ timeout: 10_000 });
+  for (let guard = 0; guard < 8; guard++) {
+    const dialogue = page.locator(".dialogue-box");
+    if (!(await dialogue.isVisible())) break;
+    await dialogue.getByRole("button").first().click();
+  }
+  await expect(primer).toContainText("Remembered understanding; no practical Aptitude yet.");
+  await primer.getByRole("button", { name: /Read the Evocation primer/ }).click();
+  await expect.poll(async () => parseFloat(await page.locator(".task-bar .fill").evaluate((el) => el.style.width)))
+    .toBeGreaterThan(10);
+  await page.getByRole("button", { name: "Stop", exact: true }).click();
+  const partial = await exportSave(page, nav);
+  expect(partial.persistent.progress.work_magic_foundation_evocation).toBeGreaterThan(0);
+  expect(partial.flags.magic_evocation_foundation_known).not.toBe(true);
+  partial.loop.resources.sema_archive_key = 0; partial.loop.worldState.magic_cabinet_open = false;
+  await importSave(page, nav, partial);
+  await expect(primer).toContainText("Retained across loops");
+  const locked = primer.getByRole("group", { name: /Unavailable/ });
+  await expect(locked).toContainText("an open cabinet and Sema’s key from this loop");
+  await locked.focus(); await expect(locked).toBeFocused(); await expectFits(page);
+});
+
+test("completed foundations grant comprehension without Aptitude or future tier spoilers", async ({ page }) => {
+  const { nav, save } = await bellhollowFixture(page);
+  save.flags.sema_commission_known = true; save.flags.magic_cabinet_seen = true;
+  save.loop.resources.sema_archive_key = 1; save.loop.worldState.magic_cabinet_open = true;
+  save.persistent.progress.work_magic_foundation_evocation = 90;
+  await importSave(page, nav, save);
+  const primer = page.locator(".action-row", { hasText: "Read the Evocation primer" });
+  await primer.getByRole("button", { name: /Read the Evocation primer/ }).click();
+  await expect(primer).toContainText("100%", { timeout: 10_000 });
+  const complete = await exportSave(page, nav);
+  expect(complete.flags.magic_evocation_foundation_known).toBe(true);
+  expect(complete.persistent.aptitude.evocation.level).toBe(0);
+  expect(Number(complete.persistent.aptitude.evocation.xp.__dec)).toBe(0);
+  await nav.getByRole("button", { name: /Schools/ }).click();
+  const named = page.locator(".school-card", { hasText: "Evocation" });
+  await expect(named).toContainText("Practical study needs a first formula or lesson.");
+  await expect(named).not.toContainText("Undiscovered School");
+  await expect(named).not.toContainText("XP");
+  await expect(named.getByRole("button")).toHaveCount(0);
+  await expect(named.locator(".school-tiers")).toHaveCount(0);
+  const life = page.locator(".school-card", { hasText: "Life" });
+  await expect(life).not.toContainText("anchor");
+  await expectFits(page);
+  complete.flags.school_evocation_known = true;
+  complete.flags.school_life_known = true;
+  await importSave(page, nav, complete);
+  await nav.getByRole("button", { name: /Schools/ }).click();
+  const school = page.locator(".school-card", { hasText: "Evocation" });
+  await expect(school).toContainText("Further instruction is needed.");
+  await expect(school.locator(".school-tiers")).not.toContainText("Torrent");
+  await expect(school.locator(".school-tiers")).not.toContainText("Storm");
+  const practicalLife = page.locator(".school-card", { hasText: "Life — tier" });
+  await expect(practicalLife).toContainText("Mana in living systems.");
+  await expect(practicalLife).not.toContainText("living anchor");
+  await expectFits(page);
+});
+
 test("Sneaking instruction, legacy access and plateau stay truthful at 400px / 1.3x", async ({ page }) => {
   const { nav, save } = await bellhollowFixture(page);
   const practice = page.locator(".action-row", { hasText: "Practice quiet footwork" });

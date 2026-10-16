@@ -1238,6 +1238,7 @@ export function validateEditableContent(value: unknown): ContentIndex {
   for (const [id, school] of Object.entries(content.schools)) {
     if (!school || school.id !== id) throw new Error(`School key/id mismatch: ${id}`);
     validateConditionList(school.unlockCondition, content, `School ${id} unlockCondition`, false, false);
+    validateConditionList(school.nameKnownIf, content, `School ${id} nameKnownIf`, true);
     if (school.studySemantics !== undefined) validateSemantics(school.studySemantics, `School ${id} study`);
   }
   for (const [id, generator] of Object.entries(content.generators ?? {})) {

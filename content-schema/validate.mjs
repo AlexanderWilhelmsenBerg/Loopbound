@@ -729,6 +729,10 @@ function checkPack(file, pack) {
   }
 
   for (const school of pack.schools ?? []) {
+    if (school.nameKnownIf !== undefined) {
+      if (!Array.isArray(school.nameKnownIf) || school.nameKnownIf.length === 0) err(file, `school ${school.id}: nameKnownIf must be non-empty`);
+      else checkConditions(file, `school ${school.id} nameKnownIf`, school.nameKnownIf);
+    }
     if (!SCHOOLS.has(school.id)) err(file, `school ${school.id}: not one of the seven`);
     if (!Array.isArray(school.tiers) || school.tiers.length === 0) err(file, `school ${school.id}: needs tiers[]`);
   }
