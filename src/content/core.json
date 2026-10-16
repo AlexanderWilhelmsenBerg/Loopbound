@@ -930,7 +930,7 @@
       "displayName": "Glyphs",
       "color": "#5aa9e6",
       "verb": "Inscribe",
-      "description": "Programmable, persistent magic. The ritual itself is glyphwork — you cannot critique what you cannot read.",
+      "description": "Marks, grammar, and rules that carry magical instructions.",
       "unlockCondition": [
         {
           "type": "flag",
@@ -1113,7 +1113,7 @@
       "displayName": "Life",
       "color": "#63c7b2",
       "verb": "Tend",
-      "description": "Healing, biology, growth. The ritual uses a living anchor. Destroying it is easy; disentangling a person is not.",
+      "description": "Mana in living systems. Study how it changes with growth, injury, breath and recovery.",
       "unlockCondition": [
         {
           "type": "flag",
@@ -1175,7 +1175,7 @@
       "displayName": "Mana Fusion",
       "color": "#b48ce6",
       "verb": "Combine",
-      "description": "Hybrid effects from combined schools. The winning argument is not one insight — it is several, fused.",
+      "description": "Hybrid effects from combined schools. Learn how separate currents can interact without losing their structure.",
       "unlockCondition": [
         {
           "type": "aptitudeAtLeast",

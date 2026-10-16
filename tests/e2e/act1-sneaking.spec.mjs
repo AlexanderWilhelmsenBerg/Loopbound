@@ -187,12 +187,16 @@ test("completed foundations grant comprehension without Aptitude or future tier 
   await expect(life).not.toContainText("anchor");
   await expectFits(page);
   complete.flags.school_evocation_known = true;
+  complete.flags.school_life_known = true;
   await importSave(page, nav, complete);
   await nav.getByRole("button", { name: /Schools/ }).click();
   const school = page.locator(".school-card", { hasText: "Evocation" });
   await expect(school).toContainText("Further instruction is needed.");
   await expect(school.locator(".school-tiers")).not.toContainText("Torrent");
   await expect(school.locator(".school-tiers")).not.toContainText("Storm");
+  const practicalLife = page.locator(".school-card", { hasText: "Life — tier" });
+  await expect(practicalLife).toContainText("Mana in living systems.");
+  await expect(practicalLife).not.toContainText("living anchor");
   await expectFits(page);
 });
 

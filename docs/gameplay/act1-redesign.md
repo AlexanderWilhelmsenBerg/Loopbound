@@ -80,6 +80,10 @@ new literacy or inventory. Tower arrival now teaches observation only.
 
 World shows retained comprehension and current access separately; Schools hides
 untaught future tier titles/rewards. Full surveys never complete new research.
+Catalogue discovery reveals school names independently of practical study. Named
+but unavailable schools show no tiers, XP, buttons or practical descriptions.
+Early practical descriptions of Glyphs, Life and Fusion explain their disciplines
+without revealing the ritual, anchor or eventual proof route.
 The Story audit also removes documentary ledger lore from eavesdropping: that
 written evidence belongs only to actual command-tent investigation.
 
