@@ -20,6 +20,10 @@ type ExpectedSemantics = readonly [
 ];
 
 const expectedActions: Record<string, ExpectedSemantics> = {
+  act_observe_vane_ward: ["Study","None",["persistentCompletion"]],
+  act_study_vane_ward: ["Study","None",["persistentProgress","persistentCompletion"]],
+  act_release_vane_ward: ["Craft","Light",["loopLocalPhysicalOutcome"]],
+  act_attack_vane: ["Combat","Heavy",["persistentCompletion"]],
   act_read_magic_foundation_evocation: ["Study","None",["persistentProgress","persistentCompletion"]],
   act_read_magic_foundation_glyphs: ["Study","None",["persistentProgress","persistentCompletion"]],
   act_read_magic_foundation_magitek: ["Study","None",["persistentProgress","persistentCompletion"]],
@@ -188,7 +192,7 @@ describe("Slice 2 action semantics", () => {
 
   it("classifies the complete current 64-ActionDef inventory exactly", () => {
     const content = loadContent();
-    expect(Object.keys(expectedActions)).toHaveLength(89);
+    expect(Object.keys(expectedActions)).toHaveLength(93);
     expect(Object.keys(content.actions).sort()).toEqual(Object.keys(expectedActions).sort());
 
     for (const [id, [category, exertion, persistence]] of Object.entries(expectedActions)) {

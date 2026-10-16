@@ -13,15 +13,15 @@ describe("location-focused Act 1 authoring packs", () => {
     expect(act1.packId).toBe("act1_kidnapping");
     expect(act1.npcs).toHaveLength(7);
     expect(act1.regions).toHaveLength(1);
-    expect(act1.actions).toHaveLength(63);
-    expect(act1.storyEvents).toHaveLength(75);
-    expect(act1.dialogues).toHaveLength(37);
+    expect(act1.actions).toHaveLength(67);
+    expect(act1.storyEvents).toHaveLength(79);
+    expect(act1.dialogues).toHaveLength(38);
     expect(act1.loreFragments).toHaveLength(5);
-    expect(act1.journalTopics).toHaveLength(26);
+    expect(act1.journalTopics).toHaveLength(28);
     expect(act1.deposits).toHaveLength(2);
 
     expect(act1.actions?.[0]?.id).toBe("act_search_hedgerow");
-    expect(act1.actions?.slice(-5).map((action) => action.id)).toEqual([
+    expect(act1.actions?.slice(-9, -4).map((action) => action.id)).toEqual([
       "act_read_candidate_screening",
       "act_read_vane_authorization",
       "act_calibrate_terminal_mark",

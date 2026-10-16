@@ -200,6 +200,45 @@ test("completed foundations grant comprehension without Aptitude or future tier 
   await expectFits(page);
 });
 
+test("safe ward observation teaches the specific warning without forcing a death", async ({ page }) => {
+  const { nav, save } = await bellhollowFixture(page);
+  save.loop.currentRegionId = "wizard_tower_inner";
+  await importSave(page, nav, save);
+  const attack = page.locator(".action-row", { hasText: "Strike at Vane" });
+  await expect(attack).not.toContainText("Known danger");
+  const observe = page.locator(".action-row", { hasText: "Observe the blue boundary" });
+  const button = observe.getByRole("button", { name: /Observe the blue boundary/ });
+  await button.focus(); await button.press("Enter");
+  await expect(observe).toHaveCount(0, { timeout: 15_000 });
+  await expect(attack).toContainText("Known danger — striking Vane triggers the ward’s response.");
+  const observed = await exportSave(page, nav);
+  expect(observed.flags.vane_ward_response_known).toBe(true);
+  expect(observed.flags.vane_ward_release_known).not.toBe(true);
+  expect(observed.loop.health).toBe(100); await expectFits(page);
+});
+
+test("releasing the ward preserves the distinct confrontation and baseline clock", async ({ page }) => {
+  const { nav, save } = await bellhollowFixture(page);
+  save.loop.currentRegionId = "wizard_tower_inner";
+  save.flags.vane_ward_response_known = true; save.flags.vane_ward_release_known = true;
+  save.flags.school_glyphs_known = true; save.flags.magic_glyphs_tier_2_known = true;
+  save.persistent.aptitude.glyphs.level = 2;
+  save.persistent.journal.topics.push("topic_vane_ward_response", "topic_vane_ward_release");
+  await importSave(page, nav, save);
+  const release = page.locator(".action-row", { hasText: "Open the ward’s release clause" });
+  await expect(release).not.toContainText("Known danger");
+  const button = release.getByRole("button", { name: /Open the ward’s release clause/ });
+  await button.focus(); await expect(button).toBeFocused(); await button.press("Enter");
+  await expect(release).toHaveCount(0, { timeout: 20_000 });
+  await expect(page.locator(".action-row", { hasText: "Strike at Vane" })).toHaveCount(0);
+  const confront = page.locator(".action-row", { hasText: "Confront Aldous Vane" });
+  await expect(confront.getByRole("button", { name: /Just plead/ })).toBeEnabled();
+  const opened = await exportSave(page, nav);
+  expect(opened.loop.worldState.ward_released).toBe(true);
+  expect(opened.loop.worldState.done_act_confront_wizard).not.toBe(true);
+  expect(opened.loop.doomClock.totalDurationSec).toBe(48 * 3600); await expectFits(page);
+});
+
 test("Sneaking instruction, legacy access and plateau stay truthful at 400px / 1.3x", async ({ page }) => {
   const { nav, save } = await bellhollowFixture(page);
   const practice = page.locator(".action-row", { hasText: "Practice quiet footwork" });
