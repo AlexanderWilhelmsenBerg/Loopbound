@@ -28,7 +28,7 @@ The core workflow has four independent jobs:
 - **Security / production npm audit**
   - `npm audit --omit=dev --audit-level=high`
 
-All JavaScript jobs use the repository's Node 22.23.2 Bookworm runtime contract. The browser job uses the repository-matched Playwright 1.63.0 Noble image. Checkout credentials are not persisted, and repository-controlled shell commands run without inherited source-control tokens.
+The static, unit-test and security jobs use the repository's Node 22.23.2 Bookworm runtime contract. The browser job uses the repository-matched Playwright 1.64.0 Noble image. Keep the image tag, reported CLI version and manifest lookup aligned with the exact `@playwright/test` version in `package.json`. Checkout credentials are not persisted, and repository-controlled shell commands run without inherited source-control tokens.
 
 Playwright failure diagnostics are uploaded for seven days.
 

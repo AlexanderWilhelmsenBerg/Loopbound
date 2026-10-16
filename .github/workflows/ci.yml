@@ -91,7 +91,7 @@ jobs:
     name: Browser / Playwright smoke
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
     timeout-minutes: 15
     steps:
       - name: Check out Loopbound
@@ -103,12 +103,12 @@ jobs:
         run: |
           set -eu
           node --version
-          npx --yes playwright@1.63.0 --version
+          npx --yes playwright@1.64.0 --version
           node - <<'NODE'
           const https = require("https");
           const options = {
             hostname: "mcr.microsoft.com",
-            path: "/v2/playwright/manifests/v1.63.0-noble",
+            path: "/v2/playwright/manifests/v1.64.0-noble",
             headers: {
               Accept: [
                 "application/vnd.oci.image.index.v1+json",
