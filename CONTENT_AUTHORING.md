@@ -172,8 +172,8 @@ Method's learned warning; Routes does not scan interior fights or run events.
 
 Any repeatable authored action can own a `persistentWork` block. It shares the
 same simulation-clock primitive as generated region surveys, without sharing
-their progress. This is the foundation for later Skill-gated investigations
-(including previously 100%-surveyed regions), inscriptions and magical literacy.
+their progress. Shipped Skill-gated investigations and magical foundations use
+this primitive, including in regions that were already 100% surveyed.
 
 ```json
 {
@@ -691,7 +691,7 @@ The log is meant to be readable history, not merely a debug console. If a dialog
 
 ## Mundane Skills and Method relationships
 
-Slice 5 activates the broad mundane Skill foundation. `SkillDef` remains ordinary content-pack data; production defines `swordsmanship` and the Act-1 redesign's `sneaking` foundation:
+Slice 5 activates the broad mundane Skill foundation. `SkillDef` remains ordinary content-pack data; production defines `swordsmanship`, `sneaking`, `tracking`, `mycology` and `hunting`. Field Dressing remains retained technique Knowledge. A Skill definition looks like:
 
 ```json
 {
@@ -712,9 +712,11 @@ the instruction primary stat supplies no legacy repetition ledger.
 The original 900-second lesson is unchanged and grants no Skill competence or
 recognition. Older `skill_shadowstep_known` saves gain access to practice only;
 they receive no inferred historical Sneaking. Recognition still requires a
-resolved positive practice episode. Production field applications, Tracking,
-Mycology, Hunting and Field Dressing remain subsequent increments; this slice
-adds no new progression requirement or magical-learning gate.
+resolved positive practice episode. The subsequent implemented curricula and field
+applications are recorded in `docs/gameplay/act1-redesign.md`: raw place discovery
+permits beginner practice; Skill 5 permits separate investigation or a suitable
+lesson; learned technique permits physical extraction. Never infer competence
+from surveys, historical Mastery, a lesson flag or a death.
 
 Content can use the generic read-only Skill conditions:
 
