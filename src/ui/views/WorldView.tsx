@@ -9,6 +9,7 @@ import {
   depositRemaining,
   effectiveActionTimeSec,
   explorationProgress,
+  persistentWorkProgress,
   explorationTierHint,
   explorationVisible,
   generatorLearned,
@@ -191,18 +192,19 @@ function RegionKnowledge() {
   const found = revealedMilestones(g.state, g.content, region.id).filter((m) => m.percent < 100);
   const hint = explorationTierHint(g.state, g.content, region.id);
   const surveyed = progress >= 100;
+  const surveyedPercent = Math.floor(progress);
 
   return (
     <div className="card region-knowledge">
       <h3>
         {g.template(region.displayName)}{" "}
-        <span className="survey-pct">{Math.round(progress)}% surveyed</span>
+        <span className="survey-pct">{surveyedPercent}% permanently surveyed</span>
       </h3>
 
       <div
         className="survey-bar"
         role="img"
-        aria-label={`${Math.round(progress)} percent of ${region.displayName} surveyed`}
+        aria-label={`${surveyedPercent} percent permanently surveyed in ${region.displayName}`}
       >
         <div className="fill" style={{ width: `${progress}%` }} />
         {found.map((milestone) => (
@@ -319,6 +321,8 @@ function ActionRow({ action }: { action: ActionDef }) {
   const shownMethods = action.methods.filter((m) => shownIds.has(m.id));
   const renderedKnownDanger = shownMethods.find((method) => g.methodHasKnownHealthRisk(method));
   const blocked = g.actionBlockedReason(action);
+  const work = action.persistentWork;
+  const workPercent = work ? 100 * persistentWorkProgress(g.state, work) / work.goal : 0;
 
   useEffect(() => {
     if (renderedKnownDanger) g.discloseRenderedKnownHealthRisk(renderedKnownDanger);
@@ -340,6 +344,21 @@ function ActionRow({ action }: { action: ActionDef }) {
         {done && <span className="done-tag">✓ done this loop</span>}
       </div>
       {action.description && <div className="action-desc">{g.template(action.description)}</div>}
+      {work && (
+        <div className="persistent-work" aria-label={`${action.displayName} permanent progress`}>
+          <span className="persistent-work-label">Retained across loops · {Math.floor(workPercent)}%</span>
+          <div
+            className="persistent-work-bar"
+            role="progressbar"
+            aria-label={`${action.displayName} retained progress`}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.floor(workPercent)}
+          >
+            <span className="fill" style={{ width: `${workPercent}%` }} />
+          </div>
+        </div>
+      )}
       {!done && (
         <div className="method-btns">
           {shownMethods.length >= 2 ? (
@@ -399,7 +418,7 @@ function MethodOutcome({ method, action }: { method: ActionMethod; action: Actio
         </span>
       )}
       {g.methodHasKnownHealthRisk(method) && (
-        <span className="health-risk-tag">⚠ Health risk</span>
+        <span className="health-risk-tag">{g.methodKnownDangerWarning(method) ? `⚠ Known danger — ${g.methodKnownDangerWarning(method)}` : "⚠ Health risk"}</span>
       )}
       {(() => {
         const recovery = (method.grants ?? []).find((grant) => grant.type === "restoreHealth");
@@ -451,6 +470,7 @@ function LockedMethodCard({ action, method }: { action: ActionDef; method: Actio
         <strong>Unavailable</strong>
       </div>
       <div className="hint">{reason}</div>
+      {g.methodKnownDangerWarning(method) && <div className="health-risk-tag">⚠ Known danger — {g.methodKnownDangerWarning(method)}</div>}
     </div>
   );
 }

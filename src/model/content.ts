@@ -24,6 +24,7 @@ export type Condition =
   | { type: "region"; regionId: string };
 
 export type Trigger =
+  | { type: "stateRestored" }
   | { type: "loopStart" }
   | { type: "location"; regionId: string }
   | { type: "actionPerformed"; actionId: string }
@@ -52,7 +53,7 @@ export type Effect =
   | { type: "raiseSkillCeilingAtLeast"; skillId: string; value: number }
   | { type: "transitionLoopState"; machineId: string; to: string }
   | { type: "interruptActiveTask"; actionId?: string; methodIds?: string[]; logText?: string }
-  | { type: "forceAction"; actionId: string; unavailableEndLoop?: { cause: LoopEndCause; headline: string } }
+  | { type: "forceAction"; actionId: string; autoStart?: boolean; unavailableEndLoop?: { cause: LoopEndCause; headline: string } }
   | { type: "scheduleBoundary"; boundaryId: string; delaySec: number }
   | { type: "grantMuscleMemory"; points: number }
   | { type: "grantRecipe"; recipeId: string }
@@ -242,6 +243,9 @@ export interface ContinuousPracticeDef {
 }
 
 export interface MethodDangerDef {
+  /** Retained, specific observation can disclose danger on subsequent loops. */
+  knownIf?: Condition[];
+  knownWarning?: string;
   healthDamagePerHour: number;
   disclosure: "known" | "onFirstLoss";
   deathHeadline?: string;
@@ -326,7 +330,20 @@ export interface ActionDef extends ActionSemanticsDef {
   /** Optional completion gains; balance defaults are used when omitted. */
   taskRepGain?: number;
   groupRepGain?: number;
+  /** Reusable, independently earned persistent project. Each completed attempt
+   *  contributes work, and lived partial attempts survive interruption/death.
+   *  Its effects fire only after the final action actually completes. */
+  persistentWork?: PersistentWorkDef;
   methods: ActionMethod[];
+}
+
+/** Stable progress key: work_<id> for research, explore_<region> for surveys.
+ *  Never infer a new project's progress from a region's old survey percentage. */
+export interface PersistentWorkDef {
+  key: string;
+  goal: number;
+  unitsPerAction: number;
+  completionEffects?: Effect[];
 }
 
 export interface DepositDef {
@@ -358,6 +375,9 @@ export interface ExplorationMilestone {
    *  working. Omit only for a capability no flag will ever grant. */
   requiresClearedBy?: string;
   effects: Effect[];
+  /** Explicit migration-only opt-in for milestones already guaranteed by a
+   *  previously completed survey. New discoveries must be earned independently. */
+  backfillFromSurvey?: boolean;
 }
 
 export interface RegionExplorationDef {
@@ -400,6 +420,8 @@ export interface RegionDef {
   mapKnownFromStart?: boolean;
   /** Editable world-map coordinates in the 1200x700 logical map canvas. */
   mapPosition?: { x: number; y: number };
+  /** Explicit entry encounter for read-only route warnings; safeIf matches its authored bypass. */
+  arrivalEncounter?: { actionId: string; safeIf?: Condition[] };
   unlockCondition?: Condition[];
   unlockHint?: string;
   /** Present iff this region has an exploration track. Its absence is
@@ -450,6 +472,8 @@ export interface SchoolDef {
   color: string;
   verb: string;
   description: string;
+  /** Legitimately learned name/catalogue, independently of practical study access. */
+  nameKnownIf?: Condition[];
   unlockCondition?: Condition[];
   unlockHint?: string;
   studyActionLabel: string;
@@ -584,7 +608,6 @@ export interface BalanceConfig {
   exploration: {
     sweepYieldPercent: number;
     timeGrowth: number;
-    maxSweepsPerLoop: number;
     /** Later sweeps of a well-known place cost more: already-walked ground has
      *  to be crossed again to reach what is left. */
     crossLoopTimePenaltyDivisor: number;

@@ -47,7 +47,7 @@ const SCHOOL_DISCOVERY_HINTS: Record<SchoolId, string> = {
   manaControl: "Find a channeling tutor or manual. The amulet itself is not a teacher.",
   life: "Maren the Herbalist knows more than gardening.",
   manaFusion: "Find a rare treatise on combining schools after learning two foundations.",
-  transmutation: "Find proper transmutation notes in the tower — guessing at matter is a bad hobby.",
+  transmutation: "Find introductory conversion notes in Sema’s cabinet.",
 };
 
 const TIER_LESSONS: Record<SchoolId, Record<number, string>> = {
@@ -127,7 +127,11 @@ function lessonMethod(
   return {
     id: `m_learn_${school}_tier_${tier}`,
     label: TIER_LESSONS[school][tier],
-    requirements,
+    discoveredIf: [{ type: "flag", flag: `magic_${school}_foundation_known`, equals: true }],
+    requirements: [
+      { type: "flag", flag: `magic_${school}_foundation_known`, equals: true },
+      ...requirements,
+    ],
     primaryStat: "muscleMemory:study",
     animationCategory: "study_solo",
     baseTimeCostSec,
@@ -157,6 +161,11 @@ function addExplorationActions(pack: ContentPack, balance: BalanceConfig): void 
       exertion: "Light",
       persistence: ["persistentProgress", "persistentCompletion", "persistentMastery"],
       actionKind: "explore",
+      persistentWork: {
+        key: `explore_${region.id}`,
+        goal: 100,
+        unitsPerAction: balance.exploration.sweepYieldPercent,
+      },
       repeatable: true,
       visibleIf: exploration.visibleIf,
       masteryGroup: balance.exploration.masteryGroupId,
@@ -410,7 +419,8 @@ function patchedAct1Pack(): ContentPack {
   const eavesdropped = pack.storyEvents.find((event) => event.id === "evt_eavesdropped");
   if (eavesdropped) {
     eavesdropped.effects = eavesdropped.effects.filter(
-      (effect) => !(effect.type === "grantJournal" && effect.topicId === "topic_wizard_trail")
+      (effect) => !(effect.type === "grantJournal" && effect.topicId === "topic_wizard_trail") &&
+        !(effect.type === "grantLore" && effect.loreId === "lore_bandit_ledger")
     );
     if (!eavesdropped.effects.some(
       (effect) => effect.type === "grantJournal" && effect.topicId === "topic_bandit_movements"
@@ -608,7 +618,7 @@ function patchedAct1Pack(): ContentPack {
 
   addKnowledgeAction(pack, {
     id: "act_rare_magic_shelf",
-    displayName: "Consult the locked magic shelf",
+    displayName: "Open Sema’s magic cabinet",
     description:
       "Bellhollow's study hall owns a tiny locked cabinet of real magical texts. Most villages have none. Sema keeps the key.",
     regionId: "village_bellhollow",
@@ -616,8 +626,21 @@ function patchedAct1Pack(): ContentPack {
     exertion: "None",
     persistence: ["persistentCompletion"],
     repeatable: true,
-    visibleIf: [{ type: "flag", flag: "wore_amulet_once", equals: true }],
+    visibleIf: [{ type: "flag", flag: "sema_commission_known", equals: true }],
     methods: [
+      {
+        id: "m_open_magic_cabinet", label: "Open the cabinet",
+        discoveredIf: [{ type: "loopFlag", flag: "magic_cabinet_open", equals: false }],
+        requirements: [{ type: "resourceAtLeast", resourceId: "sema_archive_key", amount: 1 }],
+        lockedHint: "Sema’s cabinet key from this loop",
+        primaryStat: "instruction:magic-foundation", animationCategory: "study_solo",
+        baseTimeCostSec: 300, mastery: { taskRepGain: 0, groupRepGain: 0 },
+        grants: [
+          { type: "setFlag", flag: "magic_cabinet_seen", value: true },
+          { type: "setLoopFlag", flag: "magic_cabinet_open", value: true },
+        ],
+      },
+      lessonMethod("transmutation", 1, 1800),
       lessonMethod("evocation", 1, 1800),
       lessonMethod("manaControl", 1, 1800),
       ...ALL_SCHOOLS.map((school) => lessonMethod(school, 2, 2400)),
@@ -701,6 +724,28 @@ function patchedAct1Pack(): ContentPack {
       priority: 20,
       effects: [{ type: "setFlag", flag: mapKnowledgeFlag("wizard_tower_inner"), value: true }],
     });
+  }
+
+  pack.storyEvents.push({
+    id: "evt_magic_cabinet_opened",
+    trigger: { type: "actionPerformed", actionId: "act_rare_magic_shelf" },
+    conditions: [{ type: "loopFlag", flag: "magic_cabinet_open", equals: true }],
+    effects: [{ type: "showDialogue", dialogueId: "dlg_magic_cabinet_opened" }], priority: 50,
+  });
+  const cabinet = pack.actions?.find((action) => action.id === "act_rare_magic_shelf");
+  for (const method of cabinet?.methods ?? []) {
+    if (method.id === "m_open_magic_cabinet") continue;
+    method.requirements = [...(method.requirements ?? []),
+      { type: "resourceAtLeast", resourceId: "sema_archive_key", amount: 1 },
+      { type: "loopFlag", flag: "magic_cabinet_open", equals: true },
+    ];
+    method.lockedHint = "an open cabinet, Sema’s current key, and the preceding Aptitude";
+  }
+
+  for (const action of pack.actions ?? []) {
+    if (action.regionId === "bandit_camp" && !["act_infiltrate_bandit_camp", "act_camp_guarded_approach"].includes(action.id)) {
+      action.visibleIf = [...(action.visibleIf ?? []), { type: "loopFlag", flag: "camp_infiltrated", equals: true }];
+    }
   }
 
   return pack;

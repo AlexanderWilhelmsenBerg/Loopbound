@@ -6,7 +6,6 @@ import type {
   Dialogue,
   ExplorationMilestone,
   Grant,
-  RegionDef,
   ActionExertion,
   SurvivalNeedId,
   XpSourceType,
@@ -36,9 +35,12 @@ import {
   depositRemaining,
   effectiveActionTimeSec,
   resolveTravelEdgeTime,
-  explorationKey,
   explorationMilestoneKey,
   explorationProgress,
+  persistentWorkProgress,
+  persistentWorkRemaining,
+  pausedSurveyAttempt,
+  validActionPersistentWork,
   isExactPracticeRepId,
   milestoneResolved,
   xpMultiplier,
@@ -208,6 +210,9 @@ export class Game {
       // Ended saves stay frozen behind their summary and malformed Health-zero
       // saves settle death before any physical inventory can be spent.
       this.reconcileRoutineSurvivalSupplies();
+      // Content reconciles physical access from older mid-loop saves before any action or offline work.
+      evaluateEvents(this.ctx(), { kind: "stateRestored" });
+      if (this.state.loop.ended) return;
       if (opts.offline) this.applyOfflineProgress();
     }
 
@@ -288,7 +293,7 @@ export class Game {
       grantResource: (resourceId, amount) => {
         this.addResource(resourceId, amount);
       },
-      forceAction: (actionId, unavailableEndLoop) => this.forceAction(actionId, unavailableEndLoop),
+      forceAction: (actionId, unavailableEndLoop, autoStart) => this.forceAction(actionId, unavailableEndLoop, autoStart),
       toast: (text) => this.toast(text),
       playMusicCue: (cueId) => {
         this.currentMusicCue = cueId; // AudioManager hook — pre-rendered loops post-MVP (spec §11.6)
@@ -471,9 +476,11 @@ export class Game {
           this.accrueStudy(task.id as SchoolId, step);
         } else {
           task.remainingLoopSec = Math.max(0, task.remainingLoopSec - step);
+          if (task.kind === "action") this.accruePersistentWork(task, step);
         }
       }
       remaining -= step;
+      if (loop.ended) return;
 
       // Physical boundaries are settled before an exact-tie completion.
       this.settleDuePhysicalBoundaries();
@@ -611,7 +618,8 @@ export class Game {
 
   private forceAction(
     actionId: string,
-    unavailableEndLoop?: { cause: LoopEndCause; headline: string }
+    unavailableEndLoop?: { cause: LoopEndCause; headline: string },
+    autoStart = false
   ): void {
     const loop = this.state.loop;
     if (loop.ended || loop.health <= 0) return;
@@ -641,6 +649,22 @@ export class Game {
     }
 
     loop.worldState["engine:forcedActionId"] = actionId;
+    if (autoStart) {
+      const method = this.forcedEncounterMethod(action);
+      if (method) this.performAction(actionId, method.id);
+    }
+  }
+
+  private forcedEncounterMethod(action: ActionDef): ActionMethod | undefined {
+    return action.methods.find((method) => this.methodAvailable(method) && this.canAffordMethod(method));
+  }
+
+  arrivalWarning(regionId: string): string | null {
+    const encounter = this.content.regions[regionId]?.arrivalEncounter;
+    if (!encounter || (encounter.safeIf && allConditionsMet(this.state, this.content, encounter.safeIf))) return null;
+    const action = this.content.actions[encounter.actionId];
+    const method = action && this.forcedEncounterMethod(action);
+    return method ? this.methodKnownDangerWarning(method) : null;
   }
 
   /** Actions visible in the current region right now (spec §7.7 availability). */
@@ -740,7 +764,17 @@ export class Game {
 
   methodHasKnownHealthRisk(method: ActionMethod): boolean {
     const danger = resolvedMethodDanger(method);
-    return danger !== undefined && danger !== null && danger.disclosure === "known";
+    if (!danger) return false;
+    if (danger.disclosure === "known") return true;
+    const conditions = danger.knownIf;
+    return Array.isArray(conditions) && conditions.length > 0 &&
+      conditions.every((condition) => condition && typeof condition.type === "string") &&
+      allConditionsMet(this.state, this.content, conditions);
+  }
+
+  methodKnownDangerWarning(method: ActionMethod): string | null {
+    if (!this.methodDiscovered(method) || !this.methodHasKnownHealthRisk(method)) return null;
+    return typeof method.danger?.knownWarning === "string" ? method.danger.knownWarning : null;
   }
 
   /** The caller has already established that this Method is legitimately
@@ -902,12 +936,15 @@ export class Game {
    *  Returns a reason string when blocked, so the UI can say why. */
   actionBlockedReason(action: ActionDef): string | null {
     if (action.actionKind === "explore") {
-      if (explorationProgress(this.state, action.regionId) >= 100) {
+      if (!canSweepAgain(this.state, this.content, action.regionId)) {
         return "You have walked every part of this place. There is nothing left to find.";
       }
-      return canSweepAgain(this.state, this.content, action.regionId)
-        ? null
-        : "You have covered as much new ground as one day allows here.";
+    }
+    if (action.persistentWork) {
+      if (!validActionPersistentWork(action)) return "This work project is unavailable.";
+      if (persistentWorkRemaining(this.state, action.persistentWork) <= 0) {
+        return "This work is complete and the knowledge is retained.";
+      }
     }
     if (!action.depositId || !this.content.deposits[action.depositId]) return null;
     if (action.actionKind === "gather") {
@@ -968,15 +1005,27 @@ export class Game {
     }
 
     const durationSec = effectiveActionTimeSec(this.state, this.content, action, method);
+    const pausedSurvey = pausedSurveyAttempt(this.state, action, method);
+    const workGainUnits = pausedSurvey?.workGainUnits ?? (action.persistentWork
+      ? Math.min(action.persistentWork.unitsPerAction, persistentWorkRemaining(this.state, action.persistentWork))
+      : undefined);
     loop.activeTask = {
       kind: "action",
       id: actionId,
       methodId: method.id,
       label: action.displayName,
-      totalLoopSec: durationSec,
+      totalLoopSec: pausedSurvey?.totalLoopSec ?? durationSec,
       remainingLoopSec: durationSec,
       animationCategory: method.animationCategory,
+      workGainUnits,
     };
+    if (action.actionKind === "explore" && workGainUnits !== undefined) {
+      this.state.loop.surveyAttempts[action.regionId] = {
+        actionId, methodId: method.id,
+        totalLoopSec: loop.activeTask.totalLoopSec,
+        remainingLoopSec: durationSec, workGainUnits,
+      };
+    }
     evaluateEvents(this.ctx(), { kind: "actionStarted", actionId });
     this.notify();
     return (
@@ -1030,8 +1079,12 @@ export class Game {
     // the discovery permanently, so later loops follow the clue instead of
     // starting from scratch.
     const region = this.content.regions[action.regionId];
+    if (action.persistentWork) this.finalizePersistentWork(action);
     if (action.actionKind === "explore" && region?.exploration) {
-      this.applyExplorationSweep(region);
+      delete this.state.loop.surveyAttempts[region.id];
+      this.state.loop.sweepsThisLoop[region.id] =
+        (this.state.loop.sweepsThisLoop[region.id] ?? 0) + 1;
+      this.log(`${region.displayName}: surveyed ${Math.round(explorationProgress(this.state, region.id))}% of the ground.`);
     }
 
     const deposit = action.depositId ? this.content.deposits[action.depositId] : undefined;
@@ -1058,22 +1111,69 @@ export class Game {
     evaluateEvents(this.ctx(), { kind: "actionPerformed", actionId: id });
   }
 
-  /** Bank one sweep: permanent progress up, this loop's sweep count up, and
-   *  any milestone the sweep crossed resolved. Crossing is the normal route;
-   *  the ledger entry each milestone leaves behind is what actually makes it
-   *  once-per-save, and lets resolveStandingMilestones() catch the ones no
-   *  future sweep can cross. */
-  private applyExplorationSweep(region: RegionDef): void {
-    const cfg = this.content.balance.exploration;
-    const before = explorationProgress(this.state, region.id);
-    const after = Math.min(100, before + (cfg?.sweepYieldPercent ?? 10));
-    this.state.persistent.progress[explorationKey(region.id)] = after;
-    this.state.loop.sweepsThisLoop[region.id] =
-      (this.state.loop.sweepsThisLoop[region.id] ?? 0) + 1;
-    this.log(`${region.displayName}: surveyed ${Math.round(after)}% of the ground.`);
+  /** Earn permanent work only from lived action time. A partial survey or
+   *  research attempt survives cancellation, lethal Health loss and loop reset.
+   *  The last sliver of a project is deliberately completion-gated: catastrophe
+   *  and fatal boundaries always settle before final reward effects. */
+  protected accruePersistentWork(task: NonNullable<GameState["loop"]["activeTask"]>, step: number): void {
+    const action = this.content.actions[task.id];
+    const work = action?.persistentWork;
+    if (!work || !validActionPersistentWork(action)) return;
+    if (!Number.isFinite(task.totalLoopSec) || task.totalLoopSec <= 0) return;
+    const before = persistentWorkProgress(this.state, work);
+    // Legacy active tasks have no allotment. Snapshot it once, rather than
+    // shrinking the rate every tick as the remaining project gets smaller.
+    if (!Number.isFinite(task.workGainUnits)) {
+      task.workGainUnits = Math.min(work.unitsPerAction, persistentWorkRemaining(this.state, work));
+    }
+    const gain = Math.min(work.unitsPerAction, Math.max(0, task.workGainUnits ?? 0));
+    if (action.actionKind === "explore" && task.methodId) {
+      this.state.loop.surveyAttempts[action.regionId] = {
+        actionId: action.id, methodId: task.methodId,
+        totalLoopSec: task.totalLoopSec,
+        remainingLoopSec: task.remainingLoopSec, workGainUnits: gain,
+      };
+    }
+    const epsilon = Math.min(1e-6, work.goal / 1e6);
+    const after = Math.min(work.goal - epsilon, before + gain * (step / task.totalLoopSec));
+    if (after <= before) return;
+    this.state.persistent.progress[work.key] = after;
+    if (action.actionKind === "explore") {
+      this.resolveCrossedSurveyMilestones(action.regionId, before, after);
+    }
+  }
 
-    for (const milestone of region.exploration?.milestones ?? []) {
-      if (milestone.percent <= before || milestone.percent > after) continue;
+  /** Complete the last fraction only after physical boundary settlement. An
+   *  interrupted final attempt keeps all legitimately worked time, not its
+   *  completion effects. Projects with different keys never share progress. */
+  private finalizePersistentWork(action: ActionDef): void {
+    const work = action.persistentWork;
+    if (!work || !validActionPersistentWork(action)) return;
+    const before = persistentWorkProgress(this.state, work);
+    const epsilon = Math.min(1e-6, work.goal / 1e6);
+    const after = work.goal - before <= epsilon * 1.1 ? work.goal : before;
+    this.state.persistent.progress[work.key] = after;
+    if (action.actionKind === "explore") {
+      this.resolveCrossedSurveyMilestones(action.regionId, before, after);
+    }
+    if (before < work.goal && after === work.goal) {
+      // Only completion effects, not a death counter or a previously surveyed
+      // region, can unlock this project's new knowledge.
+      applyEffects(this.ctx(), work.completionEffects ?? [], `work_${work.key}`);
+      this.toast(`Completed: ${action.displayName}`);
+    }
+  }
+
+  private resolveCrossedSurveyMilestones(regionId: string, before: number, after: number): void {
+    const region = this.content.regions[regionId];
+    if (!region?.exploration) return;
+    for (const milestone of region.exploration.milestones) {
+      // Floating-point time partitions may land a completed sweep a few
+      // nanounits short of an authored threshold. This tolerance must never
+      // jump a meaningful amount of unearned work.
+      if (milestone.percent <= before || milestone.percent > after + 1e-6) continue;
+      // The final sliver is completion-gated even inside the rounding tolerance.
+      if (milestone.percent === 100 && after < 100) continue;
       this.resolveMilestone(milestone);
       if (this.state.loop.ended) return;
     }
@@ -1122,7 +1222,10 @@ export class Game {
       const progress = explorationProgress(this.state, region.id);
       if (progress <= 0) continue;
       for (const milestone of region.exploration?.milestones ?? []) {
-        if (milestone.percent > progress) continue;
+        // Survey percentage from an older version is not proof that newly
+        // introduced advanced discoveries were ever investigated. Only an
+        // explicit, author-audited legacy backfill may resolve retroactively.
+        if (!milestone.backfillFromSurvey || milestone.percent > progress) continue;
         this.resolveMilestone(milestone);
         if (this.state.loop.ended) return;
       }
@@ -1374,6 +1477,14 @@ export class Game {
   schoolUnlocked(school: SchoolId): boolean {
     const def = this.content.schools[school];
     return !!def && allConditionsMet(this.state, this.content, def.unlockCondition);
+  }
+
+  schoolDiscovered(school: SchoolId): boolean {
+    if (this.schoolUnlocked(school)) return true;
+    const conditions = this.content.schools[school]?.nameKnownIf;
+    return Array.isArray(conditions) && conditions.length > 0 &&
+      conditions.every((condition) => condition && typeof condition.type === "string") &&
+      allConditionsMet(this.state, this.content, conditions);
   }
 
   startStudy(school: SchoolId): boolean {
@@ -1716,7 +1827,9 @@ export class Game {
       if (task.kind === "study") {
         this.accrueStudy(task.id as SchoolId, loopDt);
       } else {
-        task.remainingLoopSec -= loopDt; // completion handled by first live tick
+        const livedTaskSec = Math.min(Math.max(0, task.remainingLoopSec), loopDt);
+        task.remainingLoopSec -= livedTaskSec; // completion handled by first live tick
+        if (task.kind === "action") this.accruePersistentWork(task, livedTaskSec);
       }
     }
     this.tickGenerators(loopDt);

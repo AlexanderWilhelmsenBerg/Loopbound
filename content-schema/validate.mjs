@@ -25,7 +25,7 @@ function load(rel) {
 }
 
 const TRIGGER_TYPES = new Set([
-  "loopStart", "location", "actionPerformed", "actionStarted", "actionCancelled", "travelStarted", "flagSet",
+  "stateRestored", "loopStart", "location", "actionPerformed", "actionStarted", "actionCancelled", "travelStarted", "flagSet",
   "inLoopTimeAtLeast", "inLoopBoundary", "scheduledBoundary", "catastropheDeadlineReached",
   "resourceThreshold", "aptitudeAtLeast", "explorationAtLeast",
 ]);
@@ -275,6 +275,7 @@ function checkEffects(file, where, effects) {
       }
     }
     if (e.type === "forceAction") {
+      if (e.autoStart !== undefined && typeof e.autoStart !== "boolean") err(file, `${where}: forceAction autoStart must be boolean`);
       if (typeof e.actionId !== "string" || e.actionId.trim().length === 0) {
         err(file, `${where}: forceAction needs a non-empty actionId`);
       }
@@ -427,11 +428,38 @@ function checkPack(file, pack) {
 
   for (const action of pack.actions ?? []) {
     const where = `action ${action.id}`;
+    if (action.persistentWork !== undefined) {
+      const work = action.persistentWork;
+      if (!work || typeof work !== "object" || Array.isArray(work) ||
+        typeof work.key !== "string" || !/^(work_[a-zA-Z0-9_]+|explore_[a-zA-Z0-9_]+)$/.test(work.key) ||
+        !Number.isFinite(work.goal) || work.goal <= 0 ||
+        !Number.isFinite(work.unitsPerAction) || work.unitsPerAction <= 0 ||
+        work.unitsPerAction > work.goal) {
+        err(file, `${where}: persistentWork needs a stable work_/explore_ key, positive finite goal and unitsPerAction <= goal`);
+      }
+      if (work && typeof work.key === "string" && (
+        action.actionKind === "explore"
+          ? work.key !== `explore_${action.regionId}` || work.goal !== 100
+          : !work.key.startsWith("work_")
+      )) err(file, `${where}: persistentWork must use a distinct work_ research key, or its exact region survey key at goal 100`);
+      if (action.repeatable === false) err(file, `${where}: persistentWork actions must be repeatable`);
+      if (work?.completionEffects !== undefined) {
+        if (!Array.isArray(work.completionEffects)) {
+          err(file, `${where}: persistentWork.completionEffects must be an array`);
+        } else {
+          checkEffects(file, `${where} persistentWork completion`, work.completionEffects);
+          checkRescueEffects(file, `${where} persistentWork completion`, work.completionEffects);
+        }
+      }
+    }
     if (!action.id || !action.displayName || !action.regionId) err(file, `${where}: missing id/displayName/regionId`);
     if (!Array.isArray(action.methods) || action.methods.length === 0) err(file, `${where}: needs methods[]`);
     checkConditions(file, where, action.visibleIf);
     const methodIds = new Set();
     for (const m of action.methods ?? []) {
+      if (action.persistentWork && ((m.grants?.length ?? 0) > 0 || m.onceSolvedFlag)) {
+        err(file, `${where}/${m.id}: work milestones and project completion must own rewards; methods cannot grant resources or onceSolved flags`);
+      }
       if (typeof m.id !== "string" || m.id.trim().length === 0) {
         err(file, `${where}: method id must be a non-blank string`);
       } else if (methodIds.has(m.id)) {
@@ -470,6 +498,11 @@ function checkPack(file, pack) {
         }
       }
       if (m.danger !== undefined) {
+        if (m.danger?.knownIf !== undefined) {
+          if (!Array.isArray(m.danger.knownIf) || m.danger.knownIf.length === 0) err(file, `${where}/${m.id}: danger.knownIf must be non-empty`);
+          else checkConditions(file, `${where}/${m.id} danger.knownIf`, m.danger.knownIf);
+        }
+        if (m.danger?.knownWarning !== undefined && (typeof m.danger.knownWarning !== "string" || !m.danger.knownWarning.trim())) err(file, `${where}/${m.id}: danger.knownWarning must be non-blank`);
         if (!m.danger || typeof m.danger !== "object" || Array.isArray(m.danger)) {
           err(file, `${where}/${m.id}: danger must be an object`);
         } else {
@@ -621,6 +654,11 @@ function checkPack(file, pack) {
       err(file, `${where}: needs startingRegion, prologueStartingRegion or unlockCondition[]`);
     }
     checkConditions(file, where, region.unlockCondition);
+    if (region.arrivalEncounter !== undefined) {
+      if (!region.arrivalEncounter || typeof region.arrivalEncounter.actionId !== "string") err(file, `${where}: arrivalEncounter needs actionId`);
+      if (region.arrivalEncounter?.safeIf !== undefined && (!Array.isArray(region.arrivalEncounter.safeIf) || !region.arrivalEncounter.safeIf.length)) err(file, `${where}: arrivalEncounter.safeIf must be non-empty`);
+      else checkConditions(file, `${where} arrivalEncounter.safeIf`, region.arrivalEncounter?.safeIf);
+    }
     if (region.exploration !== undefined) {
       const ex = region.exploration;
       if (typeof ex.sweepBaseTimeSec !== "number" || ex.sweepBaseTimeSec <= 0) {
@@ -633,6 +671,9 @@ function checkPack(file, pack) {
       let previous = 0;
       for (const milestone of ex.milestones ?? []) {
         const mWhere = `${where} milestone ${milestone.id ?? "?"}`;
+        if (milestone.backfillFromSurvey !== undefined && typeof milestone.backfillFromSurvey !== "boolean") {
+          err(file, `${mWhere}: backfillFromSurvey must be boolean`);
+        }
         if (!milestone.id || !milestone.title || !milestone.hint) {
           err(file, `${mWhere}: missing id/title/hint`);
         }
@@ -688,6 +729,10 @@ function checkPack(file, pack) {
   }
 
   for (const school of pack.schools ?? []) {
+    if (school.nameKnownIf !== undefined) {
+      if (!Array.isArray(school.nameKnownIf) || school.nameKnownIf.length === 0) err(file, `school ${school.id}: nameKnownIf must be non-empty`);
+      else checkConditions(file, `school ${school.id} nameKnownIf`, school.nameKnownIf);
+    }
     if (!SCHOOLS.has(school.id)) err(file, `school ${school.id}: not one of the seven`);
     if (!Array.isArray(school.tiers) || school.tiers.length === 0) err(file, `school ${school.id}: needs tiers[]`);
   }
@@ -860,6 +905,11 @@ function checkReferences(packs) {
     }
 
     for (const region of pack?.regions ?? []) {
+      if (region.arrivalEncounter) {
+        need(actions, region.arrivalEncounter.actionId, file, `region ${region.id} arrivalEncounter`, "action");
+        const arrival = actionById.get(region.arrivalEncounter.actionId);
+        if (arrival && arrival.regionId !== region.id) err(file, `region ${region.id}: arrival encounter must belong to destination`);
+      }
       for (const e of region.travelEdges ?? []) need(regions, e.toRegionId, file, `region ${region.id}`, "region");
       for (const g of region.generatorsAvailable ?? []) need(generators, g, file, `region ${region.id}`, "generator");
       for (const milestone of region.exploration?.milestones ?? []) {
@@ -875,6 +925,9 @@ function checkReferences(packs) {
         }
       } else if ((action.depositId === undefined) !== (action.actionKind === undefined)) {
         err(file, `action ${action.id}: depositId and actionKind must be set together`);
+      }
+      if (action.persistentWork?.completionEffects) {
+        refEffects(`action ${action.id} work completion`, action.persistentWork.completionEffects);
       }
       if (action.actionKind !== undefined && !ACTION_KINDS.has(action.actionKind)) {
         err(file, `action ${action.id}: unknown actionKind "${action.actionKind}"`);
@@ -1127,9 +1180,6 @@ if (balance) {
     if (typeof ex.timeGrowth !== "number" || ex.timeGrowth < 1) {
       err("balance.json", "exploration.timeGrowth must be a number >= 1");
     }
-    if (typeof ex.maxSweepsPerLoop !== "number" || ex.maxSweepsPerLoop < 1) {
-      err("balance.json", "exploration.maxSweepsPerLoop must be a number >= 1");
-    }
     if (typeof ex.crossLoopTimePenaltyDivisor !== "number" || ex.crossLoopTimePenaltyDivisor < 1) {
       err("balance.json", "exploration.crossLoopTimePenaltyDivisor must be a number >= 1");
     }
@@ -1165,12 +1215,20 @@ const PACK_FILES = {
 };
 const EXTRA_PACK_FILES = ["src/content/prologue-expansion.json"];
 const seenIds = new Set();
+const seenWorkKeys = new Set();
 const loadedPacks = [];
 
 function loadValidatedPack(file) {
   const pack = load(file);
   checkPack(file, pack);
   loadedPacks.push([file, pack]);
+  for (const action of pack?.actions ?? []) {
+    const key = action.persistentWork?.key;
+    if (typeof key === "string") {
+      if (seenWorkKeys.has(key)) err(file, `duplicate persistentWork key across actions: ${key}`);
+      seenWorkKeys.add(key);
+    }
+  }
   for (const list of ["actions", "regions", "generators", "storyEvents", "dialogues", "journalTopics", "loreFragments", "deposits", "resources", "skills", "loopStateMachines", "catastropheProfiles", "deadlineKnowledge"]) {
     for (const item of pack?.[list] ?? []) {
       const key = `${list}:${item.id}`;

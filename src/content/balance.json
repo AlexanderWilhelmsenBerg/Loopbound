@@ -95,6 +95,26 @@
         "selfTaughtCeiling": 25,
         "baseRatePerEffectiveHour": 3.5,
         "plateauSnap": 0.05
+      },
+      "sneaking": {
+        "selfTaughtCeiling": 30,
+        "baseRatePerEffectiveHour": 5,
+        "plateauSnap": 0.05
+      },
+      "tracking": {
+        "selfTaughtCeiling": 15,
+        "baseRatePerEffectiveHour": 5,
+        "plateauSnap": 0.05
+      },
+      "mycology": {
+        "selfTaughtCeiling": 15,
+        "baseRatePerEffectiveHour": 3.5,
+        "plateauSnap": 0.05
+      },
+      "hunting": {
+        "selfTaughtCeiling": 15,
+        "baseRatePerEffectiveHour": 3.5,
+        "plateauSnap": 0.05
       }
     },
     "performancePerCompetence": 0.01,
@@ -111,6 +131,22 @@
         "zeroRelevanceAtOrAbove": 24,
         "exactMasteryWeight": 6,
         "broadMasteryWeight": 4
+      },
+      "fixed_camp_infiltration": {
+        "kind": "fixedCapability",
+        "masteryGroupId": "stealth",
+        "fullRelevanceAtOrBelow": 8,
+        "zeroRelevanceAtOrAbove": 24,
+        "exactMasteryWeight": 6,
+        "broadMasteryWeight": 4
+      },
+      "fixed_boar_hunt": {
+        "kind": "fixedCapability",
+        "masteryGroupId": "combat",
+        "fullRelevanceAtOrBelow": 8,
+        "zeroRelevanceAtOrAbove": 24,
+        "exactMasteryWeight": 6,
+        "broadMasteryWeight": 4
       }
     }
   },
@@ -121,7 +157,6 @@
   "exploration": {
     "sweepYieldPercent": 10,
     "timeGrowth": 1.5,
-    "maxSweepsPerLoop": 3,
     "crossLoopTimePenaltyDivisor": 200,
     "masteryGroupId": "exploration"
   },

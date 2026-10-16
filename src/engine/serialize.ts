@@ -72,6 +72,18 @@ function repair(state: GameState): void {
   // Spreading `blank` only fills a *missing* key, so an imported `progress: null`
   // survives it and the first exploration sweep throws while writing into it.
   state.persistent.progress = { ...blank.progress, ...state.persistent.progress };
+  // Research and survey progress is untrusted serialized data. In particular,
+  // NaN/Infinity/negative values must not mint completion or lock a project.
+  for (const [key, value] of Object.entries(state.persistent.progress)) {
+    if (!key.startsWith("work_") && !key.startsWith("explore_") && !key.startsWith("milestone_")) continue;
+    if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
+      state.persistent.progress[key] = 0;
+    } else if (key.startsWith("explore_")) {
+      state.persistent.progress[key] = Math.min(100, value);
+    } else if (key.startsWith("milestone_")) {
+      state.persistent.progress[key] = Math.min(1, value);
+    }
+  }
   repairSkillCompetenceProgress(state.persistent.progress);
   for (const s of ALL_SCHOOLS) {
     if (!state.persistent.aptitude[s as SchoolId]) {
@@ -90,6 +102,23 @@ function repair(state: GameState): void {
   // A mid-loop save written before exploration existed reaches the tick loop
   // with no sweep ledger; the first completed sweep would then throw there.
   if (state.loop && !state.loop.sweepsThisLoop) state.loop.sweepsThisLoop = {};
+  if (state.loop) {
+    const attempts = state.loop.surveyAttempts;
+    if (!attempts || typeof attempts !== "object" || Array.isArray(attempts)) {
+      state.loop.surveyAttempts = {};
+    } else {
+      for (const [regionId, attempt] of Object.entries(attempts)) {
+        if (!attempt || typeof attempt !== "object" ||
+          typeof attempt.actionId !== "string" || typeof attempt.methodId !== "string" ||
+          !Number.isFinite(attempt.totalLoopSec) || attempt.totalLoopSec <= 0 ||
+          !Number.isFinite(attempt.remainingLoopSec) || attempt.remainingLoopSec < 0 ||
+          attempt.remainingLoopSec > attempt.totalLoopSec ||
+          !Number.isFinite(attempt.workGainUnits) || attempt.workGainUnits <= 0) {
+          delete attempts[regionId];
+        }
+      }
+    }
+  }
   if (state.loop && !state.loop.takenThisLoop) state.loop.takenThisLoop = {};
   if (state.loop && !state.loop.worldState) state.loop.worldState = {};
   if (state.loop && !Array.isArray(state.loop.resolvedBoundaries)) state.loop.resolvedBoundaries = [];
@@ -145,6 +174,17 @@ function repair(state: GameState): void {
     }
 
     if (state.loop.interruptedAction === undefined) state.loop.interruptedAction = null;
+    if (state.loop.activeTask?.workGainUnits !== undefined &&
+      (!Number.isFinite(state.loop.activeTask.workGainUnits) || state.loop.activeTask.workGainUnits <= 0)) {
+      delete state.loop.activeTask.workGainUnits;
+    }
+    // Do not let a corrupt in-flight work timer award instant completion.
+    if (state.loop.activeTask?.kind === "action" &&
+      (!Number.isFinite(state.loop.activeTask.totalLoopSec) || state.loop.activeTask.totalLoopSec <= 0 ||
+        !Number.isFinite(state.loop.activeTask.remainingLoopSec) ||
+        state.loop.activeTask.remainingLoopSec < 0)) {
+      state.loop.activeTask = null;
+    }
     if (
       state.loop.activeTask &&
       (!Number.isFinite(state.loop.activeTask.healthLostThisAttempt) ||

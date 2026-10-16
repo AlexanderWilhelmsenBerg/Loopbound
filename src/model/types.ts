@@ -84,6 +84,18 @@ export interface ActiveTask {
   animationCategory: string;
   /** Positive once this physical attempt has actually lost Health. */
   healthLostThisAttempt?: number;
+  /** Work units this individual action attempt can legitimately earn. Stored
+   *  with the task so a mid-attempt save can resume without multiplying work. */
+  workGainUnits?: number;
+}
+
+/** An unfinished physical survey keeps its original rate within this loop. */
+export interface SurveyAttempt {
+  actionId: string;
+  methodId: string;
+  totalLoopSec: number;
+  remainingLoopSec: number;
+  workGainUnits: number;
 }
 
 export interface InterruptedAction {
@@ -145,6 +157,7 @@ export interface LoopState {
   /** Exploration sweeps performed per region this loop. Resets with the loop;
    *  the progress it buys does not. */
   sweepsThisLoop: Record<string, number>;
+  surveyAttempts: Record<string, SurveyAttempt>;
   takenThisLoop: Record<string, number>;
   unlockedActions: string[];
   firedEvents: string[];

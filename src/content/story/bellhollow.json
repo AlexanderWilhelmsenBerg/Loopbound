@@ -274,6 +274,46 @@
       ]
     },
     {
+      "id": "act_practice_quiet_footwork",
+      "displayName": "Practice quiet footwork",
+      "description": "Repeat the drill at the edge of the watch yard: place each foot, settle your balance, then move your weight. Practice can develop broader Sneaking technique.",
+      "regionId": "village_bellhollow",
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "skill_shadowstep_known",
+          "equals": true
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_practice_quiet_footwork",
+          "label": "Practice quiet footwork",
+          "primaryStat": "instruction:quiet-footwork",
+          "animationCategory": "train_footwork",
+          "baseTimeCostSec": 600,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "skillRelationship": {
+            "skillId": "sneaking",
+            "performance": "time",
+            "practice": {
+              "quality": 1,
+              "challengeProfileId": "adaptive_self_practice"
+            }
+          }
+        }
+      ],
+      "category": "Train",
+      "exertion": "Moderate",
+      "persistence": [
+        "persistentProgress"
+      ]
+    },
+    {
       "id": "act_maren_treat_wounds",
       "displayName": "Have Maren treat your wounds",
       "description": "Maren cleans and binds what you cannot manage quickly yourself. Bring enough herbs for the work.",
@@ -351,6 +391,694 @@
       "persistence": [
         "loopLocalPhysicalOutcome",
         "persistentMastery"
+      ]
+    },
+    {
+      "id": "act_learn_tracking_from_toren",
+      "displayName": "Learn to read spoor from Toren",
+      "description": "Let Toren correct the difference between a mark you noticed and a trail you can follow.",
+      "regionId": "village_bellhollow",
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "tracking_curriculum_known",
+          "equals": false
+        }
+      ],
+      "category": "Study",
+      "exertion": "Light",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "methods": [
+        {
+          "id": "m_tracking_lesson",
+          "label": "Learn to read spoor from Toren",
+          "primaryStat": "instruction:tracking",
+          "animationCategory": "study",
+          "baseTimeCostSec": 900,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [],
+          "grants": [
+            {
+              "type": "setFlag",
+              "flag": "tracking_curriculum_known",
+              "value": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act_learn_mycology_from_maren",
+      "displayName": "Learn mushroom identification from Maren",
+      "description": "Compare whole specimens with Maren. A familiar cap is a starting point, not an identification.",
+      "regionId": "village_bellhollow",
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "mycology_curriculum_known",
+          "equals": false
+        }
+      ],
+      "category": "Study",
+      "exertion": "Light",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "methods": [
+        {
+          "id": "m_mycology_lesson",
+          "label": "Learn mushroom identification from Maren",
+          "primaryStat": "instruction:mycology",
+          "animationCategory": "study",
+          "baseTimeCostSec": 900,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [],
+          "grants": [
+            {
+              "type": "setFlag",
+              "flag": "mycology_curriculum_known",
+              "value": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act_learn_hunting_from_toren",
+      "displayName": "Learn the approach from Toren",
+      "description": "Use the trail you actually followed to plan an approach: wind, cover, distance, and somewhere to retreat.",
+      "regionId": "village_bellhollow",
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "hunting_curriculum_known",
+          "equals": false
+        }
+      ],
+      "category": "Study",
+      "exertion": "Light",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "methods": [
+        {
+          "id": "m_hunting_lesson",
+          "label": "Learn the approach from Toren",
+          "primaryStat": "instruction:hunting",
+          "animationCategory": "study",
+          "baseTimeCostSec": 1200,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "skillAtLeast",
+              "skillId": "tracking",
+              "competence": 5
+            },
+            {
+              "type": "flag",
+              "flag": "tracked_first_animal",
+              "equals": true
+            }
+          ],
+          "lockedHint": "a followed animal trail and more Tracking practice",
+          "grants": [
+            {
+              "type": "setFlag",
+              "flag": "hunting_curriculum_known",
+              "value": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act_learn_field_dressing_from_toren",
+      "displayName": "Learn careful field dressing",
+      "description": "Work beside Toren on his market catch. Learn where to cut, what to preserve, and how to free bone without breaking it.",
+      "regionId": "village_bellhollow",
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "field_dressing_known",
+          "equals": false
+        }
+      ],
+      "category": "Study",
+      "exertion": "Light",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "methods": [
+        {
+          "id": "m_field_dressing_lesson",
+          "label": "Learn careful field dressing",
+          "primaryStat": "instruction:field_dressing",
+          "animationCategory": "study",
+          "baseTimeCostSec": 600,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "skillAtLeast",
+              "skillId": "hunting",
+              "competence": 5
+            }
+          ],
+          "lockedHint": "more Hunting practice",
+          "grants": [
+            {
+              "type": "setFlag",
+              "flag": "field_dressing_known",
+              "value": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act_ask_sema_about_archive",
+      "displayName": "Ask Sema about the locked cabinet",
+      "description": "The study hall’s real magical books are kept behind a small iron lock. Ask what Sema wants in return for the key.",
+      "regionId": "village_bellhollow",
+      "category": "Social",
+      "exertion": "None",
+      "persistence": [
+        "persistentCompletion"
+      ],
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "sema_commission_known",
+          "equals": false
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_ask_sema_about_archive",
+          "label": "Ask about the cabinet",
+          "baseTimeCostSec": 300,
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "gather",
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "grants": [
+            {
+              "type": "setFlag",
+              "flag": "sema_commission_known",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "repeatable": false
+    },
+    {
+      "id": "act_deliver_sema_materials",
+      "displayName": "Bring Sema the requested specimens",
+      "description": "Bring the mature inkcap and the intact pair of tusks together. Sema needs copying ink and ivory for his scoring tools.",
+      "regionId": "village_bellhollow",
+      "category": "Social",
+      "exertion": "None",
+      "persistence": [
+        "loopLocalPhysicalOutcome"
+      ],
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "sema_commission_known",
+          "equals": true
+        },
+        {
+          "type": "loopFlag",
+          "flag": "sema_commission_delivered",
+          "equals": false
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_deliver_sema_materials",
+          "label": "Deliver both specimens",
+          "baseTimeCostSec": 600,
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "gather",
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "committed": true,
+          "costs": [
+            {
+              "resourceId": "inkcap_sample",
+              "amount": 1
+            },
+            {
+              "resourceId": "intact_boar_tusk_pair",
+              "amount": 1
+            }
+          ],
+          "grants": [
+            {
+              "type": "resource",
+              "resourceId": "sema_archive_key",
+              "amount": 1
+            },
+            {
+              "type": "setLoopFlag",
+              "flag": "sema_commission_delivered",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "repeatable": false
+    },
+    {
+      "id": "act_read_magic_foundation_evocation",
+      "displayName": "Read the Evocation primer",
+      "description": "Work through the elementary explanations until the terms and instructions make sense together. Remembered understanding; no practical Aptitude yet.",
+      "regionId": "village_bellhollow",
+      "category": "Study",
+      "exertion": "None",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "magic_cabinet_seen",
+          "equals": true
+        }
+      ],
+      "persistentWork": {
+        "key": "work_magic_foundation_evocation",
+        "goal": 100,
+        "unitsPerAction": 25,
+        "completionEffects": [
+          {
+            "type": "setFlag",
+            "flag": "magic_evocation_foundation_known",
+            "value": true
+          }
+        ]
+      },
+      "methods": [
+        {
+          "id": "m_read_magic_foundation_evocation",
+          "label": "Read the Evocation primer",
+          "primaryStat": "instruction:magic-foundation",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 900,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "resourceAtLeast",
+              "resourceId": "sema_archive_key",
+              "amount": 1
+            },
+            {
+              "type": "loopFlag",
+              "flag": "magic_cabinet_open",
+              "equals": true
+            }
+          ],
+          "lockedHint": "an open cabinet and Sema’s key from this loop"
+        }
+      ]
+    },
+    {
+      "id": "act_read_magic_foundation_glyphs",
+      "displayName": "Read the Glyphs primer",
+      "description": "Work through the elementary explanations until the terms and instructions make sense together. Remembered understanding; no practical Aptitude yet.",
+      "regionId": "village_bellhollow",
+      "category": "Study",
+      "exertion": "None",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "magic_cabinet_seen",
+          "equals": true
+        }
+      ],
+      "persistentWork": {
+        "key": "work_magic_foundation_glyphs",
+        "goal": 100,
+        "unitsPerAction": 25,
+        "completionEffects": [
+          {
+            "type": "setFlag",
+            "flag": "magic_glyphs_foundation_known",
+            "value": true
+          }
+        ]
+      },
+      "methods": [
+        {
+          "id": "m_read_magic_foundation_glyphs",
+          "label": "Read the Glyphs primer",
+          "primaryStat": "instruction:magic-foundation",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 900,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "resourceAtLeast",
+              "resourceId": "sema_archive_key",
+              "amount": 1
+            },
+            {
+              "type": "loopFlag",
+              "flag": "magic_cabinet_open",
+              "equals": true
+            }
+          ],
+          "lockedHint": "an open cabinet and Sema’s key from this loop"
+        }
+      ]
+    },
+    {
+      "id": "act_read_magic_foundation_magitek",
+      "displayName": "Read the Magitek primer",
+      "description": "Work through the elementary explanations until the terms and instructions make sense together. Remembered understanding; no practical Aptitude yet.",
+      "regionId": "village_bellhollow",
+      "category": "Study",
+      "exertion": "None",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "magic_cabinet_seen",
+          "equals": true
+        }
+      ],
+      "persistentWork": {
+        "key": "work_magic_foundation_magitek",
+        "goal": 100,
+        "unitsPerAction": 25,
+        "completionEffects": [
+          {
+            "type": "setFlag",
+            "flag": "magic_magitek_foundation_known",
+            "value": true
+          }
+        ]
+      },
+      "methods": [
+        {
+          "id": "m_read_magic_foundation_magitek",
+          "label": "Read the Magitek primer",
+          "primaryStat": "instruction:magic-foundation",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 900,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "resourceAtLeast",
+              "resourceId": "sema_archive_key",
+              "amount": 1
+            },
+            {
+              "type": "loopFlag",
+              "flag": "magic_cabinet_open",
+              "equals": true
+            }
+          ],
+          "lockedHint": "an open cabinet and Sema’s key from this loop"
+        }
+      ]
+    },
+    {
+      "id": "act_read_magic_foundation_manaControl",
+      "displayName": "Read the Mana Control primer",
+      "description": "Work through the elementary explanations until the terms and instructions make sense together. Remembered understanding; no practical Aptitude yet.",
+      "regionId": "village_bellhollow",
+      "category": "Study",
+      "exertion": "None",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "magic_cabinet_seen",
+          "equals": true
+        }
+      ],
+      "persistentWork": {
+        "key": "work_magic_foundation_manaControl",
+        "goal": 100,
+        "unitsPerAction": 25,
+        "completionEffects": [
+          {
+            "type": "setFlag",
+            "flag": "magic_manaControl_foundation_known",
+            "value": true
+          }
+        ]
+      },
+      "methods": [
+        {
+          "id": "m_read_magic_foundation_manaControl",
+          "label": "Read the Mana Control primer",
+          "primaryStat": "instruction:magic-foundation",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 900,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "resourceAtLeast",
+              "resourceId": "sema_archive_key",
+              "amount": 1
+            },
+            {
+              "type": "loopFlag",
+              "flag": "magic_cabinet_open",
+              "equals": true
+            }
+          ],
+          "lockedHint": "an open cabinet and Sema’s key from this loop"
+        }
+      ]
+    },
+    {
+      "id": "act_read_magic_foundation_life",
+      "displayName": "Read the Life primer",
+      "description": "Work through the elementary explanations until the terms and instructions make sense together. Remembered understanding; no practical Aptitude yet.",
+      "regionId": "village_bellhollow",
+      "category": "Study",
+      "exertion": "None",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "magic_cabinet_seen",
+          "equals": true
+        }
+      ],
+      "persistentWork": {
+        "key": "work_magic_foundation_life",
+        "goal": 100,
+        "unitsPerAction": 25,
+        "completionEffects": [
+          {
+            "type": "setFlag",
+            "flag": "magic_life_foundation_known",
+            "value": true
+          }
+        ]
+      },
+      "methods": [
+        {
+          "id": "m_read_magic_foundation_life",
+          "label": "Read the Life primer",
+          "primaryStat": "instruction:magic-foundation",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 900,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "resourceAtLeast",
+              "resourceId": "sema_archive_key",
+              "amount": 1
+            },
+            {
+              "type": "loopFlag",
+              "flag": "magic_cabinet_open",
+              "equals": true
+            }
+          ],
+          "lockedHint": "an open cabinet and Sema’s key from this loop"
+        }
+      ]
+    },
+    {
+      "id": "act_read_magic_foundation_manaFusion",
+      "displayName": "Read the Mana Fusion primer",
+      "description": "Work through the elementary explanations until the terms and instructions make sense together. Remembered understanding; no practical Aptitude yet.",
+      "regionId": "village_bellhollow",
+      "category": "Study",
+      "exertion": "None",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "magic_cabinet_seen",
+          "equals": true
+        }
+      ],
+      "persistentWork": {
+        "key": "work_magic_foundation_manaFusion",
+        "goal": 100,
+        "unitsPerAction": 25,
+        "completionEffects": [
+          {
+            "type": "setFlag",
+            "flag": "magic_manaFusion_foundation_known",
+            "value": true
+          }
+        ]
+      },
+      "methods": [
+        {
+          "id": "m_read_magic_foundation_manaFusion",
+          "label": "Read the Mana Fusion primer",
+          "primaryStat": "instruction:magic-foundation",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 900,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "resourceAtLeast",
+              "resourceId": "sema_archive_key",
+              "amount": 1
+            },
+            {
+              "type": "loopFlag",
+              "flag": "magic_cabinet_open",
+              "equals": true
+            }
+          ],
+          "lockedHint": "an open cabinet and Sema’s key from this loop"
+        }
+      ]
+    },
+    {
+      "id": "act_read_magic_foundation_transmutation",
+      "displayName": "Read the Transmutation primer",
+      "description": "Work through the elementary explanations until the terms and instructions make sense together. Remembered understanding; no practical Aptitude yet.",
+      "regionId": "village_bellhollow",
+      "category": "Study",
+      "exertion": "None",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "magic_cabinet_seen",
+          "equals": true
+        }
+      ],
+      "persistentWork": {
+        "key": "work_magic_foundation_transmutation",
+        "goal": 100,
+        "unitsPerAction": 25,
+        "completionEffects": [
+          {
+            "type": "setFlag",
+            "flag": "magic_transmutation_foundation_known",
+            "value": true
+          }
+        ]
+      },
+      "methods": [
+        {
+          "id": "m_read_magic_foundation_transmutation",
+          "label": "Read the Transmutation primer",
+          "primaryStat": "instruction:magic-foundation",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 900,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "resourceAtLeast",
+              "resourceId": "sema_archive_key",
+              "amount": 1
+            },
+            {
+              "type": "loopFlag",
+              "flag": "magic_cabinet_open",
+              "equals": true
+            }
+          ],
+          "lockedHint": "an open cabinet and Sema’s key from this loop"
+        }
       ]
     }
   ],
@@ -650,6 +1378,113 @@
         }
       ],
       "priority": 50
+    },
+    {
+      "id": "evt_tracking_lesson_complete",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_learn_tracking_from_toren"
+      },
+      "effects": [
+        {
+          "type": "raiseSkillCeilingAtLeast",
+          "skillId": "tracking",
+          "value": 50
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_tracking_lesson"
+        }
+      ],
+      "priority": 50
+    },
+    {
+      "id": "evt_mycology_lesson_complete",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_learn_mycology_from_maren"
+      },
+      "effects": [
+        {
+          "type": "raiseSkillCeilingAtLeast",
+          "skillId": "mycology",
+          "value": 40
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_mycology_lesson"
+        }
+      ],
+      "priority": 50
+    },
+    {
+      "id": "evt_hunting_lesson_complete",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_learn_hunting_from_toren"
+      },
+      "effects": [
+        {
+          "type": "raiseSkillCeilingAtLeast",
+          "skillId": "hunting",
+          "value": 50
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_hunting_lesson"
+        }
+      ],
+      "priority": 50
+    },
+    {
+      "id": "evt_field_dressing_lesson_complete",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_learn_field_dressing_from_toren"
+      },
+      "effects": [
+        {
+          "type": "grantJournal",
+          "topicId": "topic_field_dressing"
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_field_dressing_lesson"
+        }
+      ],
+      "priority": 50
+    },
+    {
+      "id": "evt_sema_commission",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_ask_sema_about_archive"
+      },
+      "effects": [
+        {
+          "type": "grantJournal",
+          "topicId": "topic_sema_commission"
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_sema_commission"
+        }
+      ],
+      "priority": 50
+    },
+    {
+      "id": "evt_sema_delivery",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_deliver_sema_materials"
+      },
+      "effects": [
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_sema_delivery"
+        }
+      ],
+      "priority": 50
     }
   ],
   "journalTopics": [
@@ -658,6 +1493,24 @@
       "category": "lore",
       "title": "The Amulet",
       "entryText": "Bellhollow's oldest stories mention a 'patient stone' that keeps what its bearer learns, even when the world forgets."
+    },
+    {
+      "id": "topic_field_dressing",
+      "title": "Careful Field Dressing",
+      "entryText": "Toren showed you the cutting sequence and how to free bone without forcing it. The technique stays with you. The animal and everything taken from it do not.",
+      "category": "intel"
+    },
+    {
+      "id": "topic_sema_commission",
+      "category": "intel",
+      "title": "Sema’s Commission",
+      "entryText": "Sema will lend the cabinet key for one mature silver-gill inkcap and one intact pair of boar tusks. He needs black copying ink and uncracked ivory. The request is remembered; specimens and key must be obtained in the current loop."
+    },
+    {
+      "id": "topic_silver_gill_inkcap",
+      "category": "intel",
+      "title": "The Silver-gill Inkcap",
+      "entryText": "You can distinguish Sema’s inkcap by cap, gills and stem together. You still need to gather a mature specimen in the current loop."
     }
   ],
   "loreFragments": [
@@ -676,6 +1529,11 @@
     {
       "id": "serah",
       "name": "Serah Rook",
+      "role": "minor"
+    },
+    {
+      "id": "toren",
+      "name": "Toren Vale",
       "role": "minor"
     }
   ],
@@ -751,9 +1609,142 @@
           "text": "You have learned the quiet footwork Serah was drilling: controlled placement, balance, and weight transfer."
         }
       ]
+    },
+    {
+      "id": "dlg_tracking_lesson",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "toren",
+          "text": "Start with what made the mark. Then ask how long ago. Don't give me a story because the mud won't answer back."
+        },
+        {
+          "speaker": "player",
+          "text": "And if I can't tell?"
+        },
+        {
+          "speaker": "toren",
+          "text": "Then you've found the first honest answer."
+        }
+      ]
+    },
+    {
+      "id": "dlg_mycology_lesson",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "maren",
+          "text": "Turn it over. A cap tells you where to start, not whether to trust it."
+        },
+        {
+          "speaker": "player",
+          "text": "These looked the same."
+        },
+        {
+          "speaker": "maren",
+          "text": "Good. Now show me why they aren't."
+        }
+      ]
+    },
+    {
+      "id": "dlg_hunting_lesson",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "toren",
+          "text": "Wind first. Cover second. Somewhere to run before either."
+        },
+        {
+          "speaker": "player",
+          "text": "I'm supposed to be hunting it."
+        },
+        {
+          "speaker": "toren",
+          "text": "It may disagree."
+        }
+      ]
+    },
+    {
+      "id": "dlg_field_dressing_lesson",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "toren",
+          "text": "Look before you cut. A hurried knife wastes meat. A hurried lever breaks a tusk."
+        },
+        {
+          "speaker": "narration",
+          "text": "You learn the sequence on Toren’s catch. Remembering it will not put a carcass in your hands."
+        }
+      ]
+    },
+    {
+      "id": "dlg_sema_commission",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "sema",
+          "text": "One mature silver-gill inkcap. One intact pair of boar tusks."
+        },
+        {
+          "speaker": "player",
+          "text": "For a key?"
+        },
+        {
+          "speaker": "sema",
+          "text": "For copying ink and scoring tools. The key is what you want. Do try to remember which part is which."
+        }
+      ]
+    },
+    {
+      "id": "dlg_sema_delivery",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "sema",
+          "text": "These will do. Bring the key back when you leave the books."
+        },
+        {
+          "speaker": "narration",
+          "text": "The little iron key is real weight in your hand. Whatever you learn inside will be easier to keep."
+        }
+      ]
+    },
+    {
+      "id": "dlg_magic_cabinet_opened",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "narration",
+          "text": "The little iron key turns. Behind the cabinet door are seven thin primers, each annotated in a different hand."
+        },
+        {
+          "speaker": "narration",
+          "text": "You can read the titles. Understanding what their instructions mean will take longer."
+        },
+        {
+          "speaker": "sema",
+          "text": "I can teach you to read the marks. The books teach the rest. Those are different promises."
+        }
+      ]
     }
   ],
   "flagsDefined": [
-    "serah_swordsmanship_source_known"
+    "serah_swordsmanship_source_known",
+    "tracking_curriculum_known",
+    "mycology_curriculum_known",
+    "hunting_curriculum_known",
+    "field_dressing_known",
+    "tracked_first_animal",
+    "sema_commission_known",
+    "silver_gill_inkcap_identified",
+    "magic_cabinet_seen",
+    "magic_evocation_foundation_known",
+    "magic_glyphs_foundation_known",
+    "magic_magitek_foundation_known",
+    "magic_manaControl_foundation_known",
+    "magic_life_foundation_known",
+    "magic_manaFusion_foundation_known",
+    "magic_transmutation_foundation_known"
   ]
 }

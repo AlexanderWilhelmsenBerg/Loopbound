@@ -6,7 +6,8 @@
     "maren",
     "poll",
     "serah",
-    "bandit"
+    "bandit",
+    "toren"
   ],
   "resources": [],
   "regions": [
@@ -34,13 +35,22 @@
     "act_demonstrate_swordsmanship_to_serah",
     "act_learn_measure_and_recovery_from_serah",
     "act_learn_quiet_footwork_from_serah",
+    "act_practice_quiet_footwork",
     "act_crack_tower_gate_lock",
     "act_study_ritual_rings",
     "act_read_anchor_bindings",
     "act_trace_mana_flows",
     "act_run_scale_calculation",
     "act_fuse_the_proof",
-    "act_confront_wizard"
+    "act_confront_wizard",
+    "act_practice_tracking",
+    "act_practice_mycology",
+    "act_practice_hunting",
+    "act_follow_animal_trail",
+    "act_learn_tracking_from_toren",
+    "act_learn_mycology_from_maren",
+    "act_learn_hunting_from_toren",
+    "act_learn_field_dressing_from_toren"
   ],
   "generators": [],
   "schools": [],
@@ -88,7 +98,11 @@
     "evt_walk_talk_turnips",
     "evt_walk_talk_pace",
     "evt_orchard_raid",
-    "evt_orchard_stranded"
+    "evt_orchard_stranded",
+    "evt_tracking_lesson_complete",
+    "evt_mycology_lesson_complete",
+    "evt_hunting_lesson_complete",
+    "evt_field_dressing_lesson_complete"
   ],
   "dialogues": [
     "dlg_opening",
@@ -117,7 +131,11 @@
     "dlg_serah_swordsmanship_demo_complete",
     "dlg_serah_swordsmanship_lesson_complete",
     "dlg_serah_quiet_footwork_lesson_complete",
-    "dlg_lost_the_trail"
+    "dlg_lost_the_trail",
+    "dlg_tracking_lesson",
+    "dlg_mycology_lesson",
+    "dlg_hunting_lesson",
+    "dlg_field_dressing_lesson"
   ],
   "loreFragments": [
     "lore_amulet_first",
@@ -136,7 +154,8 @@
     "evidence_flow_imbalance",
     "evidence_scale_error",
     "evidence_unified_proof",
-    "topic_reading_ground"
+    "topic_reading_ground",
+    "topic_field_dressing"
   ],
   "deposits": [
     "dep_orchard_herbs",

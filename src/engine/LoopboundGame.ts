@@ -209,7 +209,10 @@ export class LoopboundGame extends Game {
 
     const damage = healthDamageForSeconds(deprivationRate + dangerRate, livedSec);
     const beforeHealth = loop.health;
-    loop.health = Math.max(0, beforeHealth - damage);
+    const healthBoundary = secondsUntilHealthZero(beforeHealth, deprivationRate + dangerRate);
+    // Completion and physical boundaries use the same microsecond tolerance.
+    // Clamp an exact fatal tie instead of leaving floating-point positive dust.
+    loop.health = livedSec >= healthBoundary - 1e-6 ? 0 : Math.max(0, beforeHealth - damage);
     const lost = beforeHealth - loop.health;
 
     if (lost > 0) {
@@ -279,6 +282,7 @@ export class LoopboundGame extends Game {
       this.accrueStudy(task.id as SchoolId, step);
     } else {
       task.remainingLoopSec = Math.max(0, task.remainingLoopSec - step);
+      if (task.kind === "action") this.accruePersistentWork(task, step);
     }
   }
 
@@ -704,6 +708,7 @@ export class LoopboundGame extends Game {
         this.accrueStudy(task.id as SchoolId, step);
       } else {
         task.remainingLoopSec = Math.max(0, task.remainingLoopSec - step);
+        if (task.kind === "action") this.accruePersistentWork(task, step);
       }
       remaining -= step;
 

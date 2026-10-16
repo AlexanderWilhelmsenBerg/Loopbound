@@ -20,6 +20,35 @@ type ExpectedSemantics = readonly [
 ];
 
 const expectedActions: Record<string, ExpectedSemantics> = {
+  act_observe_vane_ward: ["Study","None",["persistentCompletion"]],
+  act_study_vane_ward: ["Study","None",["persistentProgress","persistentCompletion"]],
+  act_release_vane_ward: ["Craft","Light",["loopLocalPhysicalOutcome"]],
+  act_attack_vane: ["Combat","Heavy",["persistentCompletion"]],
+  act_read_magic_foundation_evocation: ["Study","None",["persistentProgress","persistentCompletion"]],
+  act_read_magic_foundation_glyphs: ["Study","None",["persistentProgress","persistentCompletion"]],
+  act_read_magic_foundation_magitek: ["Study","None",["persistentProgress","persistentCompletion"]],
+  act_read_magic_foundation_manaControl: ["Study","None",["persistentProgress","persistentCompletion"]],
+  act_read_magic_foundation_life: ["Study","None",["persistentProgress","persistentCompletion"]],
+  act_read_magic_foundation_manaFusion: ["Study","None",["persistentProgress","persistentCompletion"]],
+  act_read_magic_foundation_transmutation: ["Study","None",["persistentProgress","persistentCompletion"]],
+  act_taste_unknown_fungus: ["Consume", "None", ["persistentCompletion"]],
+  act_ask_sema_about_archive: ["Social","None",["persistentCompletion"]],
+  act_deliver_sema_materials: ["Social","None",["loopLocalPhysicalOutcome"]],
+  act_identify_sema_inkcap: ["Study","Light",["persistentProgress","persistentCompletion"]],
+  act_gather_sema_inkcap: ["Gather","Light",["loopLocalPhysicalOutcome"]],
+  act_hunt_boar: ["Hunt","Heavy",["loopLocalPhysicalOutcome","persistentMastery","persistentProgress"]],
+  act_extract_boar_tusks: ["Craft","Light",["loopLocalPhysicalOutcome"]],
+  act_trace_camp_approach: ["Study","Light",["persistentProgress","persistentCompletion"]],
+  act_infiltrate_bandit_camp: ["Stealth","Moderate",["loopLocalPhysicalOutcome","persistentMastery","persistentProgress"]],
+  act_camp_guarded_approach: ["Combat","Heavy",[]],
+  act_practice_tracking: ["Train","Moderate",["persistentProgress"]],
+  act_practice_mycology: ["Train","Moderate",["persistentProgress"]],
+  act_practice_hunting: ["Train","Moderate",["persistentProgress"]],
+  act_follow_animal_trail: ["Study","Light",["persistentProgress","persistentCompletion"]],
+  act_learn_tracking_from_toren: ["Study","Light",["persistentProgress","persistentCompletion"]],
+  act_learn_mycology_from_maren: ["Study","Light",["persistentProgress","persistentCompletion"]],
+  act_learn_hunting_from_toren: ["Study","Light",["persistentProgress","persistentCompletion"]],
+  act_learn_field_dressing_from_toren: ["Study","Light",["persistentProgress","persistentCompletion"]],
   act_search_hollow_herbs: ["Search", "Light", ["loopLocalPhysicalOutcome", "persistentMastery"]],
   act_search_hollow_wood: ["Search", "Light", ["loopLocalPhysicalOutcome", "persistentMastery"]],
   act_forage_herbs: ["Gather", "Light", ["loopLocalPhysicalOutcome", "persistentMastery"]],
@@ -55,6 +84,7 @@ const expectedActions: Record<string, ExpectedSemantics> = {
   act_demonstrate_swordsmanship_to_serah: ["Train", "Moderate", ["loopLocalPhysicalOutcome", "persistentMastery"]],
   act_learn_measure_and_recovery_from_serah: ["Train", "Moderate", ["persistentProgress"]],
   act_learn_quiet_footwork_from_serah: ["Train", "Moderate", ["persistentProgress"]],
+  act_practice_quiet_footwork: ["Train", "Moderate", ["persistentProgress"]],
   act_crack_tower_gate_lock: ["Craft", "Light", ["loopLocalPhysicalOutcome", "persistentProgress", "persistentCompletion", "persistentMastery"]],
   act_study_ritual_rings: ["Study", "None", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
   act_read_anchor_bindings: ["Study", "None", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
@@ -160,9 +190,9 @@ describe("Slice 2 action semantics", () => {
     });
   });
 
-  it("classifies the complete current 63-ActionDef inventory exactly", () => {
+  it("classifies the complete current 64-ActionDef inventory exactly", () => {
     const content = loadContent();
-    expect(Object.keys(expectedActions)).toHaveLength(63);
+    expect(Object.keys(expectedActions)).toHaveLength(93);
     expect(Object.keys(content.actions).sort()).toEqual(Object.keys(expectedActions).sort());
 
     for (const [id, [category, exertion, persistence]] of Object.entries(expectedActions)) {

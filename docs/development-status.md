@@ -1,12 +1,12 @@
 # Loopbound Development Status
 
-This file is the live implementation ledger. `plan.md` remains the canonical cross-discipline design and acceptance contract; current Forgejo code and merged PRs remain authoritative for shipped behavior.
+This file records implementation status. `plan.md` remains the original cross-discipline design contract; current GitHub `AlexanderWilhelmsenBerg/Loopbound` code, PRs and checks are authoritative for shipped behavior.
 
 ## Current baseline
 
-Status synchronized against current Forgejo `main`. Exact commit identity is resolved from Forgejo during implementation/acceptance rather than embedded here.
+Resolve current GitHub `main` and exact HEAD during each implementation/acceptance pass rather than embedding a changing baseline here. The accepted Hollow opening repair and the original rescue/deadline implementation are present in GitHub source and regression tests.
 
-That baseline includes:
+Historical delivery records (older hosting references below are history):
 
 - Slice 5 implementation merged through Forgejo PR #2 after independent Agent-50 acceptance;
 - Slice 6 planning merged through Forgejo PR #1;
@@ -17,9 +17,9 @@ That baseline includes:
 - Slice 8 Health was independently accepted and merged through Forgejo PR #9;
 - Slice 9 Hydration/Satiety/exertion was independently accepted and merged through Forgejo PR #12 with all required exact-head checks green;
 - Slice 10 wider Hollow/Bellhollow implementation was independently accepted and merged through Forgejo PR #14;
-- Slice 11 rescue / failed-salvation reveal / Act-1 acceptance planning is merged, and Agent-40 implementation is active on Forgejo PR #15 pending repaired exact-head CI and a new independent Agent-50 acceptance pass.
+- Slice 11 rescue / failed-salvation reveal / Act-1 acceptance implementation is now present on GitHub `main`, including strict deadline, Knowledge, proof and save-repair tests.
 
-Historical GitHub PR numbers remain useful history only. Forgejo `alexander/Loopbound` is authoritative.
+Historical hosting metadata does not establish current authority. Use GitHub and `CI_CHECKS.md` for current acceptance.
 
 ## Delivered
 
@@ -45,7 +45,7 @@ Applicable exact task/local-route familiarity has a finite endpoint, broad Maste
 
 **Status:** shipped.
 
-The formal mundane `SkillDef`, sparse persistent competence storage, safe old-save/malformed-state defaults, read-only `skillAtLeast`, and both validation lanes are merged. Production defines only `swordsmanship`; Slice 4 itself introduced no earning route or performance effect.
+The formal mundane `SkillDef`, sparse persistent competence storage, safe old-save/malformed-state defaults, read-only `skillAtLeast`, and both validation lanes are merged. Slice 4 initially defined only `swordsmanship` and itself introduced no earning route or performance effect.
 
 ### Slice 5 — Applied Skill learning + self-taught plateau
 
@@ -71,19 +71,40 @@ The implementation composes the shipped Slice-9 Survival path with retained rout
 
 The authoritative implementation contract is `sprint-planning/slice 10/00-integration.md`.
 
-## Active
+## Original rescue implementation
 
 ### Slice 11 — Rescue, failed-salvation reveal and Act-1 acceptance
 
-**Status:** planning is merged and Agent-40 implementation is active on Forgejo PR #15 (`mcp/slice-11-implementation`). The first independent Agent-50 pass returned **NOT ACCEPTED** because the implementation lacked the required Slice-11 proof/guardrail layer despite green generic CI.
+**Status:** present on current GitHub `main`. The original planning contract remains `sprint-planning/slice 11/00-integration.md`.
 
-The repair scope is focused: deterministic proofs 1–79, Slice-11 browser coverage, validator parity for physical deadline/rescue rules, conservative malformed deadline-state repair, and synchronized authoring/gameplay documentation. The implementation remains unshipped until the repaired exact HEAD is green, independently accepted by Agent 50, and manually merged.
+Current source includes the generic physical deadline/state contract, strict pre-36h prevention, absolute 48h/120h catastrophe profiles, conservative save repair, Knowledge projection, proof guardrails and automated acceptance coverage. The progression redesign below preserves that contract.
 
-The authoritative implementation contract is `sprint-planning/slice 11/00-integration.md`.
+## Act-1 progression redesign
+
+**Status:** implemented, with a complete production-command acceptance journey.
+The redesign has separate slice numbering from the original expansion.
+
+[PRs #58–64](gameplay/act1-redesign.md#delivery) deliver retained surveys/research;
+earned Sneaking, Tracking, Mycology and Hunting; Field Dressing Knowledge;
+prepared camp access; Sema's physical-material commission; seven independent
+magical foundations and genuine formula sources; and Vane's observed/researched
+ward. Existing saves retain earned accomplishments without receiving invented
+Skills, literacy or inventory. The accepted Hollow opening and strict
+36h prevention / 48h baseline / absolute 120h corrected clock remain intact.
+
+`tests/act1-redesign-journey.test.ts` starts from the actual novice prologue,
+earns every rescue prerequisite through normal actions across loops, completes a
+first proof rescue and repeats it faster using retained Knowledge. It reaches the
+real uncorrected and corrected catastrophes with ordinary supplies and active
+play, satisfying the original `act1_complete` conditions. It assigns no Skills,
+XP, inventory, Knowledge or clock time. Per-slice regressions and browser tests
+cover old saves, interrupted work, physical access and progressive disclosure.
+The contracts, delivery links and acceptance map are in
+[Act-1 progression redesign](gameplay/act1-redesign.md).
 
 ## Documentation synchronization
 
-`CONTENT_AUTHORING.md`, `docs/gameplay/survival.md`, `docs/gameplay/skill.md`, `docs/gameplay/gameplay-tables.md` and `plan.md` are synchronized to the current boundary: Slice 10 is shipped; Slice 11 implementation is active on PR #15 and is undergoing the proof/guardrail repair required by the first independent Agent-50 pass.
+Current Skill authoring and redesign scope are reflected in `CONTENT_AUTHORING.md`, `docs/gameplay/skill.md` and `docs/gameplay/act1-redesign.md`. Other planning documents may retain historical delivery references; current GitHub implementation and `CI_CHECKS.md` outrank them when establishing what exists or which checks are required.
 
 ## Workflow
 
@@ -93,6 +114,6 @@ For each implementation slice:
 2. Agent 00 integrates specialist contracts and resolves ownership gaps;
 3. Agent 40 implements one coherent slice on one implementation PR;
 4. Agent 50 performs independent game/code acceptance;
-5. merge only after exact-head acceptance and required Forgejo CI.
+5. the user merges after exact-head independent acceptance and required GitHub CI; agents do not merge or manually dispatch CI without explicit authorization.
 
 Do not treat a planning document or an open implementation PR as evidence that a feature is already shipped.
