@@ -11,21 +11,17 @@ describe("location-focused Act 1 authoring packs", () => {
     const act1 = composeAct1SourcePack();
 
     expect(act1.packId).toBe("act1_kidnapping");
-    expect(act1.npcs).toHaveLength(6);
+    expect(act1.npcs).toHaveLength(7);
     expect(act1.regions).toHaveLength(1);
-    expect(act1.actions).toHaveLength(38);
-    expect(act1.storyEvents).toHaveLength(64);
-    expect(act1.dialogues).toHaveLength(30);
+    expect(act1.actions).toHaveLength(67);
+    expect(act1.storyEvents).toHaveLength(79);
+    expect(act1.dialogues).toHaveLength(38);
     expect(act1.loreFragments).toHaveLength(5);
-    expect(act1.journalTopics).toHaveLength(20);
+    expect(act1.journalTopics).toHaveLength(28);
     expect(act1.deposits).toHaveLength(2);
 
     expect(act1.actions?.[0]?.id).toBe("act_search_hedgerow");
-    expect(act1.actions?.slice(-9).map((action) => action.id)).toEqual([
-      "act_fill_water_at_hollow_spring",
-      "act_rest_tend_self",
-      "act_maren_treat_wounds",
-      "act_buy_travel_provisions",
+    expect(act1.actions?.slice(-9, -4).map((action) => action.id)).toEqual([
       "act_read_candidate_screening",
       "act_read_vane_authorization",
       "act_calibrate_terminal_mark",
@@ -34,7 +30,7 @@ describe("location-focused Act 1 authoring packs", () => {
     ]);
     expect(act1.storyEvents?.[0]?.id).toBe("evt_opening");
     expect(act1.storyEvents?.some((event) => event.id === "evt_orchard_stranded")).toBe(true);
-    expect(act1.storyEvents?.[act1.storyEvents.length - 1]?.id).toBe("evt_act1_complete");
+    expect(act1.storyEvents?.some((event) => event.id === "evt_act1_complete")).toBe(true);
     expect(act1.loopStateMachines).toHaveLength(1);
     expect(act1.catastropheProfiles).toHaveLength(2);
     expect(act1.deadlineKnowledge).toHaveLength(3);
@@ -115,6 +111,7 @@ describe("rich activity transcript", () => {
     const g = veteranTestGame();
     g.state.flags.bandit_wall_cleared = true;
     g.state.loop.currentRegionId = "bandit_camp";
+    g.state.loop.worldState.camp_infiltrated = true;
 
     expect(g.performAction("act_search_command_tent")).toBe(true);
     g.advanceLoop(2000);

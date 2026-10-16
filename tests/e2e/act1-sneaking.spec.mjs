@@ -49,6 +49,196 @@ async function expectFits(page) {
     .toBe(true);
 }
 
+test("field curricula explain their prerequisites at phone width", async ({ page }) => {
+  const { nav, save } = await bellhollowFixture(page);
+  const lesson = page.locator(".action-row", { hasText: "Learn the approach from Toren" });
+  await expect(lesson).toBeVisible();
+  await expect(lesson).toContainText("a followed animal trail and more Tracking practice");
+  const locked = lesson.getByRole("group", { name: /Unavailable/ });
+  await expect(locked).toBeVisible();
+  await locked.focus(); await expect(locked).toBeFocused();
+  save.flags.tracked_first_animal = true;
+  save.persistent.progress["skill:tracking:competence"] = 5;
+  await importSave(page, nav, save);
+  const button = lesson.getByRole("button", { name: /Learn the approach from Toren/ });
+  await expect(button).toBeEnabled();
+  await button.focus(); await expect(button).toBeFocused();
+  await expectFits(page);
+});
+
+test("camp route warnings use retained observation and disappear for a prepared approach", async ({ page }) => {
+  const { nav, save } = await bellhollowFixture(page);
+  save.flags.map_known_bandit_camp = true;
+  save.loop.currentRegionId = "forest_path";
+  save.loop.worldState.path_open = true;
+  const selectCamp = async () => {
+    await nav.getByRole("button", { name: /Routes/ }).click();
+    const node = page.locator('.map-region-node[aria-label*="Bandit Camp"]');
+    await node.focus(); await node.press("Enter");
+  };
+  await importSave(page, nav, save); await selectCamp();
+  const route = page.locator(".route-execute");
+  await expect(route.getByRole("button", { name: /Travel/ })).toBeEnabled();
+  await expect(route).not.toContainText("Known danger");
+  save.persistent.journal.topics.push("topic_camp_guarded_approach");
+  await importSave(page, nav, save); await selectCamp();
+  await expect(route).toContainText("Known danger — the guarded approach exposes you to the patrol.");
+  await expect(route.getByRole("button", { name: /Travel/ }))
+    .toHaveAttribute("aria-describedby", "arrival-danger-warning");
+  await expectFits(page);
+  save.flags.camp_patrol_approach_known = true;
+  save.persistent.progress["skill:tracking:competence"] = 5;
+  save.persistent.progress["skill:sneaking:competence"] = 5;
+  await importSave(page, nav, save); await selectCamp();
+  await expect(route).not.toContainText("Known danger");
+});
+
+test("Sema's delivery shows exact physical costs and resets the key at phone width", async ({ page }) => {
+  const { nav, save } = await bellhollowFixture(page);
+  save.flags.sema_commission_known = true;
+  save.loop.resources.herbs = 100;
+  save.loop.resources.ruined_boar_tusks = 1;
+  await importSave(page, nav, save);
+  const delivery = page.locator(".action-row", { hasText: "Bring Sema the requested specimens" });
+  const button = delivery.getByRole("button", { name: /Deliver both specimens/ });
+  await expect(delivery).toContainText("1 Silver-gill inkcap, 1 Intact boar tusk pair");
+  await expect(button).toBeDisabled();
+  save.loop.resources.inkcap_sample = 1; save.loop.resources.intact_boar_tusk_pair = 1;
+  await importSave(page, nav, save);
+  await expect(button).toBeEnabled(); await button.focus(); await expect(button).toBeFocused();
+  await button.press("Enter");
+  await expect(page.getByText("Approach: Deliver both specimens", { exact: true })).toBeVisible();
+  await expect(delivery).toHaveCount(0, { timeout: 15_000 });
+  for (let guard = 0; guard < 5; guard++) {
+    const dialogue = page.locator(".dialogue-box");
+    if (!(await dialogue.isVisible())) break;
+    await dialogue.getByRole("button").first().click();
+  }
+  const earned = await exportSave(page, nav);
+  expect(Number(earned.loop.resources.sema_archive_key.__dec)).toBe(1);
+  expect(Number(earned.loop.resources.inkcap_sample.__dec)).toBe(0);
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Voluntary reset", exact: true }).click();
+  await page.getByRole("button", { name: "Begin Loop 3", exact: true }).click();
+  for (let guard = 0; guard < 12; guard++) {
+    const dialogue = page.locator(".dialogue-box");
+    if (!(await dialogue.isVisible())) break;
+    await dialogue.getByRole("button").first().click();
+  }
+  const reset = await exportSave(page, nav);
+  expect(Number(reset.loop.resources.sema_archive_key.__dec)).toBe(0);
+  await expectFits(page);
+});
+
+test("cabinet discovery, partial literacy and current access stay distinct at phone width", async ({ page }) => {
+  const { nav, save } = await bellhollowFixture(page);
+  save.flags.sema_commission_known = true;
+  await importSave(page, nav, save);
+  const primer = page.locator(".action-row", { hasText: "Read the Evocation primer" });
+  await expect(primer).toHaveCount(0);
+  const cabinet = page.locator(".action-row", { hasText: "Open Sema’s magic cabinet" });
+  await expect(cabinet.getByRole("group", { name: /Unavailable/ })).toContainText("key from this loop");
+  save.loop.resources.sema_archive_key = 1;
+  await importSave(page, nav, save);
+  await cabinet.getByRole("button", { name: /Open the cabinet/ }).click();
+  await expect(primer).toBeVisible({ timeout: 10_000 });
+  for (let guard = 0; guard < 8; guard++) {
+    const dialogue = page.locator(".dialogue-box");
+    if (!(await dialogue.isVisible())) break;
+    await dialogue.getByRole("button").first().click();
+  }
+  await expect(primer).toContainText("Remembered understanding; no practical Aptitude yet.");
+  await primer.getByRole("button", { name: /Read the Evocation primer/ }).click();
+  await expect.poll(async () => parseFloat(await page.locator(".task-bar .fill").evaluate((el) => el.style.width)))
+    .toBeGreaterThan(10);
+  await page.getByRole("button", { name: "Stop", exact: true }).click();
+  const partial = await exportSave(page, nav);
+  expect(partial.persistent.progress.work_magic_foundation_evocation).toBeGreaterThan(0);
+  expect(partial.flags.magic_evocation_foundation_known).not.toBe(true);
+  partial.loop.resources.sema_archive_key = 0; partial.loop.worldState.magic_cabinet_open = false;
+  await importSave(page, nav, partial);
+  await expect(primer).toContainText("Retained across loops");
+  const locked = primer.getByRole("group", { name: /Unavailable/ });
+  await expect(locked).toContainText("an open cabinet and Sema’s key from this loop");
+  await locked.focus(); await expect(locked).toBeFocused(); await expectFits(page);
+});
+
+test("completed foundations grant comprehension without Aptitude or future tier spoilers", async ({ page }) => {
+  const { nav, save } = await bellhollowFixture(page);
+  save.flags.sema_commission_known = true; save.flags.magic_cabinet_seen = true;
+  save.loop.resources.sema_archive_key = 1; save.loop.worldState.magic_cabinet_open = true;
+  save.persistent.progress.work_magic_foundation_evocation = 90;
+  await importSave(page, nav, save);
+  const primer = page.locator(".action-row", { hasText: "Read the Evocation primer" });
+  await primer.getByRole("button", { name: /Read the Evocation primer/ }).click();
+  await expect(primer).toContainText("100%", { timeout: 10_000 });
+  const complete = await exportSave(page, nav);
+  expect(complete.flags.magic_evocation_foundation_known).toBe(true);
+  expect(complete.persistent.aptitude.evocation.level).toBe(0);
+  expect(Number(complete.persistent.aptitude.evocation.xp.__dec)).toBe(0);
+  await nav.getByRole("button", { name: /Schools/ }).click();
+  const named = page.locator(".school-card", { hasText: "Evocation" });
+  await expect(named).toContainText("Practical study needs a first formula or lesson.");
+  await expect(named).not.toContainText("Undiscovered School");
+  await expect(named).not.toContainText("XP");
+  await expect(named.getByRole("button")).toHaveCount(0);
+  await expect(named.locator(".school-tiers")).toHaveCount(0);
+  const life = page.locator(".school-card", { hasText: "Life" });
+  await expect(life).not.toContainText("anchor");
+  await expectFits(page);
+  complete.flags.school_evocation_known = true;
+  complete.flags.school_life_known = true;
+  await importSave(page, nav, complete);
+  await nav.getByRole("button", { name: /Schools/ }).click();
+  const school = page.locator(".school-card", { hasText: "Evocation" });
+  await expect(school).toContainText("Further instruction is needed.");
+  await expect(school.locator(".school-tiers")).not.toContainText("Torrent");
+  await expect(school.locator(".school-tiers")).not.toContainText("Storm");
+  const practicalLife = page.locator(".school-card", { hasText: "Life — tier" });
+  await expect(practicalLife).toContainText("Mana in living systems.");
+  await expect(practicalLife).not.toContainText("living anchor");
+  await expectFits(page);
+});
+
+test("safe ward observation teaches the specific warning without forcing a death", async ({ page }) => {
+  const { nav, save } = await bellhollowFixture(page);
+  save.loop.currentRegionId = "wizard_tower_inner";
+  await importSave(page, nav, save);
+  const attack = page.locator(".action-row", { hasText: "Strike at Vane" });
+  await expect(attack).not.toContainText("Known danger");
+  const observe = page.locator(".action-row", { hasText: "Observe the blue boundary" });
+  const button = observe.getByRole("button", { name: /Observe the blue boundary/ });
+  await button.focus(); await button.press("Enter");
+  await expect(observe).toHaveCount(0, { timeout: 15_000 });
+  await expect(attack).toContainText("Known danger — striking Vane triggers the ward’s response.");
+  const observed = await exportSave(page, nav);
+  expect(observed.flags.vane_ward_response_known).toBe(true);
+  expect(observed.flags.vane_ward_release_known).not.toBe(true);
+  expect(observed.loop.health).toBe(100); await expectFits(page);
+});
+
+test("releasing the ward preserves the distinct confrontation and baseline clock", async ({ page }) => {
+  const { nav, save } = await bellhollowFixture(page);
+  save.loop.currentRegionId = "wizard_tower_inner";
+  save.flags.vane_ward_response_known = true; save.flags.vane_ward_release_known = true;
+  save.flags.school_glyphs_known = true; save.flags.magic_glyphs_tier_2_known = true;
+  save.persistent.aptitude.glyphs.level = 2;
+  save.persistent.journal.topics.push("topic_vane_ward_response", "topic_vane_ward_release");
+  await importSave(page, nav, save);
+  const release = page.locator(".action-row", { hasText: "Open the ward’s release clause" });
+  await expect(release).not.toContainText("Known danger");
+  const button = release.getByRole("button", { name: /Open the ward’s release clause/ });
+  await button.focus(); await expect(button).toBeFocused(); await button.press("Enter");
+  await expect(release).toHaveCount(0, { timeout: 20_000 });
+  await expect(page.locator(".action-row", { hasText: "Strike at Vane" })).toHaveCount(0);
+  const confront = page.locator(".action-row", { hasText: "Confront Aldous Vane" });
+  await expect(confront.getByRole("button", { name: /Just plead/ })).toBeEnabled();
+  const opened = await exportSave(page, nav);
+  expect(opened.loop.worldState.ward_released).toBe(true);
+  expect(opened.loop.worldState.done_act_confront_wizard).not.toBe(true);
+  expect(opened.loop.doomClock.totalDurationSec).toBe(48 * 3600); await expectFits(page);
+});
+
 test("Sneaking instruction, legacy access and plateau stay truthful at 400px / 1.3x", async ({ page }) => {
   const { nav, save } = await bellhollowFixture(page);
   const practice = page.locator(".action-row", { hasText: "Practice quiet footwork" });

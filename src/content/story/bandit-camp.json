@@ -100,6 +100,155 @@
         "loopLocalPhysicalOutcome",
         "persistentMastery"
       ]
+    },
+    {
+      "id": "act_trace_camp_approach",
+      "displayName": "Trace a covered approach",
+      "description": "Follow the lesser-used marks around the guarded cart track. Find where the ground and the watch pattern leave a usable gap.",
+      "regionId": "forest_path",
+      "category": "Study",
+      "exertion": "Light",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "repeatable": true,
+      "persistentWork": {
+        "key": "work_camp_patrol_approach",
+        "goal": 100,
+        "unitsPerAction": 25,
+        "completionEffects": [
+          {
+            "type": "setFlag",
+            "flag": "camp_patrol_approach_known",
+            "value": true
+          },
+          {
+            "type": "grantJournal",
+            "topicId": "topic_camp_perimeter_route"
+          }
+        ]
+      },
+      "methods": [
+        {
+          "id": "m_trace_camp_approach",
+          "label": "Follow the patrol pattern",
+          "primaryStat": "instruction:tracking",
+          "animationCategory": "explore",
+          "baseTimeCostSec": 900,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "skillAtLeast",
+              "skillId": "tracking",
+              "competence": 5
+            }
+          ],
+          "lockedHint": "more Tracking practice"
+        }
+      ]
+    },
+    {
+      "id": "act_infiltrate_bandit_camp",
+      "displayName": "Slip through the watch gap",
+      "description": "Use the covered approach and the patrol rhythm together. Knowing the gap does not make crossing it quiet.",
+      "regionId": "bandit_camp",
+      "category": "Stealth",
+      "exertion": "Moderate",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentMastery",
+        "persistentProgress"
+      ],
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "loopFlag",
+          "flag": "camp_entry_safe",
+          "equals": true
+        },
+        {
+          "type": "loopFlag",
+          "flag": "camp_infiltrated",
+          "equals": false
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_infiltrate_camp",
+          "label": "Slip through the watch gap",
+          "primaryStat": "instruction:sneaking",
+          "animationCategory": "stealth",
+          "baseTimeCostSec": 900,
+          "committed": true,
+          "mastery": {
+            "taskRepGain": 1,
+            "groupRepGain": 0.15,
+            "groupId": "stealth"
+          },
+          "skillRelationship": {
+            "skillId": "sneaking",
+            "performance": "time",
+            "practice": {
+              "quality": 0.75,
+              "challengeProfileId": "fixed_camp_infiltration"
+            }
+          },
+          "grants": [
+            {
+              "type": "setLoopFlag",
+              "flag": "camp_infiltrated",
+              "value": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act_camp_guarded_approach",
+      "displayName": "The guarded approach",
+      "description": "A call from the cart track. A second bow beyond the tents.",
+      "regionId": "bandit_camp",
+      "category": "Combat",
+      "exertion": "Heavy",
+      "persistence": [],
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "loopFlag",
+          "flag": "camp_entry_safe",
+          "equals": false
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_camp_guarded_approach",
+          "label": "Caught on the guarded track",
+          "primaryStat": "instruction:escape",
+          "animationCategory": "combat_melee",
+          "baseTimeCostSec": 600,
+          "committed": true,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "danger": {
+            "healthDamagePerHour": 36000,
+            "disclosure": "onFirstLoss",
+            "knownIf": [
+              {
+                "type": "journalTopic",
+                "topicId": "topic_camp_guarded_approach"
+              }
+            ],
+            "knownWarning": "the guarded approach exposes you to the patrol.",
+            "deathHeadline": "A call from the cart track. A second bow beyond the tents. You do not reach either watcher."
+          }
+        }
+      ]
     }
   ],
   "storyEvents": [
@@ -188,14 +337,19 @@
     {
       "id": "evt_camp_reveal",
       "trigger": {
-        "type": "location",
-        "regionId": "bandit_camp"
+        "type": "actionPerformed",
+        "actionId": "act_infiltrate_bandit_camp"
       },
       "conditions": [
         {
           "type": "flag",
           "flag": "bandit_wall_cleared",
           "equals": false
+        },
+        {
+          "type": "loopFlag",
+          "flag": "camp_infiltrated",
+          "equals": true
         }
       ],
       "effects": [
@@ -255,6 +409,126 @@
           "loreId": "lore_bandit_ledger"
         }
       ]
+    },
+    {
+      "id": "evt_camp_prepared_arrival",
+      "trigger": {
+        "type": "location",
+        "regionId": "bandit_camp"
+      },
+      "conditions": [
+        {
+          "type": "skillAtLeast",
+          "skillId": "sneaking",
+          "competence": 5
+        },
+        {
+          "type": "skillAtLeast",
+          "skillId": "tracking",
+          "competence": 5
+        },
+        {
+          "type": "flag",
+          "flag": "camp_patrol_approach_known",
+          "equals": true
+        }
+      ],
+      "effects": [
+        {
+          "type": "setLoopFlag",
+          "flag": "camp_entry_safe",
+          "value": true
+        },
+        {
+          "type": "setLoopFlag",
+          "flag": "camp_entry_evaluated",
+          "value": true
+        }
+      ],
+      "priority": 200
+    },
+    {
+      "id": "evt_camp_exposed_arrival",
+      "trigger": {
+        "type": "location",
+        "regionId": "bandit_camp"
+      },
+      "conditions": [
+        {
+          "type": "loopFlag",
+          "flag": "camp_entry_evaluated",
+          "equals": false
+        }
+      ],
+      "effects": [
+        {
+          "type": "setLoopFlag",
+          "flag": "camp_entry_evaluated",
+          "value": true
+        },
+        {
+          "type": "interruptActiveTask"
+        },
+        {
+          "type": "forceAction",
+          "actionId": "act_camp_guarded_approach",
+          "autoStart": true
+        }
+      ],
+      "priority": 190
+    },
+    {
+      "id": "evt_camp_observed_ambush",
+      "trigger": {
+        "type": "actionStarted",
+        "actionId": "act_camp_guarded_approach"
+      },
+      "effects": [
+        {
+          "type": "grantJournal",
+          "topicId": "topic_camp_guarded_approach"
+        },
+        {
+          "type": "log",
+          "text": "The cart track is watched from both sides. You hear the second bow answer the first call."
+        }
+      ],
+      "priority": 100
+    },
+    {
+      "id": "evt_camp_legacy_physical_access",
+      "trigger": {
+        "type": "stateRestored"
+      },
+      "conditions": [
+        {
+          "type": "region",
+          "regionId": "bandit_camp"
+        },
+        {
+          "type": "loopFlag",
+          "flag": "camp_entry_evaluated",
+          "equals": false
+        }
+      ],
+      "effects": [
+        {
+          "type": "setLoopFlag",
+          "flag": "camp_entry_evaluated",
+          "value": true
+        },
+        {
+          "type": "setLoopFlag",
+          "flag": "camp_entry_safe",
+          "value": true
+        },
+        {
+          "type": "setLoopFlag",
+          "flag": "camp_infiltrated",
+          "value": true
+        }
+      ],
+      "priority": 200
     }
   ],
   "dialogues": [
@@ -321,6 +595,18 @@
       "category": "intel",
       "title": "Where They Took {friend}",
       "entryText": "The written delivery order names {friend} specifically: living, undamaged, no substitution, delivered to the basalt tower beyond the ridge — to Aldous Vane."
+    },
+    {
+      "id": "topic_camp_guarded_approach",
+      "category": "intel",
+      "title": "The Guarded Track",
+      "entryText": "The cart track is watched from both sides. The first watcher’s call brings a second bow into play. Reaching the camp’s edge is not the same as getting inside."
+    },
+    {
+      "id": "topic_camp_perimeter_route",
+      "category": "intel",
+      "title": "The Covered Approach",
+      "entryText": "A lesser-used passage skirts the guarded cart track. It reaches a gap in the patrol coverage; crossing the gap still requires quiet movement."
     }
   ],
   "loreFragments": [
@@ -329,5 +615,8 @@
       "title": "The Bandits' Ledger",
       "text": "A tower-minted order names {friend}: 'living, undamaged; no substitution.' The bandits were paid to deliver a particular living person intact, not seize whoever was easiest."
     }
+  ],
+  "flagsDefined": [
+    "camp_patrol_approach_known"
   ]
 }

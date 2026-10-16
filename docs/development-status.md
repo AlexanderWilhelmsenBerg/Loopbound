@@ -77,13 +77,30 @@ The authoritative implementation contract is `sprint-planning/slice 10/00-integr
 
 **Status:** present on current GitHub `main`. The original planning contract remains `sprint-planning/slice 11/00-integration.md`.
 
-Current source includes the generic physical deadline/state contract, strict pre-36h prevention, absolute 48h/120h catastrophe profiles, conservative save repair, Knowledge projection, proof guardrails and automated acceptance coverage. This does not claim that the new Act-1 progression redesign is already complete.
+Current source includes the generic physical deadline/state contract, strict pre-36h prevention, absolute 48h/120h catastrophe profiles, conservative save repair, Knowledge projection, proof guardrails and automated acceptance coverage. The progression redesign below preserves that contract.
 
 ## Act-1 progression redesign
 
-The redesign has separate slice numbering. [PR #58](https://github.com/AlexanderWilhelmsenBerg/Loopbound/pull/58) implements Slice 1 persistent exploration/research and its independent acceptance repairs; resolve its live merge/check state from GitHub.
+**Status:** implemented, with a complete production-command acceptance journey.
+The redesign has separate slice numbering from the original expansion.
 
-Slice 2a in this branch adds earned Sneaking through one Bellhollow drill while retaining the existing quiet-footwork capability and all Hollow/sentry/camp behavior. No Skill competence is inferred for old saves. Tracking, Mycology, Hunting, Field Dressing, field applications and the later quest/magic/tower changes remain subsequent increments. The scope and reconciled specialist contract are in `docs/gameplay/act1-redesign.md`.
+[PRs #58–64](gameplay/act1-redesign.md#delivery) deliver retained surveys/research;
+earned Sneaking, Tracking, Mycology and Hunting; Field Dressing Knowledge;
+prepared camp access; Sema's physical-material commission; seven independent
+magical foundations and genuine formula sources; and Vane's observed/researched
+ward. Existing saves retain earned accomplishments without receiving invented
+Skills, literacy or inventory. The accepted Hollow opening and strict
+36h prevention / 48h baseline / absolute 120h corrected clock remain intact.
+
+`tests/act1-redesign-journey.test.ts` starts from the actual novice prologue,
+earns every rescue prerequisite through normal actions across loops, completes a
+first proof rescue and repeats it faster using retained Knowledge. It reaches the
+real uncorrected and corrected catastrophes with ordinary supplies and active
+play, satisfying the original `act1_complete` conditions. It assigns no Skills,
+XP, inventory, Knowledge or clock time. Per-slice regressions and browser tests
+cover old saves, interrupted work, physical access and progressive disclosure.
+The contracts, delivery links and acceptance map are in
+[Act-1 progression redesign](gameplay/act1-redesign.md).
 
 ## Documentation synchronization
 

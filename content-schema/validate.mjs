@@ -25,7 +25,7 @@ function load(rel) {
 }
 
 const TRIGGER_TYPES = new Set([
-  "loopStart", "location", "actionPerformed", "actionStarted", "actionCancelled", "travelStarted", "flagSet",
+  "stateRestored", "loopStart", "location", "actionPerformed", "actionStarted", "actionCancelled", "travelStarted", "flagSet",
   "inLoopTimeAtLeast", "inLoopBoundary", "scheduledBoundary", "catastropheDeadlineReached",
   "resourceThreshold", "aptitudeAtLeast", "explorationAtLeast",
 ]);
@@ -275,6 +275,7 @@ function checkEffects(file, where, effects) {
       }
     }
     if (e.type === "forceAction") {
+      if (e.autoStart !== undefined && typeof e.autoStart !== "boolean") err(file, `${where}: forceAction autoStart must be boolean`);
       if (typeof e.actionId !== "string" || e.actionId.trim().length === 0) {
         err(file, `${where}: forceAction needs a non-empty actionId`);
       }
@@ -497,6 +498,11 @@ function checkPack(file, pack) {
         }
       }
       if (m.danger !== undefined) {
+        if (m.danger?.knownIf !== undefined) {
+          if (!Array.isArray(m.danger.knownIf) || m.danger.knownIf.length === 0) err(file, `${where}/${m.id}: danger.knownIf must be non-empty`);
+          else checkConditions(file, `${where}/${m.id} danger.knownIf`, m.danger.knownIf);
+        }
+        if (m.danger?.knownWarning !== undefined && (typeof m.danger.knownWarning !== "string" || !m.danger.knownWarning.trim())) err(file, `${where}/${m.id}: danger.knownWarning must be non-blank`);
         if (!m.danger || typeof m.danger !== "object" || Array.isArray(m.danger)) {
           err(file, `${where}/${m.id}: danger must be an object`);
         } else {
@@ -648,6 +654,11 @@ function checkPack(file, pack) {
       err(file, `${where}: needs startingRegion, prologueStartingRegion or unlockCondition[]`);
     }
     checkConditions(file, where, region.unlockCondition);
+    if (region.arrivalEncounter !== undefined) {
+      if (!region.arrivalEncounter || typeof region.arrivalEncounter.actionId !== "string") err(file, `${where}: arrivalEncounter needs actionId`);
+      if (region.arrivalEncounter?.safeIf !== undefined && (!Array.isArray(region.arrivalEncounter.safeIf) || !region.arrivalEncounter.safeIf.length)) err(file, `${where}: arrivalEncounter.safeIf must be non-empty`);
+      else checkConditions(file, `${where} arrivalEncounter.safeIf`, region.arrivalEncounter?.safeIf);
+    }
     if (region.exploration !== undefined) {
       const ex = region.exploration;
       if (typeof ex.sweepBaseTimeSec !== "number" || ex.sweepBaseTimeSec <= 0) {
@@ -718,6 +729,10 @@ function checkPack(file, pack) {
   }
 
   for (const school of pack.schools ?? []) {
+    if (school.nameKnownIf !== undefined) {
+      if (!Array.isArray(school.nameKnownIf) || school.nameKnownIf.length === 0) err(file, `school ${school.id}: nameKnownIf must be non-empty`);
+      else checkConditions(file, `school ${school.id} nameKnownIf`, school.nameKnownIf);
+    }
     if (!SCHOOLS.has(school.id)) err(file, `school ${school.id}: not one of the seven`);
     if (!Array.isArray(school.tiers) || school.tiers.length === 0) err(file, `school ${school.id}: needs tiers[]`);
   }
@@ -890,6 +905,11 @@ function checkReferences(packs) {
     }
 
     for (const region of pack?.regions ?? []) {
+      if (region.arrivalEncounter) {
+        need(actions, region.arrivalEncounter.actionId, file, `region ${region.id} arrivalEncounter`, "action");
+        const arrival = actionById.get(region.arrivalEncounter.actionId);
+        if (arrival && arrival.regionId !== region.id) err(file, `region ${region.id}: arrival encounter must belong to destination`);
+      }
       for (const e of region.travelEdges ?? []) need(regions, e.toRegionId, file, `region ${region.id}`, "region");
       for (const g of region.generatorsAvailable ?? []) need(generators, g, file, `region ${region.id}`, "generator");
       for (const milestone of region.exploration?.milestones ?? []) {

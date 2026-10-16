@@ -156,10 +156,24 @@ Rules worth knowing before you author one:
 
 ## Persistent research / work projects
 
+Entry encounters may use `forceAction.autoStart: true` to begin the selected
+available, affordable Method immediately. Omission preserves the existing
+manual forced-action behavior. Use explicit interruption first if another task
+can be active. A `stateRestored` event runs after physical deadline settlement
+and before offline progress or player commands; it can reconcile legacy physical
+access through ordinary loop flags, without inventing persistent competence.
+
+`MethodDanger.knownIf` is an optional non-empty condition list for a remembered,
+specific danger; `knownWarning` is safe authored copy. It changes disclosure,
+never damage. A region's `arrivalEncounter: { actionId, safeIf? }` links Routes
+to exactly one action in that destination. Its optional non-empty `safeIf` must
+match the authored safe-arrival bypass. The engine projects only the first usable
+Method's learned warning; Routes does not scan interior fights or run events.
+
 Any repeatable authored action can own a `persistentWork` block. It shares the
 same simulation-clock primitive as generated region surveys, without sharing
-their progress. This is the foundation for later Skill-gated investigations
-(including previously 100%-surveyed regions), inscriptions and magical literacy.
+their progress. Shipped Skill-gated investigations and magical foundations use
+this primitive, including in regions that were already 100% surveyed.
 
 ```json
 {
@@ -191,9 +205,30 @@ their progress. This is the foundation for later Skill-gated investigations
 }
 ```
 
-The example uses an existing Skill and Journal topic to illustrate the schema,
-**not** a shipped spoor feature. Later slices own actual Tracking/Mycology
-content and corresponding learning sources.
+The example illustrates the schema. Shipped Tracking research now uses
+`work_first_animal_trail`, independently of the Hollow survey. Beginner Tracking
+and Mycology drills require discovered places, never the competence they teach.
+Instruction raises a Skill ceiling without awarding competence; Field Dressing
+is a retained technique flag, not a broad Skill or physical specimen.
+
+Sema's commission uses ordinary loop resources with `startAmount: 0` and no
+Survival policy. Identification projects grant Knowledge only. Gathering/hunting
+create specimens, extraction consumes the carcass through Method costs, and
+delivery consumes the exact inkcap plus intact tusks. Never substitute remembered
+request/location flags for inventory or make quest items routine supplies.
+
+Cabinet primer projects use `work_magic_foundation_<school>` and completion
+flags `magic_<school>_foundation_known`. They represent tier-zero comprehension,
+not new Aptitude tiers. Require current `sema_archive_key` and loop-local
+`magic_cabinet_open` for every session; retained `magic_cabinet_seen` controls
+source/title discovery. Book formulas require their own foundation, while
+existing public first teachers remain accessible. Never revoke old legitimate
+formulas or Aptitude when adding a new source prerequisite.
+
+`SchoolDef.nameKnownIf` optionally declares a non-empty condition list for name
+discovery separately from practical `unlockCondition`. Omission keeps the legacy
+practical-unlock discovery behavior. The engine projects this distinction;
+name-only Schools cards show no practical description, tiers, XP or study control.
 
 - Keys must be unique across all authored and generated actions. Research uses
   `work_<stable_id>`; only generated surveys use `explore_<regionId>`.
@@ -656,7 +691,7 @@ The log is meant to be readable history, not merely a debug console. If a dialog
 
 ## Mundane Skills and Method relationships
 
-Slice 5 activates the broad mundane Skill foundation. `SkillDef` remains ordinary content-pack data; production defines `swordsmanship` and the Act-1 redesign's `sneaking` foundation:
+Slice 5 activates the broad mundane Skill foundation. `SkillDef` remains ordinary content-pack data; production defines `swordsmanship`, `sneaking`, `tracking`, `mycology` and `hunting`. Field Dressing remains retained technique Knowledge. A Skill definition looks like:
 
 ```json
 {
@@ -677,9 +712,11 @@ the instruction primary stat supplies no legacy repetition ledger.
 The original 900-second lesson is unchanged and grants no Skill competence or
 recognition. Older `skill_shadowstep_known` saves gain access to practice only;
 they receive no inferred historical Sneaking. Recognition still requires a
-resolved positive practice episode. Production field applications, Tracking,
-Mycology, Hunting and Field Dressing remain subsequent increments; this slice
-adds no new progression requirement or magical-learning gate.
+resolved positive practice episode. The subsequent implemented curricula and field
+applications are recorded in `docs/gameplay/act1-redesign.md`: raw place discovery
+permits beginner practice; Skill 5 permits separate investigation or a suitable
+lesson; learned technique permits physical extraction. Never infer competence
+from surveys, historical Mastery, a lesson flag or a death.
 
 Content can use the generic read-only Skill conditions:
 

@@ -24,6 +24,7 @@ export type Condition =
   | { type: "region"; regionId: string };
 
 export type Trigger =
+  | { type: "stateRestored" }
   | { type: "loopStart" }
   | { type: "location"; regionId: string }
   | { type: "actionPerformed"; actionId: string }
@@ -52,7 +53,7 @@ export type Effect =
   | { type: "raiseSkillCeilingAtLeast"; skillId: string; value: number }
   | { type: "transitionLoopState"; machineId: string; to: string }
   | { type: "interruptActiveTask"; actionId?: string; methodIds?: string[]; logText?: string }
-  | { type: "forceAction"; actionId: string; unavailableEndLoop?: { cause: LoopEndCause; headline: string } }
+  | { type: "forceAction"; actionId: string; autoStart?: boolean; unavailableEndLoop?: { cause: LoopEndCause; headline: string } }
   | { type: "scheduleBoundary"; boundaryId: string; delaySec: number }
   | { type: "grantMuscleMemory"; points: number }
   | { type: "grantRecipe"; recipeId: string }
@@ -242,6 +243,9 @@ export interface ContinuousPracticeDef {
 }
 
 export interface MethodDangerDef {
+  /** Retained, specific observation can disclose danger on subsequent loops. */
+  knownIf?: Condition[];
+  knownWarning?: string;
   healthDamagePerHour: number;
   disclosure: "known" | "onFirstLoss";
   deathHeadline?: string;
@@ -416,6 +420,8 @@ export interface RegionDef {
   mapKnownFromStart?: boolean;
   /** Editable world-map coordinates in the 1200x700 logical map canvas. */
   mapPosition?: { x: number; y: number };
+  /** Explicit entry encounter for read-only route warnings; safeIf matches its authored bypass. */
+  arrivalEncounter?: { actionId: string; safeIf?: Condition[] };
   unlockCondition?: Condition[];
   unlockHint?: string;
   /** Present iff this region has an exploration track. Its absence is
@@ -466,6 +472,8 @@ export interface SchoolDef {
   color: string;
   verb: string;
   description: string;
+  /** Legitimately learned name/catalogue, independently of practical study access. */
+  nameKnownIf?: Condition[];
   unlockCondition?: Condition[];
   unlockHint?: string;
   studyActionLabel: string;

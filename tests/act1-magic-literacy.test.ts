@@ -1,0 +1,131 @@
+import { describe, expect, it } from "vitest";
+import { ALL_SCHOOLS } from "../src/model/types";
+import { D } from "../src/engine/num";
+import { cloneContent, validateEditableContent } from "../src/content/runtimeOverrides";
+import { skipDialogue, veteranTestGame } from "./helpers";
+
+function fixture() {
+  const g = veteranTestGame(); g.state.loop.currentRegionId = "village_bellhollow";
+  g.state.flags.bandit_wall_cleared = true;
+  g.state.flags.sema_commission_known = true;
+  return g;
+}
+function finish(g: ReturnType<typeof fixture>, action: string, method?: string) {
+  expect(g.performAction(action, method)).toBe(true);
+  g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec); skipDialogue(g);
+}
+function open(g: ReturnType<typeof fixture>) {
+  g.state.loop.resources.sema_archive_key = D(1);
+  finish(g, "act_rare_magic_shelf", "m_open_magic_cabinet");
+}
+
+describe("Act-1 cabinet literacy and source ladder", () => {
+  it("requires the physical key to discover the catalogue without awarding comprehension", () => {
+    const g = fixture();
+    expect(g.visibleActions().some((a) => a.id.startsWith("act_read_magic_foundation_"))).toBe(false);
+    expect(g.performAction("act_rare_magic_shelf", "m_open_magic_cabinet")).toBe(false);
+    open(g);
+    expect(g.state.flags.magic_cabinet_seen).toBe(true);
+    expect(g.state.loop.worldState.magic_cabinet_open).toBe(true);
+    for (const id of ALL_SCHOOLS) {
+      expect(g.schoolDiscovered(id)).toBe(true);
+      expect(g.schoolUnlocked(id)).toBe(false);
+      expect(g.state.flags[`magic_${id}_foundation_known`]).not.toBe(true);
+      expect(g.state.persistent.aptitude[id].level).toBe(0);
+      expect(g.state.persistent.aptitude[id].xp.eq(0)).toBe(true);
+    }
+    expect(g.state.loop.repsThisLoop).toEqual({});
+  });
+
+  it("validates name discovery separately from practical access and preserves legacy defaults", () => {
+    const g = fixture();
+    expect(g.schoolDiscovered("evocation")).toBe(false);
+    const content = cloneContent(g.content);
+    content.schools.evocation.nameKnownIf = [];
+    expect(() => validateEditableContent(content)).toThrow(/nameKnownIf/);
+    delete g.content.schools.evocation.nameKnownIf;
+    expect(g.schoolDiscovered("evocation")).toBe(false);
+    g.state.flags.school_evocation_known = true;
+    expect(g.schoolDiscovered("evocation")).toBe(true);
+  });
+
+  it.each(ALL_SCHOOLS)("teaches %s foundations without an Aptitude prerequisite or XP reward", (school) => {
+    const g = fixture(); open(g);
+    const id = `act_read_magic_foundation_${school}`;
+    for (let i = 0; i < 4; i++) finish(g, id);
+    expect(g.state.persistent.progress[`work_magic_foundation_${school}`]).toBe(100);
+    expect(g.state.flags[`magic_${school}_foundation_known`]).toBe(true);
+    expect(g.state.persistent.aptitude[school].level).toBe(0);
+    expect(g.state.persistent.aptitude[school].xp.eq(0)).toBe(true);
+    expect(g.state.loop.repsThisLoop).toEqual({});
+    expect(g.performAction(id)).toBe(false);
+  });
+
+  it("retains cancelled comprehension across reset while requiring new physical access", () => {
+    const g = fixture(); open(g);
+    expect(g.performAction("act_read_magic_foundation_evocation")).toBe(true);
+    g.advanceLoop(450); g.cancelTask();
+    expect(g.importSave(g.exportSave())).toBe(true);
+    expect(g.state.persistent.progress.work_magic_foundation_evocation).toBeCloseTo(12.5);
+    g.voluntaryReset(); g.beginNextLoop(); skipDialogue(g);
+    g.state.loop.currentRegionId = "village_bellhollow";
+    expect(g.visibleActions().map((a) => a.id)).toContain("act_read_magic_foundation_evocation");
+    expect(g.performAction("act_read_magic_foundation_evocation")).toBe(false);
+    expect(g.state.persistent.progress.work_magic_foundation_evocation).toBeCloseTo(12.5);
+    g.state.loop.resources.sema_archive_key = D(1);
+    expect(g.performAction("act_read_magic_foundation_evocation")).toBe(false);
+    finish(g, "act_rare_magic_shelf", "m_open_magic_cabinet");
+    expect(g.performAction("act_read_magic_foundation_evocation")).toBe(true);
+  });
+
+  it("checks current physical access for formula lessons as well as primers", () => {
+    const g = fixture(); g.state.flags.magic_evocation_foundation_known = true;
+    expect(g.performAction("act_rare_magic_shelf", "m_learn_evocation_tier_1")).toBe(false);
+    g.state.loop.resources.sema_archive_key = D(1);
+    expect(g.performAction("act_rare_magic_shelf", "m_learn_evocation_tier_1")).toBe(false);
+    finish(g, "act_rare_magic_shelf", "m_open_magic_cabinet");
+    g.state.loop.resources.sema_archive_key = D(0);
+    expect(g.performAction("act_rare_magic_shelf", "m_learn_evocation_tier_1")).toBe(false);
+  });
+
+  it("never lets old surveys mint literacy or a physical cabinet key", () => {
+    const g = fixture(); g.state.persistent.progress.explore_village_bellhollow = 100;
+    g.state.persistent.progress.explore_amulet_hollow = 100;
+    expect(g.importSave(g.exportSave())).toBe(true);
+    expect(g.state.loop.resources.sema_archive_key.eq(0)).toBe(true);
+    for (const id of ALL_SCHOOLS) expect(g.state.flags[`magic_${id}_foundation_known`]).not.toBe(true);
+  });
+
+  it("provides genuine Transmutation instruction instead of free comprehension from arrival", () => {
+    const g = fixture();
+    const approach = g.content.storyEvents.find((e) => e.id === "evt_tower_approach")!;
+    expect(approach.effects.some((e) => e.type === "grantAptitudeXp" || (e.type === "setFlag" && e.flag === "school_transmutation_known"))).toBe(false);
+    expect(g.performAction("act_rare_magic_shelf", "m_learn_transmutation_tier_1")).toBe(false);
+    open(g);
+    for (let i = 0; i < 4; i++) finish(g, "act_read_magic_foundation_transmutation");
+    finish(g, "act_rare_magic_shelf", "m_learn_transmutation_tier_1");
+    expect(g.state.flags.school_transmutation_known).toBe(true);
+    expect(g.state.persistent.aptitude.transmutation.level).toBe(0);
+    expect(g.startStudy("transmutation")).toBe(true);
+  });
+
+  it("keeps legitimate old formula, Aptitude and practice without manufacturing new access", () => {
+    const g = fixture(); g.state.flags.school_evocation_known = true;
+    g.state.flags.magic_evocation_tier_2_known = true;
+    g.grantAptitudeXp("evocation", 1_000, "instruction");
+    const level = g.state.persistent.aptitude.evocation.level;
+    expect(g.importSave(g.exportSave())).toBe(true);
+    expect(g.state.persistent.aptitude.evocation.level).toBe(level);
+    expect(g.startStudy("evocation")).toBe(true);
+    expect(g.state.flags.magic_evocation_foundation_known).not.toBe(true);
+    expect(g.state.loop.resources.sema_archive_key.eq(0)).toBe(true);
+  });
+
+  it("keeps public teacher first sources accessible without the cabinet", () => {
+    const g = fixture(); g.state.loop.resources.gold = D(100);
+    for (const [action, school] of [["act_lecture_glyphs", "glyphs"], ["act_lecture_life", "life"], ["act_visit_tinker", "magitek"]] as const) {
+      finish(g, action); expect(g.state.flags[`school_${school}_known`]).toBe(true);
+    }
+    expect(g.state.flags.magic_cabinet_seen).not.toBe(true);
+  });
+});

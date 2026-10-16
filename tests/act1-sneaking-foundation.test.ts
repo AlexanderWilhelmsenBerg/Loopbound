@@ -32,7 +32,7 @@ describe("Act-1 redesign Slice 2a Sneaking foundation", () => {
       entry.methods.filter((approach) => approach.skillRelationship?.skillId === SKILL)
         .map((approach) => `${entry.id}/${approach.id}`),
     );
-    expect(sources).toEqual([`${DRILL}/m_practice_quiet_footwork`]);
+    expect(sources).toEqual([`${DRILL}/m_practice_quiet_footwork`, "act_infiltrate_bandit_camp/m_infiltrate_camp"]);
     expect(action).toMatchObject({
       regionId: "village_bellhollow", repeatable: true,
       category: "Train", exertion: "Moderate", persistence: ["persistentProgress"],
