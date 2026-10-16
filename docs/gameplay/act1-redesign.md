@@ -61,6 +61,24 @@ curriculum, hazard, ingredient or magic tuning from it.
 
 ## Remaining increments and protected boundaries
 
+### Slice 6 — Vane's defensive glyph
+
+Agent 40 cross-lane content uses the existing danger/work/loop-state primitives.
+A separate committed assault (600 seconds, 36,000 Health/hour) is intercepted by
+the ward. It teaches the observed response before death, never the solution,
+Skill or XP. A safe 600-second observation also teaches response Knowledge.
+The outer library independently explains the mark: Glyphs 2 permits retained
+research (100/25 units, 1,200-second sessions), without requiring death or entry
+into the protected circle. Source-neutral Journal copy supports either discovery.
+
+The separate 900-second release action opens only the current defense. It does
+not mark the confrontation done, rescue the living anchor, prevent terminal
+coupling or extend the clock. The existing strict 36-hour boundary interrupts
+release and wins exact completion ties. Knowledge persists and the physical ward
+resets. Proof, controlled-force and pleading Methods retain their original rules;
+legitimate old saves do not acquire a new rescue prerequisite. No second unsafe
+tower-gate Method or mandatory first-visit death is introduced.
+
 ### Slice 5 — tier-zero reading and legitimate formula sources
 
 Agent 40 cross-lane implementation keeps the seven Aptitudes and tier numbering.

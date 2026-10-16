@@ -574,6 +574,220 @@
       "persistence": [
         "persistentCompletion"
       ]
+    },
+    {
+      "id": "act_observe_vane_ward",
+      "displayName": "Observe the blue boundary",
+      "description": "Watch from outside the marked circle. Follow the stroke that flares whenever Vane checks the defense.",
+      "regionId": "wizard_tower_inner",
+      "category": "Study",
+      "exertion": "None",
+      "persistence": [
+        "persistentCompletion"
+      ],
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "vane_ward_response_known",
+          "equals": false
+        },
+        {
+          "type": "loopState",
+          "machineId": "terminal_coupling",
+          "state": "unresolved"
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_observe_vane_ward",
+          "label": "Observe the blue boundary",
+          "baseTimeCostSec": 600,
+          "primaryStat": "instruction:ward",
+          "animationCategory": "study_solo",
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "grants": [
+            {
+              "type": "setFlag",
+              "flag": "vane_ward_response_known",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "repeatable": false
+    },
+    {
+      "id": "act_study_vane_ward",
+      "displayName": "Study Vane’s ward response",
+      "description": "Read the field library’s description of the blue defensive mark. Work out which clause releases the defense.",
+      "regionId": "wizard_tower_outer",
+      "category": "Study",
+      "exertion": "None",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "visibleIf": [],
+      "methods": [
+        {
+          "id": "m_study_vane_ward",
+          "label": "Read the ward annotations",
+          "baseTimeCostSec": 1200,
+          "primaryStat": "instruction:ward",
+          "animationCategory": "study_solo",
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "aptitudeAtLeast",
+              "school": "glyphs",
+              "level": 2
+            }
+          ],
+          "lockedHint": "further Glyphs instruction to read this working"
+        }
+      ],
+      "repeatable": true,
+      "persistentWork": {
+        "key": "work_vane_ward_release",
+        "goal": 100,
+        "unitsPerAction": 25,
+        "completionEffects": [
+          {
+            "type": "setFlag",
+            "flag": "vane_ward_response_known",
+            "value": true
+          },
+          {
+            "type": "setFlag",
+            "flag": "vane_ward_release_known",
+            "value": true
+          },
+          {
+            "type": "grantJournal",
+            "topicId": "topic_vane_ward_response"
+          },
+          {
+            "type": "grantJournal",
+            "topicId": "topic_vane_ward_release"
+          },
+          {
+            "type": "log",
+            "text": "The annotations identify the blue defensive stroke and the clause that releases it. You know what to look for, and what to change."
+          }
+        ]
+      }
+    },
+    {
+      "id": "act_release_vane_ward",
+      "displayName": "Open the ward’s release clause",
+      "description": "Set the blue stroke into its release form before you enter the protected circle.",
+      "regionId": "wizard_tower_inner",
+      "category": "Craft",
+      "exertion": "Light",
+      "persistence": [
+        "loopLocalPhysicalOutcome"
+      ],
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "vane_ward_release_known",
+          "equals": true
+        },
+        {
+          "type": "loopFlag",
+          "flag": "ward_released",
+          "equals": false
+        },
+        {
+          "type": "loopState",
+          "machineId": "terminal_coupling",
+          "state": "unresolved"
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_release_vane_ward",
+          "label": "Open the ward’s release clause",
+          "baseTimeCostSec": 900,
+          "primaryStat": "instruction:ward",
+          "animationCategory": "study_solo",
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "aptitudeAtLeast",
+              "school": "glyphs",
+              "level": 2
+            }
+          ],
+          "grants": [
+            {
+              "type": "setLoopFlag",
+              "flag": "ward_released",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "repeatable": false
+    },
+    {
+      "id": "act_attack_vane",
+      "displayName": "Strike at Vane",
+      "description": "Try to reach him before he can finish the working.",
+      "regionId": "wizard_tower_inner",
+      "category": "Combat",
+      "exertion": "Heavy",
+      "persistence": [
+        "persistentCompletion"
+      ],
+      "visibleIf": [
+        {
+          "type": "loopFlag",
+          "flag": "ward_released",
+          "equals": false
+        },
+        {
+          "type": "loopState",
+          "machineId": "terminal_coupling",
+          "state": "unresolved"
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_attack_vane",
+          "label": "Strike at Vane",
+          "baseTimeCostSec": 600,
+          "primaryStat": "instruction:ward",
+          "animationCategory": "combat_melee",
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "committed": true,
+          "danger": {
+            "healthDamagePerHour": 36000,
+            "disclosure": "onFirstLoss",
+            "knownIf": [
+              {
+                "type": "journalTopic",
+                "topicId": "topic_vane_ward_response"
+              }
+            ],
+            "knownWarning": "striking Vane triggers the ward’s response.",
+            "deathHeadline": "The ward reaches you before your sword reaches Vane."
+          }
+        }
+      ],
+      "repeatable": true
     }
   ],
   "storyEvents": [
@@ -1002,6 +1216,11 @@
           "actionId": "act_confront_wizard"
         },
         {
+          "type": "interruptActiveTask",
+          "actionId": "act_release_vane_ward",
+          "logText": "The terminal sequence closes before the ward can be released."
+        },
+        {
           "type": "notable",
           "text": "Terminal coupling completed. Wren/Kestrel could not be released this loop."
         },
@@ -1170,6 +1389,106 @@
           "text": "Vane mattered, but he was not the root cause. Saving Wren/Kestrel changed the ending without solving the world."
         }
       ]
+    },
+    {
+      "id": "evt_vane_ward_observed",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_observe_vane_ward"
+      },
+      "effects": [
+        {
+          "type": "grantJournal",
+          "topicId": "topic_vane_ward_response"
+        },
+        {
+          "type": "log",
+          "text": "Vane tests the blue mark with a short movement of his hand. Its light folds inward, then fades. You watch until you can pick the stroke out from the turning rings."
+        }
+      ],
+      "priority": 50
+    },
+    {
+      "id": "evt_vane_ward_first_assault",
+      "trigger": {
+        "type": "actionStarted",
+        "actionId": "act_attack_vane"
+      },
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "vane_ward_response_known",
+          "equals": false
+        }
+      ],
+      "effects": [
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_vane_ward_response"
+        },
+        {
+          "type": "grantJournal",
+          "topicId": "topic_vane_ward_response"
+        },
+        {
+          "type": "setFlag",
+          "flag": "vane_ward_response_known",
+          "value": true
+        },
+        {
+          "type": "setLoopFlag",
+          "flag": "vane_assault_observed",
+          "value": true
+        }
+      ],
+      "priority": 100
+    },
+    {
+      "id": "evt_vane_ward_repeat_assault",
+      "trigger": {
+        "type": "actionStarted",
+        "actionId": "act_attack_vane"
+      },
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "vane_ward_response_known",
+          "equals": true
+        },
+        {
+          "type": "loopFlag",
+          "flag": "vane_assault_observed",
+          "equals": false
+        }
+      ],
+      "effects": [
+        {
+          "type": "log",
+          "text": "The same blue stroke closes. You still have not changed the ward."
+        }
+      ],
+      "priority": 90
+    },
+    {
+      "id": "evt_vane_ward_released",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_release_vane_ward"
+      },
+      "conditions": [
+        {
+          "type": "loopFlag",
+          "flag": "ward_released",
+          "equals": true
+        }
+      ],
+      "effects": [
+        {
+          "type": "log",
+          "text": "The blue boundary opens. The living anchor is still bound; opening the defense has not stopped the working."
+        }
+      ],
+      "priority": 50
     }
   ],
   "dialogues": [
@@ -1373,6 +1692,20 @@
           "text": "Whatever you were doing, you are too late. Terminal coupling is complete. There is no safe release left in this loop."
         }
       ]
+    },
+    {
+      "id": "dlg_vane_ward_response",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "narration",
+          "text": "The blue stroke turns inward before his hands move."
+        },
+        {
+          "speaker": "vane",
+          "text": "Stay back—"
+        }
+      ]
     }
   ],
   "journalTopics": [
@@ -1479,6 +1812,18 @@
       "category": "intel",
       "title": "Knowledge: Vane Accelerated the End",
       "entryText": "Preventing Vane's terminal coupling changed when catastrophe arrived. The world still ended later, so his ritual was causal without being the root cause."
+    },
+    {
+      "id": "topic_vane_ward_response",
+      "category": "intel",
+      "title": "The Blue Mark",
+      "entryText": "A thin blue stroke controls Vane’s inner defense. When tested, its light folds inward. Knowing the response does not itself release the ward."
+    },
+    {
+      "id": "topic_vane_ward_release",
+      "category": "intel",
+      "title": "The Release Clause",
+      "entryText": "The field-library annotations explain the defensive mark. Its release form can open the defense without breaking the live ring. Opening that defense does not release the living anchor."
     }
   ],
   "loreFragments": [
@@ -1668,6 +2013,8 @@
     "deadline_uncorrected_exact_known",
     "deadline_corrected_exact_known",
     "act1_complete",
-    "tower_conversion_observed"
+    "tower_conversion_observed",
+    "vane_ward_response_known",
+    "vane_ward_release_known"
   ]
 }
