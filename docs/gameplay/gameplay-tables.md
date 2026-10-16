@@ -257,9 +257,11 @@ Slice 7 does not add a formal quiet-footwork Skill. `method_slip_past` still has
 Act-1 redesign Slice 2a separately adds `sneaking` / Sneaking through
 `act_practice_quiet_footwork / m_practice_quiet_footwork`: time performance,
 quality `1.00`, `adaptive_self_practice`. Its per-Skill ceiling/rate/snap are
-`30 / 5.0 / 0.05`. The original lesson, all sentry Methods and camp content are
-unchanged; the old capability grants access only, never inferred competence or
-recognition. Field applications remain subsequent work.
+`30 / 5.0 / 0.05`. The original lesson and all sentry Methods remain unchanged;
+the old capability grants access only, never inferred competence or recognition.
+The implemented field application is the separate camp infiltration, with
+Sneaking time performance, quality `0.75` and `fixed_camp_infiltration` practice.
+Its current-loop access does not follow from historical camp success alone.
 
 ## Slice 6 teacher-raised ceiling table — shipped
 
