@@ -1527,6 +1527,11 @@
   ],
   "npcs": [
     {
+      "id": "sema",
+      "name": "Old Sema",
+      "role": "minor"
+    },
+    {
       "id": "serah",
       "name": "Serah Rook",
       "role": "minor"

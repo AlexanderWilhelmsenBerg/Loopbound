@@ -671,7 +671,7 @@ function patchedAct1Pack(): ContentPack {
     id: "act_tower_field_library",
     displayName: "Study Vane's field library",
     description:
-      "Annotated working texts, not beginner manuals. The margins assume years of fundamentals you may or may not have.",
+      "Annotated workings, not beginner manuals. Bring a foundation from Bellhollow’s study hall; Vane’s margins assume you already know the earlier forms.",
     regionId: "wizard_tower_outer",
     category: "Study",
     exertion: "None",

@@ -369,3 +369,23 @@ test("World follows the chase with the actual travel cost and keeps the creek se
   await importSave(page, nav, save);
   await expect(fallenOak).toBeEnabled();
 });
+
+test("Routes previews the next mapped leg without traveling or charging time", async ({ page }) => {
+  const { nav, save } = await bellhollowFixture(page);
+  save.loop.currentRegionId = "bandit_camp";
+  save.loop.worldState.path_open = true;
+  save.flags.map_known_wizard_tower_outer = true;
+  save.flags.map_known_forest_path = true;
+  save.persistent.journal.topics.push("topic_wizard_trail");
+  await importSave(page, nav, save);
+  await nav.getByRole("button", { name: /Routes/ }).click();
+  await page.getByRole("button", { name: "Tower Approach" }).press("Enter");
+  const clock = await page.locator(".world-clock").innerText();
+  await expect(page.getByText(/Known route: Forest Path → Tower Approach/)).toBeVisible();
+  await page.getByRole("button", { name: "Show first leg to Forest Path" }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Forest Path" })).toBeFocused();
+  await expect(page.getByRole("button", { name: /^Travel ·/ })).toBeEnabled();
+  await expect(page.locator(".world-clock")).toHaveText(clock);
+  await expect(page.getByRole("button", { name: "Bandit Camp, current location" })).toBeVisible();
+  await expectFits(page);
+});

@@ -202,7 +202,7 @@ function LogRow({ entry }: { entry: LogEntry }) {
         <span className="at">{safeDeadlineTimestampText(g.state, g.content, entry.atLoopSec, fmtLoopTime)}</span>
         {entry.kind && !spoken && <span className="log-kind">{entry.kind}</span>}
         {entry.title && <strong>{g.template(entry.title)}</strong>}
-        {entry.speaker && spoken && <span className="log-speaker">{entry.speaker}</span>}
+        {entry.speaker && spoken && <span className="log-speaker">{g.speakerName(entry.speaker)}</span>}
       </div>
       <div className="log-text">{g.template(entry.text)}</div>
     </div>

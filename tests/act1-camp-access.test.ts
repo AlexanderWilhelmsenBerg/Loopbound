@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cloneContent, validateEditableContent } from "../src/content/runtimeOverrides";
 import { setSkillCompetence, getSkillCompetence } from "../src/engine/skills";
+import { findKnownRoute } from "../src/ui/knownRoute";
 import { skipDialogue, veteranTestGame } from "./helpers";
 
 function approach(prepared = false) {
@@ -143,5 +144,21 @@ describe("Forest Path return narration", () => {
     g.state.loop.worldState.sentry_down = true;
     visit("forest_path");
     expect(reminders()).toHaveLength(1);
+  });
+});
+
+describe("Act I mapped route preview", () => {
+  it("points from the camp to the tower only via known, currently passable intermediates", () => {
+    const g = approach();
+    g.state.loop.currentRegionId = "bandit_camp";
+    g.state.flags.map_known_wizard_tower_outer = true;
+    g.state.persistent.journal.topics.push("topic_wizard_trail");
+    g.state.flags.bandit_wall_cleared = true;
+    expect(findKnownRoute(g.state, g.content, "wizard_tower_outer")).toEqual([]);
+    g.state.flags.map_known_forest_path = true;
+    expect(findKnownRoute(g.state, g.content, "wizard_tower_outer")).toEqual(["forest_path", "wizard_tower_outer"]);
+    g.state.loop.worldState.path_open = false;
+    expect(findKnownRoute(g.state, g.content, "wizard_tower_outer")).toEqual([]);
+    expect(g.state.loop.activeTask).toBeNull();
   });
 });

@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { game, useGameRev } from "../gameInstance";
 import { campRouteAdvisory, orchardAfterTheRaid } from "../worldIntel";
+import { findKnownRoute } from "../knownRoute";
 import { fmtLoopTime } from "../../engine/num";
 import { allConditionsMet } from "../../engine/conditions";
 import { regionKnown, regionUnlocked } from "../../engine/LoopManager";
@@ -67,6 +68,14 @@ export function MapView() {
   });
 
   const [selectedId, setSelectedId] = useState(loop.currentRegionId);
+  const focusRouteDetails = useRef(false);
+  const routeDetailsHeading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (!focusRouteDetails.current) return;
+    focusRouteDetails.current = false;
+    routeDetailsHeading.current?.focus();
+  }, [selectedId]);
   const current = g.content.regions[loop.currentRegionId];
   const selected = regions.find((region) => region.id === selectedId) ?? current;
   const selectedUnlocked = selected ? regionUnlocked(g.state, g.content, selected.id) : false;
@@ -77,6 +86,10 @@ export function MapView() {
   const selectedEff = selectedRoute?.effectiveTimeSec ?? 0;
   const arrivalWarning = selected ? g.arrivalWarning(selected.id) : null;
   const patrolAdvisory = selected ? campRouteAdvisory(g, selected.id) : null;
+  const mappedRoute = selected && selectedUnlocked && !selectedEdge && selected.id !== loop.currentRegionId
+    ? findKnownRoute(g.state, g.content, selected.id)
+    : [];
+  const nextLeg = mappedRoute[0] ? g.content.regions[mappedRoute[0]] : undefined;
   const selectedExertion = selectedEdge ? resolveActionSemantics(selectedEdge).exertion : null;
   const selectedAdvisory =
     selectedEdge && selectedExertion
@@ -269,7 +282,7 @@ export function MapView() {
 
       {selected && (
         <div className="card" style={{ marginTop: 12 }}>
-          <h3>{selected.displayName}</h3>
+          <h3 tabIndex={-1} ref={routeDetailsHeading}>{selected.displayName}</h3>
           <div className="dim">{g.template(orchardAfterTheRaid(g, selected.id) ?? selected.description)}</div>
 
           {knownSurvivalSources.length > 0 && (
@@ -342,7 +355,22 @@ export function MapView() {
             </div>
           )}
           {selected.id !== loop.currentRegionId && selectedUnlocked && !selectedEdge && (
-            <div className="hint" style={{ marginTop: 8 }}>No direct route from {current?.displayName}.</div>
+            <div className="route-execute" style={{ marginTop: 8 }}>
+              {nextLeg ? (
+                <>
+                  <div className="hint">
+                    Known route: {mappedRoute.map((id) => g.content.regions[id].displayName).join(" → ")}.
+                    Take one leg at a time.
+                  </div>
+                  <button className="small" type="button" onClick={() => {
+                    focusRouteDetails.current = true;
+                    setSelectedId(nextLeg.id);
+                  }}>
+                    Show first leg to {nextLeg.displayName}
+                  </button>
+                </>
+              ) : <div className="hint">No known passable route from {current?.displayName}.</div>}
+            </div>
           )}
         </div>
       )}
