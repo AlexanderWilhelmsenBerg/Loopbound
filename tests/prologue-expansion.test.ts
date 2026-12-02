@@ -44,12 +44,12 @@ describe("expanded prologue chase", () => {
     expect(giveUpEffects.some((effect) => effect.type === "endLoop")).toBe(true);
   });
 
-  it("explicitly directs the player to Routes after shadowing the bandits", () => {
+  it("hands off the chase in-world at the Old Stile", () => {
     const event = content.storyEvents.find((e) => e.id === "evt_chase_started");
     expect(event?.effects).toContainEqual({ type: "showDialogue", dialogueId: "dlg_routes_handoff" });
 
     const handoff = content.dialogues.dlg_routes_handoff.lines.map((line) => line.text).join(" ");
-    expect(handoff).toMatch(/Open Routes/i);
+    expect(handoff).not.toMatch(/Open Routes/i);
     expect(handoff).toMatch(/Old Stile/i);
   });
 

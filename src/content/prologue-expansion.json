@@ -6,7 +6,7 @@
     {
       "id": "act_run_for_help",
       "displayName": "Run for help",
-      "description": "Bellhollow. Someone older. Someone armed. Run.",
+      "description": "Bellhollow has armed adults. By the time you bring them back, the torchlight may be gone.",
       "regionId": "orchard_row",
       "repeatable": false,
       "visibleIf": [
@@ -177,7 +177,7 @@
       "effects": [
         { "type": "setLoopFlag", "flag": "chase_started", "value": true },
         { "type": "showDialogue", "dialogueId": "dlg_routes_handoff" },
-        { "type": "log", "text": "You keep the torchlight in sight. Open Routes and travel to The Old Stile." }
+        { "type": "log", "text": "You keep the torchlight in sight. It dips beyond the Old Stile." }
       ]
     },
     {
@@ -299,7 +299,7 @@
       "lines": [
         { "speaker": "narration", "text": "You keep far enough back that they never see you, close enough that the torchlight never quite disappears." },
         { "speaker": "narration", "text": "The riders leave Orchard Row through the broken old stile. The chase has moved beyond this area." },
-        { "speaker": "narration", "text": "Open Routes and travel to The Old Stile to keep following them." }
+        { "speaker": "narration", "text": "Past the Old Stile, a torch tips sideways. The riders are still close enough to follow." }
       ]
     },
     {

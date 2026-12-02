@@ -588,7 +588,7 @@
       "id": "topic_bandit_movements",
       "category": "intel",
       "title": "Bandit Patrol Routes",
-      "entryText": "The bandits rotate camp guards every hour. Coverage is lightest at dawn, and the west trail sentry stands alone."
+      "entryText": "The bandits rotate camp guards every hour. Coverage is lightest at dawn, but the cart track stays exposed. Watch long enough to trace a covered route; knowing the patrol rhythm alone won’t get you inside."
     },
     {
       "id": "topic_wizard_trail",

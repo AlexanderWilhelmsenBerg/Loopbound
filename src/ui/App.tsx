@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { game, useGameRev } from "./gameInstance";
 import { fmt, fmtLoopTime } from "../engine/num";
 import { isSkillKnown } from "../engine/skills";
+import { trackingIntroduced } from "./worldIntel";
 import { formatHealth, healthSeverity } from "../engine/health";
 import {
   activeCatastropheDeadlineProjection,
@@ -92,7 +93,7 @@ export function App() {
             onClick={() => setTab(t.id)}
           >
             <span className="glyph">{t.glyph}</span>
-            <span>{t.id === "memory" && Object.values(g.content.skills).some((skill) => isSkillKnown(g.state, skill.id)) ? "Learning" : t.label}</span>
+            <span>{t.id === "memory" && (trackingIntroduced(g) || Object.values(g.content.skills).some((skill) => isSkillKnown(g.state, skill.id))) ? "Learning" : t.label}</span>
             {t.id === "journal" && journalFound > journalSeen && (
               <span
                 className="badge"

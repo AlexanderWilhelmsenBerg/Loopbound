@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { game, useGameRev } from "../gameInstance";
+import { campRouteAdvisory } from "../worldIntel";
 import { fmtLoopTime } from "../../engine/num";
 import { allConditionsMet } from "../../engine/conditions";
 import { regionKnown, regionUnlocked } from "../../engine/LoopManager";
@@ -74,6 +75,8 @@ export function MapView() {
     ? resolveTravelEdgeTime(g.state, g.content, selectedEdge, loop.currentRegionId)
     : null;
   const selectedEff = selectedRoute?.effectiveTimeSec ?? 0;
+  const arrivalWarning = selected ? g.arrivalWarning(selected.id) : null;
+  const patrolAdvisory = selected ? campRouteAdvisory(g, selected.id) : null;
   const selectedExertion = selectedEdge ? resolveActionSemantics(selectedEdge).exertion : null;
   const selectedAdvisory =
     selectedEdge && selectedExertion
@@ -172,8 +175,7 @@ export function MapView() {
     <div className="view">
       <h2 className="screen-title">Routes</h2>
       <p className="dim">
-        Your map only contains places you actually know about. Map positions are editable content,
-        and journeys teach the terrain you actually travel. Leaving {current?.displayName ?? "this area"} is currently{" "}
+        Your map only contains places you actually know about. Journeys teach you the terrain you travel. Leaving {current?.displayName ?? "this area"} is currently{" "}
         <strong>{localTravelSpeed.toFixed(2)}×</strong> faster from route familiarity.
       </p>
 
@@ -269,9 +271,6 @@ export function MapView() {
         <div className="card" style={{ marginTop: 12 }}>
           <h3>{selected.displayName}</h3>
           <div className="dim">{g.template(selected.description)}</div>
-          <div className="hint" style={{ marginTop: 6 }}>
-            Map position: {Math.round(positions[selected.id].x)}, {Math.round(positions[selected.id].y)}
-          </div>
 
           {knownSurvivalSources.length > 0 && (
             <div className="known-here" aria-label="Known local preparation">
@@ -309,9 +308,14 @@ export function MapView() {
                   <span className="survival-advisory">⚠ {selectedAdvisory}</span>
                 )}
               </div>
-              {g.arrivalWarning(selected.id) && <div id="arrival-danger-warning" className="health-risk-tag">⚠ Known danger — {g.arrivalWarning(selected.id)}</div>}
+              {(arrivalWarning || patrolAdvisory) && (
+                <div id="arrival-danger-warning" className="health-risk-tag">
+                  {arrivalWarning && <div>⚠ Known danger — {arrivalWarning}</div>}
+                  {patrolAdvisory && <div>{patrolAdvisory}</div>}
+                </div>
+              )}
               <button
-                aria-describedby={g.arrivalWarning(selected.id) ? "arrival-danger-warning" : undefined}
+                aria-describedby={arrivalWarning || patrolAdvisory ? "arrival-danger-warning" : undefined}
                 disabled={busy || travelBlockedByForcedAction}
                 title={
                   travelBlockedByForcedAction

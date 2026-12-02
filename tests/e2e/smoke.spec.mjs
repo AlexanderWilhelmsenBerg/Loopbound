@@ -767,6 +767,11 @@ test("Slice 8 fatal summary takes accessible focus and continues by keyboard", a
   await page.keyboard.press("Tab");
   await expect(beginNextLoop).toBeFocused();
   await page.keyboard.press("Tab");
+  const breakdown = dialog.getByText("Full loop breakdown", { exact: true });
+  await expect(breakdown).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByRole("heading", { name: "Experience retained" })).toBeVisible();
+  await page.keyboard.press("Tab");
   await expect(beginNextLoop).toBeFocused();
   await page.keyboard.press("Enter");
 

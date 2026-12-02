@@ -80,6 +80,10 @@ test("camp route warnings use retained observation and disappear for a prepared 
   const route = page.locator(".route-execute");
   await expect(route.getByRole("button", { name: /Travel/ })).toBeEnabled();
   await expect(route).not.toContainText("Known danger");
+  await expect(route).not.toContainText("the cart track is exposed");
+  save.persistent.journal.topics.push("topic_bandit_movements");
+  await importSave(page, nav, save); await selectCamp();
+  await expect(route).toContainText("the cart track is exposed");
   save.persistent.journal.topics.push("topic_camp_guarded_approach");
   await importSave(page, nav, save); await selectCamp();
   await expect(route).toContainText("Known danger — the guarded approach exposes you to the patrol.");
@@ -91,6 +95,7 @@ test("camp route warnings use retained observation and disappear for a prepared 
   save.persistent.progress["skill:sneaking:competence"] = 5;
   await importSave(page, nav, save); await selectCamp();
   await expect(route).not.toContainText("Known danger");
+  await expect(route).not.toContainText("the cart track is exposed");
 });
 
 test("Sema's delivery shows exact physical costs and resets the key at phone width", async ({ page }) => {
@@ -304,4 +309,45 @@ test("Sneaking cancellation retains learning without recognition until positive 
   await expect(skill).toContainText("this loop");
   await expect(page.getByRole("heading", { name: "Mastery / Familiarity" })).toBeVisible();
   await expectFits(page);
+});
+
+test("Toren's completed lesson gives an old save a practice lead, not competence", async ({ page }) => {
+  const { nav, save } = await bellhollowFixture(page);
+  save.flags.tracking_curriculum_known = true;
+  save.flags.map_known_bandit_camp = true;
+  save.loop.currentRegionId = "forest_path";
+  save.loop.worldState.path_open = true;
+  await importSave(page, nav, save);
+  const work = page.locator(".action-row", { hasText: "Trace a covered approach" });
+  await expect(work).toContainText("Needs more Tracking practice");
+  await expect(work).toContainText("western bracken");
+  await nav.getByRole("button", { name: /Learning/ }).click();
+  await expect(page.getByText("Introduced · not yet practiced")).toBeVisible();
+  await expectFits(page);
+});
+
+test("World follows the chase with the actual travel cost and keeps the creek search", async ({ page }) => {
+  const { nav, save } = await bellhollowFixture(page);
+  delete save.flags.wore_amulet_once;
+  save.flags.map_known_orchard_gate = true;
+  save.flags.map_known_fallen_oak = true;
+  save.loop.loopNumber = 1;
+  save.loop.currentRegionId = "orchard_row";
+  save.loop.worldState = { raid_happened: true, chase_started: true };
+  await importSave(page, nav, save);
+  const next = page.getByRole("button", { name: /Follow the trail to The Old Stile · 5m 0s/ });
+  await expect(next).toBeEnabled();
+  await next.focus();
+  await next.press("Enter");
+  await expect(page.getByText(/Traveling to The Old Stile/)).toBeVisible();
+  await expectFits(page);
+
+  save.loop.currentRegionId = "creek_ford";
+  save.loop.worldState.left_orchard = true;
+  await importSave(page, nav, save);
+  const fallenOak = page.getByRole("button", { name: /Follow the trail to The Fallen Oak/ });
+  await expect(fallenOak).toHaveCount(0);
+  save.loop.worldState.trail_found = true;
+  await importSave(page, nav, save);
+  await expect(fallenOak).toBeEnabled();
 });

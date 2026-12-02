@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
 import { game, useGameRev } from "../gameInstance";
+import { regionKnown, regionUnlocked } from "../../engine/LoopManager";
+import { trackingPracticeLead } from "../worldIntel";
 import { fmt, fmtLoopTime, D } from "../../engine/num";
 import {
   actionMasteryBreakdown,
   actionProgressionBreakdown,
+  resolveTravelEdgeTime,
   actionSpeedMultiplier,
   depositCap,
   depositRemaining,
@@ -37,6 +40,7 @@ export function WorldView() {
 
   return (
     <div className="view">
+      <ChaseContinuation />
       <StoryLog />
 
       <RegionKnowledge />
@@ -49,6 +53,38 @@ export function WorldView() {
 
       <Generators />
     </div>
+  );
+}
+
+// A forward prompt for the linear prologue only. The map remains available
+// for other routes; the existing region gates and travel engine still decide.
+const chaseForward: Partial<Record<string, string>> = {
+  orchard_row: "orchard_gate",
+  orchard_gate: "briar_lane",
+  briar_lane: "creek_ford",
+  creek_ford: "fallen_oak",
+  fallen_oak: "amulet_hollow",
+};
+
+function ChaseContinuation() {
+  const g = game();
+  const { loop } = g.state;
+  if (g.state.flags.wore_amulet_once || !loop.worldState.chase_started || loop.ended || g.forcedAction()) return null;
+  const current = g.content.regions[loop.currentRegionId];
+  const nextId = chaseForward[loop.currentRegionId];
+  if (!nextId || !regionKnown(g.state, g.content, nextId) || !regionUnlocked(g.state, g.content, nextId)) return null;
+  const next = g.content.regions[nextId];
+  const edge = current?.travelEdges.find((entry) => entry.toRegionId === nextId);
+  if (!edge || !next) return null;
+  const time = resolveTravelEdgeTime(g.state, g.content, edge, loop.currentRegionId).effectiveTimeSec;
+  return (
+    <section className="card route-execute" aria-label="Follow the trail">
+      <h3>On the trail</h3>
+      {current.id !== "orchard_row" && <p className="dim">{g.template(current.description)}</p>}
+      <button className="primary" type="button" disabled={loop.activeTask !== null} onClick={() => g.travelTo(nextId)}>
+        Follow the trail to {next.displayName} · {fmtLoopTime(time)}
+      </button>
+    </section>
   );
 }
 
@@ -452,6 +488,9 @@ function LockedMethodCard({ action, method }: { action: ActionDef; method: Actio
     baseReason === "Need water" ||
     baseReason === "Need food" ||
     baseReason === "Need water and food";
+  const practiceLead = action.id === "act_trace_camp_approach" && baseReason === method.lockedHint
+    ? trackingPracticeLead(g)
+    : null;
   const reason =
     resolveActionSemantics(action, method).category === "Rest" && genericNeedReason
       ? `${baseReason} before resting`
@@ -470,6 +509,7 @@ function LockedMethodCard({ action, method }: { action: ActionDef; method: Actio
         <strong>Unavailable</strong>
       </div>
       <div className="hint">{reason}</div>
+      {practiceLead && <div className="hint">{practiceLead}</div>}
       {g.methodKnownDangerWarning(method) && <div className="health-risk-tag">⚠ Known danger — {g.methodKnownDangerWarning(method)}</div>}
     </div>
   );
