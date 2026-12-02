@@ -1,0 +1,184 @@
+import type { ActionDef, ActionMethod, Condition, ContentPack, Effect } from "../model/content";
+import { mapKnowledgeFlag } from "../engine/LoopManager";
+import { scrollQuestFirstHalf } from "./scrollQuestFirstHalf";
+import { scrollQuestSecondHalf } from "./scrollQuestSecondHalf";
+import type { QuestBeat, ScrollQuestSpec } from "./scrollQuestTypes";
+
+export const scrollQuests = [...scrollQuestFirstHalf, ...scrollQuestSecondHalf];
+
+const flag = (name: string, equals = true): Condition => ({ type: "flag", flag: name, equals });
+const local = (name: string, equals = true): Condition => ({ type: "loopFlag", flag: name, equals });
+const supplyNames = { life: "Fresh pulse-root", evocation: "Clean fireglass", manaControl: "Willow wedge", magitek: "Relay fitting", transmutation: "Quarry sample", manaFusion: "Matched slips" } as const;
+
+const fieldwork = {
+  life: { closesAt: 3, closes: "The hare tires after the third bell.", alternative: "Follow the thread that moves with the caster", lesson: "A thread following the witch's hand is her own current. It tells you nothing about the hare; on a fresh attempt, follow the injured foot instead." },
+  evocation: { closesAt: 3, closes: "After the third bell the ridge glare hides the reflection.", alternative: "Open the soot-black vane", lesson: "The dark vane collects soot because it faces the wrong way. Next time open the clean north vane, as the service arrows show." },
+  manaControl: { closesAt: 4, closes: "At the fourth bell the miller diverts the race.", alternative: "Shut the steady intake", lesson: "Diverting the intake only slows the wheel. The return still surges. Brace the return and bleed its surplus into the empty channel next loop." },
+  magitek: { closesAt: 3, closes: "The relay is in market service after the third bell.", alternative: "Route the near contact back into the same bell", lesson: "The near contact rang the wrong bell twice. The far contact is the actual return. Bring another fitting and put that return on the separate line." },
+  transmutation: { closesAt: 4, closes: "The quarry's assay slab is needed for work after the fourth bell.", alternative: "Work from the surface colour alone", lesson: "Surface colour matched, but the seam was wrong and the stone blurred. On the next attempt use the grain and the sound together." },
+  manaFusion: { closesAt: 4.5, closes: "The clearing loses its steady shade halfway past the fourth bell.", alternative: "Let the flame lead and add the current afterwards", lesson: "The spark spent itself before the return was open. On another loop establish a return path first and only then join the second working." },
+} as const;
+
+const edges = (toRegionId: string) => ({
+  toRegionId,
+  baseTimeCostSec: 900,
+  category: "Travel" as const,
+  exertion: "Light" as const,
+  persistence: ["loopLocalPhysicalOutcome", "persistentMastery"] as const,
+});
+
+/** Authoring adapter only. These quests use normal map, action, reset and XP semantics. */
+export function installScrollQuests(core: ContentPack, act: ContentPack): void {
+  const actions = act.actions ??= [];
+  const events = act.storyEvents ??= [];
+  const topics = act.journalTopics ??= [];
+  const flags = act.flagsDefined ??= [];
+  const regions = core.regions ??= [];
+  const resources = core.resources ??= [];
+  const npcs = act.npcs ??= [];
+  if (!npcs.some(npc => npc.id === "witch")) {
+    npcs.push({ id: "witch", name: "The witch", role: "minor" });
+  }
+
+  for (const { school, site, prerequisites, intro, observe, gather, trial, reward } of scrollQuests) {
+    const prefix = `scroll_${school}`;
+    const met = `${prefix}_lead`;
+    const observed = `${prefix}_observed`;
+    const tried = `${prefix}_tried`;
+    const spent = `${prefix}_spent_this_loop`;
+    const closed = `${prefix}_closed_this_loop`;
+    const failed = `${prefix}_wrong_this_loop`;
+    const window = fieldwork[school];
+    const supply = `${prefix}_supply`;
+    resources.push({ id: supply, displayName: supplyNames[school], icon: "◇", startAmount: 0, showFromStart: false });
+    const foundation = `magic_${school}_foundation_known`;
+    const tierOne = `school_${school}_known`;
+    const tierTwo = `magic_${school}_tier_2_known`;
+    flags.push(met, observed, tried, foundation, tierOne, tierTwo);
+
+    if (site) {
+      const parent = regions.find(region => region.id === site.parent);
+      if (!parent) throw new Error(`Scroll quest ${school} has unknown parent ${site.parent}`);
+      const toSite = edges(site.id);
+      const fromSite = edges(site.parent);
+      parent.travelEdges.push({ ...toSite, persistence: [...toSite.persistence] });
+      regions.push({
+        id: site.id,
+        displayName: site.displayName,
+        description: site.description,
+        mapPosition: { x: site.x, y: site.y },
+        unlockCondition: [flag(met)],
+        unlockHint: intro.memory,
+        travelEdges: [{ ...fromSite, persistence: [...fromSite.persistence] }],
+        generatorsAvailable: [],
+      });
+      flags.push(mapKnowledgeFlag(site.id));
+    }
+
+    events.push({
+      id: `evt_${prefix}_window_closed`,
+      trigger: { type: "inLoopBoundary", sec: window.closesAt * 3600 },
+      conditions: [flag(observed), flag(tierTwo, false), local(spent, false)],
+      displayName: window.closes,
+      effects: [
+        { type: "setLoopFlag", flag: closed, value: true },
+        { type: "interruptActiveTask", actionId: `act_${prefix}_trial`, logText: window.closes },
+        { type: "interruptActiveTask", actionId: `act_${prefix}_reward`, logText: window.closes },
+      ],
+      priority: 70,
+    });
+    const failureTopic = `topic_${prefix}_wrong_approach`;
+    topics.push({ id: failureTopic, category: "intel", title: `What went wrong: ${trial.title}`, entryText: window.lesson });
+    events.push({
+      id: `evt_${prefix}_wrong_approach`,
+      trigger: { type: "actionPerformed", actionId: `act_${prefix}_trial` },
+      conditions: [local(failed)],
+      effects: [{ type: "grantJournal", topicId: failureTopic }, { type: "log", text: window.lesson }],
+      priority: 40,
+    });
+
+    const make = (
+      kind: "intro" | "observe" | "gather" | "trial" | "reward",
+      beat: QuestBeat,
+      category: ActionDef["category"],
+      visibleIf: Condition[],
+      requirements: Condition[],
+      lockedHint: string,
+      grants: NonNullable<ActionMethod["grants"]>,
+      learned: boolean,
+      usesSupply = false,
+    ) => {
+      const id = `act_${prefix}_${kind}`;
+      const atCamp: Condition[] = beat.regionId === "bandit_camp" ? [local("camp_infiltrated")] : [];
+      actions.push({
+        id,
+        displayName: beat.title,
+        description: kind === "trial" || kind === "reward" ? `${beat.description} ${window.closes}` : beat.description,
+        regionId: beat.regionId,
+        category,
+        exertion: category === "Gather" || category === "Explore" ? "Light" : "None",
+        persistence: learned ? ["persistentCompletion"] : ["loopLocalPhysicalOutcome"],
+        repeatable: false,
+        visibleIf: [...visibleIf, ...atCamp],
+        methods: [{
+          id: `m_${prefix}_${kind}`,
+          label: beat.label,
+          baseTimeCostSec: beat.seconds ?? 900,
+          primaryStat: "instruction:fieldwork",
+          animationCategory: category === "Study" ? "study_solo" : "explore",
+          mastery: { taskRepGain: 0, groupRepGain: 0 },
+          ...(requirements.length ? { requirements, lockedHint } : {}),
+          grants,
+          ...(usesSupply ? { costs: [{ resourceId: supply, amount: 1 }] } : {}),
+        }, ...(kind === "trial" ? [{
+          id: `m_${prefix}_try_alternative`,
+          label: window.alternative,
+          baseTimeCostSec: beat.seconds ?? 900,
+          primaryStat: "instruction:fieldwork",
+          animationCategory: "study_solo",
+          mastery: { taskRepGain: 0, groupRepGain: 0 },
+          requirements,
+          lockedHint,
+          costs: [{ resourceId: supply, amount: 1 }],
+          grants: [
+            { type: "setLoopFlag" as const, flag: spent, value: true },
+            { type: "setLoopFlag" as const, flag: failed, value: true },
+          ],
+        }] : [])],
+      });
+      if (!beat.memory) return;
+      const topicId = `topic_${prefix}_${kind}`;
+      topics.push({ id: topicId, category: "intel", title: beat.title, entryText: beat.memory });
+      const effects: Effect[] = [{ type: "grantJournal", topicId }];
+      if (school === "life" && (kind === "observe" || kind === "reward")) {
+        const dialogueId = `dlg_${prefix}_${kind}`;
+        const dialogues = act.dialogues ??= [];
+        dialogues.push({
+          id: dialogueId, pausesSim: true,
+          lines: [{ speaker: "witch", text: kind === "observe"
+            ? "Watch the hare, not my hand. If the thread moves with me, it tells us nothing about the foot."
+            : "There. Slack the thread and the pulse stays with the hare. At the tower, ask which direction the life is flowing." }],
+        });
+        effects.push({ type: "showDialogue", dialogueId });
+      }
+      events.push({ id: `evt_${prefix}_${kind}`, trigger: { type: "actionPerformed", actionId: id }, ...(kind === "trial" ? { conditions: [flag(tried)] } : {}), effects, priority: 50 });
+    };
+
+    make("intro", intro, "Social", [flag("wore_amulet_once"), flag(tierTwo, false), flag(met, false)], prerequisites ?? [],
+      "the earlier practical schools and a source lead",
+      [{ type: "setFlag", flag: met, value: true }, ...(site ? [{ type: "setFlag" as const, flag: mapKnowledgeFlag(site.id), value: true }] : [])], true);
+    make("observe", observe, "Explore", [flag(met), flag(observed, false)], [], "",
+      [{ type: "setFlag", flag: observed, value: true }, { type: "setLoopFlag", flag: spent, value: true }], true);
+    make("gather", gather, "Gather", [flag(observed), flag(tierTwo, false)], [local(spent, false)],
+      "a fresh loop: the first attempt already disturbed this work",
+      [{ type: "resource", resourceId: supply, amount: 1 }], false);
+    make("trial", trial, "Study", [flag(observed), flag(tried, false)], [local(spent, false), local(closed, false)],
+      `the remembered material, a fresh loop, and the working window. ${window.closes}`,
+      [{ type: "setFlag", flag: tried, value: true }, { type: "setFlag", flag: foundation, value: true }, { type: "setFlag", flag: tierOne, value: true },
+        { type: "setLoopFlag", flag: spent, value: true }], true, true);
+    make("reward", reward, "Study", [flag(tried), flag(tierTwo, false)],
+      [local(spent, false), local(closed, false), { type: "aptitudeAtLeast", school, level: 1 }],
+      `practical tier I, a fresh loop and material, and the working window. ${window.closes}`,
+      [{ type: "setFlag", flag: tierTwo, value: true }, { type: "setLoopFlag", flag: spent, value: true }], true, true);
+  }
+}

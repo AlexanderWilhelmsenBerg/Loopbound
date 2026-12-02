@@ -22,8 +22,7 @@ function readEvocationFoundation(g: ReturnType<typeof veteranTestGame>) {
     expect(g.performAction("act_read_magic_foundation_glyphs")).toBe(true);
     g.advanceLoop(900);
   }
-  expect(g.performAction("act_find_sema_reference_scrolls")).toBe(true);
-  g.advanceLoop(300);
+  g.state.flags.magic_reference_sources_legacy = true;
   for (let i = 0; i < 4; i++) {
     expect(g.performAction("act_read_magic_foundation_evocation")).toBe(true);
     g.advanceLoop(900);
@@ -204,7 +203,7 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
         }
       }
     }
-    expect(setters).toEqual(["act_sema_reference_scrolls/m_learn_manaControl_tier_1"]);
+    expect(setters).toEqual(["act_sema_reference_scrolls/m_learn_manaControl_tier_1", "act_scroll_manaControl_trial/m_scroll_manaControl_trial"]);
   });
 
   it("requires a real book/tutor source before a school can be practiced", () => {

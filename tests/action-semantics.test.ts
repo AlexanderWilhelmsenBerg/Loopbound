@@ -35,6 +35,7 @@ const expectedActions: Record<string, ExpectedSemantics> = {
   act_gather_hollow_lanterncap: ["Gather", "None", ["loopLocalPhysicalOutcome"]],
   act_find_sema_reference_scrolls: ["Social", "None", ["persistentCompletion"]],
   act_sema_reference_scrolls: ["Study", "None", ["persistentCompletion"]],
+  act_watch_hollow_shrine_glyphs: ["Study", "Light", ["persistentCompletion"]],
   act_read_hollow_shrine_glyphs: ["Study", "Light", ["persistentCompletion"]],
   act_taste_unknown_fungus: ["Consume", "None", ["persistentCompletion"]],
   act_ask_sema_about_archive: ["Social","None",["persistentCompletion"]],
@@ -121,6 +122,14 @@ const expectedActions: Record<string, ExpectedSemantics> = {
   act_explore_wizard_tower_outer: ["Explore", "Light", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
 };
 
+for (const school of ["life", "evocation", "manaControl", "magitek", "transmutation", "manaFusion"]) {
+  expectedActions[`act_scroll_${school}_intro`] = ["Social", "None", ["persistentCompletion"]];
+  expectedActions[`act_scroll_${school}_observe`] = ["Explore", "Light", ["persistentCompletion"]];
+  expectedActions[`act_scroll_${school}_gather`] = ["Gather", "Light", ["loopLocalPhysicalOutcome"]];
+  expectedActions[`act_scroll_${school}_trial`] = ["Study", "None", ["persistentCompletion"]];
+  expectedActions[`act_scroll_${school}_reward`] = ["Study", "None", ["persistentCompletion"]];
+}
+
 describe("Slice 2 action semantics", () => {
   it("supports exactly the canonical category, exertion and persistence vocabularies", () => {
     expect(ACTION_CATEGORIES).toEqual([
@@ -198,7 +207,7 @@ describe("Slice 2 action semantics", () => {
 
   it("classifies the complete action inventory exactly", () => {
     const content = loadContent();
-    expect(Object.keys(expectedActions)).toHaveLength(99);
+    expect(Object.keys(expectedActions)).toHaveLength(130);
     expect(Object.keys(content.actions).sort()).toEqual(Object.keys(expectedActions).sort());
 
     for (const [id, [category, exertion, persistence]] of Object.entries(expectedActions)) {

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { SchoolId } from "../src/model/types";
+import { scrollQuests } from "../src/content/scrollQuests";
+import { cloneContent } from "../src/content/runtimeOverrides";
+import { LoopboundGame } from "../src/engine/LoopboundGame";
 import { explorationActionId, explorationProgress } from "../src/engine/modifiers";
 import { getSkillCompetence } from "../src/engine/skills";
 import { newTestGame, skipDialogue } from "./helpers";
@@ -134,6 +137,73 @@ function noviceJourney() {
     goForest, goCamp, gatherCommission, openCabinet, stockLongLoop, freshCabinetLoop, studyTo, waitForCatastrophe };
 }
 
+/** Hypothesis test only: these thresholds are not the shipping balance. */
+function tryShorterClocks(prepared: LoopboundGame) {
+  const content = cloneContent(prepared.content);
+  const coupling = content.storyEvents.find(e => e.id === "evt_terminal_coupling_deadline");
+  expect(coupling?.trigger.type).toBe("inLoopBoundary");
+  if (coupling?.trigger.type !== "inLoopBoundary") throw new Error("Missing coupling boundary");
+  coupling.trigger.sec = 5 * 3600;
+  content.balance.doomClockTotalSec = 12 * 3600;
+  content.catastropheProfiles.catastrophe_uncorrected.absoluteDeadlineSec = 12 * 3600;
+  const oldForecast = content.storyEvents.find(e => e.id === "evt_old_catastrophe_window_passed");
+  if (oldForecast?.trigger.type === "inLoopBoundary") oldForecast.trigger.sec = 12 * 3600;
+  const g = new LoopboundGame(content);
+  g.state = g.freshState();
+  expect(g.importSave(prepared.exportSave())).toBe(true);
+  const settle = () => {
+    for (let i = 0; g.state.loop.activeTask && !g.state.loop.ended && i < 6; i++) {
+      g.advanceLoop(Math.max(0.001, g.state.loop.activeTask.remainingLoopSec));
+      skipDialogue(g);
+    }
+    expect(g.state.loop.activeTask).toBeNull();
+  };
+  const act = (id: string, method?: string) => {
+    expect(g.performAction(id, method), id).toBe(true);
+    settle();
+  };
+  const go = (region: string) => {
+    expect(g.travelTo(region), region).toBe(true);
+    settle();
+  };
+  const rewind = () => {
+    if (!g.state.loop.ended) g.voluntaryReset();
+    g.beginNextLoop();
+    skipDialogue(g);
+  };
+  rewind();
+  expect(g.state.loop.doomClock.totalDurationSec).toBe(12 * 3600);
+  act("act_overchannel");
+  go("forest_path"); go("wizard_tower_outer");
+  for (let i = 0; i < 4; i++) act("act_study_vane_ward");
+  act("act_crack_tower_gate_lock"); go("wizard_tower_inner");
+  act("act_release_vane_ward");
+  for (const id of ["act_study_ritual_rings", "act_read_anchor_bindings", "act_trace_mana_flows",
+    "act_run_scale_calculation", "act_fuse_the_proof", "act_read_candidate_screening", "act_read_vane_authorization"]) act(id);
+  // The ward-investigation route misses the rescue, but its evidence carries.
+  expect(g.state.loop.inLoopClockSec).toBeGreaterThan(5 * 3600);
+  expect(g.state.loop.worldState.terminal_coupling).toBe("coupled");
+  expect(g.performAction("act_confront_wizard", "m_present_proof")).toBe(false);
+  const researchSec = g.state.loop.inLoopClockSec;
+  go("wizard_tower_outer"); go("forest_path"); go("village_bellhollow");
+  for (let i = 0; !g.state.loop.ended && i < 250; i++) act("act_practice_quiet_footwork");
+  expect(g.state.loop.ended?.cause).toBe("doom_clock_expired");
+  expect(g.state.loop.inLoopClockSec).toBeCloseTo(12 * 3600, 4);
+  expect(g.state.persistent.journal.topics).toContain("knowledge_catastrophe_uncorrected_observed");
+  expect(g.state.loop.worldState.terminal_coupling).toBe("coupled");
+  rewind();
+  go("forest_path"); go("wizard_tower_outer");
+  act("act_crack_tower_gate_lock"); go("wizard_tower_inner");
+  act("act_confront_wizard", "m_present_proof");
+  const rescueSec = g.state.loop.inLoopClockSec;
+  expect(rescueSec).toBeLessThan(5 * 3600);
+  expect(g.state.loop.worldState.terminal_coupling).toBe("prevented");
+  expect(g.state.loop.doomClock.totalDurationSec).toBe(120 * 3600);
+  expect(g.state.loop.resources.sema_archive_key.eq(0)).toBe(true);
+  expect(g.state.loop.worldState.ward_released).not.toBe(true);
+  return { researchSec, rescueSec };
+}
+
 describe("Act-1 redesign integrated player journey", () => {
   it("earns the novice route, observes both endings, and repeats a faster remembered rescue without synthetic progression", () => {
     const route = noviceJourney();
@@ -201,28 +271,54 @@ describe("Act-1 redesign integrated player journey", () => {
     goBellhollow(); finish("act_listen_gossip");
     expect(g.state.persistent.lore).toContain("lore_vane_kindness");
 
-    // Access, literacy, formulas and practical Aptitude are four distinct steps.
-    freshCabinetLoop();
-    for (const school of ["evocation", "manaControl", "transmutation", "life", "manaFusion"] as const) {
-      const before = g.state.persistent.aptitude[school].level;
-      for (let i = 0; i < 4; i++) finish(`act_read_magic_foundation_${school}`);
+    // Scrolls are earned by separate physical windows across actual resets.
+    studyTo("glyphs", 1);
+    goHollow(); finish("act_watch_hollow_shrine_glyphs");
+    expect(g.performAction("act_read_hollow_shrine_glyphs")).toBe(false);
+    reset();
+    finish("act_read_hollow_shrine_glyphs"); studyTo("glyphs", 2);
+    function questTravel(target: string) {
+      if (g.state.loop.currentRegionId === target) return;
+      const currentSite = scrollQuests.find(q => q.site?.id === g.state.loop.currentRegionId)?.site;
+      if (currentSite) travel(currentSite.parent);
+      if (target === "amulet_hollow") return goHollow();
+      if (target === "village_bellhollow") return goBellhollow();
+      if (target === "forest_path") return goForest();
+      if (target === "bandit_camp") return goCamp();
+      const site = scrollQuests.find(q => q.site?.id === target)?.site;
+      if (!site) throw new Error(`Unknown scroll quest site: ${target}`);
+      questTravel(site.parent);
+      travel(site.id);
+    }
+    for (const school of ["evocation", "manaControl", "life", "magitek", "transmutation", "manaFusion"] as const) {
+      const quest = scrollQuests.find(q => q.school === school)!;
+      const id = `act_scroll_${school}`;
+      reset();
+      questTravel(quest.intro.regionId); finish(`${id}_intro`);
+      questTravel(quest.observe.regionId); finish(`${id}_observe`);
+      questTravel(quest.gather.regionId);
+      expect(g.performAction(`${id}_gather`)).toBe(false);
+      reset();
+      questTravel(quest.trial.regionId);
+      expect(g.performAction(`${id}_trial`)).toBe(false); // No current sample.
+      questTravel(quest.gather.regionId); finish(`${id}_gather`);
+      questTravel(quest.trial.regionId); finish(`${id}_trial`);
       expect(g.state.flags[`magic_${school}_foundation_known`]).toBe(true);
-      expect(g.state.persistent.aptitude[school].level).toBe(before);
+      studyTo(school, 1);
+      expect(g.performAction(`${id}_reward`)).toBe(false); // Cannot reuse a spent experiment.
+      reset();
+      expect(g.state.loop.resources[`scroll_${school}_supply`].eq(0)).toBe(true);
+      questTravel(quest.gather.regionId); finish(`${id}_gather`);
+      questTravel(quest.reward.regionId); finish(`${id}_reward`);
+      expect(g.state.persistent.journal.topics).toContain(`topic_scroll_${school}_reward`);
+      studyTo(school, 2);
     }
-    for (const school of ["evocation", "manaControl", "transmutation"] as const) {
-      finish("act_sema_reference_scrolls", `m_learn_${school}_tier_1`); studyTo(school, 1);
-    }
-    studyTo("glyphs", 1); studyTo("life", 1);
-    goHollow(); finish("act_read_hollow_shrine_glyphs"); studyTo("glyphs", 2);
-    for (const school of ["life", "manaControl", "transmutation"] as const) {
-      goBellhollow(); finish("act_sema_reference_scrolls", `m_learn_${school}_tier_2`); studyTo(school, 2);
-    }
-    goCamp();
-    finish("act_stolen_grimoires", "m_learn_manaFusion_tier_1");
+    expect(g.state.flags.magic_reference_sources_legacy).not.toBe(true);
+    questTravel("bandit_camp");
     finish("act_stolen_grimoires", "m_learn_transmutation_tier_3");
-    studyTo("manaFusion", 1);
-    goBellhollow(); finish("act_sema_reference_scrolls", "m_learn_manaFusion_tier_2");
-    studyTo("manaFusion", 2); studyTo("transmutation", 3);
+    studyTo("transmutation", 3);
+    const pacing = tryShorterClocks(g);
+    expect(pacing.rescueSec).toBeLessThan(pacing.researchSec);
 
     // A researched rescue is obtained through actual evidence and actual mana.
     freshCabinetLoop(); goHollow(); finish("act_overchannel");

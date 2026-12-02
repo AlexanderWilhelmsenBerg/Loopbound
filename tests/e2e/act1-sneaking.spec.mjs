@@ -412,3 +412,36 @@ test("a mushroom death teaches a new choice on the next loop at phone width", as
   await expect(paleRib.getByRole("button", { name: /Taste the pale-rib specimen/ })).toBeEnabled();
   await expectFits(page);
 });
+
+test("Maren's lead gives a real route to the witch, and the root can only be gathered next loop", async ({ page }) => {
+  await page.clock.install();
+  const { nav, save } = await bellhollowFixture(page);
+  save.flags.map_known_forest_path = true;
+  save.loop.worldState.path_open = true;
+  await importSave(page, nav, save);
+  const action = (text) => page.locator(".action-row", { hasText: text });
+  await action("Ask Maren who treats living mana").getByRole("button", { name: /Ask about the green thread/ }).click();
+  await page.clock.runFor(16_000);
+  const travel = async (name) => {
+    await nav.getByRole("button", { name: /Routes/ }).click();
+    const region = page.locator(".map-region-node").and(page.getByRole("button", { name: new RegExp(name) }));
+    // Focus/select separately from the physical travel command.
+    await expect(region).toHaveCount(1);
+    await region.focus();
+    await region.press("Enter");
+    await page.locator(".route-execute").getByRole("button", { name: /^Travel/ }).click();
+    await page.clock.runFor(31_000);
+    await nav.getByRole("button", { name: /World/ }).click();
+    await expect(page.locator(".region-title")).toHaveText(name);
+  };
+  await travel("Forest Path");
+  await travel("Witch's Clearing");
+  await action("Watch the witch examine the hare").getByRole("button", { name: /Watch what moves/ }).click();
+  await page.clock.runFor(36_000);
+  await expect(page.locator(".dialogue-box")).toContainText("Watch the hare, not my hand");
+  await page.locator(".dialogue-box").getByRole("button").first().click();
+  await travel("Forest Path");
+  await travel("The Hollow");
+  await expect(action("Lift a fresh pulse-root").getByRole("group", { name: /Unavailable/ })).toContainText("a fresh loop");
+  await expectFits(page);
+});

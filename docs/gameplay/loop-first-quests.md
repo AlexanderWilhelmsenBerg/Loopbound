@@ -18,7 +18,8 @@ or change what the player tries before the deadline.
    specimens and food do not. A known fatal bite gives no new practice.
 2. **One scroll.** Bring Sema a fresh inkcap, turn the key, learn from one
    Glyphs scroll, then compare a warning with a repair inscription at the
-   Hollow shrine. Glyphs II moves to the shrine; recognizing the marks,
+   Hollow shrine. Observe which chalk line stays lit, then return in a new
+   loop to use that observation. Glyphs II moves to the shrine; recognizing the marks,
    acquiring the formula, and practising to practical Aptitude are distinct.
    A later loop can gather directly or skip the commission once its learning
    is no longer needed. The cabinet and key remain physical.
@@ -32,13 +33,12 @@ or change what the player tries before the deadline.
    opening it this loop. A remembered rescue should stay markedly faster than
    the investigated one; the 36-hour rescue window is unchanged.
 
-## Next scroll quests, not yet implemented
+## Field scroll quests
 
-The reading table is a compatibility bridge, not the intended final gathering
-place for all schools. Replace one source at a time, proving its substitute can
-be found and used from a fresh save and the rescue still works before deleting
-the old source. Keep public introductions as leads, not replacements for the
-scroll journey.
+The six expeditions below now have a [playable first pass](scroll-expeditions.md).
+The reading table remains only to preserve earlier saves that opened it.
+The table records the design intent; the linked document describes the
+implemented rules and the proposed clock experiment.
 
 | School | First journey | What a later loop changes |
 | --- | --- | --- |

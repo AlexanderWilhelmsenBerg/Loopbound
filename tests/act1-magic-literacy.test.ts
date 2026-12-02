@@ -19,7 +19,9 @@ function open(g: ReturnType<typeof fixture>, withReferences = true) {
   finish(g, "act_rare_magic_shelf", "m_open_magic_cabinet");
   if (withReferences) {
     for (let i = 0; i < 4; i++) finish(g, "act_read_magic_foundation_glyphs");
-    finish(g, "act_find_sema_reference_scrolls");
+    g.state.flags.magic_reference_scrolls_seen = true;
+    expect(g.importSave(g.exportSave())).toBe(true);
+    expect(g.state.flags.magic_reference_sources_legacy).toBe(true);
   }
 }
 
@@ -43,6 +45,17 @@ describe("Act-1 cabinet literacy and source ladder", () => {
       expect(g.state.persistent.aptitude[id].xp.eq(0)).toBe(true);
     }
     expect(g.state.loop.repsThisLoop).toEqual({});
+  });
+
+  it("points new saves toward scroll journeys without offering the legacy table", () => {
+    const g = fixture(); open(g, false);
+    for (let i = 0; i < 4; i++) finish(g, "act_read_magic_foundation_glyphs");
+    finish(g, "act_find_sema_reference_scrolls");
+    expect(g.importSave(g.exportSave())).toBe(true);
+    expect(g.state.flags.magic_reference_sources_legacy).not.toBe(true);
+    expect(g.visibleActions().some(a => a.id === "act_sema_reference_scrolls")).toBe(false);
+    expect(g.performAction("act_read_magic_foundation_evocation")).toBe(false);
+    expect(g.visibleActions().some(a => a.id === "act_scroll_evocation_intro")).toBe(true);
   });
 
   it("validates name discovery separately from practical access and preserves legacy defaults", () => {
@@ -89,6 +102,7 @@ describe("Act-1 cabinet literacy and source ladder", () => {
   it("checks current physical access for formula lessons as well as primers", () => {
     const g = fixture(); g.state.flags.magic_evocation_foundation_known = true;
     g.state.flags.magic_reference_scrolls_seen = true;
+    g.state.flags.magic_reference_sources_legacy = true;
     expect(g.performAction("act_sema_reference_scrolls", "m_learn_evocation_tier_1")).toBe(false);
     g.state.loop.resources.sema_archive_key = D(1);
     expect(g.performAction("act_sema_reference_scrolls", "m_learn_evocation_tier_1")).toBe(false);
