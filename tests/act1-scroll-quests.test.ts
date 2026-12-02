@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { D } from "../src/engine/num";
+import { scrollQuests } from "../src/content/scrollQuests";
 import { skipDialogue, veteranTestGame } from "./helpers";
 
 function finish(g: ReturnType<typeof veteranTestGame>, action: string, method?: string) {
@@ -9,6 +10,61 @@ function finish(g: ReturnType<typeof veteranTestGame>, action: string, method?: 
 }
 
 describe("field scrolls", () => {
+  it.each(scrollQuests)("remembers the $school detour without rewards and frees the right route next loop", ({ school, observe }) => {
+    const g = veteranTestGame();
+    const prefix = `scroll_${school}`;
+    const id = `act_${prefix}_false_lead`;
+    g.state.loop.currentRegionId = observe.regionId;
+    g.state.flags[`${prefix}_lead`] = true;
+    const before = g.state.loop.inLoopClockSec;
+    finish(g, id);
+    expect(g.state.loop.inLoopClockSec - before).toBeGreaterThanOrEqual(2 * 3600);
+    expect(g.state.persistent.journal.topics).toContain(`topic_${prefix}_false_lead`);
+    expect(g.state.flags[`magic_${school}_foundation_known`]).not.toBe(true);
+    expect(g.state.persistent.aptitude[school].xp.eq(0)).toBe(true);
+    expect(g.state.loop.resources[`${prefix}_supply`].eq(0)).toBe(true);
+    expect(g.performAction(`act_${prefix}_observe`)).toBe(false);
+    g.voluntaryReset(); g.beginNextLoop(); skipDialogue(g);
+    expect(g.importSave(g.exportSave())).toBe(true);
+    g.state.loop.currentRegionId = observe.regionId;
+    expect(g.state.persistent.journal.topics).toContain(`topic_${prefix}_false_lead`);
+    expect(g.performAction(id)).toBe(false);
+    expect(g.performAction(`act_${prefix}_observe`)).toBe(true);
+  });
+
+  it.each([[65, false], [95, true]] as const)("learns at actual clock expiry only after meaningful investigation (%i minutes)", (room, remembers) => {
+    const g = veteranTestGame();
+    g.state.flags.scroll_life_lead = true;
+    g.state.loop.currentRegionId = "witch_clearing";
+    const limit = g.state.loop.doomClock.totalDurationSec;
+    g.state.loop.inLoopClockSec = limit - room * 60;
+    g.state.loop.doomClock.elapsedSec = g.state.loop.inLoopClockSec;
+    expect(g.performAction("act_scroll_life_false_lead")).toBe(true);
+    g.advanceLoop(room * 60);
+    expect(g.state.loop.ended?.cause).toBe("doom_clock_expired");
+    expect(g.state.loop.inLoopClockSec).toBeCloseTo(limit);
+    expect(g.state.persistent.journal.topics.includes("topic_scroll_life_false_lead")).toBe(remembers);
+    g.beginNextLoop(); skipDialogue(g);
+    g.state.loop.currentRegionId = "witch_clearing";
+    expect(g.performAction("act_scroll_life_false_lead")).toBe(!remembers);
+  });
+
+  it("does not write off a lead just for cancelling or tapping restart", () => {
+    const g = veteranTestGame();
+    g.state.flags.scroll_life_lead = true;
+    g.state.loop.currentRegionId = "witch_clearing";
+    expect(g.performAction("act_scroll_life_false_lead")).toBe(true);
+    g.advanceLoop(60 * 60);
+    g.cancelTask();
+    expect(g.state.persistent.journal.topics).not.toContain("topic_scroll_life_false_lead");
+    expect(g.state.loop.worldState.scroll_life_false_lead_active).toBe(false);
+    expect(g.performAction("act_scroll_life_false_lead")).toBe(true);
+    g.advanceLoop(15 * 60);
+    expect(g.state.loop.worldState.scroll_life_false_lead_contradiction).not.toBe(true);
+    g.cancelTask();
+    expect(g.performAction("act_scroll_life_observe")).toBe(true);
+  });
+
   it("spends a wrong attempt and teaches which current to follow without awarding a scroll", () => {
     const g = veteranTestGame();
     g.state.loop.currentRegionId = "witch_clearing";

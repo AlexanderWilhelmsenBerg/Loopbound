@@ -123,6 +123,7 @@ const expectedActions: Record<string, ExpectedSemantics> = {
 };
 
 for (const school of ["life", "evocation", "manaControl", "magitek", "transmutation", "manaFusion"]) {
+  expectedActions[`act_scroll_${school}_false_lead`] = ["Search", "Light", ["persistentCompletion"]];
   expectedActions[`act_scroll_${school}_intro`] = ["Social", "None", ["persistentCompletion"]];
   expectedActions[`act_scroll_${school}_observe`] = ["Explore", "Light", ["persistentCompletion"]];
   expectedActions[`act_scroll_${school}_gather`] = ["Gather", "Light", ["loopLocalPhysicalOutcome"]];
@@ -207,7 +208,7 @@ describe("Slice 2 action semantics", () => {
 
   it("classifies the complete action inventory exactly", () => {
     const content = loadContent();
-    expect(Object.keys(expectedActions)).toHaveLength(130);
+    expect(Object.keys(expectedActions)).toHaveLength(136);
     expect(Object.keys(content.actions).sort()).toEqual(Object.keys(expectedActions).sort());
 
     for (const [id, [category, exertion, persistence]] of Object.entries(expectedActions)) {

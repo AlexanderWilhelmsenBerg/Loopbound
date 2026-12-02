@@ -413,7 +413,8 @@ test("a mushroom death teaches a new choice on the next loop at phone width", as
   await expectFits(page);
 });
 
-test("Maren's lead gives a real route to the witch, and the root can only be gathered next loop", async ({ page }) => {
+test("The witch's false trail is remembered and new materials still require another loop", async ({ page }) => {
+  test.slow();
   await page.clock.install();
   const { nav, save } = await bellhollowFixture(page);
   save.flags.map_known_forest_path = true;
@@ -436,6 +437,25 @@ test("Maren's lead gives a real route to the witch, and the root can only be gat
   };
   await travel("Forest Path");
   await travel("Witch's Clearing");
+  const detour = action("Follow the hare tracks to the upper pool");
+  await expect(detour).toContainText(/2h/);
+  await detour.getByRole("button", { name: /Follow the hare tracks/ }).click();
+  await page.clock.runFor(121_000);
+  await expect(action("Watch the witch examine the hare").getByRole("group", { name: /Unavailable/ })).toContainText("no time for another search");
+  await nav.getByRole("button", { name: /Journal/ }).click();
+  await expect(page.locator(".journal-topic", { hasText: "Ruled out: Follow the hare tracks" })).toContainText("riverweed");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Voluntary reset", exact: true }).click();
+  await page.getByRole("button", { name: "Begin Loop 3", exact: true }).click();
+  for (let guard = 0; guard < 12; guard++) {
+    const dialogue = page.locator(".dialogue-box");
+    if (!(await dialogue.isVisible())) break;
+    await dialogue.getByRole("button").first().click();
+  }
+  await travel("Forest Path");
+  await travel("Witch's Clearing");
+  await expect(detour).toHaveCount(0);
+
   await action("Watch the witch examine the hare").getByRole("button", { name: /Watch what moves/ }).click();
   await page.clock.runFor(36_000);
   await expect(page.locator(".dialogue-box")).toContainText("Watch the hare, not my hand");

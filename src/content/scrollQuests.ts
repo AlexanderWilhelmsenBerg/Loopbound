@@ -19,6 +19,47 @@ const fieldwork = {
   manaFusion: { closesAt: 4.5, closes: "The clearing loses its steady shade halfway past the fourth bell.", alternative: "Let the flame lead and add the current afterwards", lesson: "The spark spent itself before the return was open. On another loop establish a return path first and only then join the second working." },
 } as const;
 
+// These are long investigative detours, not failed spell casts. The lead only
+// teaches where not to go; there is no shortcut reward or hidden XP.
+const falseLeads = {
+  life: {
+    title: "Follow the hare tracks to the upper pool",
+    description: "The tracks are fresh and something green is snagged on a stone. You could follow the wash upriver and see where the injured hare came from.",
+    lesson: "The tracks at the upper pool belong to a different hare. The green snag is riverweed. Stay at the hut and watch which thread moves with the injured foot.",
+    minutes: 120,
+  },
+  evocation: {
+    title: "Look for the second lamp on the ridge",
+    description: "An old chart marks two lights. A matching lamp might still be standing beyond the saddle.",
+    lesson: "The second light on the chart was a reflection, not a second beacon. Watch the flare at the lamp that is still standing; its service arrows tell you which vane to open.",
+    minutes: 150,
+  },
+  manaControl: {
+    title: "Walk upstream to the spring gates",
+    description: "Something must be feeding the wheel in bursts. Follow the race uphill and check who has been working the intake.",
+    lesson: "The spring gates have not moved and the intake stays steady all the way down. Watch the return beside the wheel instead.",
+    minutes: 165,
+  },
+  magitek: {
+    title: "Check the ferry bell’s old rope",
+    description: "A loose rope could catch the second bell at the wrong moment. Follow it down to the ferry landing and watch a full crossing.",
+    lesson: "The rope is slack when the other bell answers. The false call travels through Poll’s relay, not the rope. Watch the relay’s contacts during a ferry call.",
+    minutes: 135,
+  },
+  transmutation: {
+    title: "Search the quarry’s spoil bank for a second mark",
+    description: "There are hundreds of old flakes in the spoil. A matching impression might show what the damaged marker used to look like.",
+    lesson: "Every mark on the spoil bank was made by a loading tool. The maker’s impression is on the cut stone, where the assay bench can show which layer carried it.",
+    minutes: 180,
+  },
+  manaFusion: {
+    title: "Reconstruct the order from the copied margins",
+    description: "The bandits copied two sets of notes onto one sheet. With enough time, perhaps the overwritten marks can be put back in order.",
+    lesson: "Both copies omit the stroke that opens the return path. No amount of rereading can restore it. Watch the live seal at the Charcoal Ring instead.",
+    minutes: 165,
+  },
+} as const;
+
 const edges = (toRegionId: string) => ({
   toRegionId,
   baseTimeCostSec: 900,
@@ -97,6 +138,85 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
       priority: 40,
     });
 
+    const detour = falseLeads[school];
+    // Catching the contradiction takes most of the walk, not merely starting it.
+    const contradictionSec = detour.minutes * 60 * 0.6;
+    const detourId = `act_${prefix}_false_lead`;
+    const ruledOut = `${prefix}_false_lead_ruled_out`;
+    const detourActive = `${prefix}_false_lead_active`;
+    const foundContradiction = `${prefix}_false_lead_contradiction`;
+    const checkpoint = `${prefix}_false_lead_checkpoint`;
+    const detourTopic = `topic_${prefix}_false_lead`;
+    flags.push(ruledOut);
+    topics.push({ id: detourTopic, title: `Ruled out: ${detour.title}`, category: "intel", entryText: detour.lesson });
+    const rememberDetour: Effect[] = [
+      { type: "setFlag", flag: ruledOut, value: true },
+      { type: "setLoopFlag", flag: spent, value: true },
+      { type: "setLoopFlag", flag: detourActive, value: false },
+      { type: "grantJournal", topicId: detourTopic },
+      { type: "log", text: detour.lesson },
+    ];
+    actions.push({
+      id: detourId,
+      displayName: detour.title,
+      description: detour.description,
+      regionId: observe.regionId,
+      category: "Search",
+      exertion: "Light",
+      persistence: ["persistentCompletion"],
+      repeatable: false,
+      visibleIf: [flag(met), flag(observed, false), flag(ruledOut, false), local(spent, false)],
+      methods: [{
+        id: `m_${prefix}_false_lead`,
+        label: detour.title,
+        primaryStat: "instruction:fieldwork",
+        animationCategory: "explore",
+        baseTimeCostSec: detour.minutes * 60,
+        mastery: { taskRepGain: 0, groupRepGain: 0 },
+      }],
+    });
+    events.push(
+      {
+        id: `evt_${prefix}_false_lead_started`,
+        displayName: detour.title,
+        trigger: { type: "actionStarted", actionId: detourId },
+        repeatable: true,
+        effects: [
+          { type: "setLoopFlag", flag: detourActive, value: true },
+          { type: "setLoopFlag", flag: foundContradiction, value: false },
+          { type: "scheduleBoundary", boundaryId: checkpoint, delaySec: contradictionSec },
+        ],
+      },
+      {
+        id: `evt_${prefix}_false_lead_cancelled`,
+        displayName: "Left the search unfinished",
+        trigger: { type: "actionCancelled", actionId: detourId },
+        repeatable: true,
+        effects: [{ type: "setLoopFlag", flag: detourActive, value: false }],
+      },
+      {
+        id: `evt_${prefix}_false_lead_contradiction`,
+        displayName: "A detail does not fit",
+        trigger: { type: "scheduledBoundary", boundaryId: checkpoint },
+        conditions: [local(detourActive)],
+        repeatable: true,
+        effects: [{ type: "setLoopFlag", flag: foundContradiction, value: true }],
+      },
+      {
+        id: `evt_${prefix}_false_lead_completed`,
+        displayName: "The trail went nowhere",
+        trigger: { type: "actionPerformed", actionId: detourId },
+        effects: rememberDetour,
+      },
+      ...(act.catastropheProfiles ?? []).map(profile => ({
+        id: `evt_${prefix}_false_lead_expired_${profile.id}`,
+        displayName: "The trail went nowhere before the end",
+        trigger: { type: "catastropheDeadlineReached" as const, profileId: profile.id },
+        conditions: [local(detourActive), local(foundContradiction), flag(ruledOut, false)],
+        effects: rememberDetour,
+      })),
+    );
+
     const make = (
       kind: "intro" | "observe" | "gather" | "trial" | "reward",
       beat: QuestBeat,
@@ -167,7 +287,8 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
     make("intro", intro, "Social", [flag("wore_amulet_once"), flag(tierTwo, false), flag(met, false)], prerequisites ?? [],
       "the earlier practical schools and a source lead",
       [{ type: "setFlag", flag: met, value: true }, ...(site ? [{ type: "setFlag" as const, flag: mapKnowledgeFlag(site.id), value: true }] : [])], true);
-    make("observe", observe, "Explore", [flag(met), flag(observed, false)], [], "",
+    make("observe", observe, "Explore", [flag(met), flag(observed, false)], [local(spent, false)],
+      "a fresh loop; there is no time for another search here",
       [{ type: "setFlag", flag: observed, value: true }, { type: "setLoopFlag", flag: spent, value: true }], true);
     make("gather", gather, "Gather", [flag(observed), flag(tierTwo, false)], [local(spent, false)],
       "a fresh loop: the first attempt already disturbed this work",

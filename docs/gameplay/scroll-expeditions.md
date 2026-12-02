@@ -29,6 +29,21 @@ are still possible later, but a failed trial cannot be repaired by repeating
 the same click. Multiple expeditions may share a loop if the player can plan
 a route that reaches their windows; there is no global one-quest-per-loop cap.
 
+### Dead ends that cost time
+
+Each field site offers a plausible false lead before the correct observation.
+These optional searches take two to three in-game hours and give no scroll,
+materials, Aptitude or Mastery. Once ruled out, the journal says what failed
+and where to look next. The detour consumes that school's opportunity in the
+current loop; the right lead opens again when the world resets. The spent
+time still limits everything else the player wanted to do, but other work
+remains possible until the actual hard end.
+
+If the world ends during a search, the character keeps the finding only if
+they had already reached a revealing contradiction. Simply starting or
+manually cancelling a search does not rule anything out. A remembered dead
+end disappears from the action list, not from the journal.
+
 | School | First lead | Working site | Fresh material |
 | --- | --- | --- | --- |
 | Life | Maren in Bellhollow | Witch’s Clearing | Pulse-root above the Hollow spring |
