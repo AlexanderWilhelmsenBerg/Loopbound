@@ -31,12 +31,18 @@ const expectedActions: Record<string, ExpectedSemantics> = {
   act_read_magic_foundation_life: ["Study","None",["persistentProgress","persistentCompletion"]],
   act_read_magic_foundation_manaFusion: ["Study","None",["persistentProgress","persistentCompletion"]],
   act_read_magic_foundation_transmutation: ["Study","None",["persistentProgress","persistentCompletion"]],
+  act_taste_hollow_lanterncap: ["Consume", "None", ["persistentCompletion"]],
+  act_gather_hollow_lanterncap: ["Gather", "None", ["loopLocalPhysicalOutcome"]],
+  act_find_sema_reference_scrolls: ["Social", "None", ["persistentCompletion"]],
+  act_sema_reference_scrolls: ["Study", "None", ["persistentCompletion"]],
+  act_read_hollow_shrine_glyphs: ["Study", "Light", ["persistentCompletion"]],
   act_taste_unknown_fungus: ["Consume", "None", ["persistentCompletion"]],
   act_ask_sema_about_archive: ["Social","None",["persistentCompletion"]],
   act_deliver_sema_materials: ["Social","None",["loopLocalPhysicalOutcome"]],
-  act_identify_sema_inkcap: ["Study","Light",["persistentProgress","persistentCompletion"]],
+  act_identify_sema_inkcap: ["Consume","Light",["persistentProgress","persistentCompletion"]],
   act_gather_sema_inkcap: ["Gather","Light",["loopLocalPhysicalOutcome"]],
   act_hunt_boar: ["Hunt","Heavy",["loopLocalPhysicalOutcome","persistentMastery","persistentProgress"]],
+  act_trade_toren_boar_tusks: ["Social", "None", ["loopLocalPhysicalOutcome"]],
   act_extract_boar_tusks: ["Craft","Light",["loopLocalPhysicalOutcome"]],
   act_trace_camp_approach: ["Study","Light",["persistentProgress","persistentCompletion"]],
   act_infiltrate_bandit_camp: ["Stealth","Moderate",["loopLocalPhysicalOutcome","persistentMastery","persistentProgress"]],
@@ -190,9 +196,9 @@ describe("Slice 2 action semantics", () => {
     });
   });
 
-  it("classifies the complete current 64-ActionDef inventory exactly", () => {
+  it("classifies the complete action inventory exactly", () => {
     const content = loadContent();
-    expect(Object.keys(expectedActions)).toHaveLength(93);
+    expect(Object.keys(expectedActions)).toHaveLength(99);
     expect(Object.keys(content.actions).sort()).toEqual(Object.keys(expectedActions).sort());
 
     for (const [id, [category, exertion, persistence]] of Object.entries(expectedActions)) {

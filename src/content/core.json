@@ -58,6 +58,19 @@
       "showFromStart": false
     },
     {
+      "id": "hollow_lanterncap",
+      "displayName": "Lanterncap",
+      "icon": "♧",
+      "startAmount": 0,
+      "survival": {
+        "need": "satiety",
+        "restoreAmount": 25,
+        "usePolicy": "routine",
+        "routinePriority": 90
+      },
+      "showFromStart": false
+    },
+    {
       "id": "inkcap_sample",
       "displayName": "Silver-gill inkcap",
       "icon": "♧",
@@ -920,7 +933,7 @@
       "nameKnownIf": [
         {
           "type": "flag",
-          "flag": "magic_cabinet_seen",
+          "flag": "magic_reference_scrolls_seen",
           "equals": true
         }
       ]
@@ -1044,7 +1057,7 @@
       "nameKnownIf": [
         {
           "type": "flag",
-          "flag": "magic_cabinet_seen",
+          "flag": "magic_reference_scrolls_seen",
           "equals": true
         }
       ]
@@ -1103,7 +1116,7 @@
       "nameKnownIf": [
         {
           "type": "flag",
-          "flag": "magic_cabinet_seen",
+          "flag": "magic_reference_scrolls_seen",
           "equals": true
         }
       ]
@@ -1165,7 +1178,7 @@
       "nameKnownIf": [
         {
           "type": "flag",
-          "flag": "magic_cabinet_seen",
+          "flag": "magic_reference_scrolls_seen",
           "equals": true
         }
       ]
@@ -1232,7 +1245,7 @@
       "nameKnownIf": [
         {
           "type": "flag",
-          "flag": "magic_cabinet_seen",
+          "flag": "magic_reference_scrolls_seen",
           "equals": true
         }
       ]
@@ -1294,7 +1307,7 @@
       "nameKnownIf": [
         {
           "type": "flag",
-          "flag": "magic_cabinet_seen",
+          "flag": "magic_reference_scrolls_seen",
           "equals": true
         }
       ]
@@ -2011,7 +2024,7 @@
       "id": "poi_hollow_herb_banks",
       "category": "places",
       "title": "The Herb Banks",
-      "entryText": "The good stems grow on the damp banks below the spring — the same ground {friend} crouched down and made you look at properly."
+      "entryText": "The good stems grow on the damp banks below the spring. A fallen birch divides the mushroom beds: wet ground on one side, sheltered soil on the other."
     },
     {
       "id": "poi_hollow_campsite",

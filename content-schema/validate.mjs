@@ -940,6 +940,9 @@ function checkReferences(packs) {
             need(flags, condition.flag, file, `action ${action.id}/${m.id}`, "persistent flag");
           }
         }
+        if (m.danger?.deathJournalTopicId !== undefined) {
+          need(topics, m.danger.deathJournalTopicId, file, `action ${action.id}/${m.id} danger`, "death journal topic");
+        }
         for (const c of m.costs ?? []) need(resources, c.resourceId, file, `action ${action.id}`, "resource");
         if (m.completionDeadlineKnowledgeId !== undefined) need(deadlineKnowledge, m.completionDeadlineKnowledgeId, file, `action ${action.id}/${m.id}`, "Deadline Knowledge");
         if (m.skillRelationship) {

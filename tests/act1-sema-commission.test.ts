@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { D } from "../src/engine/num";
-import { setSkillCompetence } from "../src/engine/skills";
+import { getSkillCompetence, setSkillCompetence } from "../src/engine/skills";
 import { skipDialogue, veteranTestGame } from "./helpers";
 
 function fixture() {
@@ -19,41 +19,76 @@ function finish(g: ReturnType<typeof fixture>, id: string, method?: string) {
 const amount = (g: ReturnType<typeof fixture>, id: string) => g.state.loop.resources[id]?.toNumber() ?? 0;
 
 describe("Sema's physical commission", () => {
-  it("makes unidentified tasting optional and grants no identification or materials", () => {
+  it("learns the fatal specimen only once the bite kills you, and carries the lesson into another loop", () => {
     const g = fixture();
-    const before = { ...g.state.persistent.progress };
+    g.state.flags.sema_commission_known = true;
+    const before = getSkillCompetence(g.state, "mycology");
+    expect(g.performAction("act_identify_sema_inkcap")).toBe(false);
     expect(g.performAction("act_taste_unknown_fungus")).toBe(true);
-    expect(g.state.persistent.journal.topics).toContain("topic_unknown_fungus_poison");
+    expect(g.state.persistent.journal.topics).not.toContain("topic_hollow_dark_ring");
     g.cancelTask(); expect(g.state.loop.activeTask).not.toBeNull();
-    g.advanceLoop(10);
+    g.advanceLoop(5);
+    expect(g.state.persistent.journal.topics).not.toContain("topic_hollow_dark_ring");
+    g.advanceLoop(5);
     expect(g.state.loop.ended?.cause).toBe("death");
-    expect(g.state.persistent.progress).toEqual(before);
+    expect(g.state.persistent.journal.topics).toContain("topic_hollow_dark_ring");
+    expect(getSkillCompetence(g.state, "mycology")).toBeGreaterThan(before);
     expect(g.state.flags.silver_gill_inkcap_identified).not.toBe(true);
     expect(amount(g, "inkcap_sample")).toBe(0);
-  });
-  it("requires the exact specimens together, not location or request Knowledge", () => {
-    const g = fixture(); g.state.loop.currentRegionId = "village_bellhollow";
-    finish(g, "act_ask_sema_about_archive");
-    expect(g.state.flags.sema_commission_known).toBe(true);
-    g.state.loop.resources.herbs = D(100);
-    g.state.loop.resources.ruined_boar_tusks = D(1);
-    expect(g.performAction("act_deliver_sema_materials")).toBe(false);
-    expect(amount(g, "sema_archive_key")).toBe(0);
-    g.state.loop.resources.inkcap_sample = D(1);
-    expect(g.performAction("act_deliver_sema_materials")).toBe(false);
-    expect(amount(g, "inkcap_sample")).toBe(1);
-  });
-
-  it("separates mushroom identification from a current specimen", () => {
-    const g = fixture(); g.state.flags.sema_commission_known = true;
-    finish(g, "act_identify_sema_inkcap");
-    expect(g.state.flags.silver_gill_inkcap_identified).not.toBe(true);
-    expect(amount(g, "inkcap_sample")).toBe(0);
+    g.beginNextLoop(); skipDialogue(g);
+    expect(g.state.persistent.journal.topics).toContain("topic_hollow_dark_ring");
     finish(g, "act_identify_sema_inkcap");
     expect(g.state.flags.silver_gill_inkcap_identified).toBe(true);
     expect(amount(g, "inkcap_sample")).toBe(0);
     finish(g, "act_gather_sema_inkcap");
     expect(amount(g, "inkcap_sample")).toBe(1);
+  });
+
+  it("does not farm skill by repeating a known fatal bite", () => {
+    const g = fixture();
+    finish(g, "act_taste_unknown_fungus");
+    g.beginNextLoop(); skipDialogue(g);
+    const known = getSkillCompetence(g.state, "mycology");
+    finish(g, "act_taste_unknown_fungus");
+    expect(g.state.loop.ended?.cause).toBe("death");
+    expect(getSkillCompetence(g.state, "mycology")).toBe(known);
+    expect(g.state.persistent.journal.topics.filter((id) => id === "topic_hollow_dark_ring")).toHaveLength(1);
+  });
+
+  it("keeps old generic warnings without turning them into firsthand species knowledge", () => {
+    const g = fixture();
+    g.state.flags.sema_commission_known = true;
+    g.state.persistent.journal.topics.push("topic_unknown_fungus_poison");
+    expect(g.importSave(g.exportSave())).toBe(true);
+    expect(g.state.persistent.journal.topics).toContain("topic_unknown_fungus_poison");
+    expect(g.performAction("act_identify_sema_inkcap")).toBe(false);
+  });
+
+  it("learns edible lanterncaps through tasting and gathers directly next loop", () => {
+    const g = fixture();
+    expect(g.performAction("act_gather_hollow_lanterncap")).toBe(false);
+    finish(g, "act_taste_hollow_lanterncap");
+    expect(amount(g, "hollow_lanterncap")).toBe(1);
+    expect(g.state.persistent.journal.topics).toContain("topic_hollow_lanterncap");
+    expect(g.performAction("act_gather_hollow_lanterncap")).toBe(false);
+    g.voluntaryReset(); g.beginNextLoop(); skipDialogue(g);
+    expect(amount(g, "hollow_lanterncap")).toBe(0);
+    expect(g.performAction("act_taste_hollow_lanterncap")).toBe(false);
+    finish(g, "act_gather_hollow_lanterncap");
+    expect(amount(g, "hollow_lanterncap")).toBe(1);
+  });
+
+  it("requires the fresh inkcap, not another plant, tusks, or remembered approval", () => {
+    const g = fixture(); g.state.loop.currentRegionId = "village_bellhollow";
+    finish(g, "act_ask_sema_about_archive");
+    g.state.loop.resources.herbs = D(100);
+    g.state.loop.resources.intact_boar_tusk_pair = D(1);
+    expect(g.performAction("act_deliver_sema_materials")).toBe(false);
+    g.state.loop.resources.inkcap_sample = D(1);
+    finish(g, "act_deliver_sema_materials");
+    expect(amount(g, "sema_archive_key")).toBe(1);
+    expect(amount(g, "inkcap_sample")).toBe(0);
+    expect(amount(g, "intact_boar_tusk_pair")).toBe(1);
   });
 
   it("does not let an old complete survey identify the new specimen", () => {
@@ -81,7 +116,8 @@ describe("Sema's physical commission", () => {
   it("delivers earned physical materials and resets them while retaining legitimate learning", () => {
     const g = fixture(); g.state.flags.sema_commission_known = true;
     g.state.flags.field_dressing_known = true;
-    finish(g, "act_identify_sema_inkcap"); finish(g, "act_identify_sema_inkcap");
+    g.state.persistent.journal.topics.push("topic_hollow_dark_ring");
+    finish(g, "act_identify_sema_inkcap");
     finish(g, "act_gather_sema_inkcap"); finish(g, "act_hunt_boar", "m_hunt_boar_prepared");
     finish(g, "act_extract_boar_tusks", "m_extract_boar_tusks_carefully");
     expect(amount(g, "intact_boar_tusk_pair")).toBe(1);
@@ -89,7 +125,7 @@ describe("Sema's physical commission", () => {
     const competence = g.state.persistent.progress["skill:hunting:competence"];
     finish(g, "act_deliver_sema_materials");
     expect(amount(g, "sema_archive_key")).toBe(1);
-    expect(amount(g, "inkcap_sample")).toBe(0); expect(amount(g, "intact_boar_tusk_pair")).toBe(0);
+    expect(amount(g, "inkcap_sample")).toBe(0); expect(amount(g, "intact_boar_tusk_pair")).toBe(1);
     expect(g.state.persistent.progress["skill:hunting:competence"]).toBe(competence);
     expect(g.performAction("act_deliver_sema_materials")).toBe(false);
     g.voluntaryReset(); g.beginNextLoop(); skipDialogue(g);
@@ -100,11 +136,25 @@ describe("Sema's physical commission", () => {
     finish(g, "act_gather_sema_inkcap"); expect(amount(g, "inkcap_sample")).toBe(1);
   });
 
+  it("can trade intact tusks as a separate Toren quest, but won't take broken ones", () => {
+    const g = fixture(); g.state.loop.currentRegionId = "village_bellhollow";
+    g.state.flags.field_dressing_known = true;
+    // Avoid routine consumption affecting the stock count.
+    g.state.loop.resources.ruined_boar_tusks = D(1);
+    expect(g.performAction("act_trade_toren_boar_tusks")).toBe(false);
+    g.state.loop.resources.intact_boar_tusk_pair = D(1);
+    finish(g, "act_trade_toren_boar_tusks");
+    expect(amount(g, "intact_boar_tusk_pair")).toBe(0);
+    expect(amount(g, "food_ration")).toBe(2);
+    expect(amount(g, "sema_archive_key")).toBe(0);
+  });
+
   it("never grants a carcass for a fatal reckless hunt", () => {
     const g = fixture(); finish(g, "act_hunt_boar", "m_charge_boar");
     expect(g.state.loop.ended?.cause).toBe("death");
     expect(amount(g, "boar_carcass")).toBe(0);
     expect(g.state.loop.inLoopClockSec).toBeCloseTo(2000);
+    expect(g.state.persistent.journal.topics).toContain("topic_hollow_boar_charge");
   });
 
   it("withholds delivery rewards at a fatal completion tie", () => {

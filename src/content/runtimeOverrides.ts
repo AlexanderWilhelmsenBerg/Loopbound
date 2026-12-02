@@ -588,6 +588,11 @@ function validateMethodConditionContract(
   if (method.danger && typeof method.danger === "object") {
     const danger = method.danger as Record<string, unknown>;
     validateConditionList(danger.knownIf, content, `${where} danger.knownIf`, true);
+    if (danger.deathJournalTopicId !== undefined &&
+        (typeof danger.deathJournalTopicId !== "string" || !content.journalTopics ||
+          !hasOwn(content.journalTopics, danger.deathJournalTopicId))) {
+      throw new Error(`${where} danger references an unknown death journal topic.`);
+    }
     if (danger.knownWarning !== undefined && (typeof danger.knownWarning !== "string" || !danger.knownWarning.trim())) throw new Error(`${where} danger.knownWarning must be non-blank.`);
   }
   if (method.completionDeadlineKnowledgeId !== undefined) {

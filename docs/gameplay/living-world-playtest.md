@@ -48,3 +48,20 @@
 - I gathered the identified inkcap, practised hunting and learned field dressing from Toren. The boar hunt from cover still cost roughly 40 health, so the preparation mattered. Choosing the slower dressing method mattered more than rushing: it returned the intact pair. I delivered both specimens and opened the cabinet at Day 2, 16:00. Sema's distinction between teaching me to read and the books teaching the forms was a strong payoff.
 - The rescue failed as I was preparing for the hunt; I saw the failure state before I understood its ritual terminology, and the run continued. I would keep that costly choice. For a first failure away from the tower, test a short character-facing beat before the technical status wording, so the player feels what was lost and understands what carrying on can still accomplish. That is a narrative follow-up only; this PR does not move the boundary.
 - I completed the Glyphs primer and saved at Bellhollow, Loop 4, Day 2 at 17:00. It remained distinct from practical Aptitude. After reloading the updated build, the saved dialogue displayed Old Sema by name.
+
+## Loop-first quest pass
+
+The seven-primer cabinet described earlier is the old playtest result. This
+branch now has a first implementation of the Mycology-to-Glyphs route, and a
+design for the remaining schools in [Loop-first quest design](loop-first-quests.md).
+
+- Maren remembers a landmark, not an answer. A dark-ring bite can end the loop;
+  the resulting memory makes it possible to test the pale-rib lookalike next
+  time. A separate edible find becomes a small, repeatable source of food.
+- Sema asks for a fresh inkcap only. The cabinet contains one Glyphs scroll;
+  take its lesson to the Hollow shrine. The other schools' existing gates and
+  rescue-critical formulas remain available from the reading table and their
+  established sources, not the cabinet reveal.
+- Tracking now leaves a precise memory of where the trail diverges. Charging
+  the boar can teach why the approach failed. Bring intact tusks to Toren for
+  provisions rather than replaying that hunt for magic access.

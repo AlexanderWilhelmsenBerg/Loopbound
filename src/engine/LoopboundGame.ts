@@ -1,3 +1,4 @@
+import { applyEffects } from "./EventEngine";
 import { Game } from "./Game";
 import {
   resolveActionSemantics,
@@ -426,13 +427,14 @@ export class LoopboundGame extends Game {
         const livedSkillStep = Math.min(step, Math.max(0, task.remainingLoopSec));
         if (livedSkillStep > 0) {
           if (danger) {
-            creditDangerousSkillPractice(
-              this.state,
-              this.content,
-              action,
-              method,
-              livedSkillStep
-            );
+            // An explicitly authored fatal observation is learned once.
+            // Methods without one retain normal lived practice on later attempts.
+            if (
+              !danger.deathJournalTopicId ||
+              !this.state.persistent.journal.topics.includes(danger.deathJournalTopicId)
+            ) {
+              creditDangerousSkillPractice(this.state, this.content, action, method, livedSkillStep);
+            }
           } else {
             creditSkillPractice(this.state, this.content, action, method, livedSkillStep);
           }
@@ -483,6 +485,9 @@ export class LoopboundGame extends Game {
             title: action.displayName,
             text: `${method.label} ended before completion when your Health reached zero. You remember the execution you lived.`,
           });
+          if (danger?.deathJournalTopicId) {
+            applyEffects(this.ctx(), [{ type: "grantJournal", topicId: danger.deathJournalTopicId }], method.id);
+          }
           this.state.loop.activeTask = null;
           this.endLoop(
             "death",

@@ -104,15 +104,15 @@ test("Sema's delivery shows exact physical costs and resets the key at phone wid
   save.loop.resources.herbs = 100;
   save.loop.resources.ruined_boar_tusks = 1;
   await importSave(page, nav, save);
-  const delivery = page.locator(".action-row", { hasText: "Bring Sema the requested specimens" });
-  const button = delivery.getByRole("button", { name: /Deliver both specimens/ });
-  await expect(delivery).toContainText("1 Silver-gill inkcap, 1 Intact boar tusk pair");
+  const delivery = page.locator(".action-row", { hasText: "Bring Sema a mature inkcap" });
+  const button = delivery.getByRole("button", { name: /Hand Sema the fresh inkcap/ });
+  await expect(delivery).toContainText("1 Silver-gill inkcap");
   await expect(button).toBeDisabled();
-  save.loop.resources.inkcap_sample = 1; save.loop.resources.intact_boar_tusk_pair = 1;
+  save.loop.resources.inkcap_sample = 1;
   await importSave(page, nav, save);
   await expect(button).toBeEnabled(); await button.focus(); await expect(button).toBeFocused();
   await button.press("Enter");
-  await expect(page.getByText("Approach: Deliver both specimens", { exact: true })).toBeVisible();
+  await expect(page.getByText("Approach: Hand Sema the fresh inkcap", { exact: true })).toBeVisible();
   await expect(delivery).toHaveCount(0, { timeout: 15_000 });
   for (let guard = 0; guard < 5; guard++) {
     const dialogue = page.locator(".dialogue-box");
@@ -139,7 +139,7 @@ test("cabinet discovery, partial literacy and current access stay distinct at ph
   const { nav, save } = await bellhollowFixture(page);
   save.flags.sema_commission_known = true;
   await importSave(page, nav, save);
-  const primer = page.locator(".action-row", { hasText: "Read the Evocation primer" });
+  const primer = page.locator(".action-row", { hasText: "Study the cabinet’s Glyphs scroll" });
   await expect(primer).toHaveCount(0);
   const cabinet = page.locator(".action-row", { hasText: "Open Sema’s magic cabinet" });
   await expect(cabinet.getByRole("group", { name: /Unavailable/ })).toContainText("key from this loop");
@@ -147,19 +147,20 @@ test("cabinet discovery, partial literacy and current access stay distinct at ph
   await importSave(page, nav, save);
   await cabinet.getByRole("button", { name: /Open the cabinet/ }).click();
   await expect(primer).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator(".action-row", { hasText: "Read the Evocation primer" })).toHaveCount(0);
   for (let guard = 0; guard < 8; guard++) {
     const dialogue = page.locator(".dialogue-box");
     if (!(await dialogue.isVisible())) break;
     await dialogue.getByRole("button").first().click();
   }
   await expect(primer).toContainText("Remembered understanding; no practical Aptitude yet.");
-  await primer.getByRole("button", { name: /Read the Evocation primer/ }).click();
+  await primer.getByRole("button", { name: /Read the scroll’s next section/ }).click();
   await expect.poll(async () => parseFloat(await page.locator(".task-bar .fill").evaluate((el) => el.style.width)))
     .toBeGreaterThan(10);
   await page.getByRole("button", { name: "Stop", exact: true }).click();
   const partial = await exportSave(page, nav);
-  expect(partial.persistent.progress.work_magic_foundation_evocation).toBeGreaterThan(0);
-  expect(partial.flags.magic_evocation_foundation_known).not.toBe(true);
+  expect(partial.persistent.progress.work_magic_foundation_glyphs).toBeGreaterThan(0);
+  expect(partial.flags.magic_glyphs_foundation_known).not.toBe(true);
   partial.loop.resources.sema_archive_key = 0; partial.loop.worldState.magic_cabinet_open = false;
   await importSave(page, nav, partial);
   await expect(primer).toContainText("Retained across loops");
@@ -170,7 +171,7 @@ test("cabinet discovery, partial literacy and current access stay distinct at ph
 
 test("completed foundations grant comprehension without Aptitude or future tier spoilers", async ({ page }) => {
   const { nav, save } = await bellhollowFixture(page);
-  save.flags.sema_commission_known = true; save.flags.magic_cabinet_seen = true;
+  save.flags.sema_commission_known = true; save.flags.magic_cabinet_seen = true; save.flags.magic_reference_scrolls_seen = true;
   save.loop.resources.sema_archive_key = 1; save.loop.worldState.magic_cabinet_open = true;
   save.persistent.progress.work_magic_foundation_evocation = 90;
   await importSave(page, nav, save);
@@ -387,5 +388,27 @@ test("Routes previews the next mapped leg without traveling or charging time", a
   await expect(page.getByRole("button", { name: /^Travel ·/ })).toBeEnabled();
   await expect(page.locator(".world-clock")).toHaveText(clock);
   await expect(page.getByRole("button", { name: "Bandit Camp, current location" })).toBeVisible();
+  await expectFits(page);
+});
+
+test("a mushroom death teaches a new choice on the next loop at phone width", async ({ page }) => {
+  const { nav, save } = await bellhollowFixture(page);
+  save.flags.sema_commission_known = true;
+  save.loop.currentRegionId = "amulet_hollow";
+  save.persistent.journal.topics.push("poi_hollow_herb_banks");
+  await importSave(page, nav, save);
+  const darkRing = page.locator(".action-row", { hasText: "Taste the dark-ring mushroom" });
+  const paleRib = page.locator(".action-row", { hasText: "Taste the pale-rib mushroom" });
+  await expect(paleRib.getByRole("group", { name: /Unavailable/ })).toContainText("firsthand memory");
+  await expect(darkRing).not.toContainText("Known danger");
+  await darkRing.getByRole("button", { name: /Taste the dark-ring mushroom/ }).click();
+  await page.getByRole("button", { name: "Begin Loop 3", exact: true }).click();
+  for (let guard = 0; guard < 12; guard++) {
+    const dialogue = page.locator(".dialogue-box");
+    if (!(await dialogue.isVisible())) break;
+    await dialogue.getByRole("button").first().click();
+  }
+  await expect(darkRing).toContainText("You died after tasting this dark-ring mushroom");
+  await expect(paleRib.getByRole("button", { name: /Taste the pale-rib specimen/ })).toBeEnabled();
   await expectFits(page);
 });

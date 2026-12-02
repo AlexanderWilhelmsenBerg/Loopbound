@@ -87,8 +87,7 @@ function noviceJourney() {
   function gatherCommission() {
     goHollow(); heal();
     finish("act_gather_sema_inkcap");
-    finish("act_hunt_boar", "m_hunt_boar_prepared");
-    finish("act_extract_boar_tusks", "m_extract_boar_tusks_carefully");
+
   }
   function openCabinet() {
     goBellhollow();
@@ -176,11 +175,22 @@ describe("Act-1 redesign integrated player journey", () => {
     goHollow(); practise("hunting", "act_practice_hunting");
     goBellhollow(); finish("act_learn_field_dressing_from_toren");
     goHollow();
-    for (let i = 0; i < 2; i++) finish("act_identify_sema_inkcap");
+    finish("act_hunt_boar", "m_hunt_boar_prepared");
+    finish("act_extract_boar_tusks", "m_extract_boar_tusks_carefully");
+    finish("act_taste_hollow_lanterncap");
+    finish("act_taste_unknown_fungus", undefined, true);
+    expect(g.state.loop.ended?.cause).toBe("death");
+    expect(g.state.persistent.journal.topics).toContain("topic_hollow_dark_ring");
+    reset(); winHollow();
+    finish("act_identify_sema_inkcap");
+    while (explorationProgress(g.state, "amulet_hollow") < 75) finish(explorationActionId("amulet_hollow"));
+    for (let i = 0; i < 2; i++) finish("act_forage_herbs");
     gatherCommission();
     for (let i = 0; i < 2; i++) finish("act_fill_water_at_hollow_spring");
     goBellhollow(); finish("act_sell_herbs"); openCabinet();
     finish("act_lecture_glyphs"); finish("act_lecture_life");
+    for (let i = 0; i < 4; i++) finish("act_read_magic_foundation_glyphs");
+    finish("act_find_sema_reference_scrolls");
 
     goForest();
     for (let i = 0; i < 4; i++) finish("act_trace_camp_approach");
@@ -193,24 +203,25 @@ describe("Act-1 redesign integrated player journey", () => {
 
     // Access, literacy, formulas and practical Aptitude are four distinct steps.
     freshCabinetLoop();
-    for (const school of ["evocation", "manaControl", "transmutation", "glyphs", "life", "manaFusion"] as const) {
+    for (const school of ["evocation", "manaControl", "transmutation", "life", "manaFusion"] as const) {
       const before = g.state.persistent.aptitude[school].level;
       for (let i = 0; i < 4; i++) finish(`act_read_magic_foundation_${school}`);
       expect(g.state.flags[`magic_${school}_foundation_known`]).toBe(true);
       expect(g.state.persistent.aptitude[school].level).toBe(before);
     }
     for (const school of ["evocation", "manaControl", "transmutation"] as const) {
-      finish("act_rare_magic_shelf", `m_learn_${school}_tier_1`); studyTo(school, 1);
+      finish("act_sema_reference_scrolls", `m_learn_${school}_tier_1`); studyTo(school, 1);
     }
     studyTo("glyphs", 1); studyTo("life", 1);
-    for (const school of ["glyphs", "life", "manaControl", "transmutation"] as const) {
-      goBellhollow(); finish("act_rare_magic_shelf", `m_learn_${school}_tier_2`); studyTo(school, 2);
+    goHollow(); finish("act_read_hollow_shrine_glyphs"); studyTo("glyphs", 2);
+    for (const school of ["life", "manaControl", "transmutation"] as const) {
+      goBellhollow(); finish("act_sema_reference_scrolls", `m_learn_${school}_tier_2`); studyTo(school, 2);
     }
     goCamp();
     finish("act_stolen_grimoires", "m_learn_manaFusion_tier_1");
     finish("act_stolen_grimoires", "m_learn_transmutation_tier_3");
     studyTo("manaFusion", 1);
-    goBellhollow(); finish("act_rare_magic_shelf", "m_learn_manaFusion_tier_2");
+    goBellhollow(); finish("act_sema_reference_scrolls", "m_learn_manaFusion_tier_2");
     studyTo("manaFusion", 2); studyTo("transmutation", 3);
 
     // A researched rescue is obtained through actual evidence and actual mana.

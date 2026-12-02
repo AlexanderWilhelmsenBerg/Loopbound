@@ -855,3 +855,13 @@ When experimenting in Content Studio, **Apply live** is intentionally quick and 
 The shipped Survival engine distinguishes wall-clock time from **lived in-world time**. If the player is idle in menus, in-world time does not move. Actions, travel and study advance lived time.
 
 Hydration and Satiety drain from that same lived-time path, with the authored/resolved exertion multiplier applied to the lived interval. Reading a menu for ten real minutes therefore does not make the character starve or dehydrate, while spending three in-game hours fighting or travelling does.
+
+### Lessons from fatal hazards
+
+A method's `danger.deathJournalTopicId` may reference a journal observation
+earned when a lived interval of that method ends in death. It is not awarded on
+start, on manual reset or when a deadline stops the method before the fatal
+interval. The topic can drive a later lead or a known warning using the existing
+`journalTopic` condition. Once it is known, the same method no longer awards
+dangerous Skill practice; leave this field unset for combat where repeated
+attempts should keep teaching. Ordinary completion rewards remain separate.

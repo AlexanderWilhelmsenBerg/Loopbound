@@ -19,6 +19,12 @@ function readEvocationFoundation(g: ReturnType<typeof veteranTestGame>) {
   expect(g.performAction("act_rare_magic_shelf", "m_open_magic_cabinet")).toBe(true);
   g.advanceLoop(300); skipDialogue(g);
   for (let i = 0; i < 4; i++) {
+    expect(g.performAction("act_read_magic_foundation_glyphs")).toBe(true);
+    g.advanceLoop(900);
+  }
+  expect(g.performAction("act_find_sema_reference_scrolls")).toBe(true);
+  g.advanceLoop(300);
+  for (let i = 0; i < 4; i++) {
     expect(g.performAction("act_read_magic_foundation_evocation")).toBe(true);
     g.advanceLoop(900);
   }
@@ -198,7 +204,7 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
         }
       }
     }
-    expect(setters).toEqual(["act_rare_magic_shelf/m_learn_manaControl_tier_1"]);
+    expect(setters).toEqual(["act_sema_reference_scrolls/m_learn_manaControl_tier_1"]);
   });
 
   it("requires a real book/tutor source before a school can be practiced", () => {
@@ -206,7 +212,7 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
     g.state.loop.currentRegionId = "village_bellhollow";
     readEvocationFoundation(g);
 
-    expect(g.performAction("act_rare_magic_shelf", "m_learn_evocation_tier_1")).toBe(true);
+    expect(g.performAction("act_sema_reference_scrolls", "m_learn_evocation_tier_1")).toBe(true);
     g.advanceLoop(1900);
 
     expect(g.state.flags.school_evocation_known).toBe(true);
@@ -229,7 +235,7 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
 
     g.state.loop.currentRegionId = "village_bellhollow";
     readEvocationFoundation(g);
-    expect(g.performAction("act_rare_magic_shelf", "m_learn_evocation_tier_2")).toBe(true);
+    expect(g.performAction("act_sema_reference_scrolls", "m_learn_evocation_tier_2")).toBe(true);
     g.advanceLoop(2500);
     expect(g.state.flags.magic_evocation_tier_2_known).toBe(true);
 

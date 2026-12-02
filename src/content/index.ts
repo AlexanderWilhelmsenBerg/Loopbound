@@ -47,7 +47,7 @@ const SCHOOL_DISCOVERY_HINTS: Record<SchoolId, string> = {
   manaControl: "Find a channeling tutor or manual. The amulet itself is not a teacher.",
   life: "Maren the Herbalist knows more than gardening.",
   manaFusion: "Find a rare treatise on combining schools after learning two foundations.",
-  transmutation: "Find introductory conversion notes in Sema’s cabinet.",
+  transmutation: "Find introductory conversion notes at the Bellhollow reading table.",
 };
 
 const TIER_LESSONS: Record<SchoolId, Record<number, string>> = {
@@ -60,7 +60,7 @@ const TIER_LESSONS: Record<SchoolId, Record<number, string>> = {
   },
   glyphs: {
     1: "Sema's first letters",
-    2: "Working Syntax notes",
+    2: "Working Syntax at the Hollow shrine",
     3: "Recursive Grammar",
     4: "Conditional Inscriptions",
     5: "Authorship marginalia",
@@ -637,13 +637,72 @@ function patchedAct1Pack(): ContentPack {
         baseTimeCostSec: 300, mastery: { taskRepGain: 0, groupRepGain: 0 },
         grants: [
           { type: "setFlag", flag: "magic_cabinet_seen", value: true },
+          { type: "setFlag", flag: "magic_single_scroll_cabinet_seen", value: true },
           { type: "setLoopFlag", flag: "magic_cabinet_open", value: true },
         ],
       },
+    ],
+  });
+
+  addKnowledgeAction(pack, {
+    id: "act_find_sema_reference_scrolls",
+    displayName: "Ask about the study hall’s reference scrolls",
+    description: "The little cabinet holds Sema’s own scroll. Knowing its first marks tells you what to ask for in the public study hall.",
+    regionId: "village_bellhollow",
+    category: "Social",
+    exertion: "None",
+    persistence: ["persistentCompletion"],
+    repeatable: false,
+    visibleIf: [
+      { type: "flag", flag: "magic_glyphs_foundation_known", equals: true },
+      { type: "flag", flag: "magic_reference_scrolls_seen", equals: false },
+    ],
+    methods: [{
+      id: "m_find_sema_reference_scrolls", label: "Ask Sema where to keep reading",
+      primaryStat: "instruction:fieldwork", animationCategory: "study_solo",
+      baseTimeCostSec: 300, mastery: { taskRepGain: 0, groupRepGain: 0 },
+      grants: [{ type: "setFlag", flag: "magic_reference_scrolls_seen", value: true }],
+    }],
+  });
+
+  addKnowledgeAction(pack, {
+    id: "act_sema_reference_scrolls",
+    displayName: "Study the reading-table scrolls",
+    description: "Sema keeps annotated references at the study hall’s reading table, separate from his personal cabinet. The key shows you have his permission this loop.",
+    regionId: "village_bellhollow",
+    category: "Study",
+    exertion: "None",
+    persistence: ["persistentCompletion"],
+    repeatable: true,
+    visibleIf: [{ type: "flag", flag: "magic_reference_scrolls_seen", equals: true }],
+    methods: [
       lessonMethod("transmutation", 1, 1800),
       lessonMethod("evocation", 1, 1800),
       lessonMethod("manaControl", 1, 1800),
-      ...ALL_SCHOOLS.map((school) => lessonMethod(school, 2, 2400)),
+      ...ALL_SCHOOLS.filter((school) => school !== "glyphs").map((school) => lessonMethod(school, 2, 2400)),
+    ],
+  });
+
+  addKnowledgeAction(pack, {
+    id: "act_read_hollow_shrine_glyphs",
+    displayName: "Read the weathered shrine glyphs",
+    description: "Compare the cut holding a cracked stone together with the warning on its neighbour. Sema’s scroll explains the marks; the stone shows why the order matters.",
+    regionId: "amulet_hollow",
+    category: "Study",
+    exertion: "Light",
+    persistence: ["persistentCompletion"],
+    repeatable: false,
+    visibleIf: [
+      { type: "journalTopic", topicId: "poi_hollow_shrine" },
+      { type: "flag", flag: "magic_glyphs_foundation_known", equals: true },
+      { type: "flag", flag: "magic_glyphs_tier_2_known", equals: false },
+    ],
+    methods: [
+      {
+        ...lessonMethod("glyphs", 2, 2400),
+        label: "Distinguish the repair mark from the warning",
+        lockedHint: "practical Glyphs I",
+      },
     ],
   });
 
@@ -732,14 +791,13 @@ function patchedAct1Pack(): ContentPack {
     conditions: [{ type: "loopFlag", flag: "magic_cabinet_open", equals: true }],
     effects: [{ type: "showDialogue", dialogueId: "dlg_magic_cabinet_opened" }], priority: 50,
   });
-  const cabinet = pack.actions?.find((action) => action.id === "act_rare_magic_shelf");
-  for (const method of cabinet?.methods ?? []) {
-    if (method.id === "m_open_magic_cabinet") continue;
+  const referenceScrolls = pack.actions?.find((action) => action.id === "act_sema_reference_scrolls");
+  for (const method of referenceScrolls?.methods ?? []) {
     method.requirements = [...(method.requirements ?? []),
       { type: "resourceAtLeast", resourceId: "sema_archive_key", amount: 1 },
       { type: "loopFlag", flag: "magic_cabinet_open", equals: true },
     ];
-    method.lockedHint = "an open cabinet, Sema’s current key, and the preceding Aptitude";
+    method.lockedHint = "Sema’s permission this loop, the related foundation, and the preceding Aptitude";
   }
 
   for (const action of pack.actions ?? []) {

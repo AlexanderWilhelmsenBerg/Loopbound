@@ -14,21 +14,29 @@ function finish(g: ReturnType<typeof fixture>, action: string, method?: string) 
   expect(g.performAction(action, method)).toBe(true);
   g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec); skipDialogue(g);
 }
-function open(g: ReturnType<typeof fixture>) {
+function open(g: ReturnType<typeof fixture>, withReferences = true) {
   g.state.loop.resources.sema_archive_key = D(1);
   finish(g, "act_rare_magic_shelf", "m_open_magic_cabinet");
+  if (withReferences) {
+    for (let i = 0; i < 4; i++) finish(g, "act_read_magic_foundation_glyphs");
+    finish(g, "act_find_sema_reference_scrolls");
+  }
 }
 
 describe("Act-1 cabinet literacy and source ladder", () => {
-  it("requires the physical key to discover the catalogue without awarding comprehension", () => {
+  it("requires the physical key to discover exactly one scroll without awarding comprehension", () => {
     const g = fixture();
     expect(g.visibleActions().some((a) => a.id.startsWith("act_read_magic_foundation_"))).toBe(false);
     expect(g.performAction("act_rare_magic_shelf", "m_open_magic_cabinet")).toBe(false);
-    open(g);
+    open(g, false);
+    expect(g.content.actions.act_rare_magic_shelf.methods.map(m => m.id)).toEqual(["m_open_magic_cabinet"]);
+    expect(g.visibleActions().filter(a => a.id.startsWith("act_read_magic_foundation_")).map(a => a.id))
+      .toEqual(["act_read_magic_foundation_glyphs"]);
+    expect(g.performAction("act_find_sema_reference_scrolls")).toBe(false);
     expect(g.state.flags.magic_cabinet_seen).toBe(true);
     expect(g.state.loop.worldState.magic_cabinet_open).toBe(true);
     for (const id of ALL_SCHOOLS) {
-      expect(g.schoolDiscovered(id)).toBe(true);
+      expect(g.schoolDiscovered(id)).toBe(id === "glyphs");
       expect(g.schoolUnlocked(id)).toBe(false);
       expect(g.state.flags[`magic_${id}_foundation_known`]).not.toBe(true);
       expect(g.state.persistent.aptitude[id].level).toBe(0);
@@ -50,7 +58,7 @@ describe("Act-1 cabinet literacy and source ladder", () => {
   });
 
   it.each(ALL_SCHOOLS)("teaches %s foundations without an Aptitude prerequisite or XP reward", (school) => {
-    const g = fixture(); open(g);
+    const g = fixture(); open(g, school !== "glyphs");
     const id = `act_read_magic_foundation_${school}`;
     for (let i = 0; i < 4; i++) finish(g, id);
     expect(g.state.persistent.progress[`work_magic_foundation_${school}`]).toBe(100);
@@ -80,12 +88,25 @@ describe("Act-1 cabinet literacy and source ladder", () => {
 
   it("checks current physical access for formula lessons as well as primers", () => {
     const g = fixture(); g.state.flags.magic_evocation_foundation_known = true;
-    expect(g.performAction("act_rare_magic_shelf", "m_learn_evocation_tier_1")).toBe(false);
+    g.state.flags.magic_reference_scrolls_seen = true;
+    expect(g.performAction("act_sema_reference_scrolls", "m_learn_evocation_tier_1")).toBe(false);
     g.state.loop.resources.sema_archive_key = D(1);
-    expect(g.performAction("act_rare_magic_shelf", "m_learn_evocation_tier_1")).toBe(false);
+    expect(g.performAction("act_sema_reference_scrolls", "m_learn_evocation_tier_1")).toBe(false);
     finish(g, "act_rare_magic_shelf", "m_open_magic_cabinet");
     g.state.loop.resources.sema_archive_key = D(0);
-    expect(g.performAction("act_rare_magic_shelf", "m_learn_evocation_tier_1")).toBe(false);
+    expect(g.performAction("act_sema_reference_scrolls", "m_learn_evocation_tier_1")).toBe(false);
+  });
+
+  it("keeps a previously earned catalogue on import without inventing physical access", () => {
+    const g = fixture(); g.state.flags.magic_cabinet_seen = true;
+    expect(g.importSave(g.exportSave())).toBe(true);
+    expect(g.schoolDiscovered("evocation")).toBe(true);
+    expect(g.performAction("act_read_magic_foundation_evocation")).toBe(false);
+    expect(g.state.loop.resources.sema_archive_key.eq(0)).toBe(true);
+    expect(g.state.flags.magic_evocation_foundation_known).not.toBe(true);
+    const modern = fixture(); open(modern, false);
+    expect(modern.importSave(modern.exportSave())).toBe(true);
+    expect(modern.schoolDiscovered("evocation")).toBe(false);
   });
 
   it("never lets old surveys mint literacy or a physical cabinet key", () => {
@@ -100,10 +121,10 @@ describe("Act-1 cabinet literacy and source ladder", () => {
     const g = fixture();
     const approach = g.content.storyEvents.find((e) => e.id === "evt_tower_approach")!;
     expect(approach.effects.some((e) => e.type === "grantAptitudeXp" || (e.type === "setFlag" && e.flag === "school_transmutation_known"))).toBe(false);
-    expect(g.performAction("act_rare_magic_shelf", "m_learn_transmutation_tier_1")).toBe(false);
+    expect(g.performAction("act_sema_reference_scrolls", "m_learn_transmutation_tier_1")).toBe(false);
     open(g);
     for (let i = 0; i < 4; i++) finish(g, "act_read_magic_foundation_transmutation");
-    finish(g, "act_rare_magic_shelf", "m_learn_transmutation_tier_1");
+    finish(g, "act_sema_reference_scrolls", "m_learn_transmutation_tier_1");
     expect(g.state.flags.school_transmutation_known).toBe(true);
     expect(g.state.persistent.aptitude.transmutation.level).toBe(0);
     expect(g.startStudy("transmutation")).toBe(true);

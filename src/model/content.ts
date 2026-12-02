@@ -249,6 +249,8 @@ export interface MethodDangerDef {
   healthDamagePerHour: number;
   disclosure: "known" | "onFirstLoss";
   deathHeadline?: string;
+  /** Remember this observation only when a lived hazard interval is fatal. */
+  deathJournalTopicId?: string;
 }
 
 /** Optional per-method override for the automatic mastery framework. */

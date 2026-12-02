@@ -281,7 +281,7 @@ export class Game {
 
   // ---- effect context for the event engine ---------------------------------
 
-  private ctx(effectPolicy: EffectPolicy = "normal"): EffectContext {
+  protected ctx(effectPolicy: EffectPolicy = "normal"): EffectContext {
     return {
       state: this.state,
       content: this.content,
