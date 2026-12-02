@@ -65,6 +65,7 @@
     "evt_bandit_ambush",
     "evt_sentry_down",
     "evt_first_victory",
+    "evt_return_to_bracken_blind",
     "evt_camp_reveal",
     "evt_scouted_patrols",
     "evt_eavesdropped",

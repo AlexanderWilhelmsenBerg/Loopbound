@@ -22,3 +22,18 @@
 2. Phone-width players can read and activate the chase control. Keyboard users can still leave a death recap and can optionally inspect the breakdown.
 3. A lesson already completed in a prior build exposes the same lead without reopening the lesson or granting competence. Camp warnings appear only from learned evidence and do not present a prepared arrival as guarded.
 4. Re-play from the existing Loop 4 save with ordinary controls. Log where the next intended decision is clear and where it is not; distinguish observations from follow-up proposals.
+
+## Player log: branch replay
+
+- I imported the same save at Forest Path, Loop 4, Day 1 at 15:44. Toren’s remembered clue gave me a reason to return to the Hollow. I already had 49% surveyed; the next sweep revealed the Deer Trail. The landmark looked locked even though “Read the game-trail signs” worked. The second pass now distinguishes finding the trail from following it and names the practice action.
+- I read the signs until Tracking reached 5.39, traced all four parts of the covered approach, then practiced Serah’s quiet footwork until Sneaking reached 5.19. The complete route had still shown a disabled “1s” action; it now reads as knowledge retained across loops.
+- With the updated build loaded, I returned to Forest Path. The Bracken Blind read like a place I had been before: the protagonist remembered where to watch the track. This is narrated recognition, not a stealth perk or a route bypass.
+- I reached the Bandit Camp on Day 2 at 02:08 without an ambush, physically crossed the watch gap, and searched the command tent. The delivery order made Aldous Vane and the tower feel like a real next destination. I used normal UI controls and earned the progression; browser waits were accelerated, so this does not measure real-time pacing.
+- I followed the route back via Forest Path and reached Tower Approach on Day 2 at 03:12, still alive. I stopped at the field library; this was not a full Act I clear.
+- Inside the camp at 02:22 I could choose an action named “Raid the supply tent at dawn.” The shipped action is tied to learned patrol knowledge, not a world-clock window. The second pass removes the false dawn promise without changing the raid’s rules.
+
+## What to test next
+
+- Is the first trip to the Deer Trail still too much surveying for a new player? This replay started near the threshold. Test from zero before proposing a different milestone or cost curve.
+- If we want genuine NPC or patrol schedules, prototype one narrow, observable behavior first. A player should be able to observe a repeatable rhythm, make a different choice because of it, and see the same physical rules on the next loop. Do not add a time window merely to match old prose.
+- After the command-tent reveal, Routes names the tower but first says “No direct route from Bandit Camp.” Check whether a player can infer the intermediate region without visiting nodes at random. Keep branch choices real; show a usable step when the route has been learned.

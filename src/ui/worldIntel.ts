@@ -18,6 +18,9 @@ export function campRouteAdvisory(g: Game, regionId: string): string | null {
   if (regionId !== "bandit_camp" || !g.state.persistent.journal.topics.includes("topic_bandit_movements")) return null;
   const bypass = g.content.regions[regionId]?.arrivalEncounter?.safeIf;
   if (bypass && allConditionsMet(g.state, g.content, bypass)) return null;
+  if (g.state.flags.camp_patrol_approach_known) {
+    return "You know a covered approach. Getting through the opening still takes practiced quiet movement.";
+  }
   return "From your patrol notes: the cart track is exposed. Trace a covered approach before going in.";
 }
 
@@ -32,4 +35,9 @@ export function nextLoopLead(g: Game): string | null {
     return "Reaching the camp’s edge isn’t getting inside. Return to Forest Path and look for a covered approach rather than using the cart track again.";
   }
   return null;
+}
+
+export function orchardAfterTheRaid(g: Game, regionId: string): string | null {
+  if (regionId !== "orchard_row" || !(g.state.loop.worldState.raid_happened || g.state.flags.wore_amulet_once)) return null;
+  return "The hedgerow is still here. The broken fence points toward the woods, but {friend} is gone.";
 }

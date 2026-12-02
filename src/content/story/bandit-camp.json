@@ -63,8 +63,8 @@
     },
     {
       "id": "act_dawn_raid",
-      "displayName": "Raid the supply tent at dawn",
-      "description": "You know when their coverage is thinnest. In and out before the change of watch.",
+      "displayName": "Raid the supply tent",
+      "description": "You know the guard rotation. Watch for a lapse and get in and out before the next patrol.",
       "regionId": "bandit_camp",
       "repeatable": false,
       "visibleIf": [
@@ -335,6 +335,26 @@
       ]
     },
     {
+      "id": "evt_return_to_bracken_blind",
+      "trigger": {
+        "type": "location",
+        "regionId": "forest_path"
+      },
+      "conditions": [
+        {
+          "type": "journalTopic",
+          "topicId": "poi_forest_path_blind"
+        }
+      ],
+      "effects": [
+        {
+          "type": "log",
+          "text": "The bracken shifts at the second bend. You know where it folds back on itself now. Through the stems you can watch the cart track; the stretch beyond it is still open ground."
+        }
+      ],
+      "priority": 40
+    },
+    {
       "id": "evt_camp_reveal",
       "trigger": {
         "type": "actionPerformed",
@@ -389,7 +409,7 @@
         },
         {
           "type": "log",
-          "text": "Counted torches until the pattern surfaced. Dawn is the gap."
+          "text": "You count the torches until the pattern surfaces. At dawn fewer guards cross the ridge, but a light still moves along the cart track."
         }
       ]
     },

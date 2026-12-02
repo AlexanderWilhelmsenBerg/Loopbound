@@ -324,6 +324,24 @@ test("Toren's completed lesson gives an old save a practice lead, not competence
   await nav.getByRole("button", { name: /Learning/ }).click();
   await expect(page.getByText("Introduced · not yet practiced")).toBeVisible();
   await expectFits(page);
+
+  save.loop.currentRegionId = "amulet_hollow";
+  save.persistent.progress.explore_amulet_hollow = 60;
+  save.persistent.journal.topics.push("poi_hollow_game_trail");
+  await importSave(page, nav, save);
+  const trail = page.locator(".poi-chip").filter({ hasText: "The Deer Trail" });
+  await expect(trail).toContainText("found, not yet followed");
+  await expect(trail).not.toHaveClass(/locked/);
+  await expect(page.getByRole("button", { name: /Read the game-trail signs/ })).toBeEnabled();
+  await expect(page.getByRole("group", { name: /Follow the connected signs. Unavailable/ })).toBeVisible();
+  await expectFits(page);
+
+  save.loop.currentRegionId = "forest_path";
+  save.flags.camp_patrol_approach_known = true;
+  save.persistent.progress.work_camp_patrol_approach = 100;
+  await importSave(page, nav, save);
+  await expect(work).toContainText("learned across loops");
+  await expect(work.getByRole("button", { name: /Follow the patrol pattern/ })).toHaveCount(0);
 });
 
 test("World follows the chase with the actual travel cost and keeps the creek search", async ({ page }) => {

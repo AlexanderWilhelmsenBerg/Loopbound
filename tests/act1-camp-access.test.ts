@@ -114,3 +114,34 @@ describe("Act-1 physical camp access", () => {
     expect(g.state.flags.test_unearned_reward).not.toBe(true);
   });
 });
+
+describe("Forest Path return narration", () => {
+  it("remembers the discovered blind once per loop without changing access or awarding new intel", () => {
+    const g = veteranTestGame();
+    g.state.loop.worldState.path_open = true;
+    g.state.loop.worldState.sentry_down = true;
+    const visit = (region: string) => {
+      expect(g.travelTo(region)).toBe(true);
+      g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec);
+      skipDialogue(g);
+    };
+    const reminders = () => g.state.loop.log.filter((entry) => entry.text.includes("The bracken shifts"));
+    visit("forest_path");
+    expect(reminders()).toHaveLength(0);
+    visit("amulet_hollow");
+    g.state.persistent.journal.topics.push("poi_forest_path_blind");
+    const known = [...g.state.persistent.journal.topics];
+    visit("forest_path");
+    expect(reminders()).toHaveLength(1);
+    expect(g.state.persistent.journal.topics).toEqual(known);
+    expect(g.state.flags.camp_patrol_approach_known).not.toBe(true);
+    visit("amulet_hollow");
+    visit("forest_path");
+    expect(reminders()).toHaveLength(1);
+    g.voluntaryReset(); g.beginNextLoop(); skipDialogue(g);
+    g.state.loop.worldState.path_open = true;
+    g.state.loop.worldState.sentry_down = true;
+    visit("forest_path");
+    expect(reminders()).toHaveLength(1);
+  });
+});

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { game, useGameRev } from "../gameInstance";
-import { campRouteAdvisory } from "../worldIntel";
+import { campRouteAdvisory, orchardAfterTheRaid } from "../worldIntel";
 import { fmtLoopTime } from "../../engine/num";
 import { allConditionsMet } from "../../engine/conditions";
 import { regionKnown, regionUnlocked } from "../../engine/LoopManager";
@@ -270,7 +270,7 @@ export function MapView() {
       {selected && (
         <div className="card" style={{ marginTop: 12 }}>
           <h3>{selected.displayName}</h3>
-          <div className="dim">{g.template(selected.description)}</div>
+          <div className="dim">{g.template(orchardAfterTheRaid(g, selected.id) ?? selected.description)}</div>
 
           {knownSurvivalSources.length > 0 && (
             <div className="known-here" aria-label="Known local preparation">

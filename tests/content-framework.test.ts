@@ -7,14 +7,14 @@ import { actionMasteryBreakdown, masteryCurveSpeed } from "../src/engine/modifie
 import { veteranTestGame, skipDialogue } from "./helpers";
 
 describe("location-focused Act 1 authoring packs", () => {
-  it("recomposes the pre-split Act 1 inventory without loss or duplication", () => {
+  it("recomposes the Act 1 inventory without loss or duplication", () => {
     const act1 = composeAct1SourcePack();
 
     expect(act1.packId).toBe("act1_kidnapping");
     expect(act1.npcs).toHaveLength(7);
     expect(act1.regions).toHaveLength(1);
     expect(act1.actions).toHaveLength(67);
-    expect(act1.storyEvents).toHaveLength(79);
+    expect(act1.storyEvents).toHaveLength(80);
     expect(act1.dialogues).toHaveLength(38);
     expect(act1.loreFragments).toHaveLength(5);
     expect(act1.journalTopics).toHaveLength(28);

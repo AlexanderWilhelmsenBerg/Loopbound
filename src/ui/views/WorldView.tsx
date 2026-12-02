@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { game, useGameRev } from "../gameInstance";
 import { regionKnown, regionUnlocked } from "../../engine/LoopManager";
-import { trackingPracticeLead } from "../worldIntel";
+import { orchardAfterTheRaid, trackingPracticeLead } from "../worldIntel";
 import { fmt, fmtLoopTime, D } from "../../engine/num";
 import {
   actionMasteryBreakdown,
@@ -80,7 +80,7 @@ function ChaseContinuation() {
   return (
     <section className="card route-execute" aria-label="Follow the trail">
       <h3>On the trail</h3>
-      {current.id !== "orchard_row" && <p className="dim">{g.template(current.description)}</p>}
+      <p className="dim">{g.template(orchardAfterTheRaid(g, current.id) ?? current.description)}</p>
       <button className="primary" type="button" disabled={loop.activeTask !== null} onClick={() => g.travelTo(nextId)}>
         Follow the trail to {next.displayName} · {fmtLoopTime(time)}
       </button>
@@ -92,7 +92,7 @@ function ChaseContinuation() {
  *  it to the top of World without this split would file "Foraged herbs" beside
  *  the kidnapping. Everything else — including old entries with no kind — is
  *  bookkeeping, and waits behind the toggle. */
-const NARRATIVE_KINDS = new Set<LogEntryKind>(["story", "dialogue", "choice", "event", "lore", "journal"]);
+const NARRATIVE_KINDS = new Set<LogEntryKind>(["story", "dialogue", "choice", "lore", "journal"]);
 
 function isNarrative(entry: LogEntry): boolean {
   return NARRATIVE_KINDS.has(entry.kind ?? "system");
@@ -229,6 +229,9 @@ function RegionKnowledge() {
   const hint = explorationTierHint(g.state, g.content, region.id);
   const surveyed = progress >= 100;
   const surveyedPercent = Math.floor(progress);
+  const trackingLead = region.id === "amulet_hollow" && !isSkillKnown(g.state, "tracking")
+    ? trackingPracticeLead(g)
+    : null;
 
   return (
     <div className="card region-knowledge">
@@ -248,21 +251,29 @@ function RegionKnowledge() {
         ))}
       </div>
 
+      {trackingLead && <p className="dim">{trackingLead}</p>}
+
       <div className="poi-chips">
         {found.map((milestone) => {
+          // This landmark is already reachable. Its requirement is about
+          // reading a trail, not unlocking the place where you can practice.
+          const isUnfollowedDeerTrail = milestone.id === "poi_hollow_game_trail" &&
+            g.state.flags.tracked_first_animal !== true;
           const locked =
             !!milestone.requires &&
             (!milestone.requiresClearedBy || g.state.flags[milestone.requiresClearedBy] !== true);
           return (
             <span
               key={milestone.id}
-              className={locked ? "poi-chip locked" : "poi-chip"}
+              className={locked && !isUnfollowedDeerTrail ? "poi-chip locked" : "poi-chip"}
             >
-              <span aria-hidden="true">{locked ? "🔒" : "◈"}</span>
+              <span aria-hidden="true">{locked && !isUnfollowedDeerTrail ? "🔒" : "◈"}</span>
               <span>
                 <strong>{g.template(milestone.title)}</strong>
                 <span className="poi-hint"> — {g.template(milestone.hint)}</span>
-                {locked && <span className="dim"> — needs {milestone.requires}</span>}
+                {isUnfollowedDeerTrail
+                  ? <span className="dim"> — found, not yet followed. Start by reading the game-trail signs.</span>
+                  : locked && <span className="dim"> — needs {milestone.requires}</span>}
               </span>
             </span>
           );
@@ -359,6 +370,7 @@ function ActionRow({ action }: { action: ActionDef }) {
   const blocked = g.actionBlockedReason(action);
   const work = action.persistentWork;
   const workPercent = work ? 100 * persistentWorkProgress(g.state, work) / work.goal : 0;
+  const workComplete = Boolean(work && work.goal > 0 && workPercent >= 100);
 
   useEffect(() => {
     if (renderedKnownDanger) g.discloseRenderedKnownHealthRisk(renderedKnownDanger);
@@ -377,7 +389,9 @@ function ActionRow({ action }: { action: ActionDef }) {
     <div className="action-row">
       <div>
         <span className="action-name">{g.template(action.displayName)}</span>{" "}
-        {done && <span className="done-tag">✓ done this loop</span>}
+        {workComplete
+          ? <span className="done-tag">✓ learned across loops</span>
+          : done && <span className="done-tag">✓ done this loop</span>}
       </div>
       {action.description && <div className="action-desc">{g.template(action.description)}</div>}
       {work && (
@@ -395,7 +409,7 @@ function ActionRow({ action }: { action: ActionDef }) {
           </div>
         </div>
       )}
-      {!done && (
+      {!done && !workComplete && (
         <div className="method-btns">
           {shownMethods.length >= 2 ? (
             <MethodChooser
@@ -420,7 +434,7 @@ function ActionRow({ action }: { action: ActionDef }) {
           )}
         </div>
       )}
-      {!done && blocked && <span className="hint">{blocked}</span>}
+      {!done && !workComplete && blocked && <span className="hint">{blocked}</span>}
     </div>
   );
 }
