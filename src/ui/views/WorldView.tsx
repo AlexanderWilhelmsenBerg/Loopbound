@@ -1,4 +1,6 @@
+import { MagicSensation } from "./MagicSensation";
 import { FieldLeads } from "./FieldLeads";
+import { LocationRoutine } from "./LocationRoutine";
 import { useEffect, useState } from "react";
 import { game, useGameRev } from "../gameInstance";
 import { regionKnown, regionUnlocked } from "../../engine/LoopManager";
@@ -48,7 +50,11 @@ export function WorldView() {
       <FieldLeads hereOnly />
 
       <div className="card">
-        <h3>Actions</h3>
+        <div className="world-action-heading">
+          <h3>Actions</h3>
+          <LocationRoutine />
+        </div>
+        <MagicSensation />
         <DepositChips />
         <ActionList />
       </div>

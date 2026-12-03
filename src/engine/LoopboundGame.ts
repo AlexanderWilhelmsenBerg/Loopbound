@@ -1,4 +1,5 @@
 import { applyEffects } from "./EventEngine";
+import { magicInstabilityDelta } from "./magicInstability";
 import { Game } from "./Game";
 import {
   resolveActionSemantics,
@@ -610,7 +611,7 @@ export class LoopboundGame extends Game {
         action?.methods[0];
       const danger = method ? resolvedMethodDanger(method) : undefined;
       // Dangerous work and malformed danger data remain live-only.
-      if (!method || danger !== null) {
+      if (!method || danger !== null || (magicInstabilityDelta(method) ?? 0) > 0) {
         this.state.meta.lastSeenAt = now;
         return;
       }

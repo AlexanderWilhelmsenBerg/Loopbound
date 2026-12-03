@@ -51,6 +51,8 @@ export type Effect =
   | { type: "grantResource"; resourceId: string; amount: number }
   | { type: "grantAptitudeXp"; school: SchoolId; amount: number; sourceType: XpSourceType }
   | { type: "raiseSkillCeilingAtLeast"; skillId: string; value: number }
+  | { type: "teachMagicSense" }
+  | { type: "magicInstability"; delta: number; deathHeadline?: string }
   | { type: "transitionLoopState"; machineId: string; to: string }
   | { type: "interruptActiveTask"; actionId?: string; methodIds?: string[]; logText?: string }
   | { type: "forceAction"; actionId: string; autoStart?: boolean; unavailableEndLoop?: { cause: LoopEndCause; headline: string } }
@@ -234,6 +236,7 @@ export function resolveActionSemantics(
 }
 
 export type Grant =
+  | { type: "magicInstability"; delta: number }
   | { type: "muscleMemoryReps"; repId: string; amount: number }
   | { type: "aptitudeXp"; school: SchoolId; amount: number; sourceType: XpSourceType }
   | { type: "resource"; resourceId: string; amount: number }

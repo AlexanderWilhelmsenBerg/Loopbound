@@ -23,6 +23,42 @@
         }
       ],
       "repeatable": true
+    },
+    {
+      "id": "evt_overchannel_stable_return",
+      "displayName": "A controlled return",
+      "hideActivity": true,
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_overchannel"
+      },
+      "conditions": [
+        {
+          "type": "aptitudeAtLeast",
+          "school": "manaControl",
+          "level": 1
+        }
+      ],
+      "effects": [
+        {
+          "type": "grantResource",
+          "resourceId": "mana",
+          "amount": 40
+        },
+        {
+          "type": "grantAptitudeXp",
+          "school": "evocation",
+          "amount": 20,
+          "sourceType": "appliedUse"
+        },
+        {
+          "type": "grantAptitudeXp",
+          "school": "manaControl",
+          "amount": 10,
+          "sourceType": "appliedUse"
+        }
+      ],
+      "repeatable": true
     }
   ],
   "dialogues": [
@@ -37,19 +73,19 @@
         },
         {
           "speaker": "narration",
-          "text": "A channel is a shape, and you don't have one yet. The mana leaves through every part of you at once."
+          "text": "The amulet keeps pulling after you open your hands. Something tightens behind your teeth. Light comes through every part of you at once."
         },
         {
           "speaker": "narration",
-          "text": "Somewhere a school of breathing and stillness is waiting to teach you why that happened.",
+          "text": "You remember that it was the current you couldn't let go of, not just how much you drew.",
           "choices": [
             {
               "text": "Wake up.",
               "effects": [
                 {
-                  "type": "endLoop",
-                  "cause": "death",
-                  "headline": "Magical backfire. Power without control is just a slower kind of falling."
+                  "type": "magicInstability",
+                  "delta": 100,
+                  "deathHeadline": "Magical backfire. Power without control is just a slower kind of falling."
                 }
               ]
             }

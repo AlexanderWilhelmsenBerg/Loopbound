@@ -32,7 +32,7 @@ const TRIGGER_TYPES = new Set([
 const EFFECT_TYPES = new Set([
   "setFlag", "setLoopFlag", "showDialogue", "grantLore", "grantJournal",
   "unlockAction", "unlockRegion", "grantResource", "grantAptitudeXp",
-  "grantMuscleMemory", "grantRecipe", "raiseSkillCeilingAtLeast", "transitionLoopState",
+  "grantMuscleMemory", "grantRecipe", "raiseSkillCeilingAtLeast", "teachMagicSense", "magicInstability", "transitionLoopState",
   "interruptActiveTask", "forceAction", "scheduleBoundary", "endLoop", "log", "notable",
   "playMusicCue", "achievement",
 ]);
@@ -231,6 +231,14 @@ function checkRescueEffects(file, where, effects) {
 function checkEffects(file, where, effects) {
   for (const e of effects ?? []) {
     if (!EFFECT_TYPES.has(e.type)) err(file, `${where}: unknown effect type "${e.type}"`);
+    if (e.type === "magicInstability") {
+      if (!Number.isSafeInteger(e.delta) || e.delta === 0 || Math.abs(e.delta) > 100) {
+        err(file, `${where}: requires a non-zero integer magicInstability delta between -100 and 100`);
+      }
+      if (e.deathHeadline !== undefined && (typeof e.deathHeadline !== "string" || !e.deathHeadline.trim())) {
+        err(file, `${where}: magicInstability deathHeadline must be non-blank`);
+      }
+    }
     if (e.type === "grantAptitudeXp") {
       if (!SCHOOLS.has(e.school)) err(file, `${where}: unknown school "${e.school}"`);
       if (!SOURCE_TYPES.has(e.sourceType)) err(file, `${where}: unknown sourceType "${e.sourceType}"`);
@@ -570,7 +578,12 @@ function checkPack(file, pack) {
           }
         }
       }
+      let instabilityDeclarations = 0;
       for (const grant of m.grants ?? []) {
+        if (grant.type === "magicInstability" && (++instabilityDeclarations > 1 ||
+          !Number.isSafeInteger(grant.delta) || grant.delta === 0 || Math.abs(grant.delta) > 100)) {
+          err(file, `${where}/${m.id}: requires a single, non-zero integer magicInstability delta between -100 and 100`);
+        }
         if (grant.type === "aptitudeXp" && !SOURCE_TYPES.has(grant.sourceType)) {
           err(file, `${where}/${m.id}: aptitudeXp grant missing/unknown sourceType`);
         }

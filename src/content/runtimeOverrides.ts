@@ -6,6 +6,8 @@ import {
   type ContentIndex,
 } from "../model/content";
 
+import { validMagicInstabilityDelta } from "../engine/magicInstability";
+
 export const CONTENT_OVERRIDE_KEY = "loopbound-content-override-v1";
 
 const actionCategories = new Set<string>(ACTION_CATEGORIES);
@@ -43,6 +45,15 @@ function validateSkillConditionReferences(
     }
     if (!hasOwn(skills, record.skillId)) {
       throw new Error(`${where} references unknown Skill: ${record.skillId}`);
+    }
+  }
+  if (record.type === "magicInstability") {
+    if (!validMagicInstabilityDelta(record.delta)) {
+      throw new Error(`${where} requires a non-zero integer magicInstability delta between -100 and 100.`);
+    }
+    if (record.deathHeadline !== undefined &&
+      (typeof record.deathHeadline !== "string" || !record.deathHeadline.trim())) {
+      throw new Error(`${where} magicInstability deathHeadline must be non-blank.`);
     }
   }
   if (record.type === "skillAtLeast") {
@@ -565,9 +576,13 @@ function validateMethodHealthContract(method: Record<string, unknown>, where: st
 
   if (method.grants !== undefined) {
     if (!Array.isArray(method.grants)) throw new Error(`${where} grants must be an array.`);
+    let instabilityDeclarations = 0;
     for (const [index, raw] of method.grants.entries()) {
       if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
       const grant = raw as Record<string, unknown>;
+      if (grant.type === "magicInstability" && (++instabilityDeclarations > 1 || !validMagicInstabilityDelta(grant.delta))) {
+        throw new Error(`${where} requires a single, non-zero integer magicInstability delta between -100 and 100.`);
+      }
       if (grant.type === "restoreHealth") {
         finiteNumber(grant.amount, `${where} grants[${index}] restoreHealth amount`, {
           min: 0,

@@ -5,6 +5,7 @@ import { explorationProgress } from "./modifiers";
 import { D } from "./num";
 import { appendActivityLog, humanizeId } from "./activityLog";
 import { raiseSkillCeilingAtLeast } from "./skills";
+import { applyMagicInstability, rememberFatalWorking, teachMagicSense } from "./magicInstability";
 import { boundaryEventSec, scheduleBoundary, transitionLoopState } from "./deadlines";
 
 // ---------------------------------------------------------------------------
@@ -198,6 +199,35 @@ export function applyEffects(
   }
 }
 
+/** Apply one volatile outcome (ordinary action settlement or a resolving
+ * story choice). Fatal learning and endLoop live on the same path. */
+export function resolveVolatileWorking(
+  ctx: EffectContext,
+  delta: number,
+  source: string,
+  interruptedAction?: GameState["loop"]["interruptedAction"],
+  deathHeadline?: string,
+): boolean {
+  const { state, content } = ctx;
+  if (!applyMagicInstability(state, delta)) return false;
+  const lesson = rememberFatalWorking(state, content);
+  if (lesson.first && content.journalTopics.knowledge_magic_recoil) {
+    applyEffects(ctx, [{ type: "grantJournal", topicId: "knowledge_magic_recoil" }], source);
+  }
+  if (lesson.recognized && content.journalTopics.knowledge_magic_sense) {
+    applyEffects(ctx, [{ type: "grantJournal", topicId: "knowledge_magic_sense" }], source);
+  }
+  if (lesson.recognized) {
+    state.loop.notable.push("Magic Sense recognized. You remember the warning before the recoil.");
+  } else if (lesson.first || lesson.improved) {
+    state.loop.notable.push("You remember the pull turning back through you before the light took everything.");
+  }
+  if (interruptedAction) state.loop.interruptedAction = interruptedAction;
+  state.loop.health = 0;
+  ctx.endLoop("death", deathHeadline ?? "The working turns in on itself. Then everything is white.");
+  return true;
+}
+
 function applyEffect(
   ctx: EffectContext,
   eff: Effect,
@@ -279,6 +309,14 @@ function applyEffect(
       break;
     case "grantAptitudeXp":
       ctx.grantAptitudeXp(eff.school, eff.amount, eff.sourceType, effectPolicy);
+      break;
+    case "magicInstability":
+      resolveVolatileWorking(ctx, eff.delta, sourceEventId, undefined, eff.deathHeadline);
+      break;
+    case "teachMagicSense":
+      if (teachMagicSense(state, content)) {
+        state.loop.notable.push("Magic Sense: you can distinguish a strong working from an unstable one.");
+      }
       break;
     case "raiseSkillCeilingAtLeast":
       raiseSkillCeilingAtLeast(state, content, eff.skillId, eff.value);

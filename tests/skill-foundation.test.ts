@@ -21,7 +21,7 @@ describe("Slice 4 mundane Skill foundation", () => {
       name: "Swordsmanship",
       description: "Broad transferable mundane competence in fighting effectively with swords.",
     });
-    expect(Object.keys(content.skills)).toEqual([SWORDSMANSHIP, "sneaking", "tracking", "mycology", "hunting"]);
+    expect(Object.keys(content.skills)).toEqual([SWORDSMANSHIP, "sneaking", "tracking", "mycology", "magic_sense", "hunting"]);
     expect(content.balance.skillLearning.skills[SWORDSMANSHIP]).toEqual({
       selfTaughtCeiling: 25,
       baseRatePerEffectiveHour: 3.5,

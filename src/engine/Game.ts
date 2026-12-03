@@ -22,6 +22,7 @@ import { allConditionsMet } from "./conditions";
 import {
   applyEffects,
   evaluateEvents,
+  resolveVolatileWorking,
   type EffectContext,
   type EffectPolicy,
 } from "./EventEngine";
@@ -47,6 +48,7 @@ import {
   yieldMultiplier,
 } from "./modifiers";
 import { appendActivityLog } from "./activityLog";
+import { magicInstabilityDelta } from "./magicInstability";
 import {
   resolvedMethodDanger,
   restoreHealth as restoreLoopHealth,
@@ -1064,6 +1066,13 @@ export class Game {
     const action = this.content.actions[id];
     const method = action?.methods.find((m) => m.id === methodId) ?? action?.methods[0];
     if (!action || !method) return;
+
+    const instabilityDelta = magicInstabilityDelta(method);
+    if (instabilityDelta !== null && resolveVolatileWorking(this.ctx(), instabilityDelta, method.id, {
+      actionLabel: action.displayName,
+      methodLabel: method.label,
+      reason: "health",
+    })) return;
 
     if (action.repeatable === false) {
       this.state.loop.worldState[`done_${id}`] = true;

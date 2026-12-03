@@ -111,6 +111,11 @@
         "baseRatePerEffectiveHour": 3.5,
         "plateauSnap": 0.05
       },
+      "magic_sense": {
+        "selfTaughtCeiling": 20,
+        "baseRatePerEffectiveHour": 1,
+        "plateauSnap": 0
+      },
       "hunting": {
         "selfTaughtCeiling": 15,
         "baseRatePerEffectiveHour": 3.5,

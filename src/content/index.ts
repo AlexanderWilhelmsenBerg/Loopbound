@@ -15,6 +15,7 @@ import balanceJson from "./balance.json";
 import manifestJson from "./manifest.json";
 import coreJson from "./core.json";
 import { composeAct1SourcePack } from "./story";
+import { installMagicFieldwork } from "./magicFieldwork";
 import { installScrollQuests } from "./scrollQuests";
 import { validateRepositoryContentSemantics } from "./runtimeOverrides";
 import prologueExpansionJson from "./prologue-expansion.json";
@@ -888,6 +889,7 @@ function patchedProloguePack(): ContentPack {
 const corePack = patchedCorePack();
 const act1Pack = patchedAct1Pack();
 installScrollQuests(corePack, act1Pack);
+installMagicFieldwork(act1Pack);
 
 const PACK_REGISTRY: Record<string, ContentPack> = {
   core: corePack,

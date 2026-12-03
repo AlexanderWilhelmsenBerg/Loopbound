@@ -1720,7 +1720,7 @@
     {
       "id": "act_firebolt_drill",
       "displayName": "Firebolt target practice",
-      "description": "Scorch marks on the same boulder, loop after loop. Applied use — real XP, slow lane.",
+      "description": "Scorch marks from old practice cover the boulder. After the flash, a finer tremor stays in the fingers that shaped it.",
       "regionId": "amulet_hollow",
       "visibleIf": [
         {
@@ -1743,6 +1743,10 @@
             }
           ],
           "grants": [
+            {
+              "type": "magicInstability",
+              "delta": 22
+            },
             {
               "type": "aptitudeXp",
               "school": "evocation",
@@ -1767,7 +1771,7 @@
     {
       "id": "act_overchannel",
       "displayName": "Overchannel the amulet",
-      "description": "Pull more than you can hold. Huge mana, huge insight — if your body can take it.",
+      "description": "Draw hard on the amulet. Even the stone holds its warmth long after you let go.",
       "regionId": "amulet_hollow",
       "visibleIf": [
         {
@@ -1785,21 +1789,8 @@
           "baseTimeCostSec": 900,
           "grants": [
             {
-              "type": "resource",
-              "resourceId": "mana",
-              "amount": 40
-            },
-            {
-              "type": "aptitudeXp",
-              "school": "evocation",
-              "amount": 20,
-              "sourceType": "appliedUse"
-            },
-            {
-              "type": "aptitudeXp",
-              "school": "manaControl",
-              "amount": 10,
-              "sourceType": "appliedUse"
+              "type": "magicInstability",
+              "delta": 45
             }
           ]
         }
@@ -2157,6 +2148,11 @@
       "id": "mycology",
       "name": "Mycology",
       "description": "Distinguishing fungi by the whole specimen rather than a familiar-looking cap."
+    },
+    {
+      "id": "magic_sense",
+      "name": "Magic Sense",
+      "description": "Reading the pressure of a working and recognizing the recoil before it turns inward."
     },
     {
       "id": "hunting",

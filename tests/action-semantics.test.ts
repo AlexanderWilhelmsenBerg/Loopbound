@@ -65,6 +65,11 @@ const expectedActions: Record<string, ExpectedSemantics> = {
   act_gather_wood: ["Gather", "Moderate", ["loopLocalPhysicalOutcome", "persistentMastery"]],
   act_train_swordplay: ["Train", "Moderate", ["persistentMastery"]],
   act_firebolt_drill: ["Train", "Light", ["persistentProgress", "persistentMastery"]],
+  act_ask_witch_about_strain: ["Social", "None", ["persistentCompletion"]],
+  act_witch_basin_lesson: ["Study", "None", ["loopLocalPhysicalOutcome", "persistentCompletion"]],
+  act_ground_strain_at_spring: ["Utility", "Light", ["loopLocalPhysicalOutcome"]],
+  act_ground_strain_at_tower: ["Utility", "Light", ["loopLocalPhysicalOutcome"]],
+  act_read_tower_spill: ["Explore", "Light", ["persistentCompletion"]],
   act_overchannel: ["Train", "Heavy", ["loopLocalPhysicalOutcome", "persistentProgress", "persistentMastery"]],
   act_carve_ward: ["Craft", "Light", ["persistentProgress", "persistentMastery"]],
   act_sell_herbs: ["Social", "None", ["loopLocalPhysicalOutcome", "persistentMastery"]],
@@ -211,7 +216,7 @@ describe("Slice 2 action semantics", () => {
 
   it("classifies the complete action inventory exactly", () => {
     const content = loadContent();
-    expect(Object.keys(expectedActions)).toHaveLength(139);
+    expect(Object.keys(expectedActions)).toHaveLength(144);
     expect(Object.keys(content.actions).sort()).toEqual(Object.keys(expectedActions).sort());
 
     for (const [id, [category, exertion, persistence]] of Object.entries(expectedActions)) {
