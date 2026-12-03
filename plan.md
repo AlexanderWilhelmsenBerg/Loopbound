@@ -501,6 +501,10 @@ Act 1 areas remain relevant after the rescue. In a loop where Wren/Kestrel has b
 
 Act 2 uses the extra time created by the Act 1 intervention.
 
+For the later implementation, see [Act 2 project time](docs/gameplay/act2-project-time.md):
+long projects compress real-time waiting but still spend actual in-world days.
+Formal study, building and cultivation belong to this larger timeline.
+
 The protagonist's strategic problem changes from “survive long enough to save one person” to “become educated enough to understand a magical system no living specialist sees whole.”
 
 The currently approved direction is:

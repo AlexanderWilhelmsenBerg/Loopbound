@@ -1,0 +1,719 @@
+{
+  "packId": "act1_wild_herbs",
+  "version": 1,
+  "minEngineVersion": 1,
+  "resources": [
+    {
+      "id": "glassleaf",
+      "displayName": "Glassleaf",
+      "icon": "◇",
+      "startAmount": 0,
+      "showFromStart": false
+    },
+    {
+      "id": "silverstitch",
+      "displayName": "Silverstitch",
+      "icon": "◇",
+      "startAmount": 0,
+      "showFromStart": false
+    },
+    {
+      "id": "trail_dressing",
+      "displayName": "Trail dressing",
+      "icon": "+",
+      "startAmount": 0,
+      "showFromStart": false
+    }
+  ],
+  "skills": [
+    {
+      "id": "herbology",
+      "name": "Herbology",
+      "description": "Recognise wild plants by comparing living specimens in their own habitat."
+    },
+    {
+      "id": "alchemy",
+      "name": "Alchemy",
+      "description": "Turn fresh, identified materials into useful preparations at a workbench."
+    }
+  ],
+  "actions": [
+    {
+      "id": "act_maren_request_wild_herbs",
+      "displayName": "Ask Maren for a wild-herb commission",
+      "description": "Maren is patching the ferryman’s split knuckles. She needs two particular wild leaves, not the market’s handful of mixed stems.",
+      "regionId": "village_bellhollow",
+      "category": "Social",
+      "exertion": "None",
+      "persistence": [
+        "persistentCompletion"
+      ],
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "wore_amulet_once",
+          "equals": true
+        },
+        {
+          "type": "flag",
+          "flag": "maren_wild_herbs_requested",
+          "equals": false
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_maren_request_wild_herbs",
+          "label": "Ask about the two wild leaves",
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "explore",
+          "baseTimeCostSec": 600,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "grants": [
+            {
+              "type": "setFlag",
+              "flag": "maren_wild_herbs_requested",
+              "value": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act_identify_glassleaf",
+      "displayName": "Identify glassleaf at the seep",
+      "description": "Two low plants shine by the seep. Touch each leaf’s edge and watch where the gloss remains after the water falls away.",
+      "regionId": "amulet_hollow",
+      "category": "Search",
+      "exertion": "Light",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "maren_wild_herbs_requested",
+          "equals": true
+        },
+        {
+          "type": "flag",
+          "flag": "wild_glassleaf_known",
+          "equals": false
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_identify_glassleaf",
+          "label": "Check which side holds the shine",
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "explore",
+          "baseTimeCostSec": 1200,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "skillRelationship": {
+            "skillId": "herbology",
+            "performance": "none",
+            "practice": {
+              "quality": 1.15,
+              "challengeProfileId": "adaptive_self_practice"
+            }
+          },
+          "committed": true
+        }
+      ],
+      "persistentWork": {
+        "key": "work_identify_glassleaf",
+        "goal": 100,
+        "unitsPerAction": 100,
+        "completionEffects": [
+          {
+            "type": "setFlag",
+            "flag": "wild_glassleaf_known",
+            "value": true
+          },
+          {
+            "type": "grantJournal",
+            "topicId": "topic_wild_glassleaf"
+          }
+        ]
+      }
+    },
+    {
+      "id": "act_gather_glassleaf",
+      "displayName": "Pick fresh glassleaf",
+      "description": "Go straight to the plant you identified. Only one specimen can be taken from this patch this loop.",
+      "regionId": "amulet_hollow",
+      "category": "Gather",
+      "exertion": "Light",
+      "persistence": [
+        "loopLocalPhysicalOutcome"
+      ],
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "wild_glassleaf_known",
+          "equals": true
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_gather_glassleaf",
+          "label": "Pick fresh glassleaf",
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "explore",
+          "baseTimeCostSec": 300,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "grants": [
+            {
+              "type": "resource",
+              "resourceId": "glassleaf",
+              "amount": 1
+            }
+          ],
+          "skillRelationship": {
+            "skillId": "herbology",
+            "performance": "time"
+          }
+        }
+      ]
+    },
+    {
+      "id": "act_identify_silverstitch",
+      "displayName": "Identify silverstitch by the roots",
+      "description": "Lift the leaf at the old roots. Some look silver from above, but only one has pale loops between the veins underneath.",
+      "regionId": "forest_path",
+      "category": "Search",
+      "exertion": "Light",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "maren_wild_herbs_requested",
+          "equals": true
+        },
+        {
+          "type": "flag",
+          "flag": "wild_silverstitch_known",
+          "equals": false
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_identify_silverstitch",
+          "label": "Compare the pale loops under the leaf",
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "explore",
+          "baseTimeCostSec": 1500,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "skillRelationship": {
+            "skillId": "herbology",
+            "performance": "none",
+            "practice": {
+              "quality": 1.15,
+              "challengeProfileId": "adaptive_self_practice"
+            }
+          },
+          "committed": true
+        }
+      ],
+      "persistentWork": {
+        "key": "work_identify_silverstitch",
+        "goal": 100,
+        "unitsPerAction": 100,
+        "completionEffects": [
+          {
+            "type": "setFlag",
+            "flag": "wild_silverstitch_known",
+            "value": true
+          },
+          {
+            "type": "grantJournal",
+            "topicId": "topic_wild_silverstitch"
+          }
+        ]
+      }
+    },
+    {
+      "id": "act_gather_silverstitch",
+      "displayName": "Pick fresh silverstitch",
+      "description": "Go straight to the plant you identified. Only one specimen can be taken from this patch this loop.",
+      "regionId": "forest_path",
+      "category": "Gather",
+      "exertion": "Light",
+      "persistence": [
+        "loopLocalPhysicalOutcome"
+      ],
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "wild_silverstitch_known",
+          "equals": true
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_gather_silverstitch",
+          "label": "Pick fresh silverstitch",
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "explore",
+          "baseTimeCostSec": 300,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "grants": [
+            {
+              "type": "resource",
+              "resourceId": "silverstitch",
+              "amount": 1
+            }
+          ],
+          "skillRelationship": {
+            "skillId": "herbology",
+            "performance": "time"
+          }
+        }
+      ]
+    },
+    {
+      "id": "act_maren_lay_out_wild_herbs",
+      "displayName": "Lay out both leaves for Maren",
+      "description": "Set one fresh leaf of each kind on the bench. Maren lets you use her tools, but you must make the dressing yourself.",
+      "regionId": "village_bellhollow",
+      "category": "Craft",
+      "exertion": "None",
+      "persistence": [
+        "loopLocalPhysicalOutcome"
+      ],
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "maren_wild_herbs_requested",
+          "equals": true
+        },
+        {
+          "type": "loopFlag",
+          "flag": "trail_dressing_setup_this_loop",
+          "equals": false
+        },
+        {
+          "type": "loopFlag",
+          "flag": "trail_dressing_brewed_this_loop",
+          "equals": false
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_maren_lay_out_wild_herbs",
+          "label": "Lay out both leaves for Maren",
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 300,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "flag",
+              "flag": "wild_glassleaf_known",
+              "equals": true
+            },
+            {
+              "type": "flag",
+              "flag": "wild_silverstitch_known",
+              "equals": true
+            }
+          ],
+          "lockedHint": "both species identified",
+          "grants": [
+            {
+              "type": "setLoopFlag",
+              "flag": "trail_dressing_setup_this_loop",
+              "value": true
+            }
+          ],
+          "costs": [
+            {
+              "resourceId": "glassleaf",
+              "amount": 1
+            },
+            {
+              "resourceId": "silverstitch",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act_brew_trail_dressing",
+      "displayName": "Prepare a trail dressing",
+      "description": "Work beside Maren until the dressing holds together on its own. She can point out mistakes, but the hands doing the work must be yours.",
+      "regionId": "village_bellhollow",
+      "category": "Craft",
+      "exertion": "None",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion",
+        "loopLocalPhysicalOutcome"
+      ],
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "maren_wild_herbs_requested",
+          "equals": true
+        },
+        {
+          "type": "flag",
+          "flag": "trail_dressing_recipe_known",
+          "equals": false
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_brew_trail_dressing",
+          "label": "Prepare a trail dressing",
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 1200,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "loopFlag",
+              "flag": "trail_dressing_setup_this_loop",
+              "equals": true
+            }
+          ],
+          "lockedHint": "two fresh leaves laid out on Maren’s bench this loop",
+          "skillRelationship": {
+            "skillId": "alchemy",
+            "performance": "none",
+            "practice": {
+              "quality": 1.3,
+              "challengeProfileId": "adaptive_self_practice"
+            }
+          },
+          "committed": true
+        }
+      ],
+      "persistentWork": {
+        "key": "work_brew_trail_dressing",
+        "goal": 100,
+        "unitsPerAction": 100,
+        "completionEffects": [
+          {
+            "type": "setFlag",
+            "flag": "trail_dressing_recipe_known",
+            "value": true
+          },
+          {
+            "type": "setLoopFlag",
+            "flag": "trail_dressing_brewed_this_loop",
+            "value": true
+          },
+          {
+            "type": "grantResource",
+            "resourceId": "trail_dressing",
+            "amount": 1
+          },
+          {
+            "type": "grantJournal",
+            "topicId": "topic_alchemy_trail_dressing"
+          }
+        ]
+      }
+    },
+    {
+      "id": "act_brew_known_trail_dressing",
+      "displayName": "Prepare a trail dressing",
+      "description": "Use the method you already know. The tools and fresh leaves still need to be ready in this loop.",
+      "regionId": "village_bellhollow",
+      "category": "Craft",
+      "exertion": "None",
+      "persistence": [
+        "loopLocalPhysicalOutcome"
+      ],
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "trail_dressing_recipe_known",
+          "equals": true
+        },
+        {
+          "type": "loopFlag",
+          "flag": "trail_dressing_brewed_this_loop",
+          "equals": false
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_brew_known_trail_dressing",
+          "label": "Prepare a trail dressing",
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 600,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "loopFlag",
+              "flag": "trail_dressing_setup_this_loop",
+              "equals": true
+            }
+          ],
+          "lockedHint": "two fresh leaves laid out on Maren’s bench this loop",
+          "grants": [
+            {
+              "type": "setLoopFlag",
+              "flag": "trail_dressing_brewed_this_loop",
+              "value": true
+            },
+            {
+              "type": "resource",
+              "resourceId": "trail_dressing",
+              "amount": 1
+            }
+          ],
+          "skillRelationship": {
+            "skillId": "alchemy",
+            "performance": "time",
+            "practice": {
+              "quality": 0.4,
+              "challengeProfileId": "adaptive_self_practice"
+            }
+          },
+          "committed": true
+        }
+      ]
+    },
+    {
+      "id": "act_use_trail_dressing",
+      "displayName": "Apply the trail dressing",
+      "description": "Use one prepared dressing to recover up to 14 health. It cannot prevent a lost fight or take effect before you finish.",
+      "regionId": "amulet_hollow",
+      "category": "Treat",
+      "exertion": "None",
+      "persistence": [
+        "loopLocalPhysicalOutcome"
+      ],
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "resourceAtLeast",
+          "resourceId": "trail_dressing",
+          "amount": 1
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_use_trail_dressing",
+          "label": "Apply the trail dressing",
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "explore",
+          "baseTimeCostSec": 60,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "healthBelow",
+              "value": 100
+            }
+          ],
+          "lockedHint": "an injury to dress",
+          "grants": [
+            {
+              "type": "restoreHealth",
+              "amount": 14
+            }
+          ],
+          "costs": [
+            {
+              "resourceId": "trail_dressing",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act_use_trail_dressing_forest",
+      "displayName": "Apply the trail dressing",
+      "description": "Use one prepared dressing to recover up to 14 health. It cannot prevent a lost fight or take effect before you finish.",
+      "regionId": "forest_path",
+      "category": "Treat",
+      "exertion": "None",
+      "persistence": [
+        "loopLocalPhysicalOutcome"
+      ],
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "resourceAtLeast",
+          "resourceId": "trail_dressing",
+          "amount": 1
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_use_trail_dressing_forest",
+          "label": "Apply the trail dressing",
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "explore",
+          "baseTimeCostSec": 60,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "healthBelow",
+              "value": 100
+            }
+          ],
+          "lockedHint": "an injury to dress",
+          "grants": [
+            {
+              "type": "restoreHealth",
+              "amount": 14
+            }
+          ],
+          "costs": [
+            {
+              "resourceId": "trail_dressing",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act_use_trail_dressing_bellhollow",
+      "displayName": "Apply the trail dressing",
+      "description": "Use one prepared dressing to recover up to 14 health. It cannot prevent a lost fight or take effect before you finish.",
+      "regionId": "village_bellhollow",
+      "category": "Treat",
+      "exertion": "None",
+      "persistence": [
+        "loopLocalPhysicalOutcome"
+      ],
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "resourceAtLeast",
+          "resourceId": "trail_dressing",
+          "amount": 1
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_use_trail_dressing_bellhollow",
+          "label": "Apply the trail dressing",
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "explore",
+          "baseTimeCostSec": 60,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "requirements": [
+            {
+              "type": "healthBelow",
+              "value": 100
+            }
+          ],
+          "lockedHint": "an injury to dress",
+          "grants": [
+            {
+              "type": "restoreHealth",
+              "amount": 14
+            }
+          ],
+          "costs": [
+            {
+              "resourceId": "trail_dressing",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "storyEvents": [
+    {
+      "id": "evt_maren_wild_herb_commission",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_maren_request_wild_herbs"
+      },
+      "effects": [
+        {
+          "type": "grantJournal",
+          "topicId": "topic_maren_wild_herb_commission"
+        }
+      ]
+    }
+  ],
+  "journalTopics": [
+    {
+      "id": "topic_maren_wild_herb_commission",
+      "title": "Maren’s two wild leaves",
+      "category": "intel",
+      "entryText": "Maren wants one fresh glassleaf from the Hollow’s seep and one silverstitch from the old roots on Forest Path. At the seep check where the leaf holds its shine; under those roots look for pale loops on the underside. Bring both leaves back to her Bellhollow bench."
+    },
+    {
+      "id": "topic_alchemy_trail_dressing",
+      "title": "The trail dressing",
+      "category": "intel",
+      "entryText": "You made one dressing by hand at Maren’s bench. Use it for a small wound; it keeps only until this loop ends. Bring fresh glassleaf and silverstitch to make another. The recipe and Alchemy technique remain."
+    },
+    {
+      "id": "topic_wild_glassleaf",
+      "title": "Remembered: glassleaf",
+      "category": "intel",
+      "entryText": "Glassleaf holds its shine on the underside even after the seep drains off. It grows just below the split root. You can pick it by sight next time."
+    },
+    {
+      "id": "topic_wild_silverstitch",
+      "title": "Remembered: silverstitch",
+      "category": "intel",
+      "entryText": "Silverstitch’s pale loops are on the underside, not on top like the lookalike. It grows where the old roots cross Forest Path. You can take the same turn next time."
+    }
+  ],
+  "flagsDefined": [
+    "maren_wild_herbs_requested",
+    "trail_dressing_recipe_known",
+    "wild_glassleaf_known",
+    "wild_silverstitch_known",
+    "act2_cultivation_available"
+  ]
+}

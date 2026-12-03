@@ -26,6 +26,13 @@ Act 2 deliberately **does not** reveal that all magic comes from that entity. Th
 
 Act 2 is not a tour where the player buys one spell from each school. Admission, study and social standing are themselves long-form loop puzzles.
 
+See the [project-time specification](../../gameplay/act2-project-time.md)
+for later implementation. Study at an institution can use a concentrated
+calendar block, with meaningful decisions and pausable resupply. Discovery,
+admission, travel and personal encounters remain played at ordinary pace.
+Construction and cultivation are later investments, not shortcuts to school
+access. The project clock does not change what caused the world to end.
+
 The seven existing magical disciplines remain canonical:
 
 - **Evocation** — direct energy and controlled release;

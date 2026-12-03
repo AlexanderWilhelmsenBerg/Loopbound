@@ -1142,7 +1142,7 @@
         {
           "tier": 1,
           "title": "Sprout",
-          "unlockText": "Gardens grow for you.",
+          "unlockText": "You can tend fragile living cuttings and tell when they are ready to use.",
           "unlocksGenerators": [
             "gen_herb_garden"
           ]
@@ -1351,6 +1351,11 @@
       "description": "Seeded rows that grow whether you watch them or not.",
       "school": "life",
       "unlock": [
+        {
+          "type": "flag",
+          "flag": "act2_cultivation_available",
+          "equals": true
+        },
         {
           "type": "aptitudeAtLeast",
           "school": "life",
@@ -1890,8 +1895,8 @@
     },
     {
       "id": "act_tend_commons_garden",
-      "displayName": "Tend the commons garden",
-      "description": "The herbalist watches you work. Applied Life practice, and she pays in cuttings.",
+      "displayName": "Sort wild cuttings with Maren",
+      "description": "Separate bruised stems from sound wild cuttings at Maren’s bench. It is applied Life practice, and you keep a share of the ordinary herbs.",
       "regionId": "village_bellhollow",
       "visibleIf": [
         {
@@ -1903,7 +1908,7 @@
       "methods": [
         {
           "id": "m_tend",
-          "label": "Tend",
+          "label": "Sort the wild cuttings",
           "primaryStat": "aptitude:life",
           "animationCategory": "spellcast_life",
           "baseTimeCostSec": 600,

@@ -669,7 +669,11 @@ function Generators() {
   const defs = (region?.generatorsAvailable ?? [])
     .map((id) => g.content.generators[id])
     .filter((d): d is GeneratorDef => !!d)
-    .filter((d) => generatorLearned(g.state, g.content, d.id) && allConditionsMet(g.state, g.content, d.unlock));
+    .filter((d) =>
+      (generatorLearned(g.state, g.content, d.id) && allConditionsMet(g.state, g.content, d.unlock)) ||
+      // Legacy gardens can finish the current loop; cultivation is not a new Act I purchase.
+      (d.id === "gen_herb_garden" && (g.state.loop.generators[d.id]?.owned ?? 0) > 0)
+    );
 
   if (defs.length === 0) return null;
 
@@ -708,9 +712,13 @@ function GeneratorRow({ def }: { def: GeneratorDef }) {
         </span>
       </div>
       <div className="method-btns">
-        <button className="small" disabled={!g.canBuyGenerator(def.id)} onClick={() => g.buyGenerator(def.id)}>
-          Build — {costs.map((c) => `${fmt(c.amount)} ${g.content.resources[c.resourceId]?.displayName ?? c.resourceId}`).join(", ")}
-        </button>
+        {allConditionsMet(g.state, g.content, def.unlock) ? (
+          <button className="small" disabled={!g.canBuyGenerator(def.id)} onClick={() => g.buyGenerator(def.id)}>
+            Build — {costs.map((c) => `${fmt(c.amount)} ${g.content.resources[c.resourceId]?.displayName ?? c.resourceId}`).join(", ")}
+          </button>
+        ) : (
+          <span className="dim">Existing beds last this loop. New garden construction opens in Act II.</span>
+        )}
         {def.boost && owned > 0 && (
           <button className="small" disabled={boosted} onClick={() => g.boostGenerator(def.id)}>
             {def.boost.label} (×{def.boost.multiplier} for {fmtLoopTime(def.boost.durationLoopSec)})

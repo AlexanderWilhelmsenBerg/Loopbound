@@ -20,6 +20,17 @@ type ExpectedSemantics = readonly [
 ];
 
 const expectedActions: Record<string, ExpectedSemantics> = {
+  act_maren_request_wild_herbs: ["Social", "None", ["persistentCompletion"]],
+  act_identify_glassleaf: ["Search", "Light", ["persistentProgress", "persistentCompletion"]],
+  act_gather_glassleaf: ["Gather", "Light", ["loopLocalPhysicalOutcome"]],
+  act_identify_silverstitch: ["Search", "Light", ["persistentProgress", "persistentCompletion"]],
+  act_gather_silverstitch: ["Gather", "Light", ["loopLocalPhysicalOutcome"]],
+  act_maren_lay_out_wild_herbs: ["Craft", "None", ["loopLocalPhysicalOutcome"]],
+  act_brew_trail_dressing: ["Craft", "None", ["persistentProgress", "persistentCompletion", "loopLocalPhysicalOutcome"]],
+  act_brew_known_trail_dressing: ["Craft", "None", ["loopLocalPhysicalOutcome"]],
+  act_use_trail_dressing: ["Treat", "None", ["loopLocalPhysicalOutcome"]],
+  act_use_trail_dressing_forest: ["Treat", "None", ["loopLocalPhysicalOutcome"]],
+  act_use_trail_dressing_bellhollow: ["Treat", "None", ["loopLocalPhysicalOutcome"]],
   act_observe_vane_ward: ["Study","None",["persistentCompletion"]],
   act_study_vane_ward: ["Study","None",["persistentProgress","persistentCompletion"]],
   act_release_vane_ward: ["Craft","Light",["loopLocalPhysicalOutcome"]],
@@ -216,7 +227,7 @@ describe("Slice 2 action semantics", () => {
 
   it("classifies the complete action inventory exactly", () => {
     const content = loadContent();
-    expect(Object.keys(expectedActions)).toHaveLength(144);
+    expect(Object.keys(expectedActions)).toHaveLength(155);
     expect(Object.keys(content.actions).sort()).toEqual(Object.keys(expectedActions).sort());
 
     for (const [id, [category, exertion, persistence]] of Object.entries(expectedActions)) {

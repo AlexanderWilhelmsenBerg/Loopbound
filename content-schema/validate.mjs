@@ -1232,6 +1232,7 @@ const PACK_FILES = {
     "src/content/story/bellhollow.json",
     "src/content/story/bandit-camp.json",
     "src/content/story/tower.json",
+    "src/content/story/wild-herbs.json",
   ],
 };
 const EXTRA_PACK_FILES = ["src/content/prologue-expansion.json"];
