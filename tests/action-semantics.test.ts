@@ -20,6 +20,17 @@ type ExpectedSemantics = readonly [
 ];
 
 const expectedActions: Record<string, ExpectedSemantics> = {
+  act_maren_request_wild_herbs: ["Social", "None", ["persistentCompletion"]],
+  act_identify_glassleaf: ["Search", "Light", ["persistentProgress", "persistentCompletion"]],
+  act_gather_glassleaf: ["Gather", "Light", ["loopLocalPhysicalOutcome"]],
+  act_identify_silverstitch: ["Search", "Light", ["persistentProgress", "persistentCompletion"]],
+  act_gather_silverstitch: ["Gather", "Light", ["loopLocalPhysicalOutcome"]],
+  act_maren_lay_out_wild_herbs: ["Craft", "None", ["loopLocalPhysicalOutcome"]],
+  act_brew_trail_dressing: ["Craft", "None", ["persistentProgress", "persistentCompletion", "loopLocalPhysicalOutcome"]],
+  act_brew_known_trail_dressing: ["Craft", "None", ["loopLocalPhysicalOutcome"]],
+  act_use_trail_dressing: ["Treat", "None", ["loopLocalPhysicalOutcome"]],
+  act_use_trail_dressing_forest: ["Treat", "None", ["loopLocalPhysicalOutcome"]],
+  act_use_trail_dressing_bellhollow: ["Treat", "None", ["loopLocalPhysicalOutcome"]],
   act_observe_vane_ward: ["Study","None",["persistentCompletion"]],
   act_study_vane_ward: ["Study","None",["persistentProgress","persistentCompletion"]],
   act_release_vane_ward: ["Craft","Light",["loopLocalPhysicalOutcome"]],
@@ -31,12 +42,19 @@ const expectedActions: Record<string, ExpectedSemantics> = {
   act_read_magic_foundation_life: ["Study","None",["persistentProgress","persistentCompletion"]],
   act_read_magic_foundation_manaFusion: ["Study","None",["persistentProgress","persistentCompletion"]],
   act_read_magic_foundation_transmutation: ["Study","None",["persistentProgress","persistentCompletion"]],
+  act_taste_hollow_lanterncap: ["Consume", "None", ["persistentCompletion"]],
+  act_gather_hollow_lanterncap: ["Gather", "None", ["loopLocalPhysicalOutcome"]],
+  act_find_sema_reference_scrolls: ["Social", "None", ["persistentCompletion"]],
+  act_sema_reference_scrolls: ["Study", "None", ["persistentCompletion"]],
+  act_watch_hollow_shrine_glyphs: ["Study", "Light", ["persistentCompletion"]],
+  act_read_hollow_shrine_glyphs: ["Study", "Light", ["persistentCompletion"]],
   act_taste_unknown_fungus: ["Consume", "None", ["persistentCompletion"]],
   act_ask_sema_about_archive: ["Social","None",["persistentCompletion"]],
   act_deliver_sema_materials: ["Social","None",["loopLocalPhysicalOutcome"]],
-  act_identify_sema_inkcap: ["Study","Light",["persistentProgress","persistentCompletion"]],
+  act_identify_sema_inkcap: ["Consume","Light",["persistentProgress","persistentCompletion"]],
   act_gather_sema_inkcap: ["Gather","Light",["loopLocalPhysicalOutcome"]],
   act_hunt_boar: ["Hunt","Heavy",["loopLocalPhysicalOutcome","persistentMastery","persistentProgress"]],
+  act_trade_toren_boar_tusks: ["Social", "None", ["loopLocalPhysicalOutcome"]],
   act_extract_boar_tusks: ["Craft","Light",["loopLocalPhysicalOutcome"]],
   act_trace_camp_approach: ["Study","Light",["persistentProgress","persistentCompletion"]],
   act_infiltrate_bandit_camp: ["Stealth","Moderate",["loopLocalPhysicalOutcome","persistentMastery","persistentProgress"]],
@@ -44,6 +62,9 @@ const expectedActions: Record<string, ExpectedSemantics> = {
   act_practice_tracking: ["Train","Moderate",["persistentProgress"]],
   act_practice_mycology: ["Train","Moderate",["persistentProgress"]],
   act_practice_hunting: ["Train","Moderate",["persistentProgress"]],
+  act_track_compare_hollow_prints: ["Search", "Light", ["persistentProgress", "persistentCompletion"]],
+  act_track_check_forest_crossing: ["Search", "Light", ["persistentProgress", "persistentCompletion"]],
+  act_scroll_transmutation_inspect_fracture: ["Craft", "Light", ["loopLocalPhysicalOutcome", "persistentCompletion"]],
   act_follow_animal_trail: ["Study","Light",["persistentProgress","persistentCompletion"]],
   act_learn_tracking_from_toren: ["Study","Light",["persistentProgress","persistentCompletion"]],
   act_learn_mycology_from_maren: ["Study","Light",["persistentProgress","persistentCompletion"]],
@@ -55,6 +76,11 @@ const expectedActions: Record<string, ExpectedSemantics> = {
   act_gather_wood: ["Gather", "Moderate", ["loopLocalPhysicalOutcome", "persistentMastery"]],
   act_train_swordplay: ["Train", "Moderate", ["persistentMastery"]],
   act_firebolt_drill: ["Train", "Light", ["persistentProgress", "persistentMastery"]],
+  act_ask_witch_about_strain: ["Social", "None", ["persistentCompletion"]],
+  act_witch_basin_lesson: ["Study", "None", ["loopLocalPhysicalOutcome", "persistentCompletion"]],
+  act_ground_strain_at_spring: ["Utility", "Light", ["loopLocalPhysicalOutcome"]],
+  act_ground_strain_at_tower: ["Utility", "Light", ["loopLocalPhysicalOutcome"]],
+  act_read_tower_spill: ["Explore", "Light", ["persistentCompletion"]],
   act_overchannel: ["Train", "Heavy", ["loopLocalPhysicalOutcome", "persistentProgress", "persistentMastery"]],
   act_carve_ward: ["Craft", "Light", ["persistentProgress", "persistentMastery"]],
   act_sell_herbs: ["Social", "None", ["loopLocalPhysicalOutcome", "persistentMastery"]],
@@ -114,6 +140,15 @@ const expectedActions: Record<string, ExpectedSemantics> = {
   act_explore_village_bellhollow: ["Explore", "Light", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
   act_explore_wizard_tower_outer: ["Explore", "Light", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
 };
+
+for (const school of ["life", "evocation", "manaControl", "magitek", "transmutation", "manaFusion"]) {
+  expectedActions[`act_scroll_${school}_false_lead`] = ["Search", "Light", ["persistentCompletion"]];
+  expectedActions[`act_scroll_${school}_intro`] = ["Social", "None", ["persistentCompletion"]];
+  expectedActions[`act_scroll_${school}_observe`] = ["Explore", "Light", ["persistentCompletion"]];
+  expectedActions[`act_scroll_${school}_gather`] = ["Gather", "Light", ["loopLocalPhysicalOutcome"]];
+  expectedActions[`act_scroll_${school}_trial`] = ["Study", "None", ["persistentCompletion"]];
+  expectedActions[`act_scroll_${school}_reward`] = ["Study", "None", ["persistentCompletion"]];
+}
 
 describe("Slice 2 action semantics", () => {
   it("supports exactly the canonical category, exertion and persistence vocabularies", () => {
@@ -190,9 +225,9 @@ describe("Slice 2 action semantics", () => {
     });
   });
 
-  it("classifies the complete current 64-ActionDef inventory exactly", () => {
+  it("classifies the complete action inventory exactly", () => {
     const content = loadContent();
-    expect(Object.keys(expectedActions)).toHaveLength(93);
+    expect(Object.keys(expectedActions)).toHaveLength(155);
     expect(Object.keys(content.actions).sort()).toEqual(Object.keys(expectedActions).sort());
 
     for (const [id, [category, exertion, persistence]] of Object.entries(expectedActions)) {

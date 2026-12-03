@@ -436,8 +436,8 @@
     },
     {
       "id": "act_learn_mycology_from_maren",
-      "displayName": "Learn mushroom identification from Maren",
-      "description": "Compare whole specimens with Maren. A familiar cap is a starting point, not an identification.",
+      "displayName": "Ask Maren about the bank mushrooms",
+      "description": "Maren remembers two lookalikes at the fallen birch, but not what either does. Ask what caught her eye.",
       "regionId": "village_bellhollow",
       "repeatable": false,
       "visibleIf": [
@@ -456,7 +456,7 @@
       "methods": [
         {
           "id": "m_mycology_lesson",
-          "label": "Learn mushroom identification from Maren",
+          "label": "Hear Maren’s mushroom hunch",
           "primaryStat": "instruction:mycology",
           "animationCategory": "study",
           "baseTimeCostSec": 900,
@@ -577,6 +577,51 @@
       ]
     },
     {
+      "id": "act_trade_toren_boar_tusks",
+      "displayName": "Bring Toren an intact pair of tusks",
+      "description": "Toren has split the handle on his hide scraper. Trade a sound pair of tusks for provisions to take into the woods.",
+      "regionId": "village_bellhollow",
+      "category": "Social",
+      "exertion": "None",
+      "persistence": [
+        "loopLocalPhysicalOutcome"
+      ],
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "field_dressing_known",
+          "equals": true
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_trade_toren_boar_tusks",
+          "label": "Trade the tusks for two rations",
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "gather",
+          "baseTimeCostSec": 300,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "costs": [
+            {
+              "resourceId": "intact_boar_tusk_pair",
+              "amount": 1
+            }
+          ],
+          "grants": [
+            {
+              "type": "resource",
+              "resourceId": "food_ration",
+              "amount": 2
+            }
+          ]
+        }
+      ],
+      "repeatable": false
+    },
+    {
       "id": "act_ask_sema_about_archive",
       "displayName": "Ask Sema about the locked cabinet",
       "description": "The study hall’s real magical books are kept behind a small iron lock. Ask what Sema wants in return for the key.",
@@ -617,8 +662,8 @@
     },
     {
       "id": "act_deliver_sema_materials",
-      "displayName": "Bring Sema the requested specimens",
-      "description": "Bring the mature inkcap and the intact pair of tusks together. Sema needs copying ink and ivory for his scoring tools.",
+      "displayName": "Bring Sema a mature inkcap",
+      "description": "Sema needs a mature silver-gill inkcap to copy a weathered inscription. Bring a fresh one from this loop.",
       "regionId": "village_bellhollow",
       "category": "Social",
       "exertion": "None",
@@ -640,7 +685,7 @@
       "methods": [
         {
           "id": "m_deliver_sema_materials",
-          "label": "Deliver both specimens",
+          "label": "Hand Sema the fresh inkcap",
           "baseTimeCostSec": 600,
           "primaryStat": "instruction:fieldwork",
           "animationCategory": "gather",
@@ -652,10 +697,6 @@
           "costs": [
             {
               "resourceId": "inkcap_sample",
-              "amount": 1
-            },
-            {
-              "resourceId": "intact_boar_tusk_pair",
               "amount": 1
             }
           ],
@@ -690,7 +731,7 @@
       "visibleIf": [
         {
           "type": "flag",
-          "flag": "magic_cabinet_seen",
+          "flag": "magic_reference_scrolls_seen",
           "equals": true
         }
       ],
@@ -729,13 +770,13 @@
               "equals": true
             }
           ],
-          "lockedHint": "an open cabinet and Sema’s key from this loop"
+          "lockedHint": "Sema’s key and access to the study-hall reading table"
         }
       ]
     },
     {
       "id": "act_read_magic_foundation_glyphs",
-      "displayName": "Read the Glyphs primer",
+      "displayName": "Study the cabinet’s Glyphs scroll",
       "description": "Work through the elementary explanations until the terms and instructions make sense together. Remembered understanding; no practical Aptitude yet.",
       "regionId": "village_bellhollow",
       "category": "Study",
@@ -767,7 +808,7 @@
       "methods": [
         {
           "id": "m_read_magic_foundation_glyphs",
-          "label": "Read the Glyphs primer",
+          "label": "Read the scroll’s next section",
           "primaryStat": "instruction:magic-foundation",
           "animationCategory": "study_solo",
           "baseTimeCostSec": 900,
@@ -806,7 +847,7 @@
       "visibleIf": [
         {
           "type": "flag",
-          "flag": "magic_cabinet_seen",
+          "flag": "magic_reference_scrolls_seen",
           "equals": true
         }
       ],
@@ -845,7 +886,7 @@
               "equals": true
             }
           ],
-          "lockedHint": "an open cabinet and Sema’s key from this loop"
+          "lockedHint": "Sema’s key and access to the study-hall reading table"
         }
       ]
     },
@@ -864,7 +905,7 @@
       "visibleIf": [
         {
           "type": "flag",
-          "flag": "magic_cabinet_seen",
+          "flag": "magic_reference_scrolls_seen",
           "equals": true
         }
       ],
@@ -903,7 +944,7 @@
               "equals": true
             }
           ],
-          "lockedHint": "an open cabinet and Sema’s key from this loop"
+          "lockedHint": "Sema’s key and access to the study-hall reading table"
         }
       ]
     },
@@ -922,7 +963,7 @@
       "visibleIf": [
         {
           "type": "flag",
-          "flag": "magic_cabinet_seen",
+          "flag": "magic_reference_scrolls_seen",
           "equals": true
         }
       ],
@@ -961,7 +1002,7 @@
               "equals": true
             }
           ],
-          "lockedHint": "an open cabinet and Sema’s key from this loop"
+          "lockedHint": "Sema’s key and access to the study-hall reading table"
         }
       ]
     },
@@ -980,7 +1021,7 @@
       "visibleIf": [
         {
           "type": "flag",
-          "flag": "magic_cabinet_seen",
+          "flag": "magic_reference_scrolls_seen",
           "equals": true
         }
       ],
@@ -1019,7 +1060,7 @@
               "equals": true
             }
           ],
-          "lockedHint": "an open cabinet and Sema’s key from this loop"
+          "lockedHint": "Sema’s key and access to the study-hall reading table"
         }
       ]
     },
@@ -1038,7 +1079,7 @@
       "visibleIf": [
         {
           "type": "flag",
-          "flag": "magic_cabinet_seen",
+          "flag": "magic_reference_scrolls_seen",
           "equals": true
         }
       ],
@@ -1077,12 +1118,43 @@
               "equals": true
             }
           ],
-          "lockedHint": "an open cabinet and Sema’s key from this loop"
+          "lockedHint": "Sema’s key and access to the study-hall reading table"
         }
       ]
     }
   ],
   "storyEvents": [
+    {
+      "id": "evt_sema_legacy_catalogue",
+      "trigger": {
+        "type": "stateRestored"
+      },
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "magic_cabinet_seen",
+          "equals": true
+        },
+        {
+          "type": "flag",
+          "flag": "magic_single_scroll_cabinet_seen",
+          "equals": false
+        },
+        {
+          "type": "flag",
+          "flag": "magic_reference_scrolls_seen",
+          "equals": false
+        }
+      ],
+      "effects": [
+        {
+          "type": "setFlag",
+          "flag": "magic_reference_scrolls_seen",
+          "value": true
+        }
+      ],
+      "priority": 50
+    },
     {
       "id": "evt_gossip",
       "trigger": {
@@ -1504,13 +1576,13 @@
       "id": "topic_sema_commission",
       "category": "intel",
       "title": "Sema’s Commission",
-      "entryText": "Sema will lend the cabinet key for one mature silver-gill inkcap and one intact pair of boar tusks. He needs black copying ink and uncracked ivory. The request is remembered; specimens and key must be obtained in the current loop."
+      "entryText": "Sema will lend his cabinet key for one mature silver-gill inkcap. The request is remembered; the specimen and key must be obtained in the current loop."
     },
     {
       "id": "topic_silver_gill_inkcap",
       "category": "intel",
       "title": "The Silver-gill Inkcap",
-      "entryText": "You can distinguish Sema’s inkcap by cap, gills and stem together. You still need to gather a mature specimen in the current loop."
+      "entryText": "The silver-gill inkcap is the pale-rib mushroom on the sheltered side of the fallen birch. It makes a black mark when handled. Gather a fresh specimen for Sema."
     }
   ],
   "loreFragments": [
@@ -1526,6 +1598,11 @@
     }
   ],
   "npcs": [
+    {
+      "id": "sema",
+      "name": "Old Sema",
+      "role": "minor"
+    },
     {
       "id": "serah",
       "name": "Serah Rook",
@@ -1624,7 +1701,7 @@
         },
         {
           "speaker": "toren",
-          "text": "Then you've found the first honest answer."
+          "text": "Then you've found the first honest answer. Walk the Hollow west into the bracken. Deer use the same trail night after night. Find where their prints line up, then try reading the passage yourself."
         }
       ]
     },
@@ -1634,15 +1711,15 @@
       "lines": [
         {
           "speaker": "maren",
-          "text": "Turn it over. A cap tells you where to start, not whether to trust it."
+          "text": "Past the spring, look at either side of the fallen birch. Two very similar caps. One has dark rings near the foot."
         },
         {
           "speaker": "player",
-          "text": "These looked the same."
+          "text": "Which one should I stay away from?"
         },
         {
           "speaker": "maren",
-          "text": "Good. Now show me why they aren't."
+          "text": "That’s the part my brother told me and I forgot. If you learn it, remember which side you were on."
         }
       ]
     },
@@ -1684,7 +1761,7 @@
       "lines": [
         {
           "speaker": "sema",
-          "text": "One mature silver-gill inkcap. One intact pair of boar tusks."
+          "text": "One mature silver-gill inkcap. Maren might remember where to look."
         },
         {
           "speaker": "player",
@@ -1692,7 +1769,7 @@
         },
         {
           "speaker": "sema",
-          "text": "For copying ink and scoring tools. The key is what you want. Do try to remember which part is which."
+          "text": "For ink. I’m copying a mark from the old shrine. The key is what you want. If you picked the right one, it’ll leave a black mark on your thumb."
         }
       ]
     },
@@ -1702,7 +1779,7 @@
       "lines": [
         {
           "speaker": "sema",
-          "text": "These will do. Bring the key back when you leave the books."
+          "text": "That one will make ink. My key opens the cabinet. Bring it back when you’re done with the scroll."
         },
         {
           "speaker": "narration",
@@ -1716,15 +1793,15 @@
       "lines": [
         {
           "speaker": "narration",
-          "text": "The little iron key turns. Behind the cabinet door are seven thin primers, each annotated in a different hand."
+          "text": "The key turns. Inside, tied in faded blue thread, is one scroll."
         },
         {
           "speaker": "narration",
-          "text": "You can read the titles. Understanding what their instructions mean will take longer."
+          "text": "Its margin shows two cuts in the same stone. One closes a crack; the other tells you not to touch it."
         },
         {
           "speaker": "sema",
-          "text": "I can teach you to read the marks. The books teach the rest. Those are different promises."
+          "text": "Learn to read the marks, then go see where they were cut. The Hollow shrine still stands."
         }
       ]
     }
@@ -1745,6 +1822,9 @@
     "magic_manaControl_foundation_known",
     "magic_life_foundation_known",
     "magic_manaFusion_foundation_known",
-    "magic_transmutation_foundation_known"
+    "magic_transmutation_foundation_known",
+    "hollow_lanterncap_known",
+    "magic_reference_scrolls_seen",
+    "magic_single_scroll_cabinet_seen"
   ]
 }

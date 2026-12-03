@@ -80,6 +80,10 @@ test("camp route warnings use retained observation and disappear for a prepared 
   const route = page.locator(".route-execute");
   await expect(route.getByRole("button", { name: /Travel/ })).toBeEnabled();
   await expect(route).not.toContainText("Known danger");
+  await expect(route).not.toContainText("the cart track is exposed");
+  save.persistent.journal.topics.push("topic_bandit_movements");
+  await importSave(page, nav, save); await selectCamp();
+  await expect(route).toContainText("the cart track is exposed");
   save.persistent.journal.topics.push("topic_camp_guarded_approach");
   await importSave(page, nav, save); await selectCamp();
   await expect(route).toContainText("Known danger — the guarded approach exposes you to the patrol.");
@@ -91,6 +95,7 @@ test("camp route warnings use retained observation and disappear for a prepared 
   save.persistent.progress["skill:sneaking:competence"] = 5;
   await importSave(page, nav, save); await selectCamp();
   await expect(route).not.toContainText("Known danger");
+  await expect(route).not.toContainText("the cart track is exposed");
 });
 
 test("Sema's delivery shows exact physical costs and resets the key at phone width", async ({ page }) => {
@@ -99,15 +104,15 @@ test("Sema's delivery shows exact physical costs and resets the key at phone wid
   save.loop.resources.herbs = 100;
   save.loop.resources.ruined_boar_tusks = 1;
   await importSave(page, nav, save);
-  const delivery = page.locator(".action-row", { hasText: "Bring Sema the requested specimens" });
-  const button = delivery.getByRole("button", { name: /Deliver both specimens/ });
-  await expect(delivery).toContainText("1 Silver-gill inkcap, 1 Intact boar tusk pair");
+  const delivery = page.locator(".action-row", { hasText: "Bring Sema a mature inkcap" });
+  const button = delivery.getByRole("button", { name: /Hand Sema the fresh inkcap/ });
+  await expect(delivery).toContainText("1 Silver-gill inkcap");
   await expect(button).toBeDisabled();
-  save.loop.resources.inkcap_sample = 1; save.loop.resources.intact_boar_tusk_pair = 1;
+  save.loop.resources.inkcap_sample = 1;
   await importSave(page, nav, save);
   await expect(button).toBeEnabled(); await button.focus(); await expect(button).toBeFocused();
   await button.press("Enter");
-  await expect(page.getByText("Approach: Deliver both specimens", { exact: true })).toBeVisible();
+  await expect(page.getByText("Approach: Hand Sema the fresh inkcap", { exact: true })).toBeVisible();
   await expect(delivery).toHaveCount(0, { timeout: 15_000 });
   for (let guard = 0; guard < 5; guard++) {
     const dialogue = page.locator(".dialogue-box");
@@ -134,7 +139,7 @@ test("cabinet discovery, partial literacy and current access stay distinct at ph
   const { nav, save } = await bellhollowFixture(page);
   save.flags.sema_commission_known = true;
   await importSave(page, nav, save);
-  const primer = page.locator(".action-row", { hasText: "Read the Evocation primer" });
+  const primer = page.locator(".action-row", { hasText: "Study the cabinet’s Glyphs scroll" });
   await expect(primer).toHaveCount(0);
   const cabinet = page.locator(".action-row", { hasText: "Open Sema’s magic cabinet" });
   await expect(cabinet.getByRole("group", { name: /Unavailable/ })).toContainText("key from this loop");
@@ -142,19 +147,20 @@ test("cabinet discovery, partial literacy and current access stay distinct at ph
   await importSave(page, nav, save);
   await cabinet.getByRole("button", { name: /Open the cabinet/ }).click();
   await expect(primer).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator(".action-row", { hasText: "Read the Evocation primer" })).toHaveCount(0);
   for (let guard = 0; guard < 8; guard++) {
     const dialogue = page.locator(".dialogue-box");
     if (!(await dialogue.isVisible())) break;
     await dialogue.getByRole("button").first().click();
   }
   await expect(primer).toContainText("Remembered understanding; no practical Aptitude yet.");
-  await primer.getByRole("button", { name: /Read the Evocation primer/ }).click();
+  await primer.getByRole("button", { name: /Read the scroll’s next section/ }).click();
   await expect.poll(async () => parseFloat(await page.locator(".task-bar .fill").evaluate((el) => el.style.width)))
     .toBeGreaterThan(10);
   await page.getByRole("button", { name: "Stop", exact: true }).click();
   const partial = await exportSave(page, nav);
-  expect(partial.persistent.progress.work_magic_foundation_evocation).toBeGreaterThan(0);
-  expect(partial.flags.magic_evocation_foundation_known).not.toBe(true);
+  expect(partial.persistent.progress.work_magic_foundation_glyphs).toBeGreaterThan(0);
+  expect(partial.flags.magic_glyphs_foundation_known).not.toBe(true);
   partial.loop.resources.sema_archive_key = 0; partial.loop.worldState.magic_cabinet_open = false;
   await importSave(page, nav, partial);
   await expect(primer).toContainText("Retained across loops");
@@ -165,7 +171,7 @@ test("cabinet discovery, partial literacy and current access stay distinct at ph
 
 test("completed foundations grant comprehension without Aptitude or future tier spoilers", async ({ page }) => {
   const { nav, save } = await bellhollowFixture(page);
-  save.flags.sema_commission_known = true; save.flags.magic_cabinet_seen = true;
+  save.flags.sema_commission_known = true; save.flags.magic_cabinet_seen = true; save.flags.magic_reference_scrolls_seen = true;
   save.loop.resources.sema_archive_key = 1; save.loop.worldState.magic_cabinet_open = true;
   save.persistent.progress.work_magic_foundation_evocation = 90;
   await importSave(page, nav, save);
@@ -303,5 +309,168 @@ test("Sneaking cancellation retains learning without recognition until positive 
   await expect(skill).toContainText("competence");
   await expect(skill).toContainText("this loop");
   await expect(page.getByRole("heading", { name: "Mastery / Familiarity" })).toBeVisible();
+  await expectFits(page);
+});
+
+test("Toren's completed lesson gives an old save a practice lead, not competence", async ({ page }) => {
+  const { nav, save } = await bellhollowFixture(page);
+  save.flags.tracking_curriculum_known = true;
+  save.flags.map_known_bandit_camp = true;
+  save.loop.currentRegionId = "forest_path";
+  save.loop.worldState.path_open = true;
+  await importSave(page, nav, save);
+  const work = page.locator(".action-row", { hasText: "Trace a covered approach" });
+  await expect(work).toContainText("Needs more Tracking practice");
+  await expect(work).toContainText("western bracken");
+  await nav.getByRole("button", { name: /Learning/ }).click();
+  await expect(page.getByText("Introduced · not yet practiced")).toBeVisible();
+  await expectFits(page);
+
+  save.loop.currentRegionId = "amulet_hollow";
+  save.persistent.progress.explore_amulet_hollow = 60;
+  save.persistent.journal.topics.push("poi_hollow_game_trail");
+  await importSave(page, nav, save);
+  const trail = page.locator(".poi-chip").filter({ hasText: "The Deer Trail" });
+  await expect(trail).toContainText("found, not yet followed");
+  await expect(trail).not.toHaveClass(/locked/);
+  await expect(page.getByRole("button", { name: /Compare familiar marks/ })).toBeEnabled();
+  await expect(page.getByRole("button", { name: /Compare prints at the seep/ })).toBeEnabled();
+  await expect(page.getByRole("group", { name: /Follow the connected signs. Unavailable/ })).toHaveCount(0);
+  await expectFits(page);
+
+  save.loop.currentRegionId = "forest_path";
+  save.flags.camp_patrol_approach_known = true;
+  save.persistent.progress.work_camp_patrol_approach = 100;
+  await importSave(page, nav, save);
+  await expect(work).toContainText("learned across loops");
+  await expect(work.getByRole("button", { name: /Follow the patrol pattern/ })).toHaveCount(0);
+});
+
+test("World follows the chase with the actual travel cost and keeps the creek search", async ({ page }) => {
+  const { nav, save } = await bellhollowFixture(page);
+  delete save.flags.wore_amulet_once;
+  save.flags.map_known_orchard_gate = true;
+  save.flags.map_known_fallen_oak = true;
+  save.loop.loopNumber = 1;
+  save.loop.currentRegionId = "orchard_row";
+  save.loop.worldState = { raid_happened: true, chase_started: true };
+  await importSave(page, nav, save);
+  const next = page.getByRole("button", { name: /Follow the trail to The Old Stile · 5m 0s/ });
+  await expect(next).toBeEnabled();
+  await next.focus();
+  await next.press("Enter");
+  await expect(page.getByText(/Traveling to The Old Stile/)).toBeVisible();
+  await expectFits(page);
+
+  save.loop.currentRegionId = "creek_ford";
+  save.loop.worldState.left_orchard = true;
+  await importSave(page, nav, save);
+  const fallenOak = page.getByRole("button", { name: /Follow the trail to The Fallen Oak/ });
+  await expect(fallenOak).toHaveCount(0);
+  save.loop.worldState.trail_found = true;
+  await importSave(page, nav, save);
+  await expect(fallenOak).toBeEnabled();
+});
+
+test("Routes previews the next mapped leg without traveling or charging time", async ({ page }) => {
+  const { nav, save } = await bellhollowFixture(page);
+  save.loop.currentRegionId = "bandit_camp";
+  save.loop.worldState.path_open = true;
+  save.flags.map_known_wizard_tower_outer = true;
+  save.flags.map_known_forest_path = true;
+  save.persistent.journal.topics.push("topic_wizard_trail");
+  await importSave(page, nav, save);
+  await nav.getByRole("button", { name: /Routes/ }).click();
+  await page.getByRole("button", { name: "Tower Approach" }).press("Enter");
+  const clock = await page.locator(".world-clock").innerText();
+  await expect(page.getByText(/Known route: Forest Path → Tower Approach/)).toBeVisible();
+  await page.getByRole("button", { name: "Show first leg to Forest Path" }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Forest Path" })).toBeFocused();
+  await expect(page.getByRole("button", { name: /^Travel ·/ })).toBeEnabled();
+  await expect(page.locator(".world-clock")).toHaveText(clock);
+  await expect(page.getByRole("button", { name: "Bandit Camp, current location" })).toBeVisible();
+  await expectFits(page);
+});
+
+test("a mushroom death teaches a new choice on the next loop at phone width", async ({ page }) => {
+  const { nav, save } = await bellhollowFixture(page);
+  save.flags.sema_commission_known = true;
+  save.loop.currentRegionId = "amulet_hollow";
+  save.persistent.journal.topics.push("poi_hollow_herb_banks");
+  await importSave(page, nav, save);
+  const darkRing = page.locator(".action-row", { hasText: "Taste the dark-ring mushroom" });
+  const paleRib = page.locator(".action-row", { hasText: "Taste the pale-rib mushroom" });
+  await expect(paleRib.getByRole("group", { name: /Unavailable/ })).toContainText("firsthand memory");
+  await expect(darkRing).not.toContainText("Known danger");
+  await darkRing.getByRole("button", { name: /Taste the dark-ring mushroom/ }).click();
+  await page.getByRole("button", { name: "Begin Loop 3", exact: true }).click();
+  for (let guard = 0; guard < 12; guard++) {
+    const dialogue = page.locator(".dialogue-box");
+    if (!(await dialogue.isVisible())) break;
+    await dialogue.getByRole("button").first().click();
+  }
+  await expect(darkRing).toContainText("You died after tasting this dark-ring mushroom");
+  await expect(paleRib.getByRole("button", { name: /Taste the pale-rib specimen/ })).toBeEnabled();
+  await expectFits(page);
+});
+
+test("The witch's false trail is remembered and new materials still require another loop", async ({ page }) => {
+  test.slow();
+  await page.clock.install();
+  const { nav, save } = await bellhollowFixture(page);
+  save.flags.map_known_forest_path = true;
+  save.flags.map_known_village_bellhollow = true;
+  save.loop.worldState.path_open = true;
+  await importSave(page, nav, save);
+  const action = (text) => page.locator(".action-row", { hasText: text });
+  await action("Ask Maren who treats living mana").getByRole("button", { name: /Ask about the green thread/ }).click();
+  await page.clock.runFor(16_000);
+  const travel = async (name) => {
+    await nav.getByRole("button", { name: /Routes/ }).click();
+    const region = page.locator(".map-region-node").and(page.getByRole("button", { name: new RegExp(name) }));
+    // Focus/select separately from the physical travel command.
+    await expect(region).toHaveCount(1);
+    await region.focus();
+    await region.press("Enter");
+    await page.locator(".route-execute").getByRole("button", { name: /^Travel/ }).click();
+    await page.clock.runFor(31_000);
+    await nav.getByRole("button", { name: /World/ }).click();
+    await expect(page.locator(".region-title")).toHaveText(name);
+  };
+  await travel("Forest Path");
+  await travel("Witch's Clearing");
+  const detour = action("Follow the hare tracks to the upper pool");
+  await expect(detour).toContainText(/2h/);
+  await detour.getByRole("button", { name: /Follow the hare tracks/ }).click();
+  await page.clock.runFor(121_000);
+  await expect(action("Watch the witch examine the hare").getByRole("group", { name: /Unavailable/ })).toContainText("no time for another search");
+  const afterWindow = page.getByRole("region", { name: "After a missed window" });
+  await expect(afterWindow).toContainText("Next loop");
+  await expect(afterWindow).toContainText("Watch the witch examine the hare");
+  await expect(afterWindow).toContainText("Learn to read spoor from Toren");
+  await expect(afterWindow).toContainText("Bellhollow via Forest Path");
+  await nav.getByRole("button", { name: /Journal/ }).click();
+  await expect(afterWindow).toContainText("Still worth doing this loop");
+  await expect(page.locator(".journal-topic", { hasText: "Ruled out: Follow the hare tracks" })).toContainText("riverweed");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Voluntary reset", exact: true }).click();
+  await page.getByRole("button", { name: "Begin Loop 3", exact: true }).click();
+  for (let guard = 0; guard < 12; guard++) {
+    const dialogue = page.locator(".dialogue-box");
+    if (!(await dialogue.isVisible())) break;
+    await dialogue.getByRole("button").first().click();
+  }
+  await travel("Forest Path");
+  await travel("Witch's Clearing");
+  await expect(detour).toHaveCount(0);
+  await expect(afterWindow).toHaveCount(0);
+
+  await action("Watch the witch examine the hare").getByRole("button", { name: /Watch what moves/ }).click();
+  await page.clock.runFor(36_000);
+  await expect(page.locator(".dialogue-box")).toContainText("Watch the hare, not my hand");
+  await page.locator(".dialogue-box").getByRole("button").first().click();
+  await travel("Forest Path");
+  await travel("The Hollow");
+  await expect(action("Lift a fresh pulse-root").getByRole("group", { name: /Unavailable/ })).toContainText("a fresh loop");
   await expectFits(page);
 });

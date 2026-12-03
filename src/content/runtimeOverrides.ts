@@ -6,6 +6,8 @@ import {
   type ContentIndex,
 } from "../model/content";
 
+import { validMagicInstabilityDelta } from "../engine/magicInstability";
+
 export const CONTENT_OVERRIDE_KEY = "loopbound-content-override-v1";
 
 const actionCategories = new Set<string>(ACTION_CATEGORIES);
@@ -43,6 +45,15 @@ function validateSkillConditionReferences(
     }
     if (!hasOwn(skills, record.skillId)) {
       throw new Error(`${where} references unknown Skill: ${record.skillId}`);
+    }
+  }
+  if (record.type === "magicInstability") {
+    if (!validMagicInstabilityDelta(record.delta)) {
+      throw new Error(`${where} requires a non-zero integer magicInstability delta between -100 and 100.`);
+    }
+    if (record.deathHeadline !== undefined &&
+      (typeof record.deathHeadline !== "string" || !record.deathHeadline.trim())) {
+      throw new Error(`${where} magicInstability deathHeadline must be non-blank.`);
     }
   }
   if (record.type === "skillAtLeast") {
@@ -565,9 +576,13 @@ function validateMethodHealthContract(method: Record<string, unknown>, where: st
 
   if (method.grants !== undefined) {
     if (!Array.isArray(method.grants)) throw new Error(`${where} grants must be an array.`);
+    let instabilityDeclarations = 0;
     for (const [index, raw] of method.grants.entries()) {
       if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
       const grant = raw as Record<string, unknown>;
+      if (grant.type === "magicInstability" && (++instabilityDeclarations > 1 || !validMagicInstabilityDelta(grant.delta))) {
+        throw new Error(`${where} requires a single, non-zero integer magicInstability delta between -100 and 100.`);
+      }
       if (grant.type === "restoreHealth") {
         finiteNumber(grant.amount, `${where} grants[${index}] restoreHealth amount`, {
           min: 0,
@@ -588,6 +603,11 @@ function validateMethodConditionContract(
   if (method.danger && typeof method.danger === "object") {
     const danger = method.danger as Record<string, unknown>;
     validateConditionList(danger.knownIf, content, `${where} danger.knownIf`, true);
+    if (danger.deathJournalTopicId !== undefined &&
+        (typeof danger.deathJournalTopicId !== "string" || !content.journalTopics ||
+          !hasOwn(content.journalTopics, danger.deathJournalTopicId))) {
+      throw new Error(`${where} danger references an unknown death journal topic.`);
+    }
     if (danger.knownWarning !== undefined && (typeof danger.knownWarning !== "string" || !danger.knownWarning.trim())) throw new Error(`${where} danger.knownWarning must be non-blank.`);
   }
   if (method.completionDeadlineKnowledgeId !== undefined) {
@@ -756,6 +776,7 @@ function validateDeadlineArchitecture(content: Partial<ContentIndex>): void {
       throw new Error(`Deadline Knowledge ${id} has an invalid target.`);
     }
     validateConditionList(def.appliesWhen, content, `Deadline Knowledge ${id} appliesWhen`, false, false);
+    validateConditionList(def.unobservedWhen, content, `Deadline Knowledge ${id} unobservedWhen`, false, false);
     if (
       def.historicalWhenInactive !== undefined &&
       typeof def.historicalWhenInactive !== "boolean"
@@ -911,6 +932,9 @@ function validateStoryEventArchitecture(content: Partial<ContentIndex>): void {
   for (const event of content.storyEvents ?? []) {
     if (typeof event.id !== "string" || event.id.trim().length === 0) {
       throw new Error("StoryEvent id must be a non-blank string.");
+    }
+    if (event.hideActivity !== undefined && typeof event.hideActivity !== "boolean") {
+      throw new Error(`StoryEvent ${event.id} hideActivity must be boolean when present.`);
     }
     if (event.priority !== undefined) {
       finiteNumber(event.priority, `StoryEvent ${event.id} priority`);

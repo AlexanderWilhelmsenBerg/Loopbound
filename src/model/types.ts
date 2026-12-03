@@ -181,6 +181,8 @@ export interface GameSettings {
   textScale: number;
 }
 
+export type PacingPreset = "standard" | "shortClock";
+
 export interface GameState {
   version: number;
   meta: {
@@ -189,6 +191,7 @@ export interface GameState {
     totalLoops: number;
     totalPlaytimeSec: number;
     protagonistGender: "boy" | "girl" | null;
+    pacingPreset: PacingPreset;
   };
   persistent: PersistentProgress;
   pendingSummary: LoopSummary | null;

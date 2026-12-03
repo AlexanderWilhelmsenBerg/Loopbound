@@ -22,6 +22,7 @@ import { allConditionsMet } from "./conditions";
 import {
   applyEffects,
   evaluateEvents,
+  resolveVolatileWorking,
   type EffectContext,
   type EffectPolicy,
 } from "./EventEngine";
@@ -47,6 +48,7 @@ import {
   yieldMultiplier,
 } from "./modifiers";
 import { appendActivityLog } from "./activityLog";
+import { magicInstabilityDelta } from "./magicInstability";
 import {
   resolvedMethodDanger,
   restoreHealth as restoreLoopHealth,
@@ -238,6 +240,7 @@ export class Game {
         totalLoops: 0,
         totalPlaytimeSec: 0,
         protagonistGender: null,
+        pacingPreset: "standard",
       },
       persistent: emptyPersistent(),
       pendingSummary: null,
@@ -281,7 +284,7 @@ export class Game {
 
   // ---- effect context for the event engine ---------------------------------
 
-  private ctx(effectPolicy: EffectPolicy = "normal"): EffectContext {
+  protected ctx(effectPolicy: EffectPolicy = "normal"): EffectContext {
     return {
       state: this.state,
       content: this.content,
@@ -1064,6 +1067,13 @@ export class Game {
     const method = action?.methods.find((m) => m.id === methodId) ?? action?.methods[0];
     if (!action || !method) return;
 
+    const instabilityDelta = magicInstabilityDelta(method);
+    if (instabilityDelta !== null && resolveVolatileWorking(this.ctx(), instabilityDelta, method.id, {
+      actionLabel: action.displayName,
+      methodLabel: method.label,
+      reason: "health",
+    })) return;
+
     if (action.repeatable === false) {
       this.state.loop.worldState[`done_${id}`] = true;
     }
@@ -1715,9 +1725,13 @@ export class Game {
     this.notify();
   }
 
-  selectGender(gender: "boy" | "girl"): void {
+  selectGender(gender: "boy" | "girl", pacingPreset: GameState["meta"]["pacingPreset"] = "standard"): void {
     if (this.state.meta.protagonistGender) return;
     this.state.meta.protagonistGender = gender;
+    this.state.meta.pacingPreset = pacingPreset === "shortClock" ? "shortClock" : "standard";
+    // No action has run on the unselected character. Rebuild the initial body
+    // with the chosen clock before the first loop start trigger.
+    this.state.loop = createLoopState(this.state, this.content, 1);
     this.onLoopStart();
     void this.save();
     this.notify();

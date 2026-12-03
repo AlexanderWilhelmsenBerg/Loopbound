@@ -1,9 +1,15 @@
+import { MagicSensation } from "./MagicSensation";
+import { FieldLeads } from "./FieldLeads";
+import { LocationRoutine } from "./LocationRoutine";
 import { useEffect, useState } from "react";
 import { game, useGameRev } from "../gameInstance";
+import { regionKnown, regionUnlocked } from "../../engine/LoopManager";
+import { orchardAfterTheRaid, trackingPracticeLead } from "../worldIntel";
 import { fmt, fmtLoopTime, D } from "../../engine/num";
 import {
   actionMasteryBreakdown,
   actionProgressionBreakdown,
+  resolveTravelEdgeTime,
   actionSpeedMultiplier,
   depositCap,
   depositRemaining,
@@ -37,12 +43,18 @@ export function WorldView() {
 
   return (
     <div className="view">
+      <ChaseContinuation />
       <StoryLog />
 
       <RegionKnowledge />
+      <FieldLeads hereOnly />
 
       <div className="card">
-        <h3>Actions</h3>
+        <div className="world-action-heading">
+          <h3>Actions</h3>
+          <LocationRoutine />
+        </div>
+        <MagicSensation />
         <DepositChips />
         <ActionList />
       </div>
@@ -52,11 +64,43 @@ export function WorldView() {
   );
 }
 
+// A forward prompt for the linear prologue only. The map remains available
+// for other routes; the existing region gates and travel engine still decide.
+const chaseForward: Partial<Record<string, string>> = {
+  orchard_row: "orchard_gate",
+  orchard_gate: "briar_lane",
+  briar_lane: "creek_ford",
+  creek_ford: "fallen_oak",
+  fallen_oak: "amulet_hollow",
+};
+
+function ChaseContinuation() {
+  const g = game();
+  const { loop } = g.state;
+  if (g.state.flags.wore_amulet_once || !loop.worldState.chase_started || loop.ended || g.forcedAction()) return null;
+  const current = g.content.regions[loop.currentRegionId];
+  const nextId = chaseForward[loop.currentRegionId];
+  if (!nextId || !regionKnown(g.state, g.content, nextId) || !regionUnlocked(g.state, g.content, nextId)) return null;
+  const next = g.content.regions[nextId];
+  const edge = current?.travelEdges.find((entry) => entry.toRegionId === nextId);
+  if (!edge || !next) return null;
+  const time = resolveTravelEdgeTime(g.state, g.content, edge, loop.currentRegionId).effectiveTimeSec;
+  return (
+    <section className="card route-execute" aria-label="Follow the trail">
+      <h3>On the trail</h3>
+      <p className="dim">{g.template(orchardAfterTheRaid(g, current.id) ?? current.description)}</p>
+      <button className="primary" type="button" disabled={loop.activeTask !== null} onClick={() => g.travelTo(nextId)}>
+        Follow the trail to {next.displayName} · {fmtLoopTime(time)}
+      </button>
+    </section>
+  );
+}
+
 /** The two halves of LogEntryKind. The transcript is the story first: promoting
  *  it to the top of World without this split would file "Foraged herbs" beside
  *  the kidnapping. Everything else — including old entries with no kind — is
  *  bookkeeping, and waits behind the toggle. */
-const NARRATIVE_KINDS = new Set<LogEntryKind>(["story", "dialogue", "choice", "event", "lore", "journal"]);
+const NARRATIVE_KINDS = new Set<LogEntryKind>(["story", "dialogue", "choice", "lore", "journal"]);
 
 function isNarrative(entry: LogEntry): boolean {
   return NARRATIVE_KINDS.has(entry.kind ?? "system");
@@ -166,7 +210,7 @@ function LogRow({ entry }: { entry: LogEntry }) {
         <span className="at">{safeDeadlineTimestampText(g.state, g.content, entry.atLoopSec, fmtLoopTime)}</span>
         {entry.kind && !spoken && <span className="log-kind">{entry.kind}</span>}
         {entry.title && <strong>{g.template(entry.title)}</strong>}
-        {entry.speaker && spoken && <span className="log-speaker">{entry.speaker}</span>}
+        {entry.speaker && spoken && <span className="log-speaker">{g.speakerName(entry.speaker)}</span>}
       </div>
       <div className="log-text">{g.template(entry.text)}</div>
     </div>
@@ -193,6 +237,9 @@ function RegionKnowledge() {
   const hint = explorationTierHint(g.state, g.content, region.id);
   const surveyed = progress >= 100;
   const surveyedPercent = Math.floor(progress);
+  const trackingLead = region.id === "amulet_hollow" && !isSkillKnown(g.state, "tracking")
+    ? trackingPracticeLead(g)
+    : null;
 
   return (
     <div className="card region-knowledge">
@@ -212,21 +259,29 @@ function RegionKnowledge() {
         ))}
       </div>
 
+      {trackingLead && <p className="dim">{trackingLead}</p>}
+
       <div className="poi-chips">
         {found.map((milestone) => {
+          // This landmark is already reachable. Its requirement is about
+          // reading a trail, not unlocking the place where you can practice.
+          const isUnfollowedDeerTrail = milestone.id === "poi_hollow_game_trail" &&
+            g.state.flags.tracked_first_animal !== true;
           const locked =
             !!milestone.requires &&
             (!milestone.requiresClearedBy || g.state.flags[milestone.requiresClearedBy] !== true);
           return (
             <span
               key={milestone.id}
-              className={locked ? "poi-chip locked" : "poi-chip"}
+              className={locked && !isUnfollowedDeerTrail ? "poi-chip locked" : "poi-chip"}
             >
-              <span aria-hidden="true">{locked ? "🔒" : "◈"}</span>
+              <span aria-hidden="true">{locked && !isUnfollowedDeerTrail ? "🔒" : "◈"}</span>
               <span>
                 <strong>{g.template(milestone.title)}</strong>
                 <span className="poi-hint"> — {g.template(milestone.hint)}</span>
-                {locked && <span className="dim"> — needs {milestone.requires}</span>}
+                {isUnfollowedDeerTrail
+                  ? <span className="dim"> — found, not yet followed. Start by comparing the prints at the seep.</span>
+                  : locked && <span className="dim"> — needs {milestone.requires}</span>}
               </span>
             </span>
           );
@@ -323,6 +378,7 @@ function ActionRow({ action }: { action: ActionDef }) {
   const blocked = g.actionBlockedReason(action);
   const work = action.persistentWork;
   const workPercent = work ? 100 * persistentWorkProgress(g.state, work) / work.goal : 0;
+  const workComplete = Boolean(work && work.goal > 0 && workPercent >= 100);
 
   useEffect(() => {
     if (renderedKnownDanger) g.discloseRenderedKnownHealthRisk(renderedKnownDanger);
@@ -341,7 +397,9 @@ function ActionRow({ action }: { action: ActionDef }) {
     <div className="action-row">
       <div>
         <span className="action-name">{g.template(action.displayName)}</span>{" "}
-        {done && <span className="done-tag">✓ done this loop</span>}
+        {workComplete
+          ? <span className="done-tag">✓ learned across loops</span>
+          : done && <span className="done-tag">✓ done this loop</span>}
       </div>
       {action.description && <div className="action-desc">{g.template(action.description)}</div>}
       {work && (
@@ -359,7 +417,7 @@ function ActionRow({ action }: { action: ActionDef }) {
           </div>
         </div>
       )}
-      {!done && (
+      {!done && !workComplete && (
         <div className="method-btns">
           {shownMethods.length >= 2 ? (
             <MethodChooser
@@ -384,7 +442,7 @@ function ActionRow({ action }: { action: ActionDef }) {
           )}
         </div>
       )}
-      {!done && blocked && <span className="hint">{blocked}</span>}
+      {!done && !workComplete && blocked && <span className="hint">{blocked}</span>}
     </div>
   );
 }
@@ -452,6 +510,9 @@ function LockedMethodCard({ action, method }: { action: ActionDef; method: Actio
     baseReason === "Need water" ||
     baseReason === "Need food" ||
     baseReason === "Need water and food";
+  const practiceLead = action.id === "act_trace_camp_approach" && baseReason === method.lockedHint
+    ? trackingPracticeLead(g)
+    : null;
   const reason =
     resolveActionSemantics(action, method).category === "Rest" && genericNeedReason
       ? `${baseReason} before resting`
@@ -470,6 +531,7 @@ function LockedMethodCard({ action, method }: { action: ActionDef; method: Actio
         <strong>Unavailable</strong>
       </div>
       <div className="hint">{reason}</div>
+      {practiceLead && <div className="hint">{practiceLead}</div>}
       {g.methodKnownDangerWarning(method) && <div className="health-risk-tag">⚠ Known danger — {g.methodKnownDangerWarning(method)}</div>}
     </div>
   );
@@ -607,7 +669,11 @@ function Generators() {
   const defs = (region?.generatorsAvailable ?? [])
     .map((id) => g.content.generators[id])
     .filter((d): d is GeneratorDef => !!d)
-    .filter((d) => generatorLearned(g.state, g.content, d.id) && allConditionsMet(g.state, g.content, d.unlock));
+    .filter((d) =>
+      (generatorLearned(g.state, g.content, d.id) && allConditionsMet(g.state, g.content, d.unlock)) ||
+      // Legacy gardens can finish the current loop; cultivation is not a new Act I purchase.
+      (d.id === "gen_herb_garden" && (g.state.loop.generators[d.id]?.owned ?? 0) > 0)
+    );
 
   if (defs.length === 0) return null;
 
@@ -646,9 +712,13 @@ function GeneratorRow({ def }: { def: GeneratorDef }) {
         </span>
       </div>
       <div className="method-btns">
-        <button className="small" disabled={!g.canBuyGenerator(def.id)} onClick={() => g.buyGenerator(def.id)}>
-          Build — {costs.map((c) => `${fmt(c.amount)} ${g.content.resources[c.resourceId]?.displayName ?? c.resourceId}`).join(", ")}
-        </button>
+        {allConditionsMet(g.state, g.content, def.unlock) ? (
+          <button className="small" disabled={!g.canBuyGenerator(def.id)} onClick={() => g.buyGenerator(def.id)}>
+            Build — {costs.map((c) => `${fmt(c.amount)} ${g.content.resources[c.resourceId]?.displayName ?? c.resourceId}`).join(", ")}
+          </button>
+        ) : (
+          <span className="dim">Existing beds last this loop. New garden construction opens in Act II.</span>
+        )}
         {def.boost && owned > 0 && (
           <button className="small" disabled={boosted} onClick={() => g.boostGenerator(def.id)}>
             {def.boost.label} (×{def.boost.multiplier} for {fmtLoopTime(def.boost.durationLoopSec)})

@@ -1,0 +1,40 @@
+/** Ambient prose, not an NPC schedule or source of quests. Each triplet is
+ * the opening hours, the working part of the day, and the quieter later hours.
+ * Times belong to the public world clock, not to any catastrophe profile. */
+export const locationRoutines: Readonly<Record<string, readonly [string, string, string]>> = {
+  village_bellhollow: [
+    "The baker shakes yesterday’s flour out of a cloth. A child waits for the first loaf.",
+    "Two neighbours argue about a bent hinge over the clatter of the market.",
+    "A stallholder folds an awning. Someone has left a warm brick by the cobbler’s step.",
+  ],
+  amulet_hollow: [
+    "A wren works the wet moss. Water drips into the spring one drop at a time.",
+    "Light moves across the seep. A spider has strung the gap between two reeds.",
+    "Midges hang over the water. A fallen branch creaks as it cools.",
+  ],
+  forest_path: [
+    "Fresh ant hills edge the path. A woodpigeon calls twice from the ridge.",
+    "A cart has ground the fern stems into the mud. The ferns on the verge still stand.",
+    "The ruts hold fog. Something small crosses the path without breaking a twig.",
+  ],
+  bell_relay: [
+    "At the landing, the ferryman sets a cup beside the oarlock.",
+    "A passenger carries a basket up the path one step at a time, careful not to wake it.",
+    "The ferryman has tied off at the landing. River water knocks against the boards.",
+  ],
+  old_mill: [
+    "The apprentice dusts flour from the doorstep with a broom worn down to the wire.",
+    "The miller trades a torn sack for two sound ones and ties the torn one around a post.",
+    "The sacks are stacked clear of the ground. A mouse noses at a loose thread.",
+  ],
+  witch_clearing: [
+    "Rainwater ticks onto an upside-down bucket. A pair of clogs wait outside the hut.",
+    "The witch turns a drying rack so the leaves get a little more sun.",
+    "A washcloth dries on the sill. A brown moth is trying to get under it.",
+  ],
+  slate_quarry: [
+    "Someone has propped the first lunch tin on a flat rock to keep it out of the wet.",
+    "The cutters go quiet long enough to share bread. The dripping from the wall goes on.",
+    "A row of empty tins waits by the bench. The pale dust has settled on every lid.",
+  ],
+};

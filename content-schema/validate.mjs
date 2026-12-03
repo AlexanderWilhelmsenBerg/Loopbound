@@ -32,7 +32,7 @@ const TRIGGER_TYPES = new Set([
 const EFFECT_TYPES = new Set([
   "setFlag", "setLoopFlag", "showDialogue", "grantLore", "grantJournal",
   "unlockAction", "unlockRegion", "grantResource", "grantAptitudeXp",
-  "grantMuscleMemory", "grantRecipe", "raiseSkillCeilingAtLeast", "transitionLoopState",
+  "grantMuscleMemory", "grantRecipe", "raiseSkillCeilingAtLeast", "teachMagicSense", "magicInstability", "transitionLoopState",
   "interruptActiveTask", "forceAction", "scheduleBoundary", "endLoop", "log", "notable",
   "playMusicCue", "achievement",
 ]);
@@ -231,6 +231,14 @@ function checkRescueEffects(file, where, effects) {
 function checkEffects(file, where, effects) {
   for (const e of effects ?? []) {
     if (!EFFECT_TYPES.has(e.type)) err(file, `${where}: unknown effect type "${e.type}"`);
+    if (e.type === "magicInstability") {
+      if (!Number.isSafeInteger(e.delta) || e.delta === 0 || Math.abs(e.delta) > 100) {
+        err(file, `${where}: requires a non-zero integer magicInstability delta between -100 and 100`);
+      }
+      if (e.deathHeadline !== undefined && (typeof e.deathHeadline !== "string" || !e.deathHeadline.trim())) {
+        err(file, `${where}: magicInstability deathHeadline must be non-blank`);
+      }
+    }
     if (e.type === "grantAptitudeXp") {
       if (!SCHOOLS.has(e.school)) err(file, `${where}: unknown school "${e.school}"`);
       if (!SOURCE_TYPES.has(e.sourceType)) err(file, `${where}: unknown sourceType "${e.sourceType}"`);
@@ -389,6 +397,7 @@ function checkPack(file, pack) {
       err(file, `${where}: target must be catastropheProfile or boundaryEvent`);
     }
     checkConditions(file, `${where} appliesWhen`, def?.appliesWhen);
+    checkConditions(file, `${where} unobservedWhen`, def?.unobservedWhen);
     if (
       def?.historicalWhenInactive !== undefined &&
       typeof def.historicalWhenInactive !== "boolean"
@@ -569,7 +578,12 @@ function checkPack(file, pack) {
           }
         }
       }
+      let instabilityDeclarations = 0;
       for (const grant of m.grants ?? []) {
+        if (grant.type === "magicInstability" && (++instabilityDeclarations > 1 ||
+          !Number.isSafeInteger(grant.delta) || grant.delta === 0 || Math.abs(grant.delta) > 100)) {
+          err(file, `${where}/${m.id}: requires a single, non-zero integer magicInstability delta between -100 and 100`);
+        }
         if (grant.type === "aptitudeXp" && !SOURCE_TYPES.has(grant.sourceType)) {
           err(file, `${where}/${m.id}: aptitudeXp grant missing/unknown sourceType`);
         }
@@ -593,6 +607,9 @@ function checkPack(file, pack) {
     const where = `event ${String(evt?.id ?? "?")}`;
     if (typeof evt?.id !== "string" || evt.id.trim().length === 0) {
       err(file, `${where}: id must be a non-blank string`);
+    }
+    if (evt.hideActivity !== undefined && typeof evt.hideActivity !== "boolean") {
+      err(file, `${where}: hideActivity must be boolean when present`);
     }
     if (evt.priority !== undefined && (typeof evt.priority !== "number" || !Number.isFinite(evt.priority))) {
       err(file, `${where}: priority must be finite when present`);
@@ -940,6 +957,9 @@ function checkReferences(packs) {
             need(flags, condition.flag, file, `action ${action.id}/${m.id}`, "persistent flag");
           }
         }
+        if (m.danger?.deathJournalTopicId !== undefined) {
+          need(topics, m.danger.deathJournalTopicId, file, `action ${action.id}/${m.id} danger`, "death journal topic");
+        }
         for (const c of m.costs ?? []) need(resources, c.resourceId, file, `action ${action.id}`, "resource");
         if (m.completionDeadlineKnowledgeId !== undefined) need(deadlineKnowledge, m.completionDeadlineKnowledgeId, file, `action ${action.id}/${m.id}`, "Deadline Knowledge");
         if (m.skillRelationship) {
@@ -1017,6 +1037,7 @@ function checkReferences(packs) {
         }
       }
       refConditions(`deadlineKnowledge ${def.id} appliesWhen`, def.appliesWhen);
+      refConditions(`deadlineKnowledge ${def.id} unobservedWhen`, def.unobservedWhen);
       for (const stage of def.stages ?? []) refConditions(`deadlineKnowledge ${def.id} stage ${stage.id}`, stage.conditions);
     }
 
@@ -1211,6 +1232,7 @@ const PACK_FILES = {
     "src/content/story/bellhollow.json",
     "src/content/story/bandit-camp.json",
     "src/content/story/tower.json",
+    "src/content/story/wild-herbs.json",
   ],
 };
 const EXTRA_PACK_FILES = ["src/content/prologue-expansion.json"];

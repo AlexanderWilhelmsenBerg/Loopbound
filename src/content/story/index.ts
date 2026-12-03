@@ -5,6 +5,7 @@ import hollowJson from "./hollow.json";
 import bellhollowJson from "./bellhollow.json";
 import banditCampJson from "./bandit-camp.json";
 import towerJson from "./tower.json";
+import wildHerbsJson from "./wild-herbs.json";
 import orderJson from "./order.json";
 
 const SOURCE_PACKS = [
@@ -14,11 +15,13 @@ const SOURCE_PACKS = [
   bellhollowJson,
   banditCampJson,
   towerJson,
+  wildHerbsJson,
 ].map((pack) => pack as unknown as ContentPack);
 
 const ORDERED_KEYS = [
   "npcs",
   "resources",
+  "skills",
   "regions",
   "actions",
   "generators",

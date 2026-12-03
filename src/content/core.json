@@ -58,6 +58,19 @@
       "showFromStart": false
     },
     {
+      "id": "hollow_lanterncap",
+      "displayName": "Lanterncap",
+      "icon": "♧",
+      "startAmount": 0,
+      "survival": {
+        "need": "satiety",
+        "restoreAmount": 25,
+        "usePolicy": "routine",
+        "routinePriority": 90
+      },
+      "showFromStart": false
+    },
+    {
       "id": "inkcap_sample",
       "displayName": "Silver-gill inkcap",
       "icon": "♧",
@@ -920,7 +933,7 @@
       "nameKnownIf": [
         {
           "type": "flag",
-          "flag": "magic_cabinet_seen",
+          "flag": "magic_reference_scrolls_seen",
           "equals": true
         }
       ]
@@ -1044,7 +1057,7 @@
       "nameKnownIf": [
         {
           "type": "flag",
-          "flag": "magic_cabinet_seen",
+          "flag": "magic_reference_scrolls_seen",
           "equals": true
         }
       ]
@@ -1103,7 +1116,7 @@
       "nameKnownIf": [
         {
           "type": "flag",
-          "flag": "magic_cabinet_seen",
+          "flag": "magic_reference_scrolls_seen",
           "equals": true
         }
       ]
@@ -1129,7 +1142,7 @@
         {
           "tier": 1,
           "title": "Sprout",
-          "unlockText": "Gardens grow for you.",
+          "unlockText": "You can tend fragile living cuttings and tell when they are ready to use.",
           "unlocksGenerators": [
             "gen_herb_garden"
           ]
@@ -1165,7 +1178,7 @@
       "nameKnownIf": [
         {
           "type": "flag",
-          "flag": "magic_cabinet_seen",
+          "flag": "magic_reference_scrolls_seen",
           "equals": true
         }
       ]
@@ -1232,7 +1245,7 @@
       "nameKnownIf": [
         {
           "type": "flag",
-          "flag": "magic_cabinet_seen",
+          "flag": "magic_reference_scrolls_seen",
           "equals": true
         }
       ]
@@ -1294,7 +1307,7 @@
       "nameKnownIf": [
         {
           "type": "flag",
-          "flag": "magic_cabinet_seen",
+          "flag": "magic_reference_scrolls_seen",
           "equals": true
         }
       ]
@@ -1338,6 +1351,11 @@
       "description": "Seeded rows that grow whether you watch them or not.",
       "school": "life",
       "unlock": [
+        {
+          "type": "flag",
+          "flag": "act2_cultivation_available",
+          "equals": true
+        },
         {
           "type": "aptitudeAtLeast",
           "school": "life",
@@ -1707,7 +1725,7 @@
     {
       "id": "act_firebolt_drill",
       "displayName": "Firebolt target practice",
-      "description": "Scorch marks on the same boulder, loop after loop. Applied use — real XP, slow lane.",
+      "description": "Scorch marks from old practice cover the boulder. After the flash, a finer tremor stays in the fingers that shaped it.",
       "regionId": "amulet_hollow",
       "visibleIf": [
         {
@@ -1730,6 +1748,10 @@
             }
           ],
           "grants": [
+            {
+              "type": "magicInstability",
+              "delta": 22
+            },
             {
               "type": "aptitudeXp",
               "school": "evocation",
@@ -1754,7 +1776,7 @@
     {
       "id": "act_overchannel",
       "displayName": "Overchannel the amulet",
-      "description": "Pull more than you can hold. Huge mana, huge insight — if your body can take it.",
+      "description": "Draw hard on the amulet. Even the stone holds its warmth long after you let go.",
       "regionId": "amulet_hollow",
       "visibleIf": [
         {
@@ -1772,21 +1794,8 @@
           "baseTimeCostSec": 900,
           "grants": [
             {
-              "type": "resource",
-              "resourceId": "mana",
-              "amount": 40
-            },
-            {
-              "type": "aptitudeXp",
-              "school": "evocation",
-              "amount": 20,
-              "sourceType": "appliedUse"
-            },
-            {
-              "type": "aptitudeXp",
-              "school": "manaControl",
-              "amount": 10,
-              "sourceType": "appliedUse"
+              "type": "magicInstability",
+              "delta": 45
             }
           ]
         }
@@ -1886,8 +1895,8 @@
     },
     {
       "id": "act_tend_commons_garden",
-      "displayName": "Tend the commons garden",
-      "description": "The herbalist watches you work. Applied Life practice, and she pays in cuttings.",
+      "displayName": "Sort wild cuttings with Maren",
+      "description": "Separate bruised stems from sound wild cuttings at Maren’s bench. It is applied Life practice, and you keep a share of the ordinary herbs.",
       "regionId": "village_bellhollow",
       "visibleIf": [
         {
@@ -1899,7 +1908,7 @@
       "methods": [
         {
           "id": "m_tend",
-          "label": "Tend",
+          "label": "Sort the wild cuttings",
           "primaryStat": "aptitude:life",
           "animationCategory": "spellcast_life",
           "baseTimeCostSec": 600,
@@ -2011,7 +2020,7 @@
       "id": "poi_hollow_herb_banks",
       "category": "places",
       "title": "The Herb Banks",
-      "entryText": "The good stems grow on the damp banks below the spring — the same ground {friend} crouched down and made you look at properly."
+      "entryText": "The good stems grow on the damp banks below the spring. A fallen birch divides the mushroom beds: wet ground on one side, sheltered soil on the other."
     },
     {
       "id": "poi_hollow_campsite",
@@ -2144,6 +2153,11 @@
       "id": "mycology",
       "name": "Mycology",
       "description": "Distinguishing fungi by the whole specimen rather than a familiar-looking cap."
+    },
+    {
+      "id": "magic_sense",
+      "name": "Magic Sense",
+      "description": "Reading the pressure of a working and recognizing the recoil before it turns inward."
     },
     {
       "id": "hunting",

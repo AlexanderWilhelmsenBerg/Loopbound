@@ -203,6 +203,17 @@ button.small { min-height: 34px; padding: 4px 10px; font-size: 0.86em; }
 .card h3 { font-family: var(--font); color: var(--accent); margin-bottom: 4px; }
 .card .dim { color: var(--text-dim); font-size: 0.9em; }
 
+.world-action-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+}
+.world-action-heading .location-routine {
+  margin: 0 0 6px;
+  line-height: 1.35;
+}
+
 .region-head { display: flex; gap: 14px; align-items: flex-start; }
 .region-head .sprite-dock { flex-shrink: 0; }
 .region-title { font-family: var(--font); font-size: 1.35em; color: var(--accent); }
@@ -805,6 +816,9 @@ button.method-choice { width: 100%; }
 }
 .charselect h1 { font-family: var(--font); color: var(--accent); font-size: 2.2em; letter-spacing: 0.12em; }
 .charselect .tagline { color: var(--text-dim); max-width: 460px; font-family: var(--font); font-style: italic; }
+.pacing-choice { width: min(100%, 360px); text-align: left; border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; }
+.pacing-choice label { display: flex; gap: 8px; align-items: center; min-height: 36px; cursor: pointer; }
+.pacing-choice .hint { margin: 4px 0 0; }
 .charselect .genders { display: flex; gap: 16px; }
 .charselect .genders button { min-width: 140px; min-height: 60px; font-size: 1.05em; }
 
@@ -824,3 +838,5 @@ button.method-choice { width: 100%; }
 
 .hint { color: var(--text-dim); font-size: 0.85em; font-style: italic; }
 h2.screen-title { font-family: var(--font); color: var(--accent); }
+
+.magic-sensation { margin: 0 0 8px; }

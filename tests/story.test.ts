@@ -433,6 +433,7 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
 
     g.beginNextLoop();
     skipDialogue(g);
+    g.state.flags["school_manaControl_known"] = true;
     g.state.persistent.aptitude.manaControl.level = 1;
     expect(g.performAction("act_overchannel")).toBe(true);
     g.advanceLoop(1000);

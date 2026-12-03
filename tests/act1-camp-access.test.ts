@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cloneContent, validateEditableContent } from "../src/content/runtimeOverrides";
 import { setSkillCompetence, getSkillCompetence } from "../src/engine/skills";
+import { findKnownRoute } from "../src/ui/knownRoute";
 import { skipDialogue, veteranTestGame } from "./helpers";
 
 function approach(prepared = false) {
@@ -112,5 +113,52 @@ describe("Act-1 physical camp access", () => {
     for (let elapsed = 0; elapsed < 10; elapsed += step) g.advanceLoop(Math.min(step, 10 - elapsed));
     expect(g.state.loop.ended?.cause).toBe("death");
     expect(g.state.flags.test_unearned_reward).not.toBe(true);
+  });
+});
+
+describe("Forest Path return narration", () => {
+  it("remembers the discovered blind once per loop without changing access or awarding new intel", () => {
+    const g = veteranTestGame();
+    g.state.loop.worldState.path_open = true;
+    g.state.loop.worldState.sentry_down = true;
+    const visit = (region: string) => {
+      expect(g.travelTo(region)).toBe(true);
+      g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec);
+      skipDialogue(g);
+    };
+    const reminders = () => g.state.loop.log.filter((entry) => entry.text.includes("The bracken shifts"));
+    visit("forest_path");
+    expect(reminders()).toHaveLength(0);
+    visit("amulet_hollow");
+    g.state.persistent.journal.topics.push("poi_forest_path_blind");
+    const known = [...g.state.persistent.journal.topics];
+    visit("forest_path");
+    expect(reminders()).toHaveLength(1);
+    expect(g.state.persistent.journal.topics).toEqual(known);
+    expect(g.state.flags.camp_patrol_approach_known).not.toBe(true);
+    visit("amulet_hollow");
+    visit("forest_path");
+    expect(reminders()).toHaveLength(1);
+    g.voluntaryReset(); g.beginNextLoop(); skipDialogue(g);
+    g.state.loop.worldState.path_open = true;
+    g.state.loop.worldState.sentry_down = true;
+    visit("forest_path");
+    expect(reminders()).toHaveLength(1);
+  });
+});
+
+describe("Act I mapped route preview", () => {
+  it("points from the camp to the tower only via known, currently passable intermediates", () => {
+    const g = approach();
+    g.state.loop.currentRegionId = "bandit_camp";
+    g.state.flags.map_known_wizard_tower_outer = true;
+    g.state.persistent.journal.topics.push("topic_wizard_trail");
+    g.state.flags.bandit_wall_cleared = true;
+    expect(findKnownRoute(g.state, g.content, "wizard_tower_outer")).toEqual([]);
+    g.state.flags.map_known_forest_path = true;
+    expect(findKnownRoute(g.state, g.content, "wizard_tower_outer")).toEqual(["forest_path", "wizard_tower_outer"]);
+    g.state.loop.worldState.path_open = false;
+    expect(findKnownRoute(g.state, g.content, "wizard_tower_outer")).toEqual([]);
+    expect(g.state.loop.activeTask).toBeNull();
   });
 });

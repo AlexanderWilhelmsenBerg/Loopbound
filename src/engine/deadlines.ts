@@ -3,8 +3,10 @@ import type {
   ContentIndex,
   DeadlineKnowledgeDef,
   LoopStateMachineDef,
+  StoryEvent,
 } from "../model/content";
 import type { GameState } from "../model/types";
+import { SHORT_CLOCK_PACING } from "../content/playtestPacing";
 import { allConditionsMet } from "./conditions";
 
 const EPSILON = 1e-6;
@@ -77,13 +79,27 @@ export function loopStateValue(
     : machine.initialState;
 }
 
+export function catastropheProfileForPacing(
+  state: Pick<GameState, "meta">,
+  content: ContentIndex,
+  profileId: string
+): CatastropheProfileDef | null {
+  const profile = content.catastropheProfiles[profileId];
+  if (!profile) return null;
+  const shortSec = state.meta?.pacingPreset === "shortClock"
+    ? SHORT_CLOCK_PACING.catastropheSeconds.get(profileId)
+    : undefined;
+  return shortSec === undefined ? profile : { ...profile, absoluteDeadlineSec: shortSec };
+}
+
 function profileForMachineState(
+  state: Pick<GameState, "meta">,
   content: ContentIndex,
   machine: LoopStateMachineDef,
   stateValue: string
 ): CatastropheProfileDef | null {
   const profileId = machine.catastropheProfileByState?.[stateValue];
-  return profileId ? content.catastropheProfiles[profileId] ?? null : null;
+  return profileId ? catastropheProfileForPacing(state, content, profileId) : null;
 }
 
 function installProfile(state: GameState, profile: CatastropheProfileDef): void {
@@ -114,7 +130,7 @@ export function transitionLoopState(
     state.loop.worldState[machineId] = to;
   }
 
-  const profile = profileForMachineState(content, machine, to);
+  const profile = profileForMachineState(state, content, machine, to);
   if (profile) installProfile(state, profile);
   return true;
 }
@@ -161,7 +177,7 @@ export function repairPhysicalDeadlineState(state: GameState, content: ContentIn
     const rawState = loop.worldState[machine.id];
     const stateValid = typeof rawState === "string" && machine.states.includes(rawState);
     const candidateState = stateValid ? rawState : machine.initialState;
-    const expected = profileForMachineState(content, machine, candidateState);
+    const expected = profileForMachineState(state, content, machine, candidateState);
 
     let consistent = stateValid;
     if (expected) {
@@ -173,7 +189,7 @@ export function repairPhysicalDeadlineState(state: GameState, content: ContentIn
 
     if (!consistent) {
       loop.worldState[machine.id] = machine.initialState;
-      const baseline = profileForMachineState(content, machine, machine.initialState);
+      const baseline = profileForMachineState(state, content, machine, machine.initialState);
       if (baseline) installProfile(state, baseline);
     } else {
       loop.worldState[machine.id] = candidateState;
@@ -183,14 +199,15 @@ export function repairPhysicalDeadlineState(state: GameState, content: ContentIn
 
   // Content without a profile-owning state machine still gets a conservative
   // profile repair instead of trusting arbitrary imported clock values.
-  const active = content.catastropheProfiles[loop.doomClock.profileId];
+  const active = catastropheProfileForPacing(state, content, loop.doomClock.profileId);
   if (
     !active ||
     !Number.isFinite(active.absoluteDeadlineSec) ||
     active.absoluteDeadlineSec <= 0 ||
     loop.doomClock.totalDurationSec !== active.absoluteDeadlineSec
   ) {
-    const baseline = Object.values(content.catastropheProfiles)
+    const baseline = Object.keys(content.catastropheProfiles)
+      .map((id) => catastropheProfileForPacing(state, content, id)!)
       .sort((a, b) => a.absoluteDeadlineSec - b.absoluteDeadlineSec || a.id.localeCompare(b.id))[0];
     if (baseline) installProfile(state, baseline);
   }
@@ -200,26 +217,30 @@ export function activeCatastropheProfile(
   state: GameState,
   content: ContentIndex
 ): CatastropheProfileDef | null {
-  const profile = content.catastropheProfiles[state.loop.doomClock.profileId];
+  const profile = catastropheProfileForPacing(state, content, state.loop.doomClock.profileId);
   if (!profile) return null;
   if (profile.absoluteDeadlineSec !== state.loop.doomClock.totalDurationSec) return null;
   return profile;
 }
 
-export function boundaryEventSec(content: ContentIndex, eventId: string): number | null {
-  const event = content.storyEvents.find((candidate) => candidate.id === eventId);
-  if (!event || event.trigger.type !== "inLoopBoundary") return null;
-  return event.trigger.sec;
+export function boundaryEventSec(state: GameState, event: StoryEvent): number | null {
+  if (event.trigger.type !== "inLoopBoundary") return null;
+  return (state.meta?.pacingPreset === "shortClock"
+    ? SHORT_CLOCK_PACING.boundarySeconds.get(event.id)
+    : undefined) ?? event.trigger.sec;
 }
 
 export function deadlineTargetSec(
+  state: GameState,
   content: ContentIndex,
   def: DeadlineKnowledgeDef
 ): number | null {
   if (def.target.type === "catastropheProfile") {
-    return content.catastropheProfiles[def.target.profileId]?.absoluteDeadlineSec ?? null;
+    return catastropheProfileForPacing(state, content, def.target.profileId)?.absoluteDeadlineSec ?? null;
   }
-  return boundaryEventSec(content, def.target.eventId);
+  const eventId = def.target.eventId;
+  const event = content.storyEvents.find((candidate) => candidate.id === eventId);
+  return event ? boundaryEventSec(state, event) : null;
 }
 
 export function unresolvedStrictBoundaryEvents(
@@ -234,8 +255,8 @@ export function unresolvedStrictBoundaryEvents(
         !resolved.has(event.id)
     )
     .sort((a, b) => {
-      const aSec = a.trigger.type === "inLoopBoundary" ? a.trigger.sec : 0;
-      const bSec = b.trigger.type === "inLoopBoundary" ? b.trigger.sec : 0;
+      const aSec = boundaryEventSec(state, a) ?? 0;
+      const bSec = boundaryEventSec(state, b) ?? 0;
       return aSec - bSec || (b.priority ?? 0) - (a.priority ?? 0) || a.id.localeCompare(b.id);
     });
 }
@@ -265,8 +286,9 @@ export function secondsUntilNextPhysicalBoundary(
   );
   let next = doomLeft;
   for (const event of unresolvedStrictBoundaryEvents(state, content)) {
-    if (event.trigger.type !== "inLoopBoundary") continue;
-    const left = event.trigger.sec - state.loop.inLoopClockSec;
+    const sec = boundaryEventSec(state, event);
+    if (sec === null) continue;
+    const left = sec - state.loop.inLoopClockSec;
     if (left > EPSILON) next = Math.min(next, left);
     else if (left >= -EPSILON) return 0;
   }
@@ -288,12 +310,8 @@ export function dueStrictBoundarySeconds(
 ): number[] {
   const due = new Set<number>();
   for (const event of unresolvedStrictBoundaryEvents(state, content)) {
-    if (
-      event.trigger.type === "inLoopBoundary" &&
-      event.trigger.sec <= state.loop.inLoopClockSec + EPSILON
-    ) {
-      due.add(event.trigger.sec);
-    }
+    const sec = boundaryEventSec(state, event);
+    if (sec !== null && sec <= state.loop.inLoopClockSec + EPSILON) due.add(sec);
   }
   return [...due].sort((a, b) => a - b);
 }
@@ -305,12 +323,8 @@ export function markBoundaryResolvedAt(
 ): void {
   const ledger = new Set(state.loop.resolvedBoundaries ?? []);
   for (const event of content.storyEvents) {
-    if (
-      event.trigger.type === "inLoopBoundary" &&
-      Math.abs(event.trigger.sec - sec) <= EPSILON
-    ) {
-      ledger.add(event.id);
-    }
+    const eventSec = boundaryEventSec(state, event);
+    if (eventSec !== null && Math.abs(eventSec - sec) <= EPSILON) ledger.add(event.id);
   }
   state.loop.resolvedBoundaries = [...ledger];
 }
@@ -352,13 +366,18 @@ export function resolveDeadlineProjection(
     return { id, stage: "unknown", targetSec: null, text: null, exact: false };
   }
 
-  const rawTarget = deadlineTargetSec(content, def);
+  const rawTarget = deadlineTargetSec(state, content, def);
+  const approximateText = (state.meta?.pacingPreset === "shortClock"
+    ? SHORT_CLOCK_PACING.approximateTiming.get(matched.id)
+    : undefined) ?? matched.text;
   const exactText =
     rawTarget === null
       ? null
       : `${def.exactPrefix ? `${def.exactPrefix.trim()} ` : ""}${formatAbsoluteDayTime(rawTarget)}`;
 
-  if (!applicable) {
+  const preserveApproximate = matched.precision === "approximate" &&
+    !!def.unobservedWhen?.length && allConditionsMet(state, content, def.unobservedWhen);
+  if (!applicable && !preserveApproximate) {
     if (!def.historicalWhenInactive) {
       return { id, stage: "unknown", targetSec: null, text: null, exact: false };
     }
@@ -370,8 +389,8 @@ export function resolveDeadlineProjection(
       text:
         matched.precision === "exact"
           ? exactText
-          : typeof matched.text === "string"
-            ? matched.text
+          : typeof approximateText === "string"
+            ? approximateText
             : null,
       exact: matched.precision === "exact" && rawTarget !== null,
     };
@@ -380,12 +399,12 @@ export function resolveDeadlineProjection(
   if (matched.precision === "exact" && rawTarget !== null && exactText) {
     return { id, stage: "exact", targetSec: rawTarget, text: exactText, exact: true };
   }
-  if (matched.precision === "approximate" && typeof matched.text === "string") {
+  if (matched.precision === "approximate" && typeof approximateText === "string") {
     return {
       id,
       stage: "approximate",
       targetSec: null,
-      text: matched.text,
+      text: approximateText,
       exact: false,
     };
   }
@@ -452,7 +471,7 @@ export function canRevealExactDeadlineTimestamp(
   sec: number
 ): boolean {
   const matching = Object.values(content.deadlineKnowledge).filter((def) => {
-    const target = deadlineTargetSec(content, def);
+    const target = deadlineTargetSec(state, content, def);
     return target !== null && Math.abs(target - sec) <= EPSILON;
   });
   if (matching.length === 0) return true;

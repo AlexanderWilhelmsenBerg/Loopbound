@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { game, useGameRev } from "../gameInstance";
+import { campRouteAdvisory, orchardAfterTheRaid } from "../worldIntel";
+import { findKnownRoute } from "../knownRoute";
 import { fmtLoopTime } from "../../engine/num";
 import { allConditionsMet } from "../../engine/conditions";
 import { regionKnown, regionUnlocked } from "../../engine/LoopManager";
@@ -66,6 +68,14 @@ export function MapView() {
   });
 
   const [selectedId, setSelectedId] = useState(loop.currentRegionId);
+  const focusRouteDetails = useRef(false);
+  const routeDetailsHeading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (!focusRouteDetails.current) return;
+    focusRouteDetails.current = false;
+    routeDetailsHeading.current?.focus();
+  }, [selectedId]);
   const current = g.content.regions[loop.currentRegionId];
   const selected = regions.find((region) => region.id === selectedId) ?? current;
   const selectedUnlocked = selected ? regionUnlocked(g.state, g.content, selected.id) : false;
@@ -74,6 +84,12 @@ export function MapView() {
     ? resolveTravelEdgeTime(g.state, g.content, selectedEdge, loop.currentRegionId)
     : null;
   const selectedEff = selectedRoute?.effectiveTimeSec ?? 0;
+  const arrivalWarning = selected ? g.arrivalWarning(selected.id) : null;
+  const patrolAdvisory = selected ? campRouteAdvisory(g, selected.id) : null;
+  const mappedRoute = selected && selectedUnlocked && !selectedEdge && selected.id !== loop.currentRegionId
+    ? findKnownRoute(g.state, g.content, selected.id)
+    : [];
+  const nextLeg = mappedRoute[0] ? g.content.regions[mappedRoute[0]] : undefined;
   const selectedExertion = selectedEdge ? resolveActionSemantics(selectedEdge).exertion : null;
   const selectedAdvisory =
     selectedEdge && selectedExertion
@@ -172,8 +188,7 @@ export function MapView() {
     <div className="view">
       <h2 className="screen-title">Routes</h2>
       <p className="dim">
-        Your map only contains places you actually know about. Map positions are editable content,
-        and journeys teach the terrain you actually travel. Leaving {current?.displayName ?? "this area"} is currently{" "}
+        Your map only contains places you actually know about. Journeys teach you the terrain you travel. Leaving {current?.displayName ?? "this area"} is currently{" "}
         <strong>{localTravelSpeed.toFixed(2)}×</strong> faster from route familiarity.
       </p>
 
@@ -267,11 +282,8 @@ export function MapView() {
 
       {selected && (
         <div className="card" style={{ marginTop: 12 }}>
-          <h3>{selected.displayName}</h3>
-          <div className="dim">{g.template(selected.description)}</div>
-          <div className="hint" style={{ marginTop: 6 }}>
-            Map position: {Math.round(positions[selected.id].x)}, {Math.round(positions[selected.id].y)}
-          </div>
+          <h3 tabIndex={-1} ref={routeDetailsHeading}>{selected.displayName}</h3>
+          <div className="dim">{g.template(orchardAfterTheRaid(g, selected.id) ?? selected.description)}</div>
 
           {knownSurvivalSources.length > 0 && (
             <div className="known-here" aria-label="Known local preparation">
@@ -309,9 +321,14 @@ export function MapView() {
                   <span className="survival-advisory">⚠ {selectedAdvisory}</span>
                 )}
               </div>
-              {g.arrivalWarning(selected.id) && <div id="arrival-danger-warning" className="health-risk-tag">⚠ Known danger — {g.arrivalWarning(selected.id)}</div>}
+              {(arrivalWarning || patrolAdvisory) && (
+                <div id="arrival-danger-warning" className="health-risk-tag">
+                  {arrivalWarning && <div>⚠ Known danger — {arrivalWarning}</div>}
+                  {patrolAdvisory && <div>{patrolAdvisory}</div>}
+                </div>
+              )}
               <button
-                aria-describedby={g.arrivalWarning(selected.id) ? "arrival-danger-warning" : undefined}
+                aria-describedby={arrivalWarning || patrolAdvisory ? "arrival-danger-warning" : undefined}
                 disabled={busy || travelBlockedByForcedAction}
                 title={
                   travelBlockedByForcedAction
@@ -338,7 +355,22 @@ export function MapView() {
             </div>
           )}
           {selected.id !== loop.currentRegionId && selectedUnlocked && !selectedEdge && (
-            <div className="hint" style={{ marginTop: 8 }}>No direct route from {current?.displayName}.</div>
+            <div className="route-execute" style={{ marginTop: 8 }}>
+              {nextLeg ? (
+                <>
+                  <div className="hint">
+                    Known route: {mappedRoute.map((id) => g.content.regions[id].displayName).join(" → ")}.
+                    Take one leg at a time.
+                  </div>
+                  <button className="small" type="button" onClick={() => {
+                    focusRouteDetails.current = true;
+                    setSelectedId(nextLeg.id);
+                  }}>
+                    Show first leg to {nextLeg.displayName}
+                  </button>
+                </>
+              ) : <div className="hint">No known passable route from {current?.displayName}.</div>}
+            </div>
           )}
         </div>
       )}

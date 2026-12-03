@@ -51,6 +51,8 @@ export type Effect =
   | { type: "grantResource"; resourceId: string; amount: number }
   | { type: "grantAptitudeXp"; school: SchoolId; amount: number; sourceType: XpSourceType }
   | { type: "raiseSkillCeilingAtLeast"; skillId: string; value: number }
+  | { type: "teachMagicSense" }
+  | { type: "magicInstability"; delta: number; deathHeadline?: string }
   | { type: "transitionLoopState"; machineId: string; to: string }
   | { type: "interruptActiveTask"; actionId?: string; methodIds?: string[]; logText?: string }
   | { type: "forceAction"; actionId: string; autoStart?: boolean; unavailableEndLoop?: { cause: LoopEndCause; headline: string } }
@@ -104,6 +106,8 @@ export interface DeadlineKnowledgeDef {
   target: DeadlineKnowledgeTarget;
   /** Extra applicability beyond target activity, e.g. unresolved terminal coupling. */
   appliesWhen?: Condition[];
+  /** Preserve learned approximate wording while the inactivation is not yet observable. */
+  unobservedWhen?: Condition[];
   stages: DeadlineKnowledgeStageDef[];
   /** Retain learned timing as historical Knowledge when its target is inactive. */
   historicalWhenInactive?: boolean;
@@ -115,6 +119,8 @@ export interface StoryEvent {
   id: string;
   /** Optional human-readable name used by the activity log/admin UI. */
   displayName?: string;
+  /** Technical events can update hidden state without a generic player log entry. */
+  hideActivity?: boolean;
   trigger: Trigger;
   conditions?: Condition[];
   effects: Effect[];
@@ -230,6 +236,7 @@ export function resolveActionSemantics(
 }
 
 export type Grant =
+  | { type: "magicInstability"; delta: number }
   | { type: "muscleMemoryReps"; repId: string; amount: number }
   | { type: "aptitudeXp"; school: SchoolId; amount: number; sourceType: XpSourceType }
   | { type: "resource"; resourceId: string; amount: number }
@@ -249,6 +256,8 @@ export interface MethodDangerDef {
   healthDamagePerHour: number;
   disclosure: "known" | "onFirstLoss";
   deathHeadline?: string;
+  /** Remember this observation only when a lived hazard interval is fatal. */
+  deathJournalTopicId?: string;
 }
 
 /** Optional per-method override for the automatic mastery framework. */

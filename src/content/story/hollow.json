@@ -371,8 +371,8 @@
     },
     {
       "id": "act_practice_tracking",
-      "displayName": "Read the game-trail signs",
-      "description": "Compare prints, bent stems and rubbed bark along the trail. Work out which marks belong to the same passage.",
+      "displayName": "Drill the familiar game-trail signs",
+      "description": "Look over prints you already know. This is safe but slow practice; a fresh field check teaches more.",
       "regionId": "amulet_hollow",
       "repeatable": true,
       "visibleIf": [
@@ -389,7 +389,7 @@
       "methods": [
         {
           "id": "m_practice_tracking",
-          "label": "Read the game-trail signs",
+          "label": "Compare familiar marks",
           "primaryStat": "instruction:tracking",
           "animationCategory": "explore",
           "baseTimeCostSec": 600,
@@ -401,7 +401,7 @@
             "skillId": "tracking",
             "performance": "time",
             "practice": {
-              "quality": 1,
+              "quality": 0.4,
               "challengeProfileId": "adaptive_self_practice"
             }
           }
@@ -488,15 +488,176 @@
       ]
     },
     {
+      "id": "act_track_compare_hollow_prints",
+      "displayName": "Compare prints at the seep",
+      "description": "The uphill prints have dry edges. Kneel where the nearer prints cross water: their edges are still folding when you find them, but the movement downstream is already gone.",
+      "regionId": "amulet_hollow",
+      "category": "Search",
+      "exertion": "Light",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "tracked_first_animal",
+          "equals": false
+        },
+        {
+          "type": "flag",
+          "flag": "tracking_hollow_prints_read",
+          "equals": false
+        },
+        {
+          "type": "journalTopic",
+          "topicId": "poi_hollow_game_trail"
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_track_compare_hollow_prints",
+          "label": "Compare prints at the seep",
+          "primaryStat": "instruction:tracking",
+          "animationCategory": "explore",
+          "baseTimeCostSec": 1500,
+          "committed": true,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "skillRelationship": {
+            "skillId": "tracking",
+            "performance": "none",
+            "practice": {
+              "quality": 1.45,
+              "challengeProfileId": "adaptive_self_practice"
+            }
+          }
+        }
+      ],
+      "persistentWork": {
+        "key": "work_track_compare_hollow_prints",
+        "goal": 100,
+        "unitsPerAction": 100,
+        "completionEffects": [
+          {
+            "type": "setFlag",
+            "flag": "tracking_hollow_prints_read",
+            "value": true
+          },
+          {
+            "type": "setLoopFlag",
+            "flag": "tracking_hollow_prints_read_this_loop",
+            "value": true
+          },
+          {
+            "type": "grantJournal",
+            "topicId": "topic_tracking_hollow_prints"
+          }
+        ]
+      }
+    },
+    {
+      "id": "act_track_check_forest_crossing",
+      "displayName": "Check the crossing on Forest Path",
+      "description": "Get to the split below Forest Path while the remembered tracks are fresh. The deer step out uphill; the deeper print cuts back toward the Hollow and disappears into bracken.",
+      "regionId": "forest_path",
+      "category": "Search",
+      "exertion": "Light",
+      "persistence": [
+        "persistentProgress",
+        "persistentCompletion"
+      ],
+      "repeatable": true,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "tracked_first_animal",
+          "equals": false
+        },
+        {
+          "type": "flag",
+          "flag": "tracking_forest_crossing_read",
+          "equals": false
+        },
+        {
+          "type": "journalTopic",
+          "topicId": "topic_tracking_hollow_prints"
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_track_check_forest_crossing",
+          "label": "Check the crossing on Forest Path",
+          "primaryStat": "instruction:tracking",
+          "animationCategory": "explore",
+          "baseTimeCostSec": 1740,
+          "committed": true,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "skillRelationship": {
+            "skillId": "tracking",
+            "performance": "none",
+            "practice": {
+              "quality": 1.65,
+              "challengeProfileId": "adaptive_self_practice"
+            }
+          },
+          "requirements": [
+            {
+              "type": "loopFlag",
+              "flag": "tracking_hollow_prints_read_this_loop",
+              "equals": false
+            }
+          ],
+          "lockedHint": "You missed the crossing on this pass. Get here before examining the seep on a later loop."
+        }
+      ],
+      "persistentWork": {
+        "key": "work_track_check_forest_crossing",
+        "goal": 100,
+        "unitsPerAction": 100,
+        "completionEffects": [
+          {
+            "type": "setFlag",
+            "flag": "tracking_forest_crossing_read",
+            "value": true
+          },
+          {
+            "type": "setLoopFlag",
+            "flag": "tracking_forest_crossing_read_this_loop",
+            "value": true
+          },
+          {
+            "type": "grantJournal",
+            "topicId": "topic_tracking_forest_crossing"
+          }
+        ]
+      }
+    },
+    {
       "id": "act_follow_animal_trail",
       "displayName": "Follow the animal trail",
-      "description": "Follow one passage far enough to test which signs actually belong together.",
+      "description": "Begin near the earlier print, then check the branch you saw from Forest Path. You now know not to follow the deer uphill.",
       "regionId": "amulet_hollow",
       "repeatable": true,
       "visibleIf": [
         {
           "type": "journalTopic",
           "topicId": "poi_hollow_game_trail"
+        },
+        {
+          "type": "flag",
+          "flag": "tracked_first_animal",
+          "equals": false
+        },
+        {
+          "type": "journalTopic",
+          "topicId": "topic_tracking_forest_crossing"
         }
       ],
       "category": "Study",
@@ -508,12 +669,16 @@
       "persistentWork": {
         "key": "work_first_animal_trail",
         "goal": 100,
-        "unitsPerAction": 50,
+        "unitsPerAction": 100,
         "completionEffects": [
           {
             "type": "setFlag",
             "flag": "tracked_first_animal",
             "value": true
+          },
+          {
+            "type": "grantJournal",
+            "topicId": "topic_hollow_fresh_trail"
           }
         ]
       },
@@ -521,7 +686,7 @@
         {
           "id": "m_follow_animal_trail",
           "label": "Follow the connected signs",
-          "lockedHint": "more Tracking practice",
+          "lockedHint": "Start a fresh pass at the Hollow; the trail went cold while you followed the crossing.",
           "primaryStat": "instruction:tracking",
           "animationCategory": "explore",
           "baseTimeCostSec": 900,
@@ -531,20 +696,33 @@
           },
           "requirements": [
             {
+              "type": "loopFlag",
+              "flag": "tracking_forest_crossing_read_this_loop",
+              "equals": false
+            },
+            {
               "type": "skillAtLeast",
               "skillId": "tracking",
               "competence": 5
             }
-          ]
+          ],
+          "skillRelationship": {
+            "skillId": "tracking",
+            "performance": "none",
+            "practice": {
+              "quality": 1.35,
+              "challengeProfileId": "adaptive_self_practice"
+            }
+          }
         }
       ]
     },
     {
       "id": "act_identify_sema_inkcap",
-      "displayName": "Identify the silver-gill inkcap",
-      "description": "Compare cap, gills and stem with Sema’s description. A familiar cap alone is not enough.",
+      "displayName": "Taste the pale-rib mushroom",
+      "description": "On the sheltered side of the fallen birch, pale ribs run like spokes. Compare it with the dark-ring specimen you remember and risk a bite.",
       "regionId": "amulet_hollow",
-      "category": "Study",
+      "category": "Consume",
       "exertion": "Light",
       "persistence": [
         "persistentProgress",
@@ -559,12 +737,17 @@
         {
           "type": "journalTopic",
           "topicId": "poi_hollow_herb_banks"
+        },
+        {
+          "type": "flag",
+          "flag": "silver_gill_inkcap_identified",
+          "equals": false
         }
       ],
       "methods": [
         {
           "id": "m_identify_sema_inkcap",
-          "label": "Compare the whole specimens",
+          "label": "Taste the pale-rib specimen",
           "baseTimeCostSec": 900,
           "primaryStat": "instruction:fieldwork",
           "animationCategory": "gather",
@@ -574,19 +757,38 @@
           },
           "requirements": [
             {
-              "type": "skillAtLeast",
-              "skillId": "mycology",
-              "competence": 5
+              "type": "journalTopic",
+              "topicId": "topic_hollow_dark_ring"
             }
           ],
-          "lockedHint": "more Mycology practice"
+          "lockedHint": "firsthand memory of the dark-ring mushroom",
+          "committed": true,
+          "danger": {
+            "healthDamagePerHour": 40,
+            "disclosure": "onFirstLoss",
+            "knownIf": [
+              {
+                "type": "journalTopic",
+                "topicId": "topic_hollow_dark_ring"
+              }
+            ],
+            "knownWarning": "The last mushroom killed you. A different specimen is not necessarily safe."
+          },
+          "skillRelationship": {
+            "skillId": "mycology",
+            "performance": "none",
+            "practice": {
+              "quality": 2,
+              "challengeProfileId": "adaptive_self_practice"
+            }
+          }
         }
       ],
       "repeatable": true,
       "persistentWork": {
         "key": "work_sema_inkcap_identification",
         "goal": 100,
-        "unitsPerAction": 50,
+        "unitsPerAction": 100,
         "completionEffects": [
           {
             "type": "setFlag",
@@ -596,6 +798,10 @@
           {
             "type": "grantJournal",
             "topicId": "topic_silver_gill_inkcap"
+          },
+          {
+            "type": "log",
+            "text": "Your stomach knots. Then a black stain spreads on your thumb: exactly what Sema needs for ink."
           }
         ]
       }
@@ -603,7 +809,7 @@
     {
       "id": "act_gather_sema_inkcap",
       "displayName": "Gather a silver-gill inkcap",
-      "description": "Check the whole specimen against what you learned. Sema wants one mature silver-gill inkcap, not something with a similar cap.",
+      "description": "Return to the sheltered side of the fallen birch and pick a fresh silver-gill inkcap. Sema needs a mature one for ink, not food.",
       "regionId": "amulet_hollow",
       "category": "Gather",
       "exertion": "Light",
@@ -719,7 +925,8 @@
           "danger": {
             "healthDamagePerHour": 180,
             "disclosure": "known",
-            "deathHeadline": "The boar turns faster than you can retreat."
+            "deathHeadline": "The boar turns faster than you can retreat.",
+            "deathJournalTopicId": "topic_hollow_boar_charge"
           },
           "grants": [
             {
@@ -816,15 +1023,15 @@
     },
     {
       "id": "act_taste_unknown_fungus",
-      "displayName": "Taste an unidentified mushroom",
-      "description": "You have no reliable identification for this specimen. Try a bite anyway.",
+      "displayName": "Taste the dark-ring mushroom",
+      "description": "Dark threads ring the stalk on the wet side of the fallen birch. A bite would settle what it does, but not what the others do.",
       "regionId": "amulet_hollow",
       "category": "Consume",
       "exertion": "None",
       "persistence": [
         "persistentCompletion"
       ],
-      "repeatable": true,
+      "repeatable": false,
       "visibleIf": [
         {
           "type": "journalTopic",
@@ -834,7 +1041,7 @@
       "methods": [
         {
           "id": "m_taste_unidentified_fungus",
-          "label": "Taste an unidentified mushroom",
+          "label": "Taste the dark-ring mushroom",
           "primaryStat": "instruction:tasting",
           "animationCategory": "gather",
           "baseTimeCostSec": 600,
@@ -849,12 +1056,132 @@
             "knownIf": [
               {
                 "type": "journalTopic",
-                "topicId": "topic_unknown_fungus_poison"
+                "topicId": "topic_hollow_dark_ring"
               }
             ],
-            "knownWarning": "an unidentified specimen from this bank caused sudden weakness.",
-            "deathHeadline": "The mushroom’s bitterness fades. The weakness does not."
+            "knownWarning": "You died after tasting this dark-ring mushroom.",
+            "deathHeadline": "The dark-ring mushroom’s bitterness fades. The weakness does not.",
+            "deathJournalTopicId": "topic_hollow_dark_ring"
+          },
+          "skillRelationship": {
+            "skillId": "mycology",
+            "performance": "none",
+            "practice": {
+              "quality": 2,
+              "challengeProfileId": "adaptive_self_practice"
+            }
           }
+        }
+      ]
+    },
+    {
+      "id": "act_taste_hollow_lanterncap",
+      "displayName": "Taste the dimpled mushroom",
+      "description": "A small, dimpled cap grows in a dry pocket above the spring. Its effect on you is still unknown.",
+      "regionId": "amulet_hollow",
+      "exertion": "None",
+      "category": "Consume",
+      "persistence": [
+        "persistentCompletion"
+      ],
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "journalTopic",
+          "topicId": "poi_hollow_herb_banks"
+        },
+        {
+          "type": "flag",
+          "flag": "hollow_lanterncap_known",
+          "equals": false
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_taste_hollow_lanterncap",
+          "label": "Taste the dimpled mushroom",
+          "primaryStat": "instruction:tasting",
+          "animationCategory": "gather",
+          "baseTimeCostSec": 600,
+          "committed": true,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "skillRelationship": {
+            "skillId": "mycology",
+            "performance": "none",
+            "practice": {
+              "quality": 2,
+              "challengeProfileId": "adaptive_self_practice"
+            }
+          },
+          "grants": [
+            {
+              "type": "setFlag",
+              "flag": "hollow_lanterncap_known",
+              "value": true
+            },
+            {
+              "type": "resource",
+              "resourceId": "hollow_lanterncap",
+              "amount": 1
+            },
+            {
+              "type": "setLoopFlag",
+              "flag": "hollow_lanterncap_picked",
+              "value": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act_gather_hollow_lanterncap",
+      "displayName": "Gather an edible lanterncap",
+      "description": "Pick another lanterncap from the dry pocket above the spring. You know what this one did last time.",
+      "regionId": "amulet_hollow",
+      "exertion": "None",
+      "category": "Gather",
+      "persistence": [
+        "loopLocalPhysicalOutcome"
+      ],
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "hollow_lanterncap_known",
+          "equals": true
+        },
+        {
+          "type": "loopFlag",
+          "flag": "hollow_lanterncap_picked",
+          "equals": false
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_gather_hollow_lanterncap",
+          "label": "Pick from the known patch",
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "gather",
+          "baseTimeCostSec": 300,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "grants": [
+            {
+              "type": "resource",
+              "resourceId": "hollow_lanterncap",
+              "amount": 1
+            },
+            {
+              "type": "setLoopFlag",
+              "flag": "hollow_lanterncap_picked",
+              "value": true
+            }
+          ]
         }
       ]
     }
@@ -1433,19 +1760,15 @@
       ]
     },
     {
-      "id": "evt_unknown_fungus_ingested",
+      "id": "evt_hollow_lanterncap_tasted",
       "trigger": {
-        "type": "actionStarted",
-        "actionId": "act_taste_unknown_fungus"
+        "type": "actionPerformed",
+        "actionId": "act_taste_hollow_lanterncap"
       },
       "effects": [
         {
           "type": "grantJournal",
-          "topicId": "topic_unknown_fungus_poison"
-        },
-        {
-          "type": "log",
-          "text": "First a dry mouth. Then your knees fail beneath you."
+          "topicId": "topic_hollow_lanterncap"
         }
       ],
       "priority": 50
@@ -1608,10 +1931,47 @@
   ],
   "journalTopics": [
     {
+      "id": "topic_tracking_hollow_prints",
+      "category": "intel",
+      "title": "Wet Edges at the Seep",
+      "entryText": "Water was still folding into the deep prints, but you had already missed the animal. On another loop, go to the fork below Forest Path first and see where it cuts back."
+    },
+    {
+      "id": "topic_tracking_forest_crossing",
+      "category": "intel",
+      "title": "The Crossing Doubles Back",
+      "entryText": "The deer go uphill, but the heavier animal breaks toward the Hollow bracken. Now you know why you lost it: next loop, pick up the fresh trail at the seep and take the bracken branch."
+    },
+    {
       "id": "topic_unknown_fungus_poison",
       "category": "intel",
       "title": "The Bitter Specimen",
       "entryText": "A specimen from the damp bank made you weak soon after you tasted it. Familiar-looking caps are not enough to identify food."
+    },
+    {
+      "id": "topic_hollow_dark_ring",
+      "category": "intel",
+      "title": "Dark-ring Mushroom",
+      "entryText": "You died after a bite of the dark-ring mushroom on the wet side of the fallen birch. The pale-rib specimen grew on the sheltered side."
+    },
+    {
+      "id": "topic_hollow_lanterncap",
+      "category": "intel",
+      "title": "Lanterncap",
+      "entryText": "The dimpled mushroom from the dry pocket above the spring was good food. You can go straight to that patch in another loop."
+    },
+    {
+      "id": "topic_hollow_fresh_trail",
+      "category": "intel",
+      "title": "Across the Seep",
+      "entryText": "The deer are using the old uphill path. The deeper, fresh print at the seep leads to the boar’s bracken. Toren can help you plan an approach."
+    },
+    {
+      "id": "topic_hollow_boar_charge",
+      "category": "intel",
+      "title": "No Room to Turn",
+      "entryText": "The boar turned faster than you could step back. Next time, check the wind and find a retreat before leaving cover. Toren knows this ground."
     }
-  ]
+  ],
+  "flagsDefined": ["tracking_hollow_prints_read", "tracking_forest_crossing_read"]
 }

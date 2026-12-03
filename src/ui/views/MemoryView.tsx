@@ -1,4 +1,5 @@
 import { game, useGameRev } from "../gameInstance";
+import { trackingIntroduced, trackingPracticeLead } from "../worldIntel";
 import {
   exactFamiliarityComplete,
   exactPracticeReps,
@@ -58,7 +59,8 @@ export function MemoryView() {
   const g = game();
   const cfg = g.content.balance.mastery;
   const knownSkills = Object.values(g.content.skills).filter((skill) => isSkillKnown(g.state, skill.id));
-  const learningKnown = knownSkills.length > 0;
+  const introducedTracking = trackingIntroduced(g);
+  const learningKnown = knownSkills.length > 0 || introducedTracking;
   const ids = new Set([
     ...Object.keys(g.state.persistent.muscleMemory.lifetimeReps),
     ...Object.keys(g.state.loop.repsThisLoop),
@@ -98,6 +100,15 @@ export function MemoryView() {
           <div className="dim" style={{ marginBottom: 8 }}>
             Transferable competence learned from meaningful practice. It is separate from familiarity with one exact task.
           </div>
+          {introducedTracking && (
+            <div className="summary-row mastery-row">
+              <span className="mastery-row-main">
+                <strong>Tracking</strong>
+                <span className="skill-learning-state">Introduced · not yet practiced</span>
+                <span className="hint">{trackingPracticeLead(g)}</span>
+              </span>
+            </div>
+          )}
           {knownSkills.map((skill) => {
             const learning = getSkillLearningSnapshot(g.state, g.content, skill.id);
             if (!learning) return null;
@@ -140,7 +151,7 @@ export function MemoryView() {
               <PracticeRow
                 key={repId}
                 repId={repId}
-                label={taskLabel(taskId)}
+                label={g.template(taskLabel(taskId))}
                 speed={masteryCurveSpeed(exactPracticeReps(g.state, repId, cfg.task), cfg.task)}
                 fullyFamiliar={exactFamiliarityComplete(g.state, repId, cfg.task)}
               />

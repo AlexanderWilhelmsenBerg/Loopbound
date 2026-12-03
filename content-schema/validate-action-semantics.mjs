@@ -13,6 +13,7 @@ const files = [
   "src/content/story/bellhollow.json",
   "src/content/story/bandit-camp.json",
   "src/content/story/tower.json",
+  "src/content/story/wild-herbs.json",
 ];
 const categories = new Set([
   "Explore", "Search", "Gather", "Hunt", "Combat", "Craft", "Study", "Train",
