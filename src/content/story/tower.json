@@ -1193,6 +1193,7 @@
     },
     {
       "id": "evt_terminal_coupling_deadline",
+      "hideActivity": true,
       "trigger": {
         "type": "inLoopBoundary",
         "sec": 129600
@@ -1219,10 +1220,118 @@
           "type": "interruptActiveTask",
           "actionId": "act_release_vane_ward",
           "logText": "The terminal sequence closes before the ward can be released."
+        }
+      ]
+    },
+    {
+      "id": "evt_terminal_coupling_observed_working",
+      "hideActivity": true,
+      "trigger": {
+        "type": "inLoopTimeAtLeast",
+        "sec": 0
+      },
+      "conditions": [
+        {
+          "type": "loopState",
+          "machineId": "terminal_coupling",
+          "state": "coupled"
+        },
+        {
+          "type": "region",
+          "regionId": "wizard_tower_inner"
+        },
+        {
+          "type": "loopFlag",
+          "flag": "terminal_coupling_observed",
+          "equals": false
+        }
+      ],
+      "priority": -1,
+      "effects": [
+        {
+          "type": "setLoopFlag",
+          "flag": "terminal_coupling_observed",
+          "value": true
+        },
+        {
+          "type": "grantJournal",
+          "topicId": "knowledge_terminal_coupling_observed"
         },
         {
           "type": "notable",
-          "text": "Terminal coupling completed. Wren/Kestrel could not be released this loop."
+          "text": "The anchor locked before you could free {friend}. You can still investigate the apparatus."
+        },
+        {
+          "type": "setFlag",
+          "flag": "terminal_lock_observed_once",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "evt_terminal_coupling_observed_arriving",
+      "hideActivity": true,
+      "trigger": {
+        "type": "location",
+        "regionId": "wizard_tower_inner"
+      },
+      "conditions": [
+        {
+          "type": "loopState",
+          "machineId": "terminal_coupling",
+          "state": "coupled"
+        },
+        {
+          "type": "region",
+          "regionId": "wizard_tower_inner"
+        },
+        {
+          "type": "loopFlag",
+          "flag": "terminal_coupling_observed",
+          "equals": false
+        }
+      ],
+      "priority": -1,
+      "effects": [
+        {
+          "type": "setLoopFlag",
+          "flag": "terminal_coupling_observed",
+          "value": true
+        },
+        {
+          "type": "grantJournal",
+          "topicId": "knowledge_terminal_coupling_observed"
+        },
+        {
+          "type": "notable",
+          "text": "The anchor locked before you could free {friend}. You can still investigate the apparatus."
+        },
+        {
+          "type": "setFlag",
+          "flag": "terminal_lock_observed_once",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "evt_terminal_coupling_observed_scene",
+      "hideActivity": true,
+      "trigger": {
+        "type": "flagSet",
+        "flag": "terminal_lock_observed_once"
+      },
+      "conditions": [
+        {
+          "type": "flag",
+          "flag": "terminal_lock_scene_seen",
+          "equals": false
+        }
+      ],
+      "effects": [
+        {
+          "type": "setFlag",
+          "flag": "terminal_lock_scene_seen",
+          "value": true
         },
         {
           "type": "showDialogue",
@@ -1518,7 +1627,7 @@
         },
         {
           "speaker": "narration",
-          "text": "And at the center, suspended in amber light, hair drifting like water: {friend}. Breathing. Held. Anchoring it."
+          "text": "And at the center, suspended in amber light, hair drifting like water: {friend}. Held. Anchoring it."
         },
         {
           "speaker": "vane",
@@ -1685,11 +1794,15 @@
       "lines": [
         {
           "speaker": "narration",
-          "text": "The amber field changes pitch. A final glyph closes like a lock turning."
+          "text": "The amber field holds one steady note. A glyph has closed around {friend}'s wrist like a lock. You watch for a breath that doesn't come."
         },
         {
           "speaker": "narration",
-          "text": "Whatever you were doing, you are too late. Terminal coupling is complete. There is no safe release left in this loop."
+          "text": "There is no safe release now. But the rings are still turning. Their markings, the bindings and the mana returns can show where Vane went wrong."
+        },
+        {
+          "speaker": "narration",
+          "text": "You can't bring {friend} out this time. You can bring out what you learn."
         }
       ]
     },
@@ -1770,6 +1883,12 @@
       "evidenceKind": "observed",
       "title": "Evidence: Vane's Authorization",
       "entryText": "Vane signed an order acknowledging that terminal coupling is lethal and that no safe separation exists afterward. He chose to proceed because he believed one death would prevent millions."
+    },
+    {
+      "id": "knowledge_terminal_coupling_observed",
+      "category": "intel",
+      "title": "The anchor lock you could not stop",
+      "entryText": "After the final glyph closes, there is no safe release. The rings, bindings and return currents remain readable. Carry the evidence into the next loop, then go straight to the tower with what you already know instead of repeating the research."
     },
     {
       "id": "knowledge_terminal_coupling_exact",
@@ -1883,6 +2002,18 @@
           "type": "loopState",
           "machineId": "terminal_coupling",
           "state": "unresolved"
+        }
+      ],
+      "unobservedWhen": [
+        {
+          "type": "loopState",
+          "machineId": "terminal_coupling",
+          "state": "coupled"
+        },
+        {
+          "type": "loopFlag",
+          "flag": "terminal_coupling_observed",
+          "equals": false
         }
       ],
       "exactPrefix": "complete before",
@@ -2009,6 +2140,8 @@
     }
   ],
   "flagsDefined": [
+    "terminal_lock_observed_once",
+    "terminal_lock_scene_seen",
     "deadline_terminal_exact_known",
     "deadline_uncorrected_exact_known",
     "deadline_corrected_exact_known",

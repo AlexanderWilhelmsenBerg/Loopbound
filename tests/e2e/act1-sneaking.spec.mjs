@@ -333,8 +333,9 @@ test("Toren's completed lesson gives an old save a practice lead, not competence
   const trail = page.locator(".poi-chip").filter({ hasText: "The Deer Trail" });
   await expect(trail).toContainText("found, not yet followed");
   await expect(trail).not.toHaveClass(/locked/);
-  await expect(page.getByRole("button", { name: /Read the game-trail signs/ })).toBeEnabled();
-  await expect(page.getByRole("group", { name: /Follow the connected signs. Unavailable/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Compare familiar marks/ })).toBeEnabled();
+  await expect(page.getByRole("button", { name: /Compare prints at the seep/ })).toBeEnabled();
+  await expect(page.getByRole("group", { name: /Follow the connected signs. Unavailable/ })).toHaveCount(0);
   await expectFits(page);
 
   save.loop.currentRegionId = "forest_path";
@@ -418,6 +419,7 @@ test("The witch's false trail is remembered and new materials still require anot
   await page.clock.install();
   const { nav, save } = await bellhollowFixture(page);
   save.flags.map_known_forest_path = true;
+  save.flags.map_known_village_bellhollow = true;
   save.loop.worldState.path_open = true;
   await importSave(page, nav, save);
   const action = (text) => page.locator(".action-row", { hasText: text });
@@ -442,7 +444,13 @@ test("The witch's false trail is remembered and new materials still require anot
   await detour.getByRole("button", { name: /Follow the hare tracks/ }).click();
   await page.clock.runFor(121_000);
   await expect(action("Watch the witch examine the hare").getByRole("group", { name: /Unavailable/ })).toContainText("no time for another search");
+  const afterWindow = page.getByRole("region", { name: "After a missed window" });
+  await expect(afterWindow).toContainText("Next loop");
+  await expect(afterWindow).toContainText("Watch the witch examine the hare");
+  await expect(afterWindow).toContainText("Learn to read spoor from Toren");
+  await expect(afterWindow).toContainText("Bellhollow via Forest Path");
   await nav.getByRole("button", { name: /Journal/ }).click();
+  await expect(afterWindow).toContainText("Still worth doing this loop");
   await expect(page.locator(".journal-topic", { hasText: "Ruled out: Follow the hare tracks" })).toContainText("riverweed");
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Voluntary reset", exact: true }).click();
@@ -455,6 +463,7 @@ test("The witch's false trail is remembered and new materials still require anot
   await travel("Forest Path");
   await travel("Witch's Clearing");
   await expect(detour).toHaveCount(0);
+  await expect(afterWindow).toHaveCount(0);
 
   await action("Watch the witch examine the hare").getByRole("button", { name: /Watch what moves/ }).click();
   await page.clock.runFor(36_000);

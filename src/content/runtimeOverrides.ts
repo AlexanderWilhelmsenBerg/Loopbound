@@ -761,6 +761,7 @@ function validateDeadlineArchitecture(content: Partial<ContentIndex>): void {
       throw new Error(`Deadline Knowledge ${id} has an invalid target.`);
     }
     validateConditionList(def.appliesWhen, content, `Deadline Knowledge ${id} appliesWhen`, false, false);
+    validateConditionList(def.unobservedWhen, content, `Deadline Knowledge ${id} unobservedWhen`, false, false);
     if (
       def.historicalWhenInactive !== undefined &&
       typeof def.historicalWhenInactive !== "boolean"
@@ -916,6 +917,9 @@ function validateStoryEventArchitecture(content: Partial<ContentIndex>): void {
   for (const event of content.storyEvents ?? []) {
     if (typeof event.id !== "string" || event.id.trim().length === 0) {
       throw new Error("StoryEvent id must be a non-blank string.");
+    }
+    if (event.hideActivity !== undefined && typeof event.hideActivity !== "boolean") {
+      throw new Error(`StoryEvent ${event.id} hideActivity must be boolean when present.`);
     }
     if (event.priority !== undefined) {
       finiteNumber(event.priority, `StoryEvent ${event.id} priority`);

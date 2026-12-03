@@ -10,13 +10,14 @@ import type {
 } from "../model/types";
 import { ALL_SCHOOLS, emptyPersistent } from "../model/types";
 import { allConditionsMet } from "./conditions";
+import { catastropheProfileForPacing } from "./deadlines";
 
 // ---------------------------------------------------------------------------
 // LoopManager
 // ---------------------------------------------------------------------------
 
 export function createLoopState(
-  state: Pick<GameState, "persistent" | "flags">,
+  state: Pick<GameState, "persistent" | "flags" | "meta">,
   content: ContentIndex,
   loopNumber: number
 ): LoopState {
@@ -43,7 +44,7 @@ export function createLoopState(
   const initialProfile = Object.values(content.loopStateMachines)
     .map((machine) => machine.catastropheProfileByState?.[machine.initialState])
     .filter((id): id is string => typeof id === "string")
-    .map((id) => content.catastropheProfiles[id])
+    .map((id) => catastropheProfileForPacing(state, content, id))
     .find((profile) => !!profile);
   const initialProfileId = initialProfile?.id ?? "catastrophe_uncorrected";
   const initialDeadline = initialProfile?.absoluteDeadlineSec ?? content.balance.doomClockTotalSec;

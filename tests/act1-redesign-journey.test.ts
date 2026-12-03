@@ -1,17 +1,16 @@
 import { describe, expect, it } from "vitest";
-import type { SchoolId } from "../src/model/types";
+import type { PacingPreset, SchoolId } from "../src/model/types";
 import { scrollQuests } from "../src/content/scrollQuests";
-import { cloneContent } from "../src/content/runtimeOverrides";
-import { LoopboundGame } from "../src/engine/LoopboundGame";
 import { explorationActionId, explorationProgress } from "../src/engine/modifiers";
 import { getSkillCompetence } from "../src/engine/skills";
 import { newTestGame, skipDialogue } from "./helpers";
 
 /** Drive the production game exclusively through player commands. In particular,
  * this route never assigns clocks, resources, Skills, Aptitudes or Knowledge. */
-function noviceJourney() {
+function noviceJourney(preset: PacingPreset) {
   const g = newTestGame();
   const completed: Record<string, number> = {};
+  const worldHours = preset === "shortClock" ? 12 : 48;
   function complete(allowDeath = false) {
     const label = g.state.loop.activeTask?.label;
     skipDialogue(g);
@@ -21,7 +20,7 @@ function noviceJourney() {
       g.advanceLoop(Math.max(remaining, 0.001));
       skipDialogue(g);
     }
-    if (!allowDeath) expect(g.state.loop.ended, `${label}: survived`).toBeNull();
+    if (!allowDeath) expect(g.state.loop.ended, `${label}: survived loop ${g.state.loop.loopNumber} at ${Math.round(g.state.loop.inLoopClockSec)}s`).toBeNull();
     expect(g.state.loop.activeTask, `${label}: settled`).toBeNull();
   }
   function finish(action: string, method?: string, allowDeath = false) {
@@ -39,7 +38,7 @@ function noviceJourney() {
     expect(g.state.loop.ended).not.toBeNull();
     g.beginNextLoop(); skipDialogue(g);
     expect(g.state.loop.currentRegionId).toBe("amulet_hollow");
-    expect(g.state.loop.doomClock.totalDurationSec).toBe(48 * 3600);
+    expect(g.state.loop.doomClock.totalDurationSec).toBe(worldHours * 3600);
     for (const resource of ["inkcap_sample", "boar_carcass", "intact_boar_tusk_pair", "sema_archive_key"]) {
       expect(g.state.loop.resources[resource].toNumber(), `${resource} resets`).toBe(0);
     }
@@ -119,7 +118,7 @@ function noviceJourney() {
   }
   function studyTo(school: SchoolId, level: number) {
     for (let i = 0; g.state.persistent.aptitude[school].level < level && i < 160; i++) {
-      if (g.state.loop.inLoopClockSec > 30 * 3600) { g.stopStudy(); freshCabinetLoop(); }
+      if (g.state.loop.inLoopClockSec > (preset === "shortClock" ? 10.5 : 30) * 3600) { g.stopStudy(); freshCabinetLoop(); }
       if (!g.state.loop.activeTask) expect(g.startStudy(school), `${school} has a genuine first source`).toBe(true);
       g.advanceLoop(600); skipDialogue(g);
       expect(g.state.loop.ended, `${school} practice survived`).toBeNull();
@@ -133,83 +132,21 @@ function noviceJourney() {
     expect(g.state.loop.ended?.cause).toBe("doom_clock_expired");
     expect(g.state.loop.inLoopClockSec).toBeCloseTo(hours * 3600, 4);
   }
-  return { g, completed, finish, travel, reset, winHollow, practise, goHollow, goBellhollow,
+  return { g, completed, worldHours, finish, travel, reset, winHollow, practise, goHollow, goBellhollow,
     goForest, goCamp, gatherCommission, openCabinet, stockLongLoop, freshCabinetLoop, studyTo, waitForCatastrophe };
 }
 
-/** Hypothesis test only: these thresholds are not the shipping balance. */
-function tryShorterClocks(prepared: LoopboundGame) {
-  const content = cloneContent(prepared.content);
-  const coupling = content.storyEvents.find(e => e.id === "evt_terminal_coupling_deadline");
-  expect(coupling?.trigger.type).toBe("inLoopBoundary");
-  if (coupling?.trigger.type !== "inLoopBoundary") throw new Error("Missing coupling boundary");
-  coupling.trigger.sec = 5 * 3600;
-  content.balance.doomClockTotalSec = 12 * 3600;
-  content.catastropheProfiles.catastrophe_uncorrected.absoluteDeadlineSec = 12 * 3600;
-  const oldForecast = content.storyEvents.find(e => e.id === "evt_old_catastrophe_window_passed");
-  if (oldForecast?.trigger.type === "inLoopBoundary") oldForecast.trigger.sec = 12 * 3600;
-  const g = new LoopboundGame(content);
-  g.state = g.freshState();
-  expect(g.importSave(prepared.exportSave())).toBe(true);
-  const settle = () => {
-    for (let i = 0; g.state.loop.activeTask && !g.state.loop.ended && i < 6; i++) {
-      g.advanceLoop(Math.max(0.001, g.state.loop.activeTask.remainingLoopSec));
-      skipDialogue(g);
-    }
-    expect(g.state.loop.activeTask).toBeNull();
-  };
-  const act = (id: string, method?: string) => {
-    expect(g.performAction(id, method), id).toBe(true);
-    settle();
-  };
-  const go = (region: string) => {
-    expect(g.travelTo(region), region).toBe(true);
-    settle();
-  };
-  const rewind = () => {
-    if (!g.state.loop.ended) g.voluntaryReset();
-    g.beginNextLoop();
-    skipDialogue(g);
-  };
-  rewind();
-  expect(g.state.loop.doomClock.totalDurationSec).toBe(12 * 3600);
-  act("act_overchannel");
-  go("forest_path"); go("wizard_tower_outer");
-  for (let i = 0; i < 4; i++) act("act_study_vane_ward");
-  act("act_crack_tower_gate_lock"); go("wizard_tower_inner");
-  act("act_release_vane_ward");
-  for (const id of ["act_study_ritual_rings", "act_read_anchor_bindings", "act_trace_mana_flows",
-    "act_run_scale_calculation", "act_fuse_the_proof", "act_read_candidate_screening", "act_read_vane_authorization"]) act(id);
-  // The ward-investigation route misses the rescue, but its evidence carries.
-  expect(g.state.loop.inLoopClockSec).toBeGreaterThan(5 * 3600);
-  expect(g.state.loop.worldState.terminal_coupling).toBe("coupled");
-  expect(g.performAction("act_confront_wizard", "m_present_proof")).toBe(false);
-  const researchSec = g.state.loop.inLoopClockSec;
-  go("wizard_tower_outer"); go("forest_path"); go("village_bellhollow");
-  for (let i = 0; !g.state.loop.ended && i < 250; i++) act("act_practice_quiet_footwork");
-  expect(g.state.loop.ended?.cause).toBe("doom_clock_expired");
-  expect(g.state.loop.inLoopClockSec).toBeCloseTo(12 * 3600, 4);
-  expect(g.state.persistent.journal.topics).toContain("knowledge_catastrophe_uncorrected_observed");
-  expect(g.state.loop.worldState.terminal_coupling).toBe("coupled");
-  rewind();
-  go("forest_path"); go("wizard_tower_outer");
-  act("act_crack_tower_gate_lock"); go("wizard_tower_inner");
-  act("act_confront_wizard", "m_present_proof");
-  const rescueSec = g.state.loop.inLoopClockSec;
-  expect(rescueSec).toBeLessThan(5 * 3600);
-  expect(g.state.loop.worldState.terminal_coupling).toBe("prevented");
-  expect(g.state.loop.doomClock.totalDurationSec).toBe(120 * 3600);
-  expect(g.state.loop.resources.sema_archive_key.eq(0)).toBe(true);
-  expect(g.state.loop.worldState.ward_released).not.toBe(true);
-  return { researchSec, rescueSec };
-}
-
 describe("Act-1 redesign integrated player journey", () => {
-  it("earns the novice route, observes both endings, and repeats a faster remembered rescue without synthetic progression", () => {
-    const route = noviceJourney();
-    const { g, completed, finish, travel, reset, winHollow, practise, goHollow, goBellhollow,
+  it.each([
+    ["standard", false],
+    ["shortClock", false],
+    ["shortClock", true],
+  ] as const)("%s (false leads and wrong trials: %s) earns both endings and rescues from a new character", (preset, mistakes) => {
+    const route = noviceJourney(preset);
+    const short = preset === "shortClock";
+    const { g, completed, worldHours, finish, travel, reset, winHollow, practise, goHollow, goBellhollow,
       goForest, goCamp, gatherCommission, openCabinet, stockLongLoop, freshCabinetLoop, studyTo, waitForCatastrophe } = route;
-    g.selectGender("boy"); skipDialogue(g);
+    g.selectGender("boy", preset); skipDialogue(g);
     while (2700 - g.state.loop.inLoopClockSec > 420) finish("act_walk_with_wren", "m_walk");
     expect(g.performAction("act_search_hedgerow", "m_search_hedge")).toBe(true);
     g.advanceLoop(2700 - g.state.loop.inLoopClockSec); skipDialogue(g);
@@ -239,11 +176,20 @@ describe("Act-1 redesign integrated player journey", () => {
     finish("act_learn_quiet_footwork_from_serah"); finish("act_ask_sema_about_archive");
     practise("sneaking", "act_practice_quiet_footwork");
     goHollow();
-    practise("tracking", "act_practice_tracking"); practise("mycology", "act_practice_mycology");
-    for (let i = 0; i < 2; i++) finish("act_follow_animal_trail");
+    practise("mycology", "act_practice_mycology");
+    finish("act_track_compare_hollow_prints");
+    goForest();
+    expect(g.performAction("act_track_check_forest_crossing")).toBe(false);
+    reset(); winHollow();
+    goForest(); finish("act_track_check_forest_crossing");
+    goHollow();
+    expect(g.performAction("act_follow_animal_trail")).toBe(false);
+    reset(); winHollow(); finish("act_follow_animal_trail");
+    expect(getSkillCompetence(g.state, "tracking")).toBeGreaterThanOrEqual(5);
     goBellhollow(); finish("act_learn_hunting_from_toren");
     goHollow(); practise("hunting", "act_practice_hunting");
     goBellhollow(); finish("act_learn_field_dressing_from_toren");
+    if (short) { reset(); winHollow(); }
     goHollow();
     finish("act_hunt_boar", "m_hunt_boar_prepared");
     finish("act_extract_boar_tusks", "m_extract_boar_tusks_carefully");
@@ -262,6 +208,7 @@ describe("Act-1 redesign integrated player journey", () => {
     for (let i = 0; i < 4; i++) finish("act_read_magic_foundation_glyphs");
     finish("act_find_sema_reference_scrolls");
 
+    if (short) { reset(); winHollow(); }
     goForest();
     for (let i = 0; i < 4; i++) finish("act_trace_camp_approach");
     goCamp();
@@ -291,25 +238,46 @@ describe("Act-1 redesign integrated player journey", () => {
       travel(site.id);
     }
     for (const school of ["evocation", "manaControl", "life", "magitek", "transmutation", "manaFusion"] as const) {
+      if (short && school === "magitek") continue;
       const quest = scrollQuests.find(q => q.school === school)!;
       const id = `act_scroll_${school}`;
       reset();
       questTravel(quest.intro.regionId); finish(`${id}_intro`);
-      questTravel(quest.observe.regionId); finish(`${id}_observe`);
+      questTravel(quest.observe.regionId);
+      if (mistakes) {
+        finish(`${id}_false_lead`);
+        expect(g.state.persistent.journal.topics).toContain(`topic_scroll_${school}_false_lead`);
+        expect(g.performAction(`${id}_observe`)).toBe(false);
+        reset(); questTravel(quest.observe.regionId);
+        expect(g.performAction(`${id}_false_lead`)).toBe(false);
+      }
+      finish(`${id}_observe`);
       questTravel(quest.gather.regionId);
       expect(g.performAction(`${id}_gather`)).toBe(false);
       reset();
       questTravel(quest.trial.regionId);
       expect(g.performAction(`${id}_trial`)).toBe(false); // No current sample.
       questTravel(quest.gather.regionId); finish(`${id}_gather`);
-      questTravel(quest.trial.regionId); finish(`${id}_trial`);
+      questTravel(quest.trial.regionId);
+      if (mistakes) {
+        if (school === "transmutation") finish("act_scroll_transmutation_inspect_fracture", "m_scroll_transmutation_cut_face");
+        else finish(`${id}_trial`, `m_scroll_${school}_try_alternative`);
+        expect(g.state.persistent.journal.topics).toContain(`topic_scroll_${school}_wrong_approach`);
+        expect(g.state.flags[`magic_${school}_foundation_known`]).not.toBe(true);
+        reset(); questTravel(quest.gather.regionId); finish(`${id}_gather`);
+        questTravel(quest.trial.regionId);
+      }
+      if (school === "transmutation") finish("act_scroll_transmutation_inspect_fracture", "m_scroll_transmutation_cut_across");
+      finish(`${id}_trial`);
       expect(g.state.flags[`magic_${school}_foundation_known`]).toBe(true);
       studyTo(school, 1);
       expect(g.performAction(`${id}_reward`)).toBe(false); // Cannot reuse a spent experiment.
       reset();
       expect(g.state.loop.resources[`scroll_${school}_supply`].eq(0)).toBe(true);
       questTravel(quest.gather.regionId); finish(`${id}_gather`);
-      questTravel(quest.reward.regionId); finish(`${id}_reward`);
+      questTravel(quest.reward.regionId);
+      if (school === "transmutation") finish("act_scroll_transmutation_inspect_fracture", "m_scroll_transmutation_cut_across");
+      finish(`${id}_reward`);
       expect(g.state.persistent.journal.topics).toContain(`topic_scroll_${school}_reward`);
       studyTo(school, 2);
     }
@@ -317,8 +285,6 @@ describe("Act-1 redesign integrated player journey", () => {
     questTravel("bandit_camp");
     finish("act_stolen_grimoires", "m_learn_transmutation_tier_3");
     studyTo("transmutation", 3);
-    const pacing = tryShorterClocks(g);
-    expect(pacing.rescueSec).toBeLessThan(pacing.researchSec);
 
     // A researched rescue is obtained through actual evidence and actual mana.
     freshCabinetLoop(); goHollow(); finish("act_overchannel");
@@ -328,27 +294,38 @@ describe("Act-1 redesign integrated player journey", () => {
     finish("act_crack_tower_gate_lock"); travel("wizard_tower_inner");
     finish("act_release_vane_ward");
     expect(g.state.loop.worldState.ward_released).toBe(true);
-    expect(g.state.loop.doomClock.totalDurationSec).toBe(48 * 3600);
+    expect(g.state.loop.doomClock.totalDurationSec).toBe(worldHours * 3600);
     for (const action of ["act_study_ritual_rings", "act_read_anchor_bindings", "act_trace_mana_flows",
       "act_run_scale_calculation", "act_fuse_the_proof", "act_read_candidate_screening", "act_read_vane_authorization"]) finish(action);
     expect(g.state.persistent.journal.topics).toContain("evidence_unified_proof");
     expect(g.state.flags.act1_complete).not.toBe(true);
-    finish("act_confront_wizard", "m_present_proof");
-    const researchedRescue = g.state.loop.inLoopClockSec;
-    expect(g.state.loop.inLoopClockSec).toBeLessThan(36 * 3600);
-    expect(g.state.loop.doomClock.totalDurationSec).toBe(120 * 3600);
+    let researchedRescue = g.state.loop.inLoopClockSec;
+    if (short) {
+      // Full ward-and-proof research crosses the rescue boundary. The proof
+      // and the actual apocalypse still teach a faster second trip.
+      expect(researchedRescue).toBeGreaterThan(5 * 3600);
+      expect(g.state.loop.worldState.terminal_coupling).toBe("coupled");
+      expect(g.state.persistent.journal.topics).toContain("knowledge_terminal_coupling_observed");
+      expect(g.performAction("act_confront_wizard", "m_present_proof")).toBe(false);
+      goBellhollow(); waitForCatastrophe(worldHours);
+    } else {
+      finish("act_confront_wizard", "m_present_proof");
+      researchedRescue = g.state.loop.inLoopClockSec;
+      expect(researchedRescue).toBeLessThan(36 * 3600);
+      expect(g.state.loop.doomClock.totalDurationSec).toBe(120 * 3600);
+      // Witness the unchanged ending in a loop without an intervention.
+      reset(); stockLongLoop(); waitForCatastrophe(worldHours);
+    }
     expect(completed.act_deliver_sema_materials).toBeGreaterThanOrEqual(2);
-
-    // First observe the uncorrected ending, then use the legitimately earned
-    // save for a direct rescue and the comparison against that old forecast.
-    reset(); stockLongLoop(); waitForCatastrophe(48);
     expect(g.state.persistent.journal.topics).toContain("knowledge_catastrophe_uncorrected_observed");
     expect(g.importSave(g.exportSave())).toBe(true);
+    expect(g.state.meta.pacingPreset).toBe(preset);
     reset();
     travel("forest_path"); travel("wizard_tower_outer");
     finish("act_crack_tower_gate_lock"); travel("wizard_tower_inner");
     finish("act_confront_wizard", "m_present_proof");
     const optimizedRescue = g.state.loop.inLoopClockSec;
+    expect(g.state.loop.worldState.terminal_coupling).toBe("prevented");
     expect(optimizedRescue).toBeLessThan(researchedRescue);
     expect(optimizedRescue).toBeLessThanOrEqual(4815);
     expect(g.state.loop.doomClock.totalDurationSec).toBe(120 * 3600);
@@ -360,7 +337,7 @@ describe("Act-1 redesign integrated player journey", () => {
     expect(g.state.flags.act1_complete).toBe(true);
     reset();
     expect(g.state.flags.act1_complete).toBe(true);
-    expect(g.state.loop.doomClock.totalDurationSec).toBe(48 * 3600);
+    expect(g.state.loop.doomClock.totalDurationSec).toBe(worldHours * 3600);
     // An idle player still does not advance the world's clock.
     g.advanceLoop(120 * 3600);
     expect(g.state.loop.inLoopClockSec).toBe(0);

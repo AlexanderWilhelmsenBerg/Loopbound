@@ -183,14 +183,15 @@ function CharacterPanel() {
     g.content,
     "deadline_terminal_coupling"
   );
+  const couplingFailureKnown = loop.worldState.terminal_coupling_observed === true ||
+    g.state.flags.deadline_terminal_exact_known === true;
   const rescueContextKnown =
     g.state.persistent.journal.topics.includes("topic_ritual_anchor") ||
-    terminalState === "prevented" ||
-    terminalState === "coupled";
+    terminalState === "prevented";
   const rescueStatus =
     terminalState === "prevented"
       ? `${g.friendName()} safe this loop · terminal coupling prevented`
-      : terminalState === "coupled"
+      : terminalState === "coupled" && couplingFailureKnown
         ? "Terminal coupling completed · rescue failed this loop"
         : rescueContextKnown
           ? terminalProjection.stage === "exact" || terminalProjection.stage === "approximate"
@@ -629,6 +630,7 @@ function TopBar({ inert = false }: { inert?: boolean }) {
 function CharacterSelect() {
   useGameRev();
   const g = game();
+  const [pacingPreset, setPacingPreset] = useState<"standard" | "shortClock">("standard");
   return (
     <div className="charselect">
       <h1>LOOPBOUND</h1>
@@ -637,12 +639,28 @@ function CharacterSelect() {
         the amulet is patient. Every meaningful attempt can teach. Every loop,
         you come back knowing more.
       </p>
+      <fieldset className="pacing-choice" aria-describedby="pacing-choice-help">
+        <legend>Loop pacing</legend>
+        <label>
+          <input type="radio" name="pacing" checked={pacingPreset === "standard"}
+            onChange={() => setPacingPreset("standard")} />
+          Standard
+        </label>
+        <label>
+          <input type="radio" name="pacing" checked={pacingPreset === "shortClock"}
+            onChange={() => setPacingPreset("shortClock")} />
+          Short clock (experimental)
+        </label>
+        <p className="hint" id="pacing-choice-help">
+          The short clock leaves less time to finish a route. Your choice stays with this save.
+        </p>
+      </fieldset>
       <p className="dim">Who are you?</p>
       <div className="genders">
-        <button className="primary" onClick={() => g.selectGender("boy")}>
+        <button className="primary" onClick={() => g.selectGender("boy", pacingPreset)}>
           A boy
         </button>
-        <button className="primary" onClick={() => g.selectGender("girl")}>
+        <button className="primary" onClick={() => g.selectGender("girl", pacingPreset)}>
           A girl
         </button>
       </div>

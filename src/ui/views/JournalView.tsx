@@ -1,3 +1,4 @@
+import { FieldLeads } from "./FieldLeads";
 import { game, useGameRev } from "../gameInstance";
 import { fmtLoopTime } from "../../engine/num";
 import { safeDeadlineTimestampText } from "../../engine/deadlines";
@@ -24,6 +25,8 @@ export function JournalView() {
         What you know, across every divergent loop. Different routes can teach the same truth — it
         only has to be learned once, ever.
       </p>
+
+      <FieldLeads />
 
       {CATEGORY_ORDER.map((cat) => {
         const topics = journal.topics

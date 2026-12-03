@@ -45,33 +45,86 @@ describe("Act-1 mundane field curricula", () => {
     expect(g.state.flags.tracking_curriculum_known).toBe(true);
   });
 
-  it("requires actual trail investigation before Hunting instruction", () => {
-    const g = veteranTestGame(); setSkillCompetence(g.state, "tracking", 5);
+  it("learns Tracking through different places and fresh passes, not repetitions", () => {
+    const g = veteranTestGame(); g.state.flags.bandit_wall_cleared = true;
+    function finish(action: string) {
+      expect(g.performAction(action)).toBe(true);
+      g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec); skipDialogue(g);
+    }
+    function reset() { g.voluntaryReset(); g.beginNextLoop(); skipDialogue(g); }
+    discover(g, "poi_hollow_game_trail");
+    // Fresh fieldwork teaches substantially more per hour than familiar drills.
+    const drill = veteranTestGame(); discover(drill, "poi_hollow_game_trail");
+    for (let i = 0; i < 2; i++) {
+      expect(drill.performAction("act_practice_tracking")).toBe(true);
+      drill.advanceLoop(drill.state.loop.activeTask!.remainingLoopSec);
+    }
+    const drillGain = getSkillCompetence(drill.state, "tracking");
     g.state.loop.currentRegionId = "village_bellhollow";
     expect(g.performAction("act_learn_hunting_from_toren")).toBe(false);
-    g.state.loop.currentRegionId = "amulet_hollow"; discover(g, "poi_hollow_game_trail");
-    for (let i = 0; i < 2; i++) {
-      expect(g.performAction("act_follow_animal_trail")).toBe(true); g.advanceLoop(900);
-    }
+    g.state.loop.currentRegionId = "amulet_hollow";
+    expect(g.performAction("act_follow_animal_trail")).toBe(false);
+    finish("act_track_compare_hollow_prints");
+    expect(getSkillCompetence(g.state, "tracking")).toBeGreaterThan(2 * drillGain);
+    expect(g.performAction("act_track_compare_hollow_prints")).toBe(false);
+    g.state.loop.currentRegionId = "forest_path";
+    expect(g.performAction("act_track_check_forest_crossing")).toBe(false);
+    reset();
+    g.state.loop.currentRegionId = "forest_path";
+    finish("act_track_check_forest_crossing");
+    expect(getSkillCompetence(g.state, "tracking")).toBeGreaterThanOrEqual(5);
+    g.state.loop.currentRegionId = "amulet_hollow";
+    expect(g.performAction("act_follow_animal_trail")).toBe(false);
+    reset();
+    expect(g.performAction("act_track_compare_hollow_prints")).toBe(false);
+    finish("act_follow_animal_trail");
     expect(g.state.flags.tracked_first_animal).toBe(true);
+    expect(g.state.persistent.journal.topics).toContain("topic_hollow_fresh_trail");
+    expect(g.performAction("act_follow_animal_trail")).toBe(false);
+
     const trail = g.content.regions.amulet_hollow.exploration!.milestones
       .find((milestone) => milestone.id === "poi_hollow_game_trail")!;
     expect(trail.requiresClearedBy).toBe("tracked_first_animal");
     expect(g.state.flags[trail.requiresClearedBy!]).toBe(true);
     expect(getSkillCompetence(g.state, "hunting")).toBe(0);
     g.state.loop.currentRegionId = "village_bellhollow";
-    expect(g.performAction("act_learn_hunting_from_toren")).toBe(true); g.advanceLoop(1200); skipDialogue(g);
+    finish("act_learn_hunting_from_toren");
     g.state.loop.currentRegionId = "amulet_hollow";
-    expect(g.performAction("act_practice_hunting")).toBe(true); g.advanceLoop(600);
+    finish("act_practice_hunting");
     expect(getSkillCompetence(g.state, "hunting")).toBeGreaterThan(0);
+  });
+
+  it("does not offer another full episode of fast practice after a premature reset", () => {
+    const g = veteranTestGame(); g.state.flags.bandit_wall_cleared = true;
+    discover(g, "poi_hollow_game_trail");
+    expect(g.performAction("act_track_compare_hollow_prints")).toBe(true);
+    const total = g.state.loop.activeTask!.remainingLoopSec;
+    g.advanceLoop(total / 2);
+    const half = getSkillCompetence(g.state, "tracking");
+    g.voluntaryReset(); g.beginNextLoop(); skipDialogue(g);
+    expect(g.state.persistent.journal.topics).not.toContain("topic_tracking_hollow_prints");
+    expect(g.performAction("act_track_compare_hollow_prints")).toBe(true);
+    expect(g.state.loop.activeTask!.remainingLoopSec).toBeCloseTo(total / 2);
+    g.advanceLoop(total / 2);
+    const complete = getSkillCompetence(g.state, "tracking");
+    expect(complete - half).toBeLessThan(half); // Diminishing learning, no reset bonus.
+    expect(g.state.persistent.journal.topics).toContain("topic_tracking_hollow_prints");
+    g.voluntaryReset(); g.beginNextLoop(); skipDialogue(g);
+    expect(g.performAction("act_track_compare_hollow_prints")).toBe(false);
+    expect(getSkillCompetence(g.state, "tracking")).toBe(complete);
   });
 
   it("retains partial independent work after cancellation and old-save load", () => {
     const g = veteranTestGame(); discover(g, "poi_hollow_game_trail");
     setSkillCompetence(g.state, "tracking", 5);
+    g.state.persistent.progress.work_first_animal_trail = 25; // Pre-fieldwork save.
+    g.state = deserializeGameState(serializeGameState(g.state));
+    expect(g.state.persistent.progress.work_first_animal_trail).toBe(25);
+    expect(g.performAction("act_follow_animal_trail")).toBe(false);
+    discover(g, "topic_tracking_forest_crossing");
     expect(g.performAction("act_follow_animal_trail")).toBe(true); g.advanceLoop(450); g.cancelTask();
     g.state = deserializeGameState(serializeGameState(g.state));
-    expect(g.state.persistent.progress.work_first_animal_trail).toBeCloseTo(25);
+    expect(g.state.persistent.progress.work_first_animal_trail).toBeCloseTo(75);
     expect(g.state.flags.tracked_first_animal).not.toBe(true);
   });
 

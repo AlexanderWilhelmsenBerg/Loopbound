@@ -35,6 +35,19 @@ describe("Slice 11 editable-content validation", () => {
     expect(() => validateEditableContent(b)).toThrow(/172800/);
   });
 
+  it("validates hidden activity and unrevealed inactivation authoring", () => {
+    const hidden = editable();
+    const evt = hidden.storyEvents.find((e) => e.id === "evt_terminal_coupling_deadline")!;
+    (evt as unknown as Record<string, unknown>).hideActivity = "true";
+    expect(() => validateEditableContent(hidden)).toThrow(/hideActivity.*boolean/i);
+
+    const knowledge = editable();
+    knowledge.deadlineKnowledge.deadline_terminal_coupling.unobservedWhen = [
+      { type: "loopState", machineId: "not_a_state_machine", state: "coupled" },
+    ];
+    expect(() => validateEditableContent(knowledge)).toThrow(/unobservedWhen.*not_a_state_machine/i);
+  });
+
   it("rejects duplicate DeadlineKnowledge stage ranks", () => {
     const content = editable();
     const deadline = content.deadlineKnowledge.deadline_terminal_coupling;

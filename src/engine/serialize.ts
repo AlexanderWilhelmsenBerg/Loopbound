@@ -63,6 +63,7 @@ function repair(state: GameState): void {
   if (!Number.isFinite(state.meta.createdAt)) state.meta.createdAt = now;
   if (!Number.isFinite(state.meta.totalLoops)) state.meta.totalLoops = 0;
   if (!Number.isFinite(state.meta.totalPlaytimeSec)) state.meta.totalPlaytimeSec = 0;
+  if (state.meta.pacingPreset !== "shortClock") state.meta.pacingPreset = "standard";
   if (state.meta.protagonistGender === undefined) state.meta.protagonistGender = null;
 
   const blank = emptyPersistent();

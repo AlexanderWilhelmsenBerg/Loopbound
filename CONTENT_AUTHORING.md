@@ -35,6 +35,13 @@ The Content Studio can:
 
 A browser content override changes **content**, not the player's save. Use **Reset to repository JSON** in Admin to remove it.
 
+The new-game experimental pacing preset is save-scoped and uses
+`src/content/playtestPacing.ts` for the two shortened boundaries, the
+uncorrected catastrophe profile, and alternate approximate timing prose.
+The standard profile is still authored and validated normally; opening
+Content Studio does not change a campaign's selected preset.
+
+
 ## Locations and map placement
 
 Regions have the usual route graph plus an optional map position:
@@ -865,3 +872,6 @@ interval. The topic can drive a later lead or a known warning using the existing
 `journalTopic` condition. Once it is known, the same method no longer awards
 dangerous Skill practice; leave this field unset for combat where repeated
 attempts should keep teaching. Ordinary completion rewards remain separate.
+
+
+Technical events that update hidden state can set `hideActivity: true` to omit the automatic event entry. Authored logs, dialogue, and journal grants still run; use them for what the character can actually observe. A Deadline Knowledge definition can add `unobservedWhen` conditions to keep an already-earned **approximate** cue stable when the physical deadline has become inactive but the character has not witnessed that change. This does not change physical timing, unlock exact timestamps, or make an action available.

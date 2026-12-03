@@ -1,3 +1,4 @@
+import { FieldLeads } from "./FieldLeads";
 import { useEffect, useState } from "react";
 import { game, useGameRev } from "../gameInstance";
 import { regionKnown, regionUnlocked } from "../../engine/LoopManager";
@@ -44,6 +45,7 @@ export function WorldView() {
       <StoryLog />
 
       <RegionKnowledge />
+      <FieldLeads hereOnly />
 
       <div className="card">
         <h3>Actions</h3>
@@ -272,7 +274,7 @@ function RegionKnowledge() {
                 <strong>{g.template(milestone.title)}</strong>
                 <span className="poi-hint"> — {g.template(milestone.hint)}</span>
                 {isUnfollowedDeerTrail
-                  ? <span className="dim"> — found, not yet followed. Start by reading the game-trail signs.</span>
+                  ? <span className="dim"> — found, not yet followed. Start by comparing the prints at the seep.</span>
                   : locked && <span className="dim"> — needs {milestone.requires}</span>}
               </span>
             </span>

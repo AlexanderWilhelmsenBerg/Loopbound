@@ -238,6 +238,7 @@ export class Game {
         totalLoops: 0,
         totalPlaytimeSec: 0,
         protagonistGender: null,
+        pacingPreset: "standard",
       },
       persistent: emptyPersistent(),
       pendingSummary: null,
@@ -1715,9 +1716,13 @@ export class Game {
     this.notify();
   }
 
-  selectGender(gender: "boy" | "girl"): void {
+  selectGender(gender: "boy" | "girl", pacingPreset: GameState["meta"]["pacingPreset"] = "standard"): void {
     if (this.state.meta.protagonistGender) return;
     this.state.meta.protagonistGender = gender;
+    this.state.meta.pacingPreset = pacingPreset === "shortClock" ? "shortClock" : "standard";
+    // No action has run on the unselected character. Rebuild the initial body
+    // with the chosen clock before the first loop start trigger.
+    this.state.loop = createLoopState(this.state, this.content, 1);
     this.onLoopStart();
     void this.save();
     this.notify();

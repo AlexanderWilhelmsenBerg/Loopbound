@@ -15,7 +15,7 @@ const fieldwork = {
   evocation: { closesAt: 3, closes: "After the third bell the ridge glare hides the reflection.", alternative: "Open the soot-black vane", lesson: "The dark vane collects soot because it faces the wrong way. Next time open the clean north vane, as the service arrows show." },
   manaControl: { closesAt: 4, closes: "At the fourth bell the miller diverts the race.", alternative: "Shut the steady intake", lesson: "Diverting the intake only slows the wheel. The return still surges. Brace the return and bleed its surplus into the empty channel next loop." },
   magitek: { closesAt: 3, closes: "The relay is in market service after the third bell.", alternative: "Route the near contact back into the same bell", lesson: "The near contact rang the wrong bell twice. The far contact is the actual return. Bring another fitting and put that return on the separate line." },
-  transmutation: { closesAt: 4, closes: "The quarry's assay slab is needed for work after the fourth bell.", alternative: "Work from the surface colour alone", lesson: "Surface colour matched, but the seam was wrong and the stone blurred. On the next attempt use the grain and the sound together." },
+  transmutation: { closesAt: 4, closes: "The quarry's assay slab is needed for work after the fourth bell.", alternative: "Split along the polished face", lesson: "The polished face pulled away intact, but it hid the grain that carried the stamp. The flake is spent. Next loop bring a fresh sample and cut across the seam to see its layers." },
   manaFusion: { closesAt: 4.5, closes: "The clearing loses its steady shade halfway past the fourth bell.", alternative: "Let the flame lead and add the current afterwards", lesson: "The spark spent itself before the return was open. On another loop establish a return path first and only then join the second working." },
 } as const;
 
@@ -24,8 +24,8 @@ const fieldwork = {
 const falseLeads = {
   life: {
     title: "Follow the hare tracks to the upper pool",
-    description: "The tracks are fresh and something green is snagged on a stone. You could follow the wash upriver and see where the injured hare came from.",
-    lesson: "The tracks at the upper pool belong to a different hare. The green snag is riverweed. Stay at the hut and watch which thread moves with the injured foot.",
+    description: "The prints are fresh, one track drags, and a green strand like the witch’s thread is snagged on a stone. The pool upstream might be where the hare got hurt.",
+    lesson: "The drag mark ends in reeds, and the green snag is riverweed. Those prints belong to another hare. Next loop, stay at the hut and watch which thread moves with the injured foot.",
     minutes: 120,
   },
   evocation: {
@@ -91,6 +91,8 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
     const failed = `${prefix}_wrong_this_loop`;
     const window = fieldwork[school];
     const supply = `${prefix}_supply`;
+    const fractureAction = "act_scroll_transmutation_inspect_fracture";
+    const fractureChecked = "scroll_transmutation_fracture_checked_this_loop";
     resources.push({ id: supply, displayName: supplyNames[school], icon: "◇", startAmount: 0, showFromStart: false });
     const foundation = `magic_${school}_foundation_known`;
     const tierOne = `school_${school}_known`;
@@ -125,6 +127,7 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
         { type: "setLoopFlag", flag: closed, value: true },
         { type: "interruptActiveTask", actionId: `act_${prefix}_trial`, logText: window.closes },
         { type: "interruptActiveTask", actionId: `act_${prefix}_reward`, logText: window.closes },
+        ...(school === "transmutation" ? [{ type: "interruptActiveTask" as const, actionId: fractureAction, logText: window.closes }] : []),
       ],
       priority: 70,
     });
@@ -132,7 +135,7 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
     topics.push({ id: failureTopic, category: "intel", title: `What went wrong: ${trial.title}`, entryText: window.lesson });
     events.push({
       id: `evt_${prefix}_wrong_approach`,
-      trigger: { type: "actionPerformed", actionId: `act_${prefix}_trial` },
+      trigger: { type: "actionPerformed", actionId: school === "transmutation" ? fractureAction : `act_${prefix}_trial` },
       conditions: [local(failed)],
       effects: [{ type: "grantJournal", topicId: failureTopic }, { type: "log", text: window.lesson }],
       priority: 40,
@@ -250,7 +253,7 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
           ...(requirements.length ? { requirements, lockedHint } : {}),
           grants,
           ...(usesSupply ? { costs: [{ resourceId: supply, amount: 1 }] } : {}),
-        }, ...(kind === "trial" ? [{
+        }, ...(kind === "trial" && school !== "transmutation" ? [{
           id: `m_${prefix}_try_alternative`,
           label: window.alternative,
           baseTimeCostSec: beat.seconds ?? 900,
@@ -293,13 +296,79 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
     make("gather", gather, "Gather", [flag(observed), flag(tierTwo, false)], [local(spent, false)],
       "a fresh loop: the first attempt already disturbed this work",
       [{ type: "resource", resourceId: supply, amount: 1 }], false);
-    make("trial", trial, "Study", [flag(observed), flag(tried, false)], [local(spent, false), local(closed, false)],
-      `the remembered material, a fresh loop, and the working window. ${window.closes}`,
+    if (school === "transmutation") {
+      const wrongCut = "scroll_transmutation_wrong_cut_remembered";
+      const fractureTopic = "topic_scroll_transmutation_fracture";
+      flags.push(wrongCut);
+      topics.push({
+        id: fractureTopic,
+        category: "intel",
+        title: "Read the fracture edge",
+        entryText: "The pale vein runs through the stamp all the way to its backing. Inspect a cross-cut on each new sample; it tells you which grain to preserve.",
+      });
+      const requirements: Condition[] = [
+        local(spent, false), local(closed, false), { type: "resourceAtLeast", resourceId: supply, amount: 1 },
+      ];
+      actions.push({
+        id: fractureAction,
+        displayName: "Cut and inspect the fresh quarry sample",
+        description: "Use the assay slab to expose the grain under the face. A pretty surface cannot tell you whether the vein will carry the mark.",
+        regionId: trial.regionId,
+        category: "Craft",
+        exertion: "Light",
+        persistence: ["loopLocalPhysicalOutcome", "persistentCompletion"],
+        repeatable: false,
+        visibleIf: [flag(observed), flag(tierTwo, false)],
+        methods: [
+          {
+            id: "m_scroll_transmutation_cut_across",
+            label: "Cut across the pale seam and check the fracture",
+            primaryStat: "instruction:fieldwork",
+            animationCategory: "explore",
+            baseTimeCostSec: 900,
+            mastery: { taskRepGain: 0, groupRepGain: 0 },
+            requirements,
+            lockedHint: `a fresh quarry sample and a free assay slab. ${window.closes}`,
+            grants: [{ type: "setLoopFlag", flag: fractureChecked, value: true }],
+          },
+          {
+            id: "m_scroll_transmutation_cut_face",
+            label: window.alternative,
+            primaryStat: "instruction:fieldwork",
+            animationCategory: "explore",
+            baseTimeCostSec: 900,
+            mastery: { taskRepGain: 0, groupRepGain: 0 },
+            requirements: [...requirements, flag(wrongCut, false)],
+            lockedHint: "a fresh quarry sample and an untried cut",
+            costs: [{ resourceId: supply, amount: 1 }],
+            grants: [
+              { type: "setFlag", flag: wrongCut, value: true },
+              { type: "setLoopFlag", flag: spent, value: true },
+              { type: "setLoopFlag", flag: failed, value: true },
+            ],
+          },
+        ],
+      });
+      events.push({
+        id: "evt_scroll_transmutation_fracture",
+        trigger: { type: "actionPerformed", actionId: fractureAction },
+        conditions: [local(fractureChecked)],
+        effects: [{ type: "grantJournal", topicId: fractureTopic }],
+      });
+    }
+
+    const fractureRequirement = school === "transmutation" ? [local(fractureChecked)] : [];
+    const sampleHint = school === "transmutation" ? "a cross-cut inspected this loop" : "the remembered material";
+    make("trial", trial, "Study", [flag(observed), flag(tried, false)],
+      [local(spent, false), local(closed, false), ...fractureRequirement],
+      `${sampleHint}, a fresh loop, and the working window. ${window.closes}`,
       [{ type: "setFlag", flag: tried, value: true }, { type: "setFlag", flag: foundation, value: true }, { type: "setFlag", flag: tierOne, value: true },
-        { type: "setLoopFlag", flag: spent, value: true }], true, true);
+        { type: "setLoopFlag", flag: spent, value: true },
+        ...(school === "transmutation" ? [{ type: "aptitudeXp" as const, school, sourceType: "appliedUse" as const, amount: 28 }] : [])], true, true);
     make("reward", reward, "Study", [flag(tried), flag(tierTwo, false)],
-      [local(spent, false), local(closed, false), { type: "aptitudeAtLeast", school, level: 1 }],
-      `practical tier I, a fresh loop and material, and the working window. ${window.closes}`,
-      [{ type: "setFlag", flag: tierTwo, value: true }, { type: "setLoopFlag", flag: spent, value: true }], true, true);
+      [local(spent, false), local(closed, false), ...fractureRequirement, { type: "aptitudeAtLeast", school, level: 1 }],
+      `practical tier I, ${sampleHint}, and the working window. ${window.closes}`,
+      [{ type: "setFlag", flag: tierTwo, value: true }, { type: "setLoopFlag", flag: spent, value: true },
+        ...(school === "transmutation" ? [{ type: "aptitudeXp" as const, school, sourceType: "appliedUse" as const, amount: 55 }] : [])], true, true);
   }
 }

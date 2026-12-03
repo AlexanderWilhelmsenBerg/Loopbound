@@ -1,11 +1,11 @@
-import type { ContentIndex, Effect, Trigger, XpSourceType } from "../model/content";
+import type { ContentIndex, Effect, StoryEvent, XpSourceType } from "../model/content";
 import type { GameState, LoopEndCause, SchoolId } from "../model/types";
 import { allConditionsMet } from "./conditions";
 import { explorationProgress } from "./modifiers";
 import { D } from "./num";
 import { appendActivityLog, humanizeId } from "./activityLog";
 import { raiseSkillCeilingAtLeast } from "./skills";
-import { scheduleBoundary, transitionLoopState } from "./deadlines";
+import { boundaryEventSec, scheduleBoundary, transitionLoopState } from "./deadlines";
 
 // ---------------------------------------------------------------------------
 // EventEngine (spec §9.2) — a generic rules evaluator, never per-event code.
@@ -49,7 +49,8 @@ export type TriggerPayload =
   | { kind: "catastropheDeadlineReached"; profileId: string }
   | { kind: "tick" };
 
-function triggerMatches(state: GameState, trigger: Trigger, payload: TriggerPayload): boolean {
+function triggerMatches(state: GameState, event: StoryEvent, payload: TriggerPayload): boolean {
+  const trigger = event.trigger;
   switch (payload.kind) {
     case "stateRestored":
       return trigger.type === "stateRestored";
@@ -68,7 +69,7 @@ function triggerMatches(state: GameState, trigger: Trigger, payload: TriggerPayl
     case "flagSet":
       return trigger.type === "flagSet" && trigger.flag === payload.flag;
     case "inLoopBoundary":
-      return trigger.type === "inLoopBoundary" && trigger.sec === payload.sec;
+      return boundaryEventSec(state, event) === payload.sec;
     case "scheduledBoundary":
       return trigger.type === "scheduledBoundary" && trigger.boundaryId === payload.boundaryId;
     case "catastropheDeadlineReached":
@@ -158,7 +159,7 @@ export function evaluateEvents(ctx: EffectContext, payload: TriggerPayload): str
 
   const fired: string[] = [];
   const candidates = content.storyEvents
-    .filter((e) => triggerMatches(state, e.trigger, payload))
+    .filter((e) => triggerMatches(state, e, payload))
     .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || a.id.localeCompare(b.id));
 
   eventDepth += 1;
@@ -169,11 +170,13 @@ export function evaluateEvents(ctx: EffectContext, payload: TriggerPayload): str
       if (!allConditionsMet(state, content, evt.conditions)) continue;
 
       if (!evt.repeatable) state.loop.firedEvents.push(evt.id);
-      appendActivityLog(state, {
-        kind: "event",
-        title: evt.displayName ?? humanizeId(evt.id),
-        text: `Event triggered: ${evt.displayName ?? humanizeId(evt.id)}`,
-      });
+      if (evt.hideActivity !== true) {
+        appendActivityLog(state, {
+          kind: "event",
+          title: evt.displayName ?? humanizeId(evt.id),
+          text: `Event triggered: ${evt.displayName ?? humanizeId(evt.id)}`,
+        });
+      }
       applyEffects(ctx, evt.effects, evt.id);
       fired.push(evt.id);
     }

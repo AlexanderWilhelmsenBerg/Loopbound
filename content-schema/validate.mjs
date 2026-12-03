@@ -389,6 +389,7 @@ function checkPack(file, pack) {
       err(file, `${where}: target must be catastropheProfile or boundaryEvent`);
     }
     checkConditions(file, `${where} appliesWhen`, def?.appliesWhen);
+    checkConditions(file, `${where} unobservedWhen`, def?.unobservedWhen);
     if (
       def?.historicalWhenInactive !== undefined &&
       typeof def.historicalWhenInactive !== "boolean"
@@ -593,6 +594,9 @@ function checkPack(file, pack) {
     const where = `event ${String(evt?.id ?? "?")}`;
     if (typeof evt?.id !== "string" || evt.id.trim().length === 0) {
       err(file, `${where}: id must be a non-blank string`);
+    }
+    if (evt.hideActivity !== undefined && typeof evt.hideActivity !== "boolean") {
+      err(file, `${where}: hideActivity must be boolean when present`);
     }
     if (evt.priority !== undefined && (typeof evt.priority !== "number" || !Number.isFinite(evt.priority))) {
       err(file, `${where}: priority must be finite when present`);
@@ -1020,6 +1024,7 @@ function checkReferences(packs) {
         }
       }
       refConditions(`deadlineKnowledge ${def.id} appliesWhen`, def.appliesWhen);
+      refConditions(`deadlineKnowledge ${def.id} unobservedWhen`, def.unobservedWhen);
       for (const stage of def.stages ?? []) refConditions(`deadlineKnowledge ${def.id} stage ${stage.id}`, stage.conditions);
     }
 

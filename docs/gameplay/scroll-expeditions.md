@@ -42,7 +42,11 @@ remains possible until the actual hard end.
 If the world ends during a search, the character keeps the finding only if
 they had already reached a revealing contradiction. Simply starting or
 manually cancelling a search does not rule anything out. A remembered dead
-end disappears from the action list, not from the journal.
+end disappears from the action list, not from the journal. After a missed field
+window, World at the site and Journal show what to try on the next loop. When
+there is another known option, they suggest up to two actions reachable on the
+known, open map, including estimated travel and working time. This advice
+doesn't reveal a hidden catastrophe clock or promise an encounter-free route.
 
 | School | First lead | Working site | Fresh material |
 | --- | --- | --- | --- |
@@ -60,26 +64,37 @@ knowledge pays off when Life II enables reading the bindings on Wren/Kestrel.
 Transmutation III still comes from the stolen grimoires after its field
 foundations. Later schools and tiers retain their already-authored sources.
 
-## Act I clock experiment, not a shipped deadline change
+## Fresh-save clock presets
 
-The proposed **5-hour rescue / 12-hour uncorrected world end** was tested on a
-copy of the production engine using previously earned preparation and in the
-fresh progression regression. At five hours, terminal coupling can prevent
-rescue without making further investigation impossible. At twelve hours,
-the uncorrected world ends; the learned proof remains for another loop.
+At character creation choose **Standard** or **Short clock (experimental)**.
+Standard retains the 36-hour rescue / 48-hour uncorrected world deadlines.
+Short clock uses 5 hours and 12 hours. Both keep the corrected 120-hour world
+end after a successful intervention. Exact ties lose. The preset is stored in
+the save, including exports; existing saves without a preset stay Standard.
+The character screen names the presets without giving away the times.
 
-From a fresh character, the scripted route that did all six expeditions
-sequentially (including optional Magitek) and finished the tower investigation
-rescued on **loop 27** using the current shipping clocks. This is not a minimum
-or a blind-playtest result. Some expeditions can share a loop. Under the short
-clock copy of that run's earned setup, the ward and evidence finished at 5:26,
-the world ended at 12:00, and returning with the remembered proof took about
-26 minutes. In the separate comparison from the earlier browser save, skipping
-the ward could complete even a first rescue in 4:20.
+If Vane's anchor locks first, the captive can no longer be saved in that
+loop; the tower is still worth investigating. Evidence survives the world
+ending, so the next visit can use the remembered proof instead of repeating
+the research. Taking everything in a single loop is not the design goal.
 
-This is promising for a sharp deadline that rewards preparation, not evidence
-that ordinary players take 30–40 loops. Keep the shipping 36-hour / 48-hour
-clocks until a fresh, unscripted playthrough measures this content. A clock
-change also needs revised in-world clues, import boundaries and separate
-exact-deadline acceptance. The 120-hour post-rescue consequence is separate
-from the proposed uncorrected deadline.
+These presets are for comparing how players use their time, not enforcing a
+minimum number of resets. Use distinct browser profiles (or different
+origins) for comparisons: paths on one origin share the same browser saves.
+Start with an unbriefed player. After a wrong lead or a missed window, ask
+what was learned and what they will change before asking how many loops it
+took to rescue Wren or Kestrel.
+
+### Field practice trials
+
+Toren’s beginner drill is a fallback. The faster Tracking route is to compare
+prints in the Hollow, check the Forest Path crossing on a later loop, then
+return to the Hollow trail with that evidence. Earned work and skill remain;
+restarting a stage does not create another full set of practice.
+
+In the quarry, take a fresh sample from the Hollow and inspect a cross-cut.
+Reading only the face consumes the sample and the available assay window,
+but leaves a clue for the next loop. The checked cut is physical, so make a
+fresh one before each scroll working. Reading the first scroll doesn't give
+practical tier I; later applied work can contribute after the technique has
+been practised.

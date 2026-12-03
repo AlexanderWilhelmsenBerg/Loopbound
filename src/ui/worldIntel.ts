@@ -5,7 +5,7 @@ import { isSkillKnown } from "../engine/skills";
 export function trackingPracticeLead(g: Game): string | null {
   if (!g.state.flags.tracking_curriculum_known) return null;
   if (g.state.persistent.journal.topics.includes("poi_hollow_game_trail")) {
-    return "Toren’s lesson: read the game-trail signs in the Hollow.";
+    return "Toren’s lesson: compare the prints at the seep in the Hollow.";
   }
   return "Toren’s lesson: survey the Hollow until you find the deer trail in the western bracken.";
 }

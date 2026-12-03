@@ -104,6 +104,8 @@ export interface DeadlineKnowledgeDef {
   target: DeadlineKnowledgeTarget;
   /** Extra applicability beyond target activity, e.g. unresolved terminal coupling. */
   appliesWhen?: Condition[];
+  /** Preserve learned approximate wording while the inactivation is not yet observable. */
+  unobservedWhen?: Condition[];
   stages: DeadlineKnowledgeStageDef[];
   /** Retain learned timing as historical Knowledge when its target is inactive. */
   historicalWhenInactive?: boolean;
@@ -115,6 +117,8 @@ export interface StoryEvent {
   id: string;
   /** Optional human-readable name used by the activity log/admin UI. */
   displayName?: string;
+  /** Technical events can update hidden state without a generic player log entry. */
+  hideActivity?: boolean;
   trigger: Trigger;
   conditions?: Condition[];
   effects: Effect[];
