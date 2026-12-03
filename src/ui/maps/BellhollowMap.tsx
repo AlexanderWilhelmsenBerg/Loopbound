@@ -1,0 +1,104 @@
+import { useId, useState } from "react";
+import { revealedMilestones } from "../../engine/modifiers";
+import { game } from "../gameInstance";
+import { MapProtagonist } from "../Sprite";
+import { BellhollowTerrain } from "./bellhollowArt";
+import "./bellhollowMap.css";
+
+const REGION_ID = "village_bellhollow";
+
+const stops = [
+  { id: "market", name: "Market square", x: 46, y: 62, actions: ["act_listen_gossip", "act_buy_travel_provisions"] },
+  { id: "study", name: "Sema’s study hall", x: 99, y: 45, actions: ["act_lecture_glyphs", "act_ask_sema_about_archive", "act_deliver_sema_materials", "act_read_magic_foundation_glyphs"] },
+  { id: "herbs", name: "Maren’s bench", x: 105, y: 80, actions: ["act_lecture_life", "act_learn_mycology_from_maren", "act_maren_treat_wounds", "act_maren_request_wild_herbs", "act_maren_lay_out_wild_herbs", "act_brew_trail_dressing", "act_brew_known_trail_dressing"] },
+  { id: "backLanes", name: "Back Lanes", x: 29, y: 26, poi: "poi_bellhollow_back_lanes" },
+  { id: "bellLoft", name: "Bell Loft", x: 70, y: 28, poi: "poi_bellhollow_bell_loft" },
+  { id: "cartersYard", name: "Carter’s Yard", x: 25, y: 84, poi: "poi_bellhollow_carters_yard" },
+] as const;
+
+type StopId = typeof stops[number]["id"];
+
+export function BellhollowMap() {
+  const g = game();
+  const { loop, meta } = g.state;
+  if (loop.currentRegionId !== REGION_ID || loop.ended || g.forcedAction()) return null;
+
+  // Remount the local selection on a new loop; discovery still comes from the
+  // existing persistent survey, never from opening or clicking the map.
+  return <VillageMap key={loop.loopNumber} gender={meta.protagonistGender ?? "boy"} totalLoops={meta.totalLoops} />;
+}
+
+function VillageMap({ gender, totalLoops }: { gender: "boy" | "girl"; totalLoops: number }) {
+  const g = game();
+  const heading = useId();
+  const [selectedId, setSelectedId] = useState<StopId>("market");
+  const discoveries = new Map(revealedMilestones(g.state, g.content, REGION_ID).map((m) => [m.id, m]));
+  const known = stops.filter((stop) => !("poi" in stop) || discoveries.has(stop.poi));
+  const selected = known.find(({ id }) => id === selectedId) ?? stops[0];
+  const entry = "poi" in selected ? discoveries.get(selected.poi) : undefined;
+  const actions = new Map(g.visibleActions().map((a) => [a.id, a]));
+  const links = ("actions" in selected ? [...selected.actions] : []).flatMap((id) => {
+    const action = actions.get(id);
+    return action ? [action] : [];
+  });
+
+  return (
+    <section className="card bellhollow-map" aria-labelledby={heading}>
+      <h3 id={heading}>Bellhollow village map</h3>
+      <p className="dim">Choose a place to see what you know and jump to its actions. Browsing takes no time.</p>
+      <div className="bellhollow-map-layout">
+        <div className="bellhollow-map-art">
+          <svg viewBox="0 0 144 96" aria-hidden="true" shapeRendering="crispEdges">
+            <BellhollowTerrain
+              backLanes={discoveries.has("poi_bellhollow_back_lanes")}
+              bellLoft={discoveries.has("poi_bellhollow_bell_loft")}
+              cartersYard={discoveries.has("poi_bellhollow_carters_yard")}
+            />
+            <ellipse cx="70" cy="85" rx="8" ry="3" fill="#2f2b21" opacity=".55" />
+            <MapProtagonist x={64} y={71} gender={gender} totalLoops={totalLoops} />
+          </svg>
+          {known.map((stop, i) => (
+            <button
+              key={stop.id}
+              type="button"
+              className="bellhollow-map-pin"
+              aria-label={`Select ${stop.name} on map`}
+              aria-pressed={selected.id === stop.id}
+              onClick={() => setSelectedId(stop.id)}
+              style={{ left: `${(stop.x / 144) * 100}%`, top: `${(stop.y / 96) * 100}%` }}
+            >
+              <span aria-hidden="true">{i + 1}</span>
+            </button>
+          ))}
+        </div>
+        <div>
+          <div className="bellhollow-map-stops" role="group" aria-label="Known village places">
+            {known.map((stop, i) => (
+              <button key={stop.id} type="button" aria-pressed={selected.id === stop.id} onClick={() => setSelectedId(stop.id)}>
+                <span aria-hidden="true">{i + 1}.</span> {stop.name}
+              </button>
+            ))}
+          </div>
+          <div className="bellhollow-map-details" aria-live="polite">
+            <strong>{selected.name}</strong>
+            {entry ? <p>{g.template(entry.hint)}</p> : links.length > 0 ? (
+              <ul>
+                {links.map((action) => (
+                  <li key={action.id}>
+                    <a href={`#world-action-${action.id}`} onClick={(event) => {
+                      const row = document.getElementById(`world-action-${action.id}`);
+                      if (!row) return;
+                      event.preventDefault();
+                      row.focus({ preventScroll: true });
+                      row.scrollIntoView({ block: "center" });
+                    }}>{g.template(action.displayName)}</a>
+                  </li>
+                ))}
+              </ul>
+            ) : <p>No known actions for this stop right now.</p>}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

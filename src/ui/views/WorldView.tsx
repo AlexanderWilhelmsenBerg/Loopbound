@@ -1,6 +1,7 @@
 import { MagicSensation } from "./MagicSensation";
 import { FieldLeads } from "./FieldLeads";
 import { LocationRoutine } from "./LocationRoutine";
+import { BellhollowMap } from "../maps/BellhollowMap";
 import { useEffect, useState } from "react";
 import { game, useGameRev } from "../gameInstance";
 import { regionKnown, regionUnlocked } from "../../engine/LoopManager";
@@ -46,6 +47,7 @@ export function WorldView() {
       <ChaseContinuation />
       <StoryLog />
 
+      <BellhollowMap />
       <RegionKnowledge />
       <FieldLeads hereOnly />
 
@@ -394,7 +396,7 @@ function ActionRow({ action }: { action: ActionDef }) {
   }, [g, action.id, busy, blocked, done, methods]);
 
   return (
-    <div className="action-row">
+    <div className="action-row" id={`world-action-${action.id}`} tabIndex={-1}>
       <div>
         <span className="action-name">{g.template(action.displayName)}</span>{" "}
         {workComplete
