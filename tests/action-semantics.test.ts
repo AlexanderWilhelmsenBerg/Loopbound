@@ -100,6 +100,7 @@ const expectedActions: Record<string, ExpectedSemantics> = {
   act_fill_water_at_hollow_spring: ["Gather", "Light", ["loopLocalPhysicalOutcome", "persistentMastery"]],
   act_scout_patrols: ["Stealth", "Light", ["persistentCompletion", "persistentMastery"]],
   act_eavesdrop_camp: ["Stealth", "None", ["persistentCompletion", "persistentMastery"]],
+  act_watch_camp_relief: ["Stealth", "None", ["persistentCompletion"]],
   act_dawn_raid: ["Stealth", "Moderate", ["loopLocalPhysicalOutcome", "persistentMastery"]],
   act_listen_gossip: ["Social", "None", ["persistentCompletion", "persistentMastery"]],
   act_buy_travel_provisions: ["Social", "None", ["loopLocalPhysicalOutcome", "persistentMastery"]],
@@ -227,7 +228,7 @@ describe("Slice 2 action semantics", () => {
 
   it("classifies the complete action inventory exactly", () => {
     const content = loadContent();
-    expect(Object.keys(expectedActions)).toHaveLength(155);
+    expect(Object.keys(expectedActions)).toHaveLength(156);
     expect(Object.keys(content.actions).sort()).toEqual(Object.keys(expectedActions).sort());
 
     for (const [id, [category, exertion, persistence]] of Object.entries(expectedActions)) {

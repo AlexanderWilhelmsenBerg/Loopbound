@@ -79,3 +79,106 @@ test("the short rescue threshold stays unobserved during work away from the towe
   expect(after.loop.worldState.terminal_coupling).toBe("coupled");
   expect(after.loop.log.some(entry => /terminal coupling deadline/i.test(entry.text))).toBe(false);
 });
+
+
+async function importPacingSave(page, save) {
+  await page.getByPlaceholder(/Paste an exported save here to import/).fill(
+    Buffer.from(JSON.stringify(save), "utf8").toString("base64")
+  );
+  await page.getByRole("button", { name: "Import save", exact: true }).click();
+  await expect(page.getByText("Save imported.")).toBeVisible();
+}
+
+test("world end becomes a live countdown only after dying to it", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/");
+  await page.getByRole("radio", { name: "Short clock (experimental)", exact: true }).check();
+  await page.getByRole("button", { name: "A boy", exact: true }).click();
+  await dismissDialogue(page);
+  const save = await readExport(page);
+  save.flags.wore_amulet_once = true;
+  save.loop.loopNumber = 2;
+  save.loop.currentRegionId = "village_bellhollow";
+  save.loop.inLoopClockSec = save.loop.doomClock.elapsedSec = 12 * 3600 - 5;
+  save.loop.worldState.terminal_coupling = "coupled";
+  save.loop.resolvedBoundaries.push("evt_terminal_coupling_deadline");
+  await importPacingSave(page, save);
+  const nav = page.getByRole("navigation", { name: "Game screens" });
+  await nav.getByRole("button", { name: /World/ }).click();
+  await expect(page.locator(".catastrophe-forecast")).toHaveCount(0);
+  await page.getByRole("button", { name: /^Mingle/ }).click();
+  await page.clock.runFor(3000);
+  await page.getByRole("button", { name: "Begin Loop 3" }).click();
+  await dismissDialogue(page);
+  await expect(page.locator(".catastrophe-forecast")).toContainText("World ends in 12h 0m");
+  await expect(page.locator(".catastrophe-forecast")).toContainText("12:00");
+});
+
+test("a retained rescue estimate stays rough until the exact clue is learned", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("radio", { name: "Short clock (experimental)", exact: true }).check();
+  await page.getByRole("button", { name: "A girl", exact: true }).click();
+  await dismissDialogue(page);
+  const save = await readExport(page);
+  save.flags.wore_amulet_once = true;
+  save.loop.loopNumber = 2;
+  save.persistent.journal.topics.push("knowledge_terminal_coupling_observed");
+  await importPacingSave(page, save);
+  const status = page.locator(".rescue-status");
+  await expect(status).toContainText("between 4 and 6 hours");
+  await expect(status).not.toContainText("05:00");
+  await expect(status).not.toContainText("left");
+  save.flags.deadline_terminal_exact_known = true;
+  await importPacingSave(page, save);
+  await expect(status).toContainText("5h 0m left");
+  await expect(status).toContainText("05:00");
+});
+
+test("inkcap notebook link previews Routes without advancing time", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "A girl", exact: true }).click();
+  await dismissDialogue(page);
+  const save = await readExport(page);
+  save.flags.wore_amulet_once = true;
+  save.loop.loopNumber = 2;
+  save.loop.currentRegionId = "amulet_hollow";
+  save.persistent.journal.topics.push("topic_sema_commission", "topic_silver_gill_inkcap");
+  await importPacingSave(page, save);
+  const nav = page.getByRole("navigation", { name: "Game screens" });
+  await nav.getByRole("button", { name: /Journal/ }).click();
+  const note = page.locator(".journal-topic", { hasText: /the sheltered side of the fallen birch/i });
+  await expect(note).toHaveCount(1);
+  await expect(note).toContainText("cabinet key");
+  await expect(note).not.toContainText("Learned this loop");
+  const before = await page.locator(".world-clock").textContent();
+  await note.getByRole("button", { name: "Show inkcap patch on Routes" }).click();
+  await expect(page.getByText("Silver-gill inkcap patch", { exact: true })).toBeVisible();
+  await expect(page.locator(".world-clock")).toHaveText(before);
+  await page.getByRole("button", { name: "Read the inkcap note in Journal" }).click();
+  await expect(note).toBeVisible();
+});
+
+test("task button keeps the timer separate from retained survey progress", async ({ page }) => {
+  await page.clock.install();
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "A girl", exact: true }).click();
+  await dismissDialogue(page);
+  const save = await readExport(page);
+  save.flags.wore_amulet_once = true;
+  save.flags.bandit_wall_cleared = true;
+  save.flags.map_known_village_bellhollow = true;
+  save.loop.currentRegionId = "village_bellhollow";
+  save.loop.loopNumber = 2;
+  await importPacingSave(page, save);
+  const nav = page.getByRole("navigation", { name: "Game screens" });
+  await nav.getByRole("button", { name: /World/ }).click();
+  const action = page.locator("#world-action-act_explore_village_bellhollow").getByRole("button", { name: /^Explore/ });
+  await action.click();
+  await expect(action.getByLabel("Current action progress")).toBeVisible();
+  await expect(action).toContainText("left");
+  await expect(page.getByText(/permanently surveyed/).first()).toBeVisible();
+  await page.getByRole("button", { name: "Stop", exact: true }).click();
+  await expect(page.getByLabel("Current action progress")).toHaveCount(0);
+});

@@ -472,13 +472,15 @@ describe("Slice 11 deterministic acceptance proofs 1-79", () => {
     expect(projection).toMatchObject({ stage: "unknown", targetSec: null, text: null, exact: false });
   });
 
-  it("37. first uncorrected expiry grants approximate observation only", () => {
+  it("37. first uncorrected expiry teaches the next loop its exact ending", () => {
     const g = baseGame();
     g.advanceLoop(UNCORRECTED);
     const projection = resolveDeadlineProjection(g.state, g.content, "deadline_catastrophe_uncorrected");
-    expect(projection.stage).toBe("approximate");
-    expect(projection.targetSec).toBeNull();
-    expect(projection.exact).toBe(false);
+    expect(g.state.loop.ended?.cause).toBe("doom_clock_expired");
+    expect(projection).toMatchObject({ stage: "exact", targetSec: UNCORRECTED, exact: true });
+    g.beginNextLoop();
+    expect(activeCatastropheDeadlineProjection(g.state, g.content))
+      .toMatchObject({ stage: "exact", targetSec: UNCORRECTED });
   });
 
   it("38. exact terminal Knowledge requires calibration", () => {
@@ -491,11 +493,11 @@ describe("Slice 11 deterministic acceptance proofs 1-79", () => {
       .toMatchObject({ stage: "exact", targetSec: TERMINAL, exact: true });
   });
 
-  it("39. exact opening Knowledge requires calibration", () => {
+  it("39. optional opening calibration corroborates the remembered ending", () => {
     const g = towerGame();
     addTopics(g, "knowledge_catastrophe_uncorrected_observed", "evidence_flow_imbalance");
     g.state.flags.ritual_layout_memorized = true;
-    expect(resolveDeadlineProjection(g.state, g.content, "deadline_catastrophe_uncorrected").exact).toBe(false);
+    expect(resolveDeadlineProjection(g.state, g.content, "deadline_catastrophe_uncorrected").exact).toBe(true);
     performAndFinish(g, "act_calibrate_opening_catastrophe", "m_calibrate_opening_catastrophe");
     expect(resolveDeadlineProjection(g.state, g.content, "deadline_catastrophe_uncorrected"))
       .toMatchObject({ stage: "exact", targetSec: UNCORRECTED, exact: true });
@@ -524,15 +526,15 @@ describe("Slice 11 deterministic acceptance proofs 1-79", () => {
     expect(resolveDeadlineProjection(g.state, g.content, "deadline_catastrophe_corrected").stage).toBe("unknown");
   });
 
-  it("43. first corrected catastrophe grants approximate corrected Knowledge only", () => {
+  it("43. corrected catastrophe teaches only the corrected profile", () => {
     const g = baseGame();
     transitionLoopState(g.state, g.content, "terminal_coupling", "prevented");
     g.advanceLoop(CORRECTED);
     const projection = resolveDeadlineProjection(g.state, g.content, "deadline_catastrophe_corrected");
-    expect(projection).toMatchObject({ stage: "approximate", targetSec: null, exact: false });
+    expect(projection).toMatchObject({ stage: "exact", targetSec: CORRECTED, exact: true });
   });
 
-  it("44. exact corrected 120h requires a later corrected-loop calibration", () => {
+  it("44. optional corrected calibration corroborates a witnessed 120h ending", () => {
     const g = baseGame();
     transitionLoopState(g.state, g.content, "terminal_coupling", "prevented");
     g.advanceLoop(CORRECTED);

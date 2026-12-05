@@ -219,8 +219,8 @@ Story owns the legitimacy of knowledge. Implementation must not expose a fact me
 | After first reset | death/reset returned protagonist to amulet anchor; memory persisted | why the loop exists; tower destination; apocalypse | direct reset | reset fact; repeated local events |
 | Learning the Hollow | resources, shelter, sentry existence, observed patrol/combat behavior | unseen sentry attacks; hidden Methods; ritual | exploration, observation, failed attempts | Hollow POIs; observed tells; route knowledge |
 | Before catastrophe witnessed | Bellhollow, Vane's historical reputation and whatever current investigation legitimately finds | world-ending deadline; Vane as cause; exact doom time | NPCs, records, exploration | Vane was once a benefactor; amulet folklore |
-| After witnessing once | the world can end; approximate remembered time and sensory signature | exact universal timestamp; cause | direct witnessing | approximate catastrophe window; observed phenomena |
-| After accumulating evidence | narrower window; recurring precursors; catastrophe is not random | full cause/prison/entity | repeated observation, measurements, records | improved estimate; precursor evidence |
+| After witnessing once | the world can end; exact time and sensory signature for the witnessed ending | other endings; cause | direct witnessing | countdown for the witnessed ending; observed phenomena |
+| After accumulating evidence | recurring precursors and why this ending repeats | full cause/prison/entity | repeated observation, measurements, records | corroborated timing; precursor evidence |
 | Bandit investigation | paid living delivery; tower destination; organized commission | ritual purpose; sacrifice mechanics; entity | command tent, ledger, eavesdropping/capture | delivery order; Vane/tower connection |
 | Approaching rescue | Vane is attempting to prevent a disaster; Wren/Kestrel is a living anchor; ritual manipulates large-scale flow | imprisoned entity; source of magic; full prison | tower notes, chamber, Vane | Vane's stated theory; anchor role; anomalies |
 | Sacrifice motive learned | terminal coupling is lethal; Vane knows; Wren/Kestrel was selected for low phase drift | full deeper cosmology | Vane, private drafts, ritual records | compatibility reason; Vane's moral choice |
@@ -240,19 +240,15 @@ The protagonist's knowledge is separate from the engine's knowledge.
 
 Before witnessing or legitimately learning about the catastrophe, show ordinary time only. Ominous phenomena may be observed without labeling them as a countdown.
 
-### Approximate remembered timing
+### Remembered catastrophe
 
-After one direct catastrophe, the protagonist can remember it relative to bells, daylight, meals, route landmarks and other experienced context. One observation need not immediately expose an engine-perfect timestamp.
+Dying to a catastrophe teaches its exact repeatable time. From the next loop, the HUD can count down to that ending while its world state still applies. Records or instruments can corroborate the observation and explain the precursors; they are not required to remember when it happened.
 
-### Improved estimate
+After an intervention changes the causal world state, the old prediction becomes historical evidence. The replacement countdown stays hidden until that ending is experienced. Knowing one outcome is not knowing them all.
 
-Repeated observation plus meaningful evidence can narrow the estimate. Sources may include recurring environmental precursors, Vane's measurements, records and later magical instruments. Loop count by itself should not improve precision.
+### The rescue estimate
 
-### Precise prediction
-
-Eventually the protagonist may legitimately know the exact 48-hour opening deadline through repeated timing, instruments or an understood physical precursor. At that point an exact HUD countdown is earned knowledge rather than omniscient UI.
-
-After an intervention changes the causal world state, the old 48-hour prediction becomes historical evidence. The UI may show that the expected moment has passed; it must not invent precision for the new world state before evidence earns it.
+Discovering Wren or Kestrel after terminal coupling teaches a rough window, not an exact time. The fading apparatus provides the estimate; the living-anchor evidence and phase regulator can turn it into an exact countdown. The quiet boundary itself tells a player elsewhere nothing.
 
 Gameplay/Agent 00 have now ratified a separate **36-hour terminal-coupling boundary** for Wren/Kestrel. Story's obligation is to provide a legitimate evidence/reveal path for that urgency without granting the protagonist engine precision prematurely. The physical rule is strict: prevention must already have completed before the 36-hour boundary; Story must not imply that merely beginning the rescue before that point is sufficient.
 

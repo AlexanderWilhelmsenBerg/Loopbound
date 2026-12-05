@@ -1,3 +1,4 @@
+import { BANDIT_RAID_ACTION, campWatchForecast } from "../../engine/campWatch";
 import { MagicSensation } from "./MagicSensation";
 import { FieldLeads } from "./FieldLeads";
 import { LocationRoutine } from "./LocationRoutine";
@@ -404,6 +405,7 @@ function ActionRow({ action }: { action: ActionDef }) {
           : done && <span className="done-tag">✓ done this loop</span>}
       </div>
       {action.description && <div className="action-desc">{g.template(action.description)}</div>}
+      {action.id === BANDIT_RAID_ACTION && !done && !busy && <div className="hint">{campWatchForecast(g.state)}</div>}
       {work && (
         <div className="persistent-work" aria-label={`${action.displayName} permanent progress`}>
           <span className="persistent-work-label">Retained across loops · {Math.floor(workPercent)}%</span>
@@ -446,6 +448,18 @@ function ActionRow({ action }: { action: ActionDef }) {
       )}
       {!done && !workComplete && blocked && <span className="hint">{blocked}</span>}
     </div>
+  );
+}
+
+function RunningActionProgress({ actionId, methodId }: { actionId: string; methodId: string }) {
+  const task = game().state.loop.activeTask;
+  if (!task || task.kind !== "action" || task.id !== actionId || task.methodId !== methodId || task.totalLoopSec <= 0) return null;
+  const percent = Math.floor(Math.max(0, Math.min(1, 1 - task.remainingLoopSec / task.totalLoopSec)) * 100);
+  return (
+    <span className="action-live-progress">
+      <progress aria-label="Current action progress" max={100} value={percent} />
+      <span>{percent}% · {fmtLoopTime(Math.ceil(task.remainingLoopSec))} left</span>
+    </span>
   );
 }
 
@@ -556,6 +570,10 @@ function MethodChooser({
   const [selectedId, setSelectedId] = useState(availableMethods[0]?.id ?? "");
   const selected =
     availableMethods.find((m) => m.id === selectedId) ?? availableMethods[0] ?? null;
+  const task = g.state.loop.activeTask;
+  const running = task?.kind === "action" && task.id === action.id
+    ? shownMethods.find((method) => method.id === task.methodId)
+    : undefined;
   const selectedAffordable = selected ? g.canAffordMethod(selected) : false;
   const availableIds = new Set(availableMethods.map((m) => m.id));
 
@@ -597,7 +615,8 @@ function MethodChooser({
             disabled={busy || !selectedAffordable || blocked !== null}
             onClick={() => g.performAction(action.id, selected.id)}
           >
-            Do it — {selected.label}
+            {running ? running.label : `Do it — ${selected.label}`}
+            {running && <RunningActionProgress actionId={action.id} methodId={running.id} />}
           </button>
           {!selectedAffordable && <div className="hint">Can't afford the selected approach</div>}
           {blocked && <div className="hint">{blocked}</div>}
@@ -657,6 +676,7 @@ function MethodButton({
           <span>{method.label}</span>
           <MethodOutcome action={action} method={method} />
         </div>
+        <RunningActionProgress actionId={action.id} methodId={method.id} />
         {!affordable && <div className="hint">Can't afford the cost</div>}
         {blocked && <div className="hint">{blocked}</div>}
       </button>

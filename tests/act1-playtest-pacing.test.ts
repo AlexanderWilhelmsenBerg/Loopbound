@@ -153,6 +153,10 @@ describe("fresh-save loop pacing presets", () => {
     skipDialogue(g);
     expect(g.state.persistent.journal.topics).toContain("knowledge_terminal_coupling_observed");
     expect(g.state.loop.worldState.terminal_coupling_observed).not.toBe(true);
+    expect(resolveDeadlineProjection(g.state, g.content, "deadline_terminal_coupling"))
+      .toMatchObject({ stage: "approximate", targetSec: null, text: expect.stringContaining("between 4 and 6 hours") });
+    expect(safeDeadlineTimestampText(g.state, g.content, shortLock, String))
+      .toBe("time known only approximately");
     g.state.loop.currentRegionId = "wizard_tower_inner";
     expect(g.performAction("act_confront_wizard", "m_present_proof")).toBe(true);
     g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec);

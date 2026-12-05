@@ -27,6 +27,7 @@
     "act_scavenge_sword",
     "act_fight_bandit_sentry",
     "act_scout_patrols",
+    "act_watch_camp_relief",
     "act_eavesdrop_camp",
     "act_dawn_raid",
     "act_listen_gossip",
@@ -148,6 +149,7 @@
   ],
   "journalTopics": [
     "topic_bandit_movements",
+    "topic_bandit_watch_window",
     "topic_amulet_lore",
     "topic_wizard_trail",
     "topic_ritual_anchor",

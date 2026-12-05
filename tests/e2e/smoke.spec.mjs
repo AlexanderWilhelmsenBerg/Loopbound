@@ -438,6 +438,13 @@ test("Slice 7 sentry Methods obey discovery, capability, keyboard and narrow-scr
 
   await execute.click();
   await expect(page.getByText("Approach: Slip past him", { exact: true })).toBeVisible();
+  const running = page.locator(".method-execute-button");
+  await expect(running.getByLabel("Current action progress")).toBeVisible();
+  const sword = page.getByRole("button", { name: /Swordplay.*Available/i });
+  await sword.click();
+  await expect(sword).toHaveAttribute("aria-pressed", "true");
+  await expect(running).toContainText("Slip past him");
+  await expect(running.getByLabel("Current action progress")).toBeVisible();
   await expect(page.getByText(/skill_shadowstep_known|Shadowstep/i)).toHaveCount(0);
 });
 

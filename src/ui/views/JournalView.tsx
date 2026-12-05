@@ -1,3 +1,6 @@
+import { useEffect, useRef } from "react";
+import { BANDIT_WATCH_TOPIC, campWatchForecast } from "../../engine/campWatch";
+import { regionKnown } from "../../engine/LoopManager";
 import { FieldLeads } from "./FieldLeads";
 import { game, useGameRev } from "../gameInstance";
 import { fmtLoopTime } from "../../engine/num";
@@ -13,10 +16,20 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 /** Journal (spec §9.6, §11.2.7): persistent, route-independent knowledge.
  *  Every topic is tagged with the region where it was first learned. */
-export function JournalView() {
+export function JournalView({ onOpenRoute, focusInkcap = false }: { onOpenRoute?: (id: string) => void; focusInkcap?: boolean } = {}) {
   useGameRev();
   const g = game();
   const journal = g.state.persistent.journal;
+  const inkcapId = "topic_silver_gill_inkcap";
+  const commissionId = "topic_sema_commission";
+  const inkcap = journal.topics.includes(inkcapId) ? g.content.journalTopics[inkcapId] : null;
+  const mergeInkcap = inkcap && journal.topics.includes(commissionId);
+  const learnedInkcapThisLoop = g.state.loop.journalGainedThisLoop.includes(inkcapId);
+  const knowsHollow = regionKnown(g.state, g.content, "amulet_hollow");
+  const inkcapNote = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (focusInkcap) inkcapNote.current?.focus();
+  }, [focusInkcap]);
 
   return (
     <div className="view">
@@ -30,6 +43,7 @@ export function JournalView() {
 
       {CATEGORY_ORDER.map((cat) => {
         const topics = journal.topics
+          .filter((id) => !mergeInkcap || id !== inkcapId)
           .map((id) => g.content.journalTopics[id])
           .filter((t) => t && t.category === cat);
         if (topics.length === 0) return null;
@@ -46,6 +60,18 @@ export function JournalView() {
                   <strong>{g.template(t.title)}</strong>
                 </div>
                 <div className="dim">{g.template(t.entryText)}</div>
+                {t.id === BANDIT_WATCH_TOPIC && <p className="hint">{campWatchForecast(g.state)}</p>}
+                {inkcap && (t.id === commissionId || (t.id === inkcapId && !mergeInkcap)) && (
+                  <div ref={inkcapNote} tabIndex={-1} className={learnedInkcapThisLoop ? "journal-update new" : "journal-update"}>
+                    {learnedInkcapThisLoop && <strong>Learned this loop: </strong>}
+                    {t.id === commissionId && <span>{g.template(inkcap.entryText)} </span>}
+                    {knowsHollow && onOpenRoute && (
+                      <button type="button" className="small" onClick={() => onOpenRoute("amulet_hollow")}>
+                        Show inkcap patch on Routes
+                      </button>
+                    )}
+                  </div>
+                )}
                 <div className="where">
                   Learned in {g.content.regions[journal.discoveredIn[t.id]]?.displayName ?? "the field"}
                   {journal.discoveredVia[t.id] ? ` — ${journal.discoveredVia[t.id].replace(/^evt_/, "").replace(/_/g, " ")}` : ""}

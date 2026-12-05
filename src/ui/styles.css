@@ -840,3 +840,26 @@ button.method-choice { width: 100%; }
 h2.screen-title { font-family: var(--font); color: var(--accent); }
 
 .magic-sensation { margin: 0 0 8px; }
+
+.action-live-progress {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin-top: .25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.action-live-progress progress {
+  inline-size: 5rem;
+  accent-color: currentColor;
+}
+
+.journal-update {
+  margin-block: .35rem;
+}
+
+.journal-update.new {
+  border-inline-start: .2rem solid currentColor;
+  padding-inline-start: .5rem;
+}
