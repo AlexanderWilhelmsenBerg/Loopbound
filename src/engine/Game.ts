@@ -1,3 +1,4 @@
+import { BANDIT_RAID_ACTION, BANDIT_WATCH_TOPIC, campWatchWindow, fitsCampWatchWindow } from "./campWatch";
 import { D, Decimal } from "./num";
 import type {
   ActionDef,
@@ -432,7 +433,7 @@ export class Game {
       let task = loop.activeTask;
       if (task && task.kind !== "study" && task.remainingLoopSec <= 1e-6) {
         loop.activeTask = null;
-        this.completeTask(task.kind, task.id, task.methodId);
+        this.completeTask(task.kind, task.id, task.methodId, task.totalLoopSec);
         if (loop.ended) return;
         task = loop.activeTask;
       }
@@ -496,7 +497,7 @@ export class Game {
         task.remainingLoopSec <= 1e-6
       ) {
         loop.activeTask = null;
-        this.completeTask(task.kind, task.id, task.methodId);
+        this.completeTask(task.kind, task.id, task.methodId, task.totalLoopSec);
         if (loop.ended) return;
       }
 
@@ -938,6 +939,20 @@ export class Game {
    *  search it again, and the ground only rewards so many sweeps per loop.
    *  Returns a reason string when blocked, so the UI can say why. */
   actionBlockedReason(action: ActionDef): string | null {
+    if (action.id === BANDIT_RAID_ACTION) {
+      if (!this.state.persistent.journal.topics.includes(BANDIT_WATCH_TOPIC)) {
+        return "Observe the supply watch from Forest Path first.";
+      }
+      const method = action.methods[0];
+      if (!method) return "The raid is unavailable.";
+      const now = this.state.loop.inLoopClockSec;
+      const duration = effectiveActionTimeSec(this.state, this.content, action, method);
+      if (!fitsCampWatchWindow(now, now + duration)) {
+        return now >= campWatchWindow(now).start
+          ? "Not enough time to get out before relief. Try the next watch gap."
+          : "Wait for the next watch gap before attempting the raid.";
+      }
+    }
     if (action.actionKind === "explore") {
       if (!canSweepAgain(this.state, this.content, action.regionId)) {
         return "You have walked every part of this place. There is nothing left to find.";
@@ -997,7 +1012,7 @@ export class Game {
 
     this.reconcileRoutineSurvivalSupplies();
     this.discloseSurvivalFromCurrentState();
-    if (!this.methodAvailable(method) || !this.canAffordMethod(method)) return false;
+    if (!this.methodAvailable(method) || !this.canAffordMethod(method) || !this.actionReady(action)) return false;
 
     const danger = resolvedMethodDanger(method);
     if (danger === undefined) return false;
@@ -1053,7 +1068,7 @@ export class Game {
     this.notify();
   }
 
-  private completeTask(kind: "action" | "travel", id: string, methodId?: string): void {
+  private completeTask(kind: "action" | "travel", id: string, methodId: string | undefined, totalLoopSec: number): void {
     if (kind === "travel") {
       this.state.loop.currentRegionId = id;
       const region = this.content.regions[id];
@@ -1066,6 +1081,16 @@ export class Game {
     const action = this.content.actions[id];
     const method = action?.methods.find((m) => m.id === methodId) ?? action?.methods[0];
     if (!action || !method) return;
+
+    // Imported tasks and offline completion use the same strict window as a live start.
+    if (id === BANDIT_RAID_ACTION) {
+      const now = this.state.loop.inLoopClockSec;
+      if (!this.state.persistent.journal.topics.includes(BANDIT_WATCH_TOPIC) ||
+        !fitsCampWatchWindow(now - totalLoopSec, now)) {
+        this.log("The watch returned before you could clear the tent. You leave without the supplies.");
+        return;
+      }
+    }
 
     const instabilityDelta = magicInstabilityDelta(method);
     if (instabilityDelta !== null && resolveVolatileWorking(this.ctx(), instabilityDelta, method.id, {

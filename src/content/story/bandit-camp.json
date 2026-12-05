@@ -33,6 +33,38 @@
       ]
     },
     {
+      "id": "act_watch_camp_relief",
+      "displayName": "Observe the supply watch",
+      "description": "Stay on the Forest Path ridge and compare the watch fires with the marked bell tallies. Learn when the supply tent is unattended.",
+      "regionId": "forest_path",
+      "category": "Stealth",
+      "exertion": "None",
+      "persistence": [
+        "persistentCompletion"
+      ],
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "journalTopic",
+          "topicId": "topic_bandit_movements"
+        },
+        {
+          "type": "flag",
+          "flag": "bandit_watch_window_observed",
+          "equals": false
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_watch_camp_relief",
+          "label": "Observe the watch change",
+          "primaryStat": "muscleMemory:investigation",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 3600
+        }
+      ]
+    },
+    {
       "id": "act_eavesdrop_camp",
       "displayName": "Eavesdrop on the fire pit",
       "description": "Bandits talk. Bandits with pay in their pockets talk more.",
@@ -64,13 +96,13 @@
     {
       "id": "act_dawn_raid",
       "displayName": "Raid the supply tent",
-      "description": "You know the guard rotation. Watch for a lapse and get in and out before the next patrol.",
+      "description": "The supply tent is briefly unwatched during relief. This detour is optional; it does not get you through the camp or lead to the tower.",
       "regionId": "bandit_camp",
       "repeatable": false,
       "visibleIf": [
         {
           "type": "journalTopic",
-          "topicId": "topic_bandit_movements"
+          "topicId": "topic_bandit_watch_window"
         }
       ],
       "methods": [
@@ -549,6 +581,24 @@
         }
       ],
       "priority": 200
+    },
+    {
+      "id": "evt_bandit_watch_window_observed",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_watch_camp_relief"
+      },
+      "effects": [
+        {
+          "type": "setFlag",
+          "flag": "bandit_watch_window_observed",
+          "value": true
+        },
+        {
+          "type": "grantJournal",
+          "topicId": "topic_bandit_watch_window"
+        }
+      ]
     }
   ],
   "dialogues": [
@@ -627,6 +677,12 @@
       "category": "intel",
       "title": "The Covered Approach",
       "entryText": "A lesser-used passage skirts the guarded cart track. It reaches a gap in the patrol coverage; crossing the gap still requires quiet movement."
+    },
+    {
+      "id": "topic_bandit_watch_window",
+      "title": "Supply Tent Watch Change",
+      "category": "intel",
+      "entryText": "The relief leaves the supply tent unattended for part of each hour. This window does not make the cart track safe or replace the covered approach."
     }
   ],
   "loreFragments": [
@@ -637,6 +693,7 @@
     }
   ],
   "flagsDefined": [
-    "camp_patrol_approach_known"
+    "camp_patrol_approach_known",
+    "bandit_watch_window_observed"
   ]
 }

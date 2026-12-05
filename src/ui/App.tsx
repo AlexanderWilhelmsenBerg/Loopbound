@@ -39,6 +39,8 @@ const TABS: { id: Tab; glyph: string; label: string }[] = [
 export function App() {
   useGameRev();
   const [tab, setTab] = useState<Tab>("world");
+  const [routeFocus, setRouteFocus] = useState<string>();
+  const [focusInkcap, setFocusInkcap] = useState(false);
   const g = game();
   const summaryOpen = g.summary !== null;
 
@@ -74,10 +76,13 @@ export function App() {
         </div>
 
         {tab === "world" && <WorldView />}
-        {tab === "map" && <MapView />}
+        {tab === "map" && <MapView initialRegionId={routeFocus} onOpenJournal={() => { setFocusInkcap(true); setTab("journal"); }} />}
         {tab === "schools" && <SchoolsView />}
         {tab === "memory" && <MemoryView />}
-        {tab === "journal" && <JournalView />}
+        {tab === "journal" && <JournalView focusInkcap={focusInkcap} onOpenRoute={(id) => {
+          setRouteFocus(id);
+          setTab("map");
+        }} />}
         {tab === "settings" && <SettingsView />}
       </main>
       <nav
@@ -90,7 +95,7 @@ export function App() {
             key={t.id}
             className={tab === t.id ? "active" : ""}
             aria-current={tab === t.id ? "page" : undefined}
-            onClick={() => setTab(t.id)}
+            onClick={() => { setRouteFocus(undefined); setFocusInkcap(false); setTab(t.id); }}
           >
             <span className="glyph">{t.glyph}</span>
             <span>{t.id === "memory" && (trackingIntroduced(g) || Object.values(g.content.skills).some((skill) => isSkillKnown(g.state, skill.id))) ? "Learning" : t.label}</span>
@@ -187,17 +192,20 @@ function CharacterPanel() {
     g.state.flags.deadline_terminal_exact_known === true;
   const rescueContextKnown =
     g.state.persistent.journal.topics.includes("topic_ritual_anchor") ||
-    terminalState === "prevented";
+    terminalState === "prevented" || terminalProjection.stage === "approximate" || terminalProjection.stage === "exact";
   const rescueStatus =
     terminalState === "prevented"
       ? `${g.friendName()} safe this loop · terminal coupling prevented`
       : terminalState === "coupled" && couplingFailureKnown
-        ? "Terminal coupling completed · rescue failed this loop"
+        ? `Terminal coupling completed · ${g.friendName()} could not be saved${terminalProjection.text && !terminalProjection.exact ? ` · ${terminalProjection.text}` : ""}`
         : rescueContextKnown
           ? terminalProjection.stage === "exact" || terminalProjection.stage === "approximate"
             ? `Rescue · ${terminalProjection.text}`
             : "Rescue · terminal timing unknown"
           : null;
+  const rescueCountdown = terminalProjection.stage === "exact" && terminalProjection.targetSec !== null
+    ? ` · ${fmtLoopTime(Math.ceil(terminalProjection.targetSec - loop.inLoopClockSec))} left`
+    : null;
   const previousRescueStatus = useRef({
     loopNumber: loop.loopNumber,
     text: rescueStatus,
@@ -422,8 +430,8 @@ function CharacterPanel() {
           )}
 
           {rescueStatus && (
-            <div className="rescue-status" aria-label={rescueStatus}>
-              <strong>{g.template(rescueStatus)}</strong>
+            <div className="rescue-status" aria-label={rescueStatus + (rescueCountdown ?? "")}>
+              <strong>{g.template(rescueStatus)}{rescueCountdown}</strong>
             </div>
           )}
           <div
@@ -598,7 +606,9 @@ function TopBar({ inert = false }: { inert?: boolean }) {
           catastropheForecast.stage !== "unknown" &&
           catastropheForecast.text && (
             <span className="res-chip catastrophe-forecast">
-              Forecast · {catastropheForecast.text}
+              {catastropheForecast.stage === "exact" && catastropheForecast.targetSec !== null
+                ? `World ends in ${fmtLoopTime(Math.ceil(catastropheForecast.targetSec - loop.doomClock.elapsedSec))} · ${catastropheForecast.text}`
+                : `Forecast · ${catastropheForecast.text}`}
             </span>
           )}
         <button

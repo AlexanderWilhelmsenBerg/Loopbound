@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { game, useGameRev } from "../gameInstance";
+import { campWatchForecast } from "../../engine/campWatch";
 import { campRouteAdvisory, orchardAfterTheRaid } from "../worldIntel";
 import { findKnownRoute } from "../knownRoute";
 import { fmtLoopTime } from "../../engine/num";
@@ -49,7 +50,7 @@ function actionTypes(action: ActionDef, visibleMethods: ActionMethod[]): string[
   return [...new Set(visibleMethods.map((method) => resolveActionSemantics(action, method).category))];
 }
 
-export function MapView() {
+export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: string; onOpenJournal?: () => void } = {}) {
   useGameRev();
   const g = game();
   const loop = g.state.loop;
@@ -67,8 +68,8 @@ export function MapView() {
     positions[region.id] = region.mapPosition ?? fallbackPoint(index);
   });
 
-  const [selectedId, setSelectedId] = useState(loop.currentRegionId);
-  const focusRouteDetails = useRef(false);
+  const [selectedId, setSelectedId] = useState(initialRegionId ?? loop.currentRegionId);
+  const focusRouteDetails = useRef(initialRegionId !== undefined);
   const routeDetailsHeading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -86,6 +87,8 @@ export function MapView() {
   const selectedEff = selectedRoute?.effectiveTimeSec ?? 0;
   const arrivalWarning = selected ? g.arrivalWarning(selected.id) : null;
   const patrolAdvisory = selected ? campRouteAdvisory(g, selected.id) : null;
+  const watch = selected?.id === "bandit_camp" ? campWatchForecast(g.state) : null;
+  const inkcap = selected?.id === "amulet_hollow" && g.state.persistent.journal.topics.includes("topic_silver_gill_inkcap");
   const mappedRoute = selected && selectedUnlocked && !selectedEdge && selected.id !== loop.currentRegionId
     ? findKnownRoute(g.state, g.content, selected.id)
     : [];
@@ -284,6 +287,15 @@ export function MapView() {
         <div className="card" style={{ marginTop: 12 }}>
           <h3 tabIndex={-1} ref={routeDetailsHeading}>{selected.displayName}</h3>
           <div className="dim">{g.template(orchardAfterTheRaid(g, selected.id) ?? selected.description)}</div>
+
+          {watch && <p className="hint">{watch} The gap applies to the supply tent only.</p>}
+          {inkcap && (
+            <div className="known-here">
+              <strong>Silver-gill inkcap patch</strong>
+              <div className="dim">Sheltered side of the fallen birch.</div>
+              {onOpenJournal && <button type="button" className="small" onClick={onOpenJournal}>Read the inkcap note in Journal</button>}
+            </div>
+          )}
 
           {knownSurvivalSources.length > 0 && (
             <div className="known-here" aria-label="Known local preparation">

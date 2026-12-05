@@ -291,6 +291,24 @@ function currentCategory(): string {
   return task?.animationCategory ?? "idle";
 }
 
+/** The village marker reuses the game’s standing frame and aging palette. */
+export function MapProtagonist({ x, y, totalLoops, gender }: {
+  x: number;
+  y: number;
+  totalLoops: number;
+  gender: "boy" | "girl";
+}) {
+  const palette: Record<string, string | number> = agePalette(totalLoops, gender);
+  return (
+    <g transform={`translate(${x} ${y})`} shapeRendering="crispEdges">
+      {STAND.flatMap((row, py) => [...row].map((cell, px) => {
+        const fill = palette[cell];
+        return typeof fill === "string" ? <rect key={`${px}-${py}`} x={px} y={py} width="1" height="1" fill={fill} /> : null;
+      }))}
+    </g>
+  );
+}
+
 export function Sprite() {
   useGameRev();
   const canvasRef = useRef<HTMLCanvasElement>(null);

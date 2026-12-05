@@ -491,7 +491,7 @@
     {
       "id": "act_calibrate_opening_catastrophe",
       "displayName": "Calibrate the remembered catastrophe",
-      "description": "Use the tower instruments to turn a remembered ending into an exact forecast.",
+      "description": "Use the tower instruments to corroborate the ending you remember.",
       "regionId": "wizard_tower_inner",
       "repeatable": false,
       "visibleIf": [
@@ -532,7 +532,7 @@
     {
       "id": "act_calibrate_corrected_catastrophe",
       "displayName": "Calibrate the later catastrophe",
-      "description": "You have lived past the old ending once. Recreate the rescue, then measure what the changed world is actually doing.",
+      "description": "Recreate the rescue, then use the tower instruments to corroborate the later ending you remember.",
       "regionId": "wizard_tower_inner",
       "repeatable": false,
       "visibleIf": [
@@ -1259,7 +1259,7 @@
         },
         {
           "type": "notable",
-          "text": "The anchor locked before you could free {friend}. You can still investigate the apparatus."
+          "text": "You find {friend} beyond help. The fading rings let you estimate when the anchor locked."
         },
         {
           "type": "setFlag",
@@ -1304,7 +1304,7 @@
         },
         {
           "type": "notable",
-          "text": "The anchor locked before you could free {friend}. You can still investigate the apparatus."
+          "text": "You find {friend} beyond help. The fading rings let you estimate when the anchor locked."
         },
         {
           "type": "setFlag",
@@ -1888,7 +1888,7 @@
       "id": "knowledge_terminal_coupling_observed",
       "category": "intel",
       "title": "The anchor lock you could not stop",
-      "entryText": "After the final glyph closes, there is no safe release. The rings, bindings and return currents remain readable. Carry the evidence into the next loop, then go straight to the tower with what you already know instead of repeating the research."
+      "entryText": "You found {friend} beyond help. The fading rings leave a rough time for the lock, not an exact mark. Calibrate the phase regulator using the anchor protocol and the ritual layout. The apparatus remains readable even after the lock."
     },
     {
       "id": "knowledge_terminal_coupling_exact",
@@ -1900,7 +1900,7 @@
       "id": "knowledge_catastrophe_uncorrected_observed",
       "category": "intel",
       "title": "Knowledge: The Remembered Ending",
-      "entryText": "You have lived through the opening catastrophe. Memory gives you a real forecast, but observation alone is not exact instrumentation."
+      "entryText": "You remember the exact moment the world broke. On later loops, the forecast counts down to that moment as long as the ritual remains on its original course."
     },
     {
       "id": "knowledge_catastrophe_uncorrected_exact",
@@ -2016,6 +2016,7 @@
           "equals": false
         }
       ],
+      "historicalWhenInactive": true,
       "exactPrefix": "complete before",
       "stages": [
         {
@@ -2034,6 +2035,18 @@
             }
           ],
           "text": "Terminal lock comes in the later phase of the second day."
+        },
+        {
+          "id": "terminal_observed",
+          "rank": 150,
+          "precision": "approximate",
+          "conditions": [
+            {
+              "type": "journalTopic",
+              "topicId": "knowledge_terminal_coupling_observed"
+            }
+          ],
+          "text": "Estimated from the chamber: late morning to early afternoon, Day 2. Calibrate the phase regulator to pin it down."
         },
         {
           "id": "terminal_exact",
@@ -2060,35 +2073,13 @@
         {
           "id": "uncorrected_observed",
           "rank": 100,
-          "precision": "approximate",
+          "precision": "exact",
           "conditions": [
             {
               "type": "journalTopic",
               "topicId": "knowledge_catastrophe_uncorrected_observed"
             }
-          ],
-          "text": "Around the end of the second day."
-        },
-        {
-          "id": "uncorrected_instrumented_approximate",
-          "rank": 150,
-          "precision": "approximate",
-          "conditions": [
-            {
-              "type": "journalTopic",
-              "topicId": "knowledge_catastrophe_uncorrected_observed"
-            },
-            {
-              "type": "journalTopic",
-              "topicId": "evidence_flow_imbalance"
-            },
-            {
-              "type": "flag",
-              "flag": "ritual_layout_memorized",
-              "equals": true
-            }
-          ],
-          "text": "Late in the remembered second-day window."
+          ]
         },
         {
           "id": "uncorrected_exact",
@@ -2115,14 +2106,13 @@
         {
           "id": "corrected_observed",
           "rank": 100,
-          "precision": "approximate",
+          "precision": "exact",
           "conditions": [
             {
               "type": "journalTopic",
               "topicId": "knowledge_catastrophe_corrected_observed"
             }
-          ],
-          "text": "Days beyond the old ending, but not forever."
+          ]
         },
         {
           "id": "corrected_exact",
