@@ -38,3 +38,8 @@ export const locationRoutines: Readonly<Record<string, readonly [string, string,
     "A row of empty tins waits by the bench. The pale dust has settled on every lid.",
   ],
 };
+
+export const bellhollowErrandRoutines = {
+  charcoal: "Poll’s coals glow under the shutters. He draws a red hinge pin from the fire.",
+  bell: "The carters know they can hear Orren’s warning from the north road. One takes his wagon off its blocks.",
+};

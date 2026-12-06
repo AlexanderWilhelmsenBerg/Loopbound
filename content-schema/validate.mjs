@@ -1233,6 +1233,7 @@ const PACK_FILES = {
     "src/content/story/bandit-camp.json",
     "src/content/story/tower.json",
     "src/content/story/wild-herbs.json",
+    "src/content/story/local-errands.json",
   ],
 };
 const EXTRA_PACK_FILES = ["src/content/prologue-expansion.json"];

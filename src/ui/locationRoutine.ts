@@ -1,4 +1,4 @@
-import { locationRoutines } from "../content/locationRoutines";
+import { bellhollowErrandRoutines, locationRoutines } from "../content/locationRoutines";
 import type { GameState } from "../model/types";
 
 type RoutineState = Pick<GameState, "loop" | "flags">;
@@ -24,6 +24,11 @@ export function locationRoutine({ loop, flags }: RoutineState): string | null {
       : hour < 7
         ? "A boot lies apart from its mate. Someone is stitching up the split sole."
         : "A blanket has been laid over the kettle to keep the warmth in.";
+  }
+
+  if (currentRegionId === "village_bellhollow") {
+    if (worldState.pike_storm_bell_fixed_this_loop === true) return bellhollowErrandRoutines.bell;
+    if (worldState.orm_sack_delivered_this_loop === true) return bellhollowErrandRoutines.charcoal;
   }
 
   const routines = locationRoutines[currentRegionId];
