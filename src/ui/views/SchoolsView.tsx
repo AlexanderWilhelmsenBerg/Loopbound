@@ -82,8 +82,8 @@ export function SchoolsView() {
                       {def.studyActionLabel}
                     </button>
                   )
-                ) : !discovered ? (
-                  <span className="hint">🔒 {def.unlockHint ?? "Find a tutor or book that teaches this school."}</span>
+                ) : discovered && def.unlockHint ? (
+                  <span className="hint">{def.unlockHint}</span>
                 ) : null}
               </div>
             </div>

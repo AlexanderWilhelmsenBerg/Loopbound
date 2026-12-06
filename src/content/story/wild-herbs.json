@@ -41,7 +41,7 @@
     {
       "id": "act_maren_request_wild_herbs",
       "displayName": "Ask Maren for a wild-herb commission",
-      "description": "Maren is patching the ferryman’s split knuckles. She needs two particular wild leaves, not the market’s handful of mixed stems.",
+      "description": "The ferryman left a damp bandage on Maren’s bench. The cloth stuck when he opened his hand and split the knuckles again. Maren asks for two wild leaves for a dressing he can row in.",
       "regionId": "village_bellhollow",
       "category": "Social",
       "exertion": "None",
@@ -297,7 +297,7 @@
     {
       "id": "act_maren_lay_out_wild_herbs",
       "displayName": "Lay out both leaves for Maren",
-      "description": "Set one fresh leaf of each kind on the bench. Maren lets you use her tools, but you must make the dressing yourself.",
+      "description": "Set one fresh leaf of each kind on the bench. Maren presses glassleaf against the damp cloth and lifts it cleanly. When she folds silverstitch around it, the leaf’s fibers keep the fold together.",
       "regionId": "village_bellhollow",
       "category": "Craft",
       "exertion": "None",
@@ -369,7 +369,7 @@
     {
       "id": "act_brew_trail_dressing",
       "displayName": "Prepare a trail dressing",
-      "description": "Work beside Maren until the dressing holds together on its own. She can point out mistakes, but the hands doing the work must be yours.",
+      "description": "Lay the glassleaf against the cloth and fold the silverstitch over it. Maren asks you to wrap it around a knuckle and bend your finger. Keep working the fold until it holds through the motion.",
       "regionId": "village_bellhollow",
       "category": "Craft",
       "exertion": "None",
@@ -451,7 +451,7 @@
     {
       "id": "act_brew_known_trail_dressing",
       "displayName": "Prepare a trail dressing",
-      "description": "Use the method you already know. The tools and fresh leaves still need to be ready in this loop.",
+      "description": "Use the leaves you laid out today. Line the cloth with glassleaf and fold the silverstitch so the wrap holds when a finger bends.",
       "regionId": "village_bellhollow",
       "category": "Craft",
       "exertion": "None",
@@ -688,13 +688,19 @@
       "id": "topic_maren_wild_herb_commission",
       "title": "Maren’s two wild leaves",
       "category": "intel",
-      "entryText": "Maren wants one fresh glassleaf from the Hollow’s seep and one silverstitch from the old roots on Forest Path. At the seep check where the leaf holds its shine; under those roots look for pale loops on the underside. Bring both leaves back to her Bellhollow bench."
+      "entryText": "The ferryman needs a dressing that lifts cleanly and stays folded when he grips an oar. Maren wants glassleaf from the Hollow’s seep and silverstitch from the old roots on Forest Path. Check where the glassleaf holds its shine and look for pale loops under the silverstitch. Bring one fresh leaf of each to her Bellhollow bench."
     },
     {
       "id": "topic_alchemy_trail_dressing",
       "title": "The trail dressing",
       "category": "intel",
-      "entryText": "You made one dressing by hand at Maren’s bench. Use it for a small wound; it keeps only until this loop ends. Bring fresh glassleaf and silverstitch to make another. The recipe and Alchemy technique remain."
+      "entryText": "At Maren’s bench you used glassleaf to line the cloth and folded silverstitch around it. The lining lifted cleanly and the fold held when you bent a finger. The dressing keeps until this loop ends. Use it on a small wound or bring it to the ferryman."
+    },
+    {
+      "id": "topic_ferryman_dressing",
+      "title": "Grip on the oar",
+      "category": "intel",
+      "entryText": "The dressing held when the ferryman closed his hand around the wet oar. He rowed across for the market’s flour sacks and brought them back to the landing. He gave you a piece of bread from his lunch."
     },
     {
       "id": "topic_wild_glassleaf",

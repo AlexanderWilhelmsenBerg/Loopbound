@@ -59,6 +59,7 @@ export function WorldView() {
         </div>
         <MagicSensation />
         <DepositChips />
+        <CompoundActionList />
         <ActionList />
       </div>
 
@@ -331,6 +332,29 @@ function ActionList() {
         </div>
       ))}
     </>
+  );
+}
+
+function CompoundActionList() {
+  const g = game();
+  const actions = g.availableCompoundActions();
+  if (!actions.length) return null;
+  return (
+    <section aria-label="Learned sequences">
+      {actions.map(action => (
+        <div className="action-row" key={action.id}>
+          <strong>Learned sequence</strong>
+          <div className="action-desc">{action.description}</div>
+          <div className="hint">
+            {g.template(action.preparationLabel)} · {fmtLoopTime(action.preparationSec)}.
+            {" "}{g.template(action.finishLabel)} · {fmtLoopTime(action.finishSec)}.
+          </div>
+          <button type="button" onClick={() => g.performCompoundAction(action.id)}>
+            {action.label} · {fmtLoopTime(action.preparationSec + action.finishSec)}
+          </button>
+        </div>
+      ))}
+    </section>
   );
 }
 

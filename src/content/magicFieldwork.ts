@@ -14,9 +14,9 @@ export function installMagicFieldwork(act: ContentPack): void {
   const dialogues = act.dialogues ??= [];
   (act.flagsDefined ??= []).push("magic_sense_teacher_terms", "magic_sense_witch_taught", "magic_sense_tower_drain_known");
   const topicsById = [
-    { id: "knowledge_magic_recoil", title: "The working that didn't stop", entryText: "Something had stayed warm after the earlier working. The pull caught and turned inward, tight behind your teeth, and then you were back at the Hollow. Letting go or drawing harder had done nothing to settle it." },
-    { id: "knowledge_magic_sense", title: "Magic Sense", entryText: "Power and strain are not the same. A small working can still pull against itself; listen for the strain that lingers after the working stops." },
-    { id: "topic_magic_teacher_terms", title: "The witch's terms", entryText: "She won't teach a stranger to force a working. Learn to follow a living thread without forcing it. On another loop, bring two portions of water from the Cold Spring and demonstrate on the hare at her basin. Let her see how you set up the work, not how much power you can draw." },
+    { id: "knowledge_magic_recoil", title: "The working that didn't stop", entryText: "The pull tightened behind your teeth after you let go. Then everything went white, and you were back at the Hollow." },
+    { id: "knowledge_magic_sense", title: "Magic Sense", entryText: "You can feel the difference between a working that has stopped and a pull that stays in your body after you let go." },
+    { id: "topic_magic_teacher_terms", title: "The witch's terms", entryText: "The witch wants to see you follow a living thread back to the hare and give it room to move on its own. On another loop, bring two portions of water from the Cold Spring for her basin." },
     { id: "topic_magic_tower_spill", title: "The tower's second stain", entryText: "The soot around the threshold is old smoke. The ache behind your teeth comes from a thinner return mark below it. The stone culvert carries loose strain out into wet ground; it can ground a charge without touching the gate." },
   ];
   topics.push(...topicsById.map(topic => ({ ...topic, category: "intel" as const })));
@@ -37,8 +37,8 @@ export function installMagicFieldwork(act: ContentPack): void {
     id: "dlg_magic_teacher_terms",
     pausesSim: true,
     lines: [
-      { speaker: "witch", text: "You turn up with a warm stone and ask me to teach you what burned down my first kitchen. No." },
-      { speaker: "witch", text: "Learn to read a living thread all the way back. Then bring spring water, not another question, and show me on the hare. I want to see what you do before you start." },
+      { speaker: "witch", text: "I used to keep the working going until I was sure it would hold. Then one went on after I took my hands away. It burned down my kitchen." },
+      { speaker: "witch", text: "Learn to read the thread all the way back. Bring spring water another day, and show me you can let the hare stand on its own." },
     ],
   });
   events.push({
@@ -74,7 +74,7 @@ export function installMagicFieldwork(act: ContentPack): void {
     pausesSim: true,
     lines: [
       { speaker: "witch", text: "You let the hare lift its own foot. Good. Now feel the little line at the rim. It's still pulling after you let go; my stronger line is quiet." },
-      { speaker: "witch", text: "Don't shove back. Put the loose end to wet stone and let it run down. That's all I'm teaching you today." },
+      { speaker: "witch", text: "The wet rim gives the pull somewhere to go. If your own working keeps pulling, find running water over stone and let the strain run with it." },
     ],
   });
   events.push({

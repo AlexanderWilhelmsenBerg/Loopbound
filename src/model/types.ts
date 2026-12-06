@@ -82,6 +82,9 @@ export interface ActiveTask {
   totalLoopSec: number;
   remainingLoopSec: number;
   animationCategory: string;
+  /** The next stage of an authored compound action runs only when this
+   * preparation action settles successfully. */
+  compoundActionId?: string;
   /** Positive once this physical attempt has actually lost Health. */
   healthLostThisAttempt?: number;
   /** Work units this individual action attempt can legitimately earn. Stored

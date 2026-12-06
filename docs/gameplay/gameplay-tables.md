@@ -58,7 +58,7 @@ The original expansion resolves to **63 `ActionDef`s**, including five Slice-11 
 | `act_overchannel` | Overchannel the amulet | Train | Heavy | ✓ | ✓ | — | ✓ | Deliberate channeling practice; the physical consequence does not change its training purpose. |
 | `act_carve_ward` | Carve a warding glyph | Craft | Light | — | ✓ | — | ✓ | |
 | `act_sell_herbs` | Sell herbs at market | Social | None | ✓ | — | — | ✓ | The interaction/transaction is primary; it has no meaningful physical exertion. |
-| `act_tend_commons_garden` | Tend the commons garden | Gather | Light | ✓ | ✓ | — | ✓ | Hands-on resource work rather than formal Study or Train. |
+| `act_tend_commons_garden` | Check the pulse of wild cuttings | Gather | Light | ✓ | ✓ | — | ✓ | Hands-on resource work rather than formal Study or Train. |
 
 ### Act 1 authored actions
 
@@ -79,9 +79,6 @@ The original expansion resolves to **63 `ActionDef`s**, including five Slice-11 
 | `act_eavesdrop_camp` | Eavesdrop on the fire pit | Stealth | None | — | — | ✓ | ✓ | |
 | `act_dawn_raid` | Raid the supply tent at dawn | Stealth | Moderate | ✓ | — | — | ✓ | |
 | `act_listen_gossip` | Listen to market gossip | Social | None | — | — | ✓ | ✓ | |
-| `act_lecture_glyphs` | Glyph lessons at the study hall | Study | None | — | ✓ | ✓ | ✓ | |
-| `act_lecture_life` | Assist Maren the herbalist | Study | Light | ✓ | ✓ | ✓ | ✓ | Learning is the purpose, delivered through hands-on assistance. |
-| `act_visit_tinker` | Haunt Poll's workshop | Study | Light | — | ✓ | ✓ | ✓ | Apprenticeship/learning rather than Craft execution. |
 | `act_crack_tower_gate_lock` | Crack the gate's glyph lock | Craft | Light | ✓ | ✓ | ✓ | ✓ | Applies glyph knowledge to solve a physical obstacle rather than merely studying it. |
 | `act_study_ritual_rings` | Study the ritual's glyph rings | Study | None | — | ✓ | ✓ | ✓ | |
 | `act_read_anchor_bindings` | Read the anchor bindings | Study | None | — | ✓ | ✓ | ✓ | |
@@ -139,7 +136,11 @@ costs, gates and source contracts are in [Act-1 progression redesign](act1-redes
 | `act_infiltrate_bandit_camp` | Stealth | Moderate | L+P+M | Physical access with authored Sneaking practice and Mastery |
 | `act_camp_guarded_approach` | Combat | Heavy | none | Fatal exposed arrival; no learning or success reward |
 | `act_ask_sema_about_archive` | Social | None | C | Remember the material commission |
-| `act_identify_sema_inkcap` | Study | Light | P+C | Independent Mycology-gated identification |
+| `act_identify_sema_inkcap` | Consume | Light | P+C | Tasting gives a physical clue. The comparison method overrides category to Explore. |
+| `act_follow_maren_to_fallen_birch` | Search | Light | C | Physically follow Maren’s landmark to the herb banks. |
+| `act_show_sema_lanterncap` | Social | None | L+C | Set aside the real specimen for Sema and keep his judgment after reset. |
+| `act_practice_first_shrine_glyph` | Study | Light | P+C | An applied repair yields first-form knowledge and some Aptitude. |
+| `act_dress_ferryman_knuckles` | Treat | None | L+P+C | Apply a fresh trail dressing and observe whether it holds in use. |
 | `act_gather_sema_inkcap` | Gather | Light | L | Current-loop specimen |
 | `act_hunt_boar` | Hunt | Heavy | L+P+M | Current carcass only after survival; authored Hunting practice |
 | `act_extract_boar_tusks` | Craft | Light | L | Consume carcass; preserve or ruin physical tusks |
@@ -195,7 +196,7 @@ These rows are real shipped `ActionDef`s created in `src/content/index.ts`; they
 | `act_search_reliquary_tent` | Search the stolen-goods tent | Search | Light | — | — | ✓ | — | |
 | `act_search_quartermaster_tent` | Search the quartermaster's tent | Search | Light | ✓ | — | ✓ | — | The search records the weapon location persistently and also yields a loop-local weapon. |
 | `act_get_better_sword` | Get the better sword | Gather | Light | ✓ | — | — | ✓ | Known physical retrieval. |
-| `act_rare_magic_shelf` | Consult the locked magic shelf | Study | None | — | — | ✓ | — | |
+| `act_rare_magic_shelf` | Read with Sema at the cabinet | Study | None | — | — | ✓ | — | |
 | `act_stolen_grimoires` | Read the bandits' stolen grimoires | Study | None | — | — | ✓ | — | |
 | `act_tower_field_library` | Study Vane's field library | Study | None | — | — | ✓ | — | |
 | `act_vane_master_folios` | Read Vane's master folios | Study | None | — | — | ✓ | — | |
@@ -290,10 +291,10 @@ The following groups are the authoritative combinations for actions that declare
 
 | Combination | Actions |
 | --- | --- |
-| L+P+C+M | `act_lecture_life`, `act_crack_tower_gate_lock` |
+| L+P+C+M | `act_crack_tower_gate_lock` |
 | L+P+M | `act_overchannel`, `act_tend_commons_garden` |
 | L+C+M | `act_search_hedgerow`, `act_search_windfall`, `act_scavenge_sword`, `act_fight_bandit_sentry` |
-| P+C+M | `act_lecture_glyphs`, `act_visit_tinker`, `act_study_ritual_rings`, `act_read_anchor_bindings`, `act_trace_mana_flows`, `act_run_scale_calculation`, `act_fuse_the_proof`, `act_explore_amulet_hollow`, `act_explore_forest_path`, `act_explore_village_bellhollow`, `act_explore_wizard_tower_outer` |
+| P+C+M | `act_study_ritual_rings`, `act_read_anchor_bindings`, `act_trace_mana_flows`, `act_run_scale_calculation`, `act_fuse_the_proof`, `act_explore_amulet_hollow`, `act_explore_forest_path`, `act_explore_village_bellhollow`, `act_explore_wizard_tower_outer` |
 | L+M | `act_search_hollow_herbs`, `act_search_hollow_wood`, `act_forage_herbs`, `act_gather_wood`, `act_sell_herbs`, `act_gather_hedgerow_herbs`, `act_gather_windfall_wood`, `act_hide_in_hollow`, `act_dawn_raid`, `act_confront_wizard`, `act_get_known_sword`, `act_get_better_sword` |
 | P+M | `act_firebolt_drill`, `act_carve_ward` |
 | C+M | `act_follow_bandits`, `act_scout_patrols`, `act_eavesdrop_camp`, `act_listen_gossip` |

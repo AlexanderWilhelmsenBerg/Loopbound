@@ -146,7 +146,7 @@ describe("Act-1 redesign integrated player journey", () => {
     const short = preset === "shortClock";
     const { g, completed, worldHours, finish, travel, reset, winHollow, practise, goHollow, goBellhollow,
       goForest, goCamp, gatherCommission, openCabinet, stockLongLoop, freshCabinetLoop, studyTo, waitForCatastrophe } = route;
-    g.selectGender("boy", preset); skipDialogue(g);
+    g.selectGender(mistakes ? "girl" : "boy", preset); skipDialogue(g);
     while (2700 - g.state.loop.inLoopClockSec > 420) finish("act_walk_with_wren", "m_walk");
     expect(g.performAction("act_search_hedgerow", "m_search_hedge")).toBe(true);
     g.advanceLoop(2700 - g.state.loop.inLoopClockSec); skipDialogue(g);
@@ -157,6 +157,7 @@ describe("Act-1 redesign integrated player journey", () => {
     travel("fallen_oak"); travel("amulet_hollow");
     finish("act_search_hollow", "m_search"); finish("act_wear_amulet", "m_wear");
     expect(g.state.flags.wore_amulet_once).toBe(true);
+    expect(g.travelTo("forest_path")).toBe(false);
     expect(g.state.persistent.aptitude.glyphs.level).toBe(0);
     expect(getSkillCompetence(g.state, "sneaking")).toBe(0);
     winHollow();
@@ -199,13 +200,20 @@ describe("Act-1 redesign integrated player journey", () => {
     expect(g.state.persistent.journal.topics).toContain("topic_hollow_dark_ring");
     reset(); winHollow();
     finish("act_identify_sema_inkcap");
-    while (explorationProgress(g.state, "amulet_hollow") < 75) finish(explorationActionId("amulet_hollow"));
     for (let i = 0; i < 2; i++) finish("act_forage_herbs");
     gatherCommission();
     for (let i = 0; i < 2; i++) finish("act_fill_water_at_hollow_spring");
-    goBellhollow(); finish("act_sell_herbs"); openCabinet();
-    finish("act_lecture_glyphs"); finish("act_lecture_life");
-    for (let i = 0; i < 4; i++) finish("act_read_magic_foundation_glyphs");
+    goBellhollow(); finish("act_sell_herbs");
+    expect(g.state.loop.resources.gold.gte(5)).toBe(true);
+    for (const [action, school] of [
+      ["act_lecture_glyphs", "glyphs"], ["act_lecture_life", "life"], ["act_visit_tinker", "magitek"],
+    ] as const) {
+      expect(g.performAction(action)).toBe(false);
+      expect(g.startStudy(school)).toBe(false);
+    }
+    openCabinet();
+    finish("act_read_magic_foundation_glyphs");
+    expect(g.startStudy("glyphs")).toBe(false);
     finish("act_find_sema_reference_scrolls");
 
     if (short) { reset(); winHollow(); }
@@ -219,6 +227,7 @@ describe("Act-1 redesign integrated player journey", () => {
     expect(g.state.persistent.lore).toContain("lore_vane_kindness");
 
     // Scrolls are earned by separate physical windows across actual resets.
+    goHollow(); finish("act_practice_first_shrine_glyph");
     studyTo("glyphs", 1);
     goHollow(); finish("act_watch_hollow_shrine_glyphs");
     expect(g.performAction("act_read_hollow_shrine_glyphs")).toBe(false);

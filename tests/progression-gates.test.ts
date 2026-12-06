@@ -18,10 +18,8 @@ function readEvocationFoundation(g: ReturnType<typeof veteranTestGame>) {
   g.state.loop.resources.sema_archive_key = D(1);
   expect(g.performAction("act_rare_magic_shelf", "m_open_magic_cabinet")).toBe(true);
   g.advanceLoop(300); skipDialogue(g);
-  for (let i = 0; i < 4; i++) {
-    expect(g.performAction("act_read_magic_foundation_glyphs")).toBe(true);
-    g.advanceLoop(900);
-  }
+  expect(g.performAction("act_read_magic_foundation_glyphs")).toBe(true);
+  g.advanceLoop(2700);
   g.state.flags.magic_reference_sources_legacy = true;
   for (let i = 0; i < 4; i++) {
     expect(g.performAction("act_read_magic_foundation_evocation")).toBe(true);

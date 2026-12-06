@@ -6,7 +6,7 @@
     {
       "id": "act_crack_tower_gate_lock",
       "displayName": "Crack the gate's glyph lock",
-      "description": "A warding lattice, dense and proud. Solve it once and your hands will never forget the shape of the answer.",
+      "description": "The cuts look like ordinary repair marks until the last stroke turns back into the lattice. Work out the counterstroke and you can trace it from memory next time.",
       "regionId": "wizard_tower_outer",
       "repeatable": false,
       "visibleIf": [
@@ -294,6 +294,13 @@
         {
           "id": "m_present_proof",
           "label": "Present the unified proof",
+          "discoveredIf": [
+            {
+              "type": "journalTopic",
+              "topicId": "evidence_unified_proof"
+            }
+          ],
+          "lockedHint": "the screening record and Vane’s signed order, with time to finish before the anchor locks",
           "requirements": [
             {
               "type": "journalTopic",
@@ -400,7 +407,7 @@
     {
       "id": "act_read_candidate_screening",
       "displayName": "Read the candidate screening record",
-      "description": "Vane kept the rejected names beside the chosen one. The pattern matters.",
+      "description": "The stack beside the anchor table ends with {friend}’s name. See what Vane crossed out and what he kept when he chose an anchor.",
       "regionId": "wizard_tower_inner",
       "repeatable": false,
       "visibleIf": [
@@ -427,7 +434,7 @@
     {
       "id": "act_read_vane_authorization",
       "displayName": "Read Vane's authorization",
-      "description": "A signed order sits beside the anchor protocol. Read what Vane chose with full knowledge of the cost.",
+      "description": "A signed order sits beside the anchor protocol. Vane can dispute your reading of the rings. His own order will show which risks he understood when he began.",
       "regionId": "wizard_tower_inner",
       "repeatable": false,
       "visibleIf": [
@@ -1692,6 +1699,18 @@
           "speaker": "narration",
           "text": "He does not release {friend}. He does not strike you down either. Tears are not enough to change the machine."
         }
+      ],
+      "loopVariants": [
+        {
+          "condition": { "type": "loopState", "machineId": "terminal_coupling", "state": "coupled" },
+          "overrideLineIndex": 0,
+          "text": "Please, tell me which mark closed. I need to know what happened to {friend}."
+        },
+        {
+          "condition": { "type": "loopState", "machineId": "terminal_coupling", "state": "coupled" },
+          "overrideLineIndex": 3,
+          "text": "He puts his hand on the signed order and looks back at the regulator. You have time to read what he wrote."
+        }
       ]
     },
     {
@@ -1794,15 +1813,15 @@
       "lines": [
         {
           "speaker": "narration",
-          "text": "The amber field holds one steady note. A glyph has closed around {friend}'s wrist like a lock. You watch for a breath that doesn't come."
+          "text": "You wait for {friend}’s chest to move. The amber makes the smallest things look as if they are breathing. You watch the sleeve until you know it is the light."
         },
         {
           "speaker": "narration",
-          "text": "There is no safe release now. But the rings are still turning. Their markings, the bindings and the mana returns can show where Vane went wrong."
+          "text": "A line of light runs down to the glyph at {friend}’s wrist and comes back to the regulator. The glyph stays shut. The regulator and Vane’s records can still tell you when and why it closed."
         },
         {
           "speaker": "narration",
-          "text": "You can't bring {friend} out this time. You can bring out what you learn."
+          "text": "You can come straight back through the gate now that you know its counterstroke. Find something here that will make Vane listen before the lock closes again."
         }
       ]
     },
@@ -1888,7 +1907,7 @@
       "id": "knowledge_terminal_coupling_observed",
       "category": "intel",
       "title": "The anchor lock you could not stop",
-      "entryText": "You found {friend} beyond help. The fading rings leave a rough time for the lock, not an exact mark. Calibrate the phase regulator using the anchor protocol and the ritual layout. The apparatus remains readable even after the lock."
+      "entryText": "You found {friend} beyond help. The pulse was still returning to the regulator after the wrist glyph closed. Read the layout and anchor bindings, then calibrate the regulator to learn when the lock closes. You can finish the investigation here and carry the evidence straight back through the gate in another loop."
     },
     {
       "id": "knowledge_terminal_coupling_exact",

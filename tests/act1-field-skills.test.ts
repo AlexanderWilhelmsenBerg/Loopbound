@@ -69,17 +69,22 @@ describe("Act-1 mundane field curricula", () => {
     expect(g.performAction("act_track_compare_hollow_prints")).toBe(false);
     g.state.loop.currentRegionId = "forest_path";
     expect(g.performAction("act_track_check_forest_crossing")).toBe(false);
+    expect(g.methodBlockedReason(g.content.actions.act_track_check_forest_crossing.methods[0]))
+      .toContain("before stopping at the seep");
     reset();
     g.state.loop.currentRegionId = "forest_path";
     finish("act_track_check_forest_crossing");
     expect(getSkillCompetence(g.state, "tracking")).toBeGreaterThanOrEqual(5);
     g.state.loop.currentRegionId = "amulet_hollow";
     expect(g.performAction("act_follow_animal_trail")).toBe(false);
+    expect(g.methodBlockedReason(g.content.actions.act_follow_animal_trail.methods[0]))
+      .toContain("start here next time");
     reset();
     expect(g.performAction("act_track_compare_hollow_prints")).toBe(false);
     finish("act_follow_animal_trail");
     expect(g.state.flags.tracked_first_animal).toBe(true);
     expect(g.state.persistent.journal.topics).toContain("topic_hollow_fresh_trail");
+    expect(g.state.loop.log.some(entry => entry.text.includes("bark rubbed smooth"))).toBe(true);
     expect(g.performAction("act_follow_animal_trail")).toBe(false);
 
     const trail = g.content.regions.amulet_hollow.exploration!.milestones

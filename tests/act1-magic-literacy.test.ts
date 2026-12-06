@@ -18,7 +18,7 @@ function open(g: ReturnType<typeof fixture>, withReferences = true) {
   g.state.loop.resources.sema_archive_key = D(1);
   finish(g, "act_rare_magic_shelf", "m_open_magic_cabinet");
   if (withReferences) {
-    for (let i = 0; i < 4; i++) finish(g, "act_read_magic_foundation_glyphs");
+    finish(g, "act_read_magic_foundation_glyphs");
     g.state.flags.magic_reference_scrolls_seen = true;
     expect(g.importSave(g.exportSave())).toBe(true);
     expect(g.state.flags.magic_reference_sources_legacy).toBe(true);
@@ -49,7 +49,7 @@ describe("Act-1 cabinet literacy and source ladder", () => {
 
   it("points new saves toward scroll journeys without offering the legacy table", () => {
     const g = fixture(); open(g, false);
-    for (let i = 0; i < 4; i++) finish(g, "act_read_magic_foundation_glyphs");
+    finish(g, "act_read_magic_foundation_glyphs");
     finish(g, "act_find_sema_reference_scrolls");
     expect(g.importSave(g.exportSave())).toBe(true);
     expect(g.state.flags.magic_reference_sources_legacy).not.toBe(true);
@@ -73,7 +73,7 @@ describe("Act-1 cabinet literacy and source ladder", () => {
   it.each(ALL_SCHOOLS)("teaches %s foundations without an Aptitude prerequisite or XP reward", (school) => {
     const g = fixture(); open(g, school !== "glyphs");
     const id = `act_read_magic_foundation_${school}`;
-    for (let i = 0; i < 4; i++) finish(g, id);
+    for (let i = 0; i < (school === "glyphs" ? 1 : 4); i++) finish(g, id);
     expect(g.state.persistent.progress[`work_magic_foundation_${school}`]).toBe(100);
     expect(g.state.flags[`magic_${school}_foundation_known`]).toBe(true);
     expect(g.state.persistent.aptitude[school].level).toBe(0);
@@ -156,11 +156,21 @@ describe("Act-1 cabinet literacy and source ladder", () => {
     expect(g.state.loop.resources.sema_archive_key.eq(0)).toBe(true);
   });
 
-  it("keeps public teacher first sources accessible without the cabinet", () => {
-    const g = fixture(); g.state.loop.resources.gold = D(100);
-    for (const [action, school] of [["act_lecture_glyphs", "glyphs"], ["act_lecture_life", "life"], ["act_visit_tinker", "magitek"]] as const) {
-      finish(g, action); expect(g.state.flags[`school_${school}_known`]).toBe(true);
-    }
-    expect(g.state.flags.magic_cabinet_seen).not.toBe(true);
+  it("requires a successful applied repair after reading to start Glyphs practice", () => {
+    const g = fixture();
+    open(g, false);
+    finish(g, "act_read_magic_foundation_glyphs");
+    expect(g.schoolDiscovered("glyphs")).toBe(true);
+    expect(g.startStudy("glyphs")).toBe(false);
+    expect(g.state.persistent.aptitude.glyphs.xp.eq(0)).toBe(true);
+    expect(g.performAction("act_practice_first_shrine_glyph")).toBe(false);
+    g.state.loop.currentRegionId = "amulet_hollow";
+    expect(g.state.persistent.journal.topics).not.toContain("poi_hollow_shrine");
+    finish(g, "act_practice_first_shrine_glyph");
+    expect(g.state.persistent.journal.topics).toContain("poi_hollow_shrine");
+    expect(g.state.persistent.journal.topics).toContain("topic_glyph_first_repair");
+    expect(g.state.persistent.aptitude.glyphs.level).toBe(0);
+    expect(g.state.persistent.aptitude.glyphs.xp.gt(0)).toBe(true);
+    expect(g.startStudy("glyphs")).toBe(true);
   });
 });

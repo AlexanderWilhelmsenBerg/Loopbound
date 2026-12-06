@@ -490,7 +490,7 @@
     {
       "id": "act_track_compare_hollow_prints",
       "displayName": "Compare prints at the seep",
-      "description": "The uphill prints have dry edges. Kneel where the nearer prints cross water: their edges are still folding when you find them, but the movement downstream is already gone.",
+      "description": "Dry prints climb toward the deer trail. At the seep, water is still trickling into a deeper print. Find which way it points before the rim washes away.",
       "regionId": "amulet_hollow",
       "category": "Search",
       "exertion": "Light",
@@ -562,7 +562,7 @@
     {
       "id": "act_track_check_forest_crossing",
       "displayName": "Check the crossing on Forest Path",
-      "description": "Get to the split below Forest Path while the remembered tracks are fresh. The deer step out uphill; the deeper print cuts back toward the Hollow and disappears into bracken.",
+      "description": "Get to the split below Forest Path before water spreads over the prints. The hillside is clear enough to see where the animals separate.",
       "regionId": "forest_path",
       "category": "Search",
       "exertion": "Light",
@@ -614,7 +614,7 @@
               "equals": false
             }
           ],
-          "lockedHint": "You missed the crossing on this pass. Get here before examining the seep on a later loop."
+          "lockedHint": "fresh prints at the crossing. On another loop, go straight to the split below Forest Path before stopping at the seep"
         }
       ],
       "persistentWork": {
@@ -642,7 +642,7 @@
     {
       "id": "act_follow_animal_trail",
       "displayName": "Follow the animal trail",
-      "description": "Begin near the earlier print, then check the branch you saw from Forest Path. You now know not to follow the deer uphill.",
+      "description": "Start at the seep. Where the narrow prints climb, follow the deeper track back into the bracken before the wet marks disappear.",
       "regionId": "amulet_hollow",
       "repeatable": true,
       "visibleIf": [
@@ -679,6 +679,10 @@
           {
             "type": "grantJournal",
             "topicId": "topic_hollow_fresh_trail"
+          },
+          {
+            "type": "log",
+            "text": "The deep prints bend away from the deer trail. Under the bracken you find bark rubbed smooth at knee height. Something heavy has been bedding here."
           }
         ]
       },
@@ -686,7 +690,7 @@
         {
           "id": "m_follow_animal_trail",
           "label": "Follow the connected signs",
-          "lockedHint": "Start a fresh pass at the Hollow; the trail went cold while you followed the crossing.",
+          "lockedHint": "practice reading mixed tracks and a fresh pass from the seep. If you stopped at the crossing this loop, start here next time",
           "primaryStat": "instruction:tracking",
           "animationCategory": "explore",
           "baseTimeCostSec": 900,
@@ -719,8 +723,8 @@
     },
     {
       "id": "act_identify_sema_inkcap",
-      "displayName": "Taste the pale-rib mushroom",
-      "description": "On the sheltered side of the fallen birch, pale ribs run like spokes. Compare it with the dark-ring specimen you remember and risk a bite.",
+      "displayName": "Identify the pale-rib mushroom",
+      "description": "Pale ribs run like spokes under a cap on the sheltered side of the birch. Something dark smudges the leaf below it.",
       "regionId": "amulet_hollow",
       "category": "Consume",
       "exertion": "Light",
@@ -745,6 +749,33 @@
         }
       ],
       "methods": [
+        {
+          "id": "m_compare_sema_inkcap",
+          "label": "Rub the pale ribs across the scrap",
+          "baseTimeCostSec": 900,
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "gather",
+          "category": "Explore",
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "discoveredIf": [
+            { "type": "flag", "flag": "mycology_curriculum_known", "equals": true }
+          ],
+          "requirements": [
+            { "type": "flag", "flag": "sema_lanterncap_rejected", "equals": true }
+          ],
+          "lockedHint": "Another cap to compare it with. Sema could look at the dimpled one.",
+          "skillRelationship": {
+            "skillId": "mycology",
+            "performance": "none",
+            "practice": {
+              "quality": 2,
+              "challengeProfileId": "adaptive_self_practice"
+            }
+          }
+        },
         {
           "id": "m_identify_sema_inkcap",
           "label": "Taste the pale-rib specimen",
@@ -801,7 +832,7 @@
           },
           {
             "type": "log",
-            "text": "Your stomach knots. Then a black stain spreads on your thumb: exactly what Sema needs for ink."
+            "text": "A black stain spreads on your thumb when you handle the pale ribs. The silver-gill inkcap grows on the sheltered side of the birch."
           }
         ]
       }
@@ -848,7 +879,7 @@
     {
       "id": "act_hunt_boar",
       "displayName": "Hunt the boar",
-      "description": "Follow the boar’s fresh passage and approach from cover. Leave yourself a way out before you commit.",
+      "description": "The bracken shifts where the boar beds down. There is cover along the seep and room to retreat between the birches. The open bank is quicker to cross.",
       "regionId": "amulet_hollow",
       "category": "Hunt",
       "exertion": "Heavy",
@@ -1934,13 +1965,13 @@
       "id": "topic_tracking_hollow_prints",
       "category": "intel",
       "title": "Wet Edges at the Seep",
-      "entryText": "Water was still folding into the deep prints, but you had already missed the animal. On another loop, go to the fork below Forest Path first and see where it cuts back."
+      "entryText": "The deep print pointed toward the crossing as water filled it. By the time you made out the toe, the stream had blurred the trail downstream. Next loop, go straight to the split below Forest Path and catch the prints before the water spreads."
     },
     {
       "id": "topic_tracking_forest_crossing",
       "category": "intel",
       "title": "The Crossing Doubles Back",
-      "entryText": "The deer go uphill, but the heavier animal breaks toward the Hollow bracken. Now you know why you lost it: next loop, pick up the fresh trail at the seep and take the bracken branch."
+      "entryText": "You saw narrow deer slots climbing the dry slope. The heavier print turned toward the Hollow and broke a bracken stem pointing in. The wet prints had blurred by the time you could tell them apart. Start at the seep on your next loop and take the branch into the bracken."
     },
     {
       "id": "topic_unknown_fungus_poison",
@@ -1970,7 +2001,7 @@
       "id": "topic_hollow_boar_charge",
       "category": "intel",
       "title": "No Room to Turn",
-      "entryText": "The boar turned faster than you could step back. Next time, check the wind and find a retreat before leaving cover. Toren knows this ground."
+      "entryText": "When the boar charged, the open bank was still behind you. The birches would have given you a shorter way back into cover. Ask Toren how to approach the bed from the seep with the wind in your face."
     }
   ],
   "flagsDefined": ["tracking_hollow_prints_read", "tracking_forest_crossing_read"]

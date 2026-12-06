@@ -34,6 +34,13 @@ export function nextLoopLead(g: Game): string | null {
   if (g.summary.interruptedAction && g.summary.interruptedAction.actionLabel === g.content.actions.act_camp_guarded_approach?.displayName && topics.includes("topic_camp_guarded_approach")) {
     return "Reaching the camp’s edge isn’t getting inside. Return to Forest Path and look for a covered approach rather than using the cart track again.";
   }
+  if (g.summary.interruptedAction?.actionLabel === g.content.actions.act_taste_unknown_fungus?.displayName &&
+    topics.includes("topic_hollow_dark_ring") && !g.state.flags.silver_gill_inkcap_identified) {
+    return "You remember the dark ring near the foot and the weakness that followed. At the birch, check which caps have that ring before you try anything else.";
+  }
+  if (g.state.loop.journalGainedThisLoop.includes("topic_bram_aftermath")) {
+    return "You can go straight to the split yew off Forest Path next time. If you get there earlier, you may be able to reach the traveler alive.";
+  }
   return null;
 }
 

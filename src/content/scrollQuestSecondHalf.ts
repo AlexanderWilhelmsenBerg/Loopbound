@@ -14,7 +14,7 @@ export const scrollQuestSecondHalf: ScrollQuestSpec[] = [
     intro: {
       regionId: "village_bellhollow",
       title: "Ask Poll why the flood bell rang",
-      description: "The river is low, but the flood bell sent the ferryman running. Poll has a work order and wants a witness at the other end of the relay.",
+      description: "The ferryman left his boat to move the market baskets uphill when the flood bell rang. The river never rose. Poll needs someone at the landing to see which bell answers.",
       label: "Read Poll’s work order",
       memory: "Poll marked the birch relay beyond Bellhollow. Before changing any fittings, see which bell answers a ferry call.",
       seconds: 900,
@@ -22,9 +22,9 @@ export const scrollQuestSecondHalf: ScrollQuestSpec[] = [
     observe: {
       regionId: "bell_relay",
       title: "Watch the wrong bell answer",
-      description: "Ring for the ferry from the relay test post. Only one hammer should lift. The failed test fuses the slipping contact, so this fitting won't answer another call today.",
+      description: "The ferryman waits by the mooring rope. Ring for him from the test post and watch both hammers.",
       label: "Run a ferry-call test",
-      memory: "The ferry pulse jumped into the flood contact as the hammer fell. The scorched fitting has three notches; next loop, get Poll's three-notch spare before making a call.",
+      memory: "The flood hammer lifted and the ferryman dropped the rope. The scorched contact that carried the signal has three notches. Poll keeps the matching spare in his shallow parts drawer.",
       seconds: 1500,
     },
     gather: {
@@ -38,17 +38,17 @@ export const scrollQuestSecondHalf: ScrollQuestSpec[] = [
     trial: {
       regionId: "bell_relay",
       title: "Make the ferry bell answer on its own",
-      description: "Fit the spare and isolate the ferry call. The contact blackens, but only the little bell rings. Poll's schematic scroll explains why the repair held for that signal.",
+      description: "Fit the spare and try to give the ferryman just the signal he asked for. Poll is watching the relay from the landing.",
       label: "Fit the contact and test the ferry call",
-      memory: "The two bells share a return. You've learned the first schematic. On a new loop, bring another spare and test the flood call too, before the contacts blacken.",
+      memory: "Only the little bell rang. The ferryman took up his oar, and Poll showed you the schematic for the shared return. Fit another spare on a fresh attempt and check that the flood call still works on its own.",
       seconds: 2100,
     },
     reward: {
       regionId: "bell_relay",
       title: "Prove the two bells can disagree",
-      description: "Use a fresh contact to test both signals and trace the one return they share. The chart under the relay lid gives you the working instrument pattern.",
+      description: "Use a fresh contact to test both calls. The ferryman waits for the little bell before setting off, while Poll watches the flood hammer.",
       label: "Test both calls and read the detection scroll",
-      memory: "A detector has to distinguish the intended signal from one that arrives by a shared path. You can reconstruct the scroll's instrument pattern without returning to the bell.",
+      memory: "The boat left on the little bell. The flood hammer stayed still until you called it separately. The chart under the relay lid shows how a detector can distinguish signals that share a return.",
       seconds: 2400,
     },
   },
@@ -65,7 +65,7 @@ export const scrollQuestSecondHalf: ScrollQuestSpec[] = [
     intro: {
       regionId: "village_bellhollow",
       title: "Examine the quarryman’s spoiled marker",
-      description: "The quarryman brought a marker back from the old assay bench. The slate changed colour but its maker's stamp disappeared. The discarded samples are still up in the quarry.",
+      description: "The quarryman cannot return a batch of tiles without the yard's stamp. He shows you a marker from the assay bench. The slate changed colour, and the stamp vanished.",
       label: "Follow the assayer’s return docket",
       memory: "The spoiled marker came from the cut above Forest Path. At the bench, work out which layer was changed and which was lost.",
       seconds: 1200,
@@ -73,9 +73,9 @@ export const scrollQuestSecondHalf: ScrollQuestSpec[] = [
     observe: {
       regionId: "slate_quarry",
       title: "Read the split through the marker",
-      description: "Split the spoiled sample along its seam. Under the surface is a thin mica ribbon, missing where the stamp was. The only intact comparison flake in the tray crumbles during the test.",
+      description: "The assayer leaves the spoiled marker in a tray beside a whole flake. Split the damaged edge and compare it with the untouched one.",
       label: "Compare the face and the seam",
-      memory: "The maker's impression follows a pale mica seam, not the dark face. Next loop, bring a loose pale-veined flake from the Hollow's spring outflow before trying the assay.",
+      memory: "The impression runs into the pale mica vein. The conversion broke that vein, and the comparison flake crumbled when you lifted it. Loose slate at the Hollow spring's outflow has the same pale seam.",
       seconds: 1800,
     },
     gather: {
@@ -89,17 +89,17 @@ export const scrollQuestSecondHalf: ScrollQuestSpec[] = [
     trial: {
       regionId: "slate_quarry",
       title: "Change the slate around the mark",
-      description: "Compare your flake with the assayer's marked reference. Change the face while keeping the vein continuous, then read the working in the conversion scroll.",
+      description: "Put the inspected sample next to the quarryman's marker. Make the conversion on the face and compare the marks where the two pieces meet.",
       label: "Try the conversion on the reference face",
-      memory: "The vein carries the impression. You can repeat the first conversion. On a later loop, bring another flake and preserve the vein's thickness as well as its shape.",
+      memory: "The stamp remained inside the vein of the converted flake, right through the test cut. The assayer let you read the first conversion. Try another flake and keep the vein's thickness as well as its shape.",
       seconds: 2400,
     },
     reward: {
       regionId: "slate_quarry",
       title: "Restore the quarry maker’s mark",
-      description: "On a fresh flake, balance both layers instead of just the visible one. Reproduce the stamp with the assayer's ratios, then read the scroll beside the original mark.",
+      description: "On a fresh flake, test the assayer's ratios against both layers. The quarryman holds the spoiled marker ready for comparison.",
       label: "Restore the stamp and study the ratios scroll",
-      memory: "Copying a surface is not preserving a structure. The restored mark gives you a working example of the assayer's ratios.",
+      memory: "The quarryman rubbed chalk into the restored stamp. He could read the yard's mark from the edge as well as the face. The assayer's ratios show how to preserve the structure under a changed surface.",
       seconds: 2700,
     },
   },
@@ -129,9 +129,9 @@ export const scrollQuestSecondHalf: ScrollQuestSpec[] = [
     observe: {
       regionId: "charcoal_ring",
       title: "Try each working against the empty seal",
-      description: "Send the spark and the channel separately. You see where each reflection stops. Testing blacks out the seal's temporary witness slips, so there is nothing left to read in a combined run today.",
+      description: "There is a thin slip at the end of each groove. Send the spark and the channel separately and watch where they leave their marks.",
       label: "Trace both responses without joining them",
-      memory: "The channel needs to settle where the spark's reflection fades. Next loop, take unmarked witness slips from the bandit supply rack before testing the joined working.",
+      memory: "The spark left a charred dot on one slip. The channel left a line ending at the same place on the other. Both slips are spent. Bring a fresh pair from the bandit supply rack and set the channel before you introduce the spark.",
       seconds: 1800,
     },
     gather: {
@@ -145,7 +145,7 @@ export const scrollQuestSecondHalf: ScrollQuestSpec[] = [
     trial: {
       regionId: "charcoal_ring",
       title: "Join the two workings in the learned order",
-      description: "Set the channel, let the reflection settle, then introduce the spark. The witness mark confirms which margin was right and lets you read the first working from the stolen scroll.",
+      description: "Lay fresh slips beside the grooves and choose which working to start. Compare the new marks to the two sets of stolen notes.",
       label: "Run the two currents through the witness seal",
       memory: "Channel first, spark second. The first working is now yours. On a new loop, bring fresh slips and keep the braid joined when the return pulls against it.",
       seconds: 2400,
@@ -153,9 +153,9 @@ export const scrollQuestSecondHalf: ScrollQuestSpec[] = [
     reward: {
       regionId: "charcoal_ring",
       title: "Keep the double braid joined through the return",
-      description: "Lay a new set of slips and repeat the learned order. Guide the returning spark into the second groove rather than letting it tear the first working apart.",
+      description: "Lay a new pair of slips and repeat the learned order. Watch the second groove when the spark comes back against the channel.",
       label: "Hold the return and study the double-braid scroll",
-      memory: "The braid needs a path for its return as well as its start. You know how to keep both workings joined when the direction changes.",
+      memory: "A mark on the second slip shows the spark came back without breaking the braid. When comparing workings, look for where the current returns as well as where it enters.",
       seconds: 2700,
     },
   },

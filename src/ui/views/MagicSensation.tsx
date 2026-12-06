@@ -2,8 +2,10 @@ import { magicInstabilityCue } from "../../engine/magicInstability";
 import { game } from "../gameInstance";
 
 const SENSATION = {
+  tingling: "The tips of your fingers prickle for a while.",
+  lingering: "There’s a taste like old pennies. It stays when you swallow.",
   steady: "Quiet. Nothing keeps pulling after you let go.",
-  strained: "A small, persistent pull behind the teeth. The last working hasn't settled.",
+  strained: "A pull behind your teeth stays after you let go. Adding to it would be a gamble.",
   critical: "The pull won't let go. Another working could turn it back through you.",
 } as const;
 
@@ -16,5 +18,11 @@ export function MagicSensation() {
   const localWorking = g.visibleActions().some(action => action.methods.some(method =>
     g.methodDiscovered(method) && method.grants?.some(grant => grant.type === "magicInstability")));
   if (!localWorking && sense === "steady") return null;
-  return <p className="hint magic-sensation" aria-live="polite"><strong>Magic Sense:</strong> {SENSATION[sense]}</p>;
+  const understood = sense !== "tingling" && sense !== "lingering";
+  return (
+    <p className="hint magic-sensation" aria-live="polite">
+      {understood && <><strong>Magic Sense:</strong>{" "}</>}
+      {SENSATION[sense]}
+    </p>
+  );
 }

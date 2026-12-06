@@ -3,7 +3,7 @@ import { game, useGameRev } from "../gameInstance";
 import { fmtLoopTime } from "../../engine/num";
 import { AdminView } from "./AdminView";
 
-export function SettingsView() {
+export function SettingsView({ onWipe }: { onWipe: () => void }) {
   useGameRev();
   const g = game();
   const s = g.state.settings;
@@ -132,11 +132,7 @@ export function SettingsView() {
           </button>
           <button
             className="danger"
-            onClick={() => {
-              if (window.confirm("Really erase everything? Every loop, every memory, every journal page. This cannot be undone.")) {
-                void g.wipeSave();
-              }
-            }}
+            onClick={onWipe}
           >
             Wipe save
           </button>

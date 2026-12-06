@@ -52,6 +52,23 @@ function fixture() {
 }
 
 describe("Maren's wild-plant commission", () => {
+  it("lets you use a real batch at the landing and retain what you observed", () => {
+    const { g, travel, finish, pairToBench } = fixture();
+    travel(town);
+    finish("act_scroll_magitek_intro");
+    finish(request);
+    travel(hollow);
+    pairToBench(true);
+    finish(brew);
+    travel("bell_relay");
+    const before = g.state.loop.resources.food_ration;
+    finish("act_dress_ferryman_knuckles");
+    expect(g.state.persistent.journal.topics).toContain("topic_ferryman_dressing");
+    expect(g.state.loop.resources.trail_dressing.eq(0)).toBe(true);
+    expect(g.state.loop.resources.food_ration.eq(before.add(1))).toBe(true);
+    expect(g.performAction("act_dress_ferryman_knuckles")).toBe(false);
+  });
+
   it("defers construction without deleting or disabling a legacy garden already owned this loop", () => {
     const { g, travel, finish } = fixture();
     const garden = "gen_herb_garden";

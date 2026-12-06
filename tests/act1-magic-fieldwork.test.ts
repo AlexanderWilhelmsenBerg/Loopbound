@@ -35,6 +35,7 @@ describe("Act 1 applied Magic Sense", () => {
     for (let loop = 1; loop <= 3; loop++) {
       expect(magicInstabilityCue(g.state)).toBeNull();
       finish(g, draw);
+      expect(magicInstabilityCue(g.state)).toBe("lingering");
       finish(g, draw);
       expect(g.state.loop.resources.mana.gte(80)).toBe(true); // The existing force route can still fund itself.
       expect(g.state.loop.ended).toBeNull();
@@ -53,10 +54,16 @@ describe("Act 1 applied Magic Sense", () => {
     expect(magicInstabilityCue(g.state)).toBe("strained");
     finish(g, "act_firebolt_drill");
     finish(g, "act_firebolt_drill");
+    expect(magicInstabilityCue(g.state)).toBe("strained");
+    restart(g);
+    for (let i = 0; i < 2; i++) {
+      finish(g, draw); finish(g, draw); finish(g, draw); restart(g);
+    }
+    finish(g, draw); finish(g, draw);
     expect(magicInstabilityCue(g.state)).toBe("critical");
     g.state.persistent.journal.topics.push("poi_hollow_spring");
     finish(g, "act_ground_strain_at_spring");
-    expect(magicInstabilityCue(g.state)).toBe("steady");
+    expect(magicInstabilityCue(g.state)).toBe("strained");
     finish(g, "act_firebolt_drill");
     expect(g.state.loop.ended).toBeNull();
   });
@@ -125,7 +132,7 @@ describe("Act 1 applied Magic Sense", () => {
     finish(g, "act_read_tower_spill");
     expect(g.state.persistent.journal.topics).toContain("topic_magic_tower_spill");
     finish(g, "act_ground_strain_at_tower");
-    expect(magicInstabilityCue(g.state)).toBe("steady");
+    expect(magicInstabilityCue(g.state)).toBe("strained");
     expect(g.state.loop.worldState.terminal_coupling).toBe("unresolved");
     expect(g.state.loop.worldState.ward_released).not.toBe(true);
   });
