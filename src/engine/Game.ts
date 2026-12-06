@@ -144,6 +144,7 @@ export class Game {
    *  must not replay, and a restored dialogue resumes without re-logging. */
   private loggedDialogueLines = new Set<string>();
   private saveChain: Promise<void> = Promise.resolve();
+  private wipingSave = false;
 
   constructor(content: ContentIndex) {
     this.content = content;
@@ -356,7 +357,7 @@ export class Game {
   }
 
   simPaused(): boolean {
-    if (!this.state.meta.protagonistGender) return true; // character select
+    if (this.wipingSave || !this.state.meta.protagonistGender) return true; // restart or character select
     if (this.summary) return true; // loop-summary prestige screen
     if (this.state.loop.ended) return true;
     if (this.activeDialogue && this.activeDialogue.def.pausesSim) return true;
@@ -1777,7 +1778,7 @@ export class Game {
    *  order they were opened — an autosave racing a pagehide save could persist
    *  the older snapshot and lose a settled loop. */
   save(): Promise<void> {
-    if (!this.adapter || !this.state) return Promise.resolve();
+    if (this.wipingSave || !this.adapter || !this.state) return Promise.resolve();
     this.state.meta.lastSeenAt = Date.now();
     const payload = serializeGameState(this.state);
     this.saveChain = this.saveChain
@@ -1811,11 +1812,25 @@ export class Game {
   }
 
   async wipeSave(): Promise<void> {
-    await this.adapter?.clear(SAVE_KEY);
-    this.state = this.freshState();
-    this.summary = null;
-    this.activeDialogue = null;
-    this.dialogueQueue = [];
+    if (this.wipingSave) return;
+    this.wipingSave = true;
+    try {
+      // Drain queued writes and block new ones until the old save is gone.
+      // Backgrounding the app must not bring the old campaign back.
+      await this.saveChain;
+      await this.adapter?.clear(SAVE_KEY);
+      this.state = this.freshState();
+      this.summary = null;
+      this.activeDialogue = null;
+      this.dialogueQueue = [];
+      this.loggedDialogueLines.clear();
+      this.toasts = [];
+      this.offlineReport = null;
+      this.currentMusicCue = "";
+      this.sinceAutosaveSec = 0;
+    } finally {
+      this.wipingSave = false;
+    }
     this.notify();
   }
 
@@ -1824,6 +1839,7 @@ export class Game {
   /** Fast-forward pass on load: analytic generator output + study XP, capped.
    *  Task completions / events fire naturally on the first live tick. */
   applyOfflineProgress(): void {
+    if (this.wipingSave) return;
     const now = Date.now();
     const awayRealSec = Math.max(0, (now - this.state.meta.lastSeenAt) / 1000);
     // A non-finite lastSeenAt (hand-edited or clipped save) used to slip past

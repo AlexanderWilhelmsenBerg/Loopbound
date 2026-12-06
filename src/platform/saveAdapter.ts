@@ -61,9 +61,10 @@ class IndexedDbAdapter implements SaveAdapter {
   async clear(key: string): Promise<void> {
     const store = await this.tx("readwrite");
     return new Promise((resolve, reject) => {
-      const req = store.delete(key);
-      req.onsuccess = () => resolve();
-      req.onerror = () => reject(req.error);
+      const tx = store.transaction;
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+      store.delete(key);
     });
   }
 }

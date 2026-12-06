@@ -38,6 +38,11 @@ const TABS: { id: Tab; glyph: string; label: string }[] = [
 
 export function App() {
   useGameRev();
+  return game().state.meta.protagonistGender ? <GameScreens /> : <CharacterSelect />;
+}
+
+function GameScreens() {
+  useGameRev();
   const [tab, setTab] = useState<Tab>("world");
   const [routeFocus, setRouteFocus] = useState<string>();
   const [focusInkcap, setFocusInkcap] = useState(false);
@@ -56,10 +61,6 @@ export function App() {
       tab === "journal" ? journalFound : Math.min(seen, journalFound),
     );
   }, [tab, journalFound]);
-
-  if (!g.state.meta.protagonistGender) {
-    return <CharacterSelect />;
-  }
 
   return (
     <div

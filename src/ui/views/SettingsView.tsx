@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { game, useGameRev } from "../gameInstance";
 import { fmtLoopTime } from "../../engine/num";
 import { AdminView } from "./AdminView";
@@ -7,6 +7,9 @@ export function SettingsView() {
   useGameRev();
   const g = game();
   const s = g.state.settings;
+  const restartDialog = useRef<HTMLDialogElement>(null);
+  const [restarting, setRestarting] = useState(false);
+  const [restartError, setRestartError] = useState("");
   const [importBlob, setImportBlob] = useState("");
   const [importMsg, setImportMsg] = useState("");
   // The Content Studio is a development tool. It lives here, behind a click,
@@ -19,9 +22,45 @@ export function SettingsView() {
     void g.save();
   };
 
+  const restartGame = async () => {
+    setRestarting(true);
+    setRestartError("");
+    try {
+      await g.wipeSave();
+    } catch {
+      setRestartError("Could not restart. Your current game is still open. Try again or export a backup.");
+    } finally {
+      setRestarting(false);
+    }
+  };
+
   return (
     <div className="view">
       <h2 className="screen-title">Settings</h2>
+
+      <div className="card">
+        <h3>Game</h3>
+        <p className="dim">Return to character selection and start from the beginning, not just the current loop.</p>
+        <button className="danger" onClick={() => {
+          setRestartError("");
+          restartDialog.current?.showModal();
+        }}>
+          Restart game
+        </button>
+        <dialog ref={restartDialog} className="restart-dialog"
+          aria-labelledby="restart-title" aria-describedby="restart-warning"
+          onCancel={(event) => { if (restarting) event.preventDefault(); }}>
+          <h3 id="restart-title">Restart the entire game?</h3>
+          <p id="restart-warning">This erases this save, including all loops, learned skills, map discoveries, and journal entries. Cancel and use Export save below if you want a backup.</p>
+          {restartError && <p role="alert">{restartError}</p>}
+          <div className="method-btns">
+            <button disabled={restarting} onClick={() => restartDialog.current?.close()}>Cancel</button>
+            <button className="danger" disabled={restarting} onClick={() => void restartGame()}>
+              {restarting ? "Restarting..." : "Erase save and restart"}
+            </button>
+          </div>
+        </dialog>
+      </div>
 
       <div className="card">
         <h3>Accessibility</h3>
@@ -129,16 +168,6 @@ export function SettingsView() {
             }}
           >
             Export save
-          </button>
-          <button
-            className="danger"
-            onClick={() => {
-              if (window.confirm("Really erase everything? Every loop, every memory, every journal page. This cannot be undone.")) {
-                void g.wipeSave();
-              }
-            }}
-          >
-            Wipe save
           </button>
         </div>
         <div style={{ marginTop: 10 }}>

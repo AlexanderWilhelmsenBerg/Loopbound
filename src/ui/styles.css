@@ -775,6 +775,19 @@ button.method-choice { width: 100%; }
 .dialogue-box .line { font-family: var(--font); font-size: 1.06em; line-height: 1.55; }
 .dialogue-box .choices { display: flex; flex-direction: column; gap: 8px; }
 
+.restart-dialog {
+  width: min(460px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  margin: auto;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-raise);
+  color: var(--text);
+}
+.restart-dialog::backdrop { background: rgba(10, 8, 18, 0.78); }
+.restart-dialog .method-btns { margin-top: 12px; flex-wrap: wrap; }
+
 .summary-box {
   background: var(--bg-raise);
   border: 1px solid var(--accent);
