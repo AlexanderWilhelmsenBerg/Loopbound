@@ -1,4 +1,4 @@
-import { bellhollowErrandRoutines, locationRoutines } from "../content/locationRoutines";
+import { bellhollowErrandRoutines, bramRescueRoutines, locationRoutines } from "../content/locationRoutines";
 import type { GameState } from "../model/types";
 
 type RoutineState = Pick<GameState, "loop" | "flags">;
@@ -27,8 +27,19 @@ export function locationRoutine({ loop, flags }: RoutineState): string | null {
   }
 
   if (currentRegionId === "village_bellhollow") {
+    if (worldState.wounded_traveler === "awake") return bramRescueRoutines.awake;
+    if (worldState.wounded_traveler === "in_bed") {
+      const lines = [bramRescueRoutines.bedside];
+      if (worldState.orm_sack_delivered_this_loop === true) lines.push(bramRescueRoutines.charcoal);
+      if (worldState.bram_bell_passage_this_loop === true) lines.push(bramRescueRoutines.bell);
+      return lines.join(" ");
+    }
     if (worldState.pike_storm_bell_fixed_this_loop === true) return bellhollowErrandRoutines.bell;
     if (worldState.orm_sack_delivered_this_loop === true) return bellhollowErrandRoutines.charcoal;
+  }
+
+  if (currentRegionId === "forest_path" && worldState.wounded_traveler === "on_handcart") {
+    return bramRescueRoutines.forest;
   }
 
   const routines = locationRoutines[currentRegionId];

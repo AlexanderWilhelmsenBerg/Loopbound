@@ -7,6 +7,7 @@ import banditCampJson from "./bandit-camp.json";
 import towerJson from "./tower.json";
 import wildHerbsJson from "./wild-herbs.json";
 import localErrandsJson from "./local-errands.json";
+import forestPathJson from "./forest-path.json";
 import orderJson from "./order.json";
 
 const SOURCE_PACKS = [
@@ -18,6 +19,7 @@ const SOURCE_PACKS = [
   towerJson,
   wildHerbsJson,
   localErrandsJson,
+  forestPathJson,
 ].map((pack) => pack as unknown as ContentPack);
 
 const ORDERED_KEYS = [

@@ -47,3 +47,28 @@ The freight, the handoff and the fitted guide belong to the current loop.
 The village map reflects either a walked survey or a visit to the loft
 with Orren. These are optional errands alongside the rescue, authored
 with the existing action, inventory, event and journal rules.
+
+## The split yew
+
+Bess notices torn coat cloth while looking for her cart pin. If you take
+Poll's sack, she points out the roots below the bend and offers a spare sack
+that Toren can use as a sling. You can also follow the drag mark and help
+Toren lift the traveler with what you find on the path.
+
+Loading has to finish before Day 1 at 06:00. If the traveler has already
+died, the climb back reveals how the shelter sits directly below the alder
+shelf. The journal keeps that approach and the clue to bring a dressing.
+On the next loop you can reach the split yew in two minutes. The rescue,
+Bess's spare sack and the repair of Orren's bell have to happen again.
+
+Toren takes twenty minutes to reach Bellhollow. If Orren's bell already
+works, the road watch can signal for a clear wagon lane and the trip takes
+ten minutes. After Bram arrives, the village acknowledges the people who
+helped. Poll brings coals to heat Maren's wash water if you delivered the
+charcoal, and Orren keeps the lane open if he cleared it for the cart.
+
+Bram rests at Maren's bench through the end of Day 1 and until Wren or
+Kestrel is rescued in this loop. On Short Clock the friend's rescue still
+has to finish before 05:00, and it buys the additional time Bram needs. In
+Standard, a successful rescue after the first day can also let Bram wake.
+His first conversation leaves a courier lead for Ashcourt.

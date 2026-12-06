@@ -15,6 +15,7 @@ const files = [
   "src/content/story/tower.json",
   "src/content/story/wild-herbs.json",
   "src/content/story/local-errands.json",
+  "src/content/story/forest-path.json",
 ];
 const categories = new Set([
   "Explore", "Search", "Gather", "Hunt", "Combat", "Craft", "Study", "Train",

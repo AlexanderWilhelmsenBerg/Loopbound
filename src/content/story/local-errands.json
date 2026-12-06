@@ -249,6 +249,7 @@
       "id": "evt_bess_hands_over_charcoal",
       "trigger": { "type": "actionPerformed", "actionId": "act_fetch_orm_charcoal" },
       "effects": [
+        { "type": "setLoopFlag", "flag": "bram_bess_help_this_loop", "value": true },
         { "type": "log", "text": "Bess braces her foot against the empty cart and nods at Poll’s chalk mark on the sack." },
         { "type": "showDialogue", "dialogueId": "dlg_bess_charcoal_shelf" }
       ]
@@ -300,7 +301,8 @@
       "pausesSim": true,
       "lines": [
         { "speaker": "bess_orm", "text": "A wet load won't take a spark. When the wheel pin snapped, I moved the sacks under the roots. The one with the chalk mark is Poll’s." },
-        { "speaker": "bess_orm", "text": "Tell him to strike my name off the slate when he opens it. Last week he paid me for the same load twice and then spent a day trying to work out why." }
+        { "speaker": "bess_orm", "text": "Tell him to strike my name off the slate when he opens it. Last week he paid me for the same load twice and then spent a day trying to work out why." },
+        { "speaker": "bess_orm", "text": "I saw a strip of good coat caught below the bend while I looked for the pin. Look down through the roots if you pass that way. Take the spare sack for your knees. It's wet down there." }
       ]
     },
     {
