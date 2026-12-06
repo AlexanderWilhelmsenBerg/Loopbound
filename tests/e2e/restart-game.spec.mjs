@@ -24,7 +24,7 @@ test("restart the whole game from Settings on a narrow screen", async ({ page })
   save.flags.wore_amulet_once = true;
   save.flags.map_known_village_bellhollow = true;
   save.persistent.journal.topics.push("topic_sema_commission");
-  await page.getByPlaceholder("Paste an exported save here to import.").fill(
+  await page.getByPlaceholder(/^Paste an exported save here to import/).fill(
     Buffer.from(JSON.stringify(save)).toString("base64")
   );
   await page.getByRole("button", { name: "Import save", exact: true }).click();
