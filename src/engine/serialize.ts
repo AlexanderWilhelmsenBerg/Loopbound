@@ -70,6 +70,19 @@ function repair(state: GameState): void {
   state.persistent = { ...blank, ...state.persistent };
   state.persistent.muscleMemory = { ...blank.muscleMemory, ...state.persistent.muscleMemory };
   state.persistent.journal = { ...blank.journal, ...state.persistent.journal };
+  state.persistent.loopHistory = Array.isArray(state.persistent.loopHistory)
+    ? state.persistent.loopHistory.filter((record) => record && Number.isFinite(record.loopNumber))
+    : [];
+  for (const record of state.persistent.loopHistory) {
+    const changes = record.journalChanges;
+    if (!changes) continue;
+    for (const key of ["topicIds", "loreIds", "outcomeIds"] as const) {
+      if (!Array.isArray(changes[key]) || changes[key].some((id) => typeof id !== "string")) {
+        delete record.journalChanges;
+        break;
+      }
+    }
+  }
   // Spreading `blank` only fills a *missing* key, so an imported `progress: null`
   // survives it and the first exploration sweep throws while writing into it.
   state.persistent.progress = { ...blank.progress, ...state.persistent.progress };
