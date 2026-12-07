@@ -185,13 +185,13 @@ const maren: JournalQuestDefinition = {
   ],
 };
 
-const fieldwork: JournalQuestDefinition[] = scrollQuests.map(({ school, observe, gather, trial, reward }) => {
+const fieldwork: JournalQuestDefinition[] = scrollQuests.map(({ school, site, intro, observe, gather, trial, reward }) => {
   const prefix = `scroll_${school}`;
   const observed = flag(`${prefix}_observed`);
   const tried = flag(`${prefix}_tried`);
   return {
     id: prefix,
-    title: observe.title,
+    title: site?.displayName ?? intro.title,
     introduced: [flag(`${prefix}_lead`)],
     steps: [
       { when: [flag(`magic_${school}_tier_2_known`)], status: "learned", text: "You remember both field scrolls." },
@@ -205,7 +205,7 @@ const fieldwork: JournalQuestDefinition[] = scrollQuests.map(({ school, observe,
       { when: [tried, carry(`${prefix}_supply`)], text: reward.title, action: `act_${prefix}_reward` },
       { when: [observed, carry(`${prefix}_supply`)], text: trial.title, action: `act_${prefix}_trial` },
       { when: [observed], text: gather.title, action: `act_${prefix}_gather` },
-      { text: observe.title, action: `act_${prefix}_observe` },
+      { text: intro.memory, action: `act_${prefix}_observe` },
     ],
   };
 });

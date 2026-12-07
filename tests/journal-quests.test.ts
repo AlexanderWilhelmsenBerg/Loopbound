@@ -168,6 +168,23 @@ describe("Quest journal", () => {
     expect(collectJournalChanges(g.state.loop).outcomeIds).not.toContain("friend_safe");
   });
 
+  it("shows the field lead without revealing what the player will find there", () => {
+    const g = liveGame("forest_path");
+    Object.assign(g.state.flags, { scroll_life_lead: true, map_known_witch_clearing: true });
+    expect(quest(g, "scroll_life")).toMatchObject({
+      title: "Witch's Clearing",
+      text: expect.stringContaining("green thread"),
+      destination: { id: "witch_clearing" },
+    });
+    expect(quest(g, "scroll_life")?.text).not.toContain("hare");
+    g.state.loop.currentRegionId = "witch_clearing";
+    finish(g, "act_scroll_life_observe");
+    expect(quest(g, "scroll_life")).toMatchObject({
+      status: "nextLoop",
+      detail: expect.stringContaining("pulse-root"),
+    });
+  });
+
   it("keeps older loop records without guessing which changes they had", () => {
     const g = liveGame("forest_path");
     g.state.persistent.loopHistory = [
