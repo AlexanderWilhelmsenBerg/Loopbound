@@ -44,8 +44,8 @@ const SCHOOL_DISCOVERY_FLAGS: Record<SchoolId, string> = {
 
 const SCHOOL_DISCOVERY_HINTS: Record<SchoolId, string> = {
   evocation: "Ask in Bellhollow about the dark ridge beacon.",
-  glyphs: "Old Sema in Bellhollow teaches letters that glow.",
-  magitek: "Poll the Tinker can explain why his machines hum like the amulet.",
+  glyphs: "Read Sema’s scroll, then try its repair mark at the Hollow shrine.",
+  magitek: "Follow the wrong bell with Poll and see where the signal goes.",
   manaControl: "Find the old mill and follow the current beyond the wheel.",
   life: "Ask Maren about the witch who treats living mana.",
   manaFusion: "Find a rare treatise on combining schools after learning two foundations.",
@@ -620,7 +620,7 @@ function patchedAct1Pack(): ContentPack {
 
   addKnowledgeAction(pack, {
     id: "act_rare_magic_shelf",
-    displayName: "Open Sema’s magic cabinet",
+    displayName: "Read with Sema at the cabinet",
     description:
       "Bellhollow's study hall owns a tiny locked cabinet of real magical texts. Most villages have none. Sema keeps the key.",
     regionId: "village_bellhollow",
@@ -631,7 +631,7 @@ function patchedAct1Pack(): ContentPack {
     visibleIf: [{ type: "flag", flag: "sema_commission_known", equals: true }],
     methods: [
       {
-        id: "m_open_magic_cabinet", label: "Open the cabinet",
+        id: "m_open_magic_cabinet", label: "Have Sema open the cabinet",
         discoveredIf: [{ type: "loopFlag", flag: "magic_cabinet_open", equals: false }],
         requirements: [{ type: "resourceAtLeast", resourceId: "sema_archive_key", amount: 1 }],
         lockedHint: "Sema’s cabinet key from this loop",
@@ -689,6 +689,72 @@ function patchedAct1Pack(): ContentPack {
   });
 
   addKnowledgeAction(pack, {
+    id: "act_follow_maren_to_fallen_birch",
+    displayName: "Look for Maren’s fallen birch",
+    description: "Follow the spring downhill and check both sides of each deadfall. Maren remembers a birch lying across the damp bank.",
+    regionId: "amulet_hollow",
+    category: "Search",
+    exertion: "Light",
+    persistence: ["persistentCompletion"],
+    repeatable: false,
+    visibleIf: [
+      { type: "flag", flag: "mycology_curriculum_known", equals: true },
+      { type: "flag", flag: "found_hollow_herbs", equals: false },
+    ],
+    methods: [{
+      id: "m_follow_maren_landmark", label: "Look downhill from the spring",
+      primaryStat: "instruction:fieldwork", animationCategory: "explore",
+      baseTimeCostSec: 1200, mastery: { taskRepGain: 0, groupRepGain: 0 },
+      grants: [{ type: "setFlag", flag: "found_hollow_herbs", value: true }],
+    }],
+  });
+  pack.storyEvents.push({
+    id: "evt_maren_fallen_birch", trigger: { type: "actionPerformed", actionId: "act_follow_maren_to_fallen_birch" },
+    effects: [
+      { type: "grantJournal", topicId: "poi_hollow_herb_banks" },
+      { type: "log", text: "The birch lies across the damp bank. Different caps grow on each side of the trunk." },
+    ],
+  });
+
+  addKnowledgeAction(pack, {
+    id: "act_practice_first_shrine_glyph",
+    displayName: "Try Sema’s repair mark",
+    description: "Follow Sema’s sketch west of the spring and find the three standing stones. Copy the repair mark across a cracked chip of slate to see whether it holds.",
+    regionId: "amulet_hollow",
+    category: "Study",
+    exertion: "Light",
+    persistence: ["persistentProgress", "persistentCompletion"],
+    repeatable: false,
+    visibleIf: [
+      { type: "flag", flag: "magic_glyphs_foundation_known", equals: true },
+      { type: "flag", flag: "school_glyphs_known", equals: false },
+    ],
+    methods: [{
+      ...lessonMethod("glyphs", 1, 1500),
+      id: "m_try_shrine_repair",
+      label: "Copy the repair across the break",
+      primaryStat: "instruction:fieldwork",
+      mastery: { taskRepGain: 0, groupRepGain: 0 },
+      grants: [
+        { type: "magicInstability", delta: 25 },
+        { type: "setFlag", flag: "school_glyphs_known", value: true },
+        { type: "aptitudeXp", school: "glyphs", amount: 12, sourceType: "appliedUse" },
+      ],
+    }],
+  });
+  (pack.journalTopics ??= []).push({
+    id: "topic_glyph_first_repair", title: "The Slate Held", category: "intel",
+    entryText: "You joined the line across the chip, and the slate held when you took your hand away. Your nail passed over the join without catching. You can now practise that stroke on your own.",
+  });
+  pack.storyEvents.push({
+    id: "evt_glyph_first_repair", trigger: { type: "actionPerformed", actionId: "act_practice_first_shrine_glyph" },
+    effects: [
+      { type: "grantJournal", topicId: "poi_hollow_shrine" },
+      { type: "grantJournal", topicId: "topic_glyph_first_repair" },
+    ], priority: 50,
+  });
+
+  addKnowledgeAction(pack, {
     id: "act_watch_hollow_shrine_glyphs",
     displayName: "Trace the shrine’s weathered marks",
     description: "Sema’s two marks look almost alike in the stone. You can catch the difference by chalking the crack and watching which branch stays lit. The stone will not answer twice to the same chalk.",
@@ -700,6 +766,7 @@ function patchedAct1Pack(): ContentPack {
     visibleIf: [
       { type: "journalTopic", topicId: "poi_hollow_shrine" },
       { type: "flag", flag: "magic_glyphs_foundation_known", equals: true },
+      { type: "flag", flag: "school_glyphs_known", equals: true },
       { type: "flag", flag: "magic_glyphs_tier_2_known", equals: false },
       { type: "flag", flag: "glyph_shrine_trace_known", equals: false },
     ],
@@ -715,7 +782,7 @@ function patchedAct1Pack(): ContentPack {
   });
   (pack.journalTopics ??= []).push({
     id: "topic_glyph_shrine_trace", title: "The Branch That Stayed Lit", category: "intel",
-    entryText: "The repair mark continues through the crack. The warning stops at the lip. With fresh stone and first-tier Glyphs next loop, trace the line that continues instead of the one that tells you to stop.",
+    entryText: "The repair mark continues through the crack. The warning ends in a short stroke across the lip, like a bar over a door. With fresh stone and first-tier Glyphs next loop, trace the line that continues.",
   });
   pack.storyEvents.push({
     id: "evt_glyph_shrine_trace", trigger: { type: "actionPerformed", actionId: "act_watch_hollow_shrine_glyphs" },

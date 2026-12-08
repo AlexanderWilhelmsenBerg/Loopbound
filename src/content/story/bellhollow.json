@@ -33,114 +33,6 @@
       ]
     },
     {
-      "id": "act_lecture_glyphs",
-      "displayName": "Glyph lessons at the study hall",
-      "description": "Instruction — the fast lane. Old Sema charges five coins and spares no student.",
-      "regionId": "village_bellhollow",
-      "methods": [
-        {
-          "id": "m_lecture",
-          "label": "Attend",
-          "primaryStat": "aptitude:glyphs",
-          "animationCategory": "study_lecture",
-          "baseTimeCostSec": 600,
-          "costs": [
-            {
-              "resourceId": "gold",
-              "amount": 5
-            }
-          ],
-          "grants": [
-            {
-              "type": "aptitudeXp",
-              "school": "glyphs",
-              "amount": 40,
-              "sourceType": "instruction"
-            }
-          ]
-        }
-      ],
-      "category": "Study",
-      "exertion": "None",
-      "persistence": [
-        "persistentProgress",
-        "persistentCompletion",
-        "persistentMastery"
-      ]
-    },
-    {
-      "id": "act_lecture_life",
-      "displayName": "Assist Maren the herbalist",
-      "description": "Half chores, half masterclass in living things.",
-      "regionId": "village_bellhollow",
-      "methods": [
-        {
-          "id": "m_assist",
-          "label": "Assist",
-          "primaryStat": "aptitude:life",
-          "animationCategory": "study_lecture",
-          "baseTimeCostSec": 600,
-          "grants": [
-            {
-              "type": "aptitudeXp",
-              "school": "life",
-              "amount": 40,
-              "sourceType": "instruction"
-            },
-            {
-              "type": "resource",
-              "resourceId": "herbs",
-              "amount": 3
-            }
-          ]
-        }
-      ],
-      "category": "Study",
-      "exertion": "Light",
-      "persistence": [
-        "loopLocalPhysicalOutcome",
-        "persistentProgress",
-        "persistentCompletion",
-        "persistentMastery"
-      ]
-    },
-    {
-      "id": "act_visit_tinker",
-      "displayName": "Haunt Poll's workshop",
-      "description": "Poll narrates everything he builds. For five coins he'll even let you hold the spanner.",
-      "regionId": "village_bellhollow",
-      "methods": [
-        {
-          "id": "m_tinker",
-          "label": "Apprentice yourself",
-          "primaryStat": "aptitude:magitek",
-          "animationCategory": "craft_magitek",
-          "baseTimeCostSec": 600,
-          "costs": [
-            {
-              "resourceId": "gold",
-              "amount": 5
-            }
-          ],
-          "grants": [
-            {
-              "type": "aptitudeXp",
-              "school": "magitek",
-              "amount": 40,
-              "sourceType": "instruction"
-            }
-          ]
-        }
-      ],
-      "category": "Study",
-      "exertion": "Light",
-      "persistence": [
-        "persistentProgress",
-        "persistentCompletion",
-        "persistentMastery"
-      ]
-    },
-    {
       "id": "act_demonstrate_swordsmanship_to_serah",
       "displayName": "Show Serah your sword form",
       "description": "Let Serah watch the self-taught form that has stopped teaching you anything new.",
@@ -624,7 +516,7 @@
     {
       "id": "act_ask_sema_about_archive",
       "displayName": "Ask Sema about the locked cabinet",
-      "description": "The study hall’s real magical books are kept behind a small iron lock. Ask what Sema wants in return for the key.",
+      "description": "Sema needs to copy an old inscription. His own scroll is behind the small iron lock on the cabinet.",
       "regionId": "village_bellhollow",
       "category": "Social",
       "exertion": "None",
@@ -663,7 +555,7 @@
     {
       "id": "act_deliver_sema_materials",
       "displayName": "Bring Sema a mature inkcap",
-      "description": "Sema needs a mature silver-gill inkcap to copy a weathered inscription. Bring a fresh one from this loop.",
+      "description": "Sema needs fresh ink for a copy of the shrine’s inscription. Bring the specimen you identified at the fallen birch.",
       "regionId": "village_bellhollow",
       "category": "Social",
       "exertion": "None",
@@ -715,6 +607,83 @@
         }
       ],
       "repeatable": false
+    },
+    {
+      "id": "act_show_sema_lanterncap",
+      "displayName": "Show Sema the dimpled cap",
+      "description": "The cap from above the spring holds its shape. Ask if it will serve for Sema’s ink.",
+      "regionId": "village_bellhollow",
+      "category": "Social",
+      "exertion": "None",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentCompletion"
+      ],
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "sema_commission_known",
+          "equals": true
+        },
+        {
+          "type": "flag",
+          "flag": "hollow_lanterncap_known",
+          "equals": true
+        },
+        {
+          "type": "flag",
+          "flag": "silver_gill_inkcap_identified",
+          "equals": false
+        },
+        {
+          "type": "loopFlag",
+          "flag": "sema_commission_delivered",
+          "equals": false
+        },
+        {
+          "type": "resourceAtLeast",
+          "resourceId": "hollow_lanterncap",
+          "amount": 1
+        },
+        {
+          "type": "flag",
+          "flag": "sema_lanterncap_rejected",
+          "equals": false
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_show_sema_lanterncap",
+          "label": "Ask Sema to check the cap",
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "gather",
+          "baseTimeCostSec": 300,
+          "committed": true,
+          "mastery": {
+            "taskRepGain": 0,
+            "groupRepGain": 0
+          },
+          "costs": [
+            {
+              "resourceId": "hollow_lanterncap",
+              "amount": 1
+            }
+          ],
+          "grants": [
+            {
+              "type": "resource",
+              "resourceId": "hollow_lanterncap",
+              "amount": 1
+            },
+            {
+              "type": "setFlag",
+              "flag": "sema_lanterncap_rejected",
+              "value": true
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "act_read_magic_foundation_evocation",
@@ -777,7 +746,7 @@
     {
       "id": "act_read_magic_foundation_glyphs",
       "displayName": "Study the cabinet’s Glyphs scroll",
-      "description": "Work through the elementary explanations until the terms and instructions make sense together. Remembered understanding; no practical Aptitude yet.",
+      "description": "Work out why one mark holds a crack and another warns you away. The scroll can teach you to read both. The shrine is where you can try the repair for yourself.",
       "regionId": "village_bellhollow",
       "category": "Study",
       "exertion": "None",
@@ -796,7 +765,7 @@
       "persistentWork": {
         "key": "work_magic_foundation_glyphs",
         "goal": 100,
-        "unitsPerAction": 25,
+        "unitsPerAction": 100,
         "completionEffects": [
           {
             "type": "setFlag",
@@ -808,10 +777,10 @@
       "methods": [
         {
           "id": "m_read_magic_foundation_glyphs",
-          "label": "Read the scroll’s next section",
+          "label": "Work through the two marks",
           "primaryStat": "instruction:magic-foundation",
           "animationCategory": "study_solo",
-          "baseTimeCostSec": 900,
+          "baseTimeCostSec": 2700,
           "mastery": {
             "taskRepGain": 0,
             "groupRepGain": 0
@@ -1217,81 +1186,6 @@
       ]
     },
     {
-      "id": "evt_glyphs_known",
-      "trigger": {
-        "type": "actionPerformed",
-        "actionId": "act_lecture_glyphs"
-      },
-      "conditions": [
-        {
-          "type": "flag",
-          "flag": "school_glyphs_known",
-          "equals": false
-        }
-      ],
-      "effects": [
-        {
-          "type": "setFlag",
-          "flag": "school_glyphs_known",
-          "value": true
-        },
-        {
-          "type": "log",
-          "text": "Glyphs. A whole school of magic, hiding inside handwriting."
-        }
-      ]
-    },
-    {
-      "id": "evt_life_known",
-      "trigger": {
-        "type": "actionPerformed",
-        "actionId": "act_lecture_life"
-      },
-      "conditions": [
-        {
-          "type": "flag",
-          "flag": "school_life_known",
-          "equals": false
-        }
-      ],
-      "effects": [
-        {
-          "type": "setFlag",
-          "flag": "school_life_known",
-          "value": true
-        },
-        {
-          "type": "log",
-          "text": "Maren calls it gardening. It is obviously not just gardening."
-        }
-      ]
-    },
-    {
-      "id": "evt_magitek_known",
-      "trigger": {
-        "type": "actionPerformed",
-        "actionId": "act_visit_tinker"
-      },
-      "conditions": [
-        {
-          "type": "flag",
-          "flag": "school_magitek_known",
-          "equals": false
-        }
-      ],
-      "effects": [
-        {
-          "type": "setFlag",
-          "flag": "school_magitek_known",
-          "value": true
-        },
-        {
-          "type": "log",
-          "text": "Poll's machines run on the same hum as the amulet. Interesting."
-        }
-      ]
-    },
-    {
       "id": "evt_glyph_fluency",
       "trigger": {
         "type": "aptitudeAtLeast",
@@ -1557,6 +1451,23 @@
         }
       ],
       "priority": 50
+    },
+    {
+      "id": "evt_sema_lanterncap_rejected",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_show_sema_lanterncap"
+      },
+      "effects": [
+        {
+          "type": "grantJournal",
+          "topicId": "topic_sema_rejected_cap"
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_sema_wrong_cap"
+        }
+      ]
     }
   ],
   "journalTopics": [
@@ -1576,13 +1487,19 @@
       "id": "topic_sema_commission",
       "category": "intel",
       "title": "Sema’s Commission",
-      "entryText": "Sema will lend his cabinet key for one mature silver-gill inkcap. The request is remembered; the specimen and key must be obtained in the current loop."
+      "entryText": "Sema needs a mature silver-gill inkcap to copy the shrine’s inscription. He said his hands always come away black and he’ll fetch the cabinet key if you bring him one. Maren might remember where to look."
     },
     {
       "id": "topic_silver_gill_inkcap",
       "category": "intel",
       "title": "The Silver-gill Inkcap",
       "entryText": "The silver-gill inkcap is the pale-rib mushroom on the sheltered side of the fallen birch. It makes a black mark when handled. Gather a fresh specimen for Sema."
+    },
+    {
+      "id": "topic_sema_rejected_cap",
+      "title": "The Cap Sema Handed Back",
+      "category": "intel",
+      "entryText": "Sema rubbed the dimpled cap across his scrap paper. It left a wet patch that dried clear. Take a scrap to the birch and watch what stays on it when it dries."
     }
   ],
   "loreFragments": [
@@ -1761,15 +1678,15 @@
       "lines": [
         {
           "speaker": "sema",
-          "text": "One mature silver-gill inkcap. Maren might remember where to look."
+          "text": "I'm copying a mark from the old shrine. I need a mature silver-gill inkcap. Maren might remember where to look."
         },
         {
           "speaker": "player",
-          "text": "For a key?"
+          "text": "What does it look like?"
         },
         {
           "speaker": "sema",
-          "text": "For ink. I’m copying a mark from the old shrine. The key is what you want. If you picked the right one, it’ll leave a black mark on your thumb."
+          "text": "I've only handled them once they were picked. My thumb came away black. Bring me a fresh one and I'll open the cabinet for you."
         }
       ]
     },
@@ -1779,11 +1696,11 @@
       "lines": [
         {
           "speaker": "sema",
-          "text": "That one will make ink. My key opens the cabinet. Bring it back when you’re done with the scroll."
+          "text": "That's the one. See the stain? Let me get my key. I'll open the cabinet while there's still light to read by."
         },
         {
           "speaker": "narration",
-          "text": "The little iron key is real weight in your hand. Whatever you learn inside will be easier to keep."
+          "text": "Sema lays the little iron key on the desk and clears a space beside his inkstone."
         }
       ]
     },
@@ -1801,7 +1718,17 @@
         },
         {
           "speaker": "sema",
-          "text": "Learn to read the marks, then go see where they were cut. The Hollow shrine still stands."
+          "text": "The sketch on the back will get you to the three stones west of the Hollow spring. Try the smaller mark on a chip of slate before you touch the stones themselves."
+        }
+      ]
+    },
+    {
+      "id": "dlg_sema_wrong_cap",
+      "pausesSim": true,
+      "lines": [
+        {
+          "speaker": "sema",
+          "text": "See the paper? Wet, then clear. Keep that cap for supper. Any scrap of paper will do for the test. The stain I'm after stays when it dries."
         }
       ]
     }
@@ -1825,6 +1752,7 @@
     "magic_transmutation_foundation_known",
     "hollow_lanterncap_known",
     "magic_reference_scrolls_seen",
-    "magic_single_scroll_cabinet_seen"
+    "magic_single_scroll_cabinet_seen",
+    "sema_lanterncap_rejected"
   ]
 }

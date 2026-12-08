@@ -5,10 +5,12 @@ magical survival is an unusual advantage for a teenager with the amulet.
 
 ## Local life
 
-The World view shows a single, changing detail at nine places. Bellhollow's
-baker, market and cobbler have their own rhythm, the mill's apprentice puts
-the sacks away, and the witch turns her drying rack when she isn't talking to
-the player. The Orchard and camp use facts a visitor can already observe.
+The World view shows a changing detail at the places the player visits.
+Sema lays out his inkstone early and moves his copy to the window at the end
+of the day. The ferryman winds the wet rope around his sleeve for his split
+knuckles. Once you know Maren’s dressing, you can bring a fresh batch to the
+landing, see whether it holds around the oar, and take some bread for the road.
+The mill, the witch’s clearing, the Orchard and the camp have their own rhythms.
 The Hollow and Forest Path have their own living background even without a
 person standing there. These are observations, not scheduled quest NPC
 locations: no reading cost, scene interruption, or entries added to the log.
@@ -22,11 +24,12 @@ deaths and Magic Sense persist. A failed working doesn't pay the rewards it
 would have produced. Positive-strain methods wait for the character's
 return on offline resume, like existing hazardous work.
 
-A first fatal working leaves a concrete memory, not a new stat panel. Three
-actual magical deaths awaken Magic Sense; further fatal experiences develop
-it gradually up to the self-taught limit. Ordinary deaths don't count. Once
-recognized, the character can describe whether the current feels settled,
-strained, or close to turning back through them, not calculate the value.
+Before Magic Sense, the character notices physical sensations such as
+prickling fingers or a metallic taste. The first fatal working leaves a
+memory of the pull turning inward after letting go. Three magical deaths
+awaken Magic Sense. Further magical deaths develop it up to the self-taught
+limit. The more practised sense identifies a faint current and distinguishes
+dangerous recoil from ordinary strain. The sensations use words throughout.
 
 The witch keeps her second lesson back from strangers. Ask after getting a
 first Life source, learn the second scroll, and return in another loop with

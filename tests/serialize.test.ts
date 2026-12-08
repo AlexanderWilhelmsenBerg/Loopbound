@@ -1,9 +1,64 @@
 import { describe, expect, it } from "vitest";
 import { serializeGameState, deserializeGameState } from "../src/engine/serialize";
 import { Decimal } from "../src/engine/num";
-import { newTestGame } from "./helpers";
+import { newTestGame, veteranTestGame } from "./helpers";
 
 describe("save round-trip (spec §12.1)", () => {
+  it.each(["act_lecture_glyphs", "act_lecture_life", "act_visit_tinker"])(
+    "drops retired active action %s on import and boot without spending loop time",
+    async (id) => {
+      const old = veteranTestGame();
+      old.state.loop.currentRegionId = "village_bellhollow";
+      old.state.loop.inLoopClockSec = old.state.loop.doomClock.elapsedSec = 300;
+      old.state.meta.lastSeenAt = Date.now() - 60_000;
+      old.state.loop.activeTask = {
+        kind: "action", id, label: "An old lesson",
+        totalLoopSec: 600, remainingLoopSec: 300, animationCategory: "study_lecture",
+      };
+      old.state.flags.school_glyphs_known = true;
+      old.state.persistent.aptitude.glyphs.xp = new Decimal(20);
+
+      const imported = newTestGame();
+      expect(imported.importSave(old.exportSave())).toBe(true);
+      const booted = newTestGame();
+      await booted.init({
+        name: "older save",
+        load: async () => serializeGameState(old.state),
+        save: async () => undefined,
+        clear: async () => undefined,
+      });
+      for (const g of [imported, booted]) {
+        expect(g.state.loop.activeTask).toBeNull();
+        expect(g.state.flags.school_glyphs_known).toBe(true);
+        expect(g.state.persistent.aptitude.glyphs.xp.toNumber()).toBe(20);
+        g.advanceLoop(600);
+        expect(g.state.loop.inLoopClockSec).toBe(300);
+        expect(g.performAction("act_listen_gossip")).toBe(true);
+      }
+    },
+  );
+
+  it("clears after a delayed write and suppresses old-character autosaves during the wipe", async () => {
+    const g = newTestGame();
+    let payload: string | null = null;
+    let finishWrite!: () => void;
+    const write = new Promise<void>(resolve => { finishWrite = resolve; });
+    await g.init({
+      name: "delayed storage",
+      load: async () => payload,
+      save: async (_key, data) => { await write; payload = data; },
+      clear: async () => { payload = null; },
+    });
+    g.selectGender("girl");
+    const wiped = g.wipeSave();
+    const lateAutosave = g.save();
+    finishWrite();
+    expect(await wiped).toBe(true);
+    await lateAutosave;
+    expect(payload).toBeNull();
+    expect(g.state.meta.protagonistGender).toBeNull();
+  });
+
   it("serializes and restores a full GameState with Decimals intact", () => {
     const g = newTestGame();
     g.state.meta.protagonistGender = "girl";

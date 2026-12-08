@@ -131,6 +131,24 @@ describe("fresh-save loop pacing presets", () => {
     expect(g.state.loop.doomClock.totalDurationSec).toBe(margin > 0 ? corrected : shortEnd);
   });
 
+  it("shows the missing witnesses for the argument only once the proof is known", () => {
+    const g = fixture("shortClock");
+    const confrontation = g.content.actions.act_confront_wizard;
+    const proof = confrontation.methods.find(method => method.id === "m_present_proof")!;
+    g.state.persistent.journal.topics = ritualTopics.filter(id =>
+      !["evidence_unified_proof", "evidence_candidate_screening", "evidence_vane_authorization"].includes(id)
+    );
+    expect(g.shownLockedMethods(confrontation)).not.toContain(proof);
+    g.state.persistent.journal.topics.push("evidence_unified_proof");
+    expect(g.shownLockedMethods(confrontation)).toContain(proof);
+    expect(g.methodBlockedReason(proof)).toContain("the screening record and Vane’s signed order");
+    for (const id of ["act_read_candidate_screening", "act_read_vane_authorization"]) {
+      expect(g.performAction(id)).toBe(true);
+      g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec); skipDialogue(g);
+    }
+    expect(g.methodAvailable(proof)).toBe(true);
+  });
+
   it("lets missed-loop investigations finish, carries the proof, and rescues on a new attempt", () => {
     const g = fixture("shortClock");
     g.state.persistent.journal.topics = ritualTopics.filter(id => id !== "evidence_unified_proof");
@@ -148,6 +166,11 @@ describe("fresh-save loop pacing presets", () => {
     skipDialogue(g);
     expect(g.state.persistent.journal.topics).toContain("evidence_unified_proof");
     expect(g.performAction("act_confront_wizard", "m_present_proof")).toBe(false);
+    expect(g.performAction("act_confront_wizard", "m_plead")).toBe(true);
+    g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec);
+    expect(g.dialogueLineText()).toContain("which mark closed");
+    expect(g.state.loop.worldState.terminal_coupling).toBe("coupled");
+    skipDialogue(g);
     g.voluntaryReset();
     g.beginNextLoop();
     skipDialogue(g);

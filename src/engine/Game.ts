@@ -1,4 +1,5 @@
 import { BANDIT_RAID_ACTION, BANDIT_WATCH_TOPIC, campWatchWindow, fitsCampWatchWindow } from "./campWatch";
+import { compoundActions, type CompoundActionDef } from "../content/compoundActions";
 import { D, Decimal } from "./num";
 import type {
   ActionDef,
@@ -13,6 +14,7 @@ import type {
 } from "../model/content";
 import { resolveActionSemantics } from "../model/content";
 import type {
+  ActiveTask,
   GameState,
   LoopEndCause,
   LoopSummary,
@@ -125,6 +127,7 @@ export class Game {
 
   private adapter: SaveAdapter | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
+  protected confirmationPending = false;
   private lastTickReal = 0;
   private sinceAutosaveSec = 0;
   private toastSeq = 0;
@@ -144,6 +147,7 @@ export class Game {
    *  must not replay, and a restored dialogue resumes without re-logging. */
   private loggedDialogueLines = new Set<string>();
   private saveChain: Promise<void> = Promise.resolve();
+  private pendingSaveWipe: Promise<boolean> | null = null;
 
   constructor(content: ContentIndex) {
     this.content = content;
@@ -205,6 +209,11 @@ export class Game {
       this.endLoop("death", "Your body gives out.");
       return;
     } else {
+      const task = state.loop.activeTask;
+      if (task?.kind === "action" && !Object.prototype.hasOwnProperty.call(this.content.actions, task.id)) {
+        state.loop.activeTask = null;
+        this.log("Your previous activity has been retired. Choose a new action to continue.");
+      }
       // Restored saves settle already-due catastrophe/strict boundaries before
       // any offline or resumed gameplay can grant a same-timestamp completion.
       this.settleDuePhysicalBoundaries();
@@ -355,7 +364,12 @@ export class Game {
     this.notify();
   }
 
+  setConfirmationPending(pending: boolean): void {
+    this.confirmationPending = pending;
+  }
+
   simPaused(): boolean {
+    if (this.confirmationPending) return true;
     if (!this.state.meta.protagonistGender) return true; // character select
     if (this.summary) return true; // loop-summary prestige screen
     if (this.state.loop.ended) return true;
@@ -433,7 +447,7 @@ export class Game {
       let task = loop.activeTask;
       if (task && task.kind !== "study" && task.remainingLoopSec <= 1e-6) {
         loop.activeTask = null;
-        this.completeTask(task.kind, task.id, task.methodId, task.totalLoopSec);
+        this.completeTask(task);
         if (loop.ended) return;
         task = loop.activeTask;
       }
@@ -497,7 +511,7 @@ export class Game {
         task.remainingLoopSec <= 1e-6
       ) {
         loop.activeTask = null;
-        this.completeTask(task.kind, task.id, task.methodId, task.totalLoopSec);
+        this.completeTask(task);
         if (loop.ended) return;
       }
 
@@ -990,6 +1004,68 @@ export class Game {
     return true;
   }
 
+  private compoundFinishCount(def: CompoundActionDef): number {
+    const count = this.state.persistent.progress[`compound:${def.id}:finishes`];
+    return Number.isSafeInteger(count) && count > 0 ? Math.min(count, def.finish.requiredFinishes) : 0;
+  }
+
+  availableCompoundActions(): Array<{
+    id: string; label: string; description: string;
+    preparationLabel: string; preparationSec: number;
+    finishLabel: string; finishSec: number;
+  }> {
+    const loop = this.state.loop;
+    if (loop.activeTask || this.simPaused()) return [];
+    const learned = compoundActions.filter(def => this.compoundFinishCount(def) >= def.finish.requiredFinishes);
+    if (!learned.length) return [];
+    const visible = this.visibleActions();
+    return learned.flatMap(def => {
+      const preparation = visible.find(action => action.id === def.preparation.actionId);
+      const finish = visible.find(action => action.id === def.finish.actionId);
+      const preparationMethod = preparation?.methods.find(method => method.id === def.preparation.methodId);
+      const finishMethod = finish?.methods.find(method => method.id === def.finish.methodId);
+      if (!preparation || !finish || !preparationMethod || !finishMethod) return [];
+      if (this.actionDoneThisLoop(preparation.id) || this.actionDoneThisLoop(finish.id) ||
+        !this.actionReady(preparation) || !this.actionReady(finish) ||
+        !this.methodAvailable(preparationMethod) || !this.canAffordMethod(preparationMethod) ||
+        !this.methodDiscovered(finishMethod) || !this.canAffordMethod(finishMethod)) return [];
+      if (!preparationMethod.grants?.some(grant =>
+        grant.type === "setLoopFlag" && grant.flag === def.preparation.loopFlag && grant.value === true)) return [];
+
+      const prepared = { ...this.state, loop: {
+        ...loop,
+        worldState: { ...loop.worldState, [def.preparation.loopFlag]: true },
+      } };
+      if (!allConditionsMet(prepared, this.content, finishMethod.requirements)) return [];
+      const finishSec = effectiveActionTimeSec(prepared, this.content, finish, finishMethod);
+      if (finishSec > def.finish.maximumSec) return [];
+      const preparationSec = Math.max(1,
+        effectiveActionTimeSec(this.state, this.content, preparation, preparationMethod) * def.preparation.timeFactor);
+      return [{
+        id: def.id,
+        label: def.label,
+        description: def.description,
+        preparationLabel: preparation.displayName,
+        preparationSec,
+        finishLabel: finish.displayName,
+        finishSec,
+      }];
+    });
+  }
+
+  performCompoundAction(id: string): boolean {
+    const def = compoundActions.find(candidate => candidate.id === id);
+    const plan = this.availableCompoundActions().find(candidate => candidate.id === id);
+    if (!def || !plan || !this.performAction(def.preparation.actionId, def.preparation.methodId)) return false;
+    const task = this.state.loop.activeTask;
+    if (!task) return false;
+    task.compoundActionId = id;
+    task.totalLoopSec = plan.preparationSec;
+    task.remainingLoopSec = plan.preparationSec;
+    this.notify();
+    return true;
+  }
+
   performAction(actionId: string, methodId?: string): boolean {
     const loop = this.state.loop;
     if (loop.ended || loop.activeTask || loop.health <= 0) return false;
@@ -1068,7 +1144,8 @@ export class Game {
     this.notify();
   }
 
-  private completeTask(kind: "action" | "travel", id: string, methodId: string | undefined, totalLoopSec: number): void {
+  private completeTask(task: ActiveTask): void {
+    const { kind, id, methodId, totalLoopSec } = task;
     if (kind === "travel") {
       this.state.loop.currentRegionId = id;
       const region = this.content.regions[id];
@@ -1144,6 +1221,28 @@ export class Game {
       evaluateEvents(this.ctx(), { kind: "flagSet", flag: deposit.discoveredFlag });
     }
     evaluateEvents(this.ctx(), { kind: "actionPerformed", actionId: id });
+    this.settleCompoundAction(task);
+  }
+
+  private settleCompoundAction(task: ActiveTask): void {
+    if (this.state.loop.ended) return;
+    for (const def of compoundActions) {
+      const count = this.compoundFinishCount(def);
+      if (task.id === def.finish.actionId && task.methodId === def.finish.methodId &&
+        task.totalLoopSec <= def.finish.maximumSec && count < def.finish.requiredFinishes &&
+        this.state.loop.worldState[def.finish.resultLoopFlag] === true) {
+        this.state.persistent.progress[`compound:${def.id}:finishes`] = count + 1;
+        if (count + 1 === def.finish.requiredFinishes) this.toast(`Learned sequence — ${def.label}`);
+      }
+
+      if (task.compoundActionId !== def.id || task.id !== def.preparation.actionId ||
+        task.methodId !== def.preparation.methodId || count < def.finish.requiredFinishes ||
+        this.state.loop.worldState[def.preparation.loopFlag] !== true || this.simPaused()) continue;
+      // The sword stays in hand if the second stage has become unavailable.
+      if (!this.performAction(def.finish.actionId, def.finish.methodId)) {
+        this.log("The next step of the sequence could not start.");
+      }
+    }
   }
 
   /** Earn permanent work only from lived action time. A partial survey or
@@ -1778,6 +1877,7 @@ export class Game {
    *  the older snapshot and lose a settled loop. */
   save(): Promise<void> {
     if (!this.adapter || !this.state) return Promise.resolve();
+    if (this.pendingSaveWipe) return this.saveChain;
     this.state.meta.lastSeenAt = Date.now();
     const payload = serializeGameState(this.state);
     this.saveChain = this.saveChain
@@ -1810,13 +1910,27 @@ export class Game {
     }
   }
 
-  async wipeSave(): Promise<void> {
-    await this.adapter?.clear(SAVE_KEY);
-    this.state = this.freshState();
-    this.summary = null;
-    this.activeDialogue = null;
-    this.dialogueQueue = [];
-    this.notify();
+  wipeSave(): Promise<boolean> {
+    if (this.pendingSaveWipe) return this.pendingSaveWipe;
+    const wipe = this.saveChain.then(async () => {
+      try {
+        await this.adapter?.clear(SAVE_KEY);
+      } catch (error) {
+        console.error("[save] wipe failed", error);
+        return false;
+      }
+      this.state = this.freshState();
+      this.summary = null;
+      this.activeDialogue = null;
+      this.dialogueQueue = [];
+      this.notify();
+      return true;
+    }).finally(() => {
+      this.pendingSaveWipe = null;
+    });
+    this.pendingSaveWipe = wipe;
+    this.saveChain = wipe.then(() => undefined);
+    return wipe;
   }
 
   // ---- offline progress (spec §7.6) --------------------------------------------
@@ -1837,7 +1951,7 @@ export class Game {
     // A sim-pausing dialogue was open when the player left — live play would
     // not have advanced the clock, so offline must not either.
     const pending = this.state.loop.pendingDialogue;
-    if (pending && this.content.dialogues[pending.id]?.pausesSim) {
+    if (this.confirmationPending || (pending && this.content.dialogues[pending.id]?.pausesSim)) {
       this.state.meta.lastSeenAt = now;
       return;
     }

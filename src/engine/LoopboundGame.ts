@@ -599,7 +599,7 @@ export class LoopboundGame extends Game {
     if (!this.state.meta.protagonistGender || this.state.loop.ended || this.summary) return;
 
     const pending = this.state.loop.pendingDialogue;
-    if (pending && this.content.dialogues[pending.id]?.pausesSim) {
+    if (this.confirmationPending || (pending && this.content.dialogues[pending.id]?.pausesSim)) {
       this.state.meta.lastSeenAt = now;
       return;
     }

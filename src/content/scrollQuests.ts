@@ -11,12 +11,12 @@ const local = (name: string, equals = true): Condition => ({ type: "loopFlag", f
 const supplyNames = { life: "Fresh pulse-root", evocation: "Clean fireglass", manaControl: "Willow wedge", magitek: "Relay fitting", transmutation: "Quarry sample", manaFusion: "Matched slips" } as const;
 
 const fieldwork = {
-  life: { closesAt: 3, closes: "The hare tires after the third bell.", alternative: "Follow the thread that moves with the caster", lesson: "A thread following the witch's hand is her own current. It tells you nothing about the hare; on a fresh attempt, follow the injured foot instead." },
-  evocation: { closesAt: 3, closes: "After the third bell the ridge glare hides the reflection.", alternative: "Open the soot-black vane", lesson: "The dark vane collects soot because it faces the wrong way. Next time open the clean north vane, as the service arrows show." },
-  manaControl: { closesAt: 4, closes: "At the fourth bell the miller diverts the race.", alternative: "Shut the steady intake", lesson: "Diverting the intake only slows the wheel. The return still surges. Brace the return and bleed its surplus into the empty channel next loop." },
-  magitek: { closesAt: 3, closes: "The relay is in market service after the third bell.", alternative: "Route the near contact back into the same bell", lesson: "The near contact rang the wrong bell twice. The far contact is the actual return. Bring another fitting and put that return on the separate line." },
-  transmutation: { closesAt: 4, closes: "The quarry's assay slab is needed for work after the fourth bell.", alternative: "Split along the polished face", lesson: "The polished face pulled away intact, but it hid the grain that carried the stamp. The flake is spent. Next loop bring a fresh sample and cut across the seam to see its layers." },
-  manaFusion: { closesAt: 4.5, closes: "The clearing loses its steady shade halfway past the fourth bell.", alternative: "Let the flame lead and add the current afterwards", lesson: "The spark spent itself before the return was open. On another loop establish a return path first and only then join the second working." },
+  life: { closesAt: 3, closes: "The witch covers the pen when the hare tires.", alternative: "Follow the thread that moves with the caster", lesson: "The thread jerked as the witch withdrew her hand, even though the hare held still. On a fresh attempt, follow the pulse at the injured foot." },
+  evocation: { closesAt: 3, closes: "Glare off the ridge hides the lamp's reflection.", alternative: "Open the soot-black vane", lesson: "The watchkeeper saw the light wash across the scree instead of the road. The arrow under the lid points toward the clean north vane." },
+  manaControl: { closesAt: 4, closes: "The miller diverts the water for the next grinding run.", alternative: "Shut the steady intake", lesson: "Shutting the intake slowed the wheel and the return still splashed the sack. Next time brace the return and bleed it into the empty channel." },
+  magitek: { closesAt: 3, closes: "The ferryman puts the bells back into market service.", alternative: "Route the near contact back into the same bell", lesson: "The near contact made the flood hammer lift twice. The far contact takes the return. Bring another fitting and put that return on the separate line." },
+  transmutation: { closesAt: 4, closes: "The quarrymen take back the assay slab for the next load.", alternative: "Split along the polished face", lesson: "The polished face pulled away intact, leaving the grain that carried the stamp buried. Bring a fresh flake and cut across the seam to expose its layers." },
+  manaFusion: { closesAt: 4.5, closes: "Light reaches the stones and washes out the reflection.", alternative: "Let the flame lead and add the current afterwards", lesson: "The spark burned one slip before a return path touched the other. Set the channel first, then join the spark." },
 } as const;
 
 // These are long investigative detours, not failed spell casts. The lead only
@@ -81,6 +81,44 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
     npcs.push({ id: "witch", name: "The witch", role: "minor" });
   }
 
+  // The landing is defined by the Magitek expedition below. Maren's dressing
+  // can be put to use there once the player has discovered the path.
+  actions.push({
+    id: "act_dress_ferryman_knuckles",
+    displayName: "Bind the ferryman’s knuckles",
+    description: "Flour sacks are stacked on the far bank. The ferryman tests his grip on the oar, then puts it down when his knuckles open. You could give him the dressing from Maren’s bench.",
+    regionId: "bell_relay",
+    category: "Treat",
+    exertion: "None",
+    persistence: ["loopLocalPhysicalOutcome", "persistentCompletion", "persistentProgress"],
+    repeatable: false,
+    visibleIf: [flag("trail_dressing_recipe_known")],
+    methods: [{
+      id: "m_dress_ferryman_knuckles",
+      label: "Wrap his hand with a fresh dressing",
+      primaryStat: "instruction:fieldwork",
+      animationCategory: "gather",
+      baseTimeCostSec: 300,
+      committed: true,
+      mastery: { taskRepGain: 0, groupRepGain: 0 },
+      costs: [{ resourceId: "trail_dressing", amount: 1 }],
+      skillRelationship: {
+        skillId: "alchemy",
+        performance: "none",
+        practice: { quality: 0.75, challengeProfileId: "adaptive_self_practice" },
+      },
+      grants: [{ type: "resource", resourceId: "food_ration", amount: 1 }],
+    }],
+  });
+  events.push({
+    id: "evt_dress_ferryman_knuckles",
+    trigger: { type: "actionPerformed", actionId: "act_dress_ferryman_knuckles" },
+    effects: [
+      { type: "grantJournal", topicId: "topic_ferryman_dressing" },
+      { type: "log", text: "The wrap holds around the oar. The ferryman brings the flour sacks across and hoists the first one onto the landing himself. He gives you bread from his lunch." },
+    ],
+  });
+
   for (const { school, site, prerequisites, intro, observe, gather, trial, reward } of scrollQuests) {
     const prefix = `scroll_${school}`;
     const met = `${prefix}_lead`;
@@ -90,6 +128,10 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
     const closed = `${prefix}_closed_this_loop`;
     const failed = `${prefix}_wrong_this_loop`;
     const window = fieldwork[school];
+    const cutoffSec = window.closesAt * 3600;
+    const cutoffHour = String(Math.floor(cutoffSec / 3600)).padStart(2, "0");
+    const cutoffMinute = String(Math.floor((cutoffSec % 3600) / 60)).padStart(2, "0");
+    const workingWindow = `Finish before Day 1 · ${cutoffHour}:${cutoffMinute}.`;
     const supply = `${prefix}_supply`;
     const fractureAction = "act_scroll_transmutation_inspect_fracture";
     const fractureChecked = "scroll_transmutation_fracture_checked_this_loop";
@@ -120,9 +162,10 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
 
     events.push({
       id: `evt_${prefix}_window_closed`,
-      trigger: { type: "inLoopBoundary", sec: window.closesAt * 3600 },
+      trigger: { type: "inLoopBoundary", sec: cutoffSec },
       conditions: [flag(observed), flag(tierTwo, false), local(spent, false)],
       displayName: window.closes,
+      hideActivity: true,
       effects: [
         { type: "setLoopFlag", flag: closed, value: true },
         { type: "interruptActiveTask", actionId: `act_${prefix}_trial`, logText: window.closes },
@@ -236,7 +279,7 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
       actions.push({
         id,
         displayName: beat.title,
-        description: kind === "trial" || kind === "reward" ? `${beat.description} ${window.closes}` : beat.description,
+        description: kind === "trial" || kind === "reward" ? `${beat.description} ${workingWindow}` : beat.description,
         regionId: beat.regionId,
         category,
         exertion: category === "Gather" || category === "Explore" ? "Light" : "None",
@@ -271,7 +314,12 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
       });
       if (!beat.memory) return;
       const topicId = `topic_${prefix}_${kind}`;
-      topics.push({ id: topicId, category: "intel", title: beat.title, entryText: beat.memory });
+      topics.push({
+        id: topicId,
+        category: "intel",
+        title: beat.title,
+        entryText: kind === "observe" ? `${beat.memory} ${window.closes} ${workingWindow}` : beat.memory,
+      });
       const effects: Effect[] = [{ type: "grantJournal", topicId }];
       if (school === "life" && (kind === "observe" || kind === "reward")) {
         const dialogueId = `dlg_${prefix}_${kind}`;
@@ -280,7 +328,7 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
           id: dialogueId, pausesSim: true,
           lines: [{ speaker: "witch", text: kind === "observe"
             ? "Watch the hare, not my hand. If the thread moves with me, it tells us nothing about the foot."
-            : "There. Slack the thread and the pulse stays with the hare. At the tower, ask which direction the life is flowing." }],
+            : "There. The thread goes slack and the pulse stays with the hare. If you ever find a binding around a person, follow it back to their pulse before you touch it." }],
         });
         effects.push({ type: "showDialogue", dialogueId });
       }
@@ -312,7 +360,7 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
       actions.push({
         id: fractureAction,
         displayName: "Cut and inspect the fresh quarry sample",
-        description: "Use the assay slab to expose the grain under the face. A pretty surface cannot tell you whether the vein will carry the mark.",
+        description: `Use the assay slab to expose the grain under the face. Check where the pale vein meets the back of the sample. ${workingWindow}`,
         regionId: trial.regionId,
         category: "Craft",
         exertion: "Light",
@@ -328,7 +376,7 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
             baseTimeCostSec: 900,
             mastery: { taskRepGain: 0, groupRepGain: 0 },
             requirements,
-            lockedHint: `a fresh quarry sample and a free assay slab. ${window.closes}`,
+            lockedHint: `a fresh quarry sample and a free assay slab. ${workingWindow}`,
             grants: [{ type: "setLoopFlag", flag: fractureChecked, value: true }],
           },
           {
@@ -361,13 +409,13 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
     const sampleHint = school === "transmutation" ? "a cross-cut inspected this loop" : "the remembered material";
     make("trial", trial, "Study", [flag(observed), flag(tried, false)],
       [local(spent, false), local(closed, false), ...fractureRequirement],
-      `${sampleHint}, a fresh loop, and the working window. ${window.closes}`,
+      `${sampleHint} and an unused attempt. ${workingWindow}`,
       [{ type: "setFlag", flag: tried, value: true }, { type: "setFlag", flag: foundation, value: true }, { type: "setFlag", flag: tierOne, value: true },
         { type: "setLoopFlag", flag: spent, value: true },
         ...(school === "transmutation" ? [{ type: "aptitudeXp" as const, school, sourceType: "appliedUse" as const, amount: 28 }] : [])], true, true);
     make("reward", reward, "Study", [flag(tried), flag(tierTwo, false)],
       [local(spent, false), local(closed, false), ...fractureRequirement, { type: "aptitudeAtLeast", school, level: 1 }],
-      `practical tier I, ${sampleHint}, and the working window. ${window.closes}`,
+      `practical tier I, ${sampleHint}, and an unused attempt. ${workingWindow}`,
       [{ type: "setFlag", flag: tierTwo, value: true }, { type: "setLoopFlag", flag: spent, value: true },
         ...(school === "transmutation" ? [{ type: "aptitudeXp" as const, school, sourceType: "appliedUse" as const, amount: 55 }] : [])], true, true);
   }

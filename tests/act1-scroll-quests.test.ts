@@ -10,6 +10,29 @@ function finish(g: ReturnType<typeof veteranTestGame>, action: string, method?: 
 }
 
 describe("field scrolls", () => {
+  it.each(scrollQuests)("records a readable $school working cutoff only after observation", ({ school, observe }) => {
+    const g = veteranTestGame();
+    const prefix = `scroll_${school}`;
+    const observationTopic = `topic_${prefix}_observe`;
+    const trial = `act_${prefix}_trial`;
+    g.state.loop.currentRegionId = observe.regionId;
+    g.state.flags[`${prefix}_lead`] = true;
+
+    expect(g.visibleActions().some(action => action.description?.includes("Finish before Day 1"))).toBe(false);
+    expect(g.state.persistent.journal.topics).not.toContain(observationTopic);
+    expect(g.visibleActions().some(action => action.id === trial)).toBe(false);
+
+    finish(g, `act_${prefix}_observe`);
+    expect(g.state.persistent.journal.topics).toContain(observationTopic);
+    const boundary = g.content.storyEvents.find(event => event.id === `evt_${prefix}_window_closed`);
+    if (boundary?.trigger.type !== "inLoopBoundary") throw new Error("Working window needs a strict boundary");
+    const clock = new Date(boundary.trigger.sec * 1000).toISOString().slice(11, 16);
+    const cutoff = `Finish before Day 1 · ${clock}.`;
+    expect(g.content.journalTopics[observationTopic].entryText).toContain(cutoff);
+    expect(g.visibleActions().find(action => action.id === trial)?.description).toContain(cutoff);
+    expect(boundary.hideActivity).toBe(true);
+  });
+
   it.each(scrollQuests)("remembers the $school detour without rewards and frees the right route next loop", ({ school, observe }) => {
     const g = veteranTestGame();
     const prefix = `scroll_${school}`;

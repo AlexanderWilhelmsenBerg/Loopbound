@@ -3,9 +3,9 @@
  * Times belong to the public world clock, not to any catastrophe profile. */
 export const locationRoutines: Readonly<Record<string, readonly [string, string, string]>> = {
   village_bellhollow: [
-    "The baker shakes yesterday’s flour out of a cloth. A child waits for the first loaf.",
+    "The baker shakes yesterday’s flour out of a cloth. Across the square Sema sets his inkstone to soak.",
     "Two neighbours argue about a bent hinge over the clatter of the market.",
-    "A stallholder folds an awning. Someone has left a warm brick by the cobbler’s step.",
+    "A stallholder folds an awning. At the study hall, Sema brings his work to the window for the last of the light.",
   ],
   amulet_hollow: [
     "A wren works the wet moss. Water drips into the spring one drop at a time.",
@@ -20,7 +20,7 @@ export const locationRoutines: Readonly<Record<string, readonly [string, string,
   bell_relay: [
     "At the landing, the ferryman sets a cup beside the oarlock.",
     "A passenger carries a basket up the path one step at a time, careful not to wake it.",
-    "The ferryman has tied off at the landing. River water knocks against the boards.",
+    "The ferryman has tied off at the landing. He winds the wet rope around his sleeve to spare his knuckles.",
   ],
   old_mill: [
     "The apprentice dusts flour from the doorstep with a broom worn down to the wire.",

@@ -8,7 +8,7 @@ const INSTABILITY = "engine:magicInstability";
 const FATAL_WORKINGS = "magicSense:fatalWorkings";
 const CRITICAL = 100;
 
-export type MagicInstabilityCue = "steady" | "strained" | "critical";
+export type MagicInstabilityCue = "tingling" | "lingering" | "steady" | "strained" | "critical";
 
 function instability(state: GameState): number {
   const n = state.loop.worldState[INSTABILITY];
@@ -17,9 +17,13 @@ function instability(state: GameState): number {
 
 /** This projection does not reveal the physical value or exact margin. */
 export function magicInstabilityCue(state: GameState): MagicInstabilityCue | null {
-  if (!isSkillKnown(state, MAGIC_SENSE_SKILL)) return null;
   const n = instability(state);
-  return n >= 80 ? "critical" : n >= 45 ? "strained" : "steady";
+  if (!isSkillKnown(state, MAGIC_SENSE_SKILL)) {
+    return n >= 45 ? "lingering" : n > 0 ? "tingling" : null;
+  }
+  const practiced = getSkillCompetence(state, MAGIC_SENSE_SKILL) >= PRACTICED_MAGIC_SENSE;
+  if (n >= 80) return practiced ? "critical" : "strained";
+  return n >= (practiced ? 25 : 45) ? "strained" : "steady";
 }
 
 export function validMagicInstabilityDelta(n: unknown): n is number {

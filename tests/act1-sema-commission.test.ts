@@ -19,6 +19,20 @@ function finish(g: ReturnType<typeof fixture>, id: string, method?: string) {
 const amount = (g: ReturnType<typeof fixture>, id: string) => g.state.loop.resources[id]?.toNumber() ?? 0;
 
 describe("Sema's physical commission", () => {
+  it("lets Maren's landmark lead to a physical search without completing a general survey", () => {
+    const g = fixture();
+    g.state.persistent.journal.topics = [];
+    expect(g.performAction("act_follow_maren_to_fallen_birch")).toBe(false);
+    g.state.loop.currentRegionId = "village_bellhollow";
+    finish(g, "act_learn_mycology_from_maren");
+    g.state.loop.currentRegionId = "amulet_hollow";
+    expect(g.state.persistent.journal.topics).not.toContain("poi_hollow_herb_banks");
+    finish(g, "act_follow_maren_to_fallen_birch");
+    expect(g.state.persistent.journal.topics).toContain("poi_hollow_herb_banks");
+    expect(g.state.persistent.progress.explore_amulet_hollow ?? 0).toBe(0);
+    expect(g.performAction("act_follow_maren_to_fallen_birch")).toBe(false);
+  });
+
   it("learns the fatal specimen only once the bite kills you, and carries the lesson into another loop", () => {
     const g = fixture();
     g.state.flags.sema_commission_known = true;
@@ -89,6 +103,28 @@ describe("Sema's physical commission", () => {
     expect(amount(g, "sema_archive_key")).toBe(1);
     expect(amount(g, "inkcap_sample")).toBe(0);
     expect(amount(g, "intact_boar_tusk_pair")).toBe(1);
+  });
+
+  it("rejects the dimpled cap and teaches a nonfatal comparison without granting cabinet access", () => {
+    const g = fixture();
+    finish(g, "act_taste_hollow_lanterncap");
+    g.state.loop.currentRegionId = "village_bellhollow";
+    finish(g, "act_ask_sema_about_archive");
+    finish(g, "act_learn_mycology_from_maren");
+    finish(g, "act_show_sema_lanterncap");
+    expect(g.state.persistent.journal.topics).toContain("topic_sema_rejected_cap");
+    expect(amount(g, "hollow_lanterncap")).toBe(1);
+    expect(amount(g, "sema_archive_key")).toBe(0);
+    expect(g.performAction("act_rare_magic_shelf")).toBe(false);
+    expect(g.performAction("act_deliver_sema_materials")).toBe(false);
+
+    g.voluntaryReset(); g.beginNextLoop(); skipDialogue(g);
+    const health = g.state.loop.health;
+    finish(g, "act_identify_sema_inkcap", "m_compare_sema_inkcap");
+    expect(g.state.loop.health).toBe(health);
+    expect(g.state.persistent.journal.topics).not.toContain("topic_hollow_dark_ring");
+    finish(g, "act_gather_sema_inkcap");
+    expect(amount(g, "inkcap_sample")).toBe(1);
   });
 
   it("does not let an old complete survey identify the new specimen", () => {
