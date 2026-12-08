@@ -63,6 +63,15 @@ the topics and lore learned in that run. Older loop records can still display
 their original recap. Quest guidance does not alter access conditions, grant
 rewards, or advance time.
 
+Field expeditions can use `persistentWork` for ground checked, clues compared,
+or a form understood. Use loop-local inventory or world state for a cut
+fitting, a repaired object, or a treatment underway. Give the player a real
+replacement or cleanup step for another attempt while the site is available.
+Give any cutoff a physical cause the character can learn, and keep safe
+investigation available when it can still teach something. A live magical
+working adds its hidden strain before completion rewards. See [Act I magic
+rules](docs/gameplay/magic.md#act-i-rules).
+
 ## Locations and map placement
 
 Regions have the usual route graph plus an optional map position:

@@ -1,8 +1,9 @@
 import { game, useGameRev } from "../gameInstance";
 import { fmt, fmtLoopTime } from "../../engine/num";
 import { xpForNextLevel } from "../../engine/LoopManager";
-import { xpMultiplier } from "../../engine/modifiers";
+import { magicPracticeTimeLeft } from "../../engine/magicInstability";
 import { ALL_SCHOOLS } from "../../model/types";
+import { MagicSensation } from "./MagicSensation";
 
 /** Magic Aptitude is practice; tiers are knowledge. A player may train all the
  * way to a boundary, but only a discovered tutor/book/spell lets that boundary
@@ -29,6 +30,10 @@ export function SchoolsView() {
           {forcedStudyMessage}
         </div>
       )}
+      {ALL_SCHOOLS.some((school) => g.schoolUnlocked(school)) && (
+        <p className="hint">A completed exercise leaves practice you can remember. Each working can leave a pull in your body. Stop and ground it if it keeps drawing.</p>
+      )}
+      <MagicSensation practising={task?.kind === "study"} />
       {ALL_SCHOOLS.map((schoolId) => {
         const def = g.content.schools[schoolId];
         if (!def) return null;
@@ -92,14 +97,7 @@ export function SchoolsView() {
               <div style={{ marginTop: 8 }}>
                 <div className="dim" style={{ fontSize: "0.82em", marginBottom: 3 }}>
                   {fmt(apt.xp)} / {fmt(next)} XP toward tier {apt.level + 1}
-                  {studying && knowledgeReady && (() => {
-                    const xpPerLoopSec =
-                      def.studyXpPerLoopSec *
-                      (g.content.balance.xpSourceMultipliers.dedicatedStudy ?? 1) *
-                      xpMultiplier(g.state, g.content, schoolId);
-                    const etaLoopSec = next.sub(apt.xp).toNumber() / xpPerLoopSec;
-                    return <> — tier {apt.level + 1} in ≈{fmtLoopTime(etaLoopSec)} of study</>;
-                  })()}
+                  {studying && <> · {fmtLoopTime(Math.ceil(magicPracticeTimeLeft(g.state, schoolId)))} to finish this exercise</>}
                 </div>
                 <div className="xp-bar">
                   <div className="fill" style={{ width: `${pct}%`, background: def.color }} />

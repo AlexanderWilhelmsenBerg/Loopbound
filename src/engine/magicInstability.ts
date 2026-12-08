@@ -1,9 +1,10 @@
 import type { ActionMethod, ContentIndex } from "../model/content";
-import type { GameState } from "../model/types";
+import type { GameState, SchoolId } from "../model/types";
 import { getSkillCeiling, getSkillCompetence, isSkillKnown, setSkillCompetence, setSkillKnown, skillLoopGainKey } from "./skills";
 
 export const MAGIC_SENSE_SKILL = "magic_sense";
 export const PRACTICED_MAGIC_SENSE = 10;
+export const PRACTICE_EXERCISE_SEC = 15 * 60;
 const INSTABILITY = "engine:magicInstability";
 const FATAL_WORKINGS = "magicSense:fatalWorkings";
 const CRITICAL = 100;
@@ -13,6 +14,36 @@ export type MagicInstabilityCue = "tingling" | "lingering" | "steady" | "straine
 function instability(state: GameState): number {
   const n = state.loop.worldState[INSTABILITY];
   return typeof n === "number" && Number.isSafeInteger(n) && n >= 0 && n <= CRITICAL ? n : 0;
+}
+
+function practiceTimeKey(school: SchoolId): string {
+  return `engine:magicPracticeTime:${school}`;
+}
+
+export function magicPracticeTimeLeft(state: GameState, school: SchoolId): number {
+  const progress = state.loop.worldState[practiceTimeKey(school)];
+  const lived = typeof progress === "number" && Number.isFinite(progress) &&
+    progress >= 0 && progress < PRACTICE_EXERCISE_SEC - 1e-6 ? progress : 0;
+  return PRACTICE_EXERCISE_SEC - lived;
+}
+
+/** An interrupted exercise can be resumed in the same body. No XP is
+ * settled until the full working releases, when its strain comes due. */
+export function advanceMagicPractice(state: GameState, school: SchoolId, seconds: number): boolean {
+  const left = magicPracticeTimeLeft(state, school) - seconds;
+  if (left <= 1e-6) {
+    delete state.loop.worldState[practiceTimeKey(school)];
+    return true;
+  }
+  state.loop.worldState[practiceTimeKey(school)] = PRACTICE_EXERCISE_SEC - left;
+  return false;
+}
+
+export function magicPracticeStrain(state: GameState, school: SchoolId): number {
+  const aptitude = state.persistent.aptitude[school]?.level ?? 0;
+  const control = Number.isFinite(aptitude) ? Math.min(12, Math.max(0, Math.floor(aptitude)) * 3) : 0;
+  const practicedSense = getSkillCompetence(state, MAGIC_SENSE_SKILL) >= PRACTICED_MAGIC_SENSE;
+  return 30 - control - (practicedSense ? 6 : 0);
 }
 
 /** This projection does not reveal the physical value or exact margin. */

@@ -1,16 +1,18 @@
 # Loop-first quest pass
 
-The first loop answers a question. A later loop lets you use the answer.
-Death is part of investigation, not a failure screen to avoid at all costs.
-Every early fatal experiment should teach a particular observation close enough
-to the start that trying a new route next loop feels worthwhile. Not every quest
-needs to kill the player: failure can also expose a bad assumption, cost time,
-or change what the player tries before the deadline.
+An investigation begins when the character finds a lead. Keep going this
+loop if the people, materials, and time are still there. If the body dies or
+the world ends, return with what the character saw and how far they searched.
+Learning can come from a mistake, a watched experiment, or a fatal recoil.
+Whenever the world resets, a physical repair takes the work of carrying it
+out again. The character can carry a remembered diagnosis and a known
+shorter method across that reset.
 
 ## Playable in this pass
 
 1. **The fallen birch.** Maren recalls a landmark and two lookalikes. Follow
    her lead downhill from the spring to find the bank in one focused search.
+   The ground already covered survives an interruption or reset.
    Tasting the dark-ring mushroom teaches its danger at the moment of death. On the
    next loop, that memory supports testing the pale-rib specimen. You can
    also taste the dimpled lanterncap, show it to Sema and see its mark dry clear
@@ -38,20 +40,21 @@ or change what the player tries before the deadline.
 
 - **Witch’s clearing.** Maren’s green thread leads to the hut. The tracks
   upstream can waste the afternoon. The green snag there is riverweed, a
-  reason to stay at the hut next time. Watch the witch examine the hare,
-  remember where the pulse-root grows, and bring a fresh one before the
-  hare tires. Follow the thread that moves with the injured foot to earn the
-  first Life scroll. Practise it, then return with another root to observe
-  the living return when the binding slackens and earn the second scroll.
-  If the witch has named her terms, another trip with spring water lets the
-  player demonstrate enough care to earn her lesson in Magic Sense.
+  reason to check the hut. Watch the witch examine the hare, remember where
+  the pulse-root grows, and bring a fresh one before the hare tires. Follow
+  the thread that moves with the injured foot to earn the first Life scroll.
+  Practise it, then return with another root to observe the living return
+  when the binding slackens and earn the second scroll. The witch's separate
+  basin lesson uses two portions of spring water, practical Life and
+  knowledge of the second scroll. She teaches the protagonist Magic Sense
+  when they can show how to follow a living thread without disturbing it.
 - **Hollow shrine ruins.** Bring the two marks from Sema’s scroll and join a
   chip of slate with the repair mark. The first working gives a bodily
-  sensation and the practical formula. Trace both cuts across the shrine’s
-  crack and remember which branch remains lit. The chalk spends the stone’s
-  response for that loop. Return after practising the first form and follow
-  the continuing cut on fresh stone for the next formula. That working
-  grammar is what the tower lock calls for.
+  sensation and the practical formula if the working holds. Trace both cuts
+  across the shrine’s crack and remember which branch remains lit. Spent
+  chalk can be washed away with water. When the stone dries, practical
+  Glyphs I lets the character follow the continuing cut for the next formula.
+  That working grammar is what the tower lock calls for.
 
 ## Act I magic sources
 
@@ -60,12 +63,13 @@ or change what the player tries before the deadline.
   library and his master folios. Practice, successful workings and the
   discovery of the ritual layout award Aptitude. The latter requires working
   Glyphs to get into the chamber and read the rings.
-- The Bellhollow lectures and workshop payment can no longer start a
-  school or award Aptitude. Gold still buys provisions. Fabricating a
-  Magitek collector spends materials after learning practical Magitek.
-  Existing saves keep recorded Aptitude and formulas, including the
-  earlier reading-table path if already opened. The key still needs a
-  fresh specimen.
+- Gold buys provisions. Sema offers his cabinet in exchange for a real
+  specimen, and Poll uses the work at the relay to teach useful engineering.
+  Fabricating a Magitek collector spends materials after learning practical
+  Magitek. Bellhollow's earlier learning paths survive in imports as earned
+  Aptitude, retained formulas, and leads from the old catalogue. See the
+  [Act I magic rules](magic.md#act-i-rules) for live practical exercises and
+  what a fatal release teaches.
 - The tower’s studied-proof route still uses Glyphs, Life, Mana Control,
   Transmutation and Mana Fusion. The force route uses practical Evocation
   and its mana. The respective field expeditions and later sources supply
@@ -73,10 +77,8 @@ or change what the player tries before the deadline.
 
 ## Field scroll quests
 
-The six expeditions below now have a [playable first pass](scroll-expeditions.md).
-The reading table remains only to preserve earlier saves that opened it.
-The table records the design intent; the linked document describes the
-implemented rules and the proposed clock experiment.
+The [field expedition rules](scroll-expeditions.md) give the working cutoffs
+and the preparations a player can complete within the current loop.
 
 | School | First journey | What a later loop changes |
 | --- | --- | --- |
@@ -111,8 +113,4 @@ passes followed those points through the individual quests.
 | Magitek | The ferryman relies on distinct calls for the boat and the flood bell. Repair changes what he actually hears. |
 | Transmutation | The assayer needs a readable maker’s impression to tie a batch to its source. The fracture makes the difference between an apparent stamp and a surviving one visible. |
 | Mana Fusion | The two witness slips describe different starting conditions. The player has to learn why an already open return cannot teach the cold start. |
-| Bram | A drag mark leaves the Forest Path at a split yew. Bind his wound and get him onto Toren’s cart before the sixth bell. Maren keeps him in bed through Day 1. On Day 2 he can tell you about his courier route and Nella. The location survives a loop even if you arrive too late to save him. |
-
-An uncorrected Short Clock run ends before Bram wakes. The next-day
-conversation is available on Standard or in a Short Clock loop that
-continues past the first day after the tower intervention.
+| Bram | A drag mark leaves the Forest Path at a split yew. Bind his wound and get him onto Toren’s cart before the sixth bell. Maren keeps him in bed through Day 1. He can tell you about Nella after a day of rest and the successful rescue of Wren or Kestrel in that same loop. The location survives a loop even if you arrive too late to save him. |

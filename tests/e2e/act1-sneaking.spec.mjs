@@ -106,7 +106,7 @@ test("Bram is discoverable in the forest and seen in Bellhollow only after trans
   await closeDialogue();
   await expect(page.locator(".action-row", { hasText: "Bind Bram’s wound" })).toContainText("Day 1 · 06:00");
   await press(/^Fold his sash/, 13_000);
-  await press(/^Help Bram up/, 13_000);
+  await press(/^Lift him carefully/, 13_000);
   await expect(dialogue).toContainText("Toren");
   await closeDialogue();
 
@@ -117,7 +117,7 @@ test("Bram is discoverable in the forest and seen in Bellhollow only after trans
   await expect(page.getByText("Check on Bram at Maren’s bench", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Speak to Bram after his rest", { exact: true })).toHaveCount(0);
   await press(/^Ask Maren how he is doing/, 3500);
-  await expect(dialogue).toContainText("he’s got a place here for the rest of the day", { ignoreCase: true });
+  await expect(dialogue).toContainText("Let him lie for now");
   await closeDialogue();
 
   const resting = await exportSave(page, nav);
@@ -125,6 +125,12 @@ test("Bram is discoverable in the forest and seen in Bellhollow only after trans
   await importSave(page, nav, resting);
   await press(/^Mingle/, 1000);
   await page.getByRole("button", { name: "Stop", exact: true }).click();
+  await expect(page.getByText("Speak to Bram after his rest", { exact: true })).toHaveCount(0);
+  const afterRescue = await exportSave(page, nav);
+  afterRescue.loop.worldState.terminal_coupling = "prevented";
+  afterRescue.loop.doomClock.profileId = "catastrophe_corrected";
+  afterRescue.loop.doomClock.totalDurationSec = 120 * 3600;
+  await importSave(page, nav, afterRescue);
   await press(/^Ask where he was headed/, 5500);
   await expect(dialogue).toContainText("Nella");
   await expectFits(page);
@@ -540,7 +546,7 @@ test("a mushroom death teaches a new choice on the next loop at phone width", as
   await expectFits(page);
 });
 
-test("The witch's false trail is remembered and new materials still require another loop", async ({ page }) => {
+test("The witch's false trail teaches a clue and the hare's real limit ends live work", async ({ page }) => {
   test.slow();
   await page.clock.install();
   const { nav, save } = await bellhollowFixture(page);
@@ -569,12 +575,16 @@ test("The witch's false trail is remembered and new materials still require anot
   await expect(detour).toContainText(/2h/);
   await detour.getByRole("button", { name: /Follow the hare tracks/ }).click();
   await page.clock.runFor(121_000);
-  await expect(action("Watch the witch examine the hare").getByRole("group", { name: /Unavailable/ })).toContainText("no time for another search");
+  const learned = page.getByRole("region", { name: "What the attempt taught you" });
+  await expect(learned).toContainText("Watch the witch examine the hare");
+  await expect(learned).toContainText("riverweed");
+  await action("Watch the witch examine the hare").getByRole("button", { name: /Watch what moves/ }).click();
+  await page.clock.runFor(36_000);
+  await expect(page.locator(".dialogue-box")).toContainText("The root by its foot bent");
+  await page.locator(".dialogue-box").getByRole("button").first().click();
   const afterWindow = page.getByRole("region", { name: "After a missed window" });
-  await expect(afterWindow).toContainText("Next loop");
-  await expect(afterWindow).toContainText("Watch the witch examine the hare");
-  await expect(afterWindow).toContainText("Learn to read spoor from Toren");
-  await expect(afterWindow).toContainText("Bellhollow via Forest Path");
+  await expect(afterWindow).toContainText("When the site opens again");
+  await expect(action("Help the witch test the hare's bindings").getByRole("group", { name: /Unavailable/ }).first()).toContainText("03:00");
   await nav.getByRole("button", { name: /Journal/ }).click();
   await expect(afterWindow).toContainText("Still worth doing this loop");
   await page.getByRole("button", { name: "Notes", exact: true }).click();
@@ -592,12 +602,9 @@ test("The witch's false trail is remembered and new materials still require anot
   await expect(detour).toHaveCount(0);
   await expect(afterWindow).toHaveCount(0);
 
-  await action("Watch the witch examine the hare").getByRole("button", { name: /Watch what moves/ }).click();
-  await page.clock.runFor(36_000);
-  await expect(page.locator(".dialogue-box")).toContainText("Watch the hare, not my hand");
-  await page.locator(".dialogue-box").getByRole("button").first().click();
+  await expect(action("Watch the witch examine the hare")).toHaveCount(0);
   await travel("Forest Path");
   await travel("The Hollow");
-  await expect(action("Lift a fresh pulse-root").getByRole("group", { name: /Unavailable/ })).toContainText("a fresh loop");
+  await expect(action("Lift a fresh pulse-root").getByRole("button", { name: /Lift the root/ })).toBeEnabled();
   await expectFits(page);
 });

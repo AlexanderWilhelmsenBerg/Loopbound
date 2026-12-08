@@ -10,14 +10,14 @@ const SENSATION = {
 } as const;
 
 /** A remembered bodily sensation, never a resource counter or exact margin. */
-export function MagicSensation() {
+export function MagicSensation({ practising = false }: { practising?: boolean } = {}) {
   const g = game();
   if (g.state.loop.ended || g.forcedAction()) return null;
   const sense = magicInstabilityCue(g.state);
   if (!sense) return null;
   const localWorking = g.visibleActions().some(action => action.methods.some(method =>
     g.methodDiscovered(method) && method.grants?.some(grant => grant.type === "magicInstability")));
-  if (!localWorking && sense === "steady") return null;
+  if (!localWorking && !practising && sense === "steady") return null;
   const understood = sense !== "tingling" && sense !== "lingering";
   return (
     <p className="hint magic-sensation" aria-live="polite">

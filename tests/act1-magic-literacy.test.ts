@@ -99,16 +99,17 @@ describe("Act-1 cabinet literacy and source ladder", () => {
     expect(g.performAction("act_read_magic_foundation_evocation")).toBe(true);
   });
 
-  it("checks current physical access for formula lessons as well as primers", () => {
+  it("checks current physical access for the old annotations without turning them into lessons", () => {
     const g = fixture(); g.state.flags.magic_evocation_foundation_known = true;
     g.state.flags.magic_reference_scrolls_seen = true;
     g.state.flags.magic_reference_sources_legacy = true;
-    expect(g.performAction("act_sema_reference_scrolls", "m_learn_evocation_tier_1")).toBe(false);
+    expect(g.performAction("act_sema_reference_scrolls")).toBe(false);
     g.state.loop.resources.sema_archive_key = D(1);
-    expect(g.performAction("act_sema_reference_scrolls", "m_learn_evocation_tier_1")).toBe(false);
+    expect(g.performAction("act_sema_reference_scrolls")).toBe(false);
     finish(g, "act_rare_magic_shelf", "m_open_magic_cabinet");
-    g.state.loop.resources.sema_archive_key = D(0);
     expect(g.performAction("act_sema_reference_scrolls", "m_learn_evocation_tier_1")).toBe(false);
+    g.state.loop.resources.sema_archive_key = D(0);
+    expect(g.performAction("act_sema_reference_scrolls")).toBe(false);
   });
 
   it("keeps a previously earned catalogue on import without inventing physical access", () => {
@@ -131,17 +132,19 @@ describe("Act-1 cabinet literacy and source ladder", () => {
     for (const id of ALL_SCHOOLS) expect(g.state.flags[`magic_${id}_foundation_known`]).not.toBe(true);
   });
 
-  it("provides genuine Transmutation instruction instead of free comprehension from arrival", () => {
+  it("points old catalogue owners toward Transmutation fieldwork without minting a new formula", () => {
     const g = fixture();
     const approach = g.content.storyEvents.find((e) => e.id === "evt_tower_approach")!;
     expect(approach.effects.some((e) => e.type === "grantAptitudeXp" || (e.type === "setFlag" && e.flag === "school_transmutation_known"))).toBe(false);
     expect(g.performAction("act_sema_reference_scrolls", "m_learn_transmutation_tier_1")).toBe(false);
     open(g);
     for (let i = 0; i < 4; i++) finish(g, "act_read_magic_foundation_transmutation");
-    finish(g, "act_sema_reference_scrolls", "m_learn_transmutation_tier_1");
-    expect(g.state.flags.school_transmutation_known).toBe(true);
+    finish(g, "act_sema_reference_scrolls", "m_read_sema_old_annotations");
+    expect(g.state.persistent.journal.topics).toContain("topic_sema_reading_table_leads");
+    expect(g.state.flags.school_transmutation_known).not.toBe(true);
     expect(g.state.persistent.aptitude.transmutation.level).toBe(0);
-    expect(g.startStudy("transmutation")).toBe(true);
+    expect(g.startStudy("transmutation")).toBe(false);
+    expect(g.visibleActions().some((action) => action.id === "act_scroll_transmutation_intro")).toBe(true);
   });
 
   it("keeps legitimate old formula, Aptitude and practice without manufacturing new access", () => {

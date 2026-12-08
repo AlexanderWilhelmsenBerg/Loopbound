@@ -14,7 +14,8 @@ describe("Schools UI knowledge boundary", () => {
   it("does not derive study presentation from the hidden catastrophe deadline", () => {
     expect(schoolsSource).not.toContain("doomClock");
     expect(schoolsSource).not.toContain("not reachable this loop");
-    expect(schoolsSource).toContain("of study");
+    expect(schoolsSource).toContain("to finish this exercise");
+    expect(schoolsSource).not.toContain("magicPracticeStrain");
   });
 });
 

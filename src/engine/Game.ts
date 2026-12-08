@@ -51,7 +51,13 @@ import {
   yieldMultiplier,
 } from "./modifiers";
 import { appendActivityLog } from "./activityLog";
-import { magicInstabilityDelta } from "./magicInstability";
+import {
+  PRACTICE_EXERCISE_SEC,
+  advanceMagicPractice,
+  magicInstabilityDelta,
+  magicPracticeStrain,
+  magicPracticeTimeLeft,
+} from "./magicInstability";
 import {
   resolvedMethodDanger,
   restoreHealth as restoreLoopHealth,
@@ -429,6 +435,12 @@ export class Game {
     return secondsUntilNextPhysicalBoundary(this.state, this.content);
   }
 
+  protected magicPracticeBoundaryLeftSec(task: ActiveTask | null): number {
+    return task?.kind === "study" && Object.prototype.hasOwnProperty.call(this.content.schools, task.id)
+      ? magicPracticeTimeLeft(this.state, task.id as SchoolId)
+      : Number.POSITIVE_INFINITY;
+  }
+
   /** Advance in-loop time with deterministic physical-boundary partitioning.
    *  The same ordering is used when called with zero to settle an offline
    *  completion that landed exactly on a boundary. */
@@ -465,6 +477,7 @@ export class Game {
       const step = Math.min(
         remaining,
         physicalLeft,
+        this.magicPracticeBoundaryLeftSec(task),
         taskLeft > 1e-6 ? taskLeft : Number.POSITIVE_INFINITY
       );
 
@@ -489,13 +502,9 @@ export class Game {
         loop.inLoopClockSec + step
       );
 
-      if (task) {
-        if (task.kind === "study") {
-          this.accrueStudy(task.id as SchoolId, step);
-        } else {
-          task.remainingLoopSec = Math.max(0, task.remainingLoopSec - step);
-          if (task.kind === "action") this.accruePersistentWork(task, step);
-        }
+      if (task && task.kind !== "study") {
+        task.remainingLoopSec = Math.max(0, task.remainingLoopSec - step);
+        if (task.kind === "action") this.accruePersistentWork(task, step);
       }
       remaining -= step;
       if (loop.ended) return;
@@ -503,6 +512,11 @@ export class Game {
       // Physical boundaries are settled before an exact-tie completion.
       this.settleDuePhysicalBoundaries();
       if (loop.ended) return;
+
+      if (task?.kind === "study" && loop.activeTask === task) {
+        this.accrueStudy(task, step);
+        if (loop.ended) return;
+      }
 
       if (
         task &&
@@ -556,12 +570,19 @@ export class Game {
     }
   }
 
-  protected accrueStudy(school: SchoolId, loopDt: number): void {
+  private accrueStudy(task: ActiveTask, loopDt: number): void {
+    const school = task.id as SchoolId;
+    if (!Object.prototype.hasOwnProperty.call(this.content.schools, school)) return;
     const def = this.content.schools[school];
-    if (!def) return;
     const apt = this.aptitudeFor(school);
     apt.studyTimeInvestedSec += loopDt;
-    const amount = def.studyXpPerLoopSec * loopDt;
+    if (!advanceMagicPractice(this.state, school, loopDt)) return;
+    if (resolveVolatileWorking(this.ctx(), magicPracticeStrain(this.state, school), `practice:${school}`, {
+      actionLabel: def.displayName,
+      methodLabel: task.label,
+      reason: "health",
+    }, "The working keeps drawing after you let go. The current turns through your body.")) return;
+    const amount = def.studyXpPerLoopSec * PRACTICE_EXERCISE_SEC;
     this.grantAptitudeXp(school, amount, "dedicatedStudy", true);
   }
 
@@ -1935,7 +1956,7 @@ export class Game {
 
   // ---- offline progress (spec §7.6) --------------------------------------------
 
-  /** Fast-forward pass on load: analytic generator output + study XP, capped.
+  /** Fast-forward pass on load for safe activity, capped.
    *  Task completions / events fire naturally on the first live tick. */
   applyOfflineProgress(): void {
     const now = Date.now();
@@ -1951,7 +1972,9 @@ export class Game {
     // A sim-pausing dialogue was open when the player left — live play would
     // not have advanced the clock, so offline must not either.
     const pending = this.state.loop.pendingDialogue;
-    if (this.confirmationPending || (pending && this.content.dialogues[pending.id]?.pausesSim)) {
+    const task = this.state.loop.activeTask;
+    if (this.confirmationPending || (pending && this.content.dialogues[pending.id]?.pausesSim) ||
+      Number.isFinite(this.magicPracticeBoundaryLeftSec(task))) {
       this.state.meta.lastSeenAt = now;
       return;
     }
@@ -1975,15 +1998,10 @@ export class Game {
     this.state.loop.doomClock.elapsedSec += loopDt;
     this.state.loop.inLoopClockSec += loopDt;
 
-    const task = this.state.loop.activeTask;
-    if (task) {
-      if (task.kind === "study") {
-        this.accrueStudy(task.id as SchoolId, loopDt);
-      } else {
-        const livedTaskSec = Math.min(Math.max(0, task.remainingLoopSec), loopDt);
-        task.remainingLoopSec -= livedTaskSec; // completion handled by first live tick
-        if (task.kind === "action") this.accruePersistentWork(task, livedTaskSec);
-      }
+    if (task && task.kind !== "study") {
+      const livedTaskSec = Math.min(Math.max(0, task.remainingLoopSec), loopDt);
+      task.remainingLoopSec -= livedTaskSec; // completion handled by first live tick
+      if (task.kind === "action") this.accruePersistentWork(task, livedTaskSec);
     }
     this.tickGenerators(loopDt);
     if (reachesScheduledBoundary) this.settleDuePhysicalBoundaries();

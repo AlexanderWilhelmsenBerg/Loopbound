@@ -2,7 +2,6 @@ import { PRACTICED_MAGIC_SENSE } from "../engine/magicInstability";
 import type { ActionDef, Condition, ContentPack } from "../model/content";
 
 const flag = (id: string, equals = true): Condition => ({ type: "flag", flag: id, equals });
-const here = (id: string, equals = true): Condition => ({ type: "loopFlag", flag: id, equals });
 
 /** The first applied slice: dangerous amulet work, a reluctant teacher and
  * optional field applications. Reading scrolls and the main rescue do not
@@ -16,7 +15,7 @@ export function installMagicFieldwork(act: ContentPack): void {
   const topicsById = [
     { id: "knowledge_magic_recoil", title: "The working that didn't stop", entryText: "The pull tightened behind your teeth after you let go. Then everything went white, and you were back at the Hollow." },
     { id: "knowledge_magic_sense", title: "Magic Sense", entryText: "You can feel the difference between a working that has stopped and a pull that stays in your body after you let go." },
-    { id: "topic_magic_teacher_terms", title: "The witch's terms", entryText: "The witch wants to see you follow a living thread back to the hare and give it room to move on its own. On another loop, bring two portions of water from the Cold Spring for her basin." },
+    { id: "topic_magic_teacher_terms", title: "The witch's terms", entryText: "The witch wants you to show that you can follow a living thread without disturbing its subject. Once you can read her second Life scroll in practice, bring two portions of water from the Cold Spring to ground her basin demonstration." },
     { id: "topic_magic_tower_spill", title: "The tower's second stain", entryText: "The soot around the threshold is old smoke. The ache behind your teeth comes from a thinner return mark below it. The stone culvert carries loose strain out into wet ground; it can ground a charge without touching the gate." },
   ];
   topics.push(...topicsById.map(topic => ({ ...topic, category: "intel" as const })));
@@ -38,14 +37,13 @@ export function installMagicFieldwork(act: ContentPack): void {
     pausesSim: true,
     lines: [
       { speaker: "witch", text: "I used to keep the working going until I was sure it would hold. Then one went on after I took my hands away. It burned down my kitchen." },
-      { speaker: "witch", text: "Learn to read the thread all the way back. Bring spring water another day, and show me you can let the hare stand on its own." },
+      { speaker: "witch", text: "Bring enough spring water to fill the basin. When you can follow the thread all the way back, show me you can read a pulse without touching the hare." },
     ],
   });
   events.push({
     id: "evt_magic_teacher_terms", trigger: { type: "actionPerformed", actionId: "act_ask_witch_about_strain" },
     effects: [
       { type: "setFlag", flag: "magic_sense_teacher_terms", value: true },
-      { type: "setLoopFlag", flag: "magic_sense_asked_this_loop", value: true },
       { type: "grantJournal", topicId: "topic_magic_teacher_terms" },
       { type: "showDialogue", dialogueId: "dlg_magic_teacher_terms" },
     ],
@@ -54,7 +52,7 @@ export function installMagicFieldwork(act: ContentPack): void {
   actions.push({
     id: "act_witch_basin_lesson",
     displayName: "Set the witch's basin with water from the spring",
-    description: "Fill the basin while she watches. Follow the line back to the hare's foot and let it lift its own weight; only then does she have you watch a weaker line climb the wet rim.",
+    description: "Fill the basin while she watches. From outside the pen, explain how you can distinguish the hare's own pulse from a thread drawn around it. She uses the water to ground a small working along the rim.",
     regionId: "witch_clearing",
     category: "Study",
     exertion: "None",
@@ -62,18 +60,18 @@ export function installMagicFieldwork(act: ContentPack): void {
     repeatable: false,
     visibleIf: [flag("magic_sense_teacher_terms"), flag("magic_sense_witch_taught", false)],
     methods: [{
-      id: "m_witch_basin_lesson", label: "Set the basin and follow the hare’s thread", primaryStat: "instruction:fieldwork",
+      id: "m_witch_basin_lesson", label: "Fill the basin and explain the hare’s pulse", primaryStat: "instruction:fieldwork",
       animationCategory: "study_solo", baseTimeCostSec: 1800, mastery: { taskRepGain: 0, groupRepGain: 0 },
       costs: [{ resourceId: "water_portion", amount: 2 }],
-      requirements: [flag("magic_life_tier_2_known"), { type: "aptitudeAtLeast", school: "life", level: 1 }, here("magic_sense_asked_this_loop", false)],
-      lockedHint: "Learn the second Life scroll first, then return on another loop with two portions of spring water to demonstrate.",
+      requirements: [flag("magic_life_tier_2_known"), { type: "aptitudeAtLeast", school: "life", level: 1 }],
+      lockedHint: "the second Life scroll, practical Life I, and two portions of spring water",
     }],
   });
   dialogues.push({
     id: "dlg_magic_basin_lesson",
     pausesSim: true,
     lines: [
-      { speaker: "witch", text: "You let the hare lift its own foot. Good. Now feel the little line at the rim. It's still pulling after you let go; my stronger line is quiet." },
+      { speaker: "witch", text: "Good. You left the hare alone. Now feel the thin line at the rim. My hand is off the basin, but the current is still pulling." },
       { speaker: "witch", text: "The wet rim gives the pull somewhere to go. If your own working keeps pulling, find running water over stone and let the strain run with it." },
     ],
   });

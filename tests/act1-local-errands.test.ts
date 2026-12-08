@@ -175,4 +175,19 @@ describe("Bellhollow’s local errands", () => {
     expect(g.state.loop.resources.water_portion.eq(1)).toBe(true);
     expect(g.state.flags.orm_charcoal_order_known).toBeUndefined();
   });
+
+  it("remembers the bell's diagnosis but restarts physical repair from the beginning", () => {
+    const g = fixture();
+    travel(g, village);
+    finish(g, inspect);
+    expect(g.performAction(repair, "m_refit_old_guide")).toBe(true);
+    const fullDuration = g.state.loop.activeTask!.remainingLoopSec;
+    g.advanceLoop(fullDuration / 2);
+    reset(g);
+    travel(g, village);
+    expect(g.state.flags.pike_rope_guide_known).toBe(true);
+    expect(g.state.loop.worldState.pike_storm_bell_fixed_this_loop).toBeUndefined();
+    expect(g.performAction(repair, "m_refit_old_guide")).toBe(true);
+    expect(g.state.loop.activeTask?.remainingLoopSec).toBe(fullDuration);
+  });
 });

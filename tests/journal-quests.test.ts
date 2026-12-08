@@ -131,7 +131,7 @@ describe("Quest journal", () => {
     expect(journalQuestEntries(g).main?.status).toBe("done");
   });
 
-  it("tracks the real shrine stages and checks the stone again in a fresh loop", () => {
+  it("shows how to wash the spent chalk off and continue at the shrine", () => {
     const g = liveGame("wizard_tower_outer");
     Object.assign(g.state.flags, {
       tower_conversion_observed: true,
@@ -146,8 +146,10 @@ describe("Quest journal", () => {
     });
     g.state.loop.currentRegionId = "amulet_hollow";
     finish(g, "act_watch_hollow_shrine_glyphs");
-    expect(journalQuestEntries(g).main?.status).toBe("nextLoop");
-    g.state.loop.worldState.glyph_shrine_chalk_spent = false;
+    expect(journalQuestEntries(g).main?.text).toContain("Bring water");
+    g.state.loop.resources.water_portion = D(1);
+    expect(journalQuestEntries(g).main?.actionId).toBe("act_clean_hollow_shrine_glyphs");
+    finish(g, "act_clean_hollow_shrine_glyphs");
     expect(journalQuestEntries(g).main?.actionId).toBe("act_read_hollow_shrine_glyphs");
     finish(g, "act_read_hollow_shrine_glyphs");
     expect(journalQuestEntries(g).main?.text).toContain("Schools");
@@ -180,8 +182,8 @@ describe("Quest journal", () => {
     g.state.loop.currentRegionId = "witch_clearing";
     finish(g, "act_scroll_life_observe");
     expect(quest(g, "scroll_life")).toMatchObject({
-      status: "nextLoop",
-      detail: expect.stringContaining("pulse-root"),
+      status: "active",
+      text: expect.stringContaining("pulse-root"),
     });
   });
 

@@ -120,9 +120,15 @@ function noviceJourney(preset: PacingPreset) {
     for (let i = 0; g.state.persistent.aptitude[school].level < level && i < 160; i++) {
       if (g.state.loop.inLoopClockSec > (preset === "shortClock" ? 10.5 : 30) * 3600) { g.stopStudy(); freshCabinetLoop(); }
       if (!g.state.loop.activeTask) expect(g.startStudy(school), `${school} has a genuine first source`).toBe(true);
-      g.advanceLoop(600); skipDialogue(g);
-      expect(g.state.loop.ended, `${school} practice survived`).toBeNull();
-      expect(g.state.loop.activeTask, `${school} requires the next formula before its tier cap`).not.toBeNull();
+      g.advanceLoop(900); skipDialogue(g);
+      if (g.state.loop.ended) {
+        expect(g.state.loop.ended.cause, `${school} exercise backfired`).toBe("death");
+        freshCabinetLoop();
+        continue;
+      }
+      if (g.state.persistent.aptitude[school].level < level) {
+        expect(g.state.loop.activeTask, `${school} requires the next formula before its tier cap`).not.toBeNull();
+      }
     }
     g.stopStudy();
     expect(g.state.persistent.aptitude[school].level, `${school} earned level`).toBeGreaterThanOrEqual(level);
@@ -179,14 +185,11 @@ describe("Act-1 redesign integrated player journey", () => {
     goHollow();
     practise("mycology", "act_practice_mycology");
     finish("act_track_compare_hollow_prints");
-    goForest();
-    expect(g.performAction("act_track_check_forest_crossing")).toBe(false);
-    reset(); winHollow();
     goForest(); finish("act_track_check_forest_crossing");
     goHollow();
-    expect(g.performAction("act_follow_animal_trail")).toBe(false);
-    reset(); winHollow(); finish("act_follow_animal_trail");
+    finish("act_follow_animal_trail");
     expect(getSkillCompetence(g.state, "tracking")).toBeGreaterThanOrEqual(5);
+    if (short) { reset(); winHollow(); }
     goBellhollow(); finish("act_learn_hunting_from_toren");
     goHollow(); practise("hunting", "act_practice_hunting");
     goBellhollow(); finish("act_learn_field_dressing_from_toren");
@@ -226,12 +229,14 @@ describe("Act-1 redesign integrated player journey", () => {
     goBellhollow(); finish("act_listen_gossip");
     expect(g.state.persistent.lore).toContain("lore_vane_kindness");
 
-    // Scrolls are earned by separate physical windows across actual resets.
+    // Glyph work can resume after the stone and the caster are prepared.
     goHollow(); finish("act_practice_first_shrine_glyph");
     studyTo("glyphs", 1);
+    reset(); winHollow();
     goHollow(); finish("act_watch_hollow_shrine_glyphs");
     expect(g.performAction("act_read_hollow_shrine_glyphs")).toBe(false);
-    reset();
+    finish("act_fill_water_at_hollow_spring");
+    finish("act_clean_hollow_shrine_glyphs");
     finish("act_read_hollow_shrine_glyphs"); studyTo("glyphs", 2);
     function questTravel(target: string) {
       if (g.state.loop.currentRegionId === target) return;
@@ -256,13 +261,14 @@ describe("Act-1 redesign integrated player journey", () => {
       if (mistakes) {
         finish(`${id}_false_lead`);
         expect(g.state.persistent.journal.topics).toContain(`topic_scroll_${school}_false_lead`);
-        expect(g.performAction(`${id}_observe`)).toBe(false);
-        reset(); questTravel(quest.observe.regionId);
+        expect(g.performAction(`${id}_observe`)).toBe(true);
+        g.cancelTask();
         expect(g.performAction(`${id}_false_lead`)).toBe(false);
       }
       finish(`${id}_observe`);
       questTravel(quest.gather.regionId);
-      expect(g.performAction(`${id}_gather`)).toBe(false);
+      finish(`${id}_gather`);
+      expect(g.state.loop.resources[`scroll_${school}_supply`].eq(1)).toBe(true);
       reset();
       questTravel(quest.trial.regionId);
       expect(g.performAction(`${id}_trial`)).toBe(false); // No current sample.
@@ -280,7 +286,7 @@ describe("Act-1 redesign integrated player journey", () => {
       finish(`${id}_trial`);
       expect(g.state.flags[`magic_${school}_foundation_known`]).toBe(true);
       studyTo(school, 1);
-      expect(g.performAction(`${id}_reward`)).toBe(false); // Cannot reuse a spent experiment.
+      expect(g.performAction(`${id}_reward`)).toBe(false); // A working uses up its real material.
       reset();
       expect(g.state.loop.resources[`scroll_${school}_supply`].eq(0)).toBe(true);
       questTravel(quest.gather.regionId); finish(`${id}_gather`);

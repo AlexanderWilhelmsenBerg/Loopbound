@@ -1,6 +1,7 @@
 # Loopbound Magic — Schools, Lifetimes of Study, and Looper Training
 
-**Status:** gameplay/story-mechanics contract for PR #33; not implemented.  
+**Status:** Act I rules are implemented below. The later schools and training model remain design contracts.
+
 **Owners:** Agent 20 owns mechanics/balance; Agent 10 owns story/worldbuilding details and final school texture.  
 **Related:** `plan.md`, `docs/gameplay/skill.md`, `docs/gameplay/survival.md`, and `docs/story/acts/act-02-the-schools-and-the-prison.md`.
 
@@ -9,6 +10,52 @@ Magic should feel fundamentally different from ordinary skill acquisition.
 > **An ordinary mage can spend an entire lifetime becoming excellent in one school. The protagonist uses the time loop, repeated death, and accumulated memory to do something ordinary human education considers impossible: learn them all.**
 
 The protagonist reaches Act 2 still physically about fourteen, nearing fifteen. Their subjective experience can already be far greater than their appearance suggests, but every school initially sees a child asking to enter institutions built around dangerous disciplines that normally take decades to learn.
+
+## Act I rules
+
+Magic is rare enough that someone in Bellhollow can know which doors to knock
+on without ever seeing a working. Talent helps a person notice or shape a
+current. It takes a learned form, practice, and restraint to survive using it.
+Most people who tried a novice's improvised working would have only one chance.
+The protagonist can return with a memory of the moment the working turned.
+
+- **Finding and reading.** A credible lead, a useful service, or an actual
+  demonstration can earn a look at a hidden source. Money buys ordinary
+  supplies and services. A formula or lesson never comes with the purchase
+  of a seat in Bellhollow. Reading can teach a mark and why it matters.
+  Applied work or earned instruction opens practical use.
+- **Making an attempt.** Watching and reading leave clues. Running current
+  through an exercise can leave strain in the person attempting it. Several
+  small workings can add up to fatal recoil. The character notices the
+  physical signs before they understand them. Let the prose and the
+  sensation hint convey danger. Never display the hidden strain or fatal cutoff.
+- **Practising a known form.** The Schools screen runs practical exercises
+  in fifteen in-game minute intervals. The release settles strain first,
+  then awards Aptitude for a survived exercise. A half-finished exercise
+  can resume in the same body after a pause or save. Background time cannot
+  execute a hazardous working. Ordinary death, a forced interruption or a
+  catastrophe at the release takes priority over its rewards.
+- **Learning from recoil.** The first fatal working leaves a concrete
+  memory. Repeated magical deaths sharpen perception and eventually let
+  the protagonist name Magic Sense. Practice and a demonstrably trained
+  sense reduce the strain of exercises. Grounding it through a known outlet
+  costs world time. Waiting or travelling leaves the charge in the body.
+  The current, the unfinished exercise, and the body all reset together.
+- **Trying a field route again.** A character can keep their search coverage,
+  witnessed mistakes, diagrams, formulae and learnt technique from one
+  attempt to the next. A root, prepared fitting, gate or completed treatment
+  must physically exist to use it. Give the player a real replacement or
+  recovery step when one is possible. If someone leaves or an irreversible
+  event happens, identify the physical reason to return earlier, and make
+  the remaining time useful where the character can still investigate.
+
+For Act I balancing, an inexperienced exercise contributes 30 strain
+against the fatal threshold at 100. Each school tier reduces the exercise
+by three, to a reduction of at most twelve. Practiced Magic Sense reduces
+it by six more. These are internal authoring values. A first guided field
+working should leave a consequential charge, and an unsafe variation should
+put an already strained character in immediate danger. Applied spells,
+travel, and the ritual deadlines keep their separately authored rules.
 
 ## 1. Keep magical Aptitude separate from general Skills
 

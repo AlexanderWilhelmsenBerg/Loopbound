@@ -89,7 +89,7 @@ describe("Act 1 applied Magic Sense", () => {
     expect(isSkillKnown(g.state, sense)).toBe(false);
   });
 
-  it("makes the witch turn a stranger away, then teaches after a later-loop demonstration", () => {
+  it("makes the witch turn a stranger away, then teaches after a qualified basin demonstration that day", () => {
     const g = veteranTestGame();
     g.state.loop.currentRegionId = "witch_clearing";
     expect(g.visibleActions().map(a => a.id)).not.toContain("act_ask_witch_about_strain");
@@ -97,14 +97,14 @@ describe("Act 1 applied Magic Sense", () => {
     finish(g, "act_ask_witch_about_strain");
     expect(g.state.persistent.journal.topics).toContain("topic_magic_teacher_terms");
     expect(isSkillKnown(g.state, sense)).toBe(false);
+    g.state.loop.resources.water_portion = D(2);
+    expect(g.performAction("act_witch_basin_lesson")).toBe(false); // Still needs practical Life and the second scroll.
     g.state.flags.school_life_known = true;
     g.state.flags.magic_life_tier_2_known = true;
     g.state.persistent.aptitude.life.level = 1;
-    g.state.loop.resources.water_portion = D(2);
-    expect(g.performAction("act_witch_basin_lesson")).toBe(false); // She asked for a return, not a new question.
-    restart(g);
-    g.state.loop.currentRegionId = "witch_clearing";
-    expect(g.performAction("act_witch_basin_lesson")).toBe(false); // Need physical water on this loop.
+    g.state.loop.worldState.magic_sense_asked_this_loop = true; // Older saves may still keep this tag.
+    g.state.loop.resources.water_portion = D(0);
+    expect(g.performAction("act_witch_basin_lesson")).toBe(false);
     g.state.loop.resources.water_portion = D(2);
     finish(g, "act_witch_basin_lesson");
     expect(g.state.loop.resources.water_portion.eq(0)).toBe(true);

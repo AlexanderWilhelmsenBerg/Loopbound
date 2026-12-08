@@ -280,9 +280,7 @@ export class LoopboundGame extends Game {
       loop.doomClock.totalDurationSec,
       loop.inLoopClockSec + step
     );
-    if (task.kind === "study") {
-      this.accrueStudy(task.id as SchoolId, step);
-    } else {
+    if (task.kind !== "study") {
       task.remainingLoopSec = Math.max(0, task.remainingLoopSec - step);
       if (task.kind === "action") this.accruePersistentWork(task, step);
     }
@@ -547,6 +545,7 @@ export class LoopboundGame extends Game {
         plannedStep,
         doomLeft,
         this.physicalBoundaryLeftSec(),
+        this.magicPracticeBoundaryLeftSec(task),
         healthBoundary,
         survivalBoundary
       );
@@ -599,7 +598,8 @@ export class LoopboundGame extends Game {
     if (!this.state.meta.protagonistGender || this.state.loop.ended || this.summary) return;
 
     const pending = this.state.loop.pendingDialogue;
-    if (this.confirmationPending || (pending && this.content.dialogues[pending.id]?.pausesSim)) {
+    if (this.confirmationPending || (pending && this.content.dialogues[pending.id]?.pausesSim) ||
+      Number.isFinite(this.magicPracticeBoundaryLeftSec(initialTask))) {
       this.state.meta.lastSeenAt = now;
       return;
     }
@@ -710,9 +710,7 @@ export class LoopboundGame extends Game {
         this.state.loop.inLoopClockSec + step
       );
 
-      if (task.kind === "study") {
-        this.accrueStudy(task.id as SchoolId, step);
-      } else {
+      if (task.kind !== "study") {
         task.remainingLoopSec = Math.max(0, task.remainingLoopSec - step);
         if (task.kind === "action") this.accruePersistentWork(task, step);
       }

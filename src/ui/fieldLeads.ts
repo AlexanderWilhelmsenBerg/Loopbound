@@ -23,9 +23,9 @@ export function pausedScrollWork(game: Game, hereOnly = false) {
     if (state.flags[`magic_${school}_tier_2_known`]) return [];
     const prefix = `scroll_${school}`;
     const failed = state.loop.worldState[`${prefix}_wrong_this_loop`] === true;
-    const detour = game.actionDoneThisLoop(`act_${prefix}_false_lead`);
-    const shut = state.loop.worldState[`${prefix}_closed_this_loop`] === true;
     const repeatTrip = state.flags[`${prefix}_observed`] === true;
+    const detour = !repeatTrip && state.loop.journalGainedThisLoop.includes(`topic_${prefix}_false_lead`);
+    const shut = repeatTrip && state.loop.worldState[`${prefix}_closed_this_loop`] === true;
     const currentId = `act_${prefix}_${!repeatTrip ? "observe" : state.flags[`${prefix}_tried`] ? "reward" : "trial"}`;
     const gatherPlace = repeatTrip ? content.regions[gather.regionId]?.displayName : null;
     const preparation: string[] = [];
@@ -38,7 +38,7 @@ export function pausedScrollWork(game: Game, hereOnly = false) {
     const clue = content.journalTopics[`topic_${prefix}_${detour ? "false_lead" : failed ? "wrong_approach" : "observe"}`];
     const next = content.actions[currentId]?.displayName;
     if ((!failed && !detour && !shut) || !place || !next) return [];
-    return [{ school, place, next, preparation, clue: clue && state.persistent.journal.topics.includes(clue.id) ? clue.entryText : null }];
+    return [{ school, place, next, preparation, shut, clue: clue && state.persistent.journal.topics.includes(clue.id) ? clue.entryText : null }];
   });
 }
 
@@ -77,12 +77,12 @@ export function availableFieldLeads(game: Game, excludedSchools: readonly string
   for (const { school } of scrollQuests) {
     const prefix = `scroll_${school}`;
     if (excludedSchools.includes(school) || state.flags[`magic_${school}_tier_2_known`] ||
-      !state.flags[`${prefix}_lead`] || loop.worldState[`${prefix}_spent_this_loop`]) continue;
+      !state.flags[`${prefix}_lead`]) continue;
     if (!state.flags[`${prefix}_observed`]) {
       candidates.set(`act_${prefix}_observe`, { until: Infinity, priority: 0 });
       continue;
     }
-    const window = content.storyEvents.find(e => e.id === `evt_${prefix}_window_closed`);
+    const window = content.storyEvents.find(e => e.id === `evt_${prefix}_working_window_closed`);
     if (window?.trigger.type !== "inLoopBoundary" || loop.worldState[`${prefix}_closed_this_loop`]) continue;
     const kind = state.flags[`${prefix}_tried`] ? "reward" : "trial";
     if (kind === "reward" && (state.persistent.aptitude[school]?.level ?? 0) < 1) continue;

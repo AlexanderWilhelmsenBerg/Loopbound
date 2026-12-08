@@ -1808,7 +1808,7 @@
     {
       "id": "act_carve_ward",
       "displayName": "Carve a warding glyph",
-      "description": "A practice ward on bark. It holds for a few minutes — progress.",
+      "description": "Cut a little ward into bark. When the mark lights, the warmth can stay in your fingertips after the bark goes cold.",
       "regionId": "amulet_hollow",
       "visibleIf": [
         {
@@ -1831,6 +1831,10 @@
             }
           ],
           "grants": [
+            {
+              "type": "magicInstability",
+              "delta": 16
+            },
             {
               "type": "aptitudeXp",
               "school": "glyphs",
@@ -1893,7 +1897,7 @@
     {
       "id": "act_tend_commons_garden",
       "displayName": "Check the pulse of wild cuttings",
-      "description": "Behind Maren’s shutter, follow a living thread to see which nearly wilted stems still draw water. She takes the sound ones for her work and lets you keep a share.",
+      "description": "Behind Maren’s shutter, follow the pulse into the nearly wilted stems. If the pull stays under your nails when you let go, stop. Maren sets aside the sound cuttings and lets you keep a share.",
       "regionId": "village_bellhollow",
       "visibleIf": [
         {
@@ -1910,6 +1914,10 @@
           "animationCategory": "spellcast_life",
           "baseTimeCostSec": 600,
           "grants": [
+            {
+              "type": "magicInstability",
+              "delta": 14
+            },
             {
               "type": "resource",
               "resourceId": "herbs",

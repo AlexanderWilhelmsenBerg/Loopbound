@@ -45,13 +45,20 @@ describe("Act-1 mundane field curricula", () => {
     expect(g.state.flags.tracking_curriculum_known).toBe(true);
   });
 
-  it("learns Tracking through different places and fresh passes, not repetitions", () => {
+  it("connects the different Tracking signs in the same loop", () => {
     const g = veteranTestGame(); g.state.flags.bandit_wall_cleared = true;
+    g.state.flags.map_known_forest_path = true;
+    g.state.loop.worldState.path_open = true;
+    const initialLoop = g.state.loop.loopNumber;
     function finish(action: string) {
       expect(g.performAction(action)).toBe(true);
       g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec); skipDialogue(g);
     }
-    function reset() { g.voluntaryReset(); g.beginNextLoop(); skipDialogue(g); }
+    function travel(region: string) {
+      expect(g.travelTo(region)).toBe(true);
+      g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec); skipDialogue(g);
+      expect(g.state.loop.currentRegionId).toBe(region);
+    }
     discover(g, "poi_hollow_game_trail");
     // Fresh fieldwork teaches substantially more per hour than familiar drills.
     const drill = veteranTestGame(); discover(drill, "poi_hollow_game_trail");
@@ -67,21 +74,13 @@ describe("Act-1 mundane field curricula", () => {
     finish("act_track_compare_hollow_prints");
     expect(getSkillCompetence(g.state, "tracking")).toBeGreaterThan(2 * drillGain);
     expect(g.performAction("act_track_compare_hollow_prints")).toBe(false);
-    g.state.loop.currentRegionId = "forest_path";
-    expect(g.performAction("act_track_check_forest_crossing")).toBe(false);
-    expect(g.methodBlockedReason(g.content.actions.act_track_check_forest_crossing.methods[0]))
-      .toContain("before stopping at the seep");
-    reset();
-    g.state.loop.currentRegionId = "forest_path";
+    travel("forest_path");
     finish("act_track_check_forest_crossing");
     expect(getSkillCompetence(g.state, "tracking")).toBeGreaterThanOrEqual(5);
-    g.state.loop.currentRegionId = "amulet_hollow";
-    expect(g.performAction("act_follow_animal_trail")).toBe(false);
-    expect(g.methodBlockedReason(g.content.actions.act_follow_animal_trail.methods[0]))
-      .toContain("start here next time");
-    reset();
+    travel("amulet_hollow");
     expect(g.performAction("act_track_compare_hollow_prints")).toBe(false);
     finish("act_follow_animal_trail");
+    expect(g.state.loop.loopNumber).toBe(initialLoop);
     expect(g.state.flags.tracked_first_animal).toBe(true);
     expect(g.state.persistent.journal.topics).toContain("topic_hollow_fresh_trail");
     expect(g.state.loop.log.some(entry => entry.text.includes("bark rubbed smooth"))).toBe(true);
@@ -121,12 +120,14 @@ describe("Act-1 mundane field curricula", () => {
 
   it("retains partial independent work after cancellation and old-save load", () => {
     const g = veteranTestGame(); discover(g, "poi_hollow_game_trail");
-    setSkillCompetence(g.state, "tracking", 5);
     g.state.persistent.progress.work_first_animal_trail = 25; // Pre-fieldwork save.
+    g.state.loop.worldState.tracking_forest_crossing_read_this_loop = true;
     g.state = deserializeGameState(serializeGameState(g.state));
     expect(g.state.persistent.progress.work_first_animal_trail).toBe(25);
     expect(g.performAction("act_follow_animal_trail")).toBe(false);
     discover(g, "topic_tracking_forest_crossing");
+    expect(g.performAction("act_follow_animal_trail")).toBe(false);
+    setSkillCompetence(g.state, "tracking", 5);
     expect(g.performAction("act_follow_animal_trail")).toBe(true); g.advanceLoop(450); g.cancelTask();
     g.state = deserializeGameState(serializeGameState(g.state));
     expect(g.state.persistent.progress.work_first_animal_trail).toBeCloseTo(75);

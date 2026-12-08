@@ -490,7 +490,7 @@
     {
       "id": "act_track_compare_hollow_prints",
       "displayName": "Compare prints at the seep",
-      "description": "Dry prints climb toward the deer trail. At the seep, water is still trickling into a deeper print. Find which way it points before the rim washes away.",
+      "description": "Dry prints climb toward the deer trail. Water has softened a deeper print at the seep, but the toe pressed a reed flat. Check which way it lies.",
       "regionId": "amulet_hollow",
       "category": "Search",
       "exertion": "Light",
@@ -548,11 +548,6 @@
             "value": true
           },
           {
-            "type": "setLoopFlag",
-            "flag": "tracking_hollow_prints_read_this_loop",
-            "value": true
-          },
-          {
             "type": "grantJournal",
             "topicId": "topic_tracking_hollow_prints"
           }
@@ -562,7 +557,7 @@
     {
       "id": "act_track_check_forest_crossing",
       "displayName": "Check the crossing on Forest Path",
-      "description": "Get to the split below Forest Path before water spreads over the prints. The hillside is clear enough to see where the animals separate.",
+      "description": "At the split below Forest Path, narrow hoof marks climb the bank. A heavier trail has bent the bracken the other way. Check where the two trails part.",
       "regionId": "forest_path",
       "category": "Search",
       "exertion": "Light",
@@ -606,15 +601,7 @@
               "quality": 1.65,
               "challengeProfileId": "adaptive_self_practice"
             }
-          },
-          "requirements": [
-            {
-              "type": "loopFlag",
-              "flag": "tracking_hollow_prints_read_this_loop",
-              "equals": false
-            }
-          ],
-          "lockedHint": "fresh prints at the crossing. On another loop, go straight to the split below Forest Path before stopping at the seep"
+          }
         }
       ],
       "persistentWork": {
@@ -628,11 +615,6 @@
             "value": true
           },
           {
-            "type": "setLoopFlag",
-            "flag": "tracking_forest_crossing_read_this_loop",
-            "value": true
-          },
-          {
             "type": "grantJournal",
             "topicId": "topic_tracking_forest_crossing"
           }
@@ -642,7 +624,7 @@
     {
       "id": "act_follow_animal_trail",
       "displayName": "Follow the animal trail",
-      "description": "Start at the seep. Where the narrow prints climb, follow the deeper track back into the bracken before the wet marks disappear.",
+      "description": "Start at the seep and take the branch marked by flattened stems. Follow it through the bracken and look for what a heavier animal left behind.",
       "regionId": "amulet_hollow",
       "repeatable": true,
       "visibleIf": [
@@ -690,7 +672,7 @@
         {
           "id": "m_follow_animal_trail",
           "label": "Follow the connected signs",
-          "lockedHint": "practice reading mixed tracks and a fresh pass from the seep. If you stopped at the crossing this loop, start here next time",
+          "lockedHint": "more practice reading mixed tracks",
           "primaryStat": "instruction:tracking",
           "animationCategory": "explore",
           "baseTimeCostSec": 900,
@@ -699,11 +681,6 @@
             "groupRepGain": 0
           },
           "requirements": [
-            {
-              "type": "loopFlag",
-              "flag": "tracking_forest_crossing_read_this_loop",
-              "equals": false
-            },
             {
               "type": "skillAtLeast",
               "skillId": "tracking",
@@ -1965,13 +1942,13 @@
       "id": "topic_tracking_hollow_prints",
       "category": "intel",
       "title": "Wet Edges at the Seep",
-      "entryText": "The deep print pointed toward the crossing as water filled it. By the time you made out the toe, the stream had blurred the trail downstream. Next loop, go straight to the split below Forest Path and catch the prints before the water spreads."
+      "entryText": "Water blurred the deep print, but the reed caught under the toe pointed toward the crossing. Look for where the trails separate at the split below Forest Path."
     },
     {
       "id": "topic_tracking_forest_crossing",
       "category": "intel",
       "title": "The Crossing Doubles Back",
-      "entryText": "You saw narrow deer slots climbing the dry slope. The heavier print turned toward the Hollow and broke a bracken stem pointing in. The wet prints had blurred by the time you could tell them apart. Start at the seep on your next loop and take the branch into the bracken."
+      "entryText": "The deer prints climb the dry slope. The heavier animal turned back toward the Hollow and snapped the bracken low. Start at the seep and follow the broken stems into the bracken."
     },
     {
       "id": "topic_unknown_fungus_poison",
@@ -1995,7 +1972,7 @@
       "id": "topic_hollow_fresh_trail",
       "category": "intel",
       "title": "Across the Seep",
-      "entryText": "The deer are using the old uphill path. The deeper, fresh print at the seep leads to the boar’s bracken. Toren can help you plan an approach."
+      "entryText": "The deer use the old uphill path. The broken stems at the seep lead to bark rubbed smooth beside the boar’s bed. Toren can help you plan an approach."
     },
     {
       "id": "topic_hollow_boar_charge",
