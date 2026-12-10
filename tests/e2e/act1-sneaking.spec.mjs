@@ -70,6 +70,8 @@ test("an earned sword sequence uses the normal dangerous fight at phone width", 
   save.persistent.progress[proof] = 3;
   await importSave(page, nav, save);
   const sequence = page.getByRole("region", { name: "Learned sequences" });
+  const hide = page.locator("#world-action-act_hide_in_hollow");
+  await expect(hide.getByRole("button", { name: /^Hide/ })).toBeEnabled();
   const expand = sequence.getByRole("button", { name: "Choose a single task" });
   await expect(expand).toHaveAttribute("aria-expanded", "false");
   await expect(page.getByRole("button", { name: /^Get sword/ })).toHaveCount(0);
@@ -94,6 +96,7 @@ test("an earned sword sequence uses the normal dangerous fight at phone width", 
   await page.clock.runFor(70_000);
   const dialogue = page.locator(".dialogue-box");
   for (let i = 0; i < 12 && await dialogue.isVisible(); i++) await dialogue.getByRole("button").first().click();
+  await expect(hide).toHaveCount(0);
   const won = await exportSave(page, nav);
   expect(won.loop.worldState.sentry_down).toBe(true);
   expect(won.loop.worldState.path_open).toBe(true);

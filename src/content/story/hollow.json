@@ -70,6 +70,11 @@
           "type": "flag",
           "flag": "bandit_wall_cleared",
           "equals": false
+        },
+        {
+          "type": "loopFlag",
+          "flag": "sentry_down",
+          "equals": false
         }
       ],
       "methods": [
@@ -1247,6 +1252,16 @@
           "type": "log",
           "text": "You know the patrol gaps by heart. The roads are yours."
         }
+      ]
+    },
+    {
+      "id": "evt_restore_hide_after_sentry",
+      "trigger": { "type": "stateRestored" },
+      "conditions": [{ "type": "loopFlag", "flag": "sentry_down", "equals": true }],
+      "repeatable": true,
+      "hideActivity": true,
+      "effects": [
+        { "type": "interruptActiveTask", "actionId": "act_hide_in_hollow", "logText": "The west trail is clear. You climb out of the roots." }
       ]
     },
     {

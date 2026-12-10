@@ -15,7 +15,7 @@ describe("location-focused Act 1 authoring packs", () => {
     expect(act1.npcs?.find((npc) => npc.id === "sema")?.name).toBe("Old Sema");
     expect(act1.regions).toHaveLength(1);
     expect(act1.actions).toHaveLength(96);
-    expect(act1.storyEvents).toHaveLength(113);
+    expect(act1.storyEvents).toHaveLength(114);
     expect(act1.dialogues).toHaveLength(51);
     expect(act1.loreFragments).toHaveLength(5);
     expect(act1.journalTopics).toHaveLength(53);
