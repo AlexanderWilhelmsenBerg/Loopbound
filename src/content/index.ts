@@ -700,7 +700,7 @@ function patchedAct1Pack(): ContentPack {
     id: "topic_sema_reading_table_leads",
     category: "intel",
     title: "Names beside the old workings",
-    entryText: "The beacon watchkeeper, the miller's apprentice and Poll each know a working in the place they use it. Ask them what went wrong before trying to make a mark of your own.",
+    entryText: "Sema’s notes name the beacon watchkeeper, the miller’s apprentice, and Poll. Ask what went wrong at each site before trying to make a mark of your own.",
   });
   pack.storyEvents.push({
     id: "evt_read_sema_old_annotations", trigger: { type: "actionPerformed", actionId: "act_sema_reference_scrolls" },

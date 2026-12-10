@@ -10,6 +10,7 @@ import { game, useGameRev } from "../gameInstance";
 import { fmtLoopTime } from "../../engine/num";
 import { resolveDeadlineProjection, safeDeadlineTimestampText } from "../../engine/deadlines";
 import { journalQuestEntries, type JournalQuestEntry } from "../journalQuestView";
+import { journalPeopleEntries } from "../journalPeopleView";
 import "./journal.css";
 
 const CATEGORY_ORDER = ["intel", "people", "places", "lore"] as const;
@@ -20,7 +21,8 @@ const CATEGORY_LABELS: Record<string, string> = {
   lore: "Lore",
 };
 
-type Section = "Quests" | "Notes" | "Loops";
+const sections = ["Quests", "Notes", "People", "Loops"] as const;
+type Section = typeof sections[number];
 type JournalLinks = {
   onOpenRoute?: (id: string) => void;
   onOpenAction?: (id: string) => void;
@@ -36,7 +38,6 @@ export function JournalView({ onOpenRoute, onOpenAction, onReadNotes, focusInkca
   useEffect(() => {
     if (section === "Notes") onReadNotes?.(noteCount);
   }, [section, noteCount, onReadNotes]);
-  const sections: Section[] = ["Quests", "Notes", "Loops"];
   return (
     <div className="view journal-view">
       <h2 className="screen-title">Journal</h2>
@@ -47,7 +48,47 @@ export function JournalView({ onOpenRoute, onOpenAction, onReadNotes, focusInkca
       </div>
       {section === "Quests" && <QuestPage onOpenRoute={onOpenRoute} onOpenAction={onOpenAction} />}
       {section === "Notes" && <NotesPage onOpenRoute={onOpenRoute} focusInkcap={focusInkcap} />}
+      {section === "People" && <PeoplePage onOpenRoute={onOpenRoute} />}
       {section === "Loops" && <LoopPage />}
+    </div>
+  );
+}
+
+function PeoplePage({ onOpenRoute }: Pick<JournalLinks, "onOpenRoute">) {
+  const g = game();
+  const people = journalPeopleEntries(g);
+  const [search, setSearch] = useState("");
+  const query = search.trim().toLocaleLowerCase();
+  const matches = people.filter(person => person.name.toLocaleLowerCase().includes(query));
+  return (
+    <div className="journal-page">
+      {people.length > 1 && (
+        <label className="journal-search">
+          <span>Find a person</span>
+          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+        </label>
+      )}
+      {matches.length === 0 && <p className="dim">{people.length ? "No names match." : "Names you learn will appear here."}</p>}
+      {matches.map(({ id, name, friend, meeting, place, notes }) => (
+        <section key={id} className="card journal-person" aria-label={name}>
+          <h3>{name}</h3>
+          {friend && <p>My best friend</p>}
+          {meeting && (
+            <div className="journal-quest-route">
+              <p className="dim">Last spoke {place && <>in <strong>{g.template(place.displayName)}</strong> </>}· {meeting.loopNumber === g.state.loop.loopNumber ? "This loop" : `Loop ${meeting.loopNumber}`}</p>
+              {place && place.id !== g.state.loop.currentRegionId && onOpenRoute && (
+                <button type="button" onClick={() => onOpenRoute(place.id)}>Show last location</button>
+              )}
+            </div>
+          )}
+          {notes.map(note => (
+            <details key={note.id}>
+              <summary>{g.template(note.title)}</summary>
+              <p>{g.template(note.entryText)}</p>
+            </details>
+          ))}
+        </section>
+      ))}
     </div>
   );
 }

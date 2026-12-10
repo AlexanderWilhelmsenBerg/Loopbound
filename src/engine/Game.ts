@@ -250,6 +250,7 @@ export class Game {
       if (def) {
         this.activeDialogue = { def, lineIndex: Math.min(pending.lineIndex, def.lines.length - 1) };
         this.dialogueQueue = pending.queue.filter((id) => this.content.dialogues[id]);
+        this.rememberDialogueSpeaker();
       } else {
         state.loop.pendingDialogue = null;
       }
@@ -1833,6 +1834,14 @@ export class Game {
     return this.content.npcs[speaker]?.name ?? speaker;
   }
 
+  private rememberDialogueSpeaker(): void {
+    const current = this.activeDialogue;
+    const speaker = current?.def.lines[current.lineIndex]?.speaker;
+    if (!speaker || !Object.prototype.hasOwnProperty.call(this.content.npcs, speaker)) return;
+    const { currentRegionId, loopNumber } = this.state.loop;
+    this.state.persistent.journal.lastSpokeWith[speaker] = { regionId: currentRegionId, loopNumber };
+  }
+
   /** Write the line now on screen into the transcript — the dialogue overlay is
    *  a popup, and a line the player taps past is otherwise gone for the loop.
    *
@@ -1845,6 +1854,7 @@ export class Game {
     const ad = this.activeDialogue;
     const line = ad?.def.lines[ad.lineIndex];
     if (!ad || !line) return;
+    this.rememberDialogueSpeaker();
     const key = `${ad.def.id}:${ad.lineIndex}`;
     if (this.loggedDialogueLines.has(key)) return;
     this.loggedDialogueLines.add(key);

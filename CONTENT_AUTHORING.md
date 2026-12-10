@@ -14,6 +14,7 @@ The repository content lives under `src/content/`:
 - `story/local-errands.json` — the charcoal load and storm bell quests across Bellhollow and Forest Path.
 - `story/forest-path.json` — the split-yew discovery, handcart rescue, and its aftermath at Maren’s.
 - `journalQuests.ts` — quest guidance and witnessed outcomes for the Journal.
+- `journalPeople.ts` — names and retained note links for the People tab.
 - `story/bandit-camp.json` — camp investigation, patrol intelligence and bandit clues.
 - `story/tower.json` — tower investigation, ritual evidence, Vane and endings.
 - `story/order.json` — preserves action/event/dialogue presentation order when the story files are composed; normally leave it alone unless intentionally reordering content.
@@ -71,6 +72,19 @@ Give any cutoff a physical cause the character can learn, and keep safe
 investigation available when it can still teach something. A live magical
 working adds its hidden strain before completion rewards. See [Act I magic
 rules](docs/gameplay/magic.md#act-i-rules).
+
+### People
+
+The People tab records the location and loop of the last displayed line from
+a registered speaker. Notes can introduce a person by name before a conversation
+or restore a known reference in an older save. Link only notes that actually
+identify the person. A shared anonymous speaker ID should stay out of People.
+The last conversation's location is a memory. When someone moves, use the
+current quest or a witnessed local scene to communicate their whereabouts.
+
+Use the [character voice guide](docs/story/characters/README.md) when writing
+dialogue and the [decision records](docs/adr/README.md) when extending an Act's
+quest, journal, skill or magic rules.
 
 ## Locations and map placement
 

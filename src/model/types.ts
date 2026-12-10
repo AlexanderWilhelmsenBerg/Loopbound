@@ -60,6 +60,7 @@ export interface JournalState {
   topics: string[];
   discoveredVia: Record<string, string>;
   discoveredIn: Record<string, string>;
+  lastSpokeWith: Record<string, { regionId: string; loopNumber: number }>;
 }
 
 export interface PersistentProgress {
@@ -247,7 +248,7 @@ export function emptyPersistent(): PersistentProgress {
     progress: {},
     aptitude: emptyAptitude(),
     lore: [],
-    journal: { topics: [], discoveredVia: {}, discoveredIn: {} },
+    journal: { topics: [], discoveredVia: {}, discoveredIn: {}, lastSpokeWith: {} },
     knownRecipes: [],
     loopHistory: [],
     achievements: [],
