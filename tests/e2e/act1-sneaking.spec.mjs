@@ -369,10 +369,15 @@ test("completed foundations grant comprehension without Aptitude or future tier 
   await expectFits(page);
 });
 
-test("Glyphs II has no study button or XP track until the shrine form is learned", async ({ page }) => {
+test("Glyphs II study opens after the shrine's three separate workings", async ({ page }) => {
+  test.slow();
+  await page.clock.install();
   const { nav, save } = await bellhollowFixture(page);
   save.flags.school_glyphs_known = true;
+  save.flags.magic_glyphs_foundation_known = true;
   save.persistent.aptitude.glyphs.level = 1;
+  save.loop.currentRegionId = "amulet_hollow";
+  save.persistent.journal.topics.push("poi_hollow_shrine");
   await importSave(page, nav, save);
   const schools = nav.getByRole("button", { name: /Schools/ });
   await schools.click();
@@ -380,10 +385,36 @@ test("Glyphs II has no study button or XP track until the shrine form is learned
   await expect(card).toContainText("Learn the next form before studying tier 2.");
   await expect(card.getByRole("button")).toHaveCount(0);
   await expect(card.locator(".xp-bar")).toHaveCount(0);
-  save.flags.magic_glyphs_tier_2_known = true;
-  await importSave(page, nav, save);
+  const world = nav.getByRole("button", { name: /World/ });
+  await world.click();
+  const row = id => page.locator(`#world-action-act_${id}`);
+  const work = async (id, seconds) => {
+    await row(id).getByRole("button").first().click();
+    await page.clock.runFor(seconds * 1000);
+  };
+  const reset = async number => {
+    await page.getByRole("button", { name: "Voluntary reset", exact: true }).click();
+    await page.getByRole("dialog", { name: "End this loop?" }).getByRole("button", { name: "End loop" }).click();
+    await page.getByRole("button", { name: `Begin Loop ${number}`, exact: true }).click();
+    for (let i = 0; i < 12; i++) {
+      const dialogue = page.locator(".dialogue-box");
+      if (!(await dialogue.isVisible())) break;
+      await dialogue.getByRole("button").first().click();
+    }
+    await world.click();
+  };
+  await work("study_glyph_margin", 36);
+  await work("watch_hollow_shrine_glyphs", 26);
+  await expect(row("test_glyph_release")).toContainText("glazed the thin edge");
+  await expect(row("clean_hollow_shrine_glyphs")).toHaveCount(0);
+  await reset(3);
+  await work("test_glyph_release", 36);
+  await expect(row("read_hollow_shrine_glyphs")).toContainText("glazed the thin edge");
+  await reset(4);
+  await work("read_hollow_shrine_glyphs", 41);
   await schools.click();
   await expect(card).toContainText("XP toward tier 2");
+  await expectFits(page);
   await card.getByRole("button").click();
   await expect(card.getByRole("button", { name: "Stop studying" })).toBeEnabled();
 });

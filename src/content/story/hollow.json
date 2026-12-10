@@ -1909,25 +1909,36 @@
       "lines": [
         {
           "speaker": "narration",
-          "text": "Loop {loop}. The clasp clicks shut. The night takes a breath. Somewhere out there, {friend} is being carried away again."
+          "text": "Loop {loop}. The clasp clicks shut. The night takes a breath. Somewhere out there, {friend} is being taken again."
         }
       ],
       "loopVariants": [
         {
           "condition": {
-            "type": "loopNumberAtLeast",
-            "loop": 15
+            "type": "journalTopic",
+            "topicId": "poi_hollow_campsite",
+            "fromEarlierLoop": true
           },
           "overrideLineIndex": 0,
-          "text": "Loop {loop}. You mouth the bandits' first words along with them. The night is a stage play you could direct blindfolded — and {friend} still needs you to get it right."
+          "text": "Loop {loop}. The clasp clicks shut. You remember the fire-ring farther up the hollow. The stones will still be there. Somewhere out there, {friend} is being taken again."
         },
         {
           "condition": {
             "type": "journalTopic",
-            "topicId": "topic_wizard_trail"
+            "topicId": "poi_hollow_west_watch",
+            "fromEarlierLoop": true
           },
           "overrideLineIndex": 0,
-          "text": "Loop {loop}. The clasp clicks shut. {friend} is being taken again. You remember the tower, the route, and every mistake the last night taught you."
+          "text": "Loop {loop}. The clasp clicks shut. You know where the west sentry stands and when he turns. You can time your approach. Somewhere out there, {friend} is being taken again."
+        },
+        {
+          "condition": {
+            "type": "journalTopic",
+            "topicId": "topic_wizard_trail",
+            "fromEarlierLoop": true
+          },
+          "overrideLineIndex": 0,
+          "text": "Loop {loop}. The clasp clicks shut. The riders have {friend} again. What you learned points to the tower. You know which way to start before the hoofprints have settled."
         }
       ]
     },
@@ -1941,7 +1952,7 @@
         },
         {
           "speaker": "narration",
-          "text": "Your body was rebuilt from nothing tonight, same as every night. Whatever is carrying your skill across the deaths — it isn't muscle. But it lives in the muscle all the same."
+          "text": "You open and close one hand. You remember when these fingers couldn't do anything but shake. Your feet have already turned toward the west trail."
         }
       ]
     }

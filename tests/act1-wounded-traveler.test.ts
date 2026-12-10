@@ -324,6 +324,7 @@ describe("Bram on Forest Path", () => {
     g.state.loop.currentRegionId = bellhollow;
     setClock(g, dayTwo - 1);
     expect(g.performAction(speak)).toBe(false);
+    expect(g.performAction("act_ask_bram_about_nella")).toBe(false);
     expect(g.performAction("act_listen_gossip")).toBe(true);
     g.advanceLoop(1);
     g.cancelTask();
@@ -331,6 +332,10 @@ describe("Bram on Forest Path", () => {
     finish(g, speak);
     expect(g.activeDialogue?.def.id).toBe("dlg_bram_ashcourt_courier");
     expect(g.state.persistent.journal.topics).toContain("topic_bram_courier");
+    skipDialogue(g);
+    finish(g, "act_ask_bram_about_nella");
+    expect(g.activeDialogue?.def.id).toBe("dlg_bram_nella_followup");
+    expect(g.state.persistent.journal.topics).toContain("topic_bram_nella_intro");
     skipDialogue(g);
 
     g.voluntaryReset();
@@ -354,6 +359,7 @@ describe("Bram on Forest Path", () => {
     }));
     expect(g.state.loop.log.some(entry => entry.speaker === "Bram")).toBe(false);
     expect(g.performAction(speak)).toBe(false);
+    expect(g.performAction("act_ask_bram_about_nella")).toBe(false);
   });
 
   it("stays asleep into day two in Standard until the rescue actually succeeds that loop", () => {

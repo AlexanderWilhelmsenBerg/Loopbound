@@ -6,6 +6,8 @@ import { skipDialogue, veteranTestGame } from "./helpers";
 const birch = "act_follow_maren_to_fallen_birch";
 const repair = "act_practice_first_shrine_glyph";
 const trace = "act_watch_hollow_shrine_glyphs";
+const margin = "act_study_glyph_margin";
+const release = "act_test_glyph_release";
 const rinse = "act_clean_hollow_shrine_glyphs";
 const read = "act_read_hollow_shrine_glyphs";
 
@@ -54,10 +56,14 @@ describe("Bellhollow's hidden magic", () => {
     expect(g.state.loop.activeTask).toBeNull();
     expect(g.state.loop.worldState["engine:magicPracticeTime:glyphs"]).toBeUndefined();
     nextLoop(g);
+    finish(g, margin);
     finish(g, trace);
     expect(g.startStudy("glyphs")).toBe(false);
-    g.state.loop.resources.water_portion = D(1);
-    finish(g, rinse); finish(g, read);
+    nextLoop(g);
+    finish(g, release);
+    expect(g.startStudy("glyphs")).toBe(false);
+    nextLoop(g);
+    finish(g, read);
     expect(g.startStudy("glyphs")).toBe(true);
   });
 
@@ -166,6 +172,7 @@ describe("Bellhollow's hidden magic", () => {
     expect(g.state.flags.school_glyphs_known).toBe(true);
     expect(magicInstabilityCue(g.state)).toBe("lingering");
 
+    finish(g, margin);
     finish(g, trace);
     expect(g.state.loop.ended?.cause).toBe("death");
     expect(g.state.flags.glyph_shrine_trace_known).not.toBe(true);
@@ -178,21 +185,66 @@ describe("Bellhollow's hidden magic", () => {
     expect(g.state.flags.glyph_shrine_trace_known).toBe(true);
   });
 
-  it("can test the worn shrine again in the same loop after washing it", () => {
+  it("carries partial reading and keeps each live working on a restored edge", () => {
     const g = fixture();
     g.state.flags.magic_glyphs_foundation_known = true;
     g.state.flags.school_glyphs_known = true;
     g.state.persistent.aptitude.glyphs.level = 1;
     g.state.persistent.journal.topics.push("poi_hollow_shrine");
+    expect(g.performAction(margin)).toBe(true);
+    const duration = g.state.loop.activeTask!.remainingLoopSec;
+    g.advanceLoop(duration / 2);
+    nextLoop(g);
+    expect(g.performAction(margin)).toBe(true);
+    expect(g.state.loop.activeTask!.remainingLoopSec).toBeCloseTo(duration / 2);
+    g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec);
     const number = g.state.loop.loopNumber;
     finish(g, trace);
+    expect(g.state.loop.worldState.glyph_shrine_edge_spent).toBe(true);
     expect(g.performAction(read)).toBe(false);
-    expect(g.performAction(rinse)).toBe(false);
     g.state.loop.resources.water_portion = D(1);
-    finish(g, rinse);
-    expect(g.state.loop.resources.water_portion.eq(0)).toBe(true);
+    expect(g.performAction(rinse)).toBe(false);
+    expect(g.performAction(release)).toBe(false);
+    expect(g.importSave(g.exportSave())).toBe(true);
+    expect(g.performAction(release)).toBe(false);
+    nextLoop(g);
+    finish(g, release);
+    expect(g.performAction(read)).toBe(false);
+    nextLoop(g);
     finish(g, read);
     expect(g.state.flags.magic_glyphs_tier_2_known).toBe(true);
-    expect(g.state.loop.loopNumber).toBe(number);
+    expect(g.state.loop.loopNumber).toBe(number + 2);
+  });
+
+  it.each([false, true])("preserves the old tower solution on import with the loop ended = %s", (ended) => {
+    const g = fixture();
+    g.state.loop.currentRegionId = "wizard_tower_outer";
+    g.state.persistent.aptitude.glyphs.level = 2;
+    g.state.flags.puzzle_tower_lock_solved = true;
+    if (ended) g.voluntaryReset();
+    expect(g.importSave(g.exportSave())).toBe(true);
+    if (ended) {
+      nextLoop(g);
+      g.state.loop.currentRegionId = "wizard_tower_outer";
+    }
+    expect(g.state.loop.worldState.gate_open).not.toBe(true);
+    expect(g.state.persistent.journal.topics).not.toContain("topic_tower_counterstroke");
+    expect(g.performAction("act_crack_tower_gate_lock")).toBe(true);
+    expect(g.state.loop.activeTask!.remainingLoopSec).toBeLessThanOrEqual(15);
+    g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec);
+    expect(g.state.loop.worldState.gate_open).toBe(true);
+  });
+
+  it("requires the new evidence before an unfinished legacy lock can give access", () => {
+    const g = fixture();
+    g.state.loop.currentRegionId = "wizard_tower_outer";
+    g.state.persistent.aptitude.glyphs.level = 2;
+    g.state.flags.tower_counterstroke_known = true;
+    expect(g.performAction("act_crack_tower_gate_lock")).toBe(true);
+    delete g.state.flags.tower_counterstroke_known;
+    expect(g.importSave(g.exportSave())).toBe(true);
+    expect(g.state.loop.activeTask).toBeNull();
+    expect(g.performAction("act_crack_tower_gate_lock")).toBe(false);
+    expect(g.performAction("act_copy_tower_lock")).toBe(true);
   });
 });

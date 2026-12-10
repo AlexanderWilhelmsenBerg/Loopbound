@@ -175,7 +175,7 @@ describe("Quest journal", () => {
     expect(journalQuestEntries(g).main?.status).toBe("done");
   });
 
-  it("shows how to wash the spent chalk off and continue at the shrine", () => {
+  it("routes the gate copy through the shrine’s words and a visit to Sema", () => {
     const g = liveGame("wizard_tower_outer");
     Object.assign(g.state.flags, {
       tower_conversion_observed: true,
@@ -184,19 +184,27 @@ describe("Quest journal", () => {
     });
     g.state.persistent.aptitude.glyphs.level = 1;
     g.state.persistent.journal.topics.push("topic_wizard_trail", "poi_hollow_shrine");
-    expect(journalQuestEntries(g).main).toMatchObject({
-      text: expect.stringContaining("marks holds"),
-      destination: { id: "amulet_hollow" },
-    });
+    expect(journalQuestEntries(g).main?.actionId).toBe("act_copy_tower_lock");
+    finish(g, "act_copy_tower_lock");
+    expect(journalQuestEntries(g).main?.destination?.id).toBe("amulet_hollow");
     g.state.loop.currentRegionId = "amulet_hollow";
+    expect(journalQuestEntries(g).main?.actionId).toBe("act_study_glyph_margin");
+    finish(g, "act_study_glyph_margin");
     finish(g, "act_watch_hollow_shrine_glyphs");
-    expect(journalQuestEntries(g).main?.text).toContain("Bring water");
-    g.state.loop.resources.water_portion = D(1);
-    expect(journalQuestEntries(g).main?.actionId).toBe("act_clean_hollow_shrine_glyphs");
-    finish(g, "act_clean_hollow_shrine_glyphs");
+    expect(journalQuestEntries(g).main).toMatchObject({ status: "nextLoop", detail: expect.stringContaining("glazed") });
+    g.voluntaryReset(); g.beginNextLoop(); skipDialogue(g);
+    expect(journalQuestEntries(g).main?.actionId).toBe("act_test_glyph_release");
+    finish(g, "act_test_glyph_release");
+    expect(journalQuestEntries(g).main?.status).toBe("nextLoop");
+    g.voluntaryReset(); g.beginNextLoop(); skipDialogue(g);
     expect(journalQuestEntries(g).main?.actionId).toBe("act_read_hollow_shrine_glyphs");
     finish(g, "act_read_hollow_shrine_glyphs");
     expect(journalQuestEntries(g).main?.text).toContain("Schools");
+    g.state.persistent.aptitude.glyphs.level = 2;
+    g.state.loop.currentRegionId = "village_bellhollow";
+    expect(journalQuestEntries(g).main?.actionId).toBe("act_decipher_tower_lock_with_sema");
+    finish(g, "act_decipher_tower_lock_with_sema");
+    expect(journalQuestEntries(g).main?.text).toContain("counterstroke");
   });
 
   it("records a repeated infiltration and a witnessed plea, without counting either as a rescue", () => {

@@ -19,11 +19,13 @@ const stops = [
   { id: "study", name: "Sema’s study hall", x: 99, y: 45, actions: [
     "act_ask_sema_about_archive", "act_show_sema_lanterncap", "act_deliver_sema_materials",
     "act_rare_magic_shelf", "act_read_magic_foundation_glyphs", "act_find_sema_reference_scrolls", "act_sema_reference_scrolls",
+    "act_ask_sema_about_first_working", "act_show_sema_shrine_words", "act_decipher_tower_lock_with_sema",
   ] },
   { id: "herbs", name: "Maren’s bench", x: 105, y: 80, actions: [
     "act_learn_mycology_from_maren", "act_maren_treat_wounds", "act_maren_request_wild_herbs",
     "act_maren_lay_out_wild_herbs", "act_brew_trail_dressing", "act_brew_known_trail_dressing",
     "act_compare_leaf_cuts_with_maren", "act_scroll_life_intro", "act_visit_bram_at_maren", "act_speak_with_bram_after_rest",
+    "act_ask_bram_about_nella",
   ] },
   { id: "backLanes", name: "Back Lanes", x: 29, y: 26, poi: "poi_bellhollow_back_lanes" },
   { id: "bellLoft", name: "Bell Loft", x: 70, y: 28, poi: "poi_bellhollow_bell_loft", actions: ["act_fix_pike_rope_guide"] },

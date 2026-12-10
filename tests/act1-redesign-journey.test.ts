@@ -117,13 +117,14 @@ function noviceJourney(preset: PacingPreset) {
     openCabinet();
   }
   function studyTo(school: SchoolId, level: number) {
+    const restartPractice = school === "glyphs" ? reset : freshCabinetLoop;
     for (let i = 0; g.state.persistent.aptitude[school].level < level && i < 160; i++) {
-      if (g.state.loop.inLoopClockSec > (preset === "shortClock" ? 10.5 : 30) * 3600) { g.stopStudy(); freshCabinetLoop(); }
+      if (g.state.loop.inLoopClockSec > (preset === "shortClock" ? 10.5 : 30) * 3600) { g.stopStudy(); restartPractice(); }
       if (!g.state.loop.activeTask) expect(g.startStudy(school), `${school} has a genuine first source`).toBe(true);
       g.advanceLoop(900); skipDialogue(g);
       if (g.state.loop.ended) {
         expect(g.state.loop.ended.cause, `${school} exercise backfired`).toBe("death");
-        freshCabinetLoop();
+        restartPractice();
         continue;
       }
       if (g.state.persistent.aptitude[school].level < level) {
@@ -229,15 +230,26 @@ describe("Act-1 redesign integrated player journey", () => {
     goBellhollow(); finish("act_listen_gossip");
     expect(g.state.persistent.lore).toContain("lore_vane_kindness");
 
-    // Glyph work can resume after the stone and the caster are prepared.
+    // Learn different marks from the same stone as its edge is restored.
     goHollow(); finish("act_practice_first_shrine_glyph");
+    finish("act_study_glyph_margin");
     studyTo("glyphs", 1);
+    goBellhollow(); finish("act_ask_sema_about_first_working");
     reset(); winHollow();
     goHollow(); finish("act_watch_hollow_shrine_glyphs");
+    expect(g.performAction("act_test_glyph_release")).toBe(false);
+    expect(g.performAction("act_clean_hollow_shrine_glyphs")).toBe(false);
+    reset(); winHollow(); finish("act_test_glyph_release");
     expect(g.performAction("act_read_hollow_shrine_glyphs")).toBe(false);
-    finish("act_fill_water_at_hollow_spring");
-    finish("act_clean_hollow_shrine_glyphs");
+    reset(); winHollow();
     finish("act_read_hollow_shrine_glyphs"); studyTo("glyphs", 2);
+    goBellhollow(); finish("act_show_sema_shrine_words");
+    expect(g.performAction("act_decipher_tower_lock_with_sema")).toBe(false);
+    reset(); goForest(); travel("wizard_tower_outer");
+    expect(g.performAction("act_crack_tower_gate_lock")).toBe(false);
+    finish("act_copy_tower_lock");
+    goBellhollow(); finish("act_decipher_tower_lock_with_sema");
+    expect(g.state.flags.puzzle_tower_lock_solved).not.toBe(true);
     reset();
     goBellhollow();
     expect(g.performAction("act_scroll_life_intro")).toBe(false);

@@ -44,9 +44,27 @@ const westOpen = loop("path_open");
 const ritual = note("topic_ritual_anchor");
 const towerGate = [westOpen, note("topic_wizard_trail"), flag("tower_conversion_observed")];
 const glyphFoundation = flag("magic_glyphs_foundation_known");
-const glyphsOne = flag("school_glyphs_known");
 const glyphsTwo = flag("magic_glyphs_tier_2_known");
-const shrine = note("poi_hollow_shrine");
+const words = note("topic_glyph_release");
+const counterstroke = flag("tower_counterstroke_known");
+const towerCopy = note("topic_tower_lock_copy");
+const shrinePractised: JournalStep = {
+  when: [words, glyphsTwo, aptitude("glyphs", 2)], status: "learned",
+  text: "You can work Join, Hold and Release. Sema can compare those words with another inscription.",
+};
+const shrineSteps: JournalStep[] = [
+  { when: [words, glyphsTwo], text: "Practise the joined words in Schools to reach Glyphs II." },
+  { when: [loop("sentry_hunt_active")], status: "waiting", text: "Get past the sentry before working at the standing stones.", region: hollow },
+  { when: [flag("school_glyphs_known", false)], text: "Try Sema’s repair mark on a loose chip at the standing stones.", action: "act_practice_first_shrine_glyph" },
+  { unless: note("topic_glyph_margin"), text: "Compare the shallow copies at the bases of the standing stones.", action: "act_study_glyph_margin" },
+  { when: [loop("glyph_shrine_edge_spent")], status: "nextLoop", text: "Return when the working edge is whole.", region: hollow, detail: "The live trace glazed the thin edge. You remember the words you read." },
+  { when: [loop("glyph_shrine_chalk_spent"), carry("water_portion")], text: "Wash loose chalk off the old trace.", action: "act_clean_hollow_shrine_glyphs" },
+  { when: [loop("glyph_shrine_chalk_spent")], text: "Fetch water to wash loose chalk off the old trace.", action: "act_fill_water_at_hollow_spring" },
+  { when: [flag("glyph_shrine_trace_known", false)], text: "Trace the forward branch and see what holds the split.", action: "act_watch_hollow_shrine_glyphs" },
+  { unless: words, text: "Follow the warning stroke round to the far face.", action: "act_test_glyph_release" },
+  { unless: aptitude("glyphs", 1), text: "Practise the repair in Schools to reach Glyphs I.", detail: "You have read the words. Practise the first form before working them together." },
+  { text: "Work Join, Hold and Release together on the clear stone.", action: "act_read_hollow_shrine_glyphs" },
+];
 
 export const orchardQuest: JournalQuestDefinition = {
   id: "orchard",
@@ -87,17 +105,12 @@ export const rescueQuest: JournalQuestDefinition = {
     { when: [loop("gate_open"), ritual, aptitude("manaFusion", 2), note("evidence_glyph_grammar"), note("evidence_living_anchor"), note("evidence_flow_imbalance"), note("evidence_scale_error")], unless: note("evidence_unified_proof"), text: "Bring the evidence together into a single argument.", action: "act_fuse_the_proof" },
     { when: [loop("gate_open"), ritual], text: "Gather evidence in the chamber or prepare to disrupt the ritual.", region: chamber, detail: "Check what the chamber’s actions require before committing to an approach." },
     { when: [loop("gate_open")], text: "Search inside the tower for {friend}.", region: chamber },
-    { when: [westOpen, note("topic_wizard_trail"), aptitude("glyphs", 2)], text: "Open the tower gate’s glyph lock.", action: "act_crack_tower_gate_lock" },
-    { when: [...towerGate, glyphsTwo], text: "Copy glyph grammars in Schools until you reach Glyphs II.", detail: "Then return to the tower gate to use what you learned." },
-    { when: [...towerGate, glyphFoundation, glyphsOne], unless: aptitude("glyphs", 1), text: "Copy glyph grammars in Schools until you reach Glyphs I.", detail: "That practice will help you read the older writing." },
-    { when: [...towerGate, glyphFoundation, glyphsOne, shrine, flag("glyph_shrine_trace_known"), loop("glyph_shrine_chalk_spent"), carry("water_portion")], text: "Wash the spent chalk off the shrine’s stone.", action: "act_clean_hollow_shrine_glyphs" },
-    { when: [...towerGate, glyphFoundation, glyphsOne, shrine, flag("glyph_shrine_trace_known"), loop("glyph_shrine_chalk_spent")], text: "Bring water to wash the spent chalk off the shrine’s stone.", action: "act_fill_water_at_hollow_spring", region: hollow },
-    { when: [...towerGate, glyphFoundation, glyphsOne, shrine, flag("glyph_shrine_trace_known")], text: "Read the shrine’s working mark to learn the next glyph form.", action: "act_read_hollow_shrine_glyphs" },
-    { when: [...towerGate, glyphFoundation, shrine], text: "Watch which of the shrine’s marks holds across the crack.", action: "act_watch_hollow_shrine_glyphs" },
-    { when: [...towerGate, glyphFoundation, glyphsOne], text: "Survey the Hollow for older writing you can read.", action: "act_explore_amulet_hollow" },
-    { when: [...towerGate, glyphFoundation], text: "Try Sema’s repair mark at the old stones in the Hollow.", action: "act_practice_first_shrine_glyph" },
-    { when: [...towerGate, flag("sema_commission_known")], text: "Follow Sema’s inkcap quest to learn the Glyphs foundation.", detail: "The tower gate needs Glyphs II." },
-    { when: towerGate, text: "Ask Sema about the archive to start learning Glyphs.", action: "act_ask_sema_about_archive", detail: "The tower gate needs Glyphs II." },
+    { when: [westOpen, note("topic_wizard_trail"), counterstroke, aptitude("glyphs", 2)], text: "Trace the counterstroke at the tower gate.", action: "act_crack_tower_gate_lock" },
+    { when: towerGate, unless: towerCopy, text: "Copy the cuts on the tower gate. Mark which side faces the hinge.", action: "act_copy_tower_lock" },
+    { when: [...towerGate, towerCopy, words, glyphsTwo, aptitude("glyphs", 2)], text: "Redraw the gate’s cuts for Sema and read them together.", action: "act_decipher_tower_lock_with_sema" },
+    ...shrineSteps.map(step => ({ ...step, when: [...towerGate, glyphFoundation, ...(step.when ?? [])] })),
+    { when: [...towerGate, flag("sema_commission_known")], text: "Follow Sema’s inkcap quest to learn the Glyphs foundation.", detail: "The shrine’s words will help you and Sema read the gate copy." },
+    { when: towerGate, text: "Ask Sema about the archive to start learning Glyphs.", action: "act_ask_sema_about_archive" },
     { when: [westOpen, note("topic_wizard_trail")], text: "Follow the delivery trail to the tower.", region: tower },
     { when: [westOpen, loop("camp_infiltrated")], text: "Find where the captive was delivered.", action: "act_search_command_tent" },
     { when: [westOpen, flag("camp_patrol_approach_known"), skill("tracking", 5), skill("sneaking", 5)], text: "Use the watch gap to enter the camp.", action: "act_infiltrate_bandit_camp", detail: "Follow the covered approach from Forest Path." },
@@ -163,6 +176,8 @@ const traveler: JournalQuestDefinition = {
   id: "traveler",
   title: "Below the cart bend",
   steps: [
+    { when: [phase("wounded_traveler", "awake"), rescued, note("topic_bram_courier"), loop("done_act_ask_bram_about_nella", false)], text: "Ask Bram how Nella will know who sent you.", action: "act_ask_bram_about_nella" },
+    { when: [loop("done_act_ask_bram_about_nella")], status: "done", text: "Bram told you how to introduce yourself to Nella in Ashcourt." },
     { witnessed: "evt_bram_met_after_rest", status: "done", text: "Bram recovered and told you about Nella in Ashcourt." },
     { when: [at(village), phase("wounded_traveler", "awake"), rescued], text: "Speak to Bram at Maren’s bench.", action: "act_speak_with_bram_after_rest" },
     { witnessed: "evt_bram_visited", status: "waiting", text: "You left Bram asleep at Maren’s bench.", region: village, detail: "Look in on him when you return." },
@@ -225,4 +240,11 @@ const fieldwork: JournalQuestDefinition[] = scrollQuests.map(({ school, site, ap
   };
 });
 
-export const sideJournalQuests = [sema, charcoal, bell, traveler, maren, ...fieldwork];
+const shrine: JournalQuestDefinition = {
+  id: "hollow_glyph_words",
+  title: "Words in the Hollow stone",
+  introduced: [glyphFoundation],
+  steps: [shrinePractised, ...shrineSteps],
+};
+
+export const sideJournalQuests = [sema, shrine, charcoal, bell, traveler, maren, ...fieldwork];
