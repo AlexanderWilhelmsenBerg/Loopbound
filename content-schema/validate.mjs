@@ -491,6 +491,11 @@ function checkPack(file, pack) {
         }
       }
       checkConditions(file, `${where}/${m.id} requirements`, m.requirements);
+      for (const c of Array.isArray(m.requirements) ? m.requirements : []) {
+        if (c?.unmetHint !== undefined && (typeof c.unmetHint !== "string" || !c.unmetHint.trim())) {
+          err(file, `${where}/${m.id}: unmetHint must be a non-blank string`);
+        }
+      }
       if (Array.isArray(m.discoveredIf) && Array.isArray(m.requirements)) {
         const discoveryFlags = new Map(
           m.discoveredIf

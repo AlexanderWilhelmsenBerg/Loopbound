@@ -1,5 +1,6 @@
 import { bellhollowErrandRoutines, bramRescueRoutines, locationRoutines } from "../content/locationRoutines";
 import type { GameState } from "../model/types";
+import { scrollQuests } from "../content/scrollQuests";
 
 type RoutineState = Pick<GameState, "loop" | "flags">;
 
@@ -27,6 +28,7 @@ export function locationRoutine({ loop, flags }: RoutineState): string | null {
   }
 
   if (currentRegionId === "village_bellhollow") {
+    if (worldState.wounded_traveler === "on_handcart") return bramRescueRoutines.inTransit;
     if (worldState.wounded_traveler === "awake") return bramRescueRoutines.awake;
     if (worldState.wounded_traveler === "in_bed") {
       const lines = [bramRescueRoutines.bedside];
@@ -40,6 +42,13 @@ export function locationRoutine({ loop, flags }: RoutineState): string | null {
 
   if (currentRegionId === "forest_path" && worldState.wounded_traveler === "on_handcart") {
     return bramRescueRoutines.forest;
+  }
+
+  const visit = scrollQuests.find(quest => quest.site?.id === currentRegionId);
+  // The public routine still happens for older saves which had already earned
+  // the final scroll and therefore skipped the former quest-only boundary.
+  if (visit?.appointment && inLoopClockSec >= visit.appointment.hour * 3600) {
+    return visit.appointment.after;
   }
 
   const routines = locationRoutines[currentRegionId];

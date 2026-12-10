@@ -3,6 +3,11 @@ import type { ScrollQuestSpec } from "./scrollQuestTypes";
 export const scrollQuestSecondHalf: ScrollQuestSpec[] = [
   {
     school: "magitek",
+    appointment: {
+      hour: 3,
+      routine: "At the third bell the ferryman starts taking the market passengers across. He needs both bells in service.",
+      after: "The ferryman has put both bells back in service. Passengers are boarding for the market.",
+    },
     site: {
       id: "bell_relay",
       displayName: "The Birch Bell Relay",
@@ -54,6 +59,11 @@ export const scrollQuestSecondHalf: ScrollQuestSpec[] = [
   },
   {
     school: "transmutation",
+    appointment: {
+      hour: 4,
+      routine: "At the fourth bell the quarry crew brings the next load to the assay slab.",
+      after: "The quarry crew has wheeled its next load onto the assay slab. The assayer is marking stone for the yard.",
+    },
     site: {
       id: "slate_quarry",
       displayName: "The Slate Quarry",
@@ -131,7 +141,7 @@ export const scrollQuestSecondHalf: ScrollQuestSpec[] = [
       title: "Read the witness marks at the seal",
       description: "Two spent slips sit under a flat stone. One holds a charred dot. Follow the dark line on the other, then check which end of the groove it was laid against.",
       label: "Compare the spent slips with the grooves",
-      memory: "The line on the second slip ends at the spark's burn. Set the channel first so the spark has a way back. Bring an unused pair from the bandits' supply rack while the stones are still in shade.",
+      memory: "The line on the second slip ends at the spark's burn. Set the channel first so the spark has a way back. Bring an unused pair from the bandits' supply rack.",
       seconds: 1800,
     },
     gather: {
@@ -147,13 +157,13 @@ export const scrollQuestSecondHalf: ScrollQuestSpec[] = [
       title: "Join the two workings in the learned order",
       description: "Set a blank slip in each groove and choose which working to start. When the current comes back, the pull can stay in your wrists even after you let the seal go.",
       label: "Run the two currents through the witness seal",
-      memory: "The channel caught the spark and carried it back. You can practise that first working. Bring another pair of slips when you're ready to hold the braid through the return, before the sun reaches the stones.",
+      memory: "The channel caught the spark and carried it back. You can practise that first working. Bring another pair of slips when you're ready to hold the braid through the return.",
       seconds: 2400,
     },
     reward: {
       regionId: "charcoal_ring",
       title: "Keep the double braid joined through the return",
-      description: "Lay a new pair of slips and repeat the learned order while the grooves are still shaded. As the spark comes back, feel for the point where the braid keeps pulling on its own.",
+      description: "Lay a new pair of slips in the grooves and repeat the learned order. As the spark comes back, feel for the point where the braid keeps pulling on its own.",
       label: "Hold the return and study the double-braid scroll",
       memory: "A mark on the second slip shows the spark came back without breaking the braid. When comparing workings, look for where the current returns as well as where it enters.",
       seconds: 2700,

@@ -40,14 +40,17 @@ shorter method across that reset.
 
 - **Witch’s clearing.** Maren’s green thread leads to the hut. The tracks
   upstream can waste the afternoon. The green snag there is riverweed, a
-  reason to check the hut. Watch the witch examine the hare, remember where
-  the pulse-root grows, and bring a fresh one before the hare tires. Follow
+  reason to check the hut. Feel the old binding against your wrist while
+  the witch explains which root to lift. At the third bell she opens the pen
+  and the hare leaves. A late visitor can still learn the binding and where to
+  gather a root on the way to the clearing next loop. Follow
   the thread that moves with the injured foot to earn the first Life scroll.
   Practise it, then return with another root to observe the living return
   when the binding slackens and earn the second scroll. The witch's separate
   basin lesson uses two portions of spring water, practical Life and
-  knowledge of the second scroll. She teaches the protagonist Magic Sense
-  when they can show how to follow a living thread without disturbing it.
+  knowledge of the second scroll. The witch asks what the protagonist felt
+  when the binding slackened, then grounds a working along the rim. She can
+  teach this after the hare has gone.
 - **Hollow shrine ruins.** Bring the two marks from Sema’s scroll and join a
   chip of slate with the repair mark. The first working gives a bodily
   sensation and the practical formula if the working holds. Trace both cuts

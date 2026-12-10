@@ -832,6 +832,11 @@ Semantics:
 - an explicit `discoveredIf` must be a non-empty normal condition array;
 - when `discoveredIf` is false, the Method is absent from normal UI, locked UI, accessibility output and execution;
 - after discovery, `requirements` control availability;
+- a method requirement can carry an optional `unmetHint` sentence. When several
+  requirements fail, the first failed requirement with a hint supplies the
+  explanation after any disclosed Survival need. Put the physical cause first
+  when fetching supplies cannot help. For fieldwork, the same appointment
+  supplies the local scene, interruption, and the routine recorded on observation.
 - `lockedHint` is safe player-facing wording for a **discovered** but unavailable Method; it never grants permission to reveal an undiscovered Method;
 - discovery is evaluated from ordinary retained state such as Journal Knowledge. Do not add Method-known flags, a Method inventory, Method XP or a Method persistence ledger;
 - direct execution still checks discovery and requirements in the engine. UI filtering is not a security or gameplay boundary;

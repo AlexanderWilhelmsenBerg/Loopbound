@@ -48,12 +48,17 @@ travel estimates and world deadline knowledge the character has earned.
 
 | School | First lead | Working site | Fresh material | Day 1 cutoff |
 | --- | --- | --- | --- | --- |
-| Life | Maren, after you learn her trail dressing by making it | Witch’s Clearing | Pulse-root above the Hollow spring | 03:00, the hare tires |
-| Evocation | Bellhollow’s watchkeeper | Ridge Beacon | Spare fireglass in Bellhollow | 03:00, glare hides the reflection |
+| Life | Maren, after you learn her trail dressing by making it | Witch’s Clearing | Pulse-root above the Hollow spring | 03:00, the witch releases the hare |
+| Evocation | The cart road’s missing light | Ridge Beacon | Spare fireglass in Bellhollow | 03:00, the watchkeeper leaves his signal post to guide carts |
 | Mana Control | Bellhollow’s mill apprentice | Old Mill | Willow wedge from the Hollow | 04:00, the race is diverted |
 | Magitek | Poll in Bellhollow | Birch Bell Relay | A fitting from Poll | 03:00, the bells return to service |
 | Transmutation | Bellhollow’s damaged maker’s mark | Slate Quarry | A sample from the Hollow | 04:00, the quarry reclaims its slab |
-| Mana Fusion | The stolen bandit notes after Evocation I and Mana Control I | Charcoal Ring | Matched slips from the camp | 04:30, the shade leaves the seal |
+| Mana Fusion | The stolen bandit notes after Evocation I and Mana Control I | Charcoal Ring | Matched slips from the camp | Available throughout the loop at the unattended seal |
+
+The witch stays at her hut after releasing the hare. She can demonstrate a
+discarded binding on the protagonist’s wrist then. A pulse-root already
+in the pack remains there until used or the loop ends. At the ridge the
+watchkeeper’s service slate and spent glass can be read after he leaves.
 
 At the Glyphs shrine, the revealing chalk trace spends the stone's response.
 One portion of water and ten minutes rinse and dry the stone for a second

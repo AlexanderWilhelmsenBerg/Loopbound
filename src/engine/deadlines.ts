@@ -329,7 +329,7 @@ export function markBoundaryResolvedAt(
   state.loop.resolvedBoundaries = [...ledger];
 }
 
-function formatAbsoluteDayTime(sec: number): string {
+export function formatAbsoluteDayTime(sec: number): string {
   const whole = Math.max(0, Math.round(sec));
   const day = Math.floor(whole / 86400) + 1;
   const within = whole % 86400;

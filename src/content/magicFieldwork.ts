@@ -15,7 +15,7 @@ export function installMagicFieldwork(act: ContentPack): void {
   const topicsById = [
     { id: "knowledge_magic_recoil", title: "The working that didn't stop", entryText: "The pull tightened behind your teeth after you let go. Then everything went white, and you were back at the Hollow." },
     { id: "knowledge_magic_sense", title: "Magic Sense", entryText: "You can feel the difference between a working that has stopped and a pull that stays in your body after you let go." },
-    { id: "topic_magic_teacher_terms", title: "The witch's terms", entryText: "The witch wants you to show that you can follow a living thread without disturbing its subject. Once you can read her second Life scroll in practice, bring two portions of water from the Cold Spring to ground her basin demonstration." },
+    { id: "topic_magic_teacher_terms", title: "The witch's terms", entryText: "The witch asked what I felt when the binding went slack. Once I understand her second Life scroll in practice, I can bring two portions of water from the Cold Spring and show her at the basin." },
     { id: "topic_magic_tower_spill", title: "The tower's second stain", entryText: "The soot around the threshold is old smoke. The ache behind your teeth comes from a thinner return mark below it. The stone culvert carries loose strain out into wet ground; it can ground a charge without touching the gate." },
   ];
   topics.push(...topicsById.map(topic => ({ ...topic, category: "intel" as const })));
@@ -37,7 +37,7 @@ export function installMagicFieldwork(act: ContentPack): void {
     pausesSim: true,
     lines: [
       { speaker: "witch", text: "I used to keep the working going until I was sure it would hold. Then one went on after I took my hands away. It burned down my kitchen." },
-      { speaker: "witch", text: "Bring enough spring water to fill the basin. When you can follow the thread all the way back, show me you can read a pulse without touching the hare." },
+      { speaker: "witch", text: "When you’ve felt the binding go slack, come tell me what kept beating. Bring enough spring water to fill the basin. I’ll show you what burned my hands." },
     ],
   });
   events.push({
@@ -52,7 +52,7 @@ export function installMagicFieldwork(act: ContentPack): void {
   actions.push({
     id: "act_witch_basin_lesson",
     displayName: "Set the witch's basin with water from the spring",
-    description: "Fill the basin while she watches. From outside the pen, explain how you can distinguish the hare's own pulse from a thread drawn around it. She uses the water to ground a small working along the rim.",
+    description: "Fill the basin and tell the witch what kept beating when the hare’s binding went slack. She holds your wrist against the wet rim so you can feel your pulse beside the pull of her working.",
     regionId: "witch_clearing",
     category: "Study",
     exertion: "None",
@@ -71,7 +71,7 @@ export function installMagicFieldwork(act: ContentPack): void {
     id: "dlg_magic_basin_lesson",
     pausesSim: true,
     lines: [
-      { speaker: "witch", text: "Good. You left the hare alone. Now feel the thin line at the rim. My hand is off the basin, but the current is still pulling." },
+      { speaker: "witch", text: "There, under my thumb. That beat is yours. Now feel the thin line at the rim. My hand is off the basin, but the current is still pulling." },
       { speaker: "witch", text: "The wet rim gives the pull somewhere to go. If your own working keeps pulling, find running water over stone and let the strain run with it." },
     ],
   });

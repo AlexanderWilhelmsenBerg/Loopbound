@@ -346,6 +346,11 @@
           "type": "flag",
           "flag": "tracking_curriculum_known",
           "equals": false
+        },
+        {
+          "type": "loopFlag",
+          "flag": "toren_transporting_bram_this_loop",
+          "equals": false
         }
       ],
       "category": "Study",
@@ -428,6 +433,11 @@
           "type": "flag",
           "flag": "hunting_curriculum_known",
           "equals": false
+        },
+        {
+          "type": "loopFlag",
+          "flag": "toren_transporting_bram_this_loop",
+          "equals": false
         }
       ],
       "category": "Study",
@@ -481,6 +491,11 @@
           "type": "flag",
           "flag": "field_dressing_known",
           "equals": false
+        },
+        {
+          "type": "loopFlag",
+          "flag": "toren_transporting_bram_this_loop",
+          "equals": false
         }
       ],
       "category": "Study",
@@ -533,6 +548,11 @@
           "type": "flag",
           "flag": "field_dressing_known",
           "equals": true
+        },
+        {
+          "type": "loopFlag",
+          "flag": "toren_transporting_bram_this_loop",
+          "equals": false
         }
       ],
       "methods": [

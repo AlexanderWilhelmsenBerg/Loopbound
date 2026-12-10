@@ -28,8 +28,8 @@ export const locationRoutines: Readonly<Record<string, readonly [string, string,
     "The sacks are stacked clear of the ground. A mouse noses at a loose thread.",
   ],
   witch_clearing: [
-    "Rainwater ticks onto an upside-down bucket. A pair of clogs wait outside the hut.",
-    "The witch turns a drying rack so the leaves get a little more sun.",
+    "A hare holds one forefoot off the ground. The witch slips a peg through the wicker gate. “Till the third bell,” she says.",
+    "The hare noses the wicker. The witch lays a clean cloth by the gate, ready to take the binding off at the third bell.",
     "A washcloth dries on the sill. A brown moth is trying to get under it.",
   ],
   slate_quarry: [
@@ -46,6 +46,7 @@ export const bellhollowErrandRoutines = {
 
 export const bramRescueRoutines = {
   forest: "Toren’s cart has left two narrow tracks in the verge. A corner of the cloth he spread on the boards is caught on a thorn.",
+  inTransit: "Toren’s place at the market is empty. Maren asks you to leave the lane clear. He’ll be back at his stall once Bram is in her bed.",
   bedside: "Maren has set a stool by the curtained bed. The market voices fall to a murmur near her bench.",
   charcoal: "Poll brought over a brazier, and Bess’s charcoal is heating the wash water.",
   bell: "Orren has kept a gap in the wagon lane in case Maren needs anything brought through.",

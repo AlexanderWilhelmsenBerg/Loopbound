@@ -103,6 +103,9 @@ describe("Act 1 applied Magic Sense", () => {
     g.state.flags.school_life_known = true;
     g.state.flags.magic_life_tier_2_known = true;
     g.state.persistent.aptitude.life.level = 1;
+    // The hare has already gone. The witch can still teach at the basin.
+    g.state.loop.inLoopClockSec = g.state.loop.doomClock.elapsedSec = 4 * 3600;
+    expect(g.importSave(g.exportSave())).toBe(true);
     g.state.loop.worldState.magic_sense_asked_this_loop = true; // Older saves may still keep this tag.
     g.state.loop.resources.water_portion = D(0);
     expect(g.performAction("act_witch_basin_lesson")).toBe(false);

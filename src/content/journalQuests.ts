@@ -1,5 +1,6 @@
 import type { Condition } from "../model/content";
 import { scrollQuests } from "./scrollQuests";
+import { appointmentReminder } from "./scrollQuestTypes";
 
 export type QuestStatus = "active" | "waiting" | "nextLoop" | "done" | "learned";
 
@@ -105,6 +106,7 @@ export const rescueQuest: JournalQuestDefinition = {
     { when: [westOpen, skill("tracking", 5)], text: "Trace a way around the guarded cart track.", action: "act_trace_camp_approach" },
     { when: [westOpen, flag("tracking_curriculum_known"), note("poi_hollow_game_trail")], text: "Practise reading spoor until you can follow the patrol’s tracks.", action: "act_practice_tracking" },
     { when: [westOpen, flag("tracking_curriculum_known")], text: "Survey the Hollow for the game trail Toren described.", action: "act_explore_amulet_hollow" },
+    { when: [westOpen, note("topic_bandit_movements"), phase("wounded_traveler", "on_handcart")], status: "waiting", text: "Toren is bringing Bram to Maren.", region: village, detail: "Ask Toren about the patrol’s tracks when he returns to his market stall." },
     { when: [westOpen, note("topic_bandit_movements")], text: "Ask Toren how to read the patrol’s tracks.", action: "act_learn_tracking_from_toren" },
     { text: "Scout the riders’ patrols from Forest Path.", action: "act_scout_patrols" },
   ],
@@ -192,7 +194,7 @@ const maren: JournalQuestDefinition = {
   ],
 };
 
-const fieldwork: JournalQuestDefinition[] = scrollQuests.map(({ school, site, intro, observe, gather, trial, reward }) => {
+const fieldwork: JournalQuestDefinition[] = scrollQuests.map(({ school, site, appointment, intro, observe, gather, trial, reward }) => {
   const prefix = `scroll_${school}`;
   const observed = flag(`${prefix}_observed`);
   const tried = flag(`${prefix}_tried`);
@@ -205,7 +207,11 @@ const fieldwork: JournalQuestDefinition[] = scrollQuests.map(({ school, site, in
         when: [flag("trail_dressing_recipe_known", false)], text: "Return to Maren’s bench and help her prepare the ferryman’s trail dressing.", region: village,
       }] : []),
       { when: [flag(`magic_${school}_tier_2_known`)], status: "learned", text: "You remember both field scrolls." },
-      { when: [observed, loop(`${prefix}_closed_this_loop`)], status: "nextLoop", text: "Return before the working window closes.", region: observe.regionId, detail: gather.title },
+      ...(appointment ? [{
+        when: [observed, loop(`${prefix}_closed_this_loop`)], status: "nextLoop" as const,
+        text: appointment.routine, region: observe.regionId,
+        detail: `Next loop: ${gather.title}. ${appointmentReminder(appointment)}`,
+      }] : []),
       { when: [tried, { type: "aptitudeBelow", school, level: 1 }], text: "Practise the first scroll to Aptitude I before returning." },
       ...(school === "transmutation" ? [{
         when: [observed, carry(`${prefix}_supply`), loop(`${prefix}_fracture_checked_this_loop`, false)],

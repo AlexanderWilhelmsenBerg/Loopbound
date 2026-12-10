@@ -604,6 +604,13 @@ function validateMethodConditionContract(
   where: string
 ): void {
   validateConditionList(method.requirements, content, `${where} requirements`);
+  if (Array.isArray(method.requirements)) {
+    for (const condition of method.requirements) {
+      if (condition.unmetHint !== undefined && (typeof condition.unmetHint !== "string" || !condition.unmetHint.trim())) {
+        throw new Error(`${where} unmetHint must be a non-blank string.`);
+      }
+    }
+  }
   if (method.danger && typeof method.danger === "object") {
     const danger = method.danger as Record<string, unknown>;
     validateConditionList(danger.knownIf, content, `${where} danger.knownIf`, true);

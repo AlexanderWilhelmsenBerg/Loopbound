@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { D } from "../src/engine/num";
 import { scrollQuests } from "../src/content/scrollQuests";
+import { availableFieldLeads, pausedScrollWork } from "../src/ui/fieldLeads";
+import { locationRoutine } from "../src/ui/locationRoutine";
 import { skipDialogue, veteranTestGame } from "./helpers";
 
 function finish(g: ReturnType<typeof veteranTestGame>, action: string, method?: string) {
@@ -10,13 +12,14 @@ function finish(g: ReturnType<typeof veteranTestGame>, action: string, method?: 
 }
 
 describe("field scrolls", () => {
-  it.each(scrollQuests)("records a readable $school working cutoff only after observation", ({ school, observe }) => {
+  it.each(scrollQuests.filter(q => q.appointment))("records a readable $school appointment only after observation", ({ school, observe, appointment }) => {
     const g = veteranTestGame();
     const prefix = `scroll_${school}`;
     const observationTopic = `topic_${prefix}_observe`;
     const trial = `act_${prefix}_trial`;
     g.state.loop.currentRegionId = observe.regionId;
     g.state.flags[`${prefix}_lead`] = true;
+    if (school === "life") g.state.flags.trail_dressing_recipe_known = true;
 
     expect(g.visibleActions().some(action => action.description?.includes("Finish before Day 1"))).toBe(false);
     expect(g.state.persistent.journal.topics).not.toContain(observationTopic);
@@ -29,8 +32,34 @@ describe("field scrolls", () => {
     const clock = new Date(boundary.trigger.sec * 1000).toISOString().slice(11, 16);
     const cutoff = `Finish before Day 1 · ${clock}.`;
     expect(g.content.journalTopics[observationTopic].entryText).toContain(cutoff);
+    expect(g.content.journalTopics[observationTopic].entryText).toContain(appointment!.routine);
     expect(g.visibleActions().find(action => action.id === trial)?.description).toContain(cutoff);
     expect(boundary.hideActivity).toBe(true);
+
+    g.state.loop.inLoopClockSec = g.state.loop.doomClock.elapsedSec = boundary.trigger.sec;
+    g.state.loop.resources[`${prefix}_supply`] = D(1);
+    expect(g.importSave(g.exportSave())).toBe(true);
+    expect(locationRoutine(g.state)).toBe(appointment!.after);
+    for (const method of g.content.actions[trial].methods) {
+      expect(g.methodBlockedReason(method)).toContain(appointment!.after);
+      expect(g.performAction(trial, method.id)).toBe(false);
+    }
+    expect(g.state.loop.resources[`${prefix}_supply`].eq(1)).toBe(true);
+  });
+
+  it("allows an old save to use the unattended Charcoal Ring after the former cutoff", () => {
+    const g = veteranTestGame();
+    g.state.loop.currentRegionId = "charcoal_ring";
+    Object.assign(g.state.flags, { scroll_manaFusion_lead: true, scroll_manaFusion_observed: true });
+    g.state.loop.worldState.scroll_manaFusion_closed_this_loop = true;
+    g.state.loop.resolvedBoundaries.push("evt_scroll_manaFusion_working_window_closed");
+    g.state.loop.inLoopClockSec = g.state.loop.doomClock.elapsedSec = 6 * 3600;
+    g.state.loop.resources.scroll_manaFusion_supply = D(1);
+    expect(g.importSave(g.exportSave())).toBe(true);
+    expect(pausedScrollWork(g, true)).toEqual([]);
+    expect(availableFieldLeads(g, []).map(lead => lead.actionId)).toContain("act_scroll_manaFusion_trial");
+    finish(g, "act_scroll_manaFusion_trial");
+    expect(g.state.flags.magic_manaFusion_foundation_known).toBe(true);
   });
 
   it.each(scrollQuests)("remembers the $school detour without blocking a different lead", ({ school, observe }) => {
@@ -173,6 +202,20 @@ describe("field scrolls", () => {
     expect(g.state.loop.worldState.scroll_life_closed_this_loop).toBe(true);
     finish(g, "act_scroll_life_observe");
     g.state.loop.resources.scroll_life_supply = D(1);
+    const method = g.content.actions.act_scroll_life_trial.methods[0];
+    g.state.flags.trail_dressing_recipe_known = true;
+    expect(g.methodBlockedReason(method)).toContain("Hare prints");
+    expect(locationRoutine(g.state)).toContain("Hare prints");
     expect(g.performAction("act_scroll_life_trial")).toBe(false);
+    expect(g.state.loop.resources.scroll_life_supply.eq(1)).toBe(true);
+    g.voluntaryReset(); g.beginNextLoop(); skipDialogue(g);
+    g.state.loop.currentRegionId = "witch_clearing";
+    expect(locationRoutine(g.state)).not.toContain("Hare prints");
+    expect(g.methodBlockedReason(method)).toContain("pulse-root");
+    g.state.loop.currentRegionId = "amulet_hollow";
+    finish(g, "act_scroll_life_gather");
+    g.state.loop.currentRegionId = "witch_clearing";
+    finish(g, "act_scroll_life_trial");
+    expect(g.state.flags.magic_life_foundation_known).toBe(true);
   });
 });

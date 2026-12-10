@@ -2,7 +2,7 @@ import type { ActionDef, ActionMethod, Condition, ContentPack, Effect } from "..
 import { mapKnowledgeFlag } from "../engine/LoopManager";
 import { scrollQuestFirstHalf } from "./scrollQuestFirstHalf";
 import { scrollQuestSecondHalf } from "./scrollQuestSecondHalf";
-import type { QuestBeat, ScrollQuestSpec } from "./scrollQuestTypes";
+import { appointmentReminder, type QuestBeat, type ScrollQuestSpec } from "./scrollQuestTypes";
 
 export const scrollQuests = [...scrollQuestFirstHalf, ...scrollQuestSecondHalf];
 
@@ -19,12 +19,12 @@ const workingStrain = {
 };
 
 const fieldwork = {
-  life: { closesAt: 3, closes: "The witch covers the pen when the hare tires.", alternative: "Follow the thread that moves with the caster", lesson: "The thread jerked as the witch withdrew her hand, even though the hare held still. On a fresh attempt, follow the pulse at the injured foot." },
-  evocation: { closesAt: 3, closes: "Glare off the ridge hides the lamp's reflection.", alternative: "Open the soot-black vane", lesson: "The watchkeeper saw the light wash across the scree instead of the road. The arrow under the lid points toward the clean north vane." },
-  manaControl: { closesAt: 4, closes: "The miller diverts the water for the next grinding run.", alternative: "Shut the steady intake", lesson: "Shutting the intake slowed the wheel and the return still splashed the sack. Next time brace the return and bleed it into the empty channel." },
-  magitek: { closesAt: 3, closes: "The ferryman puts the bells back into market service.", alternative: "Route the near contact back into the same bell", lesson: "The near contact made the flood hammer lift twice. The far contact takes the return. Bring another fitting and put that return on the separate line." },
-  transmutation: { closesAt: 4, closes: "The quarrymen take back the assay slab for the next load.", alternative: "Split along the polished face", lesson: "The polished face pulled away intact, leaving the grain that carried the stamp buried. Bring a fresh flake and cut across the seam to expose its layers." },
-  manaFusion: { closesAt: 4.5, closes: "Light reaches the stones and washes out the reflection.", alternative: "Let the flame lead and add the current afterwards", lesson: "The spark burned one slip before a return path touched the other. Set the channel first, then join the spark." },
+  life: { alternative: "Follow the thread that moves with the caster", lesson: "The thread jerked as the witch withdrew her hand, even though the hare held still. On a fresh attempt, follow the pulse at the injured foot." },
+  evocation: { alternative: "Open the soot-black vane", lesson: "The watchkeeper saw the light wash across the scree instead of the road. The arrow under the lid points toward the clean north vane." },
+  manaControl: { alternative: "Shut the steady intake", lesson: "Shutting the intake slowed the wheel and the return still splashed the sack. Next time brace the return and bleed it into the empty channel." },
+  magitek: { alternative: "Route the near contact back into the same bell", lesson: "The near contact made the flood hammer lift twice. The far contact takes the return. Bring another fitting and put that return on the separate line." },
+  transmutation: { alternative: "Split along the polished face", lesson: "The polished face pulled away intact, leaving the grain that carried the stamp buried. Bring a fresh flake and cut across the seam to expose its layers." },
+  manaFusion: { alternative: "Let the flame lead and add the current afterwards", lesson: "The spark burned one slip before a return path touched the other. Set the channel first, then join the spark." },
 } as const;
 
 // These are long investigative detours, not failed spell casts. The lead only
@@ -141,18 +141,16 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
     ],
   });
 
-  for (const { school, site, prerequisites, referral = [], intro, observe, gather, trial, reward } of scrollQuests) {
+  for (const { school, site, prerequisites, referral = [], appointment, intro, observe, gather, trial, reward } of scrollQuests) {
     const prefix = `scroll_${school}`;
     const met = `${prefix}_lead`;
     const observed = `${prefix}_observed`;
     const tried = `${prefix}_tried`;
     const closed = `${prefix}_closed_this_loop`;
     const failed = `${prefix}_wrong_this_loop`;
-    const window = fieldwork[school];
-    const cutoffSec = window.closesAt * 3600;
-    const cutoffHour = String(Math.floor(cutoffSec / 3600)).padStart(2, "0");
-    const cutoffMinute = String(Math.floor((cutoffSec % 3600) / 60)).padStart(2, "0");
-    const workingWindow = `Finish before Day 1 · ${cutoffHour}:${cutoffMinute}.`;
+    const approach = fieldwork[school];
+    const workingWindow = appointment ? `${appointment.routine} ${appointmentReminder(appointment)}` : "";
+    const availability = appointment ? [{ ...local(closed, false), unmetHint: `${appointment.after} ${appointmentReminder(appointment)}` }] : [];
     const supply = `${prefix}_supply`;
     const fractureAction = "act_scroll_transmutation_inspect_fracture";
     const fractureChecked = "scroll_transmutation_fracture_checked_this_loop";
@@ -181,27 +179,26 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
       flags.push(mapKnowledgeFlag(site.id));
     }
 
-    events.push({
+    if (appointment) events.push({
       id: `evt_${prefix}_working_window_closed`,
-      trigger: { type: "inLoopBoundary", sec: cutoffSec },
-      conditions: [flag(tierTwo, false)],
-      displayName: window.closes,
+      trigger: { type: "inLoopBoundary", sec: appointment.hour * 3600 },
+      displayName: appointment.after,
       hideActivity: true,
       effects: [
         { type: "setLoopFlag", flag: closed, value: true },
-        { type: "interruptActiveTask", actionId: `act_${prefix}_trial`, logText: window.closes },
-        { type: "interruptActiveTask", actionId: `act_${prefix}_reward`, logText: window.closes },
-        ...(school === "transmutation" ? [{ type: "interruptActiveTask" as const, actionId: fractureAction, logText: window.closes }] : []),
+        { type: "interruptActiveTask", actionId: `act_${prefix}_trial`, logText: appointment.after },
+        { type: "interruptActiveTask", actionId: `act_${prefix}_reward`, logText: appointment.after },
+        ...(school === "transmutation" ? [{ type: "interruptActiveTask" as const, actionId: fractureAction, logText: appointment.after }] : []),
       ],
       priority: 70,
     });
     const failureTopic = `topic_${prefix}_wrong_approach`;
-    topics.push({ id: failureTopic, category: "intel", title: `What went wrong: ${trial.title}`, entryText: window.lesson });
+    topics.push({ id: failureTopic, category: "intel", title: `What went wrong: ${trial.title}`, entryText: approach.lesson });
     events.push({
       id: `evt_${prefix}_wrong_approach`,
       trigger: { type: "actionPerformed", actionId: school === "transmutation" ? fractureAction : `act_${prefix}_trial` },
       conditions: [local(failed)],
-      effects: [{ type: "grantJournal", topicId: failureTopic }, { type: "log", text: window.lesson }],
+      effects: [{ type: "grantJournal", topicId: failureTopic }, { type: "log", text: approach.lesson }],
       repeatable: true,
       priority: 40,
     });
@@ -242,7 +239,7 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
       beat: QuestBeat,
       category: ActionDef["category"],
       visibleIf: Condition[],
-      requirements: Condition[],
+      requirements: NonNullable<ActionMethod["requirements"]>,
       lockedHint: string,
       grants: NonNullable<ActionMethod["grants"]>,
       learned: boolean,
@@ -257,7 +254,7 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
       actions.push({
         id,
         displayName: beat.title,
-        description: kind === "trial" || kind === "reward" ? `${beat.description} ${workingWindow}` : beat.description,
+        description: working && workingWindow ? `${beat.description} ${workingWindow}` : beat.description,
         regionId: beat.regionId,
         category,
         exertion: category === "Gather" || category === "Explore" ? "Light" : "None",
@@ -278,18 +275,19 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
           primaryStat: "instruction:fieldwork",
           animationCategory: category === "Study" ? "study_solo" : "explore",
           mastery: { taskRepGain: 0, groupRepGain: 0 },
-          ...(requirements.length ? { requirements, lockedHint } : {}),
+          ...(requirements.length ? { requirements } : {}),
+          ...(requirements.length && lockedHint ? { lockedHint } : {}),
           grants: [...strain, ...grants],
           ...(usesSupply ? { costs: [{ resourceId: supply, amount: 1 }] } : {}),
         }, ...(kind === "trial" && school !== "transmutation" ? [{
           id: `m_${prefix}_try_alternative`,
-          label: window.alternative,
+          label: approach.alternative,
           baseTimeCostSec: beat.seconds ?? 900,
           primaryStat: "instruction:fieldwork",
           animationCategory: "study_solo",
           mastery: { taskRepGain: 0, groupRepGain: 0 },
           requirements,
-          lockedHint,
+          ...(lockedHint ? { lockedHint } : {}),
           costs: [{ resourceId: supply, amount: 1 }],
           grants: [
             { type: "magicInstability" as const, delta: workingStrain[school].wrong },
@@ -303,7 +301,7 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
         id: topicId,
         category: "intel",
         title: beat.title,
-        entryText: kind === "observe" ? `${beat.memory} ${window.closes} ${workingWindow}` : beat.memory,
+        entryText: observing && workingWindow ? `${beat.memory} ${workingWindow}` : beat.memory,
       });
       const effects: Effect[] = [{ type: "grantJournal", topicId }];
       if (school === "life" && (kind === "observe" || kind === "reward")) {
@@ -312,7 +310,7 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
         dialogues.push({
           id: dialogueId, pausesSim: true,
           lines: [{ speaker: "witch", text: kind === "observe"
-            ? "The root by its foot bent on the hare’s breath. The other turned whenever I moved. You can see it breathe from here, if you keep still."
+            ? "Take my fingers away and that first root still lifts. That’s your own pulse you can feel. I open the pen at the third bell. If you want to try the binding, bring a root with its soil while the hare’s still here."
             : "There. The thread goes slack and the pulse stays with the hare. If you ever find a binding around a person, follow it back to their pulse before you touch it." }],
         });
         effects.push({ type: "showDialogue", dialogueId });
@@ -339,8 +337,8 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
         title: "Read the fracture edge",
         entryText: "The pale vein runs through the stamp all the way to its backing. Inspect a cross-cut on each new sample; it tells you which grain to preserve.",
       });
-      const requirements: Condition[] = [
-        local(closed, false), hasSupply,
+      const requirements = [
+        ...availability, { ...hasSupply, unmetHint: "Bring a pale-veined flake from the Hollow spring." },
       ];
       actions.push({
         id: fractureAction,
@@ -361,18 +359,17 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
             baseTimeCostSec: 900,
             mastery: { taskRepGain: 0, groupRepGain: 0 },
             requirements,
-            lockedHint: `a fresh quarry sample and a free assay slab. ${workingWindow}`,
             grants: [{ type: "setLoopFlag", flag: fractureChecked, value: true }],
           },
           {
             id: "m_scroll_transmutation_cut_face",
-            label: window.alternative,
+            label: approach.alternative,
             primaryStat: "instruction:fieldwork",
             animationCategory: "explore",
             baseTimeCostSec: 900,
             mastery: { taskRepGain: 0, groupRepGain: 0 },
             requirements: [...requirements, flag(wrongCut, false)],
-            lockedHint: "a fresh quarry sample and an untried cut",
+            lockedHint: "an untried cut",
             costs: [{ resourceId: supply, amount: 1 }],
             grants: [
               { type: "setFlag", flag: wrongCut, value: true },
@@ -398,20 +395,21 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
       }
     }
 
-    const fractureRequirement = school === "transmutation" ? [local(fractureChecked)] : [];
-    const sampleHint = school === "transmutation" ? "a fresh sample with its fracture inspected" :
-      school === "life" ? "Maren’s trail-dressing lesson and a fresh pulse-root" : "fresh materials";
+    const liveRequirements = [
+      ...referral,
+      ...availability,
+      { ...hasSupply, unmetHint: `${gather.title} in ${regions.find(region => region.id === gather.regionId)?.displayName ?? gather.regionId}.` },
+      ...(school === "transmutation" ? [{ ...local(fractureChecked), unmetHint: "Inspect the fracture on a pale-veined flake at the assay slab." }] : []),
+    ];
     const clearedAttempt: NonNullable<ActionMethod["grants"]> = [{ type: "setLoopFlag", flag: failed, value: false }];
     if (school === "transmutation") clearedAttempt.push({ type: "setLoopFlag", flag: fractureChecked, value: false });
     make("trial", trial, "Study", [flag(observed), flag(tried, false)],
-      [local(closed, false), ...referral, ...fractureRequirement],
-      `${sampleHint}. ${workingWindow}`,
+      liveRequirements, "",
       [{ type: "setFlag", flag: tried, value: true }, { type: "setFlag", flag: foundation, value: true }, { type: "setFlag", flag: tierOne, value: true },
         ...clearedAttempt,
         ...(school === "transmutation" ? [{ type: "aptitudeXp" as const, school, sourceType: "appliedUse" as const, amount: 28 }] : [])], true, true);
     make("reward", reward, "Study", [flag(tried), flag(tierTwo, false)],
-      [local(closed, false), ...referral, ...fractureRequirement, { type: "aptitudeAtLeast", school, level: 1 }],
-      `practical tier I and ${sampleHint}. ${workingWindow}`,
+      [...liveRequirements, { type: "aptitudeAtLeast", school, level: 1, unmetHint: "Practise the first scroll to practical tier I before attempting the second." }], "",
       [{ type: "setFlag", flag: tierTwo, value: true }, ...clearedAttempt,
         ...(school === "transmutation" ? [{ type: "aptitudeXp" as const, school, sourceType: "appliedUse" as const, amount: 55 }] : [])], true, true);
   }

@@ -23,7 +23,7 @@ import type {
   SchoolId,
 } from "../model/types";
 import { emptyPersistent } from "../model/types";
-import { allConditionsMet } from "./conditions";
+import { allConditionsMet, conditionMet } from "./conditions";
 import {
   applyEffects,
   evaluateEvents,
@@ -807,7 +807,8 @@ export class Game {
     if (needsWater && needsFood) return "Need water and food";
     if (needsWater) return "Need water";
     if (needsFood) return "Need food";
-    return method.lockedHint ?? null;
+    const blocker = method.requirements?.find(c => c.unmetHint && !conditionMet(this.state, this.content, c));
+    return blocker?.unmetHint ?? method.lockedHint ?? null;
   }
 
   shownLockedMethods(action: ActionDef): ActionMethod[] {
@@ -867,7 +868,7 @@ export class Game {
         // Match ActionRow's actual rendering contract: available Methods are
         // named, and unavailable Methods are named only when they carry a
         // player-safe lockedHint. Unnamed locked Methods reveal nothing.
-        return this.methodAvailable(method) || method.lockedHint !== undefined;
+        return this.methodAvailable(method) || this.methodBlockedReason(method) !== null;
       });
     });
     if (!shouldDisclose) return;

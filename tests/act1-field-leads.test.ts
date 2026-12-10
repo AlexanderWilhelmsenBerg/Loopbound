@@ -31,7 +31,7 @@ describe("field leads after a lost window", () => {
     g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec);
     skipDialogue(g);
     expect(pausedScrollWork(g, true)).toEqual([{
-      school: "life", place: "Witch's Clearing", next: "Watch the witch examine the hare", preparation: [], shut: false,
+      school: "life", place: "Witch's Clearing", next: "Examine the hare’s binding with the witch", preparation: [], shut: false,
       clue: expect.stringContaining("riverweed"),
     }]);
     g.state.flags.map_known_forest_path = false;
