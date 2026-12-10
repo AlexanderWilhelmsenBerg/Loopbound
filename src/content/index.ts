@@ -782,10 +782,6 @@ function patchedAct1Pack(): ContentPack {
       },
     ],
   });
-  (pack.journalTopics ??= []).push({
-    id: "topic_glyph_first_repair", title: "The Slate Held", category: "intel",
-    entryText: "You joined the line across the chip, and the slate held when you took your hand away. Your nail passed over the join without catching. You can now practise that stroke on your own.",
-  });
   pack.storyEvents.push({
     id: "evt_glyph_first_repair", trigger: { type: "actionPerformed", actionId: "act_practice_first_shrine_glyph" },
     effects: [

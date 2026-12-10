@@ -33,7 +33,10 @@ export function conditionMet(state: GameState, content: ContentIndex, c: Conditi
     case "aptitudeBelow":
       return (state.persistent.aptitude[c.school]?.level ?? 0) < c.level;
     case "journalTopic":
-      return state.persistent.journal.topics.includes(c.topicId);
+      if (!state.persistent.journal.topics.includes(c.topicId)) return false;
+      if (c.fromEarlierLoop === undefined || c.fromEarlierLoop === false) return true;
+      return c.fromEarlierLoop === true && state.loop.loopNumber > 1 &&
+        Array.isArray(state.loop.journalGainedThisLoop) && !state.loop.journalGainedThisLoop.includes(c.topicId);
     case "loopNumberAtLeast":
       return state.loop.loopNumber >= c.loop;
     case "resourceAtLeast": {

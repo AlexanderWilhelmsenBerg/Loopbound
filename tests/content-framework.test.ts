@@ -15,10 +15,10 @@ describe("location-focused Act 1 authoring packs", () => {
     expect(act1.npcs?.find((npc) => npc.id === "sema")?.name).toBe("Old Sema");
     expect(act1.regions).toHaveLength(1);
     expect(act1.actions).toHaveLength(96);
-    expect(act1.storyEvents).toHaveLength(114);
-    expect(act1.dialogues).toHaveLength(51);
+    expect(act1.storyEvents).toHaveLength(115);
+    expect(act1.dialogues).toHaveLength(52);
     expect(act1.loreFragments).toHaveLength(5);
-    expect(act1.journalTopics).toHaveLength(53);
+    expect(act1.journalTopics).toHaveLength(54);
     expect(act1.deposits).toHaveLength(2);
 
     expect(act1.actions?.[0]?.id).toBe("act_search_hedgerow");
@@ -39,6 +39,13 @@ describe("location-focused Act 1 authoring packs", () => {
 });
 
 describe("editable content framework", () => {
+  it("rejects a malformed earlier-loop dialogue condition in a live edit", () => {
+    const content = cloneContent(applyFrameworkMetadata(loadContent()));
+    const condition = content.dialogues.dlg_sema_delivery.loopVariants![0].condition;
+    Object.assign(condition, { fromEarlierLoop: "true" });
+    expect(() => validateEditableContent(content)).toThrow(/journalTopic fromEarlierLoop must be a boolean/);
+  });
+
   it("applies JSON-authored map positions, mastery groups and practice tuning", () => {
     const content = applyFrameworkMetadata(loadContent());
 

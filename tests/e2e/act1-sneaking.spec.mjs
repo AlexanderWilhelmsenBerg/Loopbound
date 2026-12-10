@@ -260,11 +260,19 @@ test("Sema's delivery shows exact physical costs and resets the key at phone wid
   await expect(delivery).toContainText("1 Silver-gill inkcap");
   await expect(button).toBeDisabled();
   save.loop.resources.inkcap_sample = 1;
+  save.persistent.journal.topics.push("topic_glyph_first_repair");
   await importSave(page, nav, save);
   await expect(button).toBeEnabled(); await button.focus(); await expect(button).toBeFocused();
   await button.press("Enter");
   await expect(page.getByText("Approach: Hand Sema the fresh inkcap", { exact: true })).toBeVisible();
   await expect(delivery).toHaveCount(0, { timeout: 15_000 });
+  const speech = page.locator(".dialogue-box");
+  await expect(speech).toContainText("the stain catches in the grain");
+  await speech.getByRole("button", { name: "Continue", exact: true }).click();
+  await speech.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(speech).toContainText("The chip held when I lifted my hand");
+  await speech.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(speech).toContainText("If the pull comes with you");
   for (let guard = 0; guard < 5; guard++) {
     const dialogue = page.locator(".dialogue-box");
     if (!(await dialogue.isVisible())) break;

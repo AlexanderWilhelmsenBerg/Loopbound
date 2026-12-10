@@ -454,6 +454,9 @@ function validateConditionList(
       if (typeof c.topicId !== "string" || !content.journalTopics || !hasOwn(content.journalTopics, c.topicId)) {
         throw new Error(`${at} references unknown journalTopic: ${String(c.topicId)}`);
       }
+      if (c.fromEarlierLoop !== undefined && typeof c.fromEarlierLoop !== "boolean") {
+        throw new Error(`${at} journalTopic fromEarlierLoop must be a boolean.`);
+      }
     }
     if (type === "loopState") {
       if (

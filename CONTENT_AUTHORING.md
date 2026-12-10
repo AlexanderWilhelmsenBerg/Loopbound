@@ -86,6 +86,22 @@ Use the [character voice guide](docs/story/characters/README.md) when writing
 dialogue and the [decision records](docs/adr/README.md) when extending an Act's
 quest, journal, skill or magic rules.
 
+### Remembered conversations
+
+Use `Dialogue.loopVariants` to change what the protagonist asks and how the
+other person answers. A `journalTopic` condition with
+`"fromEarlierLoop": true` requires the topic in the persistent Journal and
+excludes topics first gained in the current loop. Leave the field out when
+the protagonist may use the clue immediately. A high loop number alone
+provides no evidence.
+
+Pair a returning question with a reply that makes sense to someone meeting
+the protagonist in this loop. Give it something the scene can support, such
+as a test the player has performed or an object in hand. Use a scene the
+player can actually revisit. Line indexes start at zero, and the last
+matching variant takes precedence. Preserve line order where possible so
+older saves can continue an open conversation.
+
 ## Locations and map placement
 
 Regions have the usual route graph plus an optional map position:

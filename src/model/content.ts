@@ -9,7 +9,7 @@ export type Condition =
   | { type: "loopFlag"; flag: string; equals: FlagValue }
   | { type: "aptitudeAtLeast"; school: SchoolId; level: number }
   | { type: "aptitudeBelow"; school: SchoolId; level: number }
-  | { type: "journalTopic"; topicId: string }
+  | { type: "journalTopic"; topicId: string; fromEarlierLoop?: boolean }
   | { type: "loopNumberAtLeast"; loop: number }
   | { type: "resourceAtLeast"; resourceId: string; amount: number }
   | { type: "skillAtLeast"; skillId: string; competence: number }

@@ -331,6 +331,29 @@ describe("Bram on Forest Path", () => {
     finish(g, speak);
     expect(g.activeDialogue?.def.id).toBe("dlg_bram_ashcourt_courier");
     expect(g.state.persistent.journal.topics).toContain("topic_bram_courier");
+    skipDialogue(g);
+
+    g.voluntaryReset();
+    g.beginNextLoop();
+    skipDialogue(g);
+    walk(g, forest);
+    finish(g, find, "m_return_to_bram_shelter");
+    skipDialogue(g);
+    finish(g, bind, "m_bind_bram_with_sash");
+    finish(g, carry, "m_help_bram_to_handcart");
+    skipDialogue(g);
+    walk(g, bellhollow);
+    finish(g, "act_listen_gossip");
+    expect(bram(g)).toBe("in_bed");
+    expect(rescue(g)).toBe("unresolved");
+    finish(g, visit);
+    expect(g.activeDialogue?.def.id).toBe("dlg_bram_in_bed");
+    skipDialogue(g);
+    expect(g.state.loop.log).toContainEqual(expect.objectContaining({
+      speaker: "You", text: expect.stringContaining("Can we set his satchel somewhere dry?"),
+    }));
+    expect(g.state.loop.log.some(entry => entry.speaker === "Bram")).toBe(false);
+    expect(g.performAction(speak)).toBe(false);
   });
 
   it("stays asleep into day two in Standard until the rescue actually succeeds that loop", () => {
