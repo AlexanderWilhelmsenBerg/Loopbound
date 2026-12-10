@@ -286,6 +286,7 @@ describe("Slice 11 generic primitive invariants", () => {
 
   it("catastrophe observation policy survives aptitude level-up event cascades", () => {
     const g = veteranTestGame();
+    g.state.flags.school_evocation_known = true;
     g.state.persistent.aptitude.evocation.level = 0;
     g.state.persistent.aptitude.evocation.xp = g.state.persistent.aptitude.evocation.xp.mul(0);
 

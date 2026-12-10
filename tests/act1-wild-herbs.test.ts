@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { D } from "../src/engine/num";
-import { getSkillCompetence, isSkillKnown, setSkillCompetence } from "../src/engine/skills";
+import { getSkillCeiling, getSkillCompetence, isSkillKnown, setSkillCompetence } from "../src/engine/skills";
 import { skipDialogue, veteranTestGame } from "./helpers";
 
 const town = "village_bellhollow";
@@ -52,6 +52,26 @@ function fixture() {
 }
 
 describe("Maren's wild-plant commission", () => {
+  it("earns Maren’s leaf-cut lesson by making a dressing, and remembers her correction", () => {
+    const { g, travel, finish, reset, pairToBench } = fixture();
+    const lesson = "act_compare_leaf_cuts_with_maren";
+    travel(town);
+    finish(request);
+    expect(g.performAction(lesson)).toBe(false);
+    travel(hollow);
+    pairToBench(true);
+    expect(g.performAction(lesson)).toBe(false);
+    finish(brew);
+    const skills = ["herbology", "alchemy"];
+    const before = skills.map(id => getSkillCompetence(g.state, id));
+    reset();
+    travel(town);
+    finish(lesson);
+    expect(skills.map(id => getSkillCompetence(g.state, id))).toEqual(before);
+    expect(skills.map(id => getSkillCeiling(g.state, g.content, id))).toEqual([50, 50]);
+    expect(g.state.persistent.journal.topics).toContain("topic_maren_leaf_cuts");
+    expect(g.performAction(lesson)).toBe(false);
+  });
   it("lets you use a real batch at the landing and retain what you observed", () => {
     const { g, travel, finish, pairToBench } = fixture();
     travel(town);
@@ -73,6 +93,7 @@ describe("Maren's wild-plant commission", () => {
     const { g, travel, finish } = fixture();
     const garden = "gen_herb_garden";
     g.state.flags.school_life_known = true;
+    g.state.flags.trail_dressing_recipe_known = true;
     g.state.persistent.aptitude.life.level = 1;
     g.state.loop.resources.wood = D(30);
     travel(town);

@@ -94,6 +94,7 @@ describe("field scrolls", () => {
 
   it("spends a wrong attempt and teaches which current to follow without awarding a scroll", () => {
     const g = veteranTestGame();
+    g.state.flags.trail_dressing_recipe_known = true;
     g.state.loop.currentRegionId = "witch_clearing";
     g.state.flags.scroll_life_lead = true;
     g.state.flags.scroll_life_observed = true;
@@ -115,6 +116,7 @@ describe("field scrolls", () => {
 
   it.each(scrollQuests)("allows $school work on the same day as observation with real materials", ({ school, observe, gather, trial }) => {
     const g = veteranTestGame();
+    if (school === "life") g.state.flags.trail_dressing_recipe_known = true;
     const prefix = `scroll_${school}`;
     g.state.flags[`${prefix}_lead`] = true;
     if (gather.regionId === "bandit_camp") g.state.loop.worldState.camp_infiltrated = true;
@@ -132,6 +134,7 @@ describe("field scrolls", () => {
 
   it("kills a strained practitioner before a field working can teach its formula", () => {
     const g = veteranTestGame();
+    g.state.flags.trail_dressing_recipe_known = true;
     g.state.loop.currentRegionId = "witch_clearing";
     g.state.flags.scroll_life_observed = true;
     g.state.loop.resources.scroll_life_supply = D(1);
@@ -145,6 +148,7 @@ describe("field scrolls", () => {
 
   it("closes the witch's working window during an attempt without awarding the formula", () => {
     const g = veteranTestGame();
+    g.state.flags.trail_dressing_recipe_known = true;
     g.state.loop.currentRegionId = "witch_clearing";
     g.state.flags.scroll_life_lead = true;
     g.state.flags.scroll_life_observed = true;

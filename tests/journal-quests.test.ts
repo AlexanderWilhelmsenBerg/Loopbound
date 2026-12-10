@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { journalOutcomes } from "../src/content/journalOutcomes";
+import { rememberedTaskEvidence, recordCompletedAction } from "../src/content/rememberedTasks";
+import { taskRemembered } from "../src/engine/taskMemory";
 import { orchardQuest, rescueQuest, sideJournalQuests } from "../src/content/journalQuests";
 import { collectJournalChanges } from "../src/engine/journalHistory";
 import { D } from "../src/engine/num";
@@ -27,6 +29,48 @@ function quest(g: Game, id: string) {
 }
 
 describe("Quest journal", () => {
+  it("keeps Maren’s next conversation among active leads after the first dressing", () => {
+    const g = liveGame("village_bellhollow");
+    g.state.flags.maren_wild_herbs_requested = true;
+    g.state.flags.trail_dressing_recipe_known = true;
+    expect(quest(g, "maren")).toMatchObject({ status: "active", actionId: "act_scroll_life_intro" });
+    expect(quest(g, "scroll_life")).toBeUndefined();
+    finish(g, "act_scroll_life_intro");
+    expect(quest(g, "scroll_life")?.status).toBe("active");
+  });
+
+  it("files only completed projects and witnessed one-time outcomes under their own task", () => {
+    const g = liveGame("forest_path");
+    const { content, state } = g;
+    for (const [id, evidence] of Object.entries(rememberedTaskEvidence)) {
+      expect(content.actions[id], id).toBeDefined();
+      for (const fact of evidence) {
+        if (fact.type === "flag") expect(content.flagsDefined, id).toContain(fact.flag);
+        if (fact.type === "journalTopic") expect(content.journalTopics[fact.topicId], id).toBeDefined();
+      }
+    }
+    for (const id of recordCompletedAction) expect(content.actions[id], id).toBeDefined();
+    // Gossip can give the same clue. Only doing the fieldwork completes this task.
+    state.persistent.journal.topics.push("topic_bandit_movements");
+    const scout = content.actions.act_scout_patrols;
+    expect(taskRemembered(state, content, scout)).toBe(false);
+    expect(g.performAction(scout.id)).toBe(true);
+    g.advanceLoop(12);
+    g.cancelTask();
+    expect(taskRemembered(state, content, scout)).toBe(false);
+    finish(g, scout.id);
+    expect(taskRemembered(state, content, scout)).toBe(true);
+    expect(taskRemembered(state, content, content.actions.act_eavesdrop_camp)).toBe(false);
+    expect(g.visibleActions()).not.toContain(scout);
+    g.voluntaryReset();
+    g.beginNextLoop();
+    skipDialogue(g);
+    expect(g.importSave(g.exportSave())).toBe(true);
+    expect(taskRemembered(g.state, content, scout)).toBe(true);
+    g.state.flags.known_old_campsite_sword = true;
+    expect(g.visibleActions().map((a) => a.id)).toContain("act_get_known_sword");
+  });
+
   it("authors objectives and witnessed outcomes against actual content", () => {
     const { content } = newTestGame();
     const events = new Set(content.storyEvents.map((event) => event.id));
@@ -172,7 +216,7 @@ describe("Quest journal", () => {
 
   it("shows the field lead without revealing what the player will find there", () => {
     const g = liveGame("forest_path");
-    Object.assign(g.state.flags, { scroll_life_lead: true, map_known_witch_clearing: true });
+    Object.assign(g.state.flags, { trail_dressing_recipe_known: true, scroll_life_lead: true, map_known_witch_clearing: true });
     expect(quest(g, "scroll_life")).toMatchObject({
       title: "Witch's Clearing",
       text: expect.stringContaining("green thread"),

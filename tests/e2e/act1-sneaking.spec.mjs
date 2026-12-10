@@ -64,16 +64,32 @@ test("an earned sword sequence uses the normal dangerous fight at phone width", 
   const start = page.getByRole("button", { name: /^Retrieve the sword and face the sentry/ });
   await expect(start).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Get sword/ })).toBeEnabled();
+  expect(await page.locator(".action-row[id]").evaluateAll((rows) => rows.slice(0, 2).map((row) => row.id)))
+    .toEqual(["world-action-act_explore_amulet_hollow", "world-action-act_get_known_sword"]);
 
   save.persistent.progress[proof] = 3;
   await importSave(page, nav, save);
   const sequence = page.getByRole("region", { name: "Learned sequences" });
-  await expect(sequence).toContainText("Get sword");
+  const expand = sequence.getByRole("button", { name: "Choose a single task" });
+  await expect(expand).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("button", { name: /^Get sword/ })).toHaveCount(0);
+  await expand.press("Enter");
+  const pickup = sequence.getByRole("button", { name: /^Get sword/ });
+  await expect(pickup).toBeEnabled();
   await expect(sequence).toContainText("Deal with the bandit sentry");
   await expect(sequence).toContainText("The fight can still injure or kill you.");
+  await pickup.click();
+  await page.clock.runFor(1500);
+  await expect(page.locator(".task-bar")).toHaveCount(0);
+  await expect(page.locator("#world-action-act_fight_bandit_sentry")).toBeVisible();
+  await importSave(page, nav, save);
   await start.press("Enter");
   await page.clock.runFor(1400);
   await expect(page.locator(".task-bar .label")).toContainText("Deal with the bandit sentry");
+  await expect(start).toContainText("Step 2 of 2");
+  await expect(start).toHaveClass(/running/);
+  await expect(start).not.toHaveClass(/retained/);
+  expect(await start.evaluate((button) => getComputedStyle(button).backgroundImage)).toContain("linear-gradient");
   await expect(page.getByRole("button", { name: "Stop", exact: true })).toHaveCount(0);
   await page.clock.runFor(70_000);
   const dialogue = page.locator(".dialogue-box");
@@ -309,7 +325,11 @@ test("completed foundations grant comprehension without Aptitude or future tier 
   await importSave(page, nav, save);
   const primer = page.locator(".action-row", { hasText: "Read the Evocation primer" });
   await primer.getByRole("button", { name: /Read the Evocation primer/ }).click();
-  await expect(primer).toContainText("100%", { timeout: 10_000 });
+  await expect(primer).toHaveCount(0, { timeout: 10_000 });
+  await nav.getByRole("button", { name: /Journal/ }).click();
+  const archive = page.getByRole("region", { name: "Completed tasks" });
+  await archive.locator("summary").click();
+  await expect(archive).toContainText("Read the Evocation primer");
   const complete = await exportSave(page, nav);
   expect(complete.flags.magic_evocation_foundation_known).toBe(true);
   expect(complete.persistent.aptitude.evocation.level).toBe(0);
@@ -321,11 +341,11 @@ test("completed foundations grant comprehension without Aptitude or future tier 
   await expect(named).not.toContainText("XP");
   await expect(named.getByRole("button")).toHaveCount(0);
   await expect(named.locator(".school-tiers")).toHaveCount(0);
-  const life = page.locator(".school-card", { hasText: "Life" });
-  await expect(life).not.toContainText("anchor");
+  await expect(page.locator(".school-card h3", { hasText: "Life" })).toHaveCount(0);
   await expectFits(page);
   complete.flags.school_evocation_known = true;
   complete.flags.school_life_known = true;
+  complete.flags.trail_dressing_recipe_known = true;
   await importSave(page, nav, complete);
   await nav.getByRole("button", { name: /Schools/ }).click();
   const school = page.locator(".school-card", { hasText: "Evocation" });
@@ -336,6 +356,25 @@ test("completed foundations grant comprehension without Aptitude or future tier 
   await expect(practicalLife).toContainText("Mana in living systems.");
   await expect(practicalLife).not.toContainText("living anchor");
   await expectFits(page);
+});
+
+test("Glyphs II has no study button or XP track until the shrine form is learned", async ({ page }) => {
+  const { nav, save } = await bellhollowFixture(page);
+  save.flags.school_glyphs_known = true;
+  save.persistent.aptitude.glyphs.level = 1;
+  await importSave(page, nav, save);
+  const schools = nav.getByRole("button", { name: /Schools/ });
+  await schools.click();
+  const card = page.locator(".school-card").filter({ has: page.getByRole("heading", { name: /Glyphs/ }) });
+  await expect(card).toContainText("Learn the next form before studying tier 2.");
+  await expect(card.getByRole("button")).toHaveCount(0);
+  await expect(card.locator(".xp-bar")).toHaveCount(0);
+  save.flags.magic_glyphs_tier_2_known = true;
+  await importSave(page, nav, save);
+  await schools.click();
+  await expect(card).toContainText("XP toward tier 2");
+  await card.getByRole("button").click();
+  await expect(card.getByRole("button", { name: "Stop studying" })).toBeEnabled();
 });
 
 test("safe ward observation teaches the specific warning without forcing a death", async ({ page }) => {
@@ -391,6 +430,8 @@ test("Sneaking instruction, legacy access and plateau stay truthful at 400px / 1
   await expect(practice).toBeVisible();
   const button = practice.getByRole("button", { name: /Practice quiet footwork/ });
   await expect(button).toContainText("10m");
+  await expect(button).toHaveClass(/retained/);
+  await expect(button).toContainText("Practice carries across loops");
   expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(44);
   await button.focus();
   await expect(button).toBeFocused();
@@ -474,8 +515,11 @@ test("Toren's completed lesson gives an old save a practice lead, not competence
   save.flags.camp_patrol_approach_known = true;
   save.persistent.progress.work_camp_patrol_approach = 100;
   await importSave(page, nav, save);
-  await expect(work).toContainText("learned across loops");
-  await expect(work.getByRole("button", { name: /Follow the patrol pattern/ })).toHaveCount(0);
+  await expect(work).toHaveCount(0);
+  await nav.getByRole("button", { name: /Journal/ }).click();
+  const archive = page.getByRole("region", { name: "Completed tasks" });
+  await archive.locator("summary").click();
+  await expect(archive.getByText("Trace a covered approach", { exact: false }).first()).toBeVisible();
 });
 
 test("World follows the chase with the actual travel cost and keeps the creek search", async ({ page }) => {
@@ -553,9 +597,10 @@ test("The witch's false trail teaches a clue and the hare's real limit ends live
   save.flags.map_known_forest_path = true;
   save.flags.map_known_village_bellhollow = true;
   save.loop.worldState.path_open = true;
+  save.flags.trail_dressing_recipe_known = true;
   await importSave(page, nav, save);
   const action = (text) => page.locator(".action-row", { hasText: text });
-  await action("Ask Maren about the roots tied with green thread").getByRole("button", { name: /Ask about the green thread/ }).click();
+  await action("Ask Maren about the roots tied with green thread").getByRole("button", { name: /Show Maren the fold/ }).click();
   await page.clock.runFor(16_000);
   const travel = async (name) => {
     await nav.getByRole("button", { name: /Routes/ }).click();

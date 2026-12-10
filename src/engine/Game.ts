@@ -13,6 +13,8 @@ import type {
   XpSourceType,
 } from "../model/content";
 import { resolveActionSemantics } from "../model/content";
+import { taskRemembered } from "./taskMemory";
+import { recordCompletedAction } from "../content/rememberedTasks";
 import type {
   ActiveTask,
   GameState,
@@ -54,6 +56,7 @@ import { appendActivityLog } from "./activityLog";
 import {
   PRACTICE_EXERCISE_SEC,
   advanceMagicPractice,
+  clearMagicPractice,
   magicInstabilityDelta,
   magicPracticeStrain,
   magicPracticeTimeLeft,
@@ -219,6 +222,13 @@ export class Game {
       if (task?.kind === "action" && !Object.prototype.hasOwnProperty.call(this.content.actions, task.id)) {
         state.loop.activeTask = null;
         this.log("Your previous activity has been retired. Choose a new action to continue.");
+      }
+      if (task?.kind === "study" && !this.canStudyNextTier(task.id as SchoolId)) {
+        state.loop.activeTask = null;
+        this.log("You have practised the forms you know. Find another lesson to continue.");
+      }
+      for (const school of Object.values(this.content.schools)) {
+        if (!this.canStudyNextTier(school.id)) clearMagicPractice(state, school.id);
       }
       // Restored saves settle already-due catastrophe/strict boundaries before
       // any offline or resumed gameplay can grant a same-timestamp completion.
@@ -437,7 +447,7 @@ export class Game {
 
   protected magicPracticeBoundaryLeftSec(task: ActiveTask | null): number {
     return task?.kind === "study" && Object.prototype.hasOwnProperty.call(this.content.schools, task.id)
-      ? magicPracticeTimeLeft(this.state, task.id as SchoolId)
+      ? magicPracticeTimeLeft(this.state, this.content, task.id as SchoolId)
       : Number.POSITIVE_INFINITY;
   }
 
@@ -576,7 +586,7 @@ export class Game {
     const def = this.content.schools[school];
     const apt = this.aptitudeFor(school);
     apt.studyTimeInvestedSec += loopDt;
-    if (!advanceMagicPractice(this.state, school, loopDt)) return;
+    if (!advanceMagicPractice(this.state, this.content, school, loopDt)) return;
     if (resolveVolatileWorking(this.ctx(), magicPracticeStrain(this.state, school), `practice:${school}`, {
       actionLabel: def.displayName,
       methodLabel: task.label,
@@ -607,27 +617,37 @@ export class Game {
     quiet = false,
     effectPolicy: EffectPolicy = "normal"
   ): void {
+    const apt = this.aptitudeFor(school);
+    if (!this.canStudyNextTier(school)) return;
     const mult =
       (this.content.balance.xpSourceMultipliers[sourceType] ?? 1) *
       xpMultiplier(this.state, this.content, school);
-    const gained = D(amount).mul(mult);
-    const apt = this.aptitudeFor(school);
+    let gained = D(amount).mul(mult);
     apt.xp = apt.xp.add(gained);
-    this.state.loop.xpGainedThisLoop[school] = (
-      this.state.loop.xpGainedThisLoop[school] ?? D(0)
-    ).add(gained);
 
     let leveled = false;
     let next = xpForNextLevel(apt.level, this.content);
     while (apt.xp.gte(next)) {
       apt.xp = apt.xp.sub(next);
       apt.level += 1;
+      clearMagicPractice(this.state, school);
       leveled = true;
       const name = this.content.schools[school]?.displayName ?? school;
       this.toast(`${name} reached tier ${apt.level}!`);
       this.state.loop.notable.push(`${name} tier ${apt.level}`);
+      if (!this.canStudyNextTier(school)) {
+        gained = gained.sub(apt.xp);
+        apt.xp = D(0);
+        if (this.state.loop.activeTask?.kind === "study" && this.state.loop.activeTask.id === school) {
+          this.state.loop.activeTask = null;
+        }
+        break;
+      }
       next = xpForNextLevel(apt.level, this.content);
     }
+    this.state.loop.xpGainedThisLoop[school] = (
+      this.state.loop.xpGainedThisLoop[school] ?? D(0)
+    ).add(gained);
     if (!quiet && !leveled && sourceType !== "dedicatedStudy") {
       this.log(`+${gained.toFixed(0)} ${school} aptitude (${sourceType})`);
     }
@@ -714,6 +734,10 @@ export class Game {
     return Object.values(this.content.actions).filter((a) => {
       if (forcedActionId && a.id !== forcedActionId) return false;
       if (a.regionId !== loop.currentRegionId) return false;
+      // A deposit or ingredient can be spent at the start. Keep the running
+      // task visible until the engine settles or cancels it.
+      if (loop.activeTask?.kind === "action" && loop.activeTask.id === a.id) return true;
+      if (taskRemembered(this.state, this.content, a)) return false;
       if (a.hidden && !loop.unlockedActions.includes(a.id) && !this.tierUnlocksAction(a.id)) {
         return false;
       }
@@ -974,6 +998,9 @@ export class Game {
    *  search it again, and the ground only rewards so many sweeps per loop.
    *  Returns a reason string when blocked, so the UI can say why. */
   actionBlockedReason(action: ActionDef): string | null {
+    if (!action.persistentWork && taskRemembered(this.state, this.content, action)) {
+      return "You have already recorded this in your Journal.";
+    }
     if (action.id === BANDIT_RAID_ACTION) {
       if (!this.state.persistent.journal.topics.includes(BANDIT_WATCH_TOPIC)) {
         return "Observe the supply watch from Forest Path first.";
@@ -1030,26 +1057,31 @@ export class Game {
     return Number.isSafeInteger(count) && count > 0 ? Math.min(count, def.finish.requiredFinishes) : 0;
   }
 
-  availableCompoundActions(): Array<{
+  availableCompoundActions() {
+    return this.state.loop.activeTask || this.simPaused() ? [] : this.compoundActionPlans();
+  }
+
+  compoundActionPlans(visible = this.visibleActions()): Array<{
     id: string; label: string; description: string;
+    preparationId: string; finishId: string;
     preparationLabel: string; preparationSec: number;
     finishLabel: string; finishSec: number;
   }> {
     const loop = this.state.loop;
-    if (loop.activeTask || this.simPaused()) return [];
     const learned = compoundActions.filter(def => this.compoundFinishCount(def) >= def.finish.requiredFinishes);
     if (!learned.length) return [];
-    const visible = this.visibleActions();
     return learned.flatMap(def => {
-      const preparation = visible.find(action => action.id === def.preparation.actionId);
+      const runningFinish = loop.activeTask?.compoundActionId === def.id && loop.activeTask.id === def.finish.actionId;
+      const preparation = runningFinish ? this.content.actions[def.preparation.actionId] :
+        visible.find(action => action.id === def.preparation.actionId);
       const finish = visible.find(action => action.id === def.finish.actionId);
       const preparationMethod = preparation?.methods.find(method => method.id === def.preparation.methodId);
       const finishMethod = finish?.methods.find(method => method.id === def.finish.methodId);
       if (!preparation || !finish || !preparationMethod || !finishMethod) return [];
-      if (this.actionDoneThisLoop(preparation.id) || this.actionDoneThisLoop(finish.id) ||
+      if (!runningFinish && (this.actionDoneThisLoop(preparation.id) || this.actionDoneThisLoop(finish.id) ||
         !this.actionReady(preparation) || !this.actionReady(finish) ||
         !this.methodAvailable(preparationMethod) || !this.canAffordMethod(preparationMethod) ||
-        !this.methodDiscovered(finishMethod) || !this.canAffordMethod(finishMethod)) return [];
+        !this.methodDiscovered(finishMethod) || !this.canAffordMethod(finishMethod))) return [];
       if (!preparationMethod.grants?.some(grant =>
         grant.type === "setLoopFlag" && grant.flag === def.preparation.loopFlag && grant.value === true)) return [];
 
@@ -1066,6 +1098,8 @@ export class Game {
         id: def.id,
         label: def.label,
         description: def.description,
+        preparationId: preparation.id,
+        finishId: finish.id,
         preparationLabel: preparation.displayName,
         preparationSec,
         finishLabel: finish.displayName,
@@ -1242,6 +1276,7 @@ export class Game {
       evaluateEvents(this.ctx(), { kind: "flagSet", flag: deposit.discoveredFlag });
     }
     evaluateEvents(this.ctx(), { kind: "actionPerformed", actionId: id });
+    if (recordCompletedAction.has(id)) this.state.persistent.progress[`completedTask:${id}`] = 1;
     this.settleCompoundAction(task);
   }
 
@@ -1262,6 +1297,8 @@ export class Game {
       // The sword stays in hand if the second stage has become unavailable.
       if (!this.performAction(def.finish.actionId, def.finish.methodId)) {
         this.log("The next step of the sequence could not start.");
+      } else if (this.state.loop.activeTask) {
+        this.state.loop.activeTask.compoundActionId = def.id;
       }
     }
   }
@@ -1634,9 +1671,19 @@ export class Game {
     return !!def && allConditionsMet(this.state, this.content, def.unlockCondition);
   }
 
+  canStudyNextTier(school: SchoolId): boolean {
+    if (!this.schoolUnlocked(school)) return false;
+    const level = this.state.persistent.aptitude[school]?.level ?? 0;
+    const next = this.content.schools[school].tiers.find((tier) => tier.tier === level + 1);
+    return !!next && (!next.knowledgeFlag || this.state.flags[next.knowledgeFlag] === true);
+  }
+
   schoolDiscovered(school: SchoolId): boolean {
     if (this.schoolUnlocked(school)) return true;
-    const conditions = this.content.schools[school]?.nameKnownIf;
+    const def = this.content.schools[school];
+    const firstForm = def?.tiers.find((tier) => tier.tier === 1)?.knowledgeFlag;
+    if (firstForm && this.state.flags[firstForm] === true) return true;
+    const conditions = def?.nameKnownIf;
     return Array.isArray(conditions) && conditions.length > 0 &&
       conditions.every((condition) => condition && typeof condition.type === "string") &&
       allConditionsMet(this.state, this.content, conditions);
@@ -1646,7 +1693,7 @@ export class Game {
     const loop = this.state.loop;
     if (loop.ended || loop.activeTask || this.forcedActionId()) return false;
     const def = this.content.schools[school];
-    if (!def || !this.schoolUnlocked(school)) return false;
+    if (!this.canStudyNextTier(school)) return false;
     this.reconcileRoutineSurvivalSupplies();
     this.discloseSurvivalFromCurrentState();
     loop.activeTask = {

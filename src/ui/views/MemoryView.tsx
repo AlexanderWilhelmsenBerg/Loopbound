@@ -98,7 +98,8 @@ export function MemoryView() {
         <div className="card">
           <h3>Skills</h3>
           <div className="dim" style={{ marginBottom: 8 }}>
-            Transferable competence learned from meaningful practice. It is separate from familiarity with one exact task.
+            Skills begin at Beginner and progress through Intermediate, Expert, Master and Grandmaster.
+            A teacher opens the next rank, and practice earns it.
           </div>
           {introducedTracking && (
             <div className="summary-row mastery-row">
@@ -116,11 +117,17 @@ export function MemoryView() {
               <div className="summary-row mastery-row" key={skill.id}>
                 <span className="mastery-row-main">
                   <strong>{skill.name}</strong>
+                  <span> · {learning.rank}</span>
                   <span className="dim"> · {learning.competence.toFixed(2)} competence</span>
                   {learning.gainThisLoop > 0 && (
                     <span className="done-tag mastery-loop-gain">+{formatPositiveSkillGain(learning.gainThisLoop)} this loop</span>
                   )}
-                  <span className="skill-learning-state">{learning.state}</span>
+                  <span className="skill-learning-state">{skill.description}</span>
+                  <span className="skill-learning-state">
+                    {learning.trainingLimit !== "Beginner" && <>Training through {learning.trainingLimit} · </>}
+                    {learning.state === "Self-taught limit reached" && learning.trainingLimit !== "Beginner"
+                      ? "Current training limit reached" : learning.state}
+                  </span>
                   {learning.state === "Self-taught limit reached" && (
                     <span className="hint skill-limit-copy">Self-practice cannot currently improve broader {skill.name} further. New instruction or insight is required.</span>
                   )}

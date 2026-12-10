@@ -563,6 +563,10 @@ function checkPack(file, pack) {
           if (relationship.performance !== "time" && relationship.performance !== "none") {
             err(file, `${where}/${m.id}: skillRelationship performance must be "time" or "none"`);
           }
+          if (relationship.doubleSpeedEvery !== undefined &&
+            (relationship.performance !== "time" || !Number.isFinite(relationship.doubleSpeedEvery) || relationship.doubleSpeedEvery <= 0)) {
+            err(file, `${where}/${m.id}: doubleSpeedEvery requires time performance and a finite positive interval`);
+          }
           if (relationship.practice !== undefined) {
             const practice = relationship.practice;
             if (!practice || typeof practice !== "object" || Array.isArray(practice)) {

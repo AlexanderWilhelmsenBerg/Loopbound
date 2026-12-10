@@ -18,7 +18,8 @@ export interface FieldLead {
 export function pausedScrollWork(game: Game, hereOnly = false) {
   const { state, content } = game;
   if (state.loop.ended || game.forcedAction()) return [];
-  return scrollQuests.flatMap(({ school, observe, gather }) => {
+  return scrollQuests.flatMap(({ school, referral, observe, gather }) => {
+    if (!allConditionsMet(state, content, referral)) return [];
     if (hereOnly && observe.regionId !== state.loop.currentRegionId) return [];
     if (state.flags[`magic_${school}_tier_2_known`]) return [];
     const prefix = `scroll_${school}`;
@@ -74,7 +75,8 @@ export function availableFieldLeads(game: Game, excludedSchools: readonly string
     }
     return total;
   }
-  for (const { school } of scrollQuests) {
+  for (const { school, referral } of scrollQuests) {
+    if (!allConditionsMet(state, content, referral)) continue;
     const prefix = `scroll_${school}`;
     if (excludedSchools.includes(school) || state.flags[`magic_${school}_tier_2_known`] ||
       !state.flags[`${prefix}_lead`]) continue;

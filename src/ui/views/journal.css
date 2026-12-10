@@ -142,3 +142,5 @@
   display: block;
   font-size: .84em;
 }
+.journal-completed-tasks { margin: .6rem 0 0 1.4rem; }
+.journal-completed-tasks li + li { margin-top: .35rem; }

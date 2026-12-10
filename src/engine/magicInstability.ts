@@ -1,6 +1,6 @@
 import type { ActionMethod, ContentIndex } from "../model/content";
 import type { GameState, SchoolId } from "../model/types";
-import { getSkillCeiling, getSkillCompetence, isSkillKnown, setSkillCompetence, setSkillKnown, skillLoopGainKey } from "./skills";
+import { getSkillCeiling, getSkillCompetence, isSkillKnown, learnedSkillSpeed, setSkillCompetence, setSkillKnown, skillLoopGainKey } from "./skills";
 
 export const MAGIC_SENSE_SKILL = "magic_sense";
 export const PRACTICED_MAGIC_SENSE = 10;
@@ -20,19 +20,27 @@ function practiceTimeKey(school: SchoolId): string {
   return `engine:magicPracticeTime:${school}`;
 }
 
-export function magicPracticeTimeLeft(state: GameState, school: SchoolId): number {
+function magicPracticeWorkLeft(state: GameState, school: SchoolId): number {
   const progress = state.loop.worldState[practiceTimeKey(school)];
   const lived = typeof progress === "number" && Number.isFinite(progress) &&
     progress >= 0 && progress < PRACTICE_EXERCISE_SEC - 1e-6 ? progress : 0;
   return PRACTICE_EXERCISE_SEC - lived;
 }
 
+export function magicPracticeTimeLeft(state: GameState, content: ContentIndex, school: SchoolId): number {
+  return magicPracticeWorkLeft(state, school) / learnedSkillSpeed(state, content, MAGIC_SENSE_SKILL);
+}
+
+export function clearMagicPractice(state: GameState, school: SchoolId): void {
+  delete state.loop.worldState[practiceTimeKey(school)];
+}
+
 /** An interrupted exercise can be resumed in the same body. No XP is
  * settled until the full working releases, when its strain comes due. */
-export function advanceMagicPractice(state: GameState, school: SchoolId, seconds: number): boolean {
-  const left = magicPracticeTimeLeft(state, school) - seconds;
+export function advanceMagicPractice(state: GameState, content: ContentIndex, school: SchoolId, seconds: number): boolean {
+  const left = magicPracticeWorkLeft(state, school) - seconds * learnedSkillSpeed(state, content, MAGIC_SENSE_SKILL);
   if (left <= 1e-6) {
-    delete state.loop.worldState[practiceTimeKey(school)];
+    clearMagicPractice(state, school);
     return true;
   }
   state.loop.worldState[practiceTimeKey(school)] = PRACTICE_EXERCISE_SEC - left;

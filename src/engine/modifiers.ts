@@ -10,7 +10,7 @@ import type {
 } from "../model/content";
 import type { GameState, SchoolId } from "../model/types";
 import { allConditionsMet } from "./conditions";
-import { skillPerformanceSpeed } from "./skills";
+import { learnedSkillSpeed, skillPerformanceSpeed } from "./skills";
 
 // ---------------------------------------------------------------------------
 // Automatic mastery
@@ -210,6 +210,8 @@ export function actionMasterySpeedMultiplier(
 export interface ActionProgressionBreakdown {
   mastery: ActionMasteryBreakdown;
   skillSpeed: number;
+  activitySkillId: string | null;
+  activitySkillSpeed: number;
   totalSpeed: number;
 }
 
@@ -223,11 +225,20 @@ export function actionProgressionBreakdown(
 ): ActionProgressionBreakdown {
   const mastery = actionMasteryBreakdown(state, content, action, method);
   const skillSpeed = skillPerformanceSpeed(state, content, method);
+  const category = method.category ?? action.category;
+  const activitySkillId = category === "Explore" ? "tracking" : category === "Study" ? "magic_sense" : null;
+  const alreadyApplied = method.skillRelationship?.performance === "time" &&
+    method.skillRelationship.skillId === activitySkillId;
+  const activitySkillSpeed = activitySkillId && !alreadyApplied
+    ? learnedSkillSpeed(state, content, activitySkillId)
+    : 1;
   const cap = Math.max(1, content.balance.skillLearning?.combinedProgressionMaxSpeed ?? 8);
   return {
     mastery,
     skillSpeed,
-    totalSpeed: Math.min(cap, mastery.totalSpeed * skillSpeed),
+    activitySkillId,
+    activitySkillSpeed,
+    totalSpeed: Math.min(cap, mastery.totalSpeed * skillSpeed * activitySkillSpeed),
   };
 }
 

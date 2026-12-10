@@ -95,6 +95,11 @@
       "repeatable": false,
       "visibleIf": [
         {
+          "type": "flag",
+          "flag": "trail_dressing_recipe_known",
+          "equals": true
+        },
+        {
           "type": "aptitudeAtLeast",
           "school": "life",
           "level": 2

@@ -89,6 +89,20 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
     npcs.push({ id: "witch", name: "The witch", role: "minor" });
   }
 
+  // An older build could save in the middle of a working before Maren's
+  // referral existed. Preserve its spent supplies and witnessed discoveries.
+  const returnToMaren = "You still need the dressing lesson at Maren’s bench before continuing this work.";
+  events.push({
+    id: "evt_restore_maren_referral", trigger: { type: "stateRestored" }, repeatable: true, hideActivity: true,
+    conditions: [flag("trail_dressing_recipe_known", false)],
+    effects: [
+      ...["act_scroll_life_intro", "act_scroll_life_trial", "act_scroll_life_reward", "act_read_magic_foundation_life", "act_tend_commons_garden",
+        "act_read_anchor_bindings", "act_ask_witch_about_strain", "act_witch_basin_lesson"].map(actionId =>
+        ({ type: "interruptActiveTask" as const, actionId, logText: returnToMaren })),
+      { type: "interruptActiveTask", methodIds: [3, 4, 5].map(tier => `m_learn_life_tier_${tier}`), logText: returnToMaren },
+    ],
+  });
+
   // The landing is defined by the Magitek expedition below. Maren's dressing
   // can be put to use there once the player has discovered the path.
   actions.push({
@@ -127,7 +141,7 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
     ],
   });
 
-  for (const { school, site, prerequisites, intro, observe, gather, trial, reward } of scrollQuests) {
+  for (const { school, site, prerequisites, referral = [], intro, observe, gather, trial, reward } of scrollQuests) {
     const prefix = `scroll_${school}`;
     const met = `${prefix}_lead`;
     const observed = `${prefix}_observed`;
@@ -307,7 +321,7 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
       events.push({ id: `evt_${prefix}_${kind}`, trigger: { type: "actionPerformed", actionId: id }, conditions: finished, effects, priority: 50 });
     };
 
-    make("intro", intro, "Social", [flag("wore_amulet_once"), flag(tierTwo, false), flag(met, false)], prerequisites ?? [],
+    make("intro", intro, "Social", [flag("wore_amulet_once"), ...referral, flag(tierTwo, false), flag(met, false)], prerequisites ?? [],
       "the earlier practical schools and a source lead",
       [{ type: "setFlag", flag: met, value: true }, ...(site ? [{ type: "setFlag" as const, flag: mapKnowledgeFlag(site.id), value: true }] : [])], true);
     make("observe", observe, "Explore", [flag(met), flag(observed, false)], [], "", [], true);
@@ -385,17 +399,18 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
     }
 
     const fractureRequirement = school === "transmutation" ? [local(fractureChecked)] : [];
-    const sampleHint = school === "transmutation" ? "a fresh sample with its fracture inspected" : "fresh materials";
+    const sampleHint = school === "transmutation" ? "a fresh sample with its fracture inspected" :
+      school === "life" ? "Maren’s trail-dressing lesson and a fresh pulse-root" : "fresh materials";
     const clearedAttempt: NonNullable<ActionMethod["grants"]> = [{ type: "setLoopFlag", flag: failed, value: false }];
     if (school === "transmutation") clearedAttempt.push({ type: "setLoopFlag", flag: fractureChecked, value: false });
     make("trial", trial, "Study", [flag(observed), flag(tried, false)],
-      [local(closed, false), ...fractureRequirement],
+      [local(closed, false), ...referral, ...fractureRequirement],
       `${sampleHint}. ${workingWindow}`,
       [{ type: "setFlag", flag: tried, value: true }, { type: "setFlag", flag: foundation, value: true }, { type: "setFlag", flag: tierOne, value: true },
         ...clearedAttempt,
         ...(school === "transmutation" ? [{ type: "aptitudeXp" as const, school, sourceType: "appliedUse" as const, amount: 28 }] : [])], true, true);
     make("reward", reward, "Study", [flag(tried), flag(tierTwo, false)],
-      [local(closed, false), ...fractureRequirement, { type: "aptitudeAtLeast", school, level: 1 }],
+      [local(closed, false), ...referral, ...fractureRequirement, { type: "aptitudeAtLeast", school, level: 1 }],
       `practical tier I and ${sampleHint}. ${workingWindow}`,
       [{ type: "setFlag", flag: tierTwo, value: true }, ...clearedAttempt,
         ...(school === "transmutation" ? [{ type: "aptitudeXp" as const, school, sourceType: "appliedUse" as const, amount: 55 }] : [])], true, true);

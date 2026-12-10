@@ -11,7 +11,6 @@ import {
 } from "../src/engine/modifiers";
 import { skipDialogue, veteranTestGame } from "./helpers";
 import { D } from "../src/engine/num";
-import { PRACTICE_EXERCISE_SEC } from "../src/engine/magicInstability";
 
 function finish(g: ReturnType<typeof veteranTestGame>, action: string) {
   expect(g.performAction(action), action).toBe(true);
@@ -211,7 +210,7 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
     expect(g.startStudy("evocation")).toBe(true);
   });
 
-  it("lets practice fill a magic boundary but refuses to cross without the next spell or lesson", () => {
+  it("stops practice at a learned tier without banking XP for the next formula", () => {
     const g = veteranTestGame();
     g.state.flags.school_evocation_known = true;
 
@@ -219,8 +218,8 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
     expect(g.state.persistent.aptitude.evocation.level).toBe(1);
     expect(g.state.flags.magic_evocation_tier_2_known).not.toBe(true);
 
-    expect(g.startStudy("evocation")).toBe(true);
-    g.advanceLoop(PRACTICE_EXERCISE_SEC);
+    expect(g.state.persistent.aptitude.evocation.xp.eq(0)).toBe(true);
+    expect(g.startStudy("evocation")).toBe(false);
     expect(g.state.persistent.aptitude.evocation.level).toBe(1);
     expect(g.state.loop.activeTask).toBeNull();
 
@@ -229,6 +228,8 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
     g.state.loop.currentRegionId = "ridge_beacon";
     finish(g, "act_scroll_evocation_reward");
     expect(g.state.flags.magic_evocation_tier_2_known).toBe(true);
+    expect(g.startStudy("evocation")).toBe(true);
+    g.stopStudy();
 
     g.grantAptitudeXp("evocation", 1_000, "instruction");
     expect(g.state.persistent.aptitude.evocation.level).toBe(2);

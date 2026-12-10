@@ -30,7 +30,8 @@ The protagonist can return with a memory of the moment the working turned.
   physical signs before they understand them. Let the prose and the
   sensation hint convey danger. Never display the hidden strain or fatal cutoff.
 - **Practising a known form.** The Schools screen runs practical exercises
-  in fifteen in-game minute intervals. The release settles strain first,
+  for a base fifteen in-game minutes each. Once the protagonist recognizes Magic
+  Sense, competence shortens each exercise. The release settles strain first,
   then awards Aptitude for a survived exercise. A half-finished exercise
   can resume in the same body after a pause or save. Background time cannot
   execute a hazardous working. Ordinary death, a forced interruption or a

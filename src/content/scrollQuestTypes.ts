@@ -21,6 +21,8 @@ export interface ScrollQuestSpec {
     y: number;
   };
   prerequisites?: Condition[];
+  /** Earned introduction required for field guidance and live workings. */
+  referral?: Condition[];
   intro: QuestBeat;
   observe: QuestBeat;
   gather: QuestBeat;

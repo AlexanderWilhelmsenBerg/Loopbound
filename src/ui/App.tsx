@@ -85,7 +85,7 @@ export function App() {
           <CharacterPanel />
         </div>
 
-        {tab === "world" && <WorldView />}
+        {tab === "world" && <WorldView focusAction={worldFocus} />}
         {tab === "map" && <MapView initialRegionId={routeFocus} onOpenJournal={() => { setFocusInkcap(true); setTab("journal"); }} />}
         {tab === "schools" && <SchoolsView />}
         {tab === "memory" && <MemoryView />}

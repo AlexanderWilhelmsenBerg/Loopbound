@@ -48,7 +48,7 @@ travel estimates and world deadline knowledge the character has earned.
 
 | School | First lead | Working site | Fresh material | Day 1 cutoff |
 | --- | --- | --- | --- | --- |
-| Life | Maren in Bellhollow | Witch’s Clearing | Pulse-root above the Hollow spring | 03:00, the hare tires |
+| Life | Maren, after you learn her trail dressing by making it | Witch’s Clearing | Pulse-root above the Hollow spring | 03:00, the hare tires |
 | Evocation | Bellhollow’s watchkeeper | Ridge Beacon | Spare fireglass in Bellhollow | 03:00, glare hides the reflection |
 | Mana Control | Bellhollow’s mill apprentice | Old Mill | Willow wedge from the Hollow | 04:00, the race is diverted |
 | Magitek | Poll in Bellhollow | Birch Bell Relay | A fitting from Poll | 03:00, the bells return to service |

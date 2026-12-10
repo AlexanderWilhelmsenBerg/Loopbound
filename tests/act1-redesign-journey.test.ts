@@ -238,6 +238,16 @@ describe("Act-1 redesign integrated player journey", () => {
     finish("act_fill_water_at_hollow_spring");
     finish("act_clean_hollow_shrine_glyphs");
     finish("act_read_hollow_shrine_glyphs"); studyTo("glyphs", 2);
+    reset();
+    goBellhollow();
+    expect(g.performAction("act_scroll_life_intro")).toBe(false);
+    finish("act_maren_request_wild_herbs");
+    goHollow(); finish("act_identify_glassleaf"); finish("act_gather_glassleaf");
+    goForest(); finish("act_identify_silverstitch"); finish("act_gather_silverstitch");
+    goBellhollow(); finish("act_maren_lay_out_wild_herbs");
+    expect(g.performAction("act_scroll_life_intro")).toBe(false);
+    finish("act_brew_trail_dressing");
+    expect(g.startStudy("life")).toBe(false);
     function questTravel(target: string) {
       if (g.state.loop.currentRegionId === target) return;
       const currentSite = scrollQuests.find(q => q.site?.id === g.state.loop.currentRegionId)?.site;

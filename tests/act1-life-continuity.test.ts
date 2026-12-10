@@ -12,6 +12,7 @@ function lifeGame() {
   const game = veteranTestGame();
   Object.assign(game.state.flags, {
     bandit_wall_cleared: true,
+    trail_dressing_recipe_known: true,
     scroll_life_lead: true,
     map_known_forest_path: true,
     map_known_witch_clearing: true,

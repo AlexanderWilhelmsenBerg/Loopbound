@@ -128,7 +128,9 @@ describe("Act-1 mundane field curricula", () => {
     discover(g, "topic_tracking_forest_crossing");
     expect(g.performAction("act_follow_animal_trail")).toBe(false);
     setSkillCompetence(g.state, "tracking", 5);
-    expect(g.performAction("act_follow_animal_trail")).toBe(true); g.advanceLoop(450); g.cancelTask();
+    expect(g.performAction("act_follow_animal_trail")).toBe(true);
+    g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec * 2 / 3);
+    g.cancelTask();
     g.state = deserializeGameState(serializeGameState(g.state));
     expect(g.state.persistent.progress.work_first_animal_trail).toBeCloseTo(75);
     expect(g.state.flags.tracked_first_animal).not.toBe(true);

@@ -125,6 +125,9 @@ const expectedActions: Record<string, ExpectedSemantics> = {
   act_learn_measure_and_recovery_from_serah: ["Train", "Moderate", ["persistentProgress"]],
   act_learn_quiet_footwork_from_serah: ["Train", "Moderate", ["persistentProgress"]],
   act_practice_quiet_footwork: ["Train", "Moderate", ["persistentProgress"]],
+  act_practice_watch_swordplay: ["Train", "Moderate", ["persistentProgress"]],
+  act_learn_listening_step_from_serah: ["Train", "Light", ["persistentCompletion"]],
+  act_compare_leaf_cuts_with_maren: ["Study", "None", ["persistentCompletion"]],
   act_crack_tower_gate_lock: ["Craft", "Light", ["loopLocalPhysicalOutcome", "persistentProgress", "persistentCompletion", "persistentMastery"]],
   act_study_ritual_rings: ["Study", "None", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
   act_read_anchor_bindings: ["Study", "None", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
@@ -241,7 +244,7 @@ describe("Slice 2 action semantics", () => {
 
   it("classifies the complete action inventory exactly", () => {
     const content = loadContent();
-    expect(Object.keys(expectedActions)).toHaveLength(169);
+    expect(Object.keys(expectedActions)).toHaveLength(172);
     expect(Object.keys(content.actions).sort()).toEqual(Object.keys(expectedActions).sort());
 
     for (const [id, [category, exertion, persistence]] of Object.entries(expectedActions)) {

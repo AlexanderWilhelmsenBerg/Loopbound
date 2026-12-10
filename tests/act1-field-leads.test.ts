@@ -8,12 +8,22 @@ function atWitch() {
   const g = veteranTestGame();
   g.state.loop.currentRegionId = "witch_clearing";
   g.state.flags.scroll_life_lead = true;
+  g.state.flags.trail_dressing_recipe_known = true;
   g.state.flags.map_known_forest_path = true;
   g.state.loop.worldState.path_open = true;
   return g;
 }
 
 describe("field leads after a lost window", () => {
+  it("waits for Maren’s referral before guiding an old save back to the hare", () => {
+    const g = atWitch();
+    delete g.state.flags.trail_dressing_recipe_known;
+    g.state.flags.scroll_life_observed = true;
+    expect(availableFieldLeads(g, []).some(lead => lead.actionId.startsWith("act_scroll_life_"))).toBe(false);
+    g.state.loop.worldState.scroll_life_closed_this_loop = true;
+    expect(pausedScrollWork(g, true)).toEqual([]);
+  });
+
   it("shows a remembered correction and only known, reachable work, without moving or spending time", () => {
     const g = atWitch();
     expect(pausedScrollWork(g, true)).toEqual([]);

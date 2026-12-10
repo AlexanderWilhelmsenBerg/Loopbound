@@ -48,7 +48,7 @@ const SCHOOL_DISCOVERY_HINTS: Record<SchoolId, string> = {
   glyphs: "Read Sema’s scroll, then try its repair mark at the Hollow shrine.",
   magitek: "Follow the wrong bell with Poll and see where the signal goes.",
   manaControl: "Find the old mill and follow the current beyond the wheel.",
-  life: "Ask Maren about the witch who treats living mana.",
+  life: "Start at Maren’s herb bench in Bellhollow and follow the directions she gives you.",
   manaFusion: "Find a rare treatise on combining schools after learning two foundations.",
   transmutation: "Ask in Bellhollow about the damaged maker’s mark and the slate quarry.",
 };
@@ -83,7 +83,7 @@ const TIER_LESSONS: Record<SchoolId, Record<number, string>> = {
     5: "Sea Channeling",
   },
   life: {
-    1: "Maren's lesson on living mana",
+    1: "The witch's first Life scroll",
     2: "Reading the Pulse",
     3: "Mending form",
     4: "Binding Weave",
@@ -118,6 +118,7 @@ function lessonMethod(
   const knowledgeFlag = tierKnowledgeFlag(school, tier);
   const requirements: Condition[] = [
     { type: "flag", flag: knowledgeFlag, equals: false },
+    ...(school === "life" ? [{ type: "flag" as const, flag: "trail_dressing_recipe_known", equals: true }] : []),
     ...extraRequirements,
   ];
   if (tier > 1) {
@@ -974,6 +975,9 @@ function patchedAct1Pack(): ContentPack {
   for (const action of pack.actions ?? []) {
     if (action.id.startsWith("act_read_magic_foundation_") && action.id !== "act_read_magic_foundation_glyphs") {
       action.visibleIf = [{ type: "flag", flag: "magic_reference_sources_legacy", equals: true }];
+      if (action.id === "act_read_magic_foundation_life") {
+        action.visibleIf.push({ type: "flag", flag: "trail_dressing_recipe_known", equals: true });
+      }
     }
   }
   for (const action of pack.actions ?? []) {

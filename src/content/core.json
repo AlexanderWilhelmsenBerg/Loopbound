@@ -1132,9 +1132,14 @@
           "type": "flag",
           "flag": "school_life_known",
           "equals": true
+        },
+        {
+          "type": "flag",
+          "flag": "trail_dressing_recipe_known",
+          "equals": true
         }
       ],
-      "unlockHint": "Maren knows who follows living mana beyond Bellhollow.",
+      "unlockHint": "Start at Maren’s herb bench in Bellhollow and follow the directions she gives you.",
       "studyActionLabel": "Tend and observe living things",
       "studyXpPerLoopSec": 0.02,
       "estimatedLoopsToMaxTier": 12,
@@ -1175,7 +1180,7 @@
       "nameKnownIf": [
         {
           "type": "flag",
-          "flag": "magic_reference_scrolls_seen",
+          "flag": "scroll_life_lead",
           "equals": true
         }
       ]
@@ -1901,6 +1906,11 @@
       "regionId": "village_bellhollow",
       "visibleIf": [
         {
+          "type": "flag",
+          "flag": "trail_dressing_recipe_known",
+          "equals": true
+        },
+        {
           "type": "aptitudeAtLeast",
           "school": "life",
           "level": 1
@@ -2142,32 +2152,32 @@
     {
       "id": "swordsmanship",
       "name": "Swordsmanship",
-      "description": "Broad transferable mundane competence in fighting effectively with swords."
+      "description": "Shortens sword drills and fights. As your footwork improves, you can press an opening before your opponent recovers."
     },
     {
       "id": "sneaking",
       "name": "Sneaking",
-      "description": "Moving quietly through controlled foot placement, balance, and weight transfer."
+      "description": "Careful foot placement helps you cross watched ground more quickly."
     },
     {
       "id": "tracking",
       "name": "Tracking",
-      "description": "Reading signs of passage and following a trail through changing ground."
+      "description": "Reading signs of passage helps you explore new ground and follow trails more quickly."
     },
     {
       "id": "mycology",
       "name": "Mycology",
-      "description": "Distinguishing fungi by the whole specimen rather than a familiar-looking cap."
+      "description": "Comparing the whole specimen helps you distinguish similar fungi more quickly."
     },
     {
       "id": "magic_sense",
       "name": "Magic Sense",
-      "description": "Reading the pressure of a working and recognizing the recoil before it turns inward."
+      "description": "Recognizing the pull of a current helps you study and finish magical exercises more quickly."
     },
     {
       "id": "hunting",
       "name": "Hunting",
-      "description": "Planning and executing an animal approach using wind, cover and a safe retreat."
+      "description": "Reading the wind and choosing cover helps you close on quarry more quickly."
     }
   ]
 }

@@ -33,6 +33,31 @@
       ]
     },
     {
+      "id": "act_practice_watch_swordplay",
+      "displayName": "Practice swordplay with Guard Serah",
+      "description": "Serah Rook runs the watch drill at the edge of the market square. She lends you a wooden practice sword and sets you opposite a guard who keeps changing the rhythm. The wooden sword stays in the yard.",
+      "regionId": "village_bellhollow",
+      "category": "Train",
+      "exertion": "Moderate",
+      "persistence": ["persistentProgress"],
+      "repeatable": true,
+      "methods": [
+        {
+          "id": "m_watch_sword_drill",
+          "label": "Take a turn with the watch",
+          "primaryStat": "instruction:swordsmanship",
+          "animationCategory": "train_swordsmanship",
+          "baseTimeCostSec": 900,
+          "mastery": { "taskRepGain": 0, "groupRepGain": 0 },
+          "skillRelationship": {
+            "skillId": "swordsmanship",
+            "performance": "time",
+            "practice": { "quality": 1.5, "challengeProfileId": "adaptive_self_practice" }
+          }
+        }
+      ]
+    },
+    {
       "id": "act_demonstrate_swordsmanship_to_serah",
       "displayName": "Show Serah your sword form",
       "description": "Let Serah watch the self-taught form that has stopped teaching you anything new.",
@@ -93,7 +118,7 @@
     {
       "id": "act_learn_measure_and_recovery_from_serah",
       "displayName": "Learn measure and recovery from Serah",
-      "description": "Raises Swordsmanship learning potential. Your current competence will not increase from the lesson alone.",
+      "description": "Serah marks the distance you kept overstepping in chalk. Take her correction back to the drill and practice recovering your balance before the next exchange.",
       "regionId": "village_bellhollow",
       "visibleIf": [
         {
@@ -203,6 +228,31 @@
       "exertion": "Moderate",
       "persistence": [
         "persistentProgress"
+      ]
+    },
+    {
+      "id": "act_learn_listening_step_from_serah",
+      "displayName": "Take the loose-board drill with Serah",
+      "description": "Serah heard the scrape in your quiet step. She puts a loose board across the yard and turns her back. Step across while she listens for the moment you move your weight.",
+      "regionId": "village_bellhollow",
+      "category": "Train",
+      "exertion": "Light",
+      "persistence": ["persistentCompletion"],
+      "repeatable": false,
+      "visibleIf": [
+        { "type": "flag", "flag": "skill_shadowstep_known", "equals": true },
+        { "type": "skillKnown", "skillId": "sneaking" },
+        { "type": "skillCeilingBelow", "skillId": "sneaking", "value": 50 }
+      ],
+      "methods": [
+        {
+          "id": "m_watch_listening_step",
+          "label": "Let Serah listen to your step",
+          "primaryStat": "instruction:quiet-footwork",
+          "animationCategory": "train_footwork",
+          "baseTimeCostSec": 600,
+          "mastery": { "taskRepGain": 0, "groupRepGain": 0 }
+        }
       ]
     },
     {
@@ -1260,6 +1310,22 @@
       "priority": 50
     },
     {
+      "id": "evt_serah_notices_watch_drill",
+      "displayName": "Serah stops the drill",
+      "trigger": { "type": "actionPerformed", "actionId": "act_practice_watch_swordplay" },
+      "repeatable": true,
+      "conditions": [
+        { "type": "skillKnown", "skillId": "swordsmanship" },
+        { "type": "skillAtCurrentCeiling", "skillId": "swordsmanship" },
+        { "type": "skillCeilingBelow", "skillId": "swordsmanship", "value": 50 },
+        { "type": "flag", "flag": "serah_swordsmanship_source_known", "equals": false }
+      ],
+      "effects": [
+        { "type": "setFlag", "flag": "serah_swordsmanship_source_known", "value": true },
+        { "type": "showDialogue", "dialogueId": "dlg_serah_swordsmanship_source_revealed" }
+      ]
+    },
+    {
       "id": "evt_serah_swordsmanship_demo_complete",
       "displayName": "Serah sees the flaw",
       "trigger": {
@@ -1316,15 +1382,28 @@
           "value": 50
         },
         {
+          "type": "grantJournal",
+          "topicId": "topic_serah_measure"
+        },
+        {
           "type": "showDialogue",
           "dialogueId": "dlg_serah_swordsmanship_lesson_complete"
         },
         {
           "type": "log",
-          "text": "Learning potential raised. Your current Swordsmanship competence is unchanged; Serah's correction has raised its current learning ceiling."
+          "text": "Serah marked the point where you overreach. Her Intermediate sword drill can be practiced with the watch or with the scavenged sword."
         }
       ],
       "priority": 50
+    },
+    {
+      "id": "evt_serah_listening_step",
+      "displayName": "The board under your foot",
+      "trigger": { "type": "actionPerformed", "actionId": "act_learn_listening_step_from_serah" },
+      "effects": [
+        { "type": "raiseSkillCeilingAtLeast", "skillId": "sneaking", "value": 50 },
+        { "type": "grantJournal", "topicId": "topic_serah_listening_step" }
+      ]
     },
     {
       "id": "evt_serah_quiet_footwork_lesson_complete",
@@ -1472,6 +1551,18 @@
   ],
   "journalTopics": [
     {
+      "id": "topic_serah_measure",
+      "title": "Serah’s chalk marks",
+      "category": "intel",
+      "entryText": "Serah put chalk where I began each step and where I finally caught my balance. The second mark was always farther away than I thought. I can use the same two marks at the pine in the Hollow or borrow a wooden sword in Bellhollow’s market yard."
+    },
+    {
+      "id": "topic_serah_listening_step",
+      "title": "Serah’s loose board",
+      "category": "intel",
+      "entryText": "Serah heard the board shift before I knew I had put weight on it. She had me pause with one foot still free, feel the board settle, then take the step. I can go back to the watch yard to practice that pause."
+    },
+    {
       "id": "topic_amulet_lore",
       "category": "lore",
       "title": "The Amulet",
@@ -1578,7 +1669,7 @@
         },
         {
           "speaker": "narration",
-          "text": "Learning potential raised. Your current Swordsmanship competence has not increased from the lesson alone."
+          "text": "There are two chalk marks on the dirt. The second is where you used to catch yourself. You can set this drill up against the pine in the Hollow."
         }
       ]
     },

@@ -8,9 +8,9 @@ import "./bellhollowMap.css";
 const REGION_ID = "village_bellhollow";
 
 const stops = [
-  { id: "market", name: "Market square", x: 46, y: 62, actions: ["act_listen_gossip", "act_buy_travel_provisions", "act_ask_poll_about_charcoal", "act_deliver_orm_charcoal", "act_inspect_pike_storm_bell"] },
+  { id: "market", name: "Market square", x: 46, y: 62, actions: ["act_listen_gossip", "act_buy_travel_provisions", "act_ask_poll_about_charcoal", "act_deliver_orm_charcoal", "act_inspect_pike_storm_bell", "act_practice_watch_swordplay", "act_demonstrate_swordsmanship_to_serah", "act_learn_measure_and_recovery_from_serah", "act_learn_quiet_footwork_from_serah", "act_practice_quiet_footwork", "act_learn_listening_step_from_serah"] },
   { id: "study", name: "Sema’s study hall", x: 99, y: 45, actions: ["act_ask_sema_about_archive", "act_show_sema_lanterncap", "act_deliver_sema_materials", "act_rare_magic_shelf", "act_read_magic_foundation_glyphs"] },
-  { id: "herbs", name: "Maren’s bench", x: 105, y: 80, actions: ["act_learn_mycology_from_maren", "act_maren_treat_wounds", "act_maren_request_wild_herbs", "act_maren_lay_out_wild_herbs", "act_brew_trail_dressing", "act_brew_known_trail_dressing", "act_visit_bram_at_maren", "act_speak_with_bram_after_rest"] },
+  { id: "herbs", name: "Maren’s bench", x: 105, y: 80, actions: ["act_learn_mycology_from_maren", "act_maren_treat_wounds", "act_maren_request_wild_herbs", "act_maren_lay_out_wild_herbs", "act_brew_trail_dressing", "act_brew_known_trail_dressing", "act_compare_leaf_cuts_with_maren", "act_visit_bram_at_maren", "act_speak_with_bram_after_rest"] },
   { id: "backLanes", name: "Back Lanes", x: 29, y: 26, poi: "poi_bellhollow_back_lanes" },
   { id: "bellLoft", name: "Bell Loft", x: 70, y: 28, poi: "poi_bellhollow_bell_loft", actions: ["act_fix_pike_rope_guide"] },
   { id: "cartersYard", name: "Carter’s Yard", x: 25, y: 84, poi: "poi_bellhollow_carters_yard" },

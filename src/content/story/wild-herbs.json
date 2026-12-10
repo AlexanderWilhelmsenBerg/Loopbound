@@ -29,12 +29,12 @@
     {
       "id": "herbology",
       "name": "Herbology",
-      "description": "Recognise wild plants by comparing living specimens in their own habitat."
+      "description": "Recognizing plants where they grow helps you gather the right leaves more quickly."
     },
     {
       "id": "alchemy",
       "name": "Alchemy",
-      "description": "Turn fresh, identified materials into useful preparations at a workbench."
+      "description": "Knowing how the ingredients behave helps you prepare a familiar dressing more quickly."
     }
   ],
   "actions": [
@@ -515,6 +515,30 @@
       ]
     },
     {
+      "id": "act_compare_leaf_cuts_with_maren",
+      "displayName": "Read the leaf cuts with Maren",
+      "description": "Tell Maren how your trail dressing held together. She brings out the trimmings from her own batch. Sort the torn leaves from the cleanly cut ones, then fold a sample of each and see where it splits.",
+      "regionId": "village_bellhollow",
+      "category": "Study",
+      "exertion": "None",
+      "persistence": ["persistentCompletion"],
+      "repeatable": false,
+      "visibleIf": [
+        { "type": "flag", "flag": "trail_dressing_recipe_known", "equals": true },
+        { "type": "flag", "flag": "maren_leaf_cuts_learned", "equals": false }
+      ],
+      "methods": [
+        {
+          "id": "m_compare_leaf_cuts",
+          "label": "Sort and fold the trimmings",
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 900,
+          "mastery": { "taskRepGain": 0, "groupRepGain": 0 }
+        }
+      ]
+    },
+    {
       "id": "act_use_trail_dressing",
       "displayName": "Apply the trail dressing",
       "description": "Use one prepared dressing to recover up to 14 health. It cannot prevent a lost fight or take effect before you finish.",
@@ -670,6 +694,17 @@
   ],
   "storyEvents": [
     {
+      "id": "evt_maren_leaf_cuts_lesson",
+      "displayName": "A split in the fold",
+      "trigger": { "type": "actionPerformed", "actionId": "act_compare_leaf_cuts_with_maren" },
+      "effects": [
+        { "type": "raiseSkillCeilingAtLeast", "skillId": "herbology", "value": 50 },
+        { "type": "raiseSkillCeilingAtLeast", "skillId": "alchemy", "value": 50 },
+        { "type": "setFlag", "flag": "maren_leaf_cuts_learned", "value": true },
+        { "type": "grantJournal", "topicId": "topic_maren_leaf_cuts" }
+      ]
+    },
+    {
       "id": "evt_maren_wild_herb_commission",
       "trigger": {
         "type": "actionPerformed",
@@ -685,6 +720,12 @@
   ],
   "journalTopics": [
     {
+      "id": "topic_maren_leaf_cuts",
+      "title": "Where the fold splits",
+      "category": "intel",
+      "entryText": "Maren’s clean-cut silverstitch held its fold. A tear ran along the fibres in the bruised leaf and opened the wrap. I can check for that pale crease while gathering and try the fold before I bind a dressing."
+    },
+    {
       "id": "topic_maren_wild_herb_commission",
       "title": "Maren’s two wild leaves",
       "category": "intel",
@@ -694,7 +735,7 @@
       "id": "topic_alchemy_trail_dressing",
       "title": "The trail dressing",
       "category": "intel",
-      "entryText": "At Maren’s bench you used glassleaf to line the cloth and folded silverstitch around it. The lining lifted cleanly and the fold held when you bent a finger. The dressing keeps until this loop ends. Use it on a small wound or bring it to the ferryman."
+      "entryText": "At Maren’s bench you used glassleaf to line the cloth and folded silverstitch around it. The lining lifted cleanly and the fold held when you bent a finger. Use the dressing on a small wound or bring it to the ferryman. As you finished, Maren set a basket of roots on the bench and asked whether you could spare another pair of hands."
     },
     {
       "id": "topic_ferryman_dressing",
@@ -716,6 +757,7 @@
     }
   ],
   "flagsDefined": [
+    "maren_leaf_cuts_learned",
     "maren_wild_herbs_requested",
     "trail_dressing_recipe_known",
     "wild_glassleaf_known",

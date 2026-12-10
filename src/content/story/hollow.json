@@ -176,6 +176,7 @@
           "skillRelationship": {
             "skillId": "swordsmanship",
             "performance": "time",
+            "doubleSpeedEvery": 16,
             "practice": {
               "quality": 0.75,
               "challengeProfileId": "fixed_west_sentry"
@@ -689,7 +690,7 @@
           ],
           "skillRelationship": {
             "skillId": "tracking",
-            "performance": "none",
+            "performance": "time",
             "practice": {
               "quality": 1.35,
               "challengeProfileId": "adaptive_self_practice"
@@ -746,7 +747,7 @@
           "lockedHint": "Another cap to compare it with. Sema could look at the dimpled one.",
           "skillRelationship": {
             "skillId": "mycology",
-            "performance": "none",
+            "performance": "time",
             "practice": {
               "quality": 2,
               "challengeProfileId": "adaptive_self_practice"

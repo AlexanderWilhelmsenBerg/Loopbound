@@ -29,7 +29,7 @@ export function installMagicFieldwork(act: ContentPack): void {
     exertion: "None",
     persistence: ["persistentCompletion"],
     repeatable: false,
-    visibleIf: [flag("magic_life_foundation_known"), flag("magic_sense_teacher_terms", false)],
+    visibleIf: [flag("trail_dressing_recipe_known"), flag("magic_life_foundation_known"), flag("magic_sense_teacher_terms", false)],
     methods: [{ id: "m_ask_witch_about_strain", label: "Ask how she knows when to stop", primaryStat: "instruction:fieldwork", animationCategory: "study_solo", baseTimeCostSec: 900, mastery: { taskRepGain: 0, groupRepGain: 0 } }],
   });
   dialogues.push({
@@ -63,7 +63,7 @@ export function installMagicFieldwork(act: ContentPack): void {
       id: "m_witch_basin_lesson", label: "Fill the basin and explain the hare’s pulse", primaryStat: "instruction:fieldwork",
       animationCategory: "study_solo", baseTimeCostSec: 1800, mastery: { taskRepGain: 0, groupRepGain: 0 },
       costs: [{ resourceId: "water_portion", amount: 2 }],
-      requirements: [flag("magic_life_tier_2_known"), { type: "aptitudeAtLeast", school: "life", level: 1 }],
+      requirements: [flag("trail_dressing_recipe_known"), flag("magic_life_tier_2_known"), { type: "aptitudeAtLeast", school: "life", level: 1 }],
       lockedHint: "the second Life scroll, practical Life I, and two portions of spring water",
     }],
   });
@@ -79,11 +79,22 @@ export function installMagicFieldwork(act: ContentPack): void {
     id: "evt_magic_basin_lesson", trigger: { type: "actionPerformed", actionId: "act_witch_basin_lesson" },
     effects: [
       { type: "teachMagicSense" },
+      { type: "raiseSkillCeilingAtLeast", skillId: "magic_sense", value: 50 },
       { type: "setFlag", flag: "magic_sense_witch_taught", value: true },
       { type: "grantJournal", topicId: "knowledge_magic_sense" },
       { type: "showDialogue", dialogueId: "dlg_magic_basin_lesson" },
     ],
   });
+
+  // The old basin lesson was one-time. Its retained completion is proof of
+  // instruction on both a mid-loop import and the first wake after an ended save.
+  for (const trigger of ["stateRestored", "loopStart"] as const) {
+    events.push({
+      id: `evt_remember_basin_instruction_${trigger}`, trigger: { type: trigger }, hideActivity: true,
+      conditions: [flag("magic_sense_witch_taught"), { type: "skillCeilingBelow", skillId: "magic_sense", value: 50 }],
+      effects: [{ type: "raiseSkillCeilingAtLeast", skillId: "magic_sense", value: 50 }],
+    });
+  }
 
   const sense: Condition = { type: "skillKnown", skillId: "magic_sense" };
   function ground(id: string, place: string, description: string, requirements: Condition[], seconds: number, pull: number): ActionDef {

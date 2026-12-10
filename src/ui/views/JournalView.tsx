@@ -3,6 +3,7 @@ import { journalOutcomes } from "../../content/journalOutcomes";
 import { BANDIT_WATCH_TOPIC, campWatchForecast } from "../../engine/campWatch";
 import { regionKnown } from "../../engine/LoopManager";
 import { collectJournalChanges } from "../../engine/journalHistory";
+import { taskRemembered } from "../../engine/taskMemory";
 import type { LoopJournalChanges } from "../../model/types";
 import { FieldLeads } from "./FieldLeads";
 import { game, useGameRev } from "../gameInstance";
@@ -67,6 +68,7 @@ function QuestPage(links: JournalLinks) {
     : null;
   const active = side.filter((q) => q.status !== "done" && q.status !== "learned");
   const finished = side.filter((q) => q.status === "done" || q.status === "learned");
+  const completed = Object.values(g.content.actions).filter((action) => taskRemembered(g.state, g.content, action));
   return (
     <div className="journal-page">
       {main && <section className="card journal-main-quest" aria-label="Main quest">
@@ -84,6 +86,21 @@ function QuestPage(links: JournalLinks) {
               {finished.map((entry) => <QuestEntry key={entry.id} entry={entry} {...links} />)}
             </details>
           )}
+        </section>
+      )}
+      {completed.length > 0 && (
+        <section className="card" aria-label="Completed tasks">
+          <details>
+            <summary>Completed tasks ({completed.length})</summary>
+            <ul className="journal-completed-tasks">
+              {completed.map((action) => (
+                <li key={action.id}>
+                  <strong>{g.template(action.displayName)}</strong>
+                  <span className="dim"> · {g.template(g.content.regions[action.regionId].displayName)}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
         </section>
       )}
     </div>

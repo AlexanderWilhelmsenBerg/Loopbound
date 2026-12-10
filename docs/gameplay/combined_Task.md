@@ -9,8 +9,9 @@
 
 The Hollow offers **Retrieve the sword and face the sentry** once the player
 knows the sword cache and has won three real sword fights in an hour or less
-each. Only completed sword fights supply those wins. The ordinary pickup
-and combat actions remain available. The sequence saves a little pickup time
+each. Only completed sword fights supply those wins. **Choose a single task**
+opens the ordinary pickup and combat actions with their current approaches.
+Running the whole sequence saves a little pickup time
 by setting off toward the same encounter immediately. Combat uses the same
 timing, lived danger and mastery as taking the two actions manually.
 

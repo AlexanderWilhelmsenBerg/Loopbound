@@ -79,7 +79,7 @@ export const rescueQuest: JournalQuestDefinition = {
     { when: [loop("gate_open"), ritual, aptitude("evocation", 3), aptitude("manaFusion", 2), note("evidence_glyph_grammar"), note("evidence_living_anchor"), { type: "resourceAtLeast", resourceId: "mana", amount: 60 }], text: "Disrupt the ritual before it locks.", action: "act_confront_wizard" },
     { when: [loop("gate_open"), ritual], unless: note("evidence_candidate_screening"), text: "Read the candidate records in the chamber.", action: "act_read_candidate_screening" },
     { when: [loop("gate_open"), ritual, aptitude("glyphs", 2)], unless: note("evidence_glyph_grammar"), text: "Study how the ritual rings are arranged.", action: "act_study_ritual_rings" },
-    { when: [loop("gate_open"), ritual, aptitude("life", 2)], unless: note("evidence_living_anchor"), text: "Read the bindings around {friend}.", action: "act_read_anchor_bindings" },
+    { when: [loop("gate_open"), ritual, flag("trail_dressing_recipe_known"), aptitude("life", 2)], unless: note("evidence_living_anchor"), text: "Read the bindings around {friend}.", action: "act_read_anchor_bindings" },
     { when: [loop("gate_open"), ritual, note("evidence_living_anchor")], unless: note("evidence_vane_authorization"), text: "Find out what Vane authorized.", action: "act_read_vane_authorization" },
     { when: [loop("gate_open"), ritual, aptitude("manaControl", 2)], unless: note("evidence_flow_imbalance"), text: "Trace the mana flowing through the ritual.", action: "act_trace_mana_flows" },
     { when: [loop("gate_open"), ritual, aptitude("transmutation", 3)], unless: note("evidence_scale_error"), text: "Check the ritual’s scale calculations.", action: "act_run_scale_calculation" },
@@ -180,6 +180,7 @@ const maren: JournalQuestDefinition = {
   title: "Maren’s wild-herb commission",
   introduced: [flag("maren_wild_herbs_requested")],
   steps: [
+    { when: [flag("trail_dressing_recipe_known"), flag("scroll_life_lead", false)], text: "You learned Maren’s dressing. Ask what she needs a hand with next.", action: "act_scroll_life_intro" },
     { when: [loop("trail_dressing_brewed_this_loop")], status: "done", text: "You made a trail dressing with Maren this loop.", detail: "You remember the recipe and where to gather the leaves." },
     { when: [loop("trail_dressing_setup_this_loop"), flag("trail_dressing_recipe_known")], text: "Brew the dressing from the leaves you laid out.", action: "act_brew_known_trail_dressing" },
     { when: [loop("trail_dressing_setup_this_loop")], text: "Follow Maren’s directions to brew a trail dressing.", action: "act_brew_trail_dressing" },
@@ -200,6 +201,9 @@ const fieldwork: JournalQuestDefinition[] = scrollQuests.map(({ school, site, in
     title: site?.displayName ?? intro.title,
     introduced: [flag(`${prefix}_lead`)],
     steps: [
+      ...(school === "life" ? [{
+        when: [flag("trail_dressing_recipe_known", false)], text: "Return to Maren’s bench and help her prepare the ferryman’s trail dressing.", region: village,
+      }] : []),
       { when: [flag(`magic_${school}_tier_2_known`)], status: "learned", text: "You remember both field scrolls." },
       { when: [observed, loop(`${prefix}_closed_this_loop`)], status: "nextLoop", text: "Return before the working window closes.", region: observe.regionId, detail: gather.title },
       { when: [tried, { type: "aptitudeBelow", school, level: 1 }], text: "Practise the first scroll to Aptitude I before returning." },

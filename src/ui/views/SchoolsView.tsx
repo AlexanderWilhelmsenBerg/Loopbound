@@ -5,9 +5,7 @@ import { magicPracticeTimeLeft } from "../../engine/magicInstability";
 import { ALL_SCHOOLS } from "../../model/types";
 import { MagicSensation } from "./MagicSensation";
 
-/** Magic Aptitude is practice; tiers are knowledge. A player may train all the
- * way to a boundary, but only a discovered tutor/book/spell lets that boundary
- * be crossed. */
+/** Each tier needs its own learned form before practice can begin. */
 export function SchoolsView() {
   useGameRev();
   const g = game();
@@ -45,10 +43,7 @@ export function SchoolsView() {
         const unlocked = g.schoolUnlocked(schoolId);
         const discovered = g.schoolDiscovered(schoolId);
         const studying = task?.kind === "study" && task.id === schoolId;
-        const nextTier = def.tiers.find((tier) => tier.tier === apt.level + 1);
-        const knowledgeReady =
-          !nextTier?.knowledgeFlag || g.state.flags[nextTier.knowledgeFlag] === true;
-        const knowledgeCapped = unlocked && !knowledgeReady && pct >= 99.8;
+        const canStudy = g.canStudyNextTier(schoolId);
 
         return (
           <div key={schoolId} className="card school-card" style={{ borderLeftColor: unlocked ? def.color : "var(--border)" }}>
@@ -75,17 +70,16 @@ export function SchoolsView() {
                     <span className="done-tag">Mastered</span>
                   ) : studying ? (
                     <button onClick={() => g.stopStudy()}>Stop studying</button>
-                  ) : (
+                  ) : canStudy ? (
                     <button
-                      disabled={g.state.loop.activeTask !== null || knowledgeCapped || forcedAction !== null}
+                      disabled={g.state.loop.activeTask !== null || forcedAction !== null}
                       onClick={() => g.startStudy(schoolId)}
-                      title={
-                        forcedStudyMessage ??
-                        (knowledgeCapped ? "Further instruction is needed." : "")
-                      }
+                      title={forcedStudyMessage ?? ""}
                     >
                       {def.studyActionLabel}
                     </button>
+                  ) : (
+                    <span className="hint">Learn the next form before studying tier {apt.level + 1}.</span>
                   )
                 ) : discovered && def.unlockHint ? (
                   <span className="hint">{def.unlockHint}</span>
@@ -93,21 +87,15 @@ export function SchoolsView() {
               </div>
             </div>
 
-            {unlocked && !maxed && next && (
+            {canStudy && next && (
               <div style={{ marginTop: 8 }}>
                 <div className="dim" style={{ fontSize: "0.82em", marginBottom: 3 }}>
                   {fmt(apt.xp)} / {fmt(next)} XP toward tier {apt.level + 1}
-                  {studying && <> · {fmtLoopTime(Math.ceil(magicPracticeTimeLeft(g.state, schoolId)))} to finish this exercise</>}
+                  {studying && <> · {fmtLoopTime(Math.ceil(magicPracticeTimeLeft(g.state, g.content, schoolId)))} to finish this exercise</>}
                 </div>
                 <div className="xp-bar">
                   <div className="fill" style={{ width: `${pct}%`, background: def.color }} />
                 </div>
-                {!knowledgeReady && nextTier && (
-                  <div className="hint" style={{ marginTop: 5 }}>
-                    📖 {knowledgeCapped ? "Practice cap reached. " : "Tier boundary: "}
-                    Further instruction is needed.
-                  </div>
-                )}
               </div>
             )}
 

@@ -90,8 +90,8 @@ export interface ActiveTask {
   totalLoopSec: number;
   remainingLoopSec: number;
   animationCategory: string;
-  /** The next stage of an authored compound action runs only when this
-   * preparation action settles successfully. */
+  /** Identifies the running stage. Only a successful preparation can start
+   * the finish; the finishing task keeps the id for its progress display. */
   compoundActionId?: string;
   /** Positive once this physical attempt has actually lost Health. */
   healthLostThisAttempt?: number;

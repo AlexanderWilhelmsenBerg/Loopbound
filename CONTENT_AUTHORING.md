@@ -267,6 +267,14 @@ discovery separately from practical `unlockCondition`. Omission keeps the legacy
 practical-unlock discovery behavior. The engine projects this distinction;
 name-only Schools cards show no practical description, tiers, XP or study control.
 
+Each tier’s `knowledgeFlag` admits practice toward that tier. Earning the last
+known tier ends an active exercise; XP from that exercise or later applied uses
+cannot spill into the next tier until its formula is learned. Life also
+requires `trail_dressing_recipe_known`, earned by preparing Maren’s first
+dressing. Her referral reveals the school’s name. The witch’s witnessed trial
+teaches the first practical formula. Previously recorded formulas and Aptitude
+remain in the save while the commission is unfinished.
+
 - Keys must be unique across all authored and generated actions. Research uses
   `work_<stable_id>`; only generated surveys use `explore_<regionId>`.
   Never reuse a survey key for a gated advanced discovery.
@@ -284,8 +292,14 @@ name-only Schools cards show no practical description, tiers, XP or study contro
   it does not mint competence. After reaching the goal, the action is blocked
   and the completed research is retained. Do not couple a new discovery to
   `explorationAtLeast` on an existing survey: old 100% saves would qualify.
-- The World view labels retained progress in purple and current-task progress
-  in yellow. Both have descriptive accessible labels; never rely on hue alone.
+- World task buttons fill purple for retained projects and one-time learning.
+  A project shows the percentage banked across loops. A one-time lesson shows
+  the time left to earn its outcome. A repeatable skill drill labels retained
+  practice and stays available. Physical tasks fill yellow for this attempt.
+  Completed projects move to **Journal → Quests → Completed tasks**. For a
+  one-time lesson without a work ledger, declare its source-specific proof in
+  `src/content/rememberedTasks.ts`. If several activities teach the same fact,
+  record the completed action itself. Leave repeatable physical work available.
   The authoring validator and Content Studio validator check work configuration.
 
 `explorationAtLeast { regionId, percent }` is a tick trigger, so an authored
@@ -728,7 +742,7 @@ The log is meant to be readable history, not merely a debug console. If a dialog
 
 ## Mundane Skills and Method relationships
 
-Slice 5 activates the broad mundane Skill foundation. `SkillDef` remains ordinary content-pack data; production defines `swordsmanship`, `sneaking`, `tracking`, `mycology` and `hunting`. Field Dressing remains retained technique Knowledge. A Skill definition looks like:
+Define Skills in content packs. Act I uses `swordsmanship`, `sneaking`, `tracking`, `mycology`, `hunting`, `herbology`, `alchemy` and `magic_sense`. Field Dressing remains retained technique Knowledge.
 
 ```json
 {
@@ -739,6 +753,10 @@ Slice 5 activates the broad mundane Skill foundation. `SkillDef` remains ordinar
 ```
 
 Skill IDs are stable references. They must be unique across loaded packs and use a non-empty ID, non-blank name and description. Skill competence, the current ceiling and the persistent known marker are engine-owned state; content must not duplicate those facts as story flags or Mastery counters. Skills remain distinct from exact/broad **Mastery** and magical **Aptitude**.
+
+The Learning screen shows the rank earned through practice and the rank opened by instruction. Beginner covers each Skill’s self-taught range. Intermediate extends through 50 competence, Expert through 70, Master through 85, and Grandmaster through 100. Keep Act I teacher ceilings within the Intermediate band. Describe what the Skill helps the player do faster in its description.
+
+Learned Tracking speeds activities categorized as Explore. Learned Magic Sense speeds Study activities and the Schools exercises. A method that already uses the same Skill for time receives its bonus once. For a method on which practiced technique compounds, a timed `skillRelationship` may set a positive `doubleSpeedEvery` interval in competence points. The west sentry’s sword method uses 16. The combined progression speed cap still applies.
 
 Act-1 redesign Slice 2a adds `act_practice_quiet_footwork` in Bellhollow after
 Serah's existing quiet-footwork capability is learned. The 600-second
@@ -775,6 +793,18 @@ Slice 6 also adds one generic monotonic effect:
 The effect resolves the current ceiling, keeps the higher of current/target, and writes it through the Skill ceiling helper. It never grants competence, XP, Mastery, recognition, or historical capped practice. Unknown Skills and invalid/non-finite/out-of-range targets fail validation and runtime application fails closed. Use a normal persistent story flag only for source knowledge that is genuinely a remembered fact; the raised ceiling itself is the mechanical proof that instruction was completed.
 
 The first implementation is intentionally narrow: Serah Rook's Bellhollow chain uses `serah_swordsmanship_source_known` as retained source knowledge, `serah_swordsmanship_demo_complete` as loop-local demonstration state, and `raiseSkillCeilingAtLeast(swordsmanship, 50)` for the lesson. The demonstration and lesson have no `skillRelationship`; the lesson explicitly authors zero exact/broad Mastery gain. Do not generalize this into a trainer catalogue, curriculum tree, purchase flag, or combat Method.
+
+Act I teachers open Intermediate practice. Each lesson can use a different
+occasion in the teacher's day.
+
+| Skill | Teacher and occasion |
+| --- | --- |
+| Swordsmanship | Guard Serah lends a wooden sword in Bellhollow’s market yard. The drill teaches beginners through practice. Once the pupil reaches the self-taught limit, Serah watches a demonstration and teaches measure and recovery. |
+| Sneaking | After the pupil has practiced her quiet step, Serah listens to them cross a loose board. |
+| Tracking and Hunting | Toren explains how to read spoor. A trail the pupil actually followed gives him a starting point for his Hunting lesson. |
+| Mycology | Maren shares her recollection of the bank mushrooms. The player learns specimen effects firsthand. |
+| Herbology and Alchemy | Making the trail dressing qualifies the pupil to compare damaged leaves with Maren and test which folds hold. These observations apply both in the field and at the bench. |
+| Magic Sense | The forest witch opens Intermediate practice during the basin demonstration, after the pupil earns her trust. Repeated fatal recoil can teach Beginner Magic Sense independently. |
 
 ### Authoring Method discovery and availability
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { magicInstabilityCue, PRACTICE_EXERCISE_SEC } from "../src/engine/magicInstability";
+import { magicInstabilityCue, magicPracticeTimeLeft, PRACTICE_EXERCISE_SEC } from "../src/engine/magicInstability";
 import { getSkillCompetence, isSkillKnown } from "../src/engine/skills";
 import { skipDialogue, veteranTestGame } from "./helpers";
 
@@ -56,6 +56,7 @@ describe("Act I practical magic exercises", () => {
   it("turns repeated recoil into practiced awareness and longer runs", () => {
     const g = novice();
     g.state.flags.magic_glyphs_tier_2_known = true;
+    g.state.flags.magic_glyphs_tier_3_known = true;
     for (let i = 0; i < 5; i++) {
       expect(g.startStudy("glyphs")).toBe(true);
       g.advanceLoop(10 * PRACTICE_EXERCISE_SEC);
@@ -66,9 +67,10 @@ describe("Act I practical magic exercises", () => {
     }
     expect(getSkillCompetence(g.state, "magic_sense")).toBeGreaterThanOrEqual(10);
     expect(g.startStudy("glyphs")).toBe(true);
-    g.advanceLoop(4 * PRACTICE_EXERCISE_SEC);
+    const exerciseSec = magicPracticeTimeLeft(g.state, g.content, "glyphs");
+    g.advanceLoop(4 * exerciseSec);
     expect(g.state.loop.ended).toBeNull();
-    g.advanceLoop(PRACTICE_EXERCISE_SEC);
+    g.advanceLoop(exerciseSec);
     expect(magicInstabilityCue(g.state)).toBe("critical");
   });
 

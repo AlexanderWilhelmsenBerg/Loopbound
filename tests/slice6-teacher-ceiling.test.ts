@@ -119,6 +119,64 @@ describe("Slice 6 generic Skill conditions", () => {
 });
 
 describe("Slice 6 Serah reveal and demonstration", () => {
+  it("teaches a newcomer swordplay in the market yard without supplying a weapon for the sentry", () => {
+    const g = veteranTestGame();
+    g.state.loop.currentRegionId = "village_bellhollow";
+    const drill = "act_practice_watch_swordplay";
+    expect(isSkillKnown(g.state, SKILL)).toBe(false);
+    expect(g.performAction(drill)).toBe(true);
+    g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec);
+    expect(isSkillKnown(g.state, SKILL)).toBe(true);
+    expect(getSkillCompetence(g.state, SKILL)).toBeGreaterThan(0);
+    expect(g.state.loop.worldState.has_sword).not.toBe(true);
+    expect(getSkillCeiling(g.state, g.content, SKILL)).toBe(25);
+    expect(g.performAction("act_demonstrate_swordsmanship_to_serah")).toBe(false);
+
+    // A returning pupil can reach the plateau during this drill in town.
+    setSkillCompetence(g.state, SKILL, 24.97);
+    expect(g.performAction(drill)).toBe(true);
+    g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec);
+    skipDialogue(g);
+    expect(g.state.flags[SOURCE]).toBe(true);
+    expect(g.performAction("act_demonstrate_swordsmanship_to_serah")).toBe(true);
+  });
+
+  it("opens Serah’s loose-board correction after the footwork drill has taught a real skill", () => {
+    const g = veteranTestGame();
+    g.state.loop.currentRegionId = "village_bellhollow";
+    const correction = "act_learn_listening_step_from_serah";
+    const finish = (id: string) => {
+      expect(g.performAction(id)).toBe(true);
+      g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec);
+      skipDialogue(g);
+    };
+    finish("act_learn_quiet_footwork_from_serah");
+    expect(g.performAction(correction)).toBe(false);
+    finish("act_practice_quiet_footwork");
+    const before = getSkillCompetence(g.state, "sneaking");
+    expect(before).toBeGreaterThan(0);
+    finish(correction);
+    expect(getSkillCeiling(g.state, g.content, "sneaking")).toBe(50);
+    expect(getSkillCompetence(g.state, "sneaking")).toBe(before);
+    expect(g.state.persistent.journal.topics).toContain("topic_serah_listening_step");
+    expect(g.performAction(correction)).toBe(false);
+  });
+
+  it("has an Intermediate teacher for every broad skill in Act I", () => {
+    const g = veteranTestGame();
+    const taught = new Set<string>();
+    for (const event of g.content.storyEvents) {
+      if (event.trigger.type !== "actionPerformed") continue;
+      for (const effect of event.effects) {
+        if (effect.type !== "raiseSkillCeilingAtLeast") continue;
+        expect(effect.value).toBeGreaterThan(g.content.balance.skillLearning.skills[effect.skillId].selfTaughtCeiling);
+        expect(effect.value).toBeLessThanOrEqual(50);
+        taught.add(effect.skillId);
+      }
+    }
+    expect([...taught].sort()).toEqual(Object.keys(g.content.skills).sort());
+  });
+
   it("reveals Serah only at a genuine current Swordsmanship ceiling", () => {
     const plateau = veteranTestGame();
     knowSkill(plateau, 25);
@@ -193,9 +251,7 @@ describe("Slice 6 teacher-raised ceiling lesson", () => {
     expect(method.costs ?? []).toEqual([]);
     expect(method.skillRelationship).toBeUndefined();
     expect(method.mastery).toMatchObject({ taskRepGain: 0, groupRepGain: 0 });
-    expect(action.description).toBe(
-      "Raises Swordsmanship learning potential. Your current competence will not increase from the lesson alone."
-    );
+    expect(action.description).toContain("Take her correction back to the drill");
   });
 
   it("raises C25 to C50 without competence, XP, exact Mastery, broad Mastery or known-state changes", () => {
@@ -229,7 +285,7 @@ describe("Slice 6 teacher-raised ceiling lesson", () => {
     expect(g.state.loop.log.some((entry) => entry.title === "Learning potential raised")).toBe(true);
     expect(g.state.loop.log).toContainEqual(
       expect.objectContaining({
-        text: "Learning potential raised. Your current Swordsmanship competence is unchanged; Serah's correction has raised its current learning ceiling.",
+        text: "Serah marked the point where you overreach. Her Intermediate sword drill can be practiced with the watch or with the scavenged sword.",
       })
     );
     expect(g.state.loop.log.map((entry) => entry.text).join(" ")).not.toMatch(
@@ -258,7 +314,7 @@ describe("Slice 6 teacher-raised ceiling lesson", () => {
 
     const playerVisibleCompletion = g.state.loop.log.map((entry) => entry.text).join(" ");
     expect(playerVisibleCompletion).toContain(
-      "Learning potential raised. Your current Swordsmanship competence is unchanged; Serah's correction has raised its current learning ceiling."
+      "Serah marked the point where you overreach. Her Intermediate sword drill can be practiced with the watch or with the scavenged sword."
     );
     expect(playerVisibleCompletion).not.toMatch(
       /further suitable practice can teach|practice is teaching you again|more room to teach/i

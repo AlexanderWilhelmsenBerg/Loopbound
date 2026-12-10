@@ -369,6 +369,10 @@ function validateMethodSkillRelationship(
   if (relationship.performance !== "time" && relationship.performance !== "none") {
     throw new Error(`${where} skillRelationship performance must be "time" or "none".`);
   }
+  if (relationship.doubleSpeedEvery !== undefined) {
+    if (relationship.performance !== "time") throw new Error(`${where} doubleSpeedEvery requires time performance.`);
+    finiteNumber(relationship.doubleSpeedEvery, `${where} skillRelationship doubleSpeedEvery`, { min: 0, exclusiveMin: true });
+  }
   if (relationship.practice === undefined) return;
   if (
     !relationship.practice ||

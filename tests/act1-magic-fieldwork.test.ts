@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { magicInstabilityCue } from "../src/engine/magicInstability";
 import { D } from "../src/engine/num";
-import { getSkillCompetence, isSkillKnown } from "../src/engine/skills";
+import { getSkillCeiling, getSkillCompetence, isSkillKnown, skillCeilingKey } from "../src/engine/skills";
 import { skipDialogue, veteranTestGame } from "./helpers";
 
 const sense = "magic_sense";
@@ -93,6 +93,7 @@ describe("Act 1 applied Magic Sense", () => {
     const g = veteranTestGame();
     g.state.loop.currentRegionId = "witch_clearing";
     expect(g.visibleActions().map(a => a.id)).not.toContain("act_ask_witch_about_strain");
+    g.state.flags.trail_dressing_recipe_known = true;
     g.state.flags.magic_life_foundation_known = true;
     finish(g, "act_ask_witch_about_strain");
     expect(g.state.persistent.journal.topics).toContain("topic_magic_teacher_terms");
@@ -110,9 +111,13 @@ describe("Act 1 applied Magic Sense", () => {
     expect(g.state.loop.resources.water_portion.eq(0)).toBe(true);
     expect(isSkillKnown(g.state, sense)).toBe(true);
     expect(getSkillCompetence(g.state, sense)).toBeGreaterThanOrEqual(10);
+    expect(getSkillCeiling(g.state, g.content, sense)).toBe(50);
     expect(g.state.persistent.journal.topics).not.toContain("knowledge_magic_recoil");
     expect(g.performAction("act_witch_basin_lesson")).toBe(false);
+    // A player who completed the basin lesson before ranks existed cannot retake it.
+    delete g.state.persistent.progress[skillCeilingKey(sense)];
     expect(g.importSave(g.exportSave())).toBe(true);
+    expect(getSkillCeiling(g.state, g.content, sense)).toBe(50);
     expect(isSkillKnown(g.state, sense)).toBe(true);
     expect(getSkillCompetence(g.state, sense)).toBeGreaterThanOrEqual(10);
   });
