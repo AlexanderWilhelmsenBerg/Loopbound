@@ -183,8 +183,8 @@ describe("Slice 5 Skill learning sources and formula", () => {
     expect(setSkillCeiling(g.state, g.content, SKILL, 30)).toBe(true);
     expect(getSkillCompetence(g.state, SKILL)).toBe(25);
     const renewed = applySkillPractice(g.state, g.content, method, 60, 1)!;
-    expect(renewed.gain).toBeGreaterThan(0);
-    expect(renewed.after).toBeLessThan(30);
+    expect(renewed.gain).toBe(0);
+    expect(renewed.after).toBe(25);
   });
 
   it("preserves competence above the current ceiling and awards zero at S >= C", () => {

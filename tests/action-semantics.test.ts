@@ -20,6 +20,8 @@ type ExpectedSemantics = readonly [
 ];
 
 const expectedActions: Record<string, ExpectedSemantics> = {
+  act_show_serah_current_form: ["Train", "Light", ["loopLocalPhysicalOutcome"]],
+  act_continue_sword_training_with_serah: ["Train", "Light", ["persistentProgress", "persistentCompletion"]],
   act_notice_brandon: ["Social", "None", ["persistentCompletion"]],
   act_follow_brandon: ["Stealth", "Light", ["loopLocalPhysicalOutcome", "persistentProgress"]],
   act_ask_brandon_about_timing: ["Social", "None", ["persistentCompletion"]],
@@ -265,7 +267,7 @@ describe("Slice 2 action semantics", () => {
 
   it("classifies the complete action inventory exactly", () => {
     const content = loadContent();
-    expect(Object.keys(expectedActions)).toHaveLength(197);
+    expect(Object.keys(expectedActions)).toHaveLength(199);
     expect(Object.keys(content.actions).sort()).toEqual(Object.keys(expectedActions).sort());
 
     for (const [id, [category, exertion, persistence]] of Object.entries(expectedActions)) {

@@ -519,6 +519,30 @@ test("Sneaking instruction, legacy access and plateau stay truthful at 400px / 1
   await expect(skill.getByRole("progressbar", { name: "Sneaking: Intermediate → Expert" })).toHaveAttribute("value", "0");
 });
 
+test("Serah's long training shift shows accelerated playback and retains practice after Stop", async ({ page }) => {
+  await page.clock.install();
+  const { nav, save } = await bellhollowFixture(page);
+  save.flags.serah_swordsmanship_source_known = true;
+  save.persistent.progress["skill:swordsmanship:known"] = 1;
+  save.persistent.progress["skill:swordsmanship:ceiling"] = 50;
+  save.persistent.progress["skill:swordsmanship:competence"] = 25;
+  await importSave(page, nav, save);
+  const show = page.locator("#world-action-act_show_serah_current_form");
+  const course = page.locator("#world-action-act_continue_sword_training_with_serah");
+  await expect(course).toContainText("Show Serah your form");
+  await show.getByRole("button").first().click();
+  await page.clock.runFor(6000);
+  await expect(show).toHaveCount(0);
+  await course.getByRole("button").first().click();
+  await page.clock.runFor(25_000);
+  await expect(page.getByText(/Focused training · [2-9]\.\d× playback/)).toBeVisible();
+  await expect(course.getByRole("progressbar", { name: "Retained work progress" })).toBeVisible();
+  await page.getByRole("button", { name: "Stop", exact: true }).click();
+  await expect(course).toHaveCount(0);
+  expect((await exportSave(page, nav)).persistent.progress.work_serah_sword_course).toBeGreaterThan(1500);
+  await expectFits(page);
+});
+
 test("Toren's Cartography lets you mark known places at phone width", async ({ page }) => {
   await page.clock.install();
   const { nav, save } = await bellhollowFixture(page);

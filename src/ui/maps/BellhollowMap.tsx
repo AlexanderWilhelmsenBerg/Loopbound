@@ -16,6 +16,7 @@ const stops = [
     "act_learn_listening_step_from_serah", "act_learn_tracking_from_toren", "act_learn_hunting_from_toren",
     "act_learn_field_dressing_from_toren", "act_trade_toren_boar_tusks",
     "act_learn_technique_swordsmanship", "act_learn_technique_tracking", "act_learn_technique_hunting", "act_practice_tracks_with_toren",
+    "act_show_serah_current_form", "act_continue_sword_training_with_serah",
   ] },
   { id: "study", name: "Sema’s study hall", x: 99, y: 45, actions: [
     "act_ask_sema_about_archive", "act_show_sema_lanterncap", "act_deliver_sema_materials",

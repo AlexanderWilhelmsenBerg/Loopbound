@@ -3,6 +3,7 @@ import {
   type SkillRank,
 } from "../model/content";
 import type {
+  ActionDef,
   ActionMethod,
   ContentIndex,
   FixedCapabilitySkillChallengeProfile,
@@ -168,6 +169,39 @@ export function getSkillPracticeCeiling(state: Pick<GameState, "persistent">, co
   const milestones = rankMilestones(tuning);
   const authorizedRank = rankIndexAt(ceiling, milestones);
   return authorizedRank > 0 ? milestones[authorizedRank] : ceiling;
+}
+
+/** Ordinary field practice can introduce a taught Skill. Its coached band
+ * is earned exclusively from the linked work, even when other actions teach it. */
+export function getOrdinarySkillPracticeCeiling(state: GameState, content: ContentIndex, skillId: string): number {
+  const ceiling = getSkillPracticeCeiling(state, content, skillId);
+  const tuning = resolvedPerSkillLearningConfig(content, skillId);
+  return tuning && content.skills[skillId]?.intermediateCourseActionId &&
+    getSkillCompetence(state, skillId) < rankMilestones(tuning)[1]
+    ? Math.min(ceiling, tuning.selfTaughtCeiling) : ceiling;
+}
+
+export function intermediateCourseSkill(content: ContentIndex, actionId: string) {
+  return Object.values(content.skills).find(skill => skill.intermediateCourseActionId === actionId);
+}
+
+/** Project a completed fraction of the course onto the instructed portion of
+ * the rank bar. A previous save's competence is never lowered. */
+export function creditIntermediateCourse(state: GameState, content: ContentIndex, action: ActionDef, worked: number): void {
+  const skill = intermediateCourseSkill(content, action.id);
+  const work = action.persistentWork;
+  if (!skill || !work || !isSkillKnown(state, skill.id)) return;
+  const tuning = resolvedPerSkillLearningConfig(content, skill.id);
+  if (!tuning) return;
+  const threshold = rankMilestones(tuning)[1];
+  if (getSkillCeiling(state, content, skill.id) < threshold) return;
+  const before = getSkillCompetence(state, skill.id);
+  const after = worked >= work.goal ? threshold
+    : tuning.selfTaughtCeiling + (threshold - tuning.selfTaughtCeiling) * (worked / work.goal);
+  if (after <= before) return;
+  setSkillCompetence(state, skill.id, after);
+  const key = skillLoopGainKey(skill.id);
+  state.loop.worldState[key] = getSkillGainThisLoop(state, skill.id) + after - before;
 }
 
 export function setSkillCeiling(
@@ -396,7 +430,7 @@ export function applySkillPractice(
   const learning = resolvedPerSkillLearningConfig(content, skill.id);
   if (!learning) return null;
   const before = getSkillCompetence(state, skill.id);
-  const ceiling = getSkillPracticeCeiling(state, content, skill.id);
+  const ceiling = getOrdinarySkillPracticeCeiling(state, content, skill.id);
   const stateLabel = classifySkillLearningState(before, ceiling);
   const safeRelevance = Number.isFinite(relevance) ? Math.min(1, Math.max(0, relevance)) : 0;
   const quality = practice.quality;

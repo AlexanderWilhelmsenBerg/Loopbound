@@ -792,6 +792,8 @@ Use `skillRankAtLeast` to require a recognized Skill at an earned rank with suff
 
 For a pursuit that ends once the follower is noticed, an untimed Skill relationship can set `pursuitSecPerCompetence`. This extends the encounter's lived duration from its starting competence. Use the normal `skillRelationship.practice` to credit that time. A loop-local attempt flag can keep walking away from reopening the same pursuit that day.
 
+A Skill can link an `intermediateCourseActionId` to a training action with `persistentWork`. Its goal and per-action work allotment are lived seconds. The course fills the instructed part of Beginner → Intermediate. Ordinary practice cannot bypass that part of the bar. Use loop flags for attendance and persistent work for time actually practiced. The final technique can be a work completion effect. Training planned for more than two hours uses a foreground playback ramp, while authored duration and offline progression stay in ordinary loop time.
+
 Act-1 redesign Slice 2a adds `act_practice_quiet_footwork` in Bellhollow after
 Serah's existing quiet-footwork capability is learned. The 600-second
 Train/Moderate drill uses `sneaking`, time performance, quality `1` and

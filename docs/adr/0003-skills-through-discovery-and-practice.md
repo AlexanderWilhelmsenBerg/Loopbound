@@ -69,6 +69,19 @@ selected directly or in a compound action.
 | Alchemy | Maren's Cold Fold | Prepare the known trail dressing faster with fresh ingredients. |
 | Magic Sense | The witch's Detect Magic | Passively notice faint workings and reveal optional inspections and a question about the tower. |
 
+Serah's coached course fills the instructed portion of Beginner → Intermediate
+through 35 lived hours. After she first corrects your form, demonstrate what you
+remember whenever you return in a new loop. She gives you one shift of up to
+eight hours per loop. Practice carries forward even if you stop or the loop
+ends. The completed course earns Intermediate and teaches Power Slash in the
+same action, retiring the course and its demonstration. A prior save already
+at Intermediate can still learn Power Slash directly from Serah.
+
+Training sessions planned for more than two hours speed up progressively in
+foreground play. Course time, needs, and story deadlines all advance in lived
+loop hours. The player can spend a loop on practice quickly and still gives up
+the time that could have gone to a rescue or other work.
+
 Field Dressing remains a retained technique learned from Toren's existing lesson.
 
 [Skill rules](../gameplay/skill.md#1-core-learning-contract) ·

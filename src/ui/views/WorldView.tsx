@@ -18,6 +18,7 @@ import {
   depositCap,
   depositRemaining,
   effectiveActionTimeSec,
+  isFocusedTraining,
   explorationProgress,
   persistentWorkProgress,
   explorationTierHint,
@@ -526,6 +527,7 @@ function MethodOutcome({ method, action }: { method: ActionMethod; action: Actio
   return (
     <>
       <span className="time-cost">{fmtLoopTime(effSec)}</span>
+      {isFocusedTraining(g.content, action, method, effSec) && <span className="hint">Focused training · playback speeds up as you settle into the drill</span>}
       {anyNeedDisclosed && (
         <span className="exertion-tag">
           {semantics.exertion === "None" ? "No exertion" : `${semantics.exertion} exertion`}

@@ -38,7 +38,9 @@ function validateSkillConditionReferences(
     "skillAtLeast",
     "skillKnown",
     "skillRankAtLeast",
+    "skillRankBelow",
     "skillCeilingBelow",
+    "skillCeilingAtLeast",
     "skillAtCurrentCeiling",
     "raiseSkillCeilingAtLeast",
   ]);
@@ -68,10 +70,10 @@ function validateSkillConditionReferences(
       throw new Error(`${where} skillAtLeast competence must be a finite number greater than zero.`);
     }
   }
-  if (record.type === "skillRankAtLeast" && !SKILL_RANKS.some(rank => rank === record.rank)) {
-    throw new Error(`${where} skillRankAtLeast requires a defined Skill rank.`);
+  if ((record.type === "skillRankAtLeast" || record.type === "skillRankBelow") && !SKILL_RANKS.some(rank => rank === record.rank)) {
+    throw new Error(`${where} ${record.type} requires a defined Skill rank.`);
   }
-  if (record.type === "skillCeilingBelow" || record.type === "raiseSkillCeilingAtLeast") {
+  if (record.type === "skillCeilingBelow" || record.type === "skillCeilingAtLeast" || record.type === "raiseSkillCeilingAtLeast") {
     finiteNumber(record.value, `${where} ${String(record.type)} value`, {
       min: 0,
       max: record.type === "raiseSkillCeilingAtLeast" ? instructionCap : competenceMax,
@@ -423,7 +425,9 @@ const conditionTypes = new Set([
   "skillAtLeast",
   "skillKnown",
   "skillRankAtLeast",
+  "skillRankBelow",
   "skillCeilingBelow",
+  "skillCeilingAtLeast",
   "skillAtCurrentCeiling",
   "healthBelow",
   "needAbove",
@@ -530,7 +534,9 @@ function validateConditionList(
       type === "skillAtLeast" ||
       type === "skillKnown" ||
       type === "skillRankAtLeast" ||
+      type === "skillRankBelow" ||
       type === "skillCeilingBelow" ||
+      type === "skillCeilingAtLeast" ||
       type === "skillAtCurrentCeiling"
     ) {
       if (typeof c.skillId !== "string" || !content.skills || !hasOwn(content.skills, c.skillId)) {
@@ -540,10 +546,10 @@ function validateConditionList(
     if (type === "skillAtLeast") {
       finiteNumber(c.competence, `${at} competence`, { min: 0, exclusiveMin: true });
     }
-    if (type === "skillRankAtLeast" && !SKILL_RANKS.some(rank => rank === c.rank)) {
-      throw new Error(`${at} skillRankAtLeast requires a defined Skill rank.`);
+    if ((type === "skillRankAtLeast" || type === "skillRankBelow") && !SKILL_RANKS.some(rank => rank === c.rank)) {
+      throw new Error(`${at} ${type} requires a defined Skill rank.`);
     }
-    if (type === "skillCeilingBelow") {
+    if (type === "skillCeilingBelow" || type === "skillCeilingAtLeast") {
       finiteNumber(c.value, `${at} value`, {
         min: 0,
         max: content.balance?.skillLearning?.competenceMax,
@@ -1135,6 +1141,7 @@ export function validateEditableContent(value: unknown): ContentIndex {
   validateDeadlineArchitecture(content);
 
   const methodIds = new Set(Object.values(content.actions).flatMap(action => action?.methods?.map(method => method?.id) ?? []));
+  const courseActionIds = new Set<string>();
   for (const [id, skill] of Object.entries(content.skills)) {
     if (!skill || typeof skill !== "object") throw new Error(`Skill ${id} must be an object.`);
     if (skill.id !== id) throw new Error(`Skill key/id mismatch: ${id}`);
@@ -1161,6 +1168,14 @@ export function validateEditableContent(value: unknown): ContentIndex {
           throw new Error(`Skill ${id} technique references an unknown method.`);
         }
       }
+    }
+    if (skill.intermediateCourseActionId !== undefined) {
+      const courseId = skill.intermediateCourseActionId;
+      const action = content.actions[courseId];
+      if (!action?.persistentWork || action.category !== "Train" || action.actionKind === "explore" || courseActionIds.has(courseId)) {
+        throw new Error(`Skill ${id} needs a unique training action with persistent work for its Intermediate course.`);
+      }
+      courseActionIds.add(courseId);
     }
   }
   validateSkillConditionReferences(

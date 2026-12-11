@@ -41,6 +41,7 @@
       "exertion": "Moderate",
       "persistence": ["persistentProgress"],
       "repeatable": true,
+      "visibleIf": [{ "type": "skillCeilingBelow", "skillId": "swordsmanship", "value": 50 }],
       "methods": [
         {
           "id": "m_watch_sword_drill",
@@ -215,7 +216,8 @@
           "type": "flag",
           "flag": "skill_shadowstep_known",
           "equals": true
-        }
+        },
+        { "type": "skillRankBelow", "skillId": "sneaking", "rank": "Intermediate" }
       ],
       "methods": [
         {
@@ -1425,7 +1427,7 @@
         },
         {
           "type": "log",
-          "text": "Serah marked the point where you overreach. Her Intermediate sword drill can be practiced with the watch or with the scavenged sword."
+          "text": "Serah marked the point where you overreach. Show her your form when you return, then take a shift with the watch to practice where you left off."
         }
       ],
       "priority": 50
@@ -1595,7 +1597,7 @@
       "id": "topic_serah_measure",
       "title": "Serah’s chalk marks",
       "category": "intel",
-      "entryText": "Serah put chalk where I began each step and where I finally caught my balance. The second mark was always farther away than I thought. I can use the same two marks at the pine in the Hollow or borrow a wooden sword in Bellhollow’s market yard."
+      "entryText": "Serah put chalk where I began each step and where I finally caught my balance. The second mark was always farther away than I thought. I can show her how far I got the next time I return to Bellhollow’s watch yard."
     },
     {
       "id": "topic_serah_listening_step",

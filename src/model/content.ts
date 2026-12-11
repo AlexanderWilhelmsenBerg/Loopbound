@@ -17,8 +17,8 @@ export type Condition =
   | { type: "resourceAtLeast"; resourceId: string; amount: number }
   | { type: "skillAtLeast"; skillId: string; competence: number }
   | { type: "skillKnown"; skillId: string }
-  | { type: "skillRankAtLeast"; skillId: string; rank: SkillRank }
-  | { type: "skillCeilingBelow"; skillId: string; value: number }
+  | { type: "skillRankAtLeast" | "skillRankBelow"; skillId: string; rank: SkillRank }
+  | { type: "skillCeilingBelow" | "skillCeilingAtLeast"; skillId: string; value: number }
   | { type: "skillAtCurrentCeiling"; skillId: string }
   | { type: "healthBelow"; value: number }
   | { type: "needAbove"; need: SurvivalNeedId; value: number }
@@ -644,6 +644,8 @@ export interface SkillDef {
   name: string;
   /** Broad transferable mundane competence domain. */
   description: string;
+  /** Coached work required for competence beyond self-practice up to Intermediate. */
+  intermediateCourseActionId?: string;
   intermediateTechnique?: {
     name: string;
     description: string;

@@ -8,9 +8,30 @@ import type {
   MasteryCurveConfig,
   TravelEdge,
 } from "../model/content";
-import type { GameState, SchoolId } from "../model/types";
+import { resolveActionSemantics } from "../model/content";
+import type { ActiveTask, GameState, SchoolId } from "../model/types";
 import { allConditionsMet } from "./conditions";
-import { getSkillCompetence, learnedSkillSpeed, methodSkillTechniques, skillPerformanceSpeed } from "./skills";
+import { getSkillCompetence, intermediateCourseSkill, learnedSkillSpeed, methodSkillTechniques, skillPerformanceSpeed } from "./skills";
+
+const FOCUSED_TRAINING_MIN_SEC = 2 * 3600;
+const TRAINING_RAMP_SEC = 30 * 60;
+const MAX_TRAINING_PLAYBACK = 8;
+
+export function isFocusedTraining(content: ContentIndex, action: ActionDef, method: ActionMethod, seconds: number): boolean {
+  return seconds > FOCUSED_TRAINING_MIN_SEC && resolveActionSemantics(action, method).category === "Train" &&
+    (!!method.skillRelationship?.practice || !!intermediateCourseSkill(content, action.id));
+}
+
+/** This multiplier applies to foreground playback only. The task still lives,
+ * earns practice, and meets deadlines in ordinary loop seconds. */
+export function focusedTrainingSpeed(content: ContentIndex, task: ActiveTask | null): number {
+  if (task?.kind !== "action" || !Number.isFinite(task.remainingLoopSec) || !Number.isFinite(task.totalLoopSec)) return 1;
+  const action = content.actions[task.id];
+  const method = action?.methods.find(candidate => candidate.id === task.methodId);
+  if (!action || !method || !isFocusedTraining(content, action, method, task.totalLoopSec)) return 1;
+  const elapsed = Math.max(0, task.totalLoopSec - task.remainingLoopSec);
+  return Math.min(MAX_TRAINING_PLAYBACK, 1 + elapsed / TRAINING_RAMP_SEC);
+}
 
 // ---------------------------------------------------------------------------
 // Automatic mastery
@@ -480,6 +501,10 @@ export function effectiveActionTimeSec(
   action: ActionDef,
   method: ActionMethod
 ): number {
+  const work = action.persistentWork;
+  if (work && validActionPersistentWork(action) && intermediateCourseSkill(content, action.id)) {
+    return Math.max(1, Math.min(work.unitsPerAction, persistentWorkRemaining(state, work)));
+  }
   const pausedSurvey = pausedSurveyAttempt(state, action, method);
   if (pausedSurvey) return pausedSurvey.remainingLoopSec;
   const solvedBase =

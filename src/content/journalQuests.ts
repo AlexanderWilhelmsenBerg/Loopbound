@@ -13,6 +13,7 @@ export interface JournalStep {
   when?: Condition[];
   unless?: Condition;
   witnessed?: string;
+  runningAction?: string;
 }
 
 export interface JournalQuestDefinition {
@@ -247,4 +248,18 @@ const shrine: JournalQuestDefinition = {
   steps: [shrinePractised, ...shrineSteps],
 };
 
-export const sideJournalQuests = [sema, shrine, charcoal, bell, traveler, maren, ...fieldwork];
+const serahCourse: JournalQuestDefinition = {
+  id: "serah_sword_course",
+  title: "Serah's watch training",
+  introduced: [flag("serah_swordsmanship_source_known"), { type: "skillCeilingAtLeast", skillId: "swordsmanship", value: 50 }],
+  steps: [
+    { when: [flag("technique_swordsmanship")], status: "learned", text: "You completed the course and remember Power Slash." },
+    { when: [{ type: "skillRankAtLeast", skillId: "swordsmanship", rank: "Intermediate" }], text: "Ask Serah to show you Power Slash.", action: "act_learn_technique_swordsmanship" },
+    { when: [loop("serah_swordsmanship_demo_complete", false)], text: "Find Serah at Bellhollow’s watch yard and show her the form you remember.", action: "act_show_serah_current_form" },
+    { runningAction: "act_continue_sword_training_with_serah", text: "You’re practicing with the watch. The time you spend here carries forward.", action: "act_continue_sword_training_with_serah" },
+    { when: [loop("serah_sword_shift_spent")], status: "waiting", region: village, text: "This loop’s training shift is spoken for.", detail: "Your lived practice carries forward. Show Serah your form again when you come back next loop." },
+    { text: "Take a training shift with the watch.", action: "act_continue_sword_training_with_serah", detail: "Finish 35 hours over several loops. Bring water and food when you plan to stay for a full shift." },
+  ],
+};
+
+export const sideJournalQuests = [sema, shrine, charcoal, bell, traveler, maren, serahCourse, ...fieldwork];

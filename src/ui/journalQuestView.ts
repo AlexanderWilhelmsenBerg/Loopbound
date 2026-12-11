@@ -48,6 +48,7 @@ function projectQuest(game: Game, quest: JournalQuestDefinition, visible: Set<st
 
 function stepKnown({ state, content }: Game, step: JournalStep): boolean {
   return (!step.witnessed || state.loop.firedEvents.includes(step.witnessed)) &&
+    (!step.runningAction || (state.loop.activeTask?.kind === "action" && state.loop.activeTask.id === step.runningAction)) &&
     (!step.action || Object.prototype.hasOwnProperty.call(content.actions, step.action)) &&
     (!step.unless || !conditionMet(state, content, step.unless)) &&
     allConditionsMet(state, content, step.when);

@@ -24,7 +24,7 @@ import type {
 } from "../model/types";
 import { emptyPersistent } from "../model/types";
 import { allConditionsMet, conditionMet } from "./conditions";
-import { hasSkillTechnique, reconcileLearnedSkillRanks } from "./skills";
+import { creditIntermediateCourse, hasSkillTechnique, intermediateCourseSkill, reconcileLearnedSkillRanks } from "./skills";
 import {
   applyEffects,
   evaluateEvents,
@@ -41,6 +41,7 @@ import {
   depositDiscoveredBySearch,
   depositRemaining,
   effectiveActionTimeSec,
+  focusedTrainingSpeed,
   resolveTravelEdgeTime,
   explorationMilestoneKey,
   explorationProgress,
@@ -367,9 +368,15 @@ export class Game {
     }
 
     this.state.meta.totalPlaytimeSec += realDt;
-    const loopDt = realDt * this.content.balance.timeScale;
+    const ordinaryLoopDt = realDt * this.content.balance.timeScale;
+    const task = this.state.loop.activeTask;
+    const speed = focusedTrainingSpeed(this.content, task);
     try {
-      this.advanceLoop(loopDt);
+      if (speed > 1 && task?.kind === "action" && task.remainingLoopSec > 0) {
+        this.advanceLoop(Math.min(ordinaryLoopDt * speed, task.remainingLoopSec), task);
+      } else {
+        this.advanceLoop(ordinaryLoopDt);
+      }
     } catch (err) {
       // Fail soft (spec §4): a bad content condition/effect must not kill the
       // clock, freeze the UI, or stop autosaving. Log once per distinct error.
@@ -457,7 +464,7 @@ export class Game {
   /** Advance in-loop time with deterministic physical-boundary partitioning.
    *  The same ordering is used when called with zero to settle an offline
    *  completion that landed exactly on a boundary. */
-  advanceLoop(loopDt: number): void {
+  advanceLoop(loopDt: number, onlyTask?: ActiveTask): void {
     if (!Number.isFinite(loopDt) || loopDt < 0) return;
     const loop = this.state.loop;
     let remaining = loopDt;
@@ -470,11 +477,13 @@ export class Game {
       if (loop.ended) return;
 
       let task = loop.activeTask;
+      if (onlyTask && task !== onlyTask) return;
       if (task && task.kind !== "study" && task.remainingLoopSec <= 1e-6) {
         loop.activeTask = null;
         this.completeTask(task);
         if (loop.ended) return;
         task = loop.activeTask;
+        if (onlyTask && task !== onlyTask) return;
       }
 
       if (remaining <= 1e-6) {
@@ -1349,9 +1358,11 @@ export class Game {
       };
     }
     const epsilon = Math.min(1e-6, work.goal / 1e6);
-    const after = Math.min(work.goal - epsilon, before + gain * (step / task.totalLoopSec));
+    const practicedSec = intermediateCourseSkill(this.content, action.id) ? step : gain * (step / task.totalLoopSec);
+    const after = Math.min(work.goal - epsilon, before + practicedSec);
     if (after <= before) return;
     this.state.persistent.progress[work.key] = after;
+    creditIntermediateCourse(this.state, this.content, action, after);
     if (action.actionKind === "explore") {
       this.resolveCrossedSurveyMilestones(action.regionId, before, after);
     }
@@ -1371,6 +1382,7 @@ export class Game {
       this.resolveCrossedSurveyMilestones(action.regionId, before, after);
     }
     if (before < work.goal && after === work.goal) {
+      creditIntermediateCourse(this.state, this.content, action, after);
       // Only completion effects, not a death counter or a previously surveyed
       // region, can unlock this project's new knowledge.
       applyEffects(this.ctx(), work.completionEffects ?? [], `work_${work.key}`);

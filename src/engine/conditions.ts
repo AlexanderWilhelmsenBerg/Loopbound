@@ -54,13 +54,17 @@ export function conditionMet(state: GameState, content: ContentIndex, c: Conditi
       );
     case "skillKnown":
       return validSkillReference(content, c.skillId) && isSkillKnown(state, c.skillId);
-    case "skillRankAtLeast": {
+    case "skillRankAtLeast":
+    case "skillRankBelow": {
       const minimum = SKILL_RANKS.indexOf(c.rank);
       const skill = validSkillReference(content, c.skillId) && getSkillLearningSnapshot(state, content, c.skillId);
-      return minimum >= 0 && !!skill && isSkillKnown(state, c.skillId) &&
-        SKILL_RANKS.indexOf(skill.rank) >= minimum && SKILL_RANKS.indexOf(skill.trainingLimit) >= minimum;
+      if (minimum < 0 || !skill) return false;
+      const earned = isSkillKnown(state, c.skillId)
+        ? Math.min(SKILL_RANKS.indexOf(skill.rank), SKILL_RANKS.indexOf(skill.trainingLimit)) : 0;
+      return c.type === "skillRankAtLeast" ? earned >= minimum : earned < minimum;
     }
-    case "skillCeilingBelow": {
+    case "skillCeilingBelow":
+    case "skillCeilingAtLeast": {
       if (!validSkillReference(content, c.skillId)) return false;
       const competenceMax = content.balance?.skillLearning?.competenceMax;
       if (
@@ -73,7 +77,8 @@ export function conditionMet(state: GameState, content: ContentIndex, c: Conditi
         return false;
       }
       if (!getSkillLearningSnapshot(state, content, c.skillId)) return false;
-      return getSkillCeiling(state, content, c.skillId) < c.value;
+      const ceiling = getSkillCeiling(state, content, c.skillId);
+      return c.type === "skillCeilingBelow" ? ceiling < c.value : ceiling >= c.value;
     }
     case "skillAtCurrentCeiling": {
       if (!validSkillReference(content, c.skillId)) return false;

@@ -47,6 +47,8 @@ describe("Slice 4 mundane Skill foundation", () => {
         "skillAtLeast",
         "skillKnown",
         "skillRankAtLeast",
+        "skillRankBelow",
+        "skillCeilingAtLeast",
         "skillCeilingBelow",
         "skillAtCurrentCeiling",
         "raiseSkillCeilingAtLeast",

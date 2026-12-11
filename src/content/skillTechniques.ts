@@ -8,6 +8,10 @@ const note = (topicId: string): Condition => ({ type: "journalTopic", topicId })
 const skill = (skillId: string): Condition => ({ type: "skillKnown", skillId });
 const torenPresent: Condition = { type: "loopFlag", flag: "toren_transporting_bram_this_loop", equals: false };
 const episodeMastery = { taskRepGain: 0, groupRepGain: 0 };
+const belowIntermediate = (skillId: string): Condition => ({ type: "skillRankBelow", skillId, rank: "Intermediate" });
+const knowsSerahCourse: Condition[] = [flag("serah_swordsmanship_source_known"), {
+  type: "skillCeilingAtLeast", skillId: "swordsmanship", value: 50,
+}];
 
 type Technique = NonNullable<SkillDef["intermediateTechnique"]>;
 type Lesson = Pick<Technique, "name" | "description" | "speed"> & {
@@ -97,12 +101,64 @@ export function installSkillTechniques(core: ContentPack, pack: ContentPack): vo
       ?? core.skills?.find(entry => entry.id === skillId);
     if (!definition) throw new Error(`Unknown technique skill ${skillId}`);
     definition.intermediateTechnique = { name, description, flag: techniqueFlag, lessonActionId: id, speed };
+    if (skillId === "swordsmanship") definition.intermediateCourseActionId = "act_continue_sword_training_with_serah";
     flags.push(techniqueFlag);
     scene(id, `Learn ${name}`, lesson.region ?? village,
       [{ type: "skillRankAtLeast", skillId, rank: "Intermediate" }, ...(lesson.conditions ?? []), flag(techniqueFlag, false)],
       `topic_${techniqueFlag}`, description,
       [[teacher, lines[0]], ["player", lines[1]], [teacher, lines[2]]], [{ type: "setFlag", flag: techniqueFlag, value: true }]);
   }
+
+  const course = "act_continue_sword_training_with_serah";
+  const demonstration = "act_show_serah_current_form";
+  const ungraduated = belowIntermediate("swordsmanship");
+  const showedForm: Condition = { type: "loopFlag", flag: "serah_swordsmanship_demo_complete", equals: true };
+  const needsDemonstration: Condition = { type: "loopFlag", flag: "serah_swordsmanship_demo_complete", equals: false };
+  const shiftAvailable: Condition = { type: "loopFlag", flag: "serah_sword_shift_spent", equals: false };
+  const shiftSec = 8 * 3600;
+  flags.push("serah_sword_shift_spent", "serah_course_practice_acknowledged");
+  actions.push({
+    id: demonstration, displayName: "Show Serah where you left off", regionId: village,
+    description: "The watch starts its drill from the first form every morning. Show Serah where you can start today.",
+    category: "Train", exertion: "Light", persistence: ["loopLocalPhysicalOutcome"], repeatable: false,
+    visibleIf: [...knowsSerahCourse, ungraduated, needsDemonstration],
+    methods: [{ ...fieldwork, id: "m_show_serah_current_form", label: "Show her the form you remember", baseTimeCostSec: 300,
+      animationCategory: "train_swordsmanship", grants: [{ type: "setLoopFlag", flag: "serah_swordsmanship_demo_complete", value: true }],
+    }],
+  }, {
+    id: course, displayName: "Continue Swordsmanship with Serah", regionId: village,
+    description: "The course takes 35 hours of practice across loops. Serah gives you up to one eight-hour watch shift each loop. Bring water and food for the long drill. Time spent practicing stays with you if you stop or the loop ends.",
+    category: "Train", exertion: "Light", persistence: ["persistentProgress", "persistentCompletion"], repeatable: true,
+    visibleIf: [...knowsSerahCourse, ungraduated, shiftAvailable],
+    persistentWork: { key: "work_serah_sword_course", goal: 35 * 3600, unitsPerAction: shiftSec, completionEffects: [
+      { type: "setFlag", flag: "technique_swordsmanship", value: true },
+      { type: "grantJournal", topicId: "topic_technique_swordsmanship" },
+      { type: "showDialogue", dialogueId: "dlg_learn_technique_swordsmanship" },
+    ] },
+    methods: [{ ...fieldwork, id: "m_continue_serah_sword_training", label: "Take the watch's training shift", baseTimeCostSec: shiftSec,
+      animationCategory: "train_swordsmanship", requirements: [{ ...showedForm, unmetHint: "Show Serah your form at the watch yard first this loop." }],
+    }],
+  });
+  events.push({
+    id: "evt_serah_accepts_returning_form", trigger: { type: "actionPerformed", actionId: demonstration }, repeatable: true,
+    hideActivity: true, effects: [{ type: "log", text: "Serah lets you skip the first line of the drill once she sees where you can start." }],
+  }, {
+    id: "evt_serah_sword_shift_starts", trigger: { type: "actionStarted", actionId: course }, repeatable: true,
+    hideActivity: true, effects: [{ type: "setLoopFlag", flag: "serah_sword_shift_spent", value: true }],
+  }, {
+    id: "evt_serah_sword_shift_first_complete", trigger: { type: "actionPerformed", actionId: course },
+    hideActivity: true, conditions: [flag("serah_course_practice_acknowledged", false)], effects: [
+      { type: "setFlag", flag: "serah_course_practice_acknowledged", value: true }, { type: "log", text: "Practice is teaching you again." },
+    ],
+  }, {
+    id: "evt_reconcile_old_serah_drill", trigger: { type: "stateRestored" }, repeatable: true, hideActivity: true,
+    conditions: [{ type: "skillCeilingAtLeast", skillId: "swordsmanship", value: 50 }],
+    effects: [{ type: "interruptActiveTask", actionId: "act_practice_watch_swordplay", logText: "Your previous watch drill has ended." }],
+  }, {
+    id: "evt_reconcile_serah_shift", trigger: { type: "stateRestored" }, repeatable: true, hideActivity: true,
+    conditions: [needsDemonstration],
+    effects: [{ type: "interruptActiveTask", actionId: course, logText: "Show Serah your current form before taking a training shift." }],
+  });
 
   flags.push("brandon_cooperage_known", "brandon_seam_lesson_known", "brandon_followed_this_loop");
   scene("act_notice_brandon", "Watch the man behind the cooperage", village,
@@ -115,7 +171,7 @@ export function installSkillTechniques(core: ContentPack, pack: ContentPack): vo
     id: "act_follow_brandon", displayName: "Follow the man through the Back Lanes",
     description: "Move with the noise from the cooperage. The longer you stay unheard, the more of his route you can study. You get one chance each loop.",
     regionId: village, category: "Stealth", exertion: "Light", persistence: ["loopLocalPhysicalOutcome", "persistentProgress"],
-    repeatable: false, visibleIf: [flag("brandon_cooperage_known"), { type: "loopFlag", flag: "brandon_followed_this_loop", equals: false }],
+    repeatable: false, visibleIf: [flag("brandon_cooperage_known"), flag(known("sneaking"), false), { type: "loopFlag", flag: "brandon_followed_this_loop", equals: false }],
     methods: [{ ...fieldwork, id: "m_follow_brandon", label: "Stay behind him while the lane is noisy", baseTimeCostSec: 600,
       skillRelationship: { skillId: "sneaking", performance: "none", pursuitSecPerCompetence: 60,
         practice: { quality: 6, challengeProfileId: "adaptive_self_practice" } },
@@ -148,7 +204,7 @@ export function installSkillTechniques(core: ContentPack, pack: ContentPack): vo
 
   function exercise(id: string, name: string, regionId: string, skillId: string, seconds: number, quality: number, visibleIf: Condition[]) {
     actions.push({ id, displayName: name, regionId, category: "Train", exertion: "None",
-      persistence: ["persistentProgress"], repeatable: true, visibleIf,
+      persistence: ["persistentProgress"], repeatable: true, visibleIf: [...visibleIf, belowIntermediate(skillId)],
       methods: [{ ...fieldwork, id: `m_${id.slice(4)}`, label: name, baseTimeCostSec: seconds,
         skillRelationship: { skillId, performance: "none", practice: { quality, challengeProfileId: "adaptive_self_practice" } },
       }],

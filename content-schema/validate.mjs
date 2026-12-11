@@ -39,7 +39,7 @@ const EFFECT_TYPES = new Set([
 const CONDITION_TYPES = new Set([
   "flag", "loopFlag", "aptitudeAtLeast", "aptitudeBelow", "journalTopic",
   "loopNumberAtLeast", "resourceAtLeast", "journalTopicCountAtLeast",
-  "loopState", "loreKnown", "region", "skillAtLeast", "skillKnown", "skillRankAtLeast", "skillCeilingBelow", "skillAtCurrentCeiling",
+  "loopState", "loreKnown", "region", "skillAtLeast", "skillKnown", "skillRankAtLeast", "skillRankBelow", "skillCeilingBelow", "skillCeilingAtLeast", "skillAtCurrentCeiling",
   "healthBelow", "needAbove",
 ]);
 const SOURCE_TYPES = new Set(["instruction", "dedicatedStudy", "appliedUse", "passiveExposure"]);
@@ -150,7 +150,9 @@ function checkConditions(file, where, conditions) {
       c.type === "skillAtLeast" ||
       c.type === "skillKnown" ||
       c.type === "skillRankAtLeast" ||
+      c.type === "skillRankBelow" ||
       c.type === "skillCeilingBelow" ||
+      c.type === "skillCeilingAtLeast" ||
       c.type === "skillAtCurrentCeiling"
     ) {
       if (typeof c.skillId !== "string" || c.skillId.trim().length === 0) {
@@ -170,17 +172,17 @@ function checkConditions(file, where, conditions) {
         );
       }
     }
-    if (c.type === "skillRankAtLeast" && !["Beginner", "Intermediate", "Expert", "Master", "Grandmaster"].includes(c.rank)) {
-      err(file, `${at}: skillRankAtLeast needs a defined Skill rank`);
+    if ((c.type === "skillRankAtLeast" || c.type === "skillRankBelow") && !["Beginner", "Intermediate", "Expert", "Master", "Grandmaster"].includes(c.rank)) {
+      err(file, `${at}: ${c.type} needs a defined Skill rank`);
     }
 
-    if (c.type === "skillCeilingBelow") {
+    if (c.type === "skillCeilingBelow" || c.type === "skillCeilingAtLeast") {
       const competenceMax = balance?.skillLearning?.competenceMax;
-      if (finiteAtLeast(c.value, 0, `${at}: skillCeilingBelow value`, true)) {
+      if (finiteAtLeast(c.value, 0, `${at}: ${c.type} value`, true)) {
         if (Number.isFinite(competenceMax) && c.value > competenceMax) {
           err(
             file,
-            `${at}: skillCeilingBelow value must be <= skillLearning.competenceMax`,
+            `${at}: ${c.type} value must be <= skillLearning.competenceMax`,
           );
         }
       }
@@ -930,7 +932,9 @@ function checkReferences(packs) {
         node.type === "skillAtLeast" ||
         node.type === "skillKnown" ||
         node.type === "skillRankAtLeast" ||
+        node.type === "skillRankBelow" ||
         node.type === "skillCeilingBelow" ||
+        node.type === "skillCeilingAtLeast" ||
         node.type === "skillAtCurrentCeiling"
       ) need(skills, node.skillId, file, where, "Skill");
       for (const value of Object.values(node)) refConditions(where, value);

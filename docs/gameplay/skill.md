@@ -194,7 +194,12 @@ Prototype ceiling vocabulary:
 | formal institution | 65–85 |
 | master-level sources + experience | 85–100 |
 
-For the first implemented vertical slice, Serah raises Swordsmanship from the ordinary resolved `C=25` to at least `C=50`. This does **not** move `S` merely because the lesson completed; future relevant practice must produce the competence gain. Higher-ceiling examples elsewhere in this design document remain future tuning, not Slice-6 behavior.
+Serah opens the coached band from `C=25` to `C=50`. The coached course advances
+it by lived watch training time. Thirty-five hours earn Intermediate and Power
+Slash, while each loop provides up to one eight-hour shift after the player
+shows their retained form. Ordinary sword drills and fights no longer fill this
+coached band. Their applicable familiarity and physical results still settle
+normally. Higher instruction belongs to later curricula.
 
 ### No hidden XP banking beyond the ceiling
 

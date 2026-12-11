@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { game, useGameRev } from "./gameInstance";
 import { fmt, fmtLoopTime } from "../engine/num";
 import { isSkillKnown } from "../engine/skills";
+import { focusedTrainingSpeed } from "../engine/modifiers";
 import { trackingIntroduced } from "./worldIntel";
 import { formatHealth, healthSeverity } from "../engine/health";
 import {
@@ -371,6 +372,7 @@ function CharacterPanel() {
   }, [loop.health, loop.healthDisclosed, loop.loopNumber, severity]);
   const region = g.content.regions[loop.currentRegionId];
   const task = loop.activeTask;
+  const trainingPlayback = focusedTrainingSpeed(g.content, task);
   const taskMethod =
     task?.kind === "action"
       ? (g.content.actions[task.id]?.methods.find(
@@ -561,6 +563,9 @@ function CharacterPanel() {
                 </div>
                 {task.kind === "action" && taskMethod && (
                   <div className="task-method">Approach: {taskMethod.label}</div>
+                )}
+                {trainingPlayback > 1 && (
+                  <div className="task-method">Focused training · {trainingPlayback.toFixed(1)}× playback</div>
                 )}
               </div>
               {canStopTask ? (
