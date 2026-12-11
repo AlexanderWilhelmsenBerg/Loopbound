@@ -1,5 +1,8 @@
 import type { FlagValue, LoopEndCause, SchoolId } from "./types";
 
+export const SKILL_RANKS = ["Beginner", "Intermediate", "Expert", "Master", "Grandmaster"] as const;
+export type SkillRank = (typeof SKILL_RANKS)[number];
+
 // ---------------------------------------------------------------------------
 // Content-pack schema (spec §9).
 // ---------------------------------------------------------------------------
@@ -14,6 +17,7 @@ export type Condition =
   | { type: "resourceAtLeast"; resourceId: string; amount: number }
   | { type: "skillAtLeast"; skillId: string; competence: number }
   | { type: "skillKnown"; skillId: string }
+  | { type: "skillRankAtLeast"; skillId: string; rank: SkillRank }
   | { type: "skillCeilingBelow"; skillId: string; value: number }
   | { type: "skillAtCurrentCeiling"; skillId: string }
   | { type: "healthBelow"; value: number }
@@ -285,6 +289,8 @@ export interface MethodSkillRelationship {
   performance: "time" | "none";
   /** For a timed method, double its Skill speed for each interval of competence. */
   doubleSpeedEvery?: number;
+  /** Additional lived seconds per competence before an observed subject detects the follower. */
+  pursuitSecPerCompetence?: number;
   /** When present, lived execution can also teach the referenced Skill. */
   practice?: SkillPracticeRelationship;
 }
@@ -572,6 +578,8 @@ export interface PerSkillLearningConfig {
 
 export interface SkillLearningConfig {
   competenceMax: number;
+  /** Maximum ceiling current instruction can grant. Previously earned ceilings remain valid. */
+  instructionCap?: number;
   /** Learning tuning is owned per Skill so future Skills can progress at different rates. */
   skills: Record<string, PerSkillLearningConfig>;
   performancePerCompetence: number;
@@ -634,6 +642,13 @@ export interface SkillDef {
   name: string;
   /** Broad transferable mundane competence domain. */
   description: string;
+  intermediateTechnique?: {
+    name: string;
+    description: string;
+    flag: string;
+    lessonActionId: string;
+    speed?: { multiplier: number; methodIds: string[] };
+  };
 }
 
 export interface ContentPack {

@@ -52,7 +52,21 @@
           "skillRelationship": {
             "skillId": "swordsmanship",
             "performance": "time",
-            "practice": { "quality": 1.5, "challengeProfileId": "adaptive_self_practice" }
+            "practice": { "quality": 8, "challengeProfileId": "adaptive_self_practice" }
+          }
+        },
+        {
+          "id": "m_watch_sword_full_rotation",
+          "label": "Stay for the watch's full rotation",
+          "primaryStat": "instruction:swordsmanship",
+          "animationCategory": "train_swordsmanship",
+          "baseTimeCostSec": 3600,
+          "discoveredIf": [{ "type": "skillKnown", "skillId": "swordsmanship" }],
+          "mastery": { "taskRepGain": 0, "groupRepGain": 0 },
+          "skillRelationship": {
+            "skillId": "swordsmanship",
+            "performance": "time",
+            "practice": { "quality": 8, "challengeProfileId": "adaptive_self_practice" }
           }
         }
       ]

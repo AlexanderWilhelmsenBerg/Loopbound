@@ -34,12 +34,38 @@ learning sources.
 
 ## Current Act I examples
 
-Serah can raise potential without granting competence. Following different
-tracks develops Tracking and teaches which signs matter. Maren's advice
-frames Mycology, while examining or tasting a fictional specimen can teach
-a fact about that specimen. Wild Herbology makes remembered patches useful.
-Alchemy applies that recognition to a dressing and a real commission.
-Field Dressing is a retained technique.
+Skills advance through Beginner, Intermediate, Expert, Master, and
+Grandmaster. Instruction allows practice beyond the previous ceiling. It gives
+no competence and capped practice gives no credit for a future rank. Act I
+instruction is capped at Intermediate. Later acts can introduce teachers who
+open higher ranks. Existing saves keep any valid competence and instruction
+they already earned.
+
+The Learning screen shows one progress bar per recognized Skill. At Beginner,
+the bar shows progress toward Intermediate and explains when instruction is
+needed. After the player reaches Intermediate it shows practice within that
+rank. A later rank appears only when instruction opens a path to it.
+
+Practice above the Beginner threshold unlocks an Intermediate lesson when the
+teacher's other conditions are met. Finishing the lesson grants a retained
+technique, separate from the Skill's numerical factor. The sword approach to
+the west sentry multiplies exact sentry familiarity, broad Combat familiarity,
+and Swordsmanship within the existing progression cap. Power Slash then applies
+a separate 2× multiplier. It uses the same timing when the sword approach is
+selected directly or in a compound action.
+
+| Skill | Intermediate technique | Act I application |
+| --- | --- | --- |
+| Swordsmanship | Serah's Power Slash | Double sword execution speed against the west sentry. |
+| Sneaking | Brandon's Slow Breath | Cross the known bandit watch gap faster. Following Brandon earns Sneaking for the time spent undetected. |
+| Tracking | Toren's Cartography | Add or remove personal marks on known places in Routes. Marks survive a loop and grant no discoveries. |
+| Hunting | Toren's Wind Direction | Follow a less exposed downwind approach to the Hollow boar. |
+| Mycology | Maren's Gill Check | Compare or gather known mushrooms faster. The specimen still has to be examined or tested to learn its effects. |
+| Herbology | Maren's Clean Cut | Gather glassleaf and silverstitch faster after finding the patches. |
+| Alchemy | Maren's Cold Fold | Prepare the known trail dressing faster with fresh ingredients. |
+| Magic Sense | The witch's Detect Magic | Passively notice faint workings and reveal optional inspections and a question about the tower. |
+
+Field Dressing remains a retained technique learned from Toren's existing lesson.
 
 [Skill rules](../gameplay/skill.md#1-core-learning-contract) ·
 [Wild herbs and Alchemy](../gameplay/wild-herbs-and-alchemy.md) ·

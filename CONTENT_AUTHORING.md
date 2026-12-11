@@ -788,6 +788,10 @@ The Learning screen shows the rank earned through practice and the rank opened b
 
 Learned Tracking speeds activities categorized as Explore. Learned Magic Sense speeds Study activities and the Schools exercises. A method that already uses the same Skill for time receives its bonus once. For a method on which practiced technique compounds, a timed `skillRelationship` may set a positive `doubleSpeedEvery` interval in competence points. The west sentry’s sword method uses 16. The combined progression speed cap still applies.
 
+Use `skillRankAtLeast` to require a recognized Skill at an earned rank with sufficient instruction. A new `raiseSkillCeilingAtLeast` value must fit the active `skillLearning.instructionCap`. Technique lessons in `src/content/skillTechniques.ts` require Intermediate plus any local evidence. A Skill's `intermediateTechnique` points to its persistent flag and lesson action. An optional list of method IDs lets the learned technique multiply their speed after the normal progression cap. Keep the encounter's regular requirements on any technique-specific method.
+
+For a pursuit that ends once the follower is noticed, an untimed Skill relationship can set `pursuitSecPerCompetence`. This extends the encounter's lived duration from its starting competence. Use the normal `skillRelationship.practice` to credit that time. A loop-local attempt flag can keep walking away from reopening the same pursuit that day.
+
 Act-1 redesign Slice 2a adds `act_practice_quiet_footwork` in Bellhollow after
 Serah's existing quiet-footwork capability is learned. The 600-second
 Train/Moderate drill uses `sneaking`, time performance, quality `1` and

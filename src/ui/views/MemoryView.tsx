@@ -7,7 +7,8 @@ import {
   masterySpeedMultiplier,
   practiceReps,
 } from "../../engine/modifiers";
-import { formatPositiveSkillGain, getSkillLearningSnapshot, isSkillKnown } from "../../engine/skills";
+import { getSkillLearningSnapshot, hasSkillTechnique, isSkillKnown } from "../../engine/skills";
+import { allConditionsMet } from "../../engine/conditions";
 
 function formatPractice(value: number): string {
   if (value < 10) return value.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
@@ -98,8 +99,7 @@ export function MemoryView() {
         <div className="card">
           <h3>Skills</h3>
           <div className="dim" style={{ marginBottom: 8 }}>
-            Skills begin at Beginner and progress through Intermediate, Expert, Master and Grandmaster.
-            A teacher opens the next rank, and practice earns it.
+            A teacher opens the next rank, and practice earns it. Learned techniques stay with you across loops.
           </div>
           {introducedTracking && (
             <div className="summary-row mastery-row">
@@ -113,24 +113,28 @@ export function MemoryView() {
           {knownSkills.map((skill) => {
             const learning = getSkillLearningSnapshot(g.state, g.content, skill.id);
             if (!learning) return null;
+            const { from, to, percent, awaitingTeacher } = learning.progress;
+            const band = to ? `${from} → ${to}` : `${from} practice`;
+            const technique = skill.intermediateTechnique;
+            const lesson = technique && g.content.actions[technique.lessonActionId];
+            const learned = hasSkillTechnique(g.state, g.content, skill.id);
+            const lessonAvailable = lesson && allConditionsMet(g.state, g.content, lesson.visibleIf ?? []);
             return (
               <div className="summary-row mastery-row" key={skill.id}>
                 <span className="mastery-row-main">
                   <strong>{skill.name}</strong>
                   <span> · {learning.rank}</span>
-                  <span className="dim"> · {learning.competence.toFixed(2)} competence</span>
-                  {learning.gainThisLoop > 0 && (
-                    <span className="done-tag mastery-loop-gain">+{formatPositiveSkillGain(learning.gainThisLoop)} this loop</span>
-                  )}
                   <span className="skill-learning-state">{skill.description}</span>
-                  <span className="skill-learning-state">
-                    {learning.trainingLimit !== "Beginner" && <>Training through {learning.trainingLimit} · </>}
-                    {learning.state === "Self-taught limit reached" && learning.trainingLimit !== "Beginner"
-                      ? "Current training limit reached" : learning.state}
-                  </span>
-                  {learning.state === "Self-taught limit reached" && (
-                    <span className="hint skill-limit-copy">Self-practice cannot currently improve broader {skill.name} further. New instruction or insight is required.</span>
+                  <span className="skill-band">{band} <span>{Math.floor(percent)}%</span></span>
+                  <progress className="skill-progress" aria-label={`${skill.name}: ${band}`} max={100} value={percent} />
+                  {awaitingTeacher && <span className="hint skill-limit-copy">{from === "Beginner"
+                    ? "Self-taught limit reached. Find an instructor to open Intermediate."
+                    : "Current training limit reached. More advanced instruction is needed."}</span>}
+                  {!awaitingTeacher && from === "Beginner" && percent === 100 && (
+                    <span className="hint">The lesson is open. Put it into practice to reach Intermediate.</span>
                   )}
+                  {learned && technique && <span className="skill-learning-state"><strong>{technique.name}</strong> · {technique.description}</span>}
+                  {lessonAvailable && <span className="hint">{lesson.displayName} in {g.content.regions[lesson.regionId]?.displayName}.</span>}
                 </span>
               </div>
             );

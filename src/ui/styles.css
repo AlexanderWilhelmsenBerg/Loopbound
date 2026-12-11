@@ -634,6 +634,8 @@ button.task-button.running:disabled { opacity: 1; border-color: var(--task-fill)
 
 .xp-bar { background: var(--bg-raise2); border-radius: 6px; height: 10px; overflow: hidden; }
 .xp-bar .fill { height: 100%; }
+.skill-band { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 0.45rem; }
+.skill-progress { display: block; width: 100%; height: 0.6rem; margin: 0.25rem 0; accent-color: var(--accent); }
 
 /* ---- map ------------------------------------------------------------------- */
 

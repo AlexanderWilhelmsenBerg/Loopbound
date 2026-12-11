@@ -50,6 +50,12 @@ The playable material below refers to the composed Act I content, including the 
 
 **Author direction.** He wants an honest reading of the ground before anyone acts on it and can wait out a pupil who is telling a better story than the evidence. He uses short lists for instruction. He gets more talkative when putting someone to work or seeing them safely through. “Wind first. Cover second. Somewhere to run before either.” See [`dlg_tracking_lesson` and `dlg_hunting_lesson`](../../../src/content/story/bellhollow.json), and [`dlg_bram_handcart`](../../../src/content/story/forest-path.json).
 
+### Brandon
+
+**On screen.** A thief works the lanes behind the cooperage. He moves with the clatter of the hoops and notices the protagonist when they step in the quiet. He gives his name after the catch and later teaches Slow Breath.
+
+**Author direction.** He has a dry voice and is exact about the single sound that gave someone away. Let him notice patience before he offers advice. Serah corrects where the foot takes weight. Brandon teaches when it is safe to take a step. See [Brandon's scenes](../../../src/content/skillTechniques.ts).
+
 ### Bess Orm
 
 **On screen.** Bess gets Poll's load under the alder roots after a pin snaps, notices the caught cloth while looking for the pin, and lends the protagonist her spare sack. The rescue can make use of the sack in the same loop.

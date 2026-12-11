@@ -15,6 +15,7 @@ const stops = [
     "act_learn_measure_and_recovery_from_serah", "act_learn_quiet_footwork_from_serah", "act_practice_quiet_footwork",
     "act_learn_listening_step_from_serah", "act_learn_tracking_from_toren", "act_learn_hunting_from_toren",
     "act_learn_field_dressing_from_toren", "act_trade_toren_boar_tusks",
+    "act_learn_technique_swordsmanship", "act_learn_technique_tracking", "act_learn_technique_hunting", "act_practice_tracks_with_toren",
   ] },
   { id: "study", name: "Sema’s study hall", x: 99, y: 45, actions: [
     "act_ask_sema_about_archive", "act_show_sema_lanterncap", "act_deliver_sema_materials",
@@ -26,8 +27,12 @@ const stops = [
     "act_maren_lay_out_wild_herbs", "act_brew_trail_dressing", "act_brew_known_trail_dressing",
     "act_compare_leaf_cuts_with_maren", "act_scroll_life_intro", "act_visit_bram_at_maren", "act_speak_with_bram_after_rest",
     "act_ask_bram_about_nella",
+    "act_learn_technique_mycology", "act_learn_technique_herbology", "act_learn_technique_alchemy",
+    "act_practice_dressing_fold", "act_practice_sorting_leaf_cuts",
   ] },
-  { id: "backLanes", name: "Back Lanes", x: 29, y: 26, poi: "poi_bellhollow_back_lanes" },
+  { id: "backLanes", name: "Back Lanes", x: 29, y: 26, poi: "poi_bellhollow_back_lanes", actions: [
+    "act_notice_brandon", "act_follow_brandon", "act_ask_brandon_about_timing", "act_learn_technique_sneaking",
+  ] },
   { id: "bellLoft", name: "Bell Loft", x: 70, y: 28, poi: "poi_bellhollow_bell_loft", actions: ["act_fix_pike_rope_guide"] },
 ] as const;
 

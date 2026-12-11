@@ -446,7 +446,7 @@
             "skillId": "mycology",
             "performance": "time",
             "practice": {
-              "quality": 1,
+              "quality": 3,
               "challengeProfileId": "adaptive_self_practice"
             }
           }
@@ -486,7 +486,7 @@
             "skillId": "hunting",
             "performance": "time",
             "practice": {
-              "quality": 1,
+              "quality": 3,
               "challengeProfileId": "adaptive_self_practice"
             }
           }

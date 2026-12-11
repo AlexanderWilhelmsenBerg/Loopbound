@@ -690,6 +690,15 @@ function MethodBreakdown({ action, method }: { action: ActionDef; method: Action
   const activitySkill = progression.activitySkillId && progression.activitySkillSpeed > 1
     ? g.content.skills[progression.activitySkillId] : null;
 
+  if (skill && method.skillRelationship?.pursuitSecPerCompetence !== undefined) {
+    return <details className="progression-detail" id={`progression-${action.id}-${method.id}`}>
+      <summary>Why this time?</summary>
+      <div className="hint">{isSkillKnown(g.state, skill.id)
+        ? `More ${skill.name} practice lets you keep following longer before you're noticed.`
+        : "Moving quietly lets you follow longer before you're noticed."}</div>
+    </details>;
+  }
+
   return (
     <details className="progression-detail" id={`progression-${action.id}-${method.id}`}>
       <summary>Why this time?</summary>
@@ -698,7 +707,8 @@ function MethodBreakdown({ action, method }: { action: ActionDef; method: Action
         {groupName ? ` · ${groupName} familiarity ${mastery.groupSpeed.toFixed(2)}×` : ""}
         {showSkill ? ` · ${skill.name} ${progression.skillSpeed.toFixed(2)}×` : ""}
         {activitySkill ? ` · ${activitySkill.name} ${progression.activitySkillSpeed.toFixed(2)}×` : ""}
-        {showSkill || activitySkill ? ` · progression ${progression.totalSpeed.toFixed(2)}×` : ""}
+        {progression.techniques.map(technique => ` · ${technique.name} ${technique.multiplier.toFixed(2)}×`).join("")}
+        {showSkill || activitySkill || progression.techniques.length > 0 ? ` · progression ${progression.totalSpeed.toFixed(2)}×` : ""}
       </div>
     </details>
   );

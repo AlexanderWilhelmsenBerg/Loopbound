@@ -1,3 +1,7 @@
+import {
+  SKILL_RANKS,
+  type SkillRank,
+} from "../model/content";
 import type {
   ActionMethod,
   ContentIndex,
@@ -56,9 +60,10 @@ export interface SkillLearningSnapshot {
   trainingLimit: SkillRank;
   gainThisLoop: number;
   state: SkillLearningState;
+  progress: { from: SkillRank; to?: SkillRank; percent: number; awaitingTeacher: boolean };
 }
 
-export type SkillRank = "Beginner" | "Intermediate" | "Expert" | "Master" | "Grandmaster";
+export type { SkillRank } from "../model/content";
 
 /** The self-taught limit belongs to each discipline. A lesson opens the next
  * band; the player enters that band by practicing beyond the previous limit. */
@@ -180,6 +185,7 @@ export function raiseSkillCeilingAtLeast(
   if (!Number.isFinite(value) || value <= 0 || value > competenceMax) return false;
 
   const current = getSkillCeiling(state, content, skillId);
+  if (value > (content.balance.skillLearning.instructionCap ?? competenceMax)) return false;
   const next = Math.max(current, value);
   if (next === current) return true;
   return setSkillCeiling(state, content, skillId, next);
@@ -227,15 +233,41 @@ export function getSkillLearningSnapshot(
   if (!tuning) return null;
   const competence = getSkillCompetence(state, skillId);
   const ceiling = getSkillCeiling(state, content, skillId);
+  const rank = skillRank(competence, tuning.selfTaughtCeiling);
+  const trainingLimit = skillRank(ceiling, tuning.selfTaughtCeiling);
+  const rankIndex = SKILL_RANKS.indexOf(rank);
+  const limits = [tuning.selfTaughtCeiling, 50, 70, 85, content.balance.skillLearning.competenceMax];
+  const bandStart = limits[rankIndex - 1] ?? 0;
+  const bandEnd = Math.max(bandStart, Math.min(ceiling, limits[rankIndex]));
+  const nextRank = SKILL_RANKS[rankIndex + 1];
   return {
     skillId,
     competence,
     ceiling,
-    rank: skillRank(competence, tuning.selfTaughtCeiling),
-    trainingLimit: skillRank(ceiling, tuning.selfTaughtCeiling),
+    rank,
+    trainingLimit,
     gainThisLoop: getSkillGainThisLoop(state, skillId),
     state: classifySkillLearningState(competence, ceiling),
+    progress: {
+      from: rank,
+      to: rankIndex === 0 || SKILL_RANKS.indexOf(trainingLimit) > rankIndex ? nextRank : undefined,
+      percent: bandEnd > bandStart ? 100 * Math.min(1, Math.max(0, (competence - bandStart) / (bandEnd - bandStart))) : 100,
+      awaitingTeacher: nextRank !== undefined && competence >= ceiling,
+    },
   };
+}
+
+export function hasSkillTechnique(state: GameState, content: ContentIndex, skillId: string): boolean {
+  const technique = content.skills[skillId]?.intermediateTechnique;
+  return !!technique && state.flags[technique.flag] === true;
+}
+
+export function methodSkillTechniques(state: GameState, content: ContentIndex, method: ActionMethod) {
+  return Object.values(content.skills).flatMap(skill => {
+    const technique = skill.intermediateTechnique;
+    return technique?.speed?.methodIds.includes(method.id) && hasSkillTechnique(state, content, skill.id)
+      ? [{ name: technique.name, multiplier: technique.speed.multiplier }] : [];
+  });
 }
 
 function competenceSpeed(

@@ -491,10 +491,43 @@ test("Sneaking instruction, legacy access and plateau stay truthful at 400px / 1
   await expect(practice.locator("details.progression-detail")).toContainText("Sneaking 1.30×");
   await nav.getByRole("button", { name: /Learning/ }).click();
   const skill = page.locator(".mastery-row", { hasText: "Sneaking" });
-  await expect(skill).toContainText("30.00 competence");
+  await expect(skill.getByRole("progressbar", { name: "Sneaking: Beginner → Intermediate" })).toHaveAttribute("value", "100");
   await expect(skill).toContainText("Self-taught limit reached");
-  await expect(skill).toContainText("New instruction or insight is required.");
-  await expect(skill).not.toContainText("+0.00");
+  await expect(skill).toContainText("Find an instructor to open Intermediate.");
+  await expect(skill).not.toContainText("Expert");
+  await expectFits(page);
+
+  save.persistent.progress["skill:sneaking:ceiling"] = 50;
+  save.persistent.progress["skill:sneaking:competence"] = 34;
+  save.flags.technique_sneaking = true;
+  await importSave(page, nav, save);
+  await nav.getByRole("button", { name: /Learning/ }).click();
+  await expect(skill.getByRole("progressbar", { name: "Sneaking: Intermediate practice" })).toHaveAttribute("value", "20");
+  await expect(skill.getByRole("progressbar")).toHaveCount(1);
+  await expect(skill).toContainText("Slow Breath");
+  await expect(skill).not.toContainText("Expert");
+});
+
+test("Toren's Cartography lets you mark known places at phone width", async ({ page }) => {
+  await page.clock.install();
+  const { nav, save } = await bellhollowFixture(page);
+  save.flags.map_known_village_bellhollow = true;
+  save.persistent.progress["skill:tracking:known"] = 1;
+  save.persistent.progress["skill:tracking:ceiling"] = 50;
+  save.persistent.progress["skill:tracking:competence"] = 16;
+  await importSave(page, nav, save);
+  await page.locator("#world-action-act_learn_technique_tracking").getByRole("button").first().click();
+  await page.clock.runFor(5000);
+  const dialogue = page.locator(".dialogue-box");
+  await expect(dialogue).toBeVisible();
+  for (let i = 0; i < 8 && await dialogue.isVisible(); i++) {
+    await dialogue.getByRole("button").first().click();
+  }
+  await nav.getByRole("button", { name: /Routes/ }).click();
+  await page.getByLabel("Known destinations").selectOption("village_bellhollow");
+  await page.getByRole("button", { name: "Mark this place on your map" }).click();
+  await expect(page.getByRole("button", { name: /Bellhollow.*marked on your map/ })).toBeVisible();
+  expect((await exportSave(page, nav)).persistent.progress["cartography:village_bellhollow"]).toBe(1);
   await expectFits(page);
 });
 
@@ -521,8 +554,9 @@ test("Sneaking cancellation retains learning without recognition until positive 
   await expect(nav.getByRole("button", { name: /Learning/ })).toBeVisible({ timeout: 15_000 });
   await nav.getByRole("button", { name: /Learning/ }).click();
   const skill = page.locator(".mastery-row", { hasText: "Sneaking" });
-  await expect(skill).toContainText("competence");
-  await expect(skill).toContainText("this loop");
+  const rank = skill.getByRole("progressbar", { name: "Sneaking: Beginner → Intermediate" });
+  await expect(rank).toBeVisible();
+  expect(Number(await rank.getAttribute("value"))).toBeGreaterThan(0);
   await expect(page.getByRole("heading", { name: "Mastery / Familiarity" })).toBeVisible();
   await expectFits(page);
 });

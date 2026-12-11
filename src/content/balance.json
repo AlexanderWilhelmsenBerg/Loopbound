@@ -90,6 +90,7 @@
   },
   "skillLearning": {
     "competenceMax": 100,
+    "instructionCap": 50,
     "skills": {
       "swordsmanship": {
         "selfTaughtCeiling": 25,

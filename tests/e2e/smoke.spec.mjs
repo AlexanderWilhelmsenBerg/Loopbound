@@ -216,10 +216,9 @@ test("recognized Swordsmanship becomes Learning and stays usable at 400px / 1.3x
   await expect(page.getByRole("heading", { name: "Learning" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Skills" })).toBeVisible();
   await expect(page.getByText("Swordsmanship", { exact: true })).toBeVisible();
-  await expect(page.getByText(/10\.00 competence/)).toBeVisible();
+  await expect(page.getByRole("progressbar", { name: "Swordsmanship: Beginner → Intermediate" })).toHaveAttribute("value", "40");
   await expect(page.locator(".mastery-row").filter({ hasText: "Swordsmanship" })).toContainText("Beginner");
-  await expect(page.getByText("+<0.01 this loop", { exact: true })).toBeVisible();
-  await expect(page.getByText("+0.00 this loop", { exact: true })).toHaveCount(0);
+  await expect(page.locator(".mastery-row").filter({ hasText: "Swordsmanship" }).getByRole("progressbar")).toHaveCount(1);
   await expect(page.getByRole("heading", { name: "Mastery / Familiarity" })).toBeVisible();
   await expect(page.getByText(/Serah|Bellhollow/i)).toHaveCount(0);
 

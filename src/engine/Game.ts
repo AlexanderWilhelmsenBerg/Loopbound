@@ -24,6 +24,7 @@ import type {
 } from "../model/types";
 import { emptyPersistent } from "../model/types";
 import { allConditionsMet, conditionMet } from "./conditions";
+import { hasSkillTechnique } from "./skills";
 import {
   applyEffects,
   evaluateEvents,
@@ -979,6 +980,24 @@ export class Game {
     if (this.discloseFromProjection(projectSurvival(this.state, this.content, exertion, duration))) {
       this.notify();
     }
+  }
+
+  canMarkRoute(regionId: string): boolean {
+    return !this.state.loop.ended && hasSkillTechnique(this.state, this.content, "tracking") &&
+      !!this.content.regions[regionId] && regionKnown(this.state, this.content, regionId);
+  }
+
+  isRouteMarked(regionId: string): boolean {
+    return this.state.persistent.progress[`cartography:${regionId}`] === 1;
+  }
+
+  toggleRouteMark(regionId: string): boolean {
+    if (!this.canMarkRoute(regionId)) return false;
+    const key = `cartography:${regionId}`;
+    if (this.isRouteMarked(regionId)) delete this.state.persistent.progress[key];
+    else this.state.persistent.progress[key] = 1;
+    this.notify();
+    return true;
   }
 
   survivalProjection(exertion: ActionExertion, durationSec: number): SurvivalProjection {

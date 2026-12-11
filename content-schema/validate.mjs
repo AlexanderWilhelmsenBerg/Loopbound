@@ -39,7 +39,7 @@ const EFFECT_TYPES = new Set([
 const CONDITION_TYPES = new Set([
   "flag", "loopFlag", "aptitudeAtLeast", "aptitudeBelow", "journalTopic",
   "loopNumberAtLeast", "resourceAtLeast", "journalTopicCountAtLeast",
-  "loopState", "loreKnown", "region", "skillAtLeast", "skillKnown", "skillCeilingBelow", "skillAtCurrentCeiling",
+  "loopState", "loreKnown", "region", "skillAtLeast", "skillKnown", "skillRankAtLeast", "skillCeilingBelow", "skillAtCurrentCeiling",
   "healthBelow", "needAbove",
 ]);
 const SOURCE_TYPES = new Set(["instruction", "dedicatedStudy", "appliedUse", "passiveExposure"]);
@@ -149,6 +149,7 @@ function checkConditions(file, where, conditions) {
     if (
       c.type === "skillAtLeast" ||
       c.type === "skillKnown" ||
+      c.type === "skillRankAtLeast" ||
       c.type === "skillCeilingBelow" ||
       c.type === "skillAtCurrentCeiling"
     ) {
@@ -168,6 +169,9 @@ function checkConditions(file, where, conditions) {
           `${at}: skillAtLeast competence must be a finite number greater than zero`,
         );
       }
+    }
+    if (c.type === "skillRankAtLeast" && !["Beginner", "Intermediate", "Expert", "Master", "Grandmaster"].includes(c.rank)) {
+      err(file, `${at}: skillRankAtLeast needs a defined Skill rank`);
     }
 
     if (c.type === "skillCeilingBelow") {
@@ -305,7 +309,7 @@ function checkEffects(file, where, effects) {
       }
     }
     if (e.type === "raiseSkillCeilingAtLeast") {
-      const competenceMax = balance?.skillLearning?.competenceMax;
+      const competenceMax = balance?.skillLearning?.instructionCap ?? balance?.skillLearning?.competenceMax;
       if (typeof e.skillId !== "string" || e.skillId.trim().length === 0) {
         err(file, `${where}: raiseSkillCeilingAtLeast needs non-empty skillId`);
       }
@@ -315,7 +319,7 @@ function checkEffects(file, where, effects) {
         e.value <= 0 ||
         (Number.isFinite(competenceMax) && e.value > competenceMax)
       ) {
-        err(file, `${where}: raiseSkillCeilingAtLeast value must be finite, > 0 and <= skillLearning.competenceMax`);
+        err(file, `${where}: raiseSkillCeilingAtLeast value must be finite, > 0 and within the instruction cap`);
       }
     }
   }
@@ -574,6 +578,10 @@ function checkPack(file, pack) {
           if (relationship.doubleSpeedEvery !== undefined &&
             (relationship.performance !== "time" || !Number.isFinite(relationship.doubleSpeedEvery) || relationship.doubleSpeedEvery <= 0)) {
             err(file, `${where}/${m.id}: doubleSpeedEvery requires time performance and a finite positive interval`);
+          }
+          if (relationship.pursuitSecPerCompetence !== undefined &&
+            (relationship.performance !== "none" || !Number.isFinite(relationship.pursuitSecPerCompetence) || relationship.pursuitSecPerCompetence <= 0)) {
+            err(file, `${where}/${m.id}: pursuitSecPerCompetence requires a positive number and no time performance`);
           }
           if (relationship.practice !== undefined) {
             const practice = relationship.practice;
@@ -921,6 +929,7 @@ function checkReferences(packs) {
       if (
         node.type === "skillAtLeast" ||
         node.type === "skillKnown" ||
+        node.type === "skillRankAtLeast" ||
         node.type === "skillCeilingBelow" ||
         node.type === "skillAtCurrentCeiling"
       ) need(skills, node.skillId, file, where, "Skill");
@@ -1141,6 +1150,9 @@ if (balance) {
     const competenceMax = learning.competenceMax;
     if (typeof competenceMax !== "number" || !Number.isFinite(competenceMax) || competenceMax <= 0 || competenceMax > 100) {
       err("balance.json", "skillLearning.competenceMax must be a finite number > 0 and <= 100");
+    }
+    if (learning.instructionCap !== undefined && (!Number.isFinite(learning.instructionCap) || learning.instructionCap <= 0 || learning.instructionCap > competenceMax)) {
+      err("balance.json", "skillLearning.instructionCap must be positive and no greater than competenceMax");
     }
     if (typeof learning.performancePerCompetence !== "number" || !Number.isFinite(learning.performancePerCompetence) || learning.performancePerCompetence < 0) {
       err("balance.json", "skillLearning.performancePerCompetence must be a finite number >= 0");

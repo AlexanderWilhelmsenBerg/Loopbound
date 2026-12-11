@@ -1,4 +1,4 @@
-import type { Condition, ContentIndex } from "../model/content";
+import { SKILL_RANKS, type Condition, type ContentIndex } from "../model/content";
 import type { GameState } from "../model/types";
 import {
   getSkillCeiling,
@@ -54,6 +54,12 @@ export function conditionMet(state: GameState, content: ContentIndex, c: Conditi
       );
     case "skillKnown":
       return validSkillReference(content, c.skillId) && isSkillKnown(state, c.skillId);
+    case "skillRankAtLeast": {
+      const minimum = SKILL_RANKS.indexOf(c.rank);
+      const skill = validSkillReference(content, c.skillId) && getSkillLearningSnapshot(state, content, c.skillId);
+      return minimum >= 0 && !!skill && isSkillKnown(state, c.skillId) &&
+        SKILL_RANKS.indexOf(skill.rank) >= minimum && SKILL_RANKS.indexOf(skill.trainingLimit) >= minimum;
+    }
     case "skillCeilingBelow": {
       if (!validSkillReference(content, c.skillId)) return false;
       const competenceMax = content.balance?.skillLearning?.competenceMax;

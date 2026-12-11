@@ -60,6 +60,7 @@ describe("Slice 5 Skill learning sources and formula", () => {
     expect(sources).toEqual([
       "act_fight_bandit_sentry/method_sword",
       "act_practice_watch_swordplay/m_watch_sword_drill",
+      "act_practice_watch_swordplay/m_watch_sword_full_rotation",
       "act_train_swordplay/m_drill",
     ]);
     expect(content.actions.act_train_swordplay.methods[0].skillRelationship).toEqual({

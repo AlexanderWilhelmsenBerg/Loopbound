@@ -10,7 +10,7 @@ import type {
 } from "../model/content";
 import type { GameState, SchoolId } from "../model/types";
 import { allConditionsMet } from "./conditions";
-import { learnedSkillSpeed, skillPerformanceSpeed } from "./skills";
+import { getSkillCompetence, learnedSkillSpeed, methodSkillTechniques, skillPerformanceSpeed } from "./skills";
 
 // ---------------------------------------------------------------------------
 // Automatic mastery
@@ -212,6 +212,8 @@ export interface ActionProgressionBreakdown {
   skillSpeed: number;
   activitySkillId: string | null;
   activitySkillSpeed: number;
+  techniqueSpeed: number;
+  techniques: { name: string; multiplier: number }[];
   totalSpeed: number;
 }
 
@@ -233,12 +235,16 @@ export function actionProgressionBreakdown(
     ? learnedSkillSpeed(state, content, activitySkillId)
     : 1;
   const cap = Math.max(1, content.balance.skillLearning?.combinedProgressionMaxSpeed ?? 8);
+  const techniques = methodSkillTechniques(state, content, method);
+  const techniqueSpeed = techniques.reduce((speed, technique) => speed * technique.multiplier, 1);
   return {
     mastery,
     skillSpeed,
     activitySkillId,
     activitySkillSpeed,
-    totalSpeed: Math.min(cap, mastery.totalSpeed * skillSpeed * activitySkillSpeed),
+    techniqueSpeed,
+    techniques,
+    totalSpeed: Math.min(cap, mastery.totalSpeed * skillSpeed * activitySkillSpeed) * techniqueSpeed,
   };
 }
 
@@ -482,7 +488,11 @@ export function effectiveActionTimeSec(
       : method.baseTimeCostSec;
   const progression = actionProgressionBreakdown(state, content, action, method);
   const methodFactor = methodTimeMultiplier(state, content, method);
-  let effective = Math.max(1, (solvedBase * methodFactor) / progression.totalSpeed);
+  const pursuit = method.skillRelationship;
+  const pursuitTime = pursuit?.pursuitSecPerCompetence
+    ? pursuit.pursuitSecPerCompetence * Math.min(getSkillCompetence(state, pursuit.skillId), content.balance.skillLearning.competenceMax)
+    : 0;
+  let effective = Math.max(1, ((solvedBase + pursuitTime) * methodFactor) / progression.totalSpeed);
 
   if (action.actionKind === "search" && action.depositId) {
     const growth = content.balance.search?.timeGrowth ?? 1.6;
