@@ -50,3 +50,13 @@ npm audit --omit=dev --audit-level=high
 ```
 
 A local pass is useful development evidence, but it does not replace the exact-head GitHub Actions result on the pull request.
+
+
+## BookWave game bundles
+
+After this workflow configuration lands on the default branch, a successful
+core verification can produce a private Actions artifact for BookWave's
+embedded game. The package worker checks out the verified PR head or current
+main commit and records its full revision in the bundle. Debug can request a
+build for a specific PR from the same worker. Release only consumes main
+bundles. APKs, public releases, and game saves are outside this packaging job.

@@ -1,0 +1,70 @@
+name: Package Loopbound for BookWave
+
+on:
+  workflow_run:
+    workflows: ["Loopbound PR verification"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "Loopbound pull request number"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  package:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'pull_request')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: node:22.23.2-bookworm@sha256:673fce836d5a9185da33352682bfedb17c174d016370d08616748dff76fda862
+    steps:
+      - name: Resolve the game revision
+        id: source
+        env:
+          PR: ${{ inputs.pr }}
+          VERIFIED_SHA: ${{ github.event.workflow_run.head_sha }}
+          READ_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          sha="$VERIFIED_SHA"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            case "$PR" in ''|*[!0-9]*) exit 1 ;; esac
+            curl -fsS -H "Authorization: Bearer $READ_TOKEN" \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pulls/$PR" -o /tmp/bookwave-pr.json
+            sha=$(node -p 'require("/tmp/bookwave-pr.json").head.sha')
+          fi
+          printf '%s' "$sha" | grep -Eq '^[a-f0-9]{40}$'
+          printf 'sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
+      - name: Check out only the selected game revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ steps.source.outputs.sha }}
+          persist-credentials: false
+      - name: Validate and build the game
+        env:
+          EXPECTED_SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          env -u GITHUB_TOKEN -u GH_TOKEN -u FORGEJO_TOKEN npm ci --no-audit --no-fund
+          env -u GITHUB_TOKEN -u GH_TOKEN -u FORGEJO_TOKEN npm run validate:content
+          env -u GITHUB_TOKEN -u GH_TOKEN -u FORGEJO_TOKEN npm test
+          env -u GITHUB_TOKEN -u GH_TOKEN -u FORGEJO_TOKEN npm run build
+          test -d dist && test ! -L dist
+          test -z "$(find dist -type l -print -quit)"
+          printf '%s\n' "$EXPECTED_SHA" > dist/BOOKWAVE_LOOPBOUND_VERSION
+      - name: Store the game bundle in private Loopbound Actions
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bookwave-game-pr-${{ steps.source.outputs.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
