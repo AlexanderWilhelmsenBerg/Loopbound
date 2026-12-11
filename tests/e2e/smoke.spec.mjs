@@ -38,6 +38,31 @@ test("boots, selects a character, and navigates the main screens", async ({ page
   await expect(page.getByRole("heading", { name: "Journal" })).toBeVisible();
 });
 
+test("Wipe save uses an in-game confirmation and Cancel keeps the character", async ({ page }) => {
+  const nativeDialogs = [];
+  page.on("dialog", async (dialog) => {
+    nativeDialogs.push(dialog.type());
+    await dialog.dismiss();
+  });
+  await page.getByRole("button", { name: "A boy", exact: true }).click();
+  await closeDialogue(page);
+  await page.getByRole("navigation", { name: "Game screens" }).getByRole("button", { name: /Settings/ }).click();
+
+  const wipe = page.getByRole("button", { name: "Wipe save", exact: true });
+  await wipe.click();
+  const confirm = page.getByRole("dialog", { name: "Erase this save?" });
+  await confirm.getByRole("button", { name: "Cancel" }).click();
+  await expect(wipe).toBeFocused();
+  await expect(page.getByRole("button", { name: "A boy", exact: true })).toHaveCount(0);
+
+  await wipe.click();
+  await confirm.getByRole("button", { name: "Erase save" }).click();
+  await expect(page.getByRole("button", { name: "A boy", exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "A boy", exact: true })).toBeVisible();
+  expect(nativeDialogs).toEqual([]);
+});
+
 test("Content Studio renders resolved content and can apply a safe live edit", async ({ page }) => {
   await page.getByRole("button", { name: "A girl" }).click();
   await closeDialogue(page);

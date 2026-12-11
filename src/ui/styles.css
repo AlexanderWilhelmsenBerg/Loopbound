@@ -785,6 +785,13 @@ button.method-choice { width: 100%; }
 }
 .summary-box h2 { font-family: var(--font); color: var(--accent); font-size: 1.4em; }
 .summary-box .flavor { font-family: var(--font); font-style: italic; color: var(--text-dim); }
+.confirm-dialog {
+  width: min(420px, calc(100% - 24px)); max-width: none;
+  margin: auto; padding: 0; border: 0;
+  background: transparent; color: inherit;
+}
+.confirm-dialog::backdrop { background: rgba(10, 8, 18, 0.78); }
+.confirm-dialog p { margin: 0; }
 .summary-section { border-top: 1px solid var(--border); padding-top: 10px; }
 .summary-section h4 { color: var(--accent-soft); text-transform: uppercase; font-size: 0.78em; letter-spacing: 0.1em; margin-bottom: 6px; }
 .summary-row { display: flex; justify-content: space-between; font-size: 0.92em; padding: 2px 0; gap: 10px; }

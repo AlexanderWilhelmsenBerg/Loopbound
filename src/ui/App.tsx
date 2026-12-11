@@ -24,6 +24,7 @@ import { JournalView } from "./views/JournalView";
 import { SettingsView } from "./views/SettingsView";
 import { DialogueOverlay } from "./overlays/DialogueOverlay";
 import { SummaryModal } from "./overlays/SummaryModal";
+import { ConfirmDialog } from "./overlays/ConfirmDialog";
 
 type Tab = "world" | "map" | "schools" | "memory" | "journal" | "settings";
 
@@ -41,8 +42,14 @@ export function App() {
   const [tab, setTab] = useState<Tab>("world");
   const [routeFocus, setRouteFocus] = useState<string>();
   const [focusInkcap, setFocusInkcap] = useState(false);
+  const [confirmation, setConfirmation] = useState<"loop" | "save" | null>(null);
+  const [eraseStatus, setEraseStatus] = useState<"ready" | "working" | "failed">("ready");
   const g = game();
   const summaryOpen = g.summary !== null;
+  useEffect(() => {
+    g.setConfirmationPending(confirmation !== null && !summaryOpen);
+    return () => g.setConfirmationPending(false);
+  }, [confirmation, g, summaryOpen]);
 
   // A journal topic announces itself with a toast, and a toast a player misses
   // is a piece of story they never learn exists. The count is not persisted:
@@ -69,7 +76,7 @@ export function App() {
         fontSize: `calc(15px * ${g.state.settings.textScale})`,
       }}
     >
-      <TopBar inert={summaryOpen} />
+      <TopBar inert={summaryOpen} onReset={() => setConfirmation("loop")} />
       <main className="main" inert={summaryOpen ? true : undefined}>
         <div className="view" style={{ marginBottom: 14 }}>
           <CharacterPanel />
@@ -83,7 +90,7 @@ export function App() {
           setRouteFocus(id);
           setTab("map");
         }} />}
-        {tab === "settings" && <SettingsView />}
+        {tab === "settings" && <SettingsView onWipe={() => setConfirmation("save")} />}
       </main>
       <nav
         className="tabs"
@@ -112,6 +119,35 @@ export function App() {
       </nav>
       <DialogueOverlay />
       <SummaryModal />
+      {confirmation && !summaryOpen && (
+        <ConfirmDialog
+          title={confirmation === "loop" ? "End this loop?" : "Erase this save?"}
+          description={confirmation === "loop"
+            ? "You’ll keep your experience and knowledge. Your supplies and position will reset."
+            : "This erases the current character, loops, and journal."}
+          confirmLabel={confirmation === "loop" ? "End loop" : eraseStatus === "working" ? "Erasing…" : "Erase save"}
+          busy={eraseStatus === "working"}
+          error={eraseStatus === "failed" ? "The save could not be erased. Try again or cancel." : undefined}
+          onCancel={() => {
+            setConfirmation(null);
+            setEraseStatus("ready");
+          }}
+          onConfirm={async () => {
+            if (confirmation === "loop") {
+              setConfirmation(null);
+              g.voluntaryReset();
+              return;
+            }
+            setEraseStatus("working");
+            if (await g.wipeSave()) {
+              setConfirmation(null);
+              setEraseStatus("ready");
+            } else {
+              setEraseStatus("failed");
+            }
+          }}
+        />
+      )}
       <Toasts />
     </div>
   );
@@ -572,7 +608,7 @@ function formatWorldClock(sec: number): string {
   return `Day ${day} · ${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 }
 
-function TopBar({ inert = false }: { inert?: boolean }) {
+function TopBar({ inert = false, onReset }: { inert?: boolean; onReset: () => void }) {
   useGameRev();
   const g = game();
   const loop = g.state.loop;
@@ -619,15 +655,7 @@ function TopBar({ inert = false }: { inert?: boolean }) {
               ? "The first bound loop must end in death before voluntary resets make sense."
               : "Voluntary reset — keep retained experience, magic aptitude and knowledge"
           }
-          onClick={() => {
-            if (
-              window.confirm(
-                "Let go of this loop? Retained experience, magic aptitude and learned knowledge survive; resources and position reset.",
-              )
-            ) {
-              g.voluntaryReset();
-            }
-          }}
+          onClick={onReset}
           aria-label="Voluntary reset"
         >
           ↺

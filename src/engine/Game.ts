@@ -125,6 +125,7 @@ export class Game {
 
   private adapter: SaveAdapter | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
+  protected confirmationPending = false;
   private lastTickReal = 0;
   private sinceAutosaveSec = 0;
   private toastSeq = 0;
@@ -144,6 +145,7 @@ export class Game {
    *  must not replay, and a restored dialogue resumes without re-logging. */
   private loggedDialogueLines = new Set<string>();
   private saveChain: Promise<void> = Promise.resolve();
+  private pendingSaveWipe: Promise<boolean> | null = null;
 
   constructor(content: ContentIndex) {
     this.content = content;
@@ -156,7 +158,7 @@ export class Game {
     const raw = await adapter.load(SAVE_KEY).catch(() => null);
     if (raw) {
       try {
-        this.adoptState(deserializeGameState(raw), { offline: true });
+        if (this.adoptState(deserializeGameState(raw), { offline: true })) await this.save();
       } catch (err) {
         console.error("[save] corrupt save, starting fresh", err);
         this.state = this.freshState();
@@ -172,8 +174,9 @@ export class Game {
    *  summary screen (loop ended, rewards already banked by settleLoop — start
    *  the next loop, and do NOT charge away-time against a loop the player
    *  never saw), and (b) a dialogue open at save time (restore it, so
-   *  choice-gated effects like unlockAction/endLoop are never lost). */
-  private adoptState(state: GameState, opts: { offline: boolean }): void {
+   *  choice-gated effects like unlockAction/endLoop are never lost).
+   *  Returns whether a task was retired so boot can persist that repair. */
+  private adoptState(state: GameState, opts: { offline: boolean }): boolean {
     // Deadline/profile state is content-coupled and intentionally repairable.
     // A missing/malformed doomClock must not cause a long-running save to be
     // discarded before the conservative unresolved/uncorrected repair can run.
@@ -192,6 +195,12 @@ export class Game {
     this.dialogueQueue = [];
     this.loggedDialogueLines.clear();
     ensureResourceDefaults(this.state, this.content);
+    const task = state.loop.activeTask;
+    const retiredTask = !state.loop.ended && !!task && !this.supportsSavedTask(task, state.loop.currentRegionId);
+    if (retiredTask) {
+      state.loop.activeTask = null;
+      this.log("This build does not have your previous activity. The clock stopped while you were away.");
+    }
     this.discloseSurvivalFromCurrentState();
 
     if (state.loop.ended) {
@@ -203,19 +212,19 @@ export class Game {
       // Present-but-malformed/negative Health repairs to zero. Resolve that as
       // canonical death before offline time or another action can execute.
       this.endLoop("death", "Your body gives out.");
-      return;
+      return retiredTask;
     } else {
       // Restored saves settle already-due catastrophe/strict boundaries before
       // any offline or resumed gameplay can grant a same-timestamp completion.
       this.settleDuePhysicalBoundaries();
-      if (this.state.loop.ended) return;
+      if (this.state.loop.ended) return retiredTask;
       // Only an active living body may reconcile imported threshold stock.
       // Ended saves stay frozen behind their summary and malformed Health-zero
       // saves settle death before any physical inventory can be spent.
       this.reconcileRoutineSurvivalSupplies();
       // Content reconciles physical access from older mid-loop saves before any action or offline work.
       evaluateEvents(this.ctx(), { kind: "stateRestored" });
-      if (this.state.loop.ended) return;
+      if (this.state.loop.ended) return retiredTask;
       if (opts.offline) this.applyOfflineProgress();
     }
 
@@ -228,6 +237,23 @@ export class Game {
       } else {
         state.loop.pendingDialogue = null;
       }
+    }
+    return retiredTask;
+  }
+
+  private supportsSavedTask(task: NonNullable<GameState["loop"]["activeTask"]>, regionId: string): boolean {
+    switch (task.kind) {
+      case "action": {
+        const action = Object.prototype.hasOwnProperty.call(this.content.actions, task.id)
+          ? this.content.actions[task.id]
+          : undefined;
+        return !!action?.methods.length && (!task.methodId || action.methods.some((method) => method.id === task.methodId));
+      }
+      case "travel":
+        return Object.prototype.hasOwnProperty.call(this.content.regions, task.id) &&
+          this.content.regions[regionId]?.travelEdges.some((edge) => edge.toRegionId === task.id) === true;
+      case "study":
+        return Object.prototype.hasOwnProperty.call(this.content.schools, task.id);
     }
   }
 
@@ -355,7 +381,12 @@ export class Game {
     this.notify();
   }
 
+  setConfirmationPending(pending: boolean): void {
+    this.confirmationPending = pending;
+  }
+
   simPaused(): boolean {
+    if (this.confirmationPending) return true;
     if (!this.state.meta.protagonistGender) return true; // character select
     if (this.summary) return true; // loop-summary prestige screen
     if (this.state.loop.ended) return true;
@@ -1778,6 +1809,7 @@ export class Game {
    *  the older snapshot and lose a settled loop. */
   save(): Promise<void> {
     if (!this.adapter || !this.state) return Promise.resolve();
+    if (this.pendingSaveWipe) return this.saveChain;
     this.state.meta.lastSeenAt = Date.now();
     const payload = serializeGameState(this.state);
     this.saveChain = this.saveChain
@@ -1810,13 +1842,27 @@ export class Game {
     }
   }
 
-  async wipeSave(): Promise<void> {
-    await this.adapter?.clear(SAVE_KEY);
-    this.state = this.freshState();
-    this.summary = null;
-    this.activeDialogue = null;
-    this.dialogueQueue = [];
-    this.notify();
+  wipeSave(): Promise<boolean> {
+    if (this.pendingSaveWipe) return this.pendingSaveWipe;
+    const wipe = this.saveChain.then(async () => {
+      try {
+        await this.adapter?.clear(SAVE_KEY);
+      } catch (error) {
+        console.error("[save] wipe failed", error);
+        return false;
+      }
+      this.state = this.freshState();
+      this.summary = null;
+      this.activeDialogue = null;
+      this.dialogueQueue = [];
+      this.notify();
+      return true;
+    }).finally(() => {
+      this.pendingSaveWipe = null;
+    });
+    this.pendingSaveWipe = wipe;
+    this.saveChain = wipe.then(() => undefined);
+    return wipe;
   }
 
   // ---- offline progress (spec §7.6) --------------------------------------------
@@ -1837,7 +1883,7 @@ export class Game {
     // A sim-pausing dialogue was open when the player left — live play would
     // not have advanced the clock, so offline must not either.
     const pending = this.state.loop.pendingDialogue;
-    if (pending && this.content.dialogues[pending.id]?.pausesSim) {
+    if (this.confirmationPending || (pending && this.content.dialogues[pending.id]?.pausesSim)) {
       this.state.meta.lastSeenAt = now;
       return;
     }

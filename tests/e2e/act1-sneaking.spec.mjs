@@ -122,8 +122,8 @@ test("Sema's delivery shows exact physical costs and resets the key at phone wid
   const earned = await exportSave(page, nav);
   expect(Number(earned.loop.resources.sema_archive_key.__dec)).toBe(1);
   expect(Number(earned.loop.resources.inkcap_sample.__dec)).toBe(0);
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Voluntary reset", exact: true }).click();
+  await page.getByRole("dialog", { name: "End this loop?" }).getByRole("button", { name: "End loop" }).click();
   await page.getByRole("button", { name: "Begin Loop 3", exact: true }).click();
   for (let guard = 0; guard < 12; guard++) {
     const dialogue = page.locator(".dialogue-box");
@@ -452,8 +452,8 @@ test("The witch's false trail is remembered and new materials still require anot
   await nav.getByRole("button", { name: /Journal/ }).click();
   await expect(afterWindow).toContainText("Still worth doing this loop");
   await expect(page.locator(".journal-topic", { hasText: "Ruled out: Follow the hare tracks" })).toContainText("riverweed");
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Voluntary reset", exact: true }).click();
+  await page.getByRole("dialog", { name: "End this loop?" }).getByRole("button", { name: "End loop" }).click();
   await page.getByRole("button", { name: "Begin Loop 3", exact: true }).click();
   for (let guard = 0; guard < 12; guard++) {
     const dialogue = page.locator(".dialogue-box");

@@ -66,8 +66,8 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
   await expect(map.locator('[data-map-art="back-lanes"]')).toBeVisible();
   await expect(map.locator('[data-map-art="carters-yard"]')).toHaveCount(0);
 
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Voluntary reset", exact: true }).click();
+  await page.getByRole("dialog", { name: "End this loop?" }).getByRole("button", { name: "End loop" }).click();
   await page.getByRole("button", { name: "Begin Loop 3", exact: true }).click();
   await closeDialogue(page);
   await expect(map).toHaveCount(0);
