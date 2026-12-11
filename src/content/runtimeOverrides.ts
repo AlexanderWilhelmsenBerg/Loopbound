@@ -291,6 +291,9 @@ function validateSkillLearning(content: Partial<ContentIndex>): void {
       max: competenceMax,
       exclusiveMin: true,
     });
+    finiteNumber(tuning.intermediateThreshold ?? 50, `${where}.intermediateThreshold`, {
+      min: tuning.selfTaughtCeiling, max: Math.min(competenceMax, 50), exclusiveMin: true,
+    });
     finiteNumber(tuning.baseRatePerEffectiveHour, `${where}.baseRatePerEffectiveHour`, {
       min: 0,
       exclusiveMin: true,

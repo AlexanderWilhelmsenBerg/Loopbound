@@ -109,6 +109,7 @@
       },
       "mycology": {
         "selfTaughtCeiling": 15,
+        "intermediateThreshold": 40,
         "baseRatePerEffectiveHour": 3.5,
         "plateauSnap": 0.05
       },

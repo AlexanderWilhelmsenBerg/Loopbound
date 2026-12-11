@@ -491,7 +491,7 @@ test("Sneaking instruction, legacy access and plateau stay truthful at 400px / 1
   await expect(practice.locator("details.progression-detail")).toContainText("Sneaking 1.30×");
   await nav.getByRole("button", { name: /Learning/ }).click();
   const skill = page.locator(".mastery-row", { hasText: "Sneaking" });
-  await expect(skill.getByRole("progressbar", { name: "Sneaking: Beginner → Intermediate" })).toHaveAttribute("value", "100");
+  await expect(skill.getByRole("progressbar", { name: "Sneaking: Beginner → Intermediate" })).toHaveAttribute("value", "60");
   await expect(skill).toContainText("Self-taught limit reached");
   await expect(skill).toContainText("Find an instructor to open Intermediate.");
   await expect(skill).not.toContainText("Expert");
@@ -499,13 +499,24 @@ test("Sneaking instruction, legacy access and plateau stay truthful at 400px / 1
 
   save.persistent.progress["skill:sneaking:ceiling"] = 50;
   save.persistent.progress["skill:sneaking:competence"] = 34;
+  await importSave(page, nav, save);
+  await nav.getByRole("button", { name: /Learning/ }).click();
+  await expect(skill.getByRole("progressbar", { name: "Sneaking: Beginner → Intermediate" })).toHaveAttribute("value", "68");
+  await expect(skill).not.toContainText("Self-taught limit reached");
+
+  save.persistent.progress["skill:sneaking:competence"] = 50;
   save.flags.technique_sneaking = true;
   await importSave(page, nav, save);
   await nav.getByRole("button", { name: /Learning/ }).click();
-  await expect(skill.getByRole("progressbar", { name: "Sneaking: Intermediate practice" })).toHaveAttribute("value", "20");
+  await expect(skill.getByRole("progressbar", { name: "Sneaking: Intermediate reached" })).toHaveAttribute("value", "100");
   await expect(skill.getByRole("progressbar")).toHaveCount(1);
   await expect(skill).toContainText("Slow Breath");
   await expect(skill).not.toContainText("Expert");
+
+  save.persistent.progress["skill:sneaking:ceiling"] = 70;
+  await importSave(page, nav, save);
+  await nav.getByRole("button", { name: /Learning/ }).click();
+  await expect(skill.getByRole("progressbar", { name: "Sneaking: Intermediate → Expert" })).toHaveAttribute("value", "0");
 });
 
 test("Toren's Cartography lets you mark known places at phone width", async ({ page }) => {
@@ -514,7 +525,7 @@ test("Toren's Cartography lets you mark known places at phone width", async ({ p
   save.flags.map_known_village_bellhollow = true;
   save.persistent.progress["skill:tracking:known"] = 1;
   save.persistent.progress["skill:tracking:ceiling"] = 50;
-  save.persistent.progress["skill:tracking:competence"] = 16;
+  save.persistent.progress["skill:tracking:competence"] = 50;
   await importSave(page, nav, save);
   await page.locator("#world-action-act_learn_technique_tracking").getByRole("button").first().click();
   await page.clock.runFor(5000);

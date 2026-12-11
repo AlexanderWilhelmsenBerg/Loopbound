@@ -79,7 +79,7 @@ export function conditionMet(state: GameState, content: ContentIndex, c: Conditi
       if (!validSkillReference(content, c.skillId)) return false;
       const snapshot = getSkillLearningSnapshot(state, content, c.skillId);
       if (!snapshot) return false;
-      return getSkillCompetence(state, c.skillId) >= getSkillCeiling(state, content, c.skillId);
+      return getSkillCompetence(state, c.skillId) >= snapshot.ceiling;
     }
     case "healthBelow":
       return (

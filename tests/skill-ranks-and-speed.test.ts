@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { effectiveActionTimeSec } from "../src/engine/modifiers";
 import { magicPracticeTimeLeft, PRACTICE_EXERCISE_SEC } from "../src/engine/magicInstability";
-import { getSkillLearningSnapshot, setSkillCeiling, setSkillCompetence, setSkillKnown } from "../src/engine/skills";
+import {
+  applySkillPractice, getSkillLearningSnapshot, raiseSkillCeilingAtLeast, setSkillCeiling, setSkillCompetence, setSkillKnown,
+} from "../src/engine/skills";
 import { veteranTestGame } from "./helpers";
 
 describe("learned Skill ranks and execution speed", () => {
@@ -13,14 +15,38 @@ describe("learned Skill ranks and execution speed", () => {
     setSkillCeiling(g.state, g.content, "tracking", 50);
     setSkillCompetence(g.state, "tracking", 15);
     expect(rank()).toMatchObject({ rank: "Beginner", trainingLimit: "Intermediate" });
-    setSkillCompetence(g.state, "tracking", 15.1);
+    setSkillCompetence(g.state, "tracking", 49.9);
     expect(g.importSave(g.exportSave())).toBe(true);
-    expect(rank()).toMatchObject({ rank: "Intermediate", trainingLimit: "Intermediate" });
+    expect(rank()).toMatchObject({ rank: "Beginner", trainingLimit: "Intermediate" });
+    setSkillCompetence(g.state, "tracking", 50);
+    expect(rank()).toMatchObject({ rank: "Intermediate", trainingLimit: "Intermediate", progress: { to: undefined, percent: 100 } });
     for (const [level, name] of [[70, "Expert"], [85, "Master"], [100, "Grandmaster"]] as const) {
       setSkillCeiling(g.state, g.content, "tracking", level);
       setSkillCompetence(g.state, "tracking", level);
       expect(rank()).toMatchObject({ rank: name, trainingLimit: name });
     }
+  });
+
+  it("opens a fresh Expert bar only with full advanced instruction and discards capped practice", () => {
+    const g = veteranTestGame();
+    const skill = "tracking";
+    const method = g.content.actions.act_practice_tracks_with_toren.methods[0];
+    const rank = () => getSkillLearningSnapshot(g.state, g.content, skill);
+    setSkillKnown(g.state, skill);
+    setSkillCompetence(g.state, skill, 49);
+    // Preserve a legacy partial ceiling in the save without granting Expert practice.
+    setSkillCeiling(g.state, g.content, skill, 60);
+    applySkillPractice(g.state, g.content, method, 3600, 1);
+    expect(rank()).toMatchObject({ rank: "Intermediate", competence: 50, progress: { to: undefined, percent: 100 } });
+    expect(applySkillPractice(g.state, g.content, method, 3600, 1)?.gain).toBe(0);
+    expect(g.importSave(g.exportSave())).toBe(true);
+    expect(raiseSkillCeilingAtLeast(g.state, g.content, skill, 70)).toBe(false);
+    g.content.balance.skillLearning.instructionCap = 70;
+    expect(raiseSkillCeilingAtLeast(g.state, g.content, skill, 70)).toBe(true);
+    expect(rank()).toMatchObject({ rank: "Intermediate", competence: 50,
+      progress: { from: "Intermediate", to: "Expert", percent: 0, awaitingTeacher: false } });
+    applySkillPractice(g.state, g.content, method, 3600, 1);
+    expect(rank()).toMatchObject({ rank: "Expert", competence: 70, progress: { to: undefined, percent: 100 } });
   });
 
   it("shortens every regional survey after Tracking is learned, without discovering any ground", () => {

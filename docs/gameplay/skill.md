@@ -43,7 +43,11 @@ intact extraction. These field results supply Sema's repeatable physical-key
 commission. All practice, research and material-access boundaries are documented
 in [the redesign contract](act1-redesign.md).
 
-A skill begins at Beginner when the protagonist first recognizes what they have learned. An Act I teacher can unlock Intermediate practice. The player earns that rank by practicing past the original self-taught limit. The later training bands are Expert, Master and Grandmaster. The seven magical Aptitudes have their own formula and practice requirements.
+A skill begins at Beginner when the protagonist recognizes it. An Act I
+teacher opens the rest of the Beginner → Intermediate band. Completing that
+band earns Intermediate. Later teachers open the bands toward Expert, Master,
+and Grandmaster. The seven magical Aptitudes have their own formula and
+practice requirements.
 
 Tracking helps the protagonist explore ground more quickly. Magic Sense helps them study and finish magical exercises sooner, with strain still settling at each release. With the west sentry, sixteen points of practiced Swordsmanship doubles sword speed, up to the combined progression cap. The time saved reduces exposure to his attacks.
 
@@ -121,7 +125,9 @@ These are independent inputs, not conversion paths. A skilled swordsman should a
 
 ## 3. General Skill learning curve
 
-General Skills learn toward a **current finite learning ceiling**. Slice 5 uses one closed-form update over qualifying lived execution time.
+General Skills learn toward a **current finite learning ceiling**. Each visible
+rank band ends at the competence required to earn that rank. Act I instruction
+opens the rest of Beginner → Intermediate. A later teacher opens the next band.
 
 Let:
 
@@ -135,7 +141,10 @@ Let:
 When `S < C`, `Q > 0`, `I > 0`, and `H > 0`:
 
 ```text
-candidate = C - (C - S) * exp(-(R * Q * I * H) / C)
+if instruction opens practice beyond the self-taught ceiling:
+    candidate = S + R * Q * I * H
+else:
+    candidate = C - (C - S) * exp(-(R * Q * I * H) / C)
 clamped   = min(C, max(S, candidate))
 
 if C - clamped <= plateauSnap:

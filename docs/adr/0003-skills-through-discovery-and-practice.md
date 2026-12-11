@@ -41,14 +41,18 @@ instruction is capped at Intermediate. Later acts can introduce teachers who
 open higher ranks. Existing saves keep any valid competence and instruction
 they already earned.
 
-The Learning screen shows one progress bar per recognized Skill. At Beginner,
-the bar shows progress toward Intermediate and explains when instruction is
-needed. After the player reaches Intermediate it shows practice within that
-rank. A later rank appears only when instruction opens a path to it.
+The Learning screen shows one bar per recognized Skill. Beginner → Intermediate
+starts at zero and reaches 100% at the competence that earns Intermediate.
+Self-taught practice can stall partway. Act I instruction opens the rest of
+the same bar without filling it. The completed bar marks Intermediate until
+an advanced teacher opens Intermediate → Expert at zero. Further practice
+while waiting for that teacher gives no hidden credit.
 
-Practice above the Beginner threshold unlocks an Intermediate lesson when the
-teacher's other conditions are met. Finishing the lesson grants a retained
-technique, separate from the Skill's numerical factor. The sword approach to
+Finishing the rank makes its Intermediate lesson available once the teacher's
+other conditions are met. Finishing the lesson grants a retained technique,
+separate from the Skill's numerical factor. Saves that already learned an
+Intermediate technique under the earlier rules retain the completed rank.
+The sword approach to
 the west sentry multiplies exact sentry familiarity, broad Combat familiarity,
 and Swordsmanship within the existing progression cap. Power Slash then applies
 a separate 2× multiplier. It uses the same timing when the sword approach is

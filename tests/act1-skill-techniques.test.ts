@@ -35,20 +35,23 @@ describe("Act I Intermediate skill techniques", () => {
     g.state.flags.magic_sense_witch_taught = true;
     g.state.persistent.journal.topics.push("topic_brandon_heard_you");
     const firstLimit = getSkillCeiling(g.state, g.content, id);
+    const milestone = g.content.balance.skillLearning.skills[id].intermediateThreshold ?? 50;
     setSkillKnown(g.state, id);
     setSkillCompetence(g.state, id, firstLimit);
     expect(technique.name).toBe(name);
     expect(getSkillLearningSnapshot(g.state, g.content, id)?.progress).toEqual({
-      from: "Beginner", to: "Intermediate", percent: 100, awaitingTeacher: true,
+      from: "Beginner", to: "Intermediate", percent: 100 * (firstLimit / milestone), awaitingTeacher: true,
     });
     expect(g.performAction(lesson.id)).toBe(false);
     expect(raiseSkillCeilingAtLeast(g.state, g.content, id, 70)).toBe(false);
-    expect(raiseSkillCeilingAtLeast(g.state, g.content, id, 50)).toBe(true);
+    expect(raiseSkillCeilingAtLeast(g.state, g.content, id, milestone)).toBe(true);
     expect(g.performAction(lesson.id)).toBe(false);
-    setSkillCompetence(g.state, id, firstLimit + 1);
+    setSkillCompetence(g.state, id, milestone - 0.1);
+    expect(g.performAction(lesson.id)).toBe(false);
+    setSkillCompetence(g.state, id, milestone);
     expect(getSkillLearningSnapshot(g.state, g.content, id)?.progress).toMatchObject({ from: "Intermediate", to: undefined });
     finish(g, lesson.id);
-    expect(getSkillCompetence(g.state, id)).toBe(firstLimit + 1);
+    expect(getSkillCompetence(g.state, id)).toBe(milestone);
     expect(hasSkillTechnique(g.state, g.content, id)).toBe(true);
     expect(g.activeDialogue?.def.id).toBe(`dlg_learn_technique_${id}`);
     skipDialogue(g);
@@ -60,12 +63,27 @@ describe("Act I Intermediate skill techniques", () => {
   it("keeps earlier valid higher instruction and displays just its active band", () => {
     const g = veteranTestGame();
     setSkillCeiling(g.state, g.content, "tracking", 70);
-    setSkillCompetence(g.state, "tracking", 35);
+    setSkillCompetence(g.state, "tracking", 55);
     expect(g.importSave(g.exportSave())).toBe(true);
     expect(raiseSkillCeilingAtLeast(g.state, g.content, "tracking", 50)).toBe(true);
     expect(getSkillCeiling(g.state, g.content, "tracking")).toBe(70);
     expect(getSkillLearningSnapshot(g.state, g.content, "tracking")?.progress).toMatchObject({
       from: "Intermediate", to: "Expert",
+    });
+  });
+
+  it("preserves an earned Intermediate technique from a save on the loop summary", () => {
+    const g = veteranTestGame();
+    setSkillKnown(g.state, "mycology");
+    setSkillCeiling(g.state, g.content, "mycology", 40);
+    setSkillCompetence(g.state, "mycology", 21);
+    g.state.flags.technique_mycology = true;
+    g.voluntaryReset();
+    expect(g.importSave(g.exportSave())).toBe(true);
+    expect(g.state.loop.ended).toBeTruthy();
+    expect(hasSkillTechnique(g.state, g.content, "mycology")).toBe(true);
+    expect(getSkillLearningSnapshot(g.state, g.content, "mycology")).toMatchObject({
+      rank: "Intermediate", competence: 40, ceiling: 40, progress: { to: undefined, percent: 100 },
     });
   });
 
@@ -123,7 +141,7 @@ describe("Act I Intermediate skill techniques", () => {
     g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec);
     expect(g.activeDialogue?.def.id).toBe("dlg_brandon_heard_you");
     skipDialogue(g);
-    for (let i = 0; i < 8 && getSkillCompetence(g.state, "sneaking") <= 30; i++) {
+    for (let i = 0; i < 8 && getSkillCompetence(g.state, "sneaking") < 50; i++) {
       nextLoop(g);
       g.state.loop.currentRegionId = village;
       finish(g, "act_follow_brandon");
@@ -156,8 +174,10 @@ describe("Act I Intermediate skill techniques", () => {
     setSkillKnown(g.state, "magic_sense");
     setSkillCeiling(g.state, g.content, "magic_sense", 50);
     setSkillCompetence(g.state, "magic_sense", 19);
-    finish(g, "act_practice_witch_basin_sense");
-    expect(getSkillCompetence(g.state, "magic_sense")).toBeGreaterThan(20);
+    for (let i = 0; i < 8 && getSkillCompetence(g.state, "magic_sense") < 50; i++) {
+      finish(g, "act_practice_witch_basin_sense");
+    }
+    expect(getSkillCompetence(g.state, "magic_sense")).toBe(50);
     finish(g, "act_learn_technique_magic_sense");
     skipDialogue(g);
     expect(g.performAction("act_ask_witch_about_tower_pull")).toBe(false);

@@ -24,7 +24,7 @@ import type {
 } from "../model/types";
 import { emptyPersistent } from "../model/types";
 import { allConditionsMet, conditionMet } from "./conditions";
-import { hasSkillTechnique } from "./skills";
+import { hasSkillTechnique, reconcileLearnedSkillRanks } from "./skills";
 import {
   applyEffects,
   evaluateEvents,
@@ -200,6 +200,7 @@ export class Game {
     // engine holding an unusable object, and onInterval() touches this.state
     // outside its try/catch — that meant a bad import froze the game until reload.
     assertUsableState(state);
+    reconcileLearnedSkillRanks(state, this.content);
     this.state = state;
     this.summary = null;
     this.activeDialogue = null;

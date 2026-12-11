@@ -114,7 +114,7 @@ export function MemoryView() {
             const learning = getSkillLearningSnapshot(g.state, g.content, skill.id);
             if (!learning) return null;
             const { from, to, percent, awaitingTeacher } = learning.progress;
-            const band = to ? `${from} → ${to}` : `${from} practice`;
+            const band = to ? `${from} → ${to}` : `${from} reached`;
             const technique = skill.intermediateTechnique;
             const lesson = technique && g.content.actions[technique.lessonActionId];
             const learned = hasSkillTechnique(g.state, g.content, skill.id);
@@ -130,9 +130,6 @@ export function MemoryView() {
                   {awaitingTeacher && <span className="hint skill-limit-copy">{from === "Beginner"
                     ? "Self-taught limit reached. Find an instructor to open Intermediate."
                     : "Current training limit reached. More advanced instruction is needed."}</span>}
-                  {!awaitingTeacher && from === "Beginner" && percent === 100 && (
-                    <span className="hint">The lesson is open. Put it into practice to reach Intermediate.</span>
-                  )}
                   {learned && technique && <span className="skill-learning-state"><strong>{technique.name}</strong> · {technique.description}</span>}
                   {lessonAvailable && <span className="hint">{lesson.displayName} in {g.content.regions[lesson.regionId]?.displayName}.</span>}
                 </span>

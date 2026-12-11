@@ -568,6 +568,8 @@ export type SkillChallengeProfile =
   | FixedCapabilitySkillChallengeProfile;
 
 export interface PerSkillLearningConfig {
+  /** Competence required to finish the first rank band. Defaults to 50. */
+  intermediateThreshold?: number;
   /** Baseline ceiling reachable without instruction. */
   selfTaughtCeiling: number;
   /** Competence gained per effective in-loop hour before relevance/quality/diminishing returns. */

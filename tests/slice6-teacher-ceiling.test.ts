@@ -371,7 +371,7 @@ describe("Slice 6 teacher-raised ceiling lesson", () => {
 
     const fresh = applySkillPractice(g.state, g.content, drill, 3_600, 1)!;
     expect(fresh.before).toBe(25);
-    expect(fresh.after).toBeCloseTo(26.690154502351294, 10);
+    expect(fresh.after).toBeCloseTo(25 + g.content.balance.skillLearning.skills[SKILL].baseRatePerEffectiveHour, 10);
     expect(fresh.gain).toBeGreaterThan(0);
   });
 

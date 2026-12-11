@@ -1175,6 +1175,11 @@ if (balance) {
         if (typeof tuning.selfTaughtCeiling !== "number" || !Number.isFinite(tuning.selfTaughtCeiling) || tuning.selfTaughtCeiling <= 0 || (Number.isFinite(competenceMax) && tuning.selfTaughtCeiling > competenceMax)) {
           err("balance.json", `${where}.selfTaughtCeiling must be finite, > 0 and <= skillLearning.competenceMax`);
         }
+        const intermediateThreshold = tuning.intermediateThreshold ?? 50;
+        if (!Number.isFinite(intermediateThreshold) ||
+          intermediateThreshold <= tuning.selfTaughtCeiling || intermediateThreshold > Math.min(competenceMax, 50)) {
+          err("balance.json", `${where}.intermediateThreshold must be above selfTaughtCeiling and at most the default Intermediate milestone`);
+        }
         if (typeof tuning.baseRatePerEffectiveHour !== "number" || !Number.isFinite(tuning.baseRatePerEffectiveHour) || tuning.baseRatePerEffectiveHour <= 0) {
           err("balance.json", `${where}.baseRatePerEffectiveHour must be a finite number greater than zero`);
         }

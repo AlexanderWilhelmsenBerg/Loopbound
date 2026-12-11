@@ -16,7 +16,7 @@ import {
   TRAVEL_GROUP_REP,
 } from "./modifiers";
 import { appendActivityLog } from "./activityLog";
-import { formatPositiveSkillGain } from "./skills";
+import { formatPositiveSkillGain, getSkillLearningSnapshot } from "./skills";
 import {
   healthDamageForSeconds,
   resolvedMethodDanger,
@@ -811,10 +811,16 @@ export class LoopboundGame extends Game {
       }
     }
     if (result.reason === "selfTaughtLimit") {
+      const lesson = getSkillLearningSnapshot(this.state, this.content, result.skillId);
+      const rank = lesson?.rank;
+      const completedRank = rank && rank !== "Beginner";
+      const nextTeacher = lesson?.progress.awaitingTeacher ? " Advancing calls for a teacher of the next rank." : "";
       appendActivityLog(this.state, {
         kind: "skill",
-        title: "Self-taught limit reached",
-        text: `Self-practice cannot currently improve broader ${name} further. New instruction or insight is required.`,
+        title: completedRank ? (result.gain > 0 ? `${name} · ${rank} reached` : "Training limit reached") : "Self-taught limit reached",
+        text: completedRank
+          ? `You have completed your current ${name} training.${nextTeacher}`
+          : `Self-practice cannot currently improve broader ${name} further. New instruction or insight is required.`,
       });
     } else if (result.reason === "challengeIrrelevant") {
       appendActivityLog(this.state, {
