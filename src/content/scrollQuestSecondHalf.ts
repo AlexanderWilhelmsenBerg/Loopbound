@@ -4,9 +4,13 @@ export const scrollQuestSecondHalf: ScrollQuestSpec[] = [
   {
     school: "magitek",
     appointment: {
-      hour: 3,
-      routine: "At the third bell the ferryman starts taking the market passengers across. He needs both bells in service.",
-      after: "The ferryman has put both bells back in service. Passengers are boarding for the market.",
+      routine: "The ferryman is making the market calls by hand. He can spare the landing between the seventh bell, when the last market passengers step off, and the tenth, when he starts the return crossings.",
+      open: {
+        hour: 7,
+        before: "The ferryman is taking market passengers across. A chalk arrow under the hood marks the flood hammer he wants you to inspect.",
+        scene: "The market boat is tied off. The ferryman has laid his oar across the gunwales and can watch both hammers from the landing.",
+      },
+      close: { hour: 10, scene: "The ferryman has shut the relay hood and taken the boat out for the return crossings. The landing needs to stay clear for passengers." },
     },
     site: {
       id: "bell_relay",
@@ -27,7 +31,7 @@ export const scrollQuestSecondHalf: ScrollQuestSpec[] = [
     observe: {
       regionId: "bell_relay",
       title: "Trace the ferry call under the hood",
-      description: "The ferryman points to the hammer that lifted when he called for the boat. Follow the scorch line from the ferry post and compare the marks on the fittings with Poll's work order. You can check the damage without putting the bells through another call.",
+      description: "The ferryman has drawn a chalk arrow at the hammer that lifted when he called for the boat. Follow the scorch line from the ferry post and compare the fittings with Poll's work order. You can check the damage while the ferry is running.",
       label: "Follow the scorch line",
       memory: "The scorch line runs from the ferry post to the flood hammer. The fused contact has three notches. Poll keeps a drawer of matching blanks for repairs.",
       seconds: 1500,
@@ -53,17 +57,12 @@ export const scrollQuestSecondHalf: ScrollQuestSpec[] = [
       title: "Prove the two bells can disagree",
       description: "Fit a fresh contact and use the return you've practiced. Let the first call settle before you send the second. If the trace keeps drawing between them, the cutoff catch is still under your hand.",
       label: "Test both calls and read the detection scroll",
-      memory: "The boat left on the little bell. The flood hammer stayed still until you called it separately. The chart under the relay lid shows how a detector can distinguish signals that share a return.",
+      memory: "The ferryman lifted his oar on the little bell, just as he would push off on a crossing. The flood hammer stayed still until you called it separately. The chart under the lid shows how a detector can distinguish signals that share a return.",
       seconds: 2400,
     },
   },
   {
     school: "transmutation",
-    appointment: {
-      hour: 4,
-      routine: "At the fourth bell the quarry crew brings the next load to the assay slab.",
-      after: "The quarry crew has wheeled its next load onto the assay slab. The assayer is marking stone for the yard.",
-    },
     site: {
       id: "slate_quarry",
       displayName: "The Slate Quarry",
@@ -83,7 +82,7 @@ export const scrollQuestSecondHalf: ScrollQuestSpec[] = [
     observe: {
       regionId: "slate_quarry",
       title: "Read the split through the marker",
-      description: "The pieces in the assayer's tray are already split. Hold a broken edge up to the light and compare it with an untouched flake. The tray stays at the bench when the quarrymen take the assay slab back.",
+      description: "The pieces in the assayer's tray are already split. Hold a broken edge up to the light and compare it with an untouched flake. The assayer clears a corner of his bench for your samples, away from the slab where the crew weighs stone.",
       label: "Compare the face and the seam",
       memory: "The impression runs into the pale mica vein, which has pulled away under the converted face. Loose slate at the Hollow spring's outflow has the same seam. Bring a whole flake and check its fracture before trying the conversion.",
       seconds: 1800,
@@ -99,9 +98,9 @@ export const scrollQuestSecondHalf: ScrollQuestSpec[] = [
     trial: {
       regionId: "slate_quarry",
       title: "Change the slate around the mark",
-      description: "Put the inspected flake next to the quarryman's marker and draw the change across its face. The assayer tells you to lift your hands if the first edge keeps shifting. Use a new flake for each working before the quarrymen need the slab.",
+      description: "Put the inspected flake next to the quarryman's marker on the assayer's bench and draw the change across its face. He tells you to lift your hands if the first edge keeps shifting. Use a new flake for each working.",
       label: "Try the conversion on the reference face",
-      memory: "The stamp survived through the test cut. Your fingertips still felt the grain turning after you lifted them. The assayer let you read his first conversion. Practise that form, then inspect another flake and use the slab while it is free.",
+      memory: "The stamp survived through the test cut. Your fingertips still felt the grain turning after you lifted them. The assayer let you read his first conversion. Practise that form, then inspect another flake and take it back to his bench.",
       seconds: 2400,
     },
     reward: {

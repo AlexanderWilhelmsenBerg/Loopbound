@@ -19,11 +19,12 @@ trying.
   coverage, a diagnosis and a recognized landmark can carry over. Cargo,
   tools, a repaired mechanism and an evacuated person belong to the
   current loop. A remembered procedure may make the next attempt shorter.
-- Give an unavailable step a cause in the scene. Tie closing times to
-  physical events such as a departure, a release or a changing work
-  condition. Allow late investigation where evidence remains. A missed
-  window can teach a landmark, a preparation, or when to return. Keep
-  optional errands from becoming prerequisites for the main rescue.
+- Keep work available all day when the people, place and materials allow
+  it. A departure can close an opportunity, a return can reopen it, and
+  the end of a shift can make new work possible. Show the physical cause
+  in the scene and let the Journal distinguish returning later today from
+  trying another loop. Leave investigation or preparation available where
+  it makes sense. Keep optional errands off the main rescue's critical path.
 - Use existing actions, events, conditions, knowledge and local state for
   quest rules. Use `persistentWork` for time invested in learning a reusable
   answer. Record physical work in the current loop and project the next
@@ -36,6 +37,11 @@ restarts after a reset while the protagonist keeps the diagnosis. Finding
 Bram late can teach the path below the split yew. Saving him and bringing him
 to Bellhollow change the current loop. The main rescue keeps its physical
 cutoff, and returning with a known approach saves time.
+
+The witch releases the hare early. The ridge watchkeeper comes back from
+the cart road later the same day. The ferryman can test the relay when the
+market boat ties off, while the mill and quarry have separate spaces to work
+in during their ordinary business.
 
 [Loop-first quests](../gameplay/loop-first-quests.md) ·
 [Playtest pacing](../gameplay/playtest-pacing.md) ·
@@ -50,6 +56,7 @@ an explicit story contract establishes an exception. The
 specification and requires separate approval of any new timeline.
 
 Test a first discovery, an interruption, a same-loop retry and a reset.
-For a cutoff, test arrival on either side and a completion at the boundary.
+For an opening or cutoff, test arrival on either side and a completion at
+the boundary. Check older saves if a window moves or becomes available again.
 Check that a late visit can teach the planned clue and a later loop can
 actually use it.

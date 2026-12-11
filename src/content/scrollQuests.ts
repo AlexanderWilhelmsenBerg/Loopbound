@@ -2,7 +2,7 @@ import type { ActionDef, ActionMethod, Condition, ContentPack, Effect } from "..
 import { mapKnowledgeFlag } from "../engine/LoopManager";
 import { scrollQuestFirstHalf } from "./scrollQuestFirstHalf";
 import { scrollQuestSecondHalf } from "./scrollQuestSecondHalf";
-import { appointmentReminder, type QuestBeat, type ScrollQuestSpec } from "./scrollQuestTypes";
+import { appointmentReminder, appointmentRestrictions, reopensToday, type QuestBeat, type ScrollQuestSpec } from "./scrollQuestTypes";
 
 export const scrollQuests = [...scrollQuestFirstHalf, ...scrollQuestSecondHalf];
 
@@ -146,11 +146,13 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
     const met = `${prefix}_lead`;
     const observed = `${prefix}_observed`;
     const tried = `${prefix}_tried`;
-    const closed = `${prefix}_closed_this_loop`;
     const failed = `${prefix}_wrong_this_loop`;
     const approach = fieldwork[school];
     const workingWindow = appointment ? `${appointment.routine} ${appointmentReminder(appointment)}` : "";
-    const availability = appointment ? [{ ...local(closed, false), unmetHint: `${appointment.after} ${appointmentReminder(appointment)}` }] : [];
+    const restrictions = appointment ? appointmentRestrictions(prefix, appointment) : [];
+    const availability = restrictions.map(({ condition, scene, plan }) => ({
+      ...condition, equals: !condition.equals, unmetHint: `${scene} ${plan}`,
+    }));
     const supply = `${prefix}_supply`;
     const fractureAction = "act_scroll_transmutation_inspect_fracture";
     const fractureChecked = "scroll_transmutation_fracture_checked_this_loop";
@@ -179,19 +181,48 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
       flags.push(mapKnowledgeFlag(site.id));
     }
 
-    if (appointment) events.push({
-      id: `evt_${prefix}_working_window_closed`,
-      trigger: { type: "inLoopBoundary", sec: appointment.hour * 3600 },
-      displayName: appointment.after,
-      hideActivity: true,
-      effects: [
-        { type: "setLoopFlag", flag: closed, value: true },
-        { type: "interruptActiveTask", actionId: `act_${prefix}_trial`, logText: appointment.after },
-        { type: "interruptActiveTask", actionId: `act_${prefix}_reward`, logText: appointment.after },
-        ...(school === "transmutation" ? [{ type: "interruptActiveTask" as const, actionId: fractureAction, logText: appointment.after }] : []),
-      ],
-      priority: 70,
-    });
+    if (appointment) {
+      const { open, close } = appointment;
+      const reopens = reopensToday(appointment);
+      const waiting = restrictions.find(item => item.status === "waiting");
+      const stopped = restrictions.find(item => item.status === "nextLoop") ?? waiting;
+      const interruptWork = (scene: string) => ["trial", "reward"].map(kind => ({
+        type: "interruptActiveTask" as const, actionId: `act_${prefix}_${kind}`, logText: scene,
+      }));
+      if (close && stopped) events.push({
+        // A later closing bell has its own ID and flag. Old saves can already
+        // have the former early cutoff resolved and stored in this loop.
+        id: `evt_${prefix}_working_window_${open && !reopens ? "finished" : "closed"}`,
+        trigger: { type: "inLoopBoundary", sec: close.hour * 3600 },
+        displayName: close.scene,
+        hideActivity: true,
+        effects: [
+          { type: "setLoopFlag", flag: stopped.condition.flag, value: stopped.condition.equals },
+          ...interruptWork(close.scene),
+        ],
+        priority: 70,
+      });
+      if (open && waiting) {
+        events.push({
+          id: `evt_${prefix}_working_window_opened`,
+          trigger: { type: "inLoopBoundary", sec: open.hour * 3600 },
+          displayName: open.scene,
+          hideActivity: true,
+          effects: [{ type: "setLoopFlag", flag: waiting.condition.flag, value: !waiting.condition.equals }],
+          priority: 70,
+        });
+        // Earlier saves may have started live work now reserved for later.
+        if (!reopens) events.push({
+          id: `evt_restore_${prefix}_waiting_work`,
+          trigger: { type: "stateRestored" },
+          hideActivity: true,
+          repeatable: true,
+          conditions: [waiting.condition],
+          effects: interruptWork(waiting.scene),
+          priority: 70,
+        });
+      }
+    }
     const failureTopic = `topic_${prefix}_wrong_approach`;
     topics.push({ id: failureTopic, category: "intel", title: `What went wrong: ${trial.title}`, entryText: approach.lesson });
     events.push({
@@ -338,12 +369,12 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
         entryText: "The pale vein runs through the stamp all the way to its backing. Inspect a cross-cut on each new sample; it tells you which grain to preserve.",
       });
       const requirements = [
-        ...availability, { ...hasSupply, unmetHint: "Bring a pale-veined flake from the Hollow spring." },
+        { ...hasSupply, unmetHint: "Bring a pale-veined flake from the Hollow spring." },
       ];
       actions.push({
         id: fractureAction,
         displayName: "Cut and inspect the fresh quarry sample",
-        description: `Use the assay slab to expose the grain under the face. Check where the pale vein meets the back of the sample. ${workingWindow}`,
+        description: "Use the assayer’s bench to expose the grain under the face. Check where the pale vein meets the back of the sample.",
         regionId: trial.regionId,
         category: "Craft",
         exertion: "Light",
@@ -399,7 +430,7 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
       ...referral,
       ...availability,
       { ...hasSupply, unmetHint: `${gather.title} in ${regions.find(region => region.id === gather.regionId)?.displayName ?? gather.regionId}.` },
-      ...(school === "transmutation" ? [{ ...local(fractureChecked), unmetHint: "Inspect the fracture on a pale-veined flake at the assay slab." }] : []),
+      ...(school === "transmutation" ? [{ ...local(fractureChecked), unmetHint: "Inspect the fracture on a pale-veined flake at the assayer’s bench." }] : []),
     ];
     const clearedAttempt: NonNullable<ActionMethod["grants"]> = [{ type: "setLoopFlag", flag: failed, value: false }];
     if (school === "transmutation") clearedAttempt.push({ type: "setLoopFlag", flag: fractureChecked, value: false });

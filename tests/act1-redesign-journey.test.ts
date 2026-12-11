@@ -273,8 +273,13 @@ describe("Act-1 redesign integrated player journey", () => {
       questTravel(site.parent);
       travel(site.id);
     }
+    function readyAtBellRelay() {
+      // Use the ferry's morning crossings to practise at the watch yard.
+      questTravel("village_bellhollow");
+      while (g.state.loop.inLoopClockSec < 7 * 3600) finish("act_practice_quiet_footwork");
+      questTravel("bell_relay");
+    }
     for (const school of ["evocation", "manaControl", "life", "magitek", "transmutation", "manaFusion"] as const) {
-      if (short && school === "magitek") continue;
       const quest = scrollQuests.find(q => q.school === school)!;
       const id = `act_scroll_${school}`;
       reset();
@@ -296,6 +301,10 @@ describe("Act-1 redesign integrated player journey", () => {
       expect(g.performAction(`${id}_trial`)).toBe(false); // No current sample.
       questTravel(quest.gather.regionId); finish(`${id}_gather`);
       questTravel(quest.trial.regionId);
+      if (school === "magitek") {
+        expect(g.performAction(`${id}_trial`)).toBe(false);
+        readyAtBellRelay();
+      }
       if (mistakes) {
         if (school === "transmutation") finish("act_scroll_transmutation_inspect_fracture", "m_scroll_transmutation_cut_face");
         else finish(`${id}_trial`, `m_scroll_${school}_try_alternative`);
@@ -303,6 +312,7 @@ describe("Act-1 redesign integrated player journey", () => {
         expect(g.state.flags[`magic_${school}_foundation_known`]).not.toBe(true);
         reset(); questTravel(quest.gather.regionId); finish(`${id}_gather`);
         questTravel(quest.trial.regionId);
+        if (school === "magitek") readyAtBellRelay();
       }
       if (school === "transmutation") finish("act_scroll_transmutation_inspect_fracture", "m_scroll_transmutation_cut_across");
       finish(`${id}_trial`);
@@ -313,6 +323,7 @@ describe("Act-1 redesign integrated player journey", () => {
       expect(g.state.loop.resources[`scroll_${school}_supply`].eq(0)).toBe(true);
       questTravel(quest.gather.regionId); finish(`${id}_gather`);
       questTravel(quest.reward.regionId);
+      if (school === "magitek") readyAtBellRelay();
       if (school === "transmutation") finish("act_scroll_transmutation_inspect_fracture", "m_scroll_transmutation_cut_across");
       finish(`${id}_reward`);
       expect(g.state.persistent.journal.topics).toContain(`topic_scroll_${school}_reward`);

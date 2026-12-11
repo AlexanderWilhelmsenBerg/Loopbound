@@ -17,14 +17,9 @@ export const locationRoutines: Readonly<Record<string, readonly [string, string,
     "A cart has ground the fern stems into the mud. The ferns on the verge still stand.",
     "The ruts hold fog. Something small crosses the path without breaking a twig.",
   ],
-  bell_relay: [
-    "At the landing, the ferryman sets a cup beside the oarlock.",
-    "A passenger carries a basket up the path one step at a time, careful not to wake it.",
-    "The ferryman has tied off at the landing. He winds the wet rope around his sleeve to spare his knuckles.",
-  ],
   old_mill: [
     "The apprentice dusts flour from the doorstep with a broom worn down to the wire.",
-    "The miller trades a torn sack for two sound ones and ties the torn one around a post.",
+    "Grain rattles into the hopper. Water still trickles through the apprentice’s narrow side run.",
     "The sacks are stacked clear of the ground. A mouse noses at a loose thread.",
   ],
   witch_clearing: [
@@ -34,7 +29,7 @@ export const locationRoutines: Readonly<Record<string, readonly [string, string,
   ],
   slate_quarry: [
     "Someone has propped the first lunch tin on a flat rock to keep it out of the wet.",
-    "The cutters go quiet long enough to share bread. The dripping from the wall goes on.",
+    "A stone load lands hard on the weighing slab. The assayer brushes the dust off his smaller bench.",
     "A row of empty tins waits by the bench. The pale dust has settled on every lid.",
   ],
 };
