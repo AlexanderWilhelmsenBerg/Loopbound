@@ -51,12 +51,17 @@ npm audit --omit=dev --audit-level=high
 
 A local pass is useful development evidence, but it does not replace the exact-head GitHub Actions result on the pull request.
 
-
 ## BookWave game bundles
 
-After this workflow configuration lands on the default branch, a successful
-core verification can produce a private Actions artifact for BookWave's
-embedded game. The package worker checks out the verified PR head or current
-main commit and records its full revision in the bundle. Debug can request a
-build for a specific PR from the same worker. Release only consumes main
-bundles. APKs, public releases, and game saves are outside this packaging job.
+Once these workflows are on the default branch, a verified current main commit
+gets a stable release (tag bookwave-main-<commit>). A verified open pull request
+gets a prerelease (tag bookwave-pr-<number>-<commit>). A PR prerelease never
+replaces the latest stable release. A debug build can request packaging of the
+current PR head after its main verification workflow passes.
+
+The producer checks out the exact validated revision in a read-only job. The
+separate publisher runs no game code, checks the source again, and uploads
+loopbound-web.zip to the private repository. It confirms the uploaded SHA-256
+before publishing. The archive has the web bundle files at its root and records
+the full revision in BOOKWAVE_LOOPBOUND_VERSION. The private Actions artifacts
+continue to support BookWave clients that already use that feed.

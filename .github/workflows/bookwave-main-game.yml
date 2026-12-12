@@ -40,3 +40,13 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 90
+
+  release:
+    needs: package
+    permissions:
+      contents: write
+      pull-requests: read
+    uses: ./.github/workflows/bookwave-release.yml
+    with:
+      revision: ${{ github.event.workflow_run.head_sha }}
+      artifact: bookwave-game-main

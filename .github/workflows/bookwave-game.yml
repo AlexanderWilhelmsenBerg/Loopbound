@@ -14,6 +14,7 @@ on:
 permissions:
   contents: read
   pull-requests: read
+  actions: read
 
 jobs:
   package:
@@ -21,6 +22,9 @@ jobs:
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'pull_request')
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+      pr: ${{ steps.source.outputs.pr }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container:
@@ -29,20 +33,40 @@ jobs:
       - name: Resolve the game revision
         id: source
         env:
-          PR: ${{ inputs.pr }}
+          PR: ${{ inputs.pr || github.event.workflow_run.pull_requests[0].number }}
           VERIFIED_SHA: ${{ github.event.workflow_run.head_sha }}
           READ_TOKEN: ${{ github.token }}
         run: |
           set -eu
           sha="$VERIFIED_SHA"
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
-            case "$PR" in ''|*[!0-9]*) exit 1 ;; esac
-            curl -fsS -H "Authorization: Bearer $READ_TOKEN" \
-              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pulls/$PR" -o /tmp/bookwave-pr.json
-            sha=$(node -p 'require("/tmp/bookwave-pr.json").head.sha')
+          api() {
+            curl -fsS -H "Authorization: Bearer $READ_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/$1"
+          }
+          if [ -z "$PR" ]; then
+            printf '%s' "$sha" | grep -Eq '^[a-f0-9]{40}$'
+            PR=$(api "commits/$sha/pulls" | SHA="$sha" node -e '
+              const pulls = JSON.parse(require("fs").readFileSync(0)).filter(
+                (p) => p.state === "open" && p.head.sha === process.env.SHA);
+              if (pulls.length === 1) process.stdout.write(String(pulls[0].number));
+            ')
           fi
+          printf '%s' "$PR" | grep -Eq '^[1-9][0-9]*$'
+          current=$(api "pulls/$PR" | node -e '
+            const pull = JSON.parse(require("fs").readFileSync(0));
+            if (pull.state === "open") process.stdout.write(pull.head.sha);
+          ')
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            sha="$current"
+            printf '%s' "$sha" | grep -Eq '^[a-f0-9]{40}$'
+            api "actions/workflows/ci.yml/runs?event=pull_request&head_sha=$sha&status=success&per_page=1" \
+              | SHA="$sha" node -e '
+                const runs = JSON.parse(require("fs").readFileSync(0)).workflow_runs;
+                if (!runs.some((r) => r.head_sha === process.env.SHA && r.conclusion === "success")) process.exit(1);
+              '
+          fi
+          test "$sha" = "$current"
           printf '%s' "$sha" | grep -Eq '^[a-f0-9]{40}$'
-          printf 'sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
+          printf 'sha=%s\npr=%s\n' "$sha" "$PR" >> "$GITHUB_OUTPUT"
       - name: Check out only the selected game revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -68,3 +92,14 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 30
+
+  prerelease:
+    needs: package
+    permissions:
+      contents: write
+      pull-requests: read
+    uses: ./.github/workflows/bookwave-release.yml
+    with:
+      revision: ${{ needs.package.outputs.sha }}
+      artifact: bookwave-game-pr-${{ needs.package.outputs.sha }}
+      pr: ${{ needs.package.outputs.pr }}
