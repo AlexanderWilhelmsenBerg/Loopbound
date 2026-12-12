@@ -77,7 +77,7 @@ jobs:
           EXPECTED_SHA: ${{ steps.source.outputs.sha }}
         run: |
           set -eu
-          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$(git -c safe.directory="$GITHUB_WORKSPACE" rev-parse HEAD)" = "$EXPECTED_SHA"
           env -u GITHUB_TOKEN -u GH_TOKEN -u FORGEJO_TOKEN npm ci --no-audit --no-fund
           env -u GITHUB_TOKEN -u GH_TOKEN -u FORGEJO_TOKEN npm run validate:content
           env -u GITHUB_TOKEN -u GH_TOKEN -u FORGEJO_TOKEN npm test
