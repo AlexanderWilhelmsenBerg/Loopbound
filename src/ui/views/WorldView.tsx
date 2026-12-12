@@ -3,6 +3,7 @@ import { MagicSensation } from "./MagicSensation";
 import { FieldLeads } from "./FieldLeads";
 import { LocationRoutine } from "./LocationRoutine";
 import { BellhollowMap } from "../maps/BellhollowMap";
+import { HollowMap } from "../maps/HollowMap";
 import { useEffect, useState } from "react";
 import { game, useGameRev } from "../gameInstance";
 import { regionKnown, regionUnlocked } from "../../engine/LoopManager";
@@ -49,6 +50,7 @@ export function WorldView() {
       <StoryLog />
 
       <BellhollowMap />
+      <HollowMap />
       <RegionKnowledge />
       <FieldLeads hereOnly />
 

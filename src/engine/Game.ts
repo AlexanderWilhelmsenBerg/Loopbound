@@ -119,6 +119,7 @@ export class Game {
   activeDialogue: ActiveDialogue | null = null;
   dialogueQueue: string[] = [];
   toasts: Toast[] = [];
+  lastManualFoodUse: { loop: GameState["loop"] } | null = null;
   offlineReport: OfflineReport | null = null;
   currentMusicCue = "";
   rev = 0;
@@ -1434,6 +1435,7 @@ export class Game {
     if (this.state.loop.ended || this.state.loop.health <= 0) return false;
     const event = manualUseSurvivalResource(this.state, this.content, resourceId);
     if (!event) return false;
+    if (event.need === "satiety") this.lastManualFoodUse = { loop: this.state.loop };
     this.discloseSurvivalFromCurrentState();
 
     const disclosed = this.survivalNeedDisclosed(event.need);

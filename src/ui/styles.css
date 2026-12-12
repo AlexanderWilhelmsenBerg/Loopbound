@@ -825,10 +825,11 @@ button.method-choice { width: 100%; }
 /* ---- sprite ---------------------------------------------------------------------------------- */
 
 .sprite-dock { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-/* The frames are a 12x14 pixel map under image-rendering: pixelated, so only
+/* The frames use a 32x32 pixel grid under image-rendering: pixelated, so only
    integer scales are honest — 96x112 is 8x. The loop summary keeps it: there
    the drawing of the body is the point. */
-.sprite-dock canvas { image-rendering: pixelated; width: 96px; height: 112px; }
+.pixel-art { image-rendering: pixelated; }
+.sprite-dock canvas { image-rendering: pixelated; width: 96px; height: 96px; }
 
 .offline-banner {
   background: var(--bg-raise2); border: 1px solid var(--accent-soft); border-radius: 10px;
