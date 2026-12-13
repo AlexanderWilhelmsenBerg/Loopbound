@@ -1,22 +1,77 @@
-# RETIRED: Loopbound platform CI moved to Forgejo Actions.
-#
-# The authoritative desktop/Rust workflow is:
-#   .forgejo/workflows/platform.yml
-#
-# This historical GitHub workflow is intentionally non-authoritative. It is
-# retained only because the current repository MCP surface does not expose a
-# safe repository-file deletion operation.
-name: Retired platform CI - use Forgejo Actions
+name: Publish Loopbound Main for BookWave
 
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+  actions: read
+
 jobs:
-  migrated:
-    name: Platform CI migrated to Forgejo
+  package:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/publish-bookwave-main-8b18764d'
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: node:22.23.2-bookworm@sha256:673fce836d5a9185da33352682bfedb17c174d016370d08616748dff76fda862
     steps:
-      - name: Historical workflow notice
+      - name: Verify the exact Main commit and its CI result
+        id: source
+        env:
+          VERIFIED_SHA: "8b18764d5f18061664db225a28903a0fa0ae57eb"
+          VERIFIED_RUN: "47510219837"
+          READ_TOKEN: ${{ github.token }}
         run: |
-          echo "Loopbound platform CI is authoritative in Forgejo Actions."
-          echo "Run .forgejo/workflows/platform.yml in Forgejo instead."
+          set -eu
+          printf '%s' "$VERIFIED_SHA" | grep -Eq '^[a-f0-9]{40}$'
+          api() {
+            curl -fsS -H "Authorization: Bearer $READ_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/$1"
+          }
+          current=$(api "branches/main" | node -p 'JSON.parse(require("fs").readFileSync(0)).commit.sha')
+          test "$current" = "$VERIFIED_SHA"
+          api "actions/runs/$VERIFIED_RUN" | node -e '
+            const run = JSON.parse(require("fs").readFileSync(0));
+            const verified = run.path.split("@")[0] === ".github/workflows/ci.yml"
+              && run.head_branch === "main" && run.event === "push"
+              && run.head_sha === process.env.VERIFIED_SHA && run.conclusion === "success";
+            if (!verified) process.exit(1);
+          '
+          printf 'sha=%s\n' "$VERIFIED_SHA" >> "$GITHUB_OUTPUT"
+      - name: Check out only the selected game revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ steps.source.outputs.sha }}
+          persist-credentials: false
+      - name: Validate and build the game
+        env:
+          EXPECTED_SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          set -eu
+          test "$(git -c safe.directory="$GITHUB_WORKSPACE" rev-parse HEAD)" = "$EXPECTED_SHA"
+          env -u GITHUB_TOKEN -u GH_TOKEN -u FORGEJO_TOKEN npm ci --no-audit --no-fund
+          env -u GITHUB_TOKEN -u GH_TOKEN -u FORGEJO_TOKEN npm run validate:content
+          env -u GITHUB_TOKEN -u GH_TOKEN -u FORGEJO_TOKEN npm test
+          env -u GITHUB_TOKEN -u GH_TOKEN -u FORGEJO_TOKEN npm run build
+          test -d dist && test ! -L dist
+          test -z "$(find dist -type l -print -quit)"
+          printf '%s\n' "$EXPECTED_SHA" > dist/BOOKWAVE_LOOPBOUND_VERSION
+      - name: Store the verified Main bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bookwave-game-main
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+
+
+  release:
+    needs: package
+    permissions:
+      contents: write
+      pull-requests: read
+    uses: ./.github/workflows/bookwave-release.yml
+    with:
+      revision: ${{ needs.package.outputs.sha }}
+      artifact: bookwave-game-main
