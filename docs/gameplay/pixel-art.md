@@ -37,13 +37,15 @@ Journal knowledge determine the view across loops.
 ## Sources
 
 - [Cainos, Pixel Art Top Down – Basic v1.2.3](https://cainos.itch.io/pixel-art-top-down-basic)
-  supplies the trees, grass, and stone props. The Hollow uses the carved
-  slab, broken pillars, and rubble already in the pack.
+  supplies trees, grass and stone props. The Hollow uses the carved slab,
+  broken pillars, and rubble. Bellhollow uses the same forest foliage and
+  incorporates Cainos barrels, crate details and fieldstones into its yards.
 - [Tiny Tileset, Village LITE](https://tinytileset.itch.io/village-forest-tileset-free)
-  supplies village props. Loopbound adds the cobblestones, wheat, watermill,
-  architecture, the market awnings and fences. The lantern post, produce cart,
-  bench and stone planter are original 32 × 32 Loopbound sprites in
-  [the village art folder](../../src/ui/art/village).
+  supplies the red flower clusters.
+- Loopbound's village architecture uses original roof planes, stepped slate
+  edges, timber fronts and pale masonry. The tavern table, herb-drying rack,
+  well, market awnings and other furnishings are separately placed sprites
+  in [the village art folder](../../src/ui/art/village).
 - [Eris Esra, Character Templates Pack v4.2](https://erisesra.itch.io/character-templates-pack)
   supplies the base character poses. Loopbound adds clothing, the amulet, hair
   palettes and item poses. The padded 16 × 32 source poses fit a 32 × 32 game cell.
