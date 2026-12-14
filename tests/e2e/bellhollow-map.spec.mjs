@@ -246,6 +246,14 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
   await expect(hollowStops.getByRole("button", { name: "Herb Banks" })).toBeVisible();
   await expect(hollowStops.getByRole("button", { name: "Deer Trail" })).toBeVisible();
   await expect(hollow.locator('[data-map-art="herb-banks"]')).toBeVisible();
+  await expect(springCutout).toHaveCount(0);
+  // Maren's field lesson can reveal the banks on their own. Their footprint
+  // must reach from the starting clearing along the walkable approach.
+  const banksFootprint = hollow.locator('[data-survey-area="poi_hollow_herb_banks"]');
+  expect(await banksFootprint.evaluate(polygon =>
+    [[548, 472], [591, 465], [655, 445], [717, 415], [750, 364], [764, 316]]
+      .every(([x, y]) => polygon.isPointInFill(new DOMPoint(x, y))),
+  )).toBe(true);
   await expect(hollow.locator('[data-map-art="deer-trail"]')).toBeVisible();
   if (process.env.HOLLOW_SCREENSHOT) await hollow.screenshot({ path: process.env.HOLLOW_SCREENSHOT });
   await hollowStops.getByRole("button", { name: "Old Hunter’s Campsite" }).click();
