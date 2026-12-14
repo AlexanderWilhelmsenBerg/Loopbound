@@ -355,7 +355,7 @@ function applyEffect(
       ctx.forceAction(eff.actionId, eff.unavailableEndLoop, eff.autoStart);
       break;
     case "beginLoopClock":
-      beginLoopClock(state);
+      beginLoopClock(state, content);
       break;
     case "scheduleBoundary":
       scheduleBoundary(state, eff.boundaryId, eff.delaySec);

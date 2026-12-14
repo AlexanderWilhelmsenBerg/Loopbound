@@ -15,11 +15,36 @@ const EPSILON = 1e-6;
 const SCHEDULED_BOUNDARY_PREFIX = "engine:scheduledBoundary:";
 
 /** Establish the playable loop’s origin after a timed opening scene. */
-export function beginLoopClock(state: GameState): void {
+export function beginLoopClock(state: GameState, content: ContentIndex): void {
   const loop = state.loop;
   const priorElapsed = loop.inLoopClockSec;
   loop.inLoopClockSec = 0;
   loop.doomClock.elapsedSec = 0;
+  // Strict cutoffs skipped during the opening can now resolve on loop time.
+  loop.resolvedBoundaries = [];
+
+  // Older saves may have played absolute loop events during the opening.
+  // Only rearm the affected clock events. Keep the player's opening actions,
+  // resources, and any discoveries recorded by those saves.
+  const fired = new Set(loop.firedEvents);
+  const stale = new Set<string>();
+  for (const event of content.storyEvents) {
+    if (!fired.has(event.id) || (event.trigger.type !== "inLoopBoundary" && event.trigger.type !== "inLoopTimeAtLeast") ||
+      !event.conditions?.some((c) => c.type === "flag" && c.flag === "wore_amulet_once" && c.equals === true)) continue;
+
+    stale.add(event.id);
+    for (const effect of event.effects) {
+      if (effect.type === "setLoopFlag") delete loop.worldState[effect.flag];
+      if (effect.type !== "transitionLoopState") continue;
+      const machine = content.loopStateMachines[effect.machineId];
+      if (!machine) continue;
+      loop.worldState[machine.id] = machine.initialState;
+      const profile = profileForMachineState(state, content, machine, machine.initialState);
+      if (profile) installProfile(state, profile);
+    }
+  }
+  if (stale.size) loop.firedEvents = loop.firedEvents.filter((id) => !stale.has(id));
+
   for (const [key, due] of Object.entries(loop.worldState)) {
     if (key.startsWith(SCHEDULED_BOUNDARY_PREFIX) && typeof due === "number") {
       loop.worldState[key] = Math.max(0, due - priorElapsed);

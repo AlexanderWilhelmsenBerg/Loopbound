@@ -1024,6 +1024,17 @@ installMagicFieldwork(act1Pack);
 installGlyphStudy(act1Pack);
 installSkillTechniques(corePack, act1Pack);
 
+// Absolute Act I appointments belong to the timed loop. The orchard's raid
+// and stranded scenes already carry the inverse flag and run in the opening.
+for (const event of act1Pack.storyEvents ?? []) {
+  if (event.trigger.type !== "inLoopBoundary" && event.trigger.type !== "inLoopTimeAtLeast") continue;
+  if (event.conditions?.some((c) => c.type === "flag" && c.flag === "wore_amulet_once")) continue;
+  event.conditions = [
+    ...(event.conditions ?? []),
+    { type: "flag", flag: "wore_amulet_once", equals: true },
+  ];
+}
+
 const PACK_REGISTRY: Record<string, ContentPack> = {
   core: corePack,
   act1_kidnapping: act1Pack,

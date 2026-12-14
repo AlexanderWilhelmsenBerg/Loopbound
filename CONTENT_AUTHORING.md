@@ -660,7 +660,9 @@ arm an exact loop-local boundary relative to the current physical clock:
 
 The first amulet binding uses `{ "type": "beginLoopClock" }` to establish
 the timed loop after the opening acts. It starts both elapsed clocks at
-zero and keeps pending relative appointments at their remaining delays.
+zero, reopens the strict boundary ledger, and keeps pending relative
+appointments at their remaining delays. Absolute Act I appointments are
+conditional on a bound character. The orchard uses its own opening timings.
 Put the effect before binding schedules new boundaries. The opening
 actions and discoveries still belong to the same character and save.
 

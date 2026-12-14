@@ -47,12 +47,19 @@ function memoryAdapter(): SaveAdapter {
 }
 
 describe("fresh-save loop pacing presets", () => {
-  it("starts the timed first loop and its sentry schedule when the amulet binds", () => {
+  it.each([false, true])("starts the first timed loop with stale opening deadlines: %s", (staleOpening) => {
     const g = start("shortClock");
-    setTime(g, 90 * 60);
+    setTime(g, shortLock + 60);
     g.state.loop.currentRegionId = "amulet_hollow";
     g.state.loop.worldState.left_orchard = true;
     g.state.loop.resolvedBoundaries.push("evt_orchard_raid");
+    if (staleOpening) {
+      const stale = ["evt_terminal_coupling_deadline", "evt_orm_takes_load"];
+      g.state.loop.firedEvents.push(...stale);
+      g.state.loop.resolvedBoundaries.push(...stale);
+      g.state.loop.worldState.terminal_coupling = "coupled";
+      g.state.loop.worldState.orm_shelf_closed_this_loop = true;
+    }
     g.state.loop.unlockedActions.push("act_wear_amulet");
     expect(g.performAction("act_wear_amulet", "m_wear")).toBe(true);
     g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec);
@@ -61,6 +68,9 @@ describe("fresh-save loop pacing presets", () => {
     expect(g.state.loop.doomClock).toMatchObject({ elapsedSec: 0, totalDurationSec: shortEnd });
     expect(g.state.loop.worldState["engine:scheduledBoundary:hollow_sentry_first_search"]).toBe(1500);
     expect(g.state.loop.ended).toBeNull();
+    expect(g.state.loop.worldState.terminal_coupling).toBe("unresolved");
+    expect(g.state.loop.worldState.orm_shelf_closed_this_loop).not.toBe(true);
+    expect(g.state.loop.resolvedBoundaries).not.toContain("evt_terminal_coupling_deadline");
     skipDialogue(g);
     expect(g.importSave(g.exportSave())).toBe(true);
     expect(g.state.loop.doomClock.elapsedSec).toBe(0);
