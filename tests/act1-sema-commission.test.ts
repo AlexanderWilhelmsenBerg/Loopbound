@@ -127,6 +127,49 @@ describe("Sema's physical commission", () => {
     expect(amount(g, "inkcap_sample")).toBe(1);
   });
 
+  it("lets a later question build on the repair the protagonist actually performed", () => {
+    const g = fixture();
+    g.state.flags.map_known_village_bellhollow = true;
+    finish(g, "act_taste_hollow_lanterncap");
+    g.state.loop.currentRegionId = "village_bellhollow";
+    finish(g, "act_ask_sema_about_archive");
+    finish(g, "act_learn_mycology_from_maren");
+    finish(g, "act_show_sema_lanterncap");
+    expect(g.state.loop.journalGainedThisLoop).toContain("topic_sema_rejected_cap");
+
+    g.state.loop.currentRegionId = "amulet_hollow";
+    finish(g, "act_identify_sema_inkcap", "m_compare_sema_inkcap");
+    finish(g, "act_gather_sema_inkcap");
+    g.state.loop.currentRegionId = "village_bellhollow";
+    finish(g, "act_deliver_sema_materials");
+    expect(g.state.loop.log.some(entry => entry.text === "What can I try on my own once I've copied it?")).toBe(true);
+    expect(g.state.loop.log.some(entry => entry.text.includes("Is this the stain"))).toBe(false);
+    expect(amount(g, "sema_archive_key")).toBe(1);
+    finish(g, "act_rare_magic_shelf", "m_open_magic_cabinet");
+    finish(g, "act_read_magic_foundation_glyphs");
+    g.state.loop.currentRegionId = "amulet_hollow";
+    finish(g, "act_practice_first_shrine_glyph");
+    expect(g.state.loop.journalGainedThisLoop).toContain("topic_glyph_first_repair");
+
+    g.voluntaryReset(); g.beginNextLoop(); skipDialogue(g);
+    expect(g.importSave(g.exportSave())).toBe(true);
+    finish(g, "act_gather_sema_inkcap");
+    expect(g.travelTo("village_bellhollow")).toBe(true);
+    g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec);
+    skipDialogue(g);
+    finish(g, "act_deliver_sema_materials");
+    expect(g.state.loop.log).toContainEqual(expect.objectContaining({
+      speaker: "You", text: expect.stringContaining("The chip held when I lifted my hand."),
+    }));
+    expect(g.state.loop.log).toContainEqual(expect.objectContaining({
+      speaker: "Old Sema", text: expect.stringContaining("If the pull comes with you"),
+    }));
+    expect(g.state.loop.log.some(entry => entry.text.includes("Is this the stain"))).toBe(false);
+    expect(amount(g, "inkcap_sample")).toBe(0);
+    expect(amount(g, "sema_archive_key")).toBe(1);
+    expect(g.state.loop.worldState.magic_cabinet_open).not.toBe(true);
+  });
+
   it("does not let an old complete survey identify the new specimen", () => {
     const g = fixture(); g.state.flags.sema_commission_known = true;
     g.state.persistent.progress.explore_amulet_hollow = 100;

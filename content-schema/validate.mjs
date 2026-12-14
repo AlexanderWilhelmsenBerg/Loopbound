@@ -101,6 +101,9 @@ function checkConditions(file, where, conditions) {
       if (typeof c.topicId !== "string" || c.topicId.trim().length === 0) {
         err(file, `${at}: journalTopic needs a non-empty topicId`);
       }
+      if (c.fromEarlierLoop !== undefined && typeof c.fromEarlierLoop !== "boolean") {
+        err(file, `${at}: journalTopic fromEarlierLoop must be a boolean`);
+      }
     }
     if (c.type === "loopState") {
       if (typeof c.machineId !== "string" || c.machineId.trim().length === 0) {

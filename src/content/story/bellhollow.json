@@ -1552,6 +1552,13 @@
       "priority": 50
     },
     {
+      "id": "evt_toren_tusk_trade",
+      "trigger": { "type": "actionPerformed", "actionId": "act_trade_toren_boar_tusks" },
+      "conditions": [{ "type": "loopFlag", "flag": "toren_transporting_bram_this_loop", "equals": false }],
+      "hideActivity": true,
+      "effects": [{ "type": "showDialogue", "dialogueId": "dlg_toren_tusk_trade" }]
+    },
+    {
       "id": "evt_sema_lanterncap_rejected",
       "trigger": {
         "type": "actionPerformed",
@@ -1649,15 +1656,15 @@
       "lines": [
         {
           "speaker": "narration",
-          "text": "At the watch drill, Serah Rook stops a guard after the same overextended step you keep making. She resets his feet, his balance, and his guard before letting him reach again."
+          "text": "Serah Rook puts her boot on a chalk line in the watch yard. A recruit takes a long step. His wooden blade reaches her, but when she lifts her boot he has to take another step to stand upright."
         },
         {
           "speaker": "player",
-          "text": "You have practiced until practice stopped teaching you. Serah is seeing a mistake you no longer know how to correct."
+          "text": "I can put the tip where I want it. Why do I need another step to get back?"
         },
         {
           "speaker": "serah",
-          "text": "If you want me to correct it, show me the form exactly as you use it. Don't polish it for me."
+          "text": "Show me where your feet go when you think you might get hit. Use the form you trust. I'll watch the step after."
         }
       ]
     },
@@ -1667,11 +1674,11 @@
       "lines": [
         {
           "speaker": "serah",
-          "text": "There. You keep reaching into the next movement before you have recovered from the last one. Your measure goes, then your balance, then your guard."
+          "text": "Hold. Your point's already moving, and that back heel hasn't come down. That's where you lose your measure. Your balance goes with it, and down comes your guard."
         },
         {
           "speaker": "serah",
-          "text": "I can correct that. It will take time, and the correction will not make you better by itself."
+          "text": "I can show you where to stop. Then you've got to find it again with somebody in front of you."
         }
       ]
     },
@@ -1707,11 +1714,23 @@
         },
         {
           "speaker": "player",
-          "text": "I can feel the difference. Less scrape. Less correction. More control."
+          "text": "If I can hear my own heel scrape, am I reaching again?"
         },
         {
           "speaker": "narration",
-          "text": "You have learned the quiet footwork Serah was drilling: controlled placement, balance, and weight transfer."
+          "text": "Serah brushes the long scuff out of the dirt. She points to the mark directly under your boot and has you put the next step just as close."
+        }
+      ],
+      "loopVariants": [
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_serah_measure", "fromEarlierLoop": true },
+          "overrideLineIndex": 2,
+          "text": "Would two chalk marks show me where I start to reach, like in a sword drill?"
+        },
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_serah_measure", "fromEarlierLoop": true },
+          "overrideLineIndex": 3,
+          "text": "Serah draws a mark by your heel and a second by the scuff. She taps the one by your heel. This is where you can still stop without scraping."
         }
       ]
     },
@@ -1725,11 +1744,23 @@
         },
         {
           "speaker": "player",
-          "text": "And if I can't tell?"
+          "text": "If it’s only half a print, what do I look for first?"
         },
         {
           "speaker": "toren",
-          "text": "Then you've found the first honest answer. Walk the Hollow west into the bracken. Deer use the same trail night after night. Find where their prints line up, then try reading the passage yourself."
+          "text": "Look for a heel. If there isn't one, say you can't tell. Walk the Hollow west into the bracken. Deer use the same trail night after night. Find where their prints line up, then try reading the passage yourself."
+        }
+      ],
+      "loopVariants": [
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_bandit_movements", "fromEarlierLoop": true },
+          "overrideLineIndex": 1,
+          "text": "They keep two watchers on the cart track. If I find heel marks leading into the brush, how can I tell which boots left them?"
+        },
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_bandit_movements", "fromEarlierLoop": true },
+          "overrideLineIndex": 2,
+          "text": "Look for a gouge in the heel or a missing nail. Then see which print cuts the other. Walk the Hollow west into the bracken and try it where the deer cross. Learn on a trail that can't catch you looking."
         }
       ]
     },
@@ -1739,7 +1770,7 @@
       "lines": [
         {
           "speaker": "maren",
-          "text": "Past the spring, look at either side of the fallen birch. Two very similar caps. One has dark rings near the foot."
+          "text": "Hold the cloth down with a finger while I cut. Past the spring there's a fallen birch. Two caps grow either side of it. One has dark rings near the foot."
         },
         {
           "speaker": "player",
@@ -1747,7 +1778,19 @@
         },
         {
           "speaker": "maren",
-          "text": "That’s the part my brother told me and I forgot. If you learn it, remember which side you were on."
+          "text": "My brother told me which and I forgot. If you learn it, remember which side of the birch you were on. This cloth can come off now."
+        }
+      ],
+      "loopVariants": [
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_sema_rejected_cap", "fromEarlierLoop": true },
+          "overrideLineIndex": 1,
+          "text": "The cap with the dimple rubbed clear on Sema’s paper. What should I look at if the tops both seem the same in the shade?"
+        },
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_sema_rejected_cap", "fromEarlierLoop": true },
+          "overrideLineIndex": 2,
+          "text": "Turn them over. It's the rings on the stalk I remember. If the light's poor, make a note of which side of the birch you found each on."
         }
       ]
     },
@@ -1784,6 +1827,27 @@
       ]
     },
     {
+      "id": "dlg_toren_tusk_trade",
+      "pausesSim": true,
+      "lines": [
+        { "speaker": "toren", "text": "Sound all the way to the root. Put them by the scraper. Take two rations out of the cloth bag." },
+        { "speaker": "player", "text": "What are you going to do with the second one?" },
+        { "speaker": "toren", "text": "Keep it dry. Then I won't have to close the stall to go looking when this handle splits again." }
+      ],
+      "loopVariants": [
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_field_dressing", "fromEarlierLoop": true },
+          "overrideLineIndex": 1,
+          "text": "Is the root where it takes the strain? I can see why you’d cut around it before trying to lift it."
+        },
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_field_dressing", "fromEarlierLoop": true },
+          "overrideLineIndex": 2,
+          "text": "That's where it takes the strain. A split there would climb all the way up before I'd dressed one hide. You've saved me walking out for another."
+        }
+      ]
+    },
+    {
       "id": "dlg_sema_commission",
       "pausesSim": true,
       "lines": [
@@ -1807,11 +1871,41 @@
       "lines": [
         {
           "speaker": "sema",
-          "text": "That's the one. See the stain? Let me get my key. I'll open the cabinet while there's still light to read by."
+          "text": "That's the one. See how the stain catches in the grain of the paper? Set it by the inkstone. I'll get the key while there's light enough to read by."
         },
         {
           "speaker": "narration",
-          "text": "Sema lays the little iron key on the desk and clears a space beside his inkstone."
+          "text": "Sema lays the little iron key on the desk. He holds a corner of the stained paper down with it."
+        },
+        {
+          "speaker": "player",
+          "text": "What can I try on my own once I've copied it?"
+        },
+        {
+          "speaker": "sema",
+          "text": "You may open the cabinet. Look at the smaller mark first. I'll show you where to try it once you've seen it on the page."
+        }
+      ],
+      "loopVariants": [
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_sema_rejected_cap", "fromEarlierLoop": true },
+          "overrideLineIndex": 2,
+          "text": "The dimpled cap went clear on paper. Is this the stain you wanted even after it dries?"
+        },
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_sema_rejected_cap", "fromEarlierLoop": true },
+          "overrideLineIndex": 3,
+          "text": "Leave it there and see. I expect that edge to stay black while you read. Open the cabinet and look for the smaller mark."
+        },
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_glyph_first_repair", "fromEarlierLoop": true },
+          "overrideLineIndex": 2,
+          "text": "The chip held when I lifted my hand. If I feel the line pull again, how do I tell whether it's the stone or my hand?"
+        },
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_glyph_first_repair", "fromEarlierLoop": true },
+          "overrideLineIndex": 3,
+          "text": "Set the chip down and open your hand. If the pull comes with you, leave the stones alone. Go back to the page before you put your hand to another working."
         }
       ]
     },

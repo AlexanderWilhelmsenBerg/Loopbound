@@ -403,15 +403,29 @@
       "id": "dlg_bram_in_bed",
       "pausesSim": true,
       "lines": [
-        { "speaker": "maren", "text": "Toren got him here with the binding still holding. I’ve made him a bed. Let him lie for now." },
-        { "speaker": "narration", "text": "His satchel is tucked under the bed. Maren sits close enough to see the blanket rise when he takes a breath." }
+        { "speaker": "maren", "text": "The binding held all the way. I slid a hot brick under the blanket when Toren brought him in. Let him lie for now." },
+        { "speaker": "narration", "text": "Maren tucks the blanket back around his feet. The flap of Bram's satchel shows beneath the bed." },
+        { "speaker": "player", "text": "Can I do anything for him while he sleeps?" },
+        { "speaker": "maren", "text": "Leave the stool where it is. When he wakes he'll want to sit before he thinks he can stand." }
+      ],
+      "loopVariants": [
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_bram_courier", "fromEarlierLoop": true },
+          "overrideLineIndex": 2,
+          "text": "Can we set his satchel somewhere dry? He'll want to know what happened to the letters."
+        },
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_bram_courier", "fromEarlierLoop": true },
+          "overrideLineIndex": 3,
+          "text": "Put it on the stool where he'll see it. When he wakes, the less he has to reach for, the better."
+        }
       ]
     },
     {
       "id": "dlg_bram_ashcourt_courier",
       "pausesSim": true,
       "lines": [
-        { "speaker": "bram", "text": "Maren said you carried the bag, too. I take letters to Ashcourt. My cousin Nella knows which doors stay open after dark." },
+        { "speaker": "bram", "text": "Maren says you brought the satchel, too. Let me feel the buckle. Good. The Ashcourt letters are still dry. If you get there before I do, ask my cousin Nella which doors stay open after dark." },
         { "speaker": "bram", "text": "Tell her the satchel got back with its owner. She’ll say that’s the usual arrangement." }
       ]
     }

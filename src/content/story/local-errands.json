@@ -284,33 +284,61 @@
       "id": "dlg_poll_charcoal_order",
       "pausesSim": true,
       "lines": [
-        { "speaker": "poll", "text": "Bess marked the load ready. The tally says nothing about getting it here. She takes the Forest Path with the charcoal cart. Look for a single wheel and black dust along the bend." },
-        { "speaker": "poll", "text": "If you can carry it before the fourth bell, I can start the forge while she sorts out the cart. She’ll haul it herself when her wheel’s ready." }
+        { "speaker": "poll", "text": "Bess marked the load ready. I've scraped the bottom of the bin twice. It's still empty." },
+        { "speaker": "player", "text": "Should I go and see where she got to?" },
+        { "speaker": "poll", "text": "Follow the Forest Path. A single wheel track, black dust at the bend. Get the sack before fourth bell and I can heat this pin while she sorts out her wheel. She'll carry it in herself after that." }
       ]
     },
     {
       "id": "dlg_poll_charcoal_order_late",
       "pausesSim": true,
       "lines": [
-        { "speaker": "poll", "text": "Fourth bell’s gone. She’ll have taken the sack herself by now. Bess won't leave a load out once the road gets busy." },
-        { "speaker": "poll", "text": "If you’re out there earlier, look for a single wheel track and black dust near the bend in Forest Path. Getting the charcoal in early gives me a chance to start the forge." }
+        { "speaker": "poll", "text": "Fourth bell’s gone. I can put the tally down. Bess carries the sack in herself once the road gets busy." },
+        { "speaker": "player", "text": "Where would I have caught her earlier?" },
+        { "speaker": "poll", "text": "The bend in Forest Path. Look for one wheel track and the black dust. Get the sack to me before the orders pile up and I can put a few pins in the fire together." }
       ]
     },
     {
       "id": "dlg_bess_charcoal_shelf",
       "pausesSim": true,
       "lines": [
-        { "speaker": "bess_orm", "text": "A wet load won't take a spark. When the wheel pin snapped, I moved the sacks under the roots. The one with the chalk mark is Poll’s." },
-        { "speaker": "bess_orm", "text": "Tell him to strike my name off the slate when he opens it. Last week he paid me for the same load twice and then spent a day trying to work out why." },
+        { "speaker": "bess_orm", "text": "Mind your fingers while I prop up the axle. A wet load won't take a spark, so I put the sacks up under the roots when that pin snapped." },
+        { "speaker": "player", "text": "Is this Poll's mark on the sack?" },
+        { "speaker": "bess_orm", "text": "It is. Tell him to strike my name off the slate when he opens it. Last week he paid me twice and spent the day counting sacks that weren't there." },
         { "speaker": "bess_orm", "text": "I saw a strip of good coat caught below the bend while I looked for the pin. Look down through the roots if you pass that way. Take the spare sack for your knees. It's wet down there." }
+      ],
+      "loopVariants": [
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_orm_alder_shelf", "fromEarlierLoop": true },
+          "overrideLineIndex": 1,
+          "text": "I've got the chalked sack from under the roots. Do you want me to take a message to Poll, too?"
+        },
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_orm_alder_shelf", "fromEarlierLoop": true },
+          "overrideLineIndex": 2,
+          "text": "That's Poll's. Tell him to cross me off when he opens it. If he loses count again, he's weighing every sack himself."
+        }
       ]
     },
     {
       "id": "dlg_poll_charcoal_delivered",
       "pausesSim": true,
       "lines": [
-        { "speaker": "poll", "text": "Still dry. That'll take a spark. Let me cross her off before I forget." },
-        { "speaker": "poll", "text": "My bread's on the bench. Take a share. The grooved offcut beside it was meant for Orren’s bell rope. Take that, too, if you’re headed up there." }
+        { "speaker": "poll", "text": "Still dry. That'll take a spark. Once the pin's hot, I can see how badly it's bent." },
+        { "speaker": "player", "text": "Does Bess get her mark crossed out now?" },
+        { "speaker": "poll", "text": "The tally. Right. My bread's on the bench. Take a share. The grooved offcut beside it was meant for Orren’s bell rope. Take that, too, if you’re headed up there." }
+      ],
+      "loopVariants": [
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_orm_alder_shelf", "fromEarlierLoop": true },
+          "overrideLineIndex": 1,
+          "text": "The alder kept it dry. Want me to strike Bess off the tally while you start the fire?"
+        },
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_orm_alder_shelf", "fromEarlierLoop": true },
+          "overrideLineIndex": 2,
+          "text": "If you can find the chalk. Oh, it's behind my ear. Bread on the bench, and the grooved offcut if you're going up to Orren. It's for his bell rope."
+        }
       ]
     },
     {
@@ -318,6 +346,7 @@
       "pausesSim": true,
       "lines": [
         { "speaker": "orren_pike", "text": "It has a voice right here. I need it to have one out on the road. When the rain swallows the crossing, this is how we tell the carts to turn back." },
+        { "speaker": "player", "text": "Could you pull it once more? I thought I saw the rope jump." },
         { "speaker": "narration", "text": "The rope drags a bright stripe across the beam. You follow it to a crooked wooden guide and the square nail marks where it used to sit." },
         { "speaker": "orren_pike", "text": "Turn the block to the sound face and we might get another season out of it. A new piece would take less work." }
       ]
@@ -327,7 +356,25 @@
       "pausesSim": true,
       "lines": [
         { "speaker": "narration", "text": "Orren gives one pull. This time the rope moves through your fingers without snatching. The sound carries over the roofs, and a carter below raises a hand." },
-        { "speaker": "orren_pike", "text": "Vane climbed this ladder himself after the last flood. Wouldn’t take the fee. Here, fill your flask from my jar before you go back down." }
+        { "speaker": "player", "text": "Did he hear it all the way out there?" },
+        { "speaker": "orren_pike", "text": "That's what the hand means. He'll know to stop when I ring. Vane climbed this ladder himself after the last flood. Wouldn’t take the fee. Here, fill your flask from my jar before you go back down." }
+      ],
+      "loopVariants": [
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_pike_storm_bell", "fromEarlierLoop": true },
+          "overrideLineIndex": 0,
+          "text": "You watch the north road as Orren pulls. The rope runs clean through the guide, and a carter below raises a hand."
+        },
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_pike_storm_bell", "fromEarlierLoop": true },
+          "overrideLineIndex": 1,
+          "text": "Does his raised hand mean the bell's carrying far enough for a wagon to turn back before the crossing?"
+        },
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_pike_storm_bell", "fromEarlierLoop": true },
+          "overrideLineIndex": 2,
+          "text": "Aye. He's still at the turn. I can warn the next wagon before it reaches the water. Fill your flask from the jar before you go."
+        }
       ]
     }
   ],

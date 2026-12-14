@@ -126,6 +126,7 @@ describe("Bellhollow’s local errands", () => {
     travel(g, forest);
     finish(g, find, "m_follow_charcoal_flecks");
     finish(g, fetchLoad);
+    expect(g.state.loop.log).toContainEqual(expect.objectContaining({ speaker: "You", text: "Is this Poll's mark on the sack?" }));
     setClock(g, cutoff);
     travel(g, village);
     expect(g.importSave(g.exportSave())).toBe(true);
@@ -133,12 +134,14 @@ describe("Bellhollow’s local errands", () => {
     finish(g, deliver);
     expect(g.state.loop.resources.orm_charcoal_sack.eq(0)).toBe(true);
     expect(g.state.loop.resources.food_ration.eq(1)).toBe(true);
+    expect(g.state.loop.log).toContainEqual(expect.objectContaining({ speaker: "You", text: "Does Bess get her mark crossed out now?" }));
     expect(locationRoutine(g.state)).toContain("Poll’s coals");
     expect(g.performAction(deliver)).toBe(false);
     expect(g.performAction(repair, "m_fit_poll_offcut")).toBe(true);
     expect(g.state.loop.activeTask!.remainingLoopSec).toBe(300);
     settle(g);
     expect(g.state.loop.resources.water_portion.eq(1)).toBe(true);
+    expect(g.state.loop.log).toContainEqual(expect.objectContaining({ speaker: "You", text: "Did he hear it all the way out there?" }));
     expect(g.state.persistent.journal.topics).toContain("topic_pike_storm_bell");
     expect(locationRoutine(g.state)).toContain("Orren’s warning");
     expect(g.state.loop.worldState.terminal_coupling).toBe("unresolved");
@@ -152,10 +155,17 @@ describe("Bellhollow’s local errands", () => {
     expect(locationRoutine(g.state)).not.toContain("Orren’s warning");
     expect(g.performAction(inspect)).toBe(false);
     expect(g.performAction(repair, "m_fit_poll_offcut")).toBe(false);
+    travel(g, forest);
+    finish(g, fetchLoad);
+    expect(g.state.loop.log).toContainEqual(expect.objectContaining({ speaker: "You", text: expect.stringContaining("I've got the chalked sack") }));
+    travel(g, village);
+    finish(g, deliver);
+    expect(g.state.loop.log).toContainEqual(expect.objectContaining({ speaker: "You", text: expect.stringContaining("Want me to strike Bess off") }));
     expect(g.performAction(repair, "m_refit_old_guide")).toBe(true);
     expect(g.state.loop.activeTask!.remainingLoopSec).toBe(960);
     settle(g);
     expect(g.state.loop.resources.water_portion.eq(1)).toBe(true);
+    expect(g.state.loop.log).toContainEqual(expect.objectContaining({ speaker: "You", text: expect.stringContaining("Does his raised hand mean") }));
   });
 
   it("lets an old save do the bell errand without the charcoal job and consumes real wood for the faster method", () => {
