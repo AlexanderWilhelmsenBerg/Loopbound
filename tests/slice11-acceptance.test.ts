@@ -833,7 +833,7 @@ describe("Slice 11 deterministic acceptance proofs 1-79", () => {
     g.beginNextLoop();
     expect(g.state.loop.worldState.terminal_coupling).toBe("unresolved");
     expect(g.activeDialogue?.def.id).toBe("dlg_wake");
-    expect(JSON.stringify(g.activeDialogue?.def)).toMatch(/being taken again/i);
+    expect(g.dialogueLineText()).toMatch(/being taken again|the riders have .* again/i);
   });
 
   it("70. protected Act-2 mysteries are absent from player-facing Act-1 content", () => {

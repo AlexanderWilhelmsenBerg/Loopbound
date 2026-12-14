@@ -22,6 +22,17 @@ async function panLeft(page, surface) {
   }
   await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await expect.poll(() => surface.evaluate(el => el.scrollLeft)).toBeGreaterThan(before + 30);
+  // Let native momentum finish before testing the separate Center control.
+  let lastPosition = before;
+  let lastMovement = performance.now();
+  await expect.poll(async () => {
+    const position = await surface.evaluate(el => el.scrollLeft);
+    if (position !== lastPosition) {
+      lastPosition = position;
+      lastMovement = performance.now();
+    }
+    return performance.now() - lastMovement;
+  }, { intervals: [50] }).toBeGreaterThan(250);
   await touch.detach();
 }
 
@@ -74,7 +85,8 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
   await expect.poll(() => villageViewport.evaluate(el => {
     const viewport = el.getBoundingClientRect();
     const marker = el.querySelector('[aria-pressed="true"]').getBoundingClientRect();
-    return Math.abs((marker.left + marker.width / 2) - (viewport.left + viewport.width / 2));
+    const visibleCenter = viewport.left + el.clientLeft + el.clientWidth / 2;
+    return Math.abs((marker.left + marker.width / 2) - visibleCenter);
   })).toBeLessThan(2);
   await stops.getByRole("button", { name: /Sema/ }).press("Enter");
   await expect(stops.getByRole("button", { name: /Sema/ })).toHaveAttribute("aria-pressed", "true");

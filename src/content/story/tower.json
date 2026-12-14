@@ -6,7 +6,7 @@
     {
       "id": "act_crack_tower_gate_lock",
       "displayName": "Crack the gate's glyph lock",
-      "description": "The cuts look like ordinary repair marks until the last stroke turns back into the lattice. Work out the counterstroke and you can trace it from memory next time.",
+      "description": "Begin at the hinge and trace the counterstroke through both Holds. You can repeat the motion from memory once the gate has yielded under your hand.",
       "regionId": "wizard_tower_outer",
       "repeatable": false,
       "visibleIf": [
@@ -14,6 +14,11 @@
           "type": "aptitudeAtLeast",
           "school": "glyphs",
           "level": 2
+        },
+        {
+          "type": "flag",
+          "flag": "tower_counterstroke_known",
+          "equals": true
         }
       ],
       "methods": [
@@ -2161,6 +2166,7 @@
     "deadline_corrected_exact_known",
     "act1_complete",
     "tower_conversion_observed",
+    "tower_counterstroke_known",
     "vane_ward_response_known",
     "vane_ward_release_known"
   ]

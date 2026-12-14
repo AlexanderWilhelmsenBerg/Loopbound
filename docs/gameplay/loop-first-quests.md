@@ -51,13 +51,19 @@ shorter method across that reset.
   knowledge of the second scroll. The witch asks what the protagonist felt
   when the binding slackened, then grounds a working along the rim. She can
   teach this after the hare has gone.
-- **Hollow shrine ruins.** Bring the two marks from Sema’s scroll and join a
-  chip of slate with the repair mark. The first working gives a bodily
-  sensation and the practical formula if the working holds. Trace both cuts
-  across the shrine’s crack and remember which branch remains lit. Spent
-  chalk can be washed away with water. When the stone dries, practical
-  Glyphs I lets the character follow the continuing cut for the next formula.
-  That working grammar is what the tower lock calls for.
+- **Hollow shrine ruins.** Use Sema’s scroll to repair a slate chip, then
+  read the shallow cuts near the spring after the sentry hunt ends. The
+  reading can be interrupted and resumed. A live trace teaches Hold,
+  another loop lets you confirm Release, and a clear edge lets you work
+  all three words with practical Glyphs I. Each live test glazes the thin
+  edge. Reset restores that surface, while your reading and working
+  knowledge carry forward. Practise the joined form to reach Glyphs II.
+- **The tower gate.** Look at the gate and copy the cuts beside its hinge.
+  At Glyphs I, Sema asks for stronger evidence. At Glyphs II, you can show
+  the shrine’s words. Once you have both the words and the gate sketch,
+  redraw the sketch with Sema. Sema reads the mason’s shorthand and you
+  supply what you observed on the live stone. This teaches a counterstroke
+  you can remember. You still have to open the physical gate each loop.
 
 ## Act I magic sources
 

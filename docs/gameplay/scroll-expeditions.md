@@ -60,9 +60,16 @@ discarded binding on the protagonist’s wrist then. A pulse-root already
 in the pack remains there until used or the loop ends. At the ridge the
 watchkeeper’s service slate and spent glass can be read after he leaves.
 
-At the Glyphs shrine, the revealing chalk trace spends the stone's response.
-One portion of water and ten minutes rinse and dry the stone for a second
-working in the same loop. The remembered meaning of the marks survives.
+At the Glyphs shrine, live tracings glaze the working edge. Use one loop
+to read Hold, another to follow Release and a clear edge to join all
+three words. The shallow cuts can still be studied. Old saves can rinse
+loose chalk from a trace made under the earlier rules. Only a reset restores
+the glazed edge. The remembered meaning of the marks survives.
+
+The tower gate has its own inscription. Record it at the threshold, then
+read the cuts with Sema after learning the words and reaching practical
+Glyphs II. The resulting counterstroke survives reset. For a gate that
+was already solved in an older save, the remembered stroke still works.
 
 The witch demonstrates how to read the direction of a living binding. That
 knowledge pays off when Life II enables reading the bindings on Wren/Kestrel.

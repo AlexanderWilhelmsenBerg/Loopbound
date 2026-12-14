@@ -176,6 +176,29 @@
         "baseTimeCostSec": 300,
         "mastery": { "taskRepGain": 0, "groupRepGain": 0 }
       }]
+    },
+    {
+      "id": "act_ask_bram_about_nella",
+      "displayName": "Ask Bram what to say to Nella",
+      "description": "Bram checks the satchel's buckle again. If you make it to Ashcourt first, ask him how to introduce yourself to his cousin.",
+      "regionId": "village_bellhollow",
+      "category": "Social",
+      "exertion": "None",
+      "persistence": ["persistentCompletion"],
+      "repeatable": false,
+      "visibleIf": [
+        { "type": "loopState", "machineId": "wounded_traveler", "state": "awake" },
+        { "type": "loopState", "machineId": "terminal_coupling", "state": "prevented" },
+        { "type": "journalTopic", "topicId": "topic_bram_courier" }
+      ],
+      "methods": [{
+        "id": "m_ask_bram_about_nella",
+        "label": "Ask how to introduce yourself",
+        "primaryStat": "instruction:fieldwork",
+        "animationCategory": "study_solo",
+        "baseTimeCostSec": 180,
+        "mastery": { "taskRepGain": 0, "groupRepGain": 0 }
+      }]
     }
   ],
   "storyEvents": [
@@ -363,6 +386,19 @@
         { "type": "grantJournal", "topicId": "topic_bram_courier" },
         { "type": "showDialogue", "dialogueId": "dlg_bram_ashcourt_courier" }
       ]
+    },
+    {
+      "id": "evt_bram_nella_followup",
+      "trigger": { "type": "actionPerformed", "actionId": "act_ask_bram_about_nella" },
+      "conditions": [
+        { "type": "loopState", "machineId": "wounded_traveler", "state": "awake" },
+        { "type": "loopState", "machineId": "terminal_coupling", "state": "prevented" },
+        { "type": "journalTopic", "topicId": "topic_bram_courier" }
+      ],
+      "effects": [
+        { "type": "grantJournal", "topicId": "topic_bram_nella_intro" },
+        { "type": "showDialogue", "dialogueId": "dlg_bram_nella_followup" }
+      ]
     }
   ],
   "dialogues": [
@@ -372,7 +408,26 @@
       "lines": [
         { "speaker": "narration", "text": "A man lies below the split yew. His satchel is wedged under his side. A name is stitched into the flap: Bram. His eyes stay closed when you say it." },
         { "speaker": "narration", "text": "Blood is soaking through his sash. You hear cart wheels and call up to the path." },
-        { "speaker": "toren", "text": "Is he still breathing? Tie that sash while I bring the cart down. I need him on it by the sixth bell if I’m to get him to Maren in time." }
+        { "speaker": "toren", "text": "Is he still breathing? Tie that sash while I bring the cart down. I need him on it by the sixth bell if I’m to get him to Maren in time." },
+        { "speaker": "player", "text": "He is. Can you get the cart down through here?" },
+        { "speaker": "toren", "text": "I'll get it as close as the ground allows. Stay with him while I fetch it." }
+      ],
+      "loopVariants": [
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_bram_shelter", "fromEarlierLoop": true },
+          "overrideLineIndex": 1,
+          "text": "The two roots took you straight to him. This time you can see the sash lifting with his breath. You hear cart wheels and call up to the path."
+        },
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_bram_aftermath", "fromEarlierLoop": true },
+          "overrideLineIndex": 3,
+          "text": "He's breathing. Can you bring the cart to the two roots below the bend? I came straight down there. It's a short way to carry him."
+        },
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_bram_aftermath", "fromEarlierLoop": true },
+          "overrideLineIndex": 4,
+          "text": "I can get it that far. I'll keep the wheel on the hard ground. Stay where I can hear you."
+        }
       ]
     },
     {
@@ -381,6 +436,13 @@
       "lines": [
         { "speaker": "narration", "text": "Under the split yew, a traveler has pressed a folded sash against a wound. His fingers are cold. You fold his coat over him." },
         { "speaker": "narration", "text": "On the climb out you see the alder shelf straight through two exposed roots. You could have come straight down from the cart bend." }
+      ],
+      "loopVariants": [
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_bram_wound", "fromEarlierLoop": true },
+          "overrideLineIndex": 1,
+          "text": "You heard Toren call down for the sash here once. The exposed roots lead straight back to the bend. Take them down next time, before the sixth bell."
+        }
       ]
     },
     {
@@ -388,7 +450,21 @@
       "pausesSim": true,
       "lines": [
         { "speaker": "toren", "text": "Easy. That’s him aboard. I’ve cleared this track for Bram a dozen times. Never thought I’d take him down it like this." },
-        { "speaker": "toren", "text": "I’ve tucked his bag by his elbow. Give me twenty minutes to get him to Maren. You’ll find me at my stall once he’s in her bed." }
+        { "speaker": "toren", "text": "I’ve tucked his bag by his elbow. Give me twenty minutes to get him to Maren. You’ll find me at my stall once he’s in her bed." },
+        { "speaker": "player", "text": "Will the bag stay there over the ruts?" },
+        { "speaker": "toren", "text": "It will once I tie this strap. Pass me the short end." }
+      ],
+      "loopVariants": [
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_bram_courier", "fromEarlierLoop": true },
+          "overrideLineIndex": 2,
+          "text": "Can you keep the flap covered? He'll ask about the letters as soon as he wakes."
+        },
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_bram_courier", "fromEarlierLoop": true },
+          "overrideLineIndex": 3,
+          "text": "I'll draw the waxcloth over the bag when I've tied the strap. It can stay by his elbow."
+        }
       ]
     },
     {
@@ -396,7 +472,21 @@
       "pausesSim": true,
       "lines": [
         { "speaker": "toren", "text": "That’s him aboard, satchel and all. I’ll wave my cap at the road watch when I get to the rise." },
-        { "speaker": "toren", "text": "Orren can ring the wagons off the lane now. If they pull over, I’ll have Bram at Maren’s in ten minutes. Then I’ll be back at my stall." }
+        { "speaker": "toren", "text": "Orren can ring the wagons off the lane now. If they pull over, I’ll have Bram at Maren’s in ten minutes. Then I’ll be back at my stall." },
+        { "speaker": "player", "text": "Will the wagons know to make room when they hear the bell?" },
+        { "speaker": "toren", "text": "They know the sound. They’ll have time to pull in before they see the cart." }
+      ],
+      "loopVariants": [
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_pike_storm_bell", "fromEarlierLoop": true },
+          "overrideLineIndex": 2,
+          "text": "A carter heard Orren all the way out by the turn. Is that as far as you need the wagons to hear it?"
+        },
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_pike_storm_bell", "fromEarlierLoop": true },
+          "overrideLineIndex": 3,
+          "text": "That'll do. I need them off the lane from the turn to Maren's door."
+        }
       ]
     },
     {
@@ -425,8 +515,31 @@
       "id": "dlg_bram_ashcourt_courier",
       "pausesSim": true,
       "lines": [
-        { "speaker": "bram", "text": "Maren says you brought the satchel, too. Let me feel the buckle. Good. The Ashcourt letters are still dry. If you get there before I do, ask my cousin Nella which doors stay open after dark." },
-        { "speaker": "bram", "text": "Tell her the satchel got back with its owner. She’ll say that’s the usual arrangement." }
+        { "speaker": "bram", "text": "Maren says you got my satchel here, too. Let me feel the buckle. Good. The Ashcourt letters are still dry. If you get there before I do, ask my cousin Nella which doors stay open after dark." },
+        { "speaker": "bram", "text": "Tell her the satchel got back with its owner. She’ll say that’s the usual arrangement." },
+        { "speaker": "player", "text": "Do you think you can still make the road to Ashcourt?" },
+        { "speaker": "bram", "text": "When Maren lets me have my boots. She caught me trying to put one on and moved them under the bed." }
+      ]
+    },
+    {
+      "id": "dlg_bram_nella_followup",
+      "pausesSim": true,
+      "lines": [
+        { "speaker": "narration", "text": "Bram smooths a crease in the satchel flap with his thumb. It keeps coming back." },
+        { "speaker": "player", "text": "If I get to Ashcourt first, how will Nella know why I'm asking for her?" },
+        { "speaker": "bram", "text": "Tell her the satchel got back with its owner. She'll know you talked to me. Then ask which doors stay open after dark." }
+      ],
+      "loopVariants": [
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_bram_nella_intro", "fromEarlierLoop": true },
+          "overrideLineIndex": 1,
+          "text": "The satchel got back with its owner. Can I tell Nella that first, then ask where I can still knock after dark?"
+        },
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_bram_nella_intro", "fromEarlierLoop": true },
+          "overrideLineIndex": 2,
+          "text": "That'll do. You've even got the words in the right order. She'll be surprised I sent anyone who was listening."
+        }
       ]
     }
   ],
@@ -454,6 +567,12 @@
       "category": "people",
       "title": "Bram’s road to Ashcourt",
       "entryText": "After his rest at Maren’s, Bram said he carries letters to Ashcourt. His cousin Nella knows which doors stay open after dark."
+    },
+    {
+      "id": "topic_bram_nella_intro",
+      "category": "people",
+      "title": "What to say to Nella",
+      "entryText": "If you reach Ashcourt before Bram, tell his cousin Nella the satchel got back with its owner. Then ask which doors stay open after dark."
     }
   ]
 }

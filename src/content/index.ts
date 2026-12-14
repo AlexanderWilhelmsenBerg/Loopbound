@@ -17,6 +17,7 @@ import manifestJson from "./manifest.json";
 import coreJson from "./core.json";
 import { composeAct1SourcePack } from "./story";
 import { installMagicFieldwork } from "./magicFieldwork";
+import { installGlyphStudy, shrineEdgeReady } from "./glyphStudy";
 import { installScrollQuests } from "./scrollQuests";
 import { validateRepositoryContentSemantics } from "./runtimeOverrides";
 import prologueExpansionJson from "./prologue-expansion.json";
@@ -757,6 +758,7 @@ function patchedAct1Pack(): ContentPack {
     visibleIf: [
       { type: "flag", flag: "magic_glyphs_foundation_known", equals: true },
       { type: "flag", flag: "school_glyphs_known", equals: false },
+      { type: "loopFlag", flag: "sentry_hunt_active", equals: false },
     ],
     methods: [
       {
@@ -793,33 +795,36 @@ function patchedAct1Pack(): ContentPack {
   addKnowledgeAction(pack, {
     id: "act_watch_hollow_shrine_glyphs",
     displayName: "Trace the shrine’s weathered marks",
-    description: "Sema’s two marks look almost alike in the stone. Chalk the crack and watch which branch stays lit. Afterwards the chalk holds a dull charge against your fingertips.",
+    description: "Use the shallow copies to find the forward branch. Chalk it and watch what holds the split shut. Heat from a live trace glazes the thin edge of the stone.",
     regionId: "amulet_hollow",
     category: "Study",
     exertion: "Light",
-    persistence: ["persistentCompletion"],
+    persistence: ["loopLocalPhysicalOutcome", "persistentCompletion"],
     repeatable: false,
     visibleIf: [
       { type: "journalTopic", topicId: "poi_hollow_shrine" },
       { type: "flag", flag: "magic_glyphs_foundation_known", equals: true },
       { type: "flag", flag: "school_glyphs_known", equals: true },
-      { type: "flag", flag: "magic_glyphs_tier_2_known", equals: false },
       { type: "flag", flag: "glyph_shrine_trace_known", equals: false },
+      { type: "journalTopic", topicId: "topic_glyph_margin" },
+      { type: "loopFlag", flag: "sentry_hunt_active", equals: false },
     ],
     methods: [{
       id: "m_watch_hollow_shrine_glyphs", label: "Trace both marks across the crack",
       primaryStat: "instruction:fieldwork", animationCategory: "study_solo",
       baseTimeCostSec: 1500, mastery: { taskRepGain: 0, groupRepGain: 0 },
+      requirements: shrineEdgeReady,
       grants: [
         { type: "magicInstability", delta: 42 },
         { type: "setFlag", flag: "glyph_shrine_trace_known", value: true },
-        { type: "setLoopFlag", flag: "glyph_shrine_chalk_spent", value: true },
+        { type: "setLoopFlag", flag: "glyph_shrine_edge_spent", value: true },
+        { type: "aptitudeXp", school: "glyphs", amount: 27, sourceType: "appliedUse" },
       ],
     }],
   });
   (pack.journalTopics ??= []).push({
-    id: "topic_glyph_shrine_trace", title: "The Branch That Stayed Lit", category: "intel",
-    entryText: "The repair mark continues through the crack. The warning ends in a short stroke across the lip, like a bar over a door. Wash away the spent chalk with a portion of water before tracing the continuing line.",
+    id: "topic_glyph_shrine_trace", title: "Hold closes against the split", category: "intel",
+    entryText: "The forward branch stayed lit while the stone held shut. That's Hold. Heat glazed the thin edge where the small warning begins. Return when the edge is whole and follow that warning to the far face.",
   });
   pack.storyEvents.push({
     id: "evt_glyph_shrine_trace", trigger: { type: "actionPerformed", actionId: "act_watch_hollow_shrine_glyphs" },
@@ -836,8 +841,9 @@ function patchedAct1Pack(): ContentPack {
     persistence: ["loopLocalPhysicalOutcome"],
     repeatable: true,
     visibleIf: [
-      { type: "flag", flag: "magic_glyphs_tier_2_known", equals: false },
       { type: "loopFlag", flag: "glyph_shrine_chalk_spent", equals: true },
+      { type: "loopFlag", flag: "glyph_shrine_edge_spent", equals: false },
+      { type: "loopFlag", flag: "sentry_hunt_active", equals: false },
     ],
     methods: [{
       id: "m_wash_spent_shrine_chalk",
@@ -851,28 +857,43 @@ function patchedAct1Pack(): ContentPack {
     }],
   });
 
-  const weatheredMark = lessonMethod("glyphs", 2, 2400, [{ type: "loopFlag", flag: "glyph_shrine_chalk_spent", equals: false }]);
+  const weatheredMark = lessonMethod("glyphs", 2, 2400);
   addKnowledgeAction(pack, {
     id: "act_read_hollow_shrine_glyphs",
     displayName: "Read the weathered shrine glyphs",
-    description: "Compare the cut holding a cracked stone together with the warning on its neighbour. Sema’s scroll explains the marks; the stone shows why the order matters.",
+    description: "On an untouched edge, put Join across the split, Hold against it, and Release on the return. Lift your hand and see what remains joined after the light goes out.",
     regionId: "amulet_hollow",
     category: "Study",
     exertion: "Light",
-    persistence: ["persistentCompletion"],
+    persistence: ["loopLocalPhysicalOutcome", "persistentCompletion"],
     repeatable: false,
     visibleIf: [
       { type: "journalTopic", topicId: "poi_hollow_shrine" },
       { type: "flag", flag: "magic_glyphs_foundation_known", equals: true },
       { type: "flag", flag: "magic_glyphs_tier_2_known", equals: false },
-      { type: "flag", flag: "glyph_shrine_trace_known", equals: true },
+      { type: "journalTopic", topicId: "topic_glyph_release" },
+      { type: "loopFlag", flag: "sentry_hunt_active", equals: false },
     ],
     methods: [{
       ...weatheredMark,
-      label: "Distinguish the repair mark from the warning",
-      lockedHint: "practical Glyphs I and clean stone; rinse the spent chalk with water",
-      grants: [{ type: "magicInstability", delta: 44 }, ...(weatheredMark.grants ?? [])],
+      label: "Work Join, Hold and Release in order",
+      requirements: [...shrineEdgeReady, ...(weatheredMark.requirements ?? [])],
+      lockedHint: "practical Glyphs I from Schools",
+      grants: [
+        { type: "magicInstability", delta: 44 }, ...(weatheredMark.grants ?? []),
+        { type: "setLoopFlag", flag: "glyph_shrine_edge_spent", value: true },
+        { type: "aptitudeXp", school: "glyphs", amount: 90, sourceType: "appliedUse" },
+      ],
     }],
+  });
+  (pack.journalTopics ??= []).push({
+    id: "topic_glyph_words_joined", title: "Three words in one working", category: "intel",
+    entryText: "When you released the pull, the stone stayed joined and the light went out. You know the full second form now. Practise it in Schools before asking Sema to compare another inscription.",
+  });
+  pack.storyEvents.push({
+    id: "evt_join_hollow_glyph_words",
+    trigger: { type: "actionPerformed", actionId: "act_read_hollow_shrine_glyphs" },
+    effects: [{ type: "grantJournal", topicId: "topic_glyph_words_joined" }],
   });
 
   addKnowledgeAction(pack, {
@@ -999,6 +1020,7 @@ const corePack = patchedCorePack();
 const act1Pack = patchedAct1Pack();
 installScrollQuests(corePack, act1Pack);
 installMagicFieldwork(act1Pack);
+installGlyphStudy(act1Pack);
 
 const PACK_REGISTRY: Record<string, ContentPack> = {
   core: corePack,
