@@ -225,16 +225,16 @@ def village_ground(terrain):
     # The north road curves around the belfry. The market is a widening of the
     # through street, and the smaller lanes end at doors, yards, or the fields.
     streets = [
-        (69, [(551, 789), (551, 686), (538, 588), (541, 501), anchor("village", "market"),
+        (69, [(551, 789), (551, 686), (538, 588), (541, 501), (512, 408),
               (528, 327), (574, 258), (617, 203), (613, 117), (656, -23)]),
-        (43, [(-20, 353), (147, 353), anchor("village", "backLanes"), (335, 361),
+        (43, [(-20, 353), (147, 353), (233, 349), (335, 361),
               (397, 397), (476, 408), (688, 408), (759, 389), (854, 394), (966, 375),
               (1170, 382)]),
         (37, [(237, 352), (238, 296), (299, 268), (388, 254), (463, 260), (574, 258)]),
         (33, [(335, 361), (380, 327), (414, 328)]),
-        (34, [(617, 203), (591, 178), anchor("village", "bellLoft")]),
-        (36, [(574, 258), (696, 267), (751, 301), anchor("village", "study"), (925, 324), (971, 285)]),
-        (40, [(542, 532), (640, 540), (730, 553), anchor("village", "herbs"), (936, 544), (988, 584)]),
+        (34, [(617, 203), (591, 178), (536, 174)]),
+        (36, [(574, 258), (696, 267), (751, 301), (838, 328), (925, 324), (971, 285)]),
+        (40, [(542, 532), (640, 540), (730, 553), (818, 540), (936, 544), (988, 584)]),
         (40, [(397, 396), (366, 448), (316, 482), (258, 483), (179, 483)]),
         (30, [(258, 483), (270, 504), (270, 530)]),
     ]
@@ -503,6 +503,88 @@ def undergrowth(scene, reserved, seed, beds, dark=False):
                 box(d, x - 3, y - 5, 5, 2, palettes[2])
 
 
+def village_sprite(name, draw, *args, **kwargs):
+    image = Image.new("RGBA", SIZE)
+    draw(image, *args, **kwargs)
+    bounds = image.getbbox()
+    directory = OUT / "village"
+    directory.mkdir(exist_ok=True)
+    image.crop(bounds).save(directory / f"{name}.png", optimize=True)
+    return bounds
+
+
+def village_props():
+    """Draw original 32-pixel village furnishings for the Tiled palette."""
+    directory = OUT / "village"
+    wood, umber, edge = "#9a714c", "#684d39", "#40372c"
+    gold, glass = "#d6a350", "#ffe4a0"
+
+    image = Image.new("RGBA", (32, 32))
+    d = ImageDraw.Draw(image)
+    d.ellipse((7, 25, 24, 31), fill="#56604a")
+    box(d, 13, 11, 6, 18, edge)
+    box(d, 14, 12, 2, 15, wood)
+    box(d, 11, 27, 10, 4, umber)
+    d.polygon([(8, 8), (15, 2), (17, 2), (24, 8)], fill=edge)
+    box(d, 9, 8, 14, 11, edge)
+    box(d, 11, 9, 10, 7, gold)
+    box(d, 12, 9, 6, 5, glass)
+    box(d, 15, 9, 2, 8, umber)
+    box(d, 7, 17, 18, 2, edge)
+    image.save(directory / "lantern-post.png", optimize=True)
+
+    image = Image.new("RGBA", (32, 32))
+    d = ImageDraw.Draw(image)
+    d.ellipse((0, 21, 31, 30), fill="#56604a")
+    box(d, 3, 8, 23, 14, edge)
+    box(d, 5, 9, 19, 11, wood)
+    box(d, 8, 12, 14, 8, "#756044")
+    for x, y, color in [(8, 11, "#b96e50"), (12, 10, "#cda255"), (16, 12, "#889150"),
+                        (11, 15, "#ca8650"), (19, 10, "#b96e50"), (18, 15, "#bc9d54")]:
+        box(d, x, y, 4, 3, color)
+        box(d, x + 1, y - 1, 1, 1, "#65754c")
+    box(d, 4, 20, 22, 4, umber)
+    d.line([(23, 22), (31, 16)], fill=wood, width=2)
+    for x in (7, 20):
+        d.ellipse((x - 3, 21, x + 3, 28), fill=edge)
+        d.ellipse((x - 1, 23, x + 1, 26), fill=wood)
+    image.save(directory / "produce-cart.png", optimize=True)
+
+    image = Image.new("RGBA", (32, 32))
+    d = ImageDraw.Draw(image)
+    d.ellipse((2, 24, 29, 30), fill="#56604a")
+    box(d, 5, 14, 4, 13, edge)
+    box(d, 23, 14, 4, 13, edge)
+    box(d, 3, 10, 26, 7, edge)
+    box(d, 4, 10, 24, 4, wood)
+    box(d, 4, 15, 24, 3, umber)
+    box(d, 2, 18, 28, 5, edge)
+    box(d, 3, 18, 26, 3, "#af8557")
+    box(d, 9, 19, 2, 1, "#674f3d")
+    box(d, 18, 11, 3, 1, "#674f3d")
+    image.save(directory / "wooden-bench.png", optimize=True)
+
+    image = Image.new("RGBA", (32, 32))
+    d = ImageDraw.Draw(image)
+    d.ellipse((2, 16, 29, 29), fill="#56604a")
+    box(d, 4, 12, 24, 13, "#55594a")
+    box(d, 4, 12, 24, 4, "#a29d82")
+    box(d, 6, 16, 20, 7, "#82836d")
+    box(d, 11, 17, 1, 4, "#616857")
+    box(d, 20, 19, 1, 4, "#616857")
+    box(d, 7, 12, 18, 3, "#5e5140")
+    for x, y, color in [(9, 10, "#b97162"), (15, 7, "#d4bd79"), (21, 10, "#b97162")]:
+        box(d, x, y, 2, 5, "#708052")
+        box(d, x - 1, y - 2, 4, 3, color)
+    image.save(directory / "stone-planter.png", optimize=True)
+
+    image = Image.new("RGBA", (26, 29))
+    d = ImageDraw.Draw(image)
+    for x, y in [(0, 25), (5, 16), (11, 8), (19, 0)]:
+        box(d, x, y, 6, 3, "#76654a")
+    image.save(directory / "back-lanes.png", optimize=True)
+
+
 def village(terrain, kit):
     ground, routes, reserved = village_ground(terrain)
     woodland = Image.new("RGBA", SIZE)
@@ -518,21 +600,30 @@ def village(terrain, kit):
                                      (687, 491, 82, 69, 76), (903, 673, 196, 72, 140),
                                      (417, 496, 43, 65, 53), (129, 617, 31, 124, 51)])
 
-    # Each front door or work yard reaches the curb through its own apron.
-    buildings = Image.new("RGBA", SIZE)
-    house(buildings, 212, 151, 116, "clay", wings=True)
-    house(buildings, 353, 155, 111, "moss")
-    house(buildings, 140, 224, 112, "thatch", walls="#b7a17b")
-    house(buildings, 367, 218, 133, "clay", wings=True, walls="#bd9b78")
-    house(buildings, 774, 197, 128, "slate", wings=True, walls="#b7b09a")
-    house(buildings, 917, 167, 111, "moss", walls="#b5a185")
-    house(buildings, 751, 411, 134, "moss", wings=True, walls="#bca685")
-    house(buildings, 911, 423, 120, "thatch", walls="#ae9d86")
-    house(buildings, 774, 582, 114, "clay", walls="#b49d86")
-    house(buildings, 933, 574, 127, "slate", walls="#a99678")
-    mill(buildings)
-    wheat(buildings)
+    # Major buildings are separately placed tile objects in the Tiled map.
+    for name, args, options in [
+        ("clay-cottage", (212, 151, 116, "clay"), {"wings": True}),
+        ("moss-cottage", (353, 155, 111, "moss"), {}),
+        ("thatch-cottage", (140, 224, 112, "thatch"), {"walls": "#b7a17b"}),
+        ("tavern", (367, 218, 133, "clay"), {"wings": True, "walls": "#bd9b78"}),
+        ("study-hall", (774, 197, 128, "slate"), {"wings": True, "walls": "#b7b09a"}),
+        ("north-cottage", (917, 167, 111, "moss"), {"walls": "#b5a185"}),
+        ("maren-house", (751, 411, 134, "moss"), {"wings": True, "walls": "#bca685"}),
+        ("east-cottage", (911, 423, 120, "thatch"), {"walls": "#ae9d86"}),
+        ("south-cottage", (774, 582, 114, "clay"), {"walls": "#b49d86"}),
+        ("south-workshop", (933, 574, 127, "slate"), {"walls": "#a99678"}),
+    ]:
+        village_sprite(name, house, *args, **options)
+    village_sprite("mill", mill)
+    village_sprite("wheat-field", wheat)
+    village_sprite("bell-loft", belfry, 502, 61)
+    village_sprite("well", well, 538, 367)
+    village_sprite("market-stall", drawing_room, stall, (446, 344), (45, 37), 1, 0, 41, "#a75e50", "#edd09f")
+    village_sprite("second-stall", drawing_room, stall, (572, 384), (42, 39), 2, 1, 37, "#a58a50", "#e2cb8a")
+    village_sprite("herb-stall", drawing_room, stall, (837, 501), (36, 33), 2, 0, 32, "#5a785b", "#adba85")
+    village_props()
 
+    buildings = Image.new("RGBA", SIZE)
     # Fences enclose yards along their edges. Openings face the approached lane.
     fence(buildings, [(200, 145), (200, 122), (343, 122), (343, 207)])
     fence(buildings, [(1039, 240), (1039, 142), (904, 142), (904, 166)])
@@ -542,11 +633,6 @@ def village(terrain, kit):
     woodpile(buildings, 1028, 526)
     woodpile(buildings, 332, 289)
     woodpile(buildings, 922, 679)
-    drawing_room(buildings, stall, (446, 344), (45, 37), 1, 0, 41, "#a75e50", "#edd09f")
-    drawing_room(buildings, stall, (572, 384), (42, 39), 2, 1, 37, "#a58a50", "#e2cb8a")
-    drawing_room(buildings, stall, (837, 501), (36, 33), 2, 0, 32, "#5a785b", "#adba85", herbs=True)
-    well(buildings, 538, 367)
-
     d = ImageDraw.Draw(buildings)
     # Tavern sign faces the lane. Two gate posts frame the public entrance.
     box(d, 474, 294, 3, 21, "#634a37")
@@ -686,11 +772,6 @@ def hollow_details(terrain):
     return shrine
 
 
-def village_details():
-    loft = Image.new("RGBA", SIZE)
-    belfry(loft, 502, 61)
-    return loft
-
 def frame(archive, action, column, row=0):
     sheet = read(archive, f"16x32/16x32 {action}-Sheet.png")
     # v4.2 uses a 48 px source cell, with the feet at its bottom edge.
@@ -811,7 +892,6 @@ def main():
         for name, layers in (("bellhollow", village(terrain, VillageKit(village_lite))), ("hollow", hollow(terrain))):
             for suffix, layer in layers.items():
                 layer.save(OUT / f"{name}{suffix}.png", optimize=True)
-        village_details().save(OUT / "bellhollow-details.png", optimize=True)
         hollow_details(terrain).save(OUT / "hollow-details.png", optimize=True)
         character(eris).save(OUT / "protagonist.png", optimize=True)
 

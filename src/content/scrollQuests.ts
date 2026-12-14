@@ -341,7 +341,7 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
         dialogues.push({
           id: dialogueId, pausesSim: true,
           lines: [{ speaker: "witch", text: kind === "observe"
-            ? "Take my fingers away and that first root still lifts. That’s your own pulse you can feel. I open the pen at the third bell. If you want to try the binding, bring a root with its soil while the hare’s still here."
+            ? "Take my fingers away and that first root still lifts. That’s your own pulse you can feel. I open the pen at three in the afternoon. If you want to try the binding, bring a root with its soil while the hare’s still here."
             : "There. The thread goes slack and the pulse stays with the hare. If you ever find a binding around a person, follow it back to their pulse before you touch it." }],
         });
         effects.push({ type: "showDialogue", dialogueId });

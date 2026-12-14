@@ -78,7 +78,7 @@ describe("field scrolls", () => {
     g.advanceLoop(1);
     expect(g.state.loop.activeTask).toBeNull();
     expect(g.state.flags.magic_evocation_foundation_known).toBeUndefined();
-    expect(quest()).toMatchObject({ status: "waiting", detail: expect.stringContaining("06:00 this loop") });
+    expect(quest()).toMatchObject({ status: "waiting", detail: expect.stringContaining("18:00 this loop") });
     expect(pausedScrollWork(g, true)[0]?.preparation.join(" ")).toContain("Collect the watchkeeper's spare fireglass");
     g.state.loop.resources.scroll_evocation_supply = D(1);
     g.state.loop.inLoopClockSec = g.state.loop.doomClock.elapsedSec = 6 * 3600 - 1;
@@ -102,7 +102,7 @@ describe("field scrolls", () => {
     g.state.loop.currentRegionId = "bell_relay";
     g.state.flags.scroll_magitek_lead = true;
     finish(g, "act_scroll_magitek_observe");
-    expect(quest()).toMatchObject({ status: "waiting", detail: expect.stringContaining("07:00 this loop"), destination: { id: "village_bellhollow" } });
+    expect(quest()).toMatchObject({ status: "waiting", detail: expect.stringContaining("19:00 this loop"), destination: { id: "village_bellhollow" } });
     g.state.loop.currentRegionId = "village_bellhollow";
     finish(g, "act_scroll_magitek_gather");
     g.state.loop.currentRegionId = "bell_relay";
@@ -122,7 +122,7 @@ describe("field scrolls", () => {
     g.advanceLoop(1);
     expect(g.state.loop.activeTask).toBeNull();
     expect(g.state.flags.magic_magitek_foundation_known).toBeUndefined();
-    expect(quest()).toMatchObject({ status: "nextLoop", detail: expect.stringContaining("07:00 next loop") });
+    expect(quest()).toMatchObject({ status: "nextLoop", detail: expect.stringContaining("19:00 next loop") });
     expect(locationRoutine(g.state)).toContain("return crossings");
     g.voluntaryReset(); g.beginNextLoop(); skipDialogue(g);
     expect(g.state.flags.scroll_magitek_observed).toBe(true);

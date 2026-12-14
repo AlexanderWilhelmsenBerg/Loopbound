@@ -73,7 +73,7 @@ test("Bellhollow’s errands change the Forest Path rescue and Maren’s bench a
 
   await travel("Forest Path");
   await perform("act_follow_orm_cart", /^Do it — Follow the black flecks/, 10_500);
-  await expect(row("act_fetch_orm_charcoal")).toContainText("Day 1 · 04:00");
+  await expect(row("act_fetch_orm_charcoal")).toContainText("Day 1 · 16:00");
   await perform("act_fetch_orm_charcoal", /Lift the sack/, 3500);
   await expect(dialogue).toContainText("Bess Orm");
   await closeDialogue();

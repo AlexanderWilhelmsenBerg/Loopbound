@@ -5,7 +5,7 @@ export const scrollQuestFirstHalf: ScrollQuestSpec[] = [
     school: "life",
     referral: [{ type: "flag", flag: "trail_dressing_recipe_known", equals: true, unmetHint: "Help Maren make the ferryman’s dressing at her bench first." }],
     appointment: {
-      routine: "At the third bell the witch takes off the binding and opens the pen. The hare slips back into the bracken.",
+      routine: "At three in the afternoon the witch takes off the binding and opens the pen. The hare slips back into the bracken.",
       close: { hour: 3, scene: "The witch has opened the pen. Hare prints lead into the bracken. The binding lies on her workcloth." },
     },
     site: { id: "witch_clearing", displayName: "Witch's Clearing", description: "Root markers lead to a low hut. A wicker pen stands against its wall, beside a stool and a folded workcloth.", parent: "forest_path", x: 973, y: 340 },
@@ -18,7 +18,7 @@ export const scrollQuestFirstHalf: ScrollQuestSpec[] = [
   {
     school: "evocation",
     appointment: {
-      routine: "The watchkeeper’s slate says he takes his lantern down to guide the carts at the third bell. He climbs back at the sixth, once the last wagon is past the bend.",
+      routine: "The watchkeeper’s slate says he takes his lantern down to guide the carts at three in the afternoon. He climbs back at six, once the last wagon is past the bend.",
       close: { hour: 3, scene: "The watchkeeper’s lantern is down on the cart road. His post on the wall is empty, so there is nobody to signal back during a test." },
       open: { hour: 6, scene: "The watchkeeper hangs his road lantern from its hook on the wall. He keeps a hand on it, ready to answer a flash from the beacon." },
     },

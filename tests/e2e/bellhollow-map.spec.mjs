@@ -43,8 +43,7 @@ async function closeDialogue(page) {
   }
 }
 
-test("Bellhollow's illustrated action index remembers real survey discoveries", async ({ page }) => {
-  test.slow();
+async function stageBellhollow(page) {
   await page.setViewportSize({ width: 320, height: 780 });
   await page.clock.install();
   await page.goto("/");
@@ -70,6 +69,38 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
     await expect(page.getByText("Save imported.")).toBeVisible();
     await nav.getByRole("button", { name: /World/ }).click();
   };
+  return { save, importSave, map, nav };
+}
+
+test("Bellhollow lights change as the game clock reaches night", async ({ page }) => {
+  const { save, importSave, map } = await stageBellhollow(page);
+  await importSave();
+  await expect(map).toBeVisible();
+  const clock = page.locator(".world-clock");
+  await expect(clock).toHaveText("Day 1 · 12:00");
+  await expect(map.getByText("Day", { exact: true })).toBeVisible();
+  await expect(map.locator("[data-map-lighting]")).toHaveCount(0);
+  const preview = map.getByRole("region", { name: "Village map" });
+  if (process.env.BELLHOLLOW_DAY_SCREENSHOT) await preview.screenshot({ path: process.env.BELLHOLLOW_DAY_SCREENSHOT });
+
+  save.loop.inLoopClockSec = save.loop.doomClock.elapsedSec = 8 * 3600 - 5;
+  await importSave();
+  await expect(map.getByText("Dusk", { exact: true })).toBeVisible();
+  await expect(clock).toHaveText("Day 1 · 19:59");
+  await page.clock.runFor(2_000);
+  await expect(clock).toHaveText("Day 1 · 19:59");
+  await page.getByRole("button", { name: /^Mingle/ }).click();
+  await page.clock.runFor(2_000);
+  await expect(map.getByText("Night", { exact: true })).toBeVisible();
+  await expect(clock).toHaveText(/Day 1 · 20:[0-5][0-9]/);
+  await expect(map.locator('[data-map-lighting="night"] [data-map-light]')).toHaveCount(3);
+  await expect(map.getByRole("button", { name: "Select Bell Loft on map" })).toHaveCount(0);
+  if (process.env.BELLHOLLOW_NIGHT_SCREENSHOT) await preview.screenshot({ path: process.env.BELLHOLLOW_NIGHT_SCREENSHOT });
+});
+
+test("Bellhollow's illustrated action index remembers real survey discoveries", async ({ page }) => {
+  test.slow();
+  const { save, importSave, map, nav } = await stageBellhollow(page);
   await importSave();
 
   await expect(map).toBeVisible();
@@ -81,7 +112,7 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
   await expect(stops.getByRole("button")).toHaveCount(3);
   await expect(map.locator("[data-map-art]")).toHaveCount(0);
   expect(await map.locator("[data-map-layer]").evaluateAll(layers => layers.map(layer => layer.dataset.mapLayer)))
-    .toEqual(["ground", "paths", "forest", "buildings"]);
+    .toEqual(["ground", "paths", "forest", "buildings", "yards", "furnishings", "landmarks"]);
   const beforeMap = await page.locator(".world-clock").textContent();
   await zoomAllTheWay(map);
   const villageViewport = map.getByRole("region", { name: "Village map" });
@@ -127,6 +158,7 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
   await page.getByRole("button", { name: "Voluntary reset", exact: true }).click();
   await page.getByRole("dialog", { name: "End this loop?" }).getByRole("button", { name: "End loop" }).click();
   await page.getByRole("button", { name: "Begin Loop 3", exact: true }).click();
+  await expect(page.locator(".dialogue-box")).toBeVisible();
   await closeDialogue(page);
   await expect(map).toHaveCount(0);
   const hollow = page.getByRole("region", { name: "The Hollow map" });
@@ -174,6 +206,7 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
   await page.getByRole("button", { name: "Voluntary reset", exact: true }).click();
   await page.getByRole("dialog", { name: "End this loop?" }).getByRole("button", { name: "End loop" }).click();
   await page.getByRole("button", { name: "Begin Loop 4", exact: true }).click();
+  await expect(page.locator(".dialogue-box")).toBeVisible();
   await closeDialogue(page);
   await expect(springCutout).toHaveCount(1);
   expect(await surveyTrees.evaluateAll(trees => trees.map(tree => tree.getAttribute("data-survey-tree")))).toEqual(treesAfterSpring);

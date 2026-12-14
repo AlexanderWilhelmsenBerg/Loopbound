@@ -93,6 +93,18 @@
   text-decoration: underline;
   text-underline-offset: 0.18em;
 }
+.location-map-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+}
+
+.location-map-heading .res-chip {
+  font-size: 0.8rem;
+  margin-bottom: 0.35rem;
+}
+
 .map-smoke {
   opacity: .38;
 }
@@ -106,7 +118,7 @@
     animation: map-smoke 4s steps(6) infinite;
   }
 
-  .app:not(.reduce-motion) .map-smoke-late {
+  .app:not(.reduce-motion) g:nth-of-type(even) > .map-smoke {
     animation-delay: -2s;
   }
 

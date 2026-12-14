@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { game } from "../gameInstance";
 import { MapProtagonist } from "../Sprite";
+import { MapLighting, mapLighting, type MapLight } from "./MapLighting";
 import { MapViewport } from "./MapViewport";
 import "./bellhollowMap.css";
 
@@ -30,12 +31,17 @@ interface Props {
   gender: "boy" | "girl";
   totalLoops: number;
   hero: { x: number; y: number };
+  width?: number;
+  height?: number;
+  lights?: readonly (MapLight & { poi?: string })[];
   children: ReactNode;
 }
 
-export function LocationMap({ title, viewportLabel, description, stopGroup, stops, discoveries, gender, totalLoops, hero, children }: Props) {
+export function LocationMap({ title, viewportLabel, description, stopGroup, stops, discoveries, gender, totalLoops, hero, width = LOCATION_MAP_WIDTH, height = LOCATION_MAP_HEIGHT, lights = [], children }: Props) {
   const g = game();
   const heading = useId();
+  const { loop } = g.state;
+  const light = mapLighting(loop.loopNumber === 1 ? 0 : loop.inLoopClockSec);
   const [selectedId, setSelected] = useState(stops[0]?.id);
   const known = stops.filter((stop) => !stop.poi || discoveries.has(stop.poi));
   const selected = known.find((stop) => stop.id === selectedId) ?? known[0];
@@ -49,15 +55,19 @@ export function LocationMap({ title, viewportLabel, description, stopGroup, stop
 
   return (
     <section className="card bellhollow-map" aria-labelledby={heading}>
-      <h3 id={heading}>{title}</h3>
+      <div className="location-map-heading">
+        <h3 id={heading}>{title}</h3>
+        <span className="res-chip" data-map-phase={light.phase.toLowerCase()}>{light.phase}</span>
+      </div>
       <p className="dim">{description ?? "Choose a place to see what you know and jump to its actions. Browsing takes no time."}</p>
       <div className="bellhollow-map-layout">
         <div className="bellhollow-map-art">
-          <MapViewport label={viewportLabel} width={LOCATION_MAP_WIDTH} height={LOCATION_MAP_HEIGHT} center={{ x: selected.x / LOCATION_MAP_WIDTH, y: selected.y / LOCATION_MAP_HEIGHT }}>
-            <svg viewBox={"0 0 " + LOCATION_MAP_WIDTH + " " + LOCATION_MAP_HEIGHT} aria-hidden="true" shapeRendering="crispEdges">
+          <MapViewport label={viewportLabel} width={width} height={height} center={{ x: selected.x / width, y: selected.y / height }}>
+            <svg viewBox={`0 0 ${width} ${height}`} aria-hidden="true" shapeRendering="crispEdges">
               {children}
               <ellipse cx={hero.x + 16} cy={hero.y + 31} rx="12" ry="4" fill="#24291f" opacity=".6" />
               <MapProtagonist {...hero} gender={gender} totalLoops={totalLoops} />
+              <MapLighting light={light} lights={lights.filter(({ poi }) => !poi || discoveries.has(poi))} width={width} height={height} />
             </svg>
             {known.map((stop, index) => (
               <button
@@ -67,7 +77,7 @@ export function LocationMap({ title, viewportLabel, description, stopGroup, stop
                 aria-label={"Select " + stop.name + " on map"}
                 aria-pressed={selected.id === stop.id}
                 onClick={() => setSelected(stop.id)}
-                style={{ left: (stop.x / LOCATION_MAP_WIDTH) * 100 + "%", top: (stop.y / LOCATION_MAP_HEIGHT) * 100 + "%" }}
+                style={{ left: (stop.x / width) * 100 + "%", top: (stop.y / height) * 100 + "%" }}
               >
                 <span aria-hidden="true">{index + 1}</span>
               </button>

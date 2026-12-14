@@ -2063,7 +2063,7 @@
               "equals": true
             }
           ],
-          "text": "Terminal lock comes in the later phase of the second day."
+          "text": "Terminal lock comes at the end of the second day."
         },
         {
           "id": "terminal_observed",
@@ -2075,7 +2075,7 @@
               "topicId": "knowledge_terminal_coupling_observed"
             }
           ],
-          "text": "Estimated from the chamber: late morning to early afternoon, Day 2. Calibrate the phase regulator to pin it down."
+          "text": "Estimated from the chamber: around the turn from Day 2 to Day 3. Calibrate the phase regulator to pin it down."
         },
         {
           "id": "terminal_exact",

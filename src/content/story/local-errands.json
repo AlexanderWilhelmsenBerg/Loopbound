@@ -84,7 +84,7 @@
     {
       "id": "act_fetch_orm_charcoal",
       "displayName": "Collect Bess’s charcoal from the alder",
-      "description": "Under the alder roots there’s a shelf above the runoff. Bess takes the sack to town herself at Day 1 · 04:00. Finish collecting it before then.",
+      "description": "Under the alder roots there’s a shelf above the runoff. Bess takes the sack to town herself at Day 1 · 16:00. Finish collecting it before then.",
       "regionId": "forest_path",
       "category": "Gather",
       "exertion": "Moderate",
@@ -102,7 +102,7 @@
         "baseTimeCostSec": 180,
         "mastery": { "taskRepGain": 0, "groupRepGain": 0 },
         "requirements": [{ "type": "loopFlag", "flag": "orm_shelf_closed_this_loop", "equals": false }],
-        "lockedHint": "Bess has taken the sack to town. Use the alder path before Day 1 · 04:00 next loop.",
+        "lockedHint": "Bess has taken the sack to town. Use the alder path before Day 1 · 16:00 next loop.",
         "grants": [
           { "type": "resource", "resourceId": "orm_charcoal_sack", "amount": 1 },
           { "type": "setLoopFlag", "flag": "orm_sack_collected_this_loop", "value": true }
@@ -286,14 +286,14 @@
       "lines": [
         { "speaker": "poll", "text": "Bess marked the load ready. I've scraped the bottom of the bin twice. It's still empty." },
         { "speaker": "player", "text": "Should I go and see where she got to?" },
-        { "speaker": "poll", "text": "Follow the Forest Path. A single wheel track, black dust at the bend. Get the sack before fourth bell and I can heat this pin while she sorts out her wheel. She'll carry it in herself after that." }
+        { "speaker": "poll", "text": "Follow the Forest Path. A single wheel track, black dust at the bend. Get the sack before four this afternoon and I can heat this pin while she sorts out her wheel. She'll carry it in herself after that." }
       ]
     },
     {
       "id": "dlg_poll_charcoal_order_late",
       "pausesSim": true,
       "lines": [
-        { "speaker": "poll", "text": "Fourth bell’s gone. I can put the tally down. Bess carries the sack in herself once the road gets busy." },
+        { "speaker": "poll", "text": "Four's gone by. I can put the tally down. Bess carries the sack in herself once the road gets busy." },
         { "speaker": "player", "text": "Where would I have caught her earlier?" },
         { "speaker": "poll", "text": "The bend in Forest Path. Look for one wheel track and the black dust. Get the sack to me before the orders pile up and I can put a few pins in the fire together." }
       ]
@@ -383,13 +383,13 @@
       "id": "topic_orm_charcoal_order",
       "title": "A tally for an empty bin",
       "category": "intel",
-      "entryText": "Bess Orm’s charcoal is meant for Poll’s forge. Look for a single wheel track and black dust at the bend in Forest Path. Bess carries the sack into town herself at the fourth bell (Day 1 · 04:00)."
+      "entryText": "Bess Orm’s charcoal is meant for Poll’s forge. Look for a single wheel track and black dust at the bend in Forest Path. Bess carries the sack into town herself at four in the afternoon (Day 1 · 16:00)."
     },
     {
       "id": "topic_orm_alder_shelf",
       "title": "Bess’s dry shelf",
       "category": "places",
-      "entryText": "The wheel rut leads to the cart. Black flecks at the roots lead to a dry shelf under the alder. You can go straight there next loop. Lift the sack before Day 1 · 04:00 if you want to take it to Poll yourself."
+      "entryText": "The wheel rut leads to the cart. Black flecks at the roots lead to a dry shelf under the alder. You can go straight there next loop. Lift the sack before Day 1 · 16:00 if you want to take it to Poll yourself."
     },
     {
       "id": "topic_pike_rope_guide",

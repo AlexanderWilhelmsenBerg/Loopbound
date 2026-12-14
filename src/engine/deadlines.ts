@@ -8,6 +8,7 @@ import type {
 import type { GameState } from "../model/types";
 import { SHORT_CLOCK_PACING } from "../content/playtestPacing";
 import { allConditionsMet } from "./conditions";
+import { formatWorldTime } from "./worldTime";
 
 const EPSILON = 1e-6;
 
@@ -329,15 +330,6 @@ export function markBoundaryResolvedAt(
   state.loop.resolvedBoundaries = [...ledger];
 }
 
-export function formatAbsoluteDayTime(sec: number): string {
-  const whole = Math.max(0, Math.round(sec));
-  const day = Math.floor(whole / 86400) + 1;
-  const within = whole % 86400;
-  const hour = Math.floor(within / 3600);
-  const minute = Math.floor((within % 3600) / 60);
-  return `Day ${day} · ${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
-}
-
 export function resolveDeadlineProjection(
   state: GameState,
   content: ContentIndex,
@@ -373,7 +365,7 @@ export function resolveDeadlineProjection(
   const exactText =
     rawTarget === null
       ? null
-      : `${def.exactPrefix ? `${def.exactPrefix.trim()} ` : ""}${formatAbsoluteDayTime(rawTarget)}`;
+      : `${def.exactPrefix ? `${def.exactPrefix.trim()} ` : ""}${formatWorldTime(rawTarget)}`;
 
   const preserveApproximate = matched.precision === "approximate" &&
     !!def.unobservedWhen?.length && allConditionsMet(state, content, def.unobservedWhen);

@@ -6,6 +6,32 @@ list entry browses the place; choosing an action link focuses the same World
 action row the player already uses. The map doesn't start actions, change
 travel costs, set save flags, or model who is physically present at a site.
 
+## Edit Bellhollow in Tiled
+
+Open [bellhollow.tmj](../../src/ui/maps/bellhollow.tmj) in Tiled 1.12.
+The game reads this same file on reload and bundles it in web and BookWave
+builds. Save edits as a finite orthogonal JSON map on the 32 × 32 grid.
+
+| Layer | What to edit |
+| --- | --- |
+| `ground`, `paths`, `forest`, `yards` | Paint, move, copy, or erase cells with the atlas named by the layer’s `atlas` property. |
+| `buildings`, `furnishings`, `landmarks` | Drag tile objects, or stamp more copies from the **Village buildings and furnishings** tileset. |
+| `points-of-interest` | Move or rename pins. Give each point a unique stable `stopId`. The optional `actions` string holds comma-separated action IDs. |
+| `player` | Move the single entrance point to set where the standing character appears. |
+| `lights`, `effects` | Add points for lantern glow using a positive `radius`, or for animated `smoke` and `glint` using the `effect` property. |
+
+Use a `poi` string on a point and its matching artwork when they should
+appear together after discovery. The value must be a Bellhollow survey
+milestone ID. Keep Back Lanes and Bell Loft on their existing IDs. The
+map checks current survey results and the persistent journal. Action links
+come from the currently visible World actions.
+
+The runtime supports native uncompressed CSV tile arrays, top-left-aligned
+tile objects and ordinary layer offsets. Keep tiles in their assigned atlas
+and orientation. The game does not use Tiled’s collision, infinite maps or
+extra group formats. Run `npm test -- tests/bellhollow-tiled-map.test.ts`
+and preview the map in World when changing its geometry or references.
+
 ## Art kit
 
 - The 1152 × 768 pixel canvas fits its viewport. Zoom up to 400% and drag to
@@ -36,7 +62,7 @@ The market is the starting point for two optional jobs. Poll needs Bess
 Orm's dry charcoal for his forge. Fresh ruts lead to her snagged cart,
 while flecks of charcoal point to the sheltered load. Following the wrong
 trail spends time and still teaches where to look. Bess takes the load
-herself at 04:00 if the protagonist has left it on the shelf. A late visit
+herself at 16:00 if the protagonist has left it on the shelf. A late visit
 can still teach the landmark. A load already collected can be handed over
 later. Poll shares one ration when he gets the actual sack.
 
@@ -59,7 +85,7 @@ Poll's sack, she points out the roots below the bend and offers a spare sack
 that Toren can use as a sling. You can also follow the drag mark and help
 Toren lift the traveler with what you find on the path.
 
-Loading has to finish before Day 1 at 06:00. If the traveler has already
+Loading has to finish before Day 1 at 18:00. If the traveler has already
 died, the climb back reveals how the shelter sits directly below the alder
 shelf. The journal keeps that approach and the clue to bring a dressing.
 On the next loop you can reach the split yew in two minutes. The rescue,
@@ -73,8 +99,8 @@ After Bram arrives, the village acknowledges the people who
 helped. Poll brings coals to heat Maren's wash water if you delivered the
 charcoal, and Orren keeps the lane open if he cleared it for the cart.
 
-Bram rests at Maren's bench through the end of Day 1 and until Wren or
+Bram rests at Maren's bench until a full 24 hours have passed and Wren or
 Kestrel is rescued in this loop. On Short Clock the friend's rescue still
-has to finish before 05:00, and it buys the additional time Bram needs. In
+has to finish before 17:00, and it buys the additional time Bram needs. In
 Standard, a successful rescue after the first day can also let Bram wake.
 His first conversation leaves a courier lead for Ashcourt.

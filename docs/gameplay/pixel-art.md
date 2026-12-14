@@ -16,10 +16,16 @@ loop time. Pins and landmark artwork follow the protagonist's discoveries.
   lane reaches the mill yard and the gate of its fenced wheat acre. The mill
   and wheat are scenery. The abandoned Old Mill remains a separate destination.
 
-Both maps load independent ground, path and forest images. The paths include
-water and crossing surfaces. Bellhollow adds a buildings pass, and each map
-has a landmark pass drawn over the scenery. All passes use the same canvas,
-and their pins use [locationMapLayout.json](../../src/ui/maps/locationMapLayout.json).
+Both maps have separate ground, path, forest and landmark layers. The paths
+include water and crossing surfaces. Bellhollow also has editable buildings,
+furnishings and named points of interest in its [Tiled map](bellhollow-map.md).
+The Hollow uses [locationMapLayout.json](../../src/ui/maps/locationMapLayout.json)
+for its pins.
+
+Both location maps follow the in-game clock. Daylight runs from 07:00 until
+18:00, dusk deepens into night at 20:00, and dawn begins at 05:00. Bellhollow's
+lanterns use editable light points. The tint applies to artwork and the
+character, leaving the map controls and pins legible.
 
 The Hollow's woods are assembled from individual tree sprites and a separate
 forest floor pass. Trees that obscure paths leave the map once their survey
@@ -35,7 +41,9 @@ Journal knowledge determine the view across loops.
   slab, broken pillars, and rubble already in the pack.
 - [Tiny Tileset, Village LITE](https://tinytileset.itch.io/village-forest-tileset-free)
   supplies village props. Loopbound adds the cobblestones, wheat, watermill,
-  architecture, the market awnings, fences and furnishings where needed.
+  architecture, the market awnings and fences. The lantern post, produce cart,
+  bench and stone planter are original 32 × 32 Loopbound sprites in
+  [the village art folder](../../src/ui/art/village).
 - [Eris Esra, Character Templates Pack v4.2](https://erisesra.itch.io/character-templates-pack)
   supplies the base character poses. Loopbound adds clothing, the amulet, hair
   palettes and item poses. The padded 16 × 32 source poses fit a 32 × 32 game cell.

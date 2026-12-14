@@ -123,7 +123,7 @@ test("Bram is discoverable in the forest and seen in Bellhollow only after trans
   await press(/^Follow the drag mark/, 21_000);
   await expect(dialogue).toContainText("split yew");
   await closeDialogue();
-  await expect(page.locator(".action-row", { hasText: "Bind Bram’s wound" })).toContainText("Day 1 · 06:00");
+  await expect(page.locator(".action-row", { hasText: "Bind Bram’s wound" })).toContainText("Day 1 · 18:00");
   await press(/^Fold his sash/, 13_000);
   await press(/^Lift him carefully/, 13_000);
   await expect(dialogue).toContainText("Toren");
@@ -742,7 +742,7 @@ test("The witch's false trail teaches a clue and the hare's real limit ends live
   await expect(afterWindow.getByRole("heading", { name: "Next loop" })).toBeVisible();
   const closedTrial = action("Help the witch test the hare's bindings").getByRole("group", { name: /Unavailable/ }).first();
   await expect(closedTrial).toContainText("Hare prints lead into the bracken");
-  await expect(closedTrial).toContainText("03:00");
+  await expect(closedTrial).toContainText("15:00");
   await expect(closedTrial).not.toContainText("pulse-root");
   await nav.getByRole("button", { name: /Journal/ }).click();
   await expect(afterWindow).toContainText("Still worth doing this loop");
@@ -792,7 +792,7 @@ test("the ferry's afternoon opening and fieldwork plan are clear at phone width"
   await nav.getByRole("button", { name: /Journal/ }).click();
   const quest = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "The Birch Bell Relay" }) });
   await expect(quest).toContainText("Waiting");
-  await expect(quest).toContainText("07:00 this loop");
+  await expect(quest).toContainText("19:00 this loop");
   await expect(quest).toContainText("Fetch Poll’s three-notch contact");
   await expect(quest.getByRole("button", { name: "Show route" })).toBeEnabled();
   await expectFits(page);

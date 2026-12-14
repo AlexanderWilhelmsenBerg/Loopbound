@@ -110,10 +110,10 @@ describe("fresh-save loop pacing presets", () => {
       .toBe("time known only approximately");
     g.state.flags.ritual_layout_memorized = true;
     expect(resolveDeadlineProjection(g.state, g.content, "deadline_terminal_coupling"))
-      .toMatchObject({ stage: "approximate", targetSec: null, text: "The terminal lock comes early on the first day." });
+      .toMatchObject({ stage: "approximate", targetSec: null, text: "The terminal lock comes late in the afternoon." });
     g.state.flags.deadline_terminal_exact_known = true;
     expect(resolveDeadlineProjection(g.state, g.content, "deadline_terminal_coupling"))
-      .toMatchObject({ stage: "exact", targetSec: shortLock, text: "complete before Day 1 · 05:00" });
+      .toMatchObject({ stage: "exact", targetSec: shortLock, text: "complete before Day 1 · 17:00" });
     g.state.flags.deadline_uncorrected_exact_known = true;
     expect(resolveDeadlineProjection(g.state, g.content, "deadline_catastrophe_uncorrected").targetSec)
       .toBe(shortEnd);

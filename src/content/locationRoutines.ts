@@ -5,7 +5,7 @@ export const locationRoutines: Readonly<Record<string, readonly [string, string,
   village_bellhollow: [
     "The baker shakes yesterday’s flour out of a cloth. Across the square Sema sets his inkstone to soak.",
     "Two neighbours argue about a bent hinge over the clatter of the market.",
-    "A stallholder folds an awning. At the study hall, Sema brings his work to the window for the last of the light.",
+    "A stallholder folds an awning. At the study hall, Sema brings his work to the window to check the edges of a rubbing.",
   ],
   amulet_hollow: [
     "A wren works the wet moss. Water drips into the spring one drop at a time.",
@@ -23,8 +23,8 @@ export const locationRoutines: Readonly<Record<string, readonly [string, string,
     "The sacks are stacked clear of the ground. A mouse noses at a loose thread.",
   ],
   witch_clearing: [
-    "A hare holds one forefoot off the ground. The witch slips a peg through the wicker gate. “Till the third bell,” she says.",
-    "The hare noses the wicker. The witch lays a clean cloth by the gate, ready to take the binding off at the third bell.",
+    "A hare holds one forefoot off the ground. The witch slips a peg through the wicker gate. “Till three,” she says.",
+    "The hare noses the wicker. The witch lays a clean cloth by the gate, ready to take the binding off at three in the afternoon.",
     "A washcloth dries on the sill. A brown moth is trying to get under it.",
   ],
   slate_quarry: [
