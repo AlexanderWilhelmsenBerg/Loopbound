@@ -180,7 +180,11 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
   await expect(map.locator('[data-map-art="carters-yard"]')).toHaveCount(0);
   await expect(stops.getByRole("button", { name: /Carter/ })).toHaveCount(0);
   await expect(stops.getByRole("button")).toHaveCount(5);
-  await stops.getByRole("button", { name: "Bell Loft" }).click();
+  // At fit zoom the two nearby stops still have separately tappable pins.
+  await map.getByRole("button", { name: /Select Sema/ }).tap();
+  await expect(stops.getByRole("button", { name: /Sema/ })).toHaveAttribute("aria-pressed", "true");
+  await map.getByRole("button", { name: /Select Bell Loft/ }).tap();
+  await expect(stops.getByRole("button", { name: "Bell Loft" })).toHaveAttribute("aria-pressed", "true");
   await expect(map.getByText(/looks north over the whole treeline/)).toBeVisible();
   if (process.env.BELLHOLLOW_SCREENSHOT) await map.screenshot({ path: process.env.BELLHOLLOW_SCREENSHOT });
 

@@ -32,7 +32,7 @@ const stops: readonly MapStop[] = [
   { id: "backLanes", name: "Back Lanes", x: 250, y: 211, poi: "poi_bellhollow_back_lanes", actions: [
     "act_notice_brandon", "act_follow_brandon", "act_ask_brandon_about_timing", "act_learn_technique_sneaking",
   ] },
-  { id: "bellLoft", name: "Bell Loft", x: 749, y: 227, poi: "poi_bellhollow_bell_loft", actions: ["act_fix_pike_rope_guide"] },
+  { id: "bellLoft", name: "Bell Loft", x: 715, y: 209, poi: "poi_bellhollow_bell_loft", actions: ["act_fix_pike_rope_guide"] },
 ];
 
 export function BellhollowMap() {
