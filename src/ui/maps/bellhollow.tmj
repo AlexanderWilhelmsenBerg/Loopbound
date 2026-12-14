@@ -1041,6 +1041,19 @@
           "imageheight": 36
         }
       ]
+    },
+    {
+      "firstgid": 3481,
+      "name": "Loopbound Modular Village",
+      "columns": 9,
+      "tilecount": 108,
+      "tilewidth": 32,
+      "tileheight": 32,
+      "image": "../art/village/modular-village.png",
+      "imagewidth": 288,
+      "imageheight": 384,
+      "margin": 0,
+      "spacing": 0
     }
   ]
 }

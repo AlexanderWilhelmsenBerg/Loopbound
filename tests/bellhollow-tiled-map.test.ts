@@ -28,6 +28,21 @@ describe("Bellhollow's Tiled map", () => {
       .toEqual(gatedStops.map((stop) => stop.poi));
   });
 
+  it("lets Bellhollow paint a modular village atlas on its own tile layer", () => {
+    const json = JSON.parse(source);
+    const palette = json.tilesets.find((tile: { name: string }) => tile.name === "Loopbound Modular Village");
+    const data = new Array(json.width * json.height).fill(0);
+    data[json.width + 1] = palette.firstgid + 54;
+    data[json.width + 2] = palette.firstgid + 55;
+    json.layers.push({
+      name: "village-scene-test", type: "tilelayer", width: json.width, height: json.height, data,
+      properties: [{ name: "atlas", value: palette.name }],
+    });
+    const map = readTiledMap(JSON.stringify(json), assets);
+    expect(map.layers.find((layer) => layer.name === "village-scene-test")?.images)
+      .toMatchObject([{ x: 32, y: 32, width: 64, crop: { x: 0, y: 192 } }]);
+  });
+
   it("applies edited tiles, points, and landmark positions without changing discovery IDs", () => {
     const json = JSON.parse(source);
     const paths = json.layers.find((layer: { name: string }) => layer.name === "paths");

@@ -34,6 +34,26 @@ also define which paths are visible. The root clearing is visible on arrival,
 and a completed survey reveals the full path layer. Existing survey and
 Journal knowledge determine the view across loops.
 
+## Modular village tiles
+
+Open the [original village palette](../../src/ui/maps/authoring/loopbound-village.tsj)
+or the [assembled sample map](../../src/ui/maps/authoring/village-sample.tmj)
+in Tiled. Each part occupies one 32 × 32 cell. The slate and moss roofs
+have caps, courses and eaves with left, center and right pieces. Extend a
+building horizontally using the center pieces. The clay gable uses its
+three columns in order. Place the roof on a layer above the wall. Use
+the stone, plaster or timber corners to finish the facade, then fit a
+window or door from the same family.
+
+The kit includes meadow, cobbles, dirt edges, fence joins, crops, workshop
+props and a four-part well. Bellhollow has the palette embedded. For a
+new tile layer there, use the `atlas` string property with the value
+`Loopbound Modular Village`, and paint on that layer with tiles from the
+palette. Keep discovery markers on their own existing object layer.
+
+Run `python scripts/build-village-tileset.py` to regenerate the original
+atlas, standalone palette, and sample without third-party art downloads.
+
 ## Sources
 
 - [Cainos, Pixel Art Top Down – Basic v1.2.3](https://cainos.itch.io/pixel-art-top-down-basic)
