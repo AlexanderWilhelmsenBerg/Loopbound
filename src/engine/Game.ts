@@ -172,7 +172,7 @@ export class Game {
     const raw = await adapter.load(SAVE_KEY).catch(() => null);
     if (raw) {
       try {
-        this.adoptState(deserializeGameState(raw), { offline: true });
+        if (this.adoptState(deserializeGameState(raw), { offline: true })) await this.save();
       } catch (err) {
         console.error("[save] corrupt save, starting fresh", err);
         this.state = this.freshState();
@@ -188,8 +188,9 @@ export class Game {
    *  summary screen (loop ended, rewards already banked by settleLoop — start
    *  the next loop, and do NOT charge away-time against a loop the player
    *  never saw), and (b) a dialogue open at save time (restore it, so
-   *  choice-gated effects like unlockAction/endLoop are never lost). */
-  private adoptState(state: GameState, opts: { offline: boolean }): void {
+   *  choice-gated effects like unlockAction/endLoop are never lost).
+   *  Returns whether a task was retired so boot can persist that repair. */
+  private adoptState(state: GameState, opts: { offline: boolean }): boolean {
     // Deadline/profile state is content-coupled and intentionally repairable.
     // A missing/malformed doomClock must not cause a long-running save to be
     // discarded before the conservative unresolved/uncorrected repair can run.
@@ -209,6 +210,12 @@ export class Game {
     this.dialogueQueue = [];
     this.loggedDialogueLines.clear();
     ensureResourceDefaults(this.state, this.content);
+    const task = state.loop.activeTask;
+    const retiredTask = !state.loop.ended && !!task && !this.supportsSavedTask(task, state.loop.currentRegionId);
+    if (retiredTask) {
+      state.loop.activeTask = null;
+      this.log("This build does not have your previous activity. The clock stopped while you were away.");
+    }
     this.discloseSurvivalFromCurrentState();
 
     if (state.loop.ended) {
@@ -220,13 +227,9 @@ export class Game {
       // Present-but-malformed/negative Health repairs to zero. Resolve that as
       // canonical death before offline time or another action can execute.
       this.endLoop("death", "Your body gives out.");
-      return;
+      return retiredTask;
     } else {
       const task = state.loop.activeTask;
-      if (task?.kind === "action" && !Object.prototype.hasOwnProperty.call(this.content.actions, task.id)) {
-        state.loop.activeTask = null;
-        this.log("Your previous activity has been retired. Choose a new action to continue.");
-      }
       if (task?.kind === "study" && !this.canStudyNextTier(task.id as SchoolId)) {
         state.loop.activeTask = null;
         this.log("You have practised the forms you know. Find another lesson to continue.");
@@ -237,15 +240,15 @@ export class Game {
       // Restored saves settle already-due catastrophe/strict boundaries before
       // any offline or resumed gameplay can grant a same-timestamp completion.
       this.settleDuePhysicalBoundaries();
-      if (this.state.loop.ended) return;
+      if (this.state.loop.ended) return retiredTask;
       // Only an active living body may reconcile imported threshold stock.
       // Ended saves stay frozen behind their summary and malformed Health-zero
       // saves settle death before any physical inventory can be spent.
       this.reconcileRoutineSurvivalSupplies();
       // Content reconciles physical access from older mid-loop saves before any action or offline work.
       evaluateEvents(this.ctx(), { kind: "stateRestored" });
-      if (this.state.loop.ended) return;
-      if (opts.offline) this.applyOfflineProgress();
+      if (this.state.loop.ended) return retiredTask;
+      if (opts.offline && !retiredTask) this.applyOfflineProgress();
     }
 
     const pending = state.loop.pendingDialogue;
@@ -258,6 +261,23 @@ export class Game {
       } else {
         state.loop.pendingDialogue = null;
       }
+    }
+    return retiredTask;
+  }
+
+  private supportsSavedTask(task: NonNullable<GameState["loop"]["activeTask"]>, regionId: string): boolean {
+    switch (task.kind) {
+      case "action": {
+        const action = Object.prototype.hasOwnProperty.call(this.content.actions, task.id)
+          ? this.content.actions[task.id]
+          : undefined;
+        return !!action?.methods.length && (!task.methodId || action.methods.some((method) => method.id === task.methodId));
+      }
+      case "travel":
+        return Object.prototype.hasOwnProperty.call(this.content.regions, task.id) &&
+          this.content.regions[regionId]?.travelEdges.some((edge) => edge.toRegionId === task.id) === true;
+      case "study":
+        return Object.prototype.hasOwnProperty.call(this.content.schools, task.id);
     }
   }
 
