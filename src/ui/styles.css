@@ -156,6 +156,9 @@ button.small { min-height: 34px; padding: 4px 10px; font-size: 0.86em; }
 @media (max-width: 520px) {
   .tabs button { min-width: 0; padding-left: 2px; padding-right: 2px; }
 }
+@media (max-width: 360px) {
+  .tabs button { font-size: 0.7em; }
+}
 .tabs button .glyph { font-size: 1.35em; }
 .tabs button.active { color: var(--accent); }
 .tabs button .badge {

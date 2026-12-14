@@ -1,0 +1,213 @@
+import type { Condition } from "../model/content";
+import { scrollQuests } from "./scrollQuests";
+
+export type QuestStatus = "active" | "waiting" | "nextLoop" | "done" | "learned";
+
+export interface JournalStep {
+  text: string;
+  detail?: string;
+  action?: string;
+  region?: string;
+  status?: QuestStatus;
+  when?: Condition[];
+  unless?: Condition;
+  witnessed?: string;
+}
+
+export interface JournalQuestDefinition {
+  id: string;
+  title: string;
+  introduced?: Condition[];
+  steps: JournalStep[];
+}
+
+const hollow = "amulet_hollow";
+const forest = "forest_path";
+const village = "village_bellhollow";
+const camp = "bandit_camp";
+const tower = "wizard_tower_outer";
+const chamber = "wizard_tower_inner";
+const flag = (flag: string, equals = true): Condition => ({ type: "flag", flag, equals });
+const loop = (flag: string, equals = true): Condition => ({ type: "loopFlag", flag, equals });
+const note = (topicId: string): Condition => ({ type: "journalTopic", topicId });
+const at = (regionId: string): Condition => ({ type: "region", regionId });
+const phase = (machineId: string, state: string): Condition => ({ type: "loopState", machineId, state });
+const carry = (resourceId: string): Condition => ({ type: "resourceAtLeast", resourceId, amount: 1 });
+const skill = (skillId: string, competence: number): Condition => ({ type: "skillAtLeast", skillId, competence });
+const aptitude = (school: "glyphs" | "life" | "manaControl" | "transmutation" | "manaFusion" | "evocation", level: number): Condition =>
+  ({ type: "aptitudeAtLeast", school, level });
+const rescued = phase("terminal_coupling", "prevented");
+const bound = flag("wore_amulet_once");
+const beforeBinding = flag("wore_amulet_once", false);
+const westOpen = loop("path_open");
+const ritual = note("topic_ritual_anchor");
+const towerGate = [westOpen, note("topic_wizard_trail"), flag("tower_conversion_observed")];
+const glyphFoundation = flag("magic_glyphs_foundation_known");
+const glyphsOne = flag("school_glyphs_known");
+const glyphsTwo = flag("magic_glyphs_tier_2_known");
+const shrine = note("poi_hollow_shrine");
+
+export const orchardQuest: JournalQuestDefinition = {
+  id: "orchard",
+  title: "An evening at the orchard",
+  introduced: [beforeBinding, loop("raid_happened", false)],
+  steps: [{ text: "Walk with {friend} through Orchard Row.", action: "act_walk_with_wren" }],
+};
+
+export const rescueQuest: JournalQuestDefinition = {
+  id: "rescue",
+  title: "Find {friend}",
+  steps: [
+    { when: [rescued], status: "done", text: "You got {friend} out of the tower in this loop.", detail: "The rescue can be repeated after a reset." },
+    { when: [loop("terminal_coupling_observed")], status: "nextLoop", text: "Reach {friend} before the ritual locks on the next loop.", detail: "You can still investigate in the chamber and carry that evidence back." },
+    { witnessed: "evt_ending_plead", status: "nextLoop", text: "Return with proof or a way to disrupt the ritual.", detail: "Pleading did not free {friend}. Look for more evidence in the chamber while you are here." },
+    { when: [beforeBinding, at(hollow), loop("done_act_search_hollow")], text: "Put on the amulet you found.", action: "act_wear_amulet" },
+    { when: [beforeBinding, at(hollow)], text: "Search where something caught the torchlight.", action: "act_search_hollow" },
+    { when: [beforeBinding, at("fallen_oak")], text: "Follow the riders from the Fallen Oak into the woods.", region: hollow },
+    { when: [beforeBinding, at("creek_ford"), loop("trail_found")], text: "Pick up the trail beyond the ford.", region: "fallen_oak" },
+    { when: [beforeBinding, at("creek_ford")], text: "Look for where the hoofprints leave the water.", action: "act_read_creek_trail" },
+    { when: [beforeBinding, at("briar_lane")], text: "Follow the tracks to the creek.", region: "creek_ford" },
+    { when: [beforeBinding, at("orchard_gate")], text: "Take the lane beyond the Old Stile.", region: "briar_lane" },
+    { when: [beforeBinding, loop("chase_started")], text: "Follow the torchlight past the Old Stile.", region: "orchard_gate" },
+    { when: [beforeBinding], text: "Follow the riders who took {friend}.", action: "act_follow_bandits" },
+    { when: [bound, loop("sentry_hunt_active")], unless: { type: "loopNumberAtLeast", loop: 2 }, text: "Keep to cover while the sentry searches the Hollow.", region: hollow },
+    { when: [bound, loop("sentry_hunt_active"), loop("done_act_hide_in_hollow", false), flag("known_old_campsite_sword", false)], text: "Take cover and look for a way past the sentry.", action: "act_hide_in_hollow" },
+    { when: [bound, loop("sentry_hunt_active"), loop("has_sword", false), flag("known_old_campsite_sword")], text: "Pick up the sword at the campsite you remember.", action: "act_get_known_sword" },
+    { when: [bound, loop("sentry_hunt_active"), loop("has_sword", false)], text: "Search the abandoned campsite for the sword.", action: "act_scavenge_sword" },
+    { when: [bound, loop("path_open", false), loop("gate_open", false)], text: "Get past the sentry to open the west path.", action: "act_fight_bandit_sentry", detail: "Open the way through the Hollow first. What you learned on earlier attempts still helps." },
+    { when: [loop("gate_open"), ritual, note("evidence_unified_proof"), note("evidence_candidate_screening"), note("evidence_vane_authorization")], text: "Present the unified proof to Vane before the ritual locks.", action: "act_confront_wizard" },
+    { when: [loop("gate_open"), ritual, aptitude("evocation", 3), aptitude("manaFusion", 2), note("evidence_glyph_grammar"), note("evidence_living_anchor"), { type: "resourceAtLeast", resourceId: "mana", amount: 60 }], text: "Disrupt the ritual before it locks.", action: "act_confront_wizard" },
+    { when: [loop("gate_open"), ritual], unless: note("evidence_candidate_screening"), text: "Read the candidate records in the chamber.", action: "act_read_candidate_screening" },
+    { when: [loop("gate_open"), ritual, aptitude("glyphs", 2)], unless: note("evidence_glyph_grammar"), text: "Study how the ritual rings are arranged.", action: "act_study_ritual_rings" },
+    { when: [loop("gate_open"), ritual, aptitude("life", 2)], unless: note("evidence_living_anchor"), text: "Read the bindings around {friend}.", action: "act_read_anchor_bindings" },
+    { when: [loop("gate_open"), ritual, note("evidence_living_anchor")], unless: note("evidence_vane_authorization"), text: "Find out what Vane authorized.", action: "act_read_vane_authorization" },
+    { when: [loop("gate_open"), ritual, aptitude("manaControl", 2)], unless: note("evidence_flow_imbalance"), text: "Trace the mana flowing through the ritual.", action: "act_trace_mana_flows" },
+    { when: [loop("gate_open"), ritual, aptitude("transmutation", 3)], unless: note("evidence_scale_error"), text: "Check the ritual’s scale calculations.", action: "act_run_scale_calculation" },
+    { when: [loop("gate_open"), ritual, aptitude("manaFusion", 2), note("evidence_glyph_grammar"), note("evidence_living_anchor"), note("evidence_flow_imbalance"), note("evidence_scale_error")], unless: note("evidence_unified_proof"), text: "Bring the evidence together into a single argument.", action: "act_fuse_the_proof" },
+    { when: [loop("gate_open"), ritual], text: "Gather evidence in the chamber or prepare to disrupt the ritual.", region: chamber, detail: "Check what the chamber’s actions require before committing to an approach." },
+    { when: [loop("gate_open")], text: "Search inside the tower for {friend}.", region: chamber },
+    { when: [westOpen, note("topic_wizard_trail"), aptitude("glyphs", 2)], text: "Open the tower gate’s glyph lock.", action: "act_crack_tower_gate_lock" },
+    { when: [...towerGate, glyphsTwo], text: "Copy glyph grammars in Schools until you reach Glyphs II.", detail: "Then return to the tower gate to use what you learned." },
+    { when: [...towerGate, glyphFoundation, glyphsOne], unless: aptitude("glyphs", 1), text: "Copy glyph grammars in Schools until you reach Glyphs I.", detail: "That practice will help you read the older writing." },
+    { when: [...towerGate, glyphFoundation, glyphsOne, shrine, flag("glyph_shrine_trace_known"), loop("glyph_shrine_chalk_spent")], status: "nextLoop", text: "Return to the Hollow’s shrine on fresh stone next loop.", region: hollow },
+    { when: [...towerGate, glyphFoundation, glyphsOne, shrine, flag("glyph_shrine_trace_known")], text: "Read the shrine’s working mark to learn the next glyph form.", action: "act_read_hollow_shrine_glyphs" },
+    { when: [...towerGate, glyphFoundation, shrine], text: "Watch which of the shrine’s marks holds across the crack.", action: "act_watch_hollow_shrine_glyphs" },
+    { when: [...towerGate, glyphFoundation, glyphsOne], text: "Survey the Hollow for older writing you can read.", action: "act_explore_amulet_hollow" },
+    { when: [...towerGate, glyphFoundation], text: "Learn a first working glyph from Sema, then practise in Schools.", region: village },
+    { when: [...towerGate, flag("sema_commission_known")], text: "Follow Sema’s inkcap quest to learn the Glyphs foundation.", detail: "The tower gate needs Glyphs II." },
+    { when: towerGate, text: "Ask Sema about the archive to start learning Glyphs.", action: "act_ask_sema_about_archive", detail: "The tower gate needs Glyphs II." },
+    { when: [westOpen, note("topic_wizard_trail")], text: "Follow the delivery trail to the tower.", region: tower },
+    { when: [westOpen, loop("camp_infiltrated")], text: "Find where the captive was delivered.", action: "act_search_command_tent" },
+    { when: [westOpen, flag("camp_patrol_approach_known"), skill("tracking", 5), skill("sneaking", 5)], text: "Use the watch gap to enter the camp.", action: "act_infiltrate_bandit_camp", detail: "Follow the covered approach from Forest Path." },
+    { when: [westOpen, flag("camp_patrol_approach_known"), flag("skill_shadowstep_known", false)], text: "Ask Serah about quiet footwork.", action: "act_learn_quiet_footwork_from_serah" },
+    { when: [westOpen, flag("camp_patrol_approach_known")], text: "Practise quiet footwork before trying the covered approach.", action: "act_practice_quiet_footwork" },
+    { when: [westOpen, skill("tracking", 5)], text: "Trace a way around the guarded cart track.", action: "act_trace_camp_approach" },
+    { when: [westOpen, flag("tracking_curriculum_known"), note("poi_hollow_game_trail")], text: "Practise reading spoor until you can follow the patrol’s tracks.", action: "act_practice_tracking" },
+    { when: [westOpen, flag("tracking_curriculum_known")], text: "Survey the Hollow for the game trail Toren described.", action: "act_explore_amulet_hollow" },
+    { when: [westOpen, note("topic_bandit_movements")], text: "Ask Toren how to read the patrol’s tracks.", action: "act_learn_tracking_from_toren" },
+    { text: "Scout the riders’ patrols from Forest Path.", action: "act_scout_patrols" },
+  ],
+};
+
+const sema: JournalQuestDefinition = {
+  id: "sema",
+  title: "Sema’s inkcap",
+  introduced: [flag("sema_commission_known")],
+  steps: [
+    { when: [flag("magic_reference_scrolls_seen")], status: "learned", text: "You can read the cabinet scroll and remember Sema’s other leads.", detail: "You retain the foundation. Any cabinet access you still need must be earned again." },
+    { when: [flag("magic_glyphs_foundation_known")], text: "Ask Sema where the other scrolls went.", action: "act_find_sema_reference_scrolls" },
+    { when: [loop("magic_cabinet_open"), carry("sema_archive_key")], text: "Read the next section of the Glyphs scroll.", action: "act_read_magic_foundation_glyphs", detail: "Understanding carries forward. Practical Aptitude comes from using what you learn." },
+    { when: [carry("sema_archive_key")], text: "Use Sema’s key to open the cabinet.", action: "act_rare_magic_shelf" },
+    { when: [carry("inkcap_sample"), loop("sema_commission_delivered", false)], text: "Bring the fresh specimen to Sema.", action: "act_deliver_sema_materials" },
+    { when: [flag("silver_gill_inkcap_identified")], text: "Pick a fresh inkcap at the fallen birch.", action: "act_gather_sema_inkcap", detail: "You remember the sheltered side where it grows." },
+    { when: [note("poi_hollow_herb_banks"), note("topic_hollow_dark_ring")], text: "Compare the pale-rib specimen with the mushroom you remember.", action: "act_identify_sema_inkcap" },
+    { when: [note("poi_hollow_herb_banks")], text: "Investigate the mushrooms where the bank is damp.", region: hollow, detail: "Use Sema’s clue and your own observations before bringing her anything." },
+    { text: "Survey the Hollow for the herb banks.", action: "act_explore_amulet_hollow" },
+  ],
+};
+
+const charcoal: JournalQuestDefinition = {
+  id: "charcoal",
+  title: "Bess’s charcoal",
+  introduced: [flag("orm_charcoal_order_known")],
+  steps: [
+    { when: [loop("orm_sack_delivered_this_loop")], status: "done", text: "Poll has the dry charcoal. His offcut is available for Orren’s repair." },
+    { when: [carry("orm_charcoal_sack")], text: "Bring the sack you’re carrying to Poll’s forge.", action: "act_deliver_orm_charcoal" },
+    { when: [loop("orm_shelf_closed_this_loop"), flag("orm_alder_shelf_known")], status: "nextLoop", text: "Collect the sack at Bess’s alder shelf before Day 1 · 04:00.", region: forest, detail: "You remember the shelf and can go straight there." },
+    { when: [flag("orm_alder_shelf_known")], text: "Collect the charcoal before Bess leaves at Day 1 · 04:00.", action: "act_fetch_orm_charcoal" },
+    { when: [loop("orm_shelf_closed_this_loop")], text: "Follow Bess’s cart signs on Forest Path for next time.", action: "act_follow_orm_cart", detail: "The pickup window is over. You can still look for the dry shelf." },
+    { text: "Follow the cart signs near the bend on Forest Path.", action: "act_follow_orm_cart" },
+  ],
+};
+
+const bell: JournalQuestDefinition = {
+  id: "bell",
+  title: "Orren’s storm bell",
+  introduced: [flag("pike_rope_guide_known")],
+  steps: [
+    { when: [loop("pike_storm_bell_fixed_this_loop")], status: "done", text: "The storm bell carries down the road this loop." },
+    { when: [loop("orm_sack_delivered_this_loop")], text: "Fit Poll’s grooved offcut at the bell loft.", action: "act_fix_pike_rope_guide" },
+    { text: "Refit the rope guide in Bell Loft.", action: "act_fix_pike_rope_guide", detail: "Rework the old guide or bring a piece of wood." },
+  ],
+};
+
+const traveler: JournalQuestDefinition = {
+  id: "traveler",
+  title: "Below the cart bend",
+  steps: [
+    { witnessed: "evt_bram_met_after_rest", status: "done", text: "Bram recovered and told you about Nella in Ashcourt." },
+    { when: [at(village), phase("wounded_traveler", "awake"), rescued], text: "Speak to Bram at Maren’s bench.", action: "act_speak_with_bram_after_rest" },
+    { witnessed: "evt_bram_visited", status: "waiting", text: "You left Bram asleep at Maren’s bench.", region: village, detail: "Look in on him when you return." },
+    { when: [at(village), phase("wounded_traveler", "in_bed")], text: "Check on Bram behind the curtain at Maren’s bench.", action: "act_visit_bram_at_maren" },
+    { witnessed: "evt_bram_on_cart_with_bell", text: "Follow Toren’s cart to Maren’s bench.", region: village, detail: "Orren can clear the road now that the bell rings." },
+    { witnessed: "evt_bram_on_cart", text: "Follow Toren’s cart to Maren’s bench.", region: village },
+    { witnessed: "evt_bram_shelter_aftermath", status: "nextLoop", text: "Go straight to the split yew early next loop.", region: forest, detail: "Step down through the two exposed roots below the cart bend. Bring a dressing if you have one." },
+    { when: [loop("bram_found_this_loop"), phase("wounded_traveler", "bandaged")], text: "Help Toren load Bram before the sixth bell.", action: "act_help_bram_to_handcart" },
+    { when: [loop("bram_found_this_loop"), phase("wounded_traveler", "bleeding")], text: "Bind Bram’s wound so Toren can move him.", action: "act_bind_bram_wound" },
+    { when: [flag("bram_shelter_known")], text: "Return straight to the split yew below the bend.", action: "act_find_bram_shelter" },
+    { when: [loop("bram_bess_help_this_loop")], text: "Check the coat cloth below the bend that Bess pointed out.", action: "act_find_bram_shelter" },
+  ],
+};
+
+const maren: JournalQuestDefinition = {
+  id: "maren",
+  title: "Maren’s wild-herb commission",
+  introduced: [flag("maren_wild_herbs_requested")],
+  steps: [
+    { when: [loop("trail_dressing_brewed_this_loop")], status: "done", text: "You made a trail dressing with Maren this loop.", detail: "You remember the recipe and where to gather the leaves." },
+    { when: [loop("trail_dressing_setup_this_loop"), flag("trail_dressing_recipe_known")], text: "Brew the dressing from the leaves you laid out.", action: "act_brew_known_trail_dressing" },
+    { when: [loop("trail_dressing_setup_this_loop")], text: "Follow Maren’s directions to brew a trail dressing.", action: "act_brew_trail_dressing" },
+    { when: [carry("glassleaf"), carry("silverstitch")], text: "Lay both fresh leaves out on Maren’s bench.", action: "act_maren_lay_out_wild_herbs" },
+    { when: [flag("wild_glassleaf_known", false)], text: "Identify glassleaf by the Hollow seep.", action: "act_identify_glassleaf" },
+    { unless: carry("glassleaf"), text: "Gather glassleaf from the patch by the seep.", action: "act_gather_glassleaf" },
+    { when: [flag("wild_silverstitch_known", false)], text: "Identify silverstitch under the old roots on Forest Path.", action: "act_identify_silverstitch" },
+    { text: "Gather silverstitch under the old roots.", action: "act_gather_silverstitch" },
+  ],
+};
+
+const fieldwork: JournalQuestDefinition[] = scrollQuests.map(({ school, site, intro, observe, gather, trial, reward }) => {
+  const prefix = `scroll_${school}`;
+  const observed = flag(`${prefix}_observed`);
+  const tried = flag(`${prefix}_tried`);
+  return {
+    id: prefix,
+    title: site?.displayName ?? intro.title,
+    introduced: [flag(`${prefix}_lead`)],
+    steps: [
+      { when: [flag(`magic_${school}_tier_2_known`)], status: "learned", text: "You remember both field scrolls." },
+      { when: [observed, loop(`${prefix}_closed_this_loop`)], status: "nextLoop", text: "Return before the working window closes.", region: observe.regionId, detail: gather.title },
+      { when: [observed, loop(`${prefix}_spent_this_loop`)], status: "nextLoop", text: "Bring fresh material for another attempt next loop.", region: gather.regionId, detail: gather.title },
+      { when: [tried, { type: "aptitudeBelow", school, level: 1 }], text: "Practise the first scroll to Aptitude I before returning." },
+      ...(school === "transmutation" ? [{
+        when: [observed, carry(`${prefix}_supply`), loop(`${prefix}_fracture_checked_this_loop`, false)],
+        text: "Inspect the cross-cut before attempting the working.", action: "act_scroll_transmutation_inspect_fracture",
+      }] : []),
+      { when: [tried, carry(`${prefix}_supply`)], text: reward.title, action: `act_${prefix}_reward` },
+      { when: [observed, carry(`${prefix}_supply`)], text: trial.title, action: `act_${prefix}_trial` },
+      { when: [observed], text: gather.title, action: `act_${prefix}_gather` },
+      { text: intro.memory, action: `act_${prefix}_observe` },
+    ],
+  };
+});
+
+export const sideJournalQuests = [sema, charcoal, bell, traveler, maren, ...fieldwork];

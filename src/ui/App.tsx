@@ -40,6 +40,7 @@ export function App() {
   useGameRev();
   const [tab, setTab] = useState<Tab>("world");
   const [routeFocus, setRouteFocus] = useState<string>();
+  const [worldFocus, setWorldFocus] = useState<string>();
   const [focusInkcap, setFocusInkcap] = useState(false);
   const g = game();
   const summaryOpen = g.summary !== null;
@@ -51,11 +52,13 @@ export function App() {
   const journalFound = g.state.loop.journalGainedThisLoop.length;
   const [journalSeen, setJournalSeen] = useState(0);
   useEffect(() => {
-    // min() for the loop reset, when the count drops back to zero beneath us.
-    setJournalSeen((seen) =>
-      tab === "journal" ? journalFound : Math.min(seen, journalFound),
-    );
-  }, [tab, journalFound]);
+    setJournalSeen((seen) => Math.min(seen, journalFound));
+  }, [journalFound]);
+  useEffect(() => {
+    if (tab === "world" && worldFocus) {
+      document.getElementById(`world-action-${worldFocus}`)?.focus();
+    }
+  }, [tab, worldFocus]);
 
   if (!g.state.meta.protagonistGender) {
     return <CharacterSelect />;
@@ -79,10 +82,12 @@ export function App() {
         {tab === "map" && <MapView initialRegionId={routeFocus} onOpenJournal={() => { setFocusInkcap(true); setTab("journal"); }} />}
         {tab === "schools" && <SchoolsView />}
         {tab === "memory" && <MemoryView />}
-        {tab === "journal" && <JournalView focusInkcap={focusInkcap} onOpenRoute={(id) => {
-          setRouteFocus(id);
-          setTab("map");
-        }} />}
+        {tab === "journal" && <JournalView
+          focusInkcap={focusInkcap}
+          onOpenRoute={(id) => { setRouteFocus(id); setTab("map"); }}
+          onOpenAction={(id) => { setWorldFocus(id); setTab("world"); }}
+          onReadNotes={setJournalSeen}
+        />}
         {tab === "settings" && <SettingsView />}
       </main>
       <nav
@@ -95,7 +100,7 @@ export function App() {
             key={t.id}
             className={tab === t.id ? "active" : ""}
             aria-current={tab === t.id ? "page" : undefined}
-            onClick={() => { setRouteFocus(undefined); setFocusInkcap(false); setTab(t.id); }}
+            onClick={() => { setRouteFocus(undefined); setWorldFocus(undefined); setFocusInkcap(false); setTab(t.id); }}
           >
             <span className="glyph">{t.glyph}</span>
             <span>{t.id === "memory" && (trackingIntroduced(g) || Object.values(g.content.skills).some((skill) => isSkillKnown(g.state, skill.id))) ? "Learning" : t.label}</span>

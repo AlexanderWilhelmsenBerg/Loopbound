@@ -1363,6 +1363,7 @@ test("Slice 11 summary and loop history mask hidden deadline timestamps", async 
   await summary.getByRole("button", { name: "Begin Loop 3" }).click();
   await closeDialogue(page);
   await nav.getByRole("button", { name: /Journal/ }).click();
+  await page.getByRole("button", { name: "Loops", exact: true }).click();
   const history = page.locator(".card", { hasText: "Loop History" });
   await expect(history).toContainText("time known only approximately");
   await expect(history).not.toContainText("1d 12h");

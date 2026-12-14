@@ -451,6 +451,7 @@ test("The witch's false trail is remembered and new materials still require anot
   await expect(afterWindow).toContainText("Bellhollow via Forest Path");
   await nav.getByRole("button", { name: /Journal/ }).click();
   await expect(afterWindow).toContainText("Still worth doing this loop");
+  await page.getByRole("button", { name: "Notes", exact: true }).click();
   await expect(page.locator(".journal-topic", { hasText: "Ruled out: Follow the hare tracks" })).toContainText("riverweed");
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Voluntary reset", exact: true }).click();

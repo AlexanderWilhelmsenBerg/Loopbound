@@ -46,6 +46,14 @@ export interface LoopRecord {
   endedAtReal: number;
   /** Active catastrophe profile at loop end; optional on legacy history. */
   catastropheProfileId?: string;
+  /** What was learned or witnessed before the reset. Absent on older records. */
+  journalChanges?: LoopJournalChanges;
+}
+
+export interface LoopJournalChanges {
+  topicIds: string[];
+  loreIds: string[];
+  outcomeIds: string[];
 }
 
 export interface JournalState {

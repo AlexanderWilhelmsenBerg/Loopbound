@@ -147,6 +147,7 @@ test("inkcap notebook link previews Routes without advancing time", async ({ pag
   await importPacingSave(page, save);
   const nav = page.getByRole("navigation", { name: "Game screens" });
   await nav.getByRole("button", { name: /Journal/ }).click();
+  await page.getByRole("button", { name: "Notes", exact: true }).click();
   const note = page.locator(".journal-topic", { hasText: /the sheltered side of the fallen birch/i });
   await expect(note).toHaveCount(1);
   await expect(note).toContainText("cabinet key");

@@ -13,6 +13,7 @@ The repository content lives under `src/content/`:
 - `story/bellhollow.json` — town conversations, tutors and Bellhollow knowledge.
 - `story/local-errands.json` — the charcoal load and storm bell quests across Bellhollow and Forest Path.
 - `story/forest-path.json` — the split-yew discovery, handcart rescue, and its aftermath at Maren’s.
+- `journalQuests.ts` — quest guidance and witnessed outcomes for the Journal.
 - `story/bandit-camp.json` — camp investigation, patrol intelligence and bandit clues.
 - `story/tower.json` — tower investigation, ritual evidence, Vane and endings.
 - `story/order.json` — preserves action/event/dialogue presentation order when the story files are composed; normally leave it alone unless intentionally reordering content.
@@ -43,6 +44,24 @@ uncorrected catastrophe profile, and alternate approximate timing prose.
 The standard profile is still authored and validated normally; opening
 Content Studio does not change a campaign's selected preset.
 
+
+## Journal quests and loop changes
+
+Define Journal guidance in `src/content/journalQuests.ts`. A quest can require
+prior discovery. Its steps are checked in order and the first matching step
+provides the objective, status and action or destination. Use the same flags,
+journal topics and resources as the underlying action. Place same-loop outcomes
+ahead of earlier stages so a quest can show completion now and be replayed
+after reset. Use retained knowledge for things the protagonist remembers.
+
+Only name places and discoveries the character has grounds to know about.
+Destination links use the existing known map, and they preview routes without
+travel. A quiet deadline or encounter elsewhere should not tell the player
+what just happened. Add noteworthy physical outcomes to `journalOutcomes.ts`
+using witnessed event IDs. The loop record keeps those outcome IDs alongside
+the topics and lore learned in that run. Older loop records can still display
+their original recap. Quest guidance does not alter access conditions, grant
+rewards, or advance time.
 
 ## Locations and map placement
 

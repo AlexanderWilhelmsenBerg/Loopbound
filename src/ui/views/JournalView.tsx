@@ -1,25 +1,129 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { journalOutcomes } from "../../content/journalOutcomes";
 import { BANDIT_WATCH_TOPIC, campWatchForecast } from "../../engine/campWatch";
 import { regionKnown } from "../../engine/LoopManager";
+import { collectJournalChanges } from "../../engine/journalHistory";
+import type { LoopJournalChanges } from "../../model/types";
 import { FieldLeads } from "./FieldLeads";
 import { game, useGameRev } from "../gameInstance";
 import { fmtLoopTime } from "../../engine/num";
-import { safeDeadlineTimestampText } from "../../engine/deadlines";
+import { resolveDeadlineProjection, safeDeadlineTimestampText } from "../../engine/deadlines";
+import { journalQuestEntries, type JournalQuestEntry } from "../journalQuestView";
+import "./journal.css";
 
 const CATEGORY_ORDER = ["intel", "people", "places", "lore"] as const;
 const CATEGORY_LABELS: Record<string, string> = {
-  intel: "Intel",
+  intel: "Clues",
   people: "People",
   places: "Places",
   lore: "Lore",
 };
 
-/** Journal (spec §9.6, §11.2.7): persistent, route-independent knowledge.
- *  Every topic is tagged with the region where it was first learned. */
-export function JournalView({ onOpenRoute, focusInkcap = false }: { onOpenRoute?: (id: string) => void; focusInkcap?: boolean } = {}) {
+type Section = "Quests" | "Notes" | "Loops";
+type JournalLinks = {
+  onOpenRoute?: (id: string) => void;
+  onOpenAction?: (id: string) => void;
+};
+
+export function JournalView({ onOpenRoute, onOpenAction, onReadNotes, focusInkcap = false }: JournalLinks & {
+  focusInkcap?: boolean;
+  onReadNotes?: (count: number) => void;
+} = {}) {
   useGameRev();
+  const [section, setSection] = useState<Section>(focusInkcap ? "Notes" : "Quests");
+  const noteCount = game().state.loop.journalGainedThisLoop.length;
+  useEffect(() => {
+    if (section === "Notes") onReadNotes?.(noteCount);
+  }, [section, noteCount, onReadNotes]);
+  const sections: Section[] = ["Quests", "Notes", "Loops"];
+  return (
+    <div className="view journal-view">
+      <h2 className="screen-title">Journal</h2>
+      <div className="journal-sections" role="group" aria-label="Journal sections">
+        {sections.map((item) => (
+          <button key={item} type="button" aria-pressed={section === item} onClick={() => setSection(item)}>{item}</button>
+        ))}
+      </div>
+      {section === "Quests" && <QuestPage onOpenRoute={onOpenRoute} onOpenAction={onOpenAction} />}
+      {section === "Notes" && <NotesPage onOpenRoute={onOpenRoute} focusInkcap={focusInkcap} />}
+      {section === "Loops" && <LoopPage />}
+    </div>
+  );
+}
+
+const questLabels = {
+  active: "Next step",
+  waiting: "Waiting",
+  nextLoop: "Next loop",
+  done: "Done this loop",
+  learned: "Remembered",
+} as const;
+
+function QuestPage(links: JournalLinks) {
+  const g = game();
+  const { main, side } = journalQuestEntries(g);
+  const deadline = main?.id === "rescue" && main.status === "active"
+    ? resolveDeadlineProjection(g.state, g.content, "deadline_terminal_coupling").text
+    : null;
+  const active = side.filter((q) => q.status !== "done" && q.status !== "learned");
+  const finished = side.filter((q) => q.status === "done" || q.status === "learned");
+  return (
+    <div className="journal-page">
+      {main && <section className="card journal-main-quest" aria-label="Main quest">
+        <QuestEntry entry={main} main {...links} />
+        {deadline && <p className="hint">{deadline}</p>}
+      </section>}
+      <FieldLeads />
+      {(active.length > 0 || finished.length > 0) && (
+        <section className="card journal-quest-list" aria-label="Side quests">
+          <h3>Side quests</h3>
+          {active.map((entry) => <QuestEntry key={entry.id} entry={entry} {...links} />)}
+          {finished.length > 0 && (
+            <details>
+              <summary>Done or remembered ({finished.length})</summary>
+              {finished.map((entry) => <QuestEntry key={entry.id} entry={entry} {...links} />)}
+            </details>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
+
+function QuestEntry({ entry, main, onOpenAction, onOpenRoute }: JournalLinks & { entry: JournalQuestEntry; main?: boolean }) {
+  const g = game();
+  const { destination, actionId } = entry;
+  const Heading = main ? "h3" : "h4";
+  return (
+    <article className="journal-quest">
+      <div className="journal-quest-heading">
+        <Heading>{g.template(entry.title)}</Heading>
+        <span className={`journal-quest-status ${entry.status}`}>{questLabels[entry.status]}</span>
+      </div>
+      <p>{g.template(entry.text)}</p>
+      {entry.detail && <p className="dim">{g.template(entry.detail)}</p>}
+      {destination && (
+        <div className="journal-quest-route">
+          <p>
+            <strong>{destination.name}</strong>
+            {destination.here && " · Here"}
+            {destination.blocked ? " · Route blocked this loop" : destination.firstLeg && ` · Via ${destination.firstLeg}`}
+          </p>
+          {actionId && onOpenAction ? (
+            <button type="button" onClick={() => onOpenAction(actionId)}>Show action</button>
+          ) : !destination.here && onOpenRoute && (
+            <button type="button" onClick={() => onOpenRoute(destination.id)}>Show route</button>
+          )}
+        </div>
+      )}
+    </article>
+  );
+}
+
+function NotesPage({ onOpenRoute, focusInkcap }: Pick<JournalLinks, "onOpenRoute"> & { focusInkcap: boolean }) {
   const g = game();
   const journal = g.state.persistent.journal;
+  const [search, setSearch] = useState("");
   const inkcapId = "topic_silver_gill_inkcap";
   const commissionId = "topic_sema_commission";
   const inkcap = journal.topics.includes(inkcapId) ? g.content.journalTopics[inkcapId] : null;
@@ -31,29 +135,38 @@ export function JournalView({ onOpenRoute, focusInkcap = false }: { onOpenRoute?
     if (focusInkcap) inkcapNote.current?.focus();
   }, [focusInkcap]);
 
+  const query = search.trim().toLocaleLowerCase();
+  const matches = (...parts: string[]) => g.template(parts.join(" ")).toLocaleLowerCase().includes(query);
+  const topics = journal.topics
+    .filter((id) => !mergeInkcap || id !== inkcapId)
+    .flatMap((id) => {
+      const topic = g.content.journalTopics[id];
+      const region = g.content.regions[journal.discoveredIn[id]]?.displayName ?? "";
+      const extra = mergeInkcap && id === commissionId ? inkcap.entryText : "";
+      return topic && matches(topic.title, topic.entryText, region, extra) ? [topic] : [];
+    });
+  const fragments = g.state.persistent.lore.flatMap((id) => {
+    const frag = g.content.loreFragments[id];
+    return frag && matches(frag.title, frag.text) ? [frag] : [];
+  });
+
   return (
-    <div className="view">
-      <h2 className="screen-title">Journal</h2>
-      <p className="dim">
-        What you know, across every divergent loop. Different routes can teach the same truth — it
-        only has to be learned once, ever.
-      </p>
-
-      <FieldLeads />
-
+    <div className="journal-page">
+      {journal.topics.length + g.state.persistent.lore.length > 0 && (
+        <label className="journal-search">
+          <span>Search notes</span>
+          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+        </label>
+      )}
       {CATEGORY_ORDER.map((cat) => {
-        const topics = journal.topics
-          .filter((id) => !mergeInkcap || id !== inkcapId)
-          .map((id) => g.content.journalTopics[id])
-          .filter((t) => t && t.category === cat);
-        if (topics.length === 0) return null;
+        const categoryTopics = topics.filter((topic) => topic.category === cat);
+        if (categoryTopics.length === 0) return null;
         return (
-          <div key={cat} className="card">
+          <section key={cat} className="card">
             <h3>{CATEGORY_LABELS[cat]}</h3>
-            {topics.map((t) => (
+            {categoryTopics.map((t) => (
               <div key={t.id} className="journal-topic">
                 <div>
-                  <span className="cat-tag">{CATEGORY_LABELS[t.category]}</span>
                   {t.evidenceKind && (
                     <span className="evidence-kind">{t.evidenceKind}</span>
                   )}
@@ -74,34 +187,29 @@ export function JournalView({ onOpenRoute, focusInkcap = false }: { onOpenRoute?
                 )}
                 <div className="where">
                   Learned in {g.content.regions[journal.discoveredIn[t.id]]?.displayName ?? "the field"}
-                  {journal.discoveredVia[t.id] ? ` — ${journal.discoveredVia[t.id].replace(/^evt_/, "").replace(/_/g, " ")}` : ""}
                 </div>
               </div>
             ))}
-          </div>
+          </section>
         );
       })}
-      {journal.topics.length === 0 && (
-        <div className="card dim">Empty. Listen, scout, eavesdrop — the world is full of things worth knowing twice.</div>
+      {topics.length === 0 && fragments.length === 0 && (
+        <p className="dim">{query ? "No notes match your search." : "Discoveries you remember will appear here."}</p>
       )}
 
-      {g.state.persistent.lore.length > 0 && (
-        <div className="card">
+      {fragments.length > 0 && (
+        <section className="card">
           <h3>Lore Fragments</h3>
-          {g.state.persistent.lore.map((id) => {
-            const frag = g.content.loreFragments[id];
-            if (!frag) return null;
-            return (
-              <div key={id} className="journal-topic">
+          {fragments.map((frag) => (
+              <div key={frag.id} className="journal-topic">
                 <strong>{g.template(frag.title)}</strong>
                 <div className="dim">{g.template(frag.text)}</div>
               </div>
-            );
-          })}
-        </div>
+          ))}
+        </section>
       )}
 
-      {g.state.persistent.achievements.length > 0 && (
+      {!query && g.state.persistent.achievements.length > 0 && (
         <div className="card">
           <h3>Achievements</h3>
           <div className="dim">
@@ -110,23 +218,83 @@ export function JournalView({ onOpenRoute, focusInkcap = false }: { onOpenRoute?
         </div>
       )}
 
-      {g.state.persistent.loopHistory.length > 0 && (
-        <div className="card">
+    </div>
+  );
+}
+
+function LoopPage() {
+  const g = game();
+  const { loop, persistent } = g.state;
+  const current = collectJournalChanges(loop);
+  const history = [...persistent.loopHistory].reverse();
+  const previous = history[0];
+  const earlier = previous?.journalChanges;
+  const pastOnly = earlier?.outcomeIds.filter((id) => !current.outcomeIds.includes(id)) ?? [];
+  const hasCurrent = current.topicIds.length > 0 || current.loreIds.length > 0 || current.outcomeIds.length > 0;
+  const causes = {
+    death: "Died",
+    voluntary_reset: "Reset",
+    objective_complete: "Objective completed",
+    doom_clock_expired: "World ended",
+  };
+  return (
+    <div className="journal-page">
+      <section className="card" aria-label="This loop">
+        <h3>This loop · {loop.loopNumber}</h3>
+        {hasCurrent ? <LoopChanges changes={current} previous={earlier?.outcomeIds} /> : (
+          <p className="dim">No discoveries or quest events recorded yet.</p>
+        )}
+        {previous && pastOnly.length > 0 && <OutcomeList caption={`From Loop ${previous.loopNumber}`} ids={pastOnly} />}
+      </section>
+      {history.length > 0 && (
+        <section className="card journal-history">
           <h3>Loop History</h3>
-          {[...g.state.persistent.loopHistory]
-            .reverse()
-            .slice(0, 12)
-            .map((rec) => (
-              <div key={rec.loopNumber} className="journal-topic">
-                <strong>Loop {rec.loopNumber}</strong>{" "}
-                <span className="dim">
-                  — {rec.cause.replace(/_/g, " ")} after {safeDeadlineTimestampText(g.state, g.content, rec.inLoopDurationSec, fmtLoopTime)}; +{rec.muscleMemoryGained} muscle memory
-                </span>
-                {rec.notable.length > 0 && <div className="where">{rec.notable.map((n) => g.template(n)).join(" · ")}</div>}
-              </div>
-            ))}
-        </div>
+          {history.map((rec) => (
+            <details className="journal-topic" key={rec.loopNumber}>
+              <summary>
+                <strong>Loop {rec.loopNumber}</strong>
+                <span className="dim"> · {causes[rec.cause]} after {safeDeadlineTimestampText(g.state, g.content, rec.inLoopDurationSec, fmtLoopTime)}</span>
+              </summary>
+              <p className="dim">+{rec.muscleMemoryGained} muscle memory</p>
+              {rec.journalChanges && <LoopChanges changes={rec.journalChanges} />}
+              {rec.notable.length > 0 && <ul>{rec.notable.map((line, index) => <li key={index}>{g.template(line)}</li>)}</ul>}
+            </details>
+          ))}
+        </section>
       )}
     </div>
+  );
+}
+
+function OutcomeList({ caption, ids, previous }: { caption: string; ids: string[]; previous?: string[] }) {
+  const g = game();
+  const outcomes = ids.flatMap((id) => {
+    const outcome = journalOutcomes.find((item) => item.id === id);
+    return outcome ? [outcome] : [];
+  });
+  return outcomes.length > 0 && <div className="journal-loop-list">
+    <h4>{caption}</h4>
+    <ul>{outcomes.map((outcome) => (
+      <li key={outcome.id}>{g.template(outcome.text)} {previous?.includes(outcome.id) && <span className="dim">Also happened last loop</span>}</li>
+    ))}</ul>
+  </div>;
+}
+
+function LoopChanges({ changes, previous }: { changes: LoopJournalChanges; previous?: string[] }) {
+  const g = game();
+  const learned = [
+    ...changes.topicIds.map((id) => ({ id, title: g.content.journalTopics[id]?.title })),
+    ...changes.loreIds.map((id) => ({ id, title: g.content.loreFragments[id]?.title })),
+  ].flatMap(({ id, title }) => title ? [{ id, title }] : []);
+  return (
+    <>
+      <OutcomeList caption="What happened" ids={changes.outcomeIds} previous={previous} />
+      {learned.length > 0 && (
+        <div className="journal-loop-list">
+          <h4>Knowledge to carry forward</h4>
+          <ul>{learned.map(({ id, title }) => <li key={id}>{g.template(title)}</li>)}</ul>
+        </div>
+      )}
+    </>
   );
 }
