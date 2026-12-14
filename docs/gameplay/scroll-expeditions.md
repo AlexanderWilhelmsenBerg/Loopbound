@@ -41,18 +41,19 @@ the contradiction. The Journal records what was ruled out and points back to
 the useful observation. The correct lead can still be investigated. Time used
 on the detour can put the live test out of reach for that day.
 
-After a missed window, World at the site and Journal identify the condition
-that ended the test and the route worth trying when it reopens. They can also
-suggest up to two other things the character knows about, using the known map,
-travel estimates and world deadline knowledge the character has earned.
+World and Journal show why a working is unavailable and whether the player
+can return later that day. Investigation and gathering can happen before it
+opens. The fieldwork panel can also suggest up to two other things the
+character knows about, using the known map, travel estimates and world
+deadline knowledge the character has earned.
 
-| School | First lead | Working site | Fresh material | Day 1 cutoff |
+| School | First lead | Working site | Fresh material | Working hours |
 | --- | --- | --- | --- | --- |
 | Life | Maren, after you learn her trail dressing by making it | Witch’s Clearing | Pulse-root above the Hollow spring | 03:00, the witch releases the hare |
-| Evocation | The cart road’s missing light | Ridge Beacon | Spare fireglass in Bellhollow | 03:00, the watchkeeper leaves his signal post to guide carts |
-| Mana Control | Bellhollow’s mill apprentice | Old Mill | Willow wedge from the Hollow | 04:00, the race is diverted |
-| Magitek | Poll in Bellhollow | Birch Bell Relay | A fitting from Poll | 03:00, the bells return to service |
-| Transmutation | Bellhollow’s damaged maker’s mark | Slate Quarry | A sample from the Hollow | 04:00, the quarry reclaims its slab |
+| Evocation | The cart road’s missing light | Ridge Beacon | Spare fireglass in Bellhollow | Before 03:00 or from 06:00. The watchkeeper guides carts around the bend between those bells. |
+| Mana Control | Bellhollow’s mill apprentice | Old Mill | Willow wedge from the Hollow | All day in the side run while the miller grinds. |
+| Magitek | Poll in Bellhollow | Birch Bell Relay | A fitting from Poll | Day 1, 07:00–10:00 between market crossings. |
+| Transmutation | Bellhollow’s damaged maker’s mark | Slate Quarry | A sample from the Hollow | All day at the assayer’s bench while the crew weighs stone. |
 | Mana Fusion | The stolen bandit notes after Evocation I and Mana Control I | Charcoal Ring | Matched slips from the camp | Available throughout the loop at the unattended seal |
 
 The witch stays at her hut after releasing the hare. She can demonstrate a

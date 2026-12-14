@@ -1,6 +1,7 @@
 import { bellhollowErrandRoutines, bramRescueRoutines, locationRoutines } from "../content/locationRoutines";
 import type { GameState } from "../model/types";
 import { scrollQuests } from "../content/scrollQuests";
+import { appointmentScene } from "../content/scrollQuestTypes";
 
 type RoutineState = Pick<GameState, "loop" | "flags">;
 
@@ -47,9 +48,8 @@ export function locationRoutine({ loop, flags }: RoutineState): string | null {
   const visit = scrollQuests.find(quest => quest.site?.id === currentRegionId);
   // The public routine still happens for older saves which had already earned
   // the final scroll and therefore skipped the former quest-only boundary.
-  if (visit?.appointment && inLoopClockSec >= visit.appointment.hour * 3600) {
-    return visit.appointment.after;
-  }
+  const scene = visit?.appointment && appointmentScene(visit.appointment, inLoopClockSec);
+  if (scene) return scene;
 
   const routines = locationRoutines[currentRegionId];
   if (!routines) return null;

@@ -68,10 +68,12 @@ Field expeditions can use `persistentWork` for ground checked, clues compared,
 or a form understood. Use loop-local inventory or world state for a cut
 fitting, a repaired object, or a treatment underway. Give the player a real
 replacement or cleanup step for another attempt while the site is available.
-Give any cutoff a physical cause the character can learn, and keep safe
-investigation available when it can still teach something. A live magical
-working adds its hidden strain before completion rewards. See [Act I magic
-rules](docs/gameplay/magic.md#act-i-rules).
+Leave work open throughout the day when the site can support it. If a person
+or working space is only available later, make the opening discoverable and
+leave preparation available earlier. Give every cutoff a physical cause the
+character can learn, and keep safe investigation available when it can still
+teach something. A live magical working adds its hidden strain before
+completion rewards. See [Act I magic rules](docs/gameplay/magic.md#act-i-rules).
 
 ### People
 
@@ -872,7 +874,10 @@ Semantics:
   requirements fail, the first failed requirement with a hint supplies the
   explanation after any disclosed Survival need. Put the physical cause first
   when fetching supplies cannot help. For fieldwork, the same appointment
-  supplies the local scene, interruption, and the routine recorded on observation.
+  supplies the local scene, opening or interruption, and the routine recorded on
+  observation. Journal `waiting` means the player can return in the current loop.
+  Reserve `nextLoop` for a window that will stay closed. In-loop boundary event
+  IDs are recorded in saves, so give a moved boundary a new ID.
 - `lockedHint` is safe player-facing wording for a **discovered** but unavailable Method; it never grants permission to reveal an undiscovered Method;
 - discovery is evaluated from ordinary retained state such as Journal Knowledge. Do not add Method-known flags, a Method inventory, Method XP or a Method persistence ledger;
 - direct execution still checks discovery and requirements in the engine. UI filtering is not a security or gameplay boundary;

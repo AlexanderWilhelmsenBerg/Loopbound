@@ -86,7 +86,7 @@ shorter method across that reset.
 
 ## Field scroll quests
 
-The [field expedition rules](scroll-expeditions.md) give the working cutoffs
+The [field expedition rules](scroll-expeditions.md) give the working hours
 and the preparations a player can complete within the current loop.
 
 | School | First journey | What a later loop changes |

@@ -1,6 +1,6 @@
 import type { Condition } from "../model/content";
 import { scrollQuests } from "./scrollQuests";
-import { appointmentReminder } from "./scrollQuestTypes";
+import { appointmentReminder, appointmentRestrictions } from "./scrollQuestTypes";
 
 export type QuestStatus = "active" | "waiting" | "nextLoop" | "done" | "learned";
 
@@ -214,6 +214,7 @@ const fieldwork: JournalQuestDefinition[] = scrollQuests.map(({ school, site, ap
   const prefix = `scroll_${school}`;
   const observed = flag(`${prefix}_observed`);
   const tried = flag(`${prefix}_tried`);
+  const hours = appointment && appointmentReminder(appointment);
   return {
     id: prefix,
     title: site?.displayName ?? intro.title,
@@ -223,19 +224,21 @@ const fieldwork: JournalQuestDefinition[] = scrollQuests.map(({ school, site, ap
         when: [flag("trail_dressing_recipe_known", false)], text: "Return to Maren’s bench and help her prepare the ferryman’s trail dressing.", region: village,
       }] : []),
       { when: [flag(`magic_${school}_tier_2_known`)], status: "learned", text: "You remember both field scrolls." },
-      ...(appointment ? [{
-        when: [observed, loop(`${prefix}_closed_this_loop`)], status: "nextLoop" as const,
-        text: appointment.routine, region: observe.regionId,
-        detail: `Next loop: ${gather.title}. ${appointmentReminder(appointment)}`,
-      }] : []),
-      { when: [tried, { type: "aptitudeBelow", school, level: 1 }], text: "Practise the first scroll to Aptitude I before returning." },
+      { when: [tried, { type: "aptitudeBelow", school, level: 1 }], text: "Practise the first scroll to Aptitude I before returning.", detail: hours },
+      ...(appointment ? appointmentRestrictions(prefix, appointment).flatMap(({ condition, status, scene, plan }) => {
+        const step = { when: [observed, condition], status, text: scene };
+        const atSite = { ...step, region: observe.regionId, detail: plan };
+        return status === "waiting" ? [{
+          ...step, unless: carry(`${prefix}_supply`), action: `act_${prefix}_gather`, detail: `${gather.title}. ${plan}`,
+        }, atSite] : [{ ...atSite, detail: `${plan} ${gather.title}.` }];
+      }) : []),
       ...(school === "transmutation" ? [{
         when: [observed, carry(`${prefix}_supply`), loop(`${prefix}_fracture_checked_this_loop`, false)],
         text: "Inspect the cross-cut before attempting the working.", action: "act_scroll_transmutation_inspect_fracture",
       }] : []),
-      { when: [tried, carry(`${prefix}_supply`)], text: reward.title, action: `act_${prefix}_reward` },
-      { when: [observed, carry(`${prefix}_supply`)], text: trial.title, action: `act_${prefix}_trial` },
-      { when: [observed], text: gather.title, action: `act_${prefix}_gather` },
+      { when: [tried, carry(`${prefix}_supply`)], text: reward.title, action: `act_${prefix}_reward`, detail: hours },
+      { when: [observed, carry(`${prefix}_supply`)], text: trial.title, action: `act_${prefix}_trial`, detail: hours },
+      { when: [observed], text: gather.title, action: `act_${prefix}_gather`, detail: hours },
       { text: intro.memory, action: `act_${prefix}_observe` },
     ],
   };

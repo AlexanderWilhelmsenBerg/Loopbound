@@ -6,7 +6,7 @@ const cut = "act_scroll_transmutation_inspect_fracture";
 const trial = "act_scroll_transmutation_trial";
 const reward = "act_scroll_transmutation_reward";
 
-describe("Transmutation at the quarry assay slab", () => {
+describe("Transmutation at the assayer's bench", () => {
   it("remembers the damaged cut, but needs a fresh fracture and the scroll to earn usable practice", () => {
     const g = veteranTestGame();
     g.state.flags.bandit_wall_cleared = true;

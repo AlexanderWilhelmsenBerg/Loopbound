@@ -738,15 +738,15 @@ test("The witch's false trail teaches a clue and the hare's real limit ends live
   await page.clock.runFor(36_000);
   await expect(page.locator(".dialogue-box")).toContainText("That’s your own pulse");
   await page.locator(".dialogue-box").getByRole("button").first().click();
-  const afterWindow = page.getByRole("region", { name: "After a missed window" });
-  await expect(afterWindow).toContainText("When the site opens again");
+  const afterWindow = page.getByRole("region", { name: "Fieldwork plans" });
+  await expect(afterWindow.getByRole("heading", { name: "Next loop" })).toBeVisible();
   const closedTrial = action("Help the witch test the hare's bindings").getByRole("group", { name: /Unavailable/ }).first();
   await expect(closedTrial).toContainText("Hare prints lead into the bracken");
   await expect(closedTrial).toContainText("03:00");
   await expect(closedTrial).not.toContainText("pulse-root");
   await nav.getByRole("button", { name: /Journal/ }).click();
   await expect(afterWindow).toContainText("Still worth doing this loop");
-  await expect(afterWindow).toContainText("the witch takes off the binding and opens the pen");
+  await expect(afterWindow).toContainText("Hare prints lead into the bracken");
   await page.getByRole("button", { name: "Notes", exact: true }).click();
   await expect(page.locator(".journal-topic", { hasText: "Ruled out: Follow the hare tracks" })).toContainText("riverweed");
   await page.getByRole("button", { name: "Voluntary reset", exact: true }).click();
@@ -773,4 +773,38 @@ test("The witch's false trail teaches a clue and the hare's real limit ends live
   const result = await exportSave(page, nav);
   expect(result.flags.magic_life_foundation_known).toBe(true);
   expect(result.loop.inLoopClockSec).toBeLessThan(3 * 3600);
+});
+
+test("the ferry's afternoon opening and fieldwork plan are clear at phone width", async ({ page }) => {
+  await page.clock.install();
+  const { nav, save } = await bellhollowFixture(page);
+  save.loop.currentRegionId = "bell_relay";
+  save.flags.scroll_magitek_lead = true;
+  save.flags.scroll_magitek_observed = true;
+  save.flags.map_known_bell_relay = true;
+  save.flags.map_known_village_bellhollow = true;
+  save.loop.inLoopClockSec = save.loop.doomClock.elapsedSec = 6 * 3600;
+  await importSave(page, nav, save);
+
+  const trial = page.locator("#world-action-act_scroll_magitek_trial");
+  await expect(trial.getByRole("group", { name: /Unavailable/ }).first()).toContainText("taking market passengers across");
+  await expect(page.getByRole("heading", { name: "Later this loop" })).toBeVisible();
+  await nav.getByRole("button", { name: /Journal/ }).click();
+  const quest = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "The Birch Bell Relay" }) });
+  await expect(quest).toContainText("Waiting");
+  await expect(quest).toContainText("07:00 this loop");
+  await expect(quest).toContainText("Fetch Poll’s three-notch contact");
+  await expect(quest.getByRole("button", { name: "Show route" })).toBeEnabled();
+  await expectFits(page);
+
+  save.loop.inLoopClockSec = save.loop.doomClock.elapsedSec = 7 * 3600;
+  save.loop.resources.scroll_magitek_supply = "1";
+  await importSave(page, nav, save);
+  await expect(page.getByRole("heading", { name: "Later this loop" })).toHaveCount(0);
+  await expect(page.getByText("The market boat is tied off.", { exact: false })).toBeVisible();
+  await trial.getByRole("button", { name: /^Do it — Fit the contact and test the ferry call/ }).click();
+  await page.clock.runFor(36_000);
+  const result = await exportSave(page, nav);
+  expect(result.flags.magic_magitek_foundation_known).toBe(true);
+  expect(result.loop.loopNumber).toBe(save.loop.loopNumber);
 });
