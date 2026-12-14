@@ -1,8 +1,26 @@
 # Combined Tasks and Routine Compression
 
-**Status:** Approved gameplay direction; implementation not yet started  
+**Status:** Hollow sword-and-sentry compound action implemented
+
 **Owner:** Agent 20 — Gameplay Mechanics & Balance  
 **Related briefs:** `skill.md`, `survival.md`, `magic.md`
+
+## First playable sequence
+
+The Hollow offers **Retrieve the sword and face the sentry** once the player
+knows the sword cache and has won three real sword fights in an hour or less
+each. Only completed sword fights supply those wins. **Choose a single task**
+opens the ordinary pickup and combat actions with their current approaches.
+Running the whole sequence saves a little pickup time
+by setting off toward the same encounter immediately. Combat uses the same
+timing, lived danger and mastery as taking the two actions manually.
+
+The two stages are the existing pickup and Swordplay methods. Cancelling
+before picking up the sword stops the sequence. After a successful pickup,
+the real fight begins if it is still available. The sword stays in hand if
+the second step cannot start. A save during pickup resumes its pending
+follow-up. The learned sequence survives a reset, while the sword and the
+sentry’s physical state reset with the other contents of the Hollow.
 
 ## 1. Purpose
 

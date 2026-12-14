@@ -3,6 +3,7 @@ import { game, useGameRev } from "../gameInstance";
 import { campWatchForecast } from "../../engine/campWatch";
 import { campRouteAdvisory, orchardAfterTheRaid } from "../worldIntel";
 import { findKnownRoute } from "../knownRoute";
+import { MapViewport } from "../maps/MapViewport";
 import { fmtLoopTime } from "../../engine/num";
 import { allConditionsMet } from "../../engine/conditions";
 import { regionKnown, regionUnlocked } from "../../engine/LoopManager";
@@ -15,6 +16,8 @@ import {
 } from "../../model/content";
 
 interface Point { x: number; y: number }
+
+const atlas = { x: 150, y: 0, width: 940, height: 560 };
 
 const ACTION_TYPE_ORDER = [
   "Explore", "Search", "Gather", "Hunt", "Combat", "Craft", "Study", "Train",
@@ -79,6 +82,7 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
   }, [selectedId]);
   const current = g.content.regions[loop.currentRegionId];
   const selected = regions.find((region) => region.id === selectedId) ?? current;
+  const selectedPoint = selected ? positions[selected.id] : undefined;
   const selectedUnlocked = selected ? regionUnlocked(g.state, g.content, selected.id) : false;
   const selectedEdge = selected && current?.travelEdges.find((edge) => edge.toRegionId === selected.id);
   const selectedRoute = selectedEdge
@@ -195,15 +199,20 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
         <strong>{localTravelSpeed.toFixed(2)}×</strong> faster from route familiarity.
       </p>
 
-      <div style={{ position: "relative", overflow: "hidden", border: "1px solid var(--border)", borderRadius: 14, background: "linear-gradient(155deg, var(--bg-raise), var(--bg))" }}>
-        <svg viewBox="150 20 880 540" width="100%" style={{ display: "block", minHeight: 380, touchAction: "manipulation" }} aria-label="World route map">
+      <MapViewport
+        label="World route map"
+        width={atlas.width}
+        height={atlas.height}
+        center={selectedPoint && { x: (selectedPoint.x - atlas.x) / atlas.width, y: (selectedPoint.y - atlas.y) / atlas.height }}
+      >
+        <svg viewBox={`${atlas.x} ${atlas.y} ${atlas.width} ${atlas.height}`} aria-label="Known places and paths">
           <defs>
             <pattern id="map-grid" width="64" height="64" patternUnits="userSpaceOnUse">
               <path d="M 64 0 L 0 0 0 64" fill="none" stroke="currentColor" strokeWidth="1" opacity="0.055" />
               <circle cx="32" cy="32" r="1" fill="currentColor" opacity="0.09" />
             </pattern>
           </defs>
-          <rect x="150" y="20" width="880" height="540" fill="url(#map-grid)" />
+          <rect x={atlas.x} y={atlas.y} width={atlas.width} height={atlas.height} fill="url(#map-grid)" />
 
           {edges.map((edge) => {
             const a = positions[edge.from];
@@ -234,6 +243,7 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
             const reachable = regionUnlocked(g.state, g.content, region.id);
             const isCurrent = region.id === loop.currentRegionId && loop.activeTask?.kind !== "travel";
             const isSelected = selected?.id === region.id;
+            const isMarked = g.isRouteMarked(region.id);
             return (
               <g
                 key={region.id}
@@ -248,7 +258,7 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
                 role="button"
                 tabIndex={0}
                 aria-pressed={isSelected}
-                aria-label={`${region.displayName}${isCurrent ? ", current location" : ""}${!reachable && !isCurrent ? ", route unavailable" : ""}`}
+                aria-label={`${region.displayName}${isCurrent ? ", current location" : ""}${!reachable && !isCurrent ? ", route unavailable" : ""}${isMarked ? ", marked on your map" : ""}`}
                 style={{ cursor: "pointer", opacity: reachable || isCurrent ? 1 : 0.7 }}
               >
                 <circle className="map-hit-target" r="56" />
@@ -260,21 +270,38 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
                   strokeWidth={isCurrent ? 4 : 2}
                 />
                 {isCurrent && <text y="5" textAnchor="middle" fill="var(--accent)" fontSize="15">◆</text>}
+                {isMarked && <text x="21" y="-8" fill="var(--accent)" fontSize="21" fontWeight="700" aria-hidden="true">★</text>}
                 {!reachable && !isCurrent && <text y="5" textAnchor="middle" fill="var(--text-dim)" fontSize="14">×</text>}
-                <text y="-25" textAnchor="middle" fill="var(--text)" fontSize="14" fontWeight="700">{region.displayName}</text>
+                <text
+                  className="map-region-label"
+                  y={region.id === "wizard_tower_outer" ? 34 : -25}
+                  textAnchor="middle"
+                  fill="var(--text)"
+                  fontSize="14"
+                  fontWeight="700"
+                >{region.displayName}</text>
               </g>
             );
           })}
 
           {travelDot && (
-            <g transform={`translate(${travelDot.x} ${travelDot.y})`}>
+            <g transform={`translate(${travelDot.x} ${travelDot.y})`} pointerEvents="none">
               <circle r="18" fill="var(--bg)" stroke="var(--accent)" strokeWidth="3" />
               <text y="5" textAnchor="middle" fill="var(--accent)" fontSize="16">◆</text>
               <text y="34" textAnchor="middle" fill="var(--text)" fontSize="13" fontWeight="700">{Math.round(travelPercent * 100)}%</text>
             </g>
           )}
         </svg>
-      </div>
+      </MapViewport>
+
+      {regions.length > 1 && (
+        <label className="known-destinations">
+          <span>Known destinations</span>
+          <select value={selected?.id ?? ""} onChange={(event) => setSelectedId(event.target.value)}>
+            {regions.map((region) => <option key={region.id} value={region.id}>{region.displayName}</option>)}
+          </select>
+        </label>
+      )}
 
       {loop.activeTask?.kind === "travel" && (
         <div className="card" style={{ marginTop: 12 }}>
@@ -287,6 +314,10 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
         <div className="card" style={{ marginTop: 12 }}>
           <h3 tabIndex={-1} ref={routeDetailsHeading}>{selected.displayName}</h3>
           <div className="dim">{g.template(orchardAfterTheRaid(g, selected.id) ?? selected.description)}</div>
+
+          {g.canMarkRoute(selected.id) && <button type="button" className="small" onClick={() => g.toggleRouteMark(selected.id)}>
+            {g.isRouteMarked(selected.id) ? "Remove map mark" : "Mark this place on your map"}
+          </button>}
 
           {watch && <p className="hint">{watch} The gap applies to the supply tent only.</p>}
           {inkcap && (

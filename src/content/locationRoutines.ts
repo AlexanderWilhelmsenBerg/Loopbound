@@ -3,9 +3,9 @@
  * Times belong to the public world clock, not to any catastrophe profile. */
 export const locationRoutines: Readonly<Record<string, readonly [string, string, string]>> = {
   village_bellhollow: [
-    "The baker shakes yesterday’s flour out of a cloth. A child waits for the first loaf.",
+    "The baker shakes yesterday’s flour out of a cloth. Across the square Sema sets his inkstone to soak.",
     "Two neighbours argue about a bent hinge over the clatter of the market.",
-    "A stallholder folds an awning. Someone has left a warm brick by the cobbler’s step.",
+    "A stallholder folds an awning. At the study hall, Sema brings his work to the window for the last of the light.",
   ],
   amulet_hollow: [
     "A wren works the wet moss. Water drips into the spring one drop at a time.",
@@ -17,24 +17,33 @@ export const locationRoutines: Readonly<Record<string, readonly [string, string,
     "A cart has ground the fern stems into the mud. The ferns on the verge still stand.",
     "The ruts hold fog. Something small crosses the path without breaking a twig.",
   ],
-  bell_relay: [
-    "At the landing, the ferryman sets a cup beside the oarlock.",
-    "A passenger carries a basket up the path one step at a time, careful not to wake it.",
-    "The ferryman has tied off at the landing. River water knocks against the boards.",
-  ],
   old_mill: [
     "The apprentice dusts flour from the doorstep with a broom worn down to the wire.",
-    "The miller trades a torn sack for two sound ones and ties the torn one around a post.",
+    "Grain rattles into the hopper. Water still trickles through the apprentice’s narrow side run.",
     "The sacks are stacked clear of the ground. A mouse noses at a loose thread.",
   ],
   witch_clearing: [
-    "Rainwater ticks onto an upside-down bucket. A pair of clogs wait outside the hut.",
-    "The witch turns a drying rack so the leaves get a little more sun.",
+    "A hare holds one forefoot off the ground. The witch slips a peg through the wicker gate. “Till the third bell,” she says.",
+    "The hare noses the wicker. The witch lays a clean cloth by the gate, ready to take the binding off at the third bell.",
     "A washcloth dries on the sill. A brown moth is trying to get under it.",
   ],
   slate_quarry: [
     "Someone has propped the first lunch tin on a flat rock to keep it out of the wet.",
-    "The cutters go quiet long enough to share bread. The dripping from the wall goes on.",
+    "A stone load lands hard on the weighing slab. The assayer brushes the dust off his smaller bench.",
     "A row of empty tins waits by the bench. The pale dust has settled on every lid.",
   ],
+};
+
+export const bellhollowErrandRoutines = {
+  charcoal: "Poll’s coals glow under the shutters. He draws a red hinge pin from the fire.",
+  bell: "The carters know they can hear Orren’s warning from the north road. One takes his wagon off its blocks.",
+};
+
+export const bramRescueRoutines = {
+  forest: "Toren’s cart has left two narrow tracks in the verge. A corner of the cloth he spread on the boards is caught on a thorn.",
+  inTransit: "Toren’s place at the market is empty. Maren asks you to leave the lane clear. He’ll be back at his stall once Bram is in her bed.",
+  bedside: "Maren has set a stool by the curtained bed. The market voices fall to a murmur near her bench.",
+  charcoal: "Poll brought over a brazier, and Bess’s charcoal is heating the wash water.",
+  bell: "Orren has kept a gap in the wagon lane in case Maren needs anything brought through.",
+  awake: "Maren has drawn back the curtain. A pair of muddy boots is drying beside the bed.",
 };

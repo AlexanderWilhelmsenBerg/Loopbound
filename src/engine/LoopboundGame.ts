@@ -7,7 +7,7 @@ import {
   type ContentIndex,
   type MethodDangerDef,
 } from "../model/content";
-import type { SchoolId } from "../model/types";
+import type { ActiveTask, SchoolId } from "../model/types";
 import {
   actionMasteryBreakdown,
   clampExactPracticeGain,
@@ -16,7 +16,7 @@ import {
   TRAVEL_GROUP_REP,
 } from "./modifiers";
 import { appendActivityLog } from "./activityLog";
-import { formatPositiveSkillGain } from "./skills";
+import { formatPositiveSkillGain, getSkillLearningSnapshot } from "./skills";
 import {
   healthDamageForSeconds,
   resolvedMethodDanger,
@@ -280,15 +280,13 @@ export class LoopboundGame extends Game {
       loop.doomClock.totalDurationSec,
       loop.inLoopClockSec + step
     );
-    if (task.kind === "study") {
-      this.accrueStudy(task.id as SchoolId, step);
-    } else {
+    if (task.kind !== "study") {
       task.remainingLoopSec = Math.max(0, task.remainingLoopSec - step);
       if (task.kind === "action") this.accruePersistentWork(task, step);
     }
   }
 
-  override advanceLoop(loopDt: number): void {
+  override advanceLoop(loopDt: number, onlyTask?: ActiveTask): void {
     if (!Number.isFinite(loopDt) || loopDt <= 0) return;
 
     let remaining = loopDt;
@@ -297,6 +295,7 @@ export class LoopboundGame extends Game {
       this.settleDuePhysicalBoundaries();
       if (this.state.loop.ended) return;
       const task = this.state.loop.activeTask;
+      if (onlyTask && task !== onlyTask) return;
 
       // No chosen activity = no in-world time. Survival is lived-time pressure,
       // never a wall-clock timer.
@@ -547,6 +546,7 @@ export class LoopboundGame extends Game {
         plannedStep,
         doomLeft,
         this.physicalBoundaryLeftSec(),
+        this.magicPracticeBoundaryLeftSec(task),
         healthBoundary,
         survivalBoundary
       );
@@ -599,7 +599,8 @@ export class LoopboundGame extends Game {
     if (!this.state.meta.protagonistGender || this.state.loop.ended || this.summary) return;
 
     const pending = this.state.loop.pendingDialogue;
-    if (pending && this.content.dialogues[pending.id]?.pausesSim) {
+    if (this.confirmationPending || (pending && this.content.dialogues[pending.id]?.pausesSim) ||
+      Number.isFinite(this.magicPracticeBoundaryLeftSec(initialTask))) {
       this.state.meta.lastSeenAt = now;
       return;
     }
@@ -710,9 +711,7 @@ export class LoopboundGame extends Game {
         this.state.loop.inLoopClockSec + step
       );
 
-      if (task.kind === "study") {
-        this.accrueStudy(task.id as SchoolId, step);
-      } else {
+      if (task.kind !== "study") {
         task.remainingLoopSec = Math.max(0, task.remainingLoopSec - step);
         if (task.kind === "action") this.accruePersistentWork(task, step);
       }
@@ -813,10 +812,19 @@ export class LoopboundGame extends Game {
       }
     }
     if (result.reason === "selfTaughtLimit") {
+      const lesson = getSkillLearningSnapshot(this.state, this.content, result.skillId);
+      const rank = lesson?.rank;
+      const completedRank = rank && rank !== "Beginner";
+      const coached = !completedRank && lesson && lesson.ceiling > result.ceiling;
+      const nextTeacher = lesson?.progress.awaitingTeacher ? " Advancing calls for a teacher of the next rank." : "";
       appendActivityLog(this.state, {
         kind: "skill",
-        title: "Self-taught limit reached",
-        text: `Self-practice cannot currently improve broader ${name} further. New instruction or insight is required.`,
+        title: completedRank ? (result.gain > 0 ? `${name} · ${rank} reached` : "Training limit reached")
+          : coached ? "Coached practice needed" : "Self-taught limit reached",
+        text: completedRank
+          ? `You have completed your current ${name} training.${nextTeacher}`
+          : coached ? "Continue the coached practice to progress beyond the self-taught limit."
+            : `Self-practice cannot currently improve broader ${name} further. New instruction or insight is required.`,
       });
     } else if (result.reason === "challengeIrrelevant") {
       appendActivityLog(this.state, {

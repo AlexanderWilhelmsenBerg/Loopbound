@@ -1,6 +1,6 @@
 """Build Loopbound's composed map artwork and clothed protagonist from local artist packs.
 
-Requires Pillow. Pass the original itch.io ZIPs in the order Cainos, Eris Esra.
+Requires Pillow. Pass the original itch.io ZIPs in the order Cainos, Eris Esra, Tiny Tileset Village LITE.
 Only the game-specific compositions are shipped. See docs/gameplay/pixel-art.md.
 """
 
@@ -10,9 +10,9 @@ from pathlib import Path
 from random import Random
 from zipfile import ZipFile
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 
-SIZE = (432, 288)
+SIZE = (1152, 768)
 OUT = Path(__file__).resolve().parents[1] / "src/ui/art"
 TILE = 32
 
@@ -28,10 +28,8 @@ def box(draw, x, y, w, h, color):
 class Terrain:
     def __init__(self, archive):
         self.grass = read(archive, "Texture/TX Tileset Grass.png")
-        self.pavers = read(archive, "Texture/TX Tileset Stone Ground.png")
         self.plants = read(archive, "Texture/Extra/TX Plant with Shadow.png")
         self.props = read(archive, "Texture/Extra/TX Props with Shadow.png")
-        self.struct = read(archive, "Texture/TX Struct.png")
 
     def stamp(self, scene, sheet, position, asset, tint=None):
         col, row, w, h = asset
@@ -59,50 +57,91 @@ class Terrain:
 
     def path(self, scene, points, width, dark=False):
         draw = ImageDraw.Draw(scene)
-        colors = ("#454936", "#51513a", "#686047") if dark else ("#6b6241", "#817352", "#a48b62")
-        for i, color in enumerate(colors):
-            draw.line(points, fill=color, width=width - i * 5, joint="curve")
-        random = Random(width + len(points))
+        colors = ("#4d4e39", "#55513c", "#625b43") if dark else ("#76704b", "#858052", "#a28b64")
+        random = Random(width * len(points))
+        centers = []
         for (x1, y1), (x2, y2) in zip(points, points[1:]):
-            for i in range(12):
-                factor = random.random()
-                x = int(x1 + (x2 - x1) * factor) + random.randrange(-5, 6)
-                y = int(y1 + (y2 - y1) * factor) + random.randrange(-5, 6)
-                box(draw, x, y, i % 3 + 1, 1, colors[1])
+            steps = max(2, round(((x2 - x1) ** 2 + (y2 - y1) ** 2) ** 0.5 / 8))
+            centers.extend((
+                round(x1 + (x2 - x1) * i / steps) + random.randrange(-3, 4),
+                round(y1 + (y2 - y1) * i / steps) + random.randrange(-3, 4),
+                width // 2 + random.randrange(-2, 3),
+            ) for i in range(steps))
+        centers.append((*points[-1], width // 2))
+        centerline = [(x, y) for x, y, _ in centers]
+        for shell, color in enumerate(colors):
+            draw.line(centerline, fill=color, width=width - 6 * shell, joint="curve")
+            for x, y, radius in centers:
+                r = radius - shell * 3
+                draw.ellipse((x - r, y - r, x + r, y + r), fill=color)
+        for x, y, radius in centers:
+            for _ in range(radius // 3):
+                px = x + random.randrange(-radius + 6, radius - 5)
+                py = y + random.randrange(-radius + 6, radius - 5)
+                if (px - x) ** 2 + (py - y) ** 2 < (radius - 6) ** 2:
+                    box(draw, px, py, random.randrange(1, 4), 1, colors[1])
 
-    def paving(self, scene, x, y, w, h, dark=False):
-        for row in range(h):
-            for col in range(w):
-                self.stamp(scene, self.pavers, (x + col * TILE, y + row * TILE),
-                           ((row + col) % 3, (row + 1) % 3, 1, 1),
-                           "#514f46" if dark else "#a38a62")
-
-    def stone(self, scene, x, y, size=1):
-        self.stamp(scene, self.props, (x, y), (min(size, 5), 15, 1, 1))
+    def paving(self, scene, x, y, cols, rows, dark=False):
+        draw = ImageDraw.Draw(scene)
+        random = Random(x + y)
+        tones = ("#646554", "#6e6d59", "#777563") if dark else ("#8b8167", "#a09578", "#998a70", "#a99d80")
+        mortar = "#525447" if dark else "#847759"
+        for row in range(rows * 2):
+            py = y + row * 16
+            for column in range(cols * 2):
+                px = x + column * 16 + row % 2 * 8
+                if row in (0, rows * 2 - 1) and (column in (0, cols * 2 - 1) or random.randrange(8) == 0):
+                    continue
+                box(draw, px, py, 16, 16, mortar)
+                box(draw, px + 1, py + 1, 14, 14, random.choice(tones))
+                box(draw, px + 2, py + 1, 13, 2, tones[-1])
+                box(draw, px + 2, py + 13, 10, 1, tones[0])
 
 
 def building(scene, x, y, w, wall, roof, tall=False):
     draw = ImageDraw.Draw(scene)
-    height = 44 if tall else 29
-    shadow = "#4e5131"
-    ink = "#352d28"
-    box(draw, x + 5, y + 22, w + 5, height + 6, shadow)
-    box(draw, x + 2, y + 21, w - 4, height, ink)
-    box(draw, x + 4, y + 24, w - 8, height - 5, wall)
-    box(draw, x + 4, y + 24, 3, height - 5, "#ada18a")
-    for k in range(x + 9, x + w - 9, 14):
-        box(draw, k, y + 29, 8, 2, "#6f6050")
-        box(draw, k, y + 31, 7, 11 if tall else 8, ink)
-        box(draw, k + 2, y + 32, 3, 7 if tall else 5, "#e9bc6e")
-    draw.polygon([(x, y + 24), (x + 9, y + 5), (x + w - 9, y + 5), (x + w, y + 24)], fill=ink)
-    draw.polygon([(x + 3, y + 22), (x + 10, y + 7), (x + w - 10, y + 7), (x + w - 3, y + 22)], fill=roof)
-    for row in range(9, 23, 4):
-        box(draw, x + 11, y + row, w - 22, 1, "#483737")
-        for k in range(x + 13 + row % 3, x + w - 12, 8):
-            box(draw, k, y + row + 1, 1, 2, "#695149")
-    box(draw, x + w // 2 - 5, y + height + 7, 10, 14, ink)
-    box(draw, x + w // 2 - 3, y + height + 9, 6, 11, "#83654b")
-    box(draw, x + w // 2 - 7, y + height + 21, 14, 3, "#b0a185")
+    h = 58 if tall else 48
+    ink = "#3b3029"
+    beam = "#6a503a"
+    light = "#be9f7a"
+    eaves = y + 31
+    end = x + w
+    mid = x + w // 2
+    draw.polygon([(x + 3, eaves - 2), (end - 4, eaves - 2), (end + 4, y + h + 6),
+                  (end - 1, y + h + 10), (x + 5, y + h + 10)], fill="#5b543a")
+    box(draw, x + 3, eaves - 3, w - 7, h - 23, ink)
+    box(draw, x + 5, eaves + 1, w - 11, h - 27, wall)
+    for pillar in (x + 5, mid - 9, mid + 9, end - 8):
+        box(draw, pillar, eaves, 2, h - 30, beam)
+        box(draw, pillar + 1, eaves, 1, h - 30, light)
+    for k in range(x + 12, end - 11, 13):
+        if abs(k - mid) < 8:
+            continue
+        box(draw, k - 2, eaves + 4, 9, 11, beam)
+        box(draw, k - 1, eaves + 5, 7, 8, "#302d28")
+        box(draw, k + 1, eaves + 6, 4, 6, "#d19b57")
+        box(draw, k + 3, eaves + 6, 1, 6, "#785637")
+        box(draw, k - 2, eaves + 13, 9, 1, light)
+    draw.polygon([(x, eaves), (x + 11, y + 7), (end - 13, y + 7),
+                  (end - 2, eaves - 6), (end + 1, eaves)], fill=ink)
+    draw.polygon([(x + 3, eaves - 2), (x + 12, y + 9), (end - 14, y + 9),
+                  (end - 5, eaves - 5), (end - 3, eaves - 2)], fill=roof)
+    r, g, b = bytes.fromhex(roof[1:])
+    glint = (r + 28, g + 26, b + 19)
+    shade = (r - 18, g - 14, b - 10)
+    for row in range(11, 30, 4):
+        inset = (30 - row) // 2
+        box(draw, x + 4 + inset, y + row, w - 9 - inset * 2, 1, shade)
+        for k in range(x + 5 + inset + row % 3, end - 7 - inset, 7):
+            box(draw, k, y + row + 1, 5, 1, glint)
+            box(draw, k + 5, y + row + 1, 1, 2, shade)
+    box(draw, x + 3, eaves, w - 5, 3, "#806045")
+    box(draw, x + 6, eaves, w - 12, 1, light)
+    box(draw, mid - 6, y + h - 11, 12, 15, ink)
+    box(draw, mid - 4, y + h - 10, 8, 13, "#88694a")
+    box(draw, mid - 3, y + h - 9, 1, 11, "#aa8b67")
+    box(draw, mid + 1, y + h - 4, 2, 1, "#d3b884")
+    box(draw, mid - 8, y + h + 4, 16, 3, "#a99a7a")
 
 
 def stall(scene, x, y, w, cloth, stripe, herbs=False):
@@ -121,71 +160,285 @@ def stall(scene, x, y, w, cloth, stripe, herbs=False):
         box(d, x + offset + 1, y + 18, 3, 3, "#8a9d57" if herbs else "#dfb476")
 
 
-def village(terrain):
-    scene = terrain.ground()
-    terrain.path(scene, [(202, 304), (202, 231), (156, 208), (153, 154), (203, 148),
-                         (249, 143), (289, 119), (330, 119)], 43)
-    terrain.path(scene, [(258, 157), (258, 200), (292, 226), (338, 228)], 34)
-    terrain.paving(scene, 111, 139, 4, 3)
-    terrain.grove(scene, [(-39, -32), (15, -57), (77, -69), (133, -77), (200, -81),
-                          (255, -83), (335, -66), (382, -41), (391, 9), (380, 60),
-                          (391, 127), (375, 179), (348, 213), (-51, 41), (-43, 98),
-                          (-46, 157), (-34, 218), (15, 222), (46, 230)])
-    building(scene, 35, 94, 65, "#a89577", "#774f42")
-    building(scene, 104, 61, 53, "#8b7b65", "#6a6555")
-    building(scene, 262, 60, 76, "#aaa397", "#4b6262", tall=True)
-    building(scene, 329, 145, 58, "#a88670", "#774d48")
-    stall(scene, 105, 148, 59, "#aa614b", "#eccb8f")
-    stall(scene, 282, 202, 58, "#547051", "#8ca371", herbs=True)
+class VillageKit:
+    def __init__(self, archive):
+        self.summer = {
+            name: read(archive, f"objects/summer/{name}.png")
+            for name in (
+                "house_cottage", "fence_h", "fence_v", "fence_post",
+                "flowers_red", "barrel", "crate", "sign_post", "bush", "rock_small",
+            )
+        }
+        self.small_cottage = read(archive, "classic_v1/objects/house_cottage.png")
+
+    def place(self, scene, name, x, y, mirror=False, tint=None):
+        asset = self.small_cottage if name == "small_cottage" else self.summer[name]
+        if mirror:
+            asset = ImageOps.mirror(asset)
+        if tint:
+            asset = tinted(asset, tint, 0.24)
+        scene.alpha_composite(asset, (x, y))
+
+    def fence(self, scene, x, y, segments, vertical=False):
+        name = "fence_v" if vertical else "fence_h"
+        for i in range(segments):
+            self.place(scene, name, x + (0 if vertical else 32 * i), y + (32 * i if vertical else 0))
+        self.place(scene, "fence_post", x + (0 if vertical else 32 * segments), y + (32 * segments if vertical else 0))
+
+
+def tinted(asset, color, strength):
+    mixed = Image.blend(asset, Image.new("RGBA", asset.size, color), strength)
+    mixed.putalpha(asset.getchannel("A"))
+    return mixed
+
+
+def edge_trees(seed, borders, clusters):
+    random = Random(seed)
+    positions = []
+    for left, top, right, bottom in borders:
+        for x in range(left, right, 57):
+            for y in range(top, bottom, 78):
+                positions.append((x + random.randrange(-13, 14), y + random.randrange(-16, 17)))
+    for center, offsets in clusters:
+        positions.extend((center[0] + dx, center[1] + dy) for dx, dy in offsets)
+    return positions
+
+
+def scatter(terrain, scene, seed, patches, dark=False):
+    random = Random(seed)
+    for x, y, rx, ry, count in patches:
+        for _ in range(count):
+            px = x + random.randrange(-rx, rx)
+            py = y + random.randrange(-ry, ry)
+            terrain.stamp(scene, terrain.props, (px, py), (random.choice((7, 8, 9)), 15, 1, 1),
+                          "#404d43" if dark else "#797a53")
+
+
+def drawing_room(scene, builder, origin, size, *args, **kwargs):
+    # Hand-drawn architecture keeps the same pixel density as the commercial pack.
+    local = Image.new("RGBA", size)
+    builder(local, *args, **kwargs)
+    scene.alpha_composite(local.resize((size[0] * 2, size[1] * 2), Image.Resampling.NEAREST), origin)
+
+
+def wash_line(scene, x, y):
+    draw = ImageDraw.Draw(scene)
+    draw.line(((x, y), (x + 2, y + 38), (x + 8, y + 41)), fill="#483b2b", width=3)
+    draw.line(((x + 68, y - 6), (x + 70, y + 32)), fill="#483b2b", width=3)
+    draw.line(((x, y + 3), (x + 32, y + 7), (x + 68, y - 3)), fill="#b5a387", width=2)
+    for dx, dy, w, h, cloth in [(8, 4, 13, 13, "#dfd2ad"), (24, 6, 10, 16, "#989b87"),
+                                (40, 4, 17, 11, "#b78668"), (59, 0, 7, 10, "#d5c6a2")]:
+        box(draw, x + dx, y + dy, w, h, cloth)
+        box(draw, x + dx, y + dy + h - 2, w, 2, "#867d65")
+
+
+def woodpile(scene, x, y):
+    draw = ImageDraw.Draw(scene)
+    for row, count in enumerate((6, 5, 4)):
+        for col in range(count):
+            px, py = x + col * 8 + row * 4, y - row * 6
+            box(draw, px, py, 13, 8, "#563f2f")
+            box(draw, px + 2, py + 1, 10, 3, "#82603b")
+            draw.ellipse((px, py, px + 7, py + 7), fill="#c2915b", outline="#695039")
+
+
+def well(scene, x, y):
     d = ImageDraw.Draw(scene)
-    d.ellipse((168, 160, 212, 196), fill="#5e5847")
-    d.ellipse((168, 154, 208, 188), fill="#837966")
-    d.ellipse((171, 155, 205, 183), fill="#b4a58b")
-    d.ellipse((176, 159, 201, 180), fill="#517371")
-    d.line([(180, 165), (187, 163), (195, 165)], fill="#829e94", width=1)
-    d.line([(187, 173), (197, 172)], fill="#6d8d83", width=1)
-    terrain.stamp(scene, terrain.props, (106, 189), (5, 1, 1, 1))
-    terrain.stamp(scene, terrain.props, (241, 199), (5, 5, 1, 1))
-    terrain.stamp(scene, terrain.props, (315, 243), (5, 7, 1, 1))
-    terrain.stamp(scene, terrain.struct, (165, 238), (12, 1, 3, 4))
-    for x, y, size in [(79, 201, 3), (251, 251, 4), (334, 219, 2), (266, 29, 2)]:
-        terrain.stone(scene, x, y, size)
+    d.ellipse((x, y + 8, x + 74, y + 59), fill="#625c42")
+    d.ellipse((x, y, x + 68, y + 50), fill="#7f7661")
+    d.ellipse((x + 3, y, x + 65, y + 43), fill="#a69a7d")
+    d.ellipse((x + 10, y + 6, x + 58, y + 36), fill="#494d43")
+    d.ellipse((x + 13, y + 11, x + 55, y + 34), fill="#53736c")
+    for offset in (8, 20, 34, 49, 60):
+        d.line(((x + offset, y + 33), (x + offset, y + 44)), fill="#746b55", width=2)
+    d.line(((x + 20, y + 20), (x + 29, y + 18), (x + 40, y + 19)), fill="#86a699", width=2)
+    box(d, x + 4, y - 20, 5, 50, "#634e35")
+    box(d, x + 60, y - 20, 5, 51, "#634e35")
+    box(d, x + 2, y - 23, 65, 7, "#8d6a46")
+    d.line(((x + 35, y - 16), (x + 35, y + 14)), fill="#bfb08b", width=2)
+
+
+def village(terrain, kit):
+    scene = terrain.ground()
+    paths = [
+        ([(576, 789), (581, 664), (545, 577), (537, 487), (515, 392), (535, 309),
+          (597, 249), (625, 187), (652, 74), (688, -25)], 86),
+        ([(132, 280), (201, 296), (278, 325), (379, 379), (513, 426), (672, 423),
+          (736, 355), (804, 302), (896, 267), (1050, 245)], 57),
+        ([(105, 548), (213, 536), (314, 546), (412, 528), (550, 532), (685, 551),
+          (772, 572), (884, 575), (1010, 546)], 56),
+        ([(201, 296), (216, 231), (274, 188), (361, 178), (429, 210), (490, 264), (535, 309)], 37),
+        ([(772, 572), (780, 668), (864, 709), (969, 688), (1010, 553), (1042, 427), (1050, 245)], 36),
+    ]
+    for points, width in paths:
+        terrain.path(scene, points, width)
+    terrain.paving(scene, 391, 377, 9, 5)
+    terrain.paving(scene, 756, 292, 4, 2)
+    terrain.paving(scene, 748, 522, 5, 2)
+    terrain.grove(scene, edge_trees(
+        472, [(-65, -113, 115, 670), (1057, -111, 1200, 795), (79, -107, 578, -28),
+              (746, -112, 1083, -27), (-45, 665, 310, 760), (892, 722, 1100, 805)],
+        [((390, 6), ((0, 0), (78, -36))), ((943, 45), ((0, 0), (80, 15))),
+         ((29, 463), ((0, 0), (57, 35))), ((321, 635), ((0, 0), (61, 23))),
+         ((694, 697), ((0, 0), (86, 7)))],
+    ))
+    scatter(terrain, scene, 514, [(147, 409, 57, 50, 20), (988, 332, 68, 36, 13),
+                                 (664, 625, 35, 40, 9), (413, 86, 63, 26, 12),
+                                 (225, 665, 51, 18, 10), (646, 350, 47, 27, 7)])
+    for x, y, length, vertical in [
+        (104, 116, 4, False), (104, 118, 4, True), (296, 51, 4, False),
+        (1002, 95, 3, True), (80, 578, 5, False), (244, 596, 3, True),
+        (880, 600, 3, False), (974, 602, 2, True), (838, 133, 4, False), (735, 473, 4, False),
+    ]:
+        kit.fence(scene, x, y, length, vertical)
+    for name, x, y, mirror, color in [
+        ("house_cottage", 109, 108, False, None), ("small_cottage", 288, 83, True, "#77755f"),
+        ("house_cottage", 375, 136, True, "#606f64"), ("small_cottage", 417, 33, False, "#8c694d"),
+        ("house_cottage", 845, 85, False, "#777c5e"), ("small_cottage", 941, 166, True, "#926449"),
+        ("house_cottage", 93, 520, True, "#946a52"), ("small_cottage", 279, 573, False, "#6d7e70"),
+        ("house_cottage", 322, 527, False, "#8d7655"), ("house_cottage", 864, 556, False, "#876952"),
+        ("small_cottage", 1010, 476, True, "#717662"), ("small_cottage", 720, 587, False, "#8a6747"),
+    ]:
+        kit.place(scene, name, x, y, mirror, color)
+
+    # The inn opens onto the square. The kiln, cottages and inn are scenery.
+    drawing_room(scene, building, (201, 225), (104, 78), 4, 2, 94, "#a88b6c", "#855044", tall=True)
+    drawing_room(scene, building, (738, 166), (100, 78), 4, 2, 90, "#aaa397", "#4b6262", tall=True)
+    drawing_room(scene, building, (890, 331), (80, 63), 3, 3, 72, "#9e8d71", "#62574e")
+    drawing_room(scene, stall, (406, 364), (70, 42), 1, 0, 65, "#aa614b", "#eccb8f")
+    drawing_room(scene, stall, (562, 440), (56, 41), 1, 1, 48, "#b58b58", "#d4be86")
+    drawing_room(scene, stall, (766, 488), (68, 44), 1, 1, 61, "#547051", "#8ca371", herbs=True)
+    well(scene, 524, 391)
+    for x, y in ((154, 628), (350, 642), (963, 669), (891, 190)):
+        wash_line(scene, x, y)
+    for x, y in ((245, 358), (919, 445), (902, 651), (310, 157), (112, 646)):
+        woodpile(scene, x, y)
+    for name, points in {
+        "flowers_red": [(181, 243), (243, 500), (781, 332), (822, 567), (895, 691), (457, 127), (985, 205)],
+        "bush": [(143, 499), (308, 483), (1048, 548), (687, 687), (819, 616), (139, 686), (680, 93)],
+        "barrel": [(221, 351), (372, 360), (994, 396), (573, 507), (777, 517), (931, 694)],
+        "crate": [(419, 448), (401, 450), (708, 330), (323, 362), (929, 435), (797, 530)],
+        "sign_post": [(282, 355), (611, 187), (655, 609)],
+    }.items():
+        for x, y in points:
+            kit.place(scene, name, x, y)
+
+    d = ImageDraw.Draw(scene)
+    for x, y in ((249, 255), (854, 208), (932, 363)):
+        box(d, x, y, 19, 27, "#4c4037")
+        box(d, x + 2, y + 2, 14, 24, "#8e8174")
+        box(d, x - 2, y - 3, 21, 7, "#53483b")
+        box(d, x + 1, y - 3, 15, 3, "#a59886")
+    # A painted mug and a bench by the tavern door.
+    box(d, 330, 326, 30, 22, "#433326")
+    box(d, 332, 328, 26, 18, "#946844")
+    box(d, 340, 333, 9, 9, "#ecd2a1")
+    box(d, 349, 335, 4, 5, "#dbb47e")
+    box(d, 337, 363, 45, 7, "#87613f")
+    box(d, 342, 370, 4, 7, "#58412d")
+    box(d, 370, 370, 4, 7, "#58412d")
+    for x in (529, 604):
+        box(d, x, 649, 15, 42, "#514334")
+        box(d, x + 2, 651, 11, 33, "#997b52")
+        box(d, x - 3, 646, 20, 9, "#6c5337")
+    d.line(((530, 653), (550, 637), (594, 637), (616, 653)), fill="#6d5338", width=6, joint="curve")
     return scene
 
 
 def hollow(terrain):
     scene = terrain.ground(dark=True)
-    terrain.path(scene, [(226, 302), (224, 229), (194, 179), (178, 133), (196, 104)], 48, dark=True)
-    terrain.path(scene, [(202, 162), (240, 153), (271, 129), (316, 137), (391, 107), (446, 94)], 31, dark=True)
-    terrain.path(scene, [(192, 171), (151, 165), (104, 168), (40, 188)], 29, dark=True)
-    terrain.grove(scene, [(-41, -53), (18, -61), (55, -66), (111, -73), (165, -74),
-                          (227, -76), (283, -79), (328, -66), (381, -59), (384, -30),
-                          (-35, -7), (-17, 34), (-48, 76), (-45, 142), (-17, 179),
-                          (-31, 235), (33, 242), (102, 235), (151, 233), (263, 235),
-                          (307, 216), (343, 179), (385, 150), (394, 80)], dark=True)
-    for x, y, size in [(125, 103, 5), (257, 79, 5), (45, 150, 3), (64, 201, 4),
-                       (290, 193, 5), (309, 162, 3), (186, 72, 4), (158, 105, 3),
-                       (324, 80, 4), (271, 107, 1), (116, 210, 4)]:
-        terrain.stone(scene, x, y, size)
+    clearing = Image.new("RGBA", SIZE)
+    d = ImageDraw.Draw(clearing)
+    d.polygon([(136, 316), (254, 210), (446, 159), (610, 183), (728, 217), (884, 228),
+               (1004, 338), (973, 489), (1010, 582), (900, 676), (697, 619),
+               (606, 696), (417, 676), (253, 621), (135, 522)], fill=(89, 88, 55, 70))
+    scene.alpha_composite(clearing)
+    for points, width in [
+        ([(512, 790), (504, 682), (556, 586), (557, 478), (522, 388), (555, 327), (624, 229)], 42),
+        ([(129, 385), (226, 393), (337, 384), (425, 412), (550, 433), (660, 386),
+          (786, 369), (882, 326), (1037, 292), (1167, 271)], 36),
+        ([(141, 599), (260, 571), (348, 542), (438, 566), (550, 542), (669, 513),
+          (769, 545), (883, 578), (987, 595)], 23),
+        ([(337, 384), (334, 337), (323, 311), (340, 256), (387, 198)], 25),
+    ]:
+        terrain.path(scene, points, width, dark=True)
+
     d = ImageDraw.Draw(scene)
-    d.ellipse((155, 121, 226, 171), fill="#51513b")
-    d.ellipse((165, 127, 216, 158), fill="#777253")
-    d.ellipse((173, 135, 208, 154), fill="#484537")
-    d.line([(160, 152), (174, 132), (191, 119), (213, 110)], fill="#302e26", width=9, joint="curve")
-    d.line([(161, 152), (176, 134), (193, 121), (213, 112)], fill="#6b5940", width=4, joint="curve")
-    d.line([(201, 118), (211, 135), (226, 144)], fill="#524431", width=5, joint="curve")
+    stream = [(672, -25), (653, 74), (630, 129), (641, 183), (674, 226), (717, 255),
+              (760, 272), (789, 322), (799, 374), (850, 395), (921, 413), (982, 468),
+              (1033, 519), (1169, 554)]
+    for width, color in ((37, "#434634"), (28, "#59604c"), (22, "#405c57"), (16, "#4d7770")):
+        d.line(stream, fill=color, width=width, joint="curve")
+    for x, y in ((630, 127), (647, 190), (716, 255), (770, 289), (839, 389), (904, 409), (985, 470)):
+        d.line(((x - 4, y - 1), (x + 4, y + 2)), fill="#80a29a", width=2)
+    for i in range(5):
+        x, y = 783 + 5 * i, 360 + 5 * i
+        box(d, x, y, 13, 9, "#726e58")
+        box(d, x + 1, y + 1, 10, 2, "#999580")
+
+    random = Random(812)
+    for ox, oy in ((200, 352), (245, 465), (390, 326), (566, 288), (655, 427),
+                   (723, 441), (869, 477), (907, 358), (426, 628), (628, 586), (764, 587)):
+        for _ in range(22):
+            x, y = ox + random.randrange(-31, 32), oy + random.randrange(-24, 25)
+            d.line(((x - 3, y - 2), (x, y + 2), (x + 2, y - 3)), fill=random.choice(
+                ("#77794d", "#6b6f43", "#7e7c4d", "#5e633b")), width=2)
+
+    scatter(terrain, scene, 27, [(310, 260, 64, 40, 9), (655, 224, 68, 53, 10),
+                                 (674, 461, 92, 33, 10), (368, 472, 60, 36, 7),
+                                 (249, 558, 59, 51, 8), (885, 514, 81, 35, 7),
+                                 (891, 247, 82, 42, 16)])
+    terrain.grove(scene, edge_trees(
+        912, [(-64, -94, 155, 783), (1020, -115, 1210, 265), (1028, 322, 1200, 785),
+              (103, -97, 560, 122), (725, -94, 1060, 118), (104, 616, 445, 810),
+              (616, 654, 1070, 810)],
+        [((218, 138), ((-44, -3), (25, -9), (62, -73))), ((458, 170), ((-26, -5), (40, -16))),
+         ((144, 438), ((0, 0), (61, 2))), ((364, 546), ((0, 0), (69, 14))),
+         ((827, 150), ((-15, 0), (41, -27))), ((920, 490), ((65, -21), (93, 14))),
+         ((637, 500), ((0, 0), (57, 8))), ((834, 589), ((0, 0), (96, 14)))],
+    ), dark=True)
+    d = ImageDraw.Draw(scene)
+    d.ellipse((443, 394, 610, 476), fill="#484535")
+    d.ellipse((458, 403, 593, 459), fill="#6a5d41")
+    for branch in [
+        [(516, 392), (475, 431), (450, 446), (425, 449)],
+        [(525, 398), (504, 428), (496, 463), (478, 474)],
+        [(548, 396), (570, 423), (610, 431), (633, 451)],
+        [(543, 384), (565, 402), (591, 406), (607, 415)],
+        [(521, 407), (542, 444), (537, 472)],
+    ]:
+        d.line(branch, fill="#353429", width=15, joint="curve")
+        d.line(branch, fill="#79674a", width=6, joint="curve")
+    terrain.stamp(scene, terrain.plants, (478, 253), (5, 0, 3, 5), "#2d4438")
+    d.ellipse((514, 400, 547, 431), fill="#302d26")
+    d.arc((506, 389, 554, 434), 184, 352, fill="#846f4e", width=5)
     return scene
 
 
-def details(terrain):
-    village = Image.new("RGBA", SIZE)
-    d = ImageDraw.Draw(village)
-    d.line([(75, 123), (93, 95), (91, 68), (112, 56)], fill="#a38b66", width=12)
-    building(village, 186, 22, 43, "#af9a83", "#666459", tall=True)
-    box(d, 202, 51, 10, 12, "#46312a")
-    box(d, 205, 54, 4, 6, "#dca35c")
-    terrain.stamp(village, terrain.props, (45, 218), (3, 2, 1, 2))
-    return village
+def hollow_details(terrain):
+    shrine = Image.new("RGBA", SIZE)
+    terrain.paving(shrine, 277, 249, 3, 2, dark=True)
+    for x, y, asset in [
+        (282, 261, (13, 11, 2, 2)), (335, 228, (13, 6, 2, 2)),
+        (275, 253, (7, 6, 1, 1)), (304, 231, (7, 6, 1, 1)), (333, 298, (7, 15, 1, 1)),
+        (280, 308, (8, 15, 1, 1)), (361, 278, (9, 15, 1, 1)),
+        (308, 264, (9, 2, 2, 2)),
+    ]:
+        terrain.stamp(shrine, terrain.props, (x, y), asset, "#54604d")
+    return shrine
+
+
+def village_details(terrain):
+    loft = Image.new("RGBA", SIZE)
+    terrain.paving(loft, 702, 194, 3, 2)
+    drawing_room(loft, building, (688, 89), (68, 82), 4, 2, 58, "#af9a83", "#67685c", tall=True)
+    draw = ImageDraw.Draw(loft)
+    box(draw, 737, 145, 21, 22, "#463a31")
+    draw.polygon([(742, 163), (744, 153), (750, 149), (755, 163)], fill="#dca35c")
+    box(draw, 740, 163, 16, 3, "#e0b274")
+    terrain.stamp(loft, terrain.props, (794, 183), (5, 1, 1, 1))
+    return loft
+
 
 
 def frame(archive, action, column, row=0):
@@ -300,13 +553,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cainos", type=Path)
     parser.add_argument("eris", type=Path)
+    parser.add_argument("village_lite", type=Path)
     args = parser.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
-    with ZipFile(args.cainos) as cainos, ZipFile(args.eris) as eris:
+    with ZipFile(args.cainos) as cainos, ZipFile(args.eris) as eris, ZipFile(args.village_lite) as village_lite:
         terrain = Terrain(cainos)
-        village(terrain).save(OUT / "bellhollow.png", optimize=True)
+        village(terrain, VillageKit(village_lite)).save(OUT / "bellhollow.png", optimize=True)
         hollow(terrain).save(OUT / "hollow.png", optimize=True)
-        details(terrain).save(OUT / "bellhollow-details.png", optimize=True)
+        village_details(terrain).save(OUT / "bellhollow-details.png", optimize=True)
+        hollow_details(terrain).save(OUT / "hollow-details.png", optimize=True)
         character(eris).save(OUT / "protagonist.png", optimize=True)
 
 

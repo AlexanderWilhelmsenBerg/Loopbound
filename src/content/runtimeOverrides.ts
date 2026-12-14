@@ -2,6 +2,7 @@ import {
   ACTION_CATEGORIES,
   ACTION_EXERTIONS,
   ACTION_PERSISTENCE_SEMANTICS,
+  SKILL_RANKS,
   type ActionSemanticsDef,
   type ContentIndex,
 } from "../model/content";
@@ -22,11 +23,12 @@ function validateSkillConditionReferences(
   node: unknown,
   skills: Record<string, unknown>,
   competenceMax: number,
+  instructionCap: number,
   where = "Content"
 ): void {
   if (Array.isArray(node)) {
     node.forEach((child, index) =>
-      validateSkillConditionReferences(child, skills, competenceMax, `${where}[${index}]`)
+      validateSkillConditionReferences(child, skills, competenceMax, instructionCap, `${where}[${index}]`)
     );
     return;
   }
@@ -35,7 +37,10 @@ function validateSkillConditionReferences(
   const skillReferenceTypes = new Set([
     "skillAtLeast",
     "skillKnown",
+    "skillRankAtLeast",
+    "skillRankBelow",
     "skillCeilingBelow",
+    "skillCeilingAtLeast",
     "skillAtCurrentCeiling",
     "raiseSkillCeilingAtLeast",
   ]);
@@ -65,15 +70,18 @@ function validateSkillConditionReferences(
       throw new Error(`${where} skillAtLeast competence must be a finite number greater than zero.`);
     }
   }
-  if (record.type === "skillCeilingBelow" || record.type === "raiseSkillCeilingAtLeast") {
+  if ((record.type === "skillRankAtLeast" || record.type === "skillRankBelow") && !SKILL_RANKS.some(rank => rank === record.rank)) {
+    throw new Error(`${where} ${record.type} requires a defined Skill rank.`);
+  }
+  if (record.type === "skillCeilingBelow" || record.type === "skillCeilingAtLeast" || record.type === "raiseSkillCeilingAtLeast") {
     finiteNumber(record.value, `${where} ${String(record.type)} value`, {
       min: 0,
-      max: competenceMax,
+      max: record.type === "raiseSkillCeilingAtLeast" ? instructionCap : competenceMax,
       exclusiveMin: true,
     });
   }
   for (const [key, child] of Object.entries(record)) {
-    validateSkillConditionReferences(child, skills, competenceMax, `${where}.${key}`);
+    validateSkillConditionReferences(child, skills, competenceMax, instructionCap, `${where}.${key}`);
   }
 }
 
@@ -251,6 +259,9 @@ function validateSkillLearning(content: Partial<ContentIndex>): void {
     "balance.skillLearning.competenceMax",
     { min: 0, max: 100, exclusiveMin: true }
   );
+  if (learning.instructionCap !== undefined) {
+    finiteNumber(learning.instructionCap, "balance.skillLearning.instructionCap", { min: 0, max: competenceMax, exclusiveMin: true });
+  }
   finiteNumber(
     learning.performancePerCompetence,
     "balance.skillLearning.performancePerCompetence",
@@ -281,6 +292,9 @@ function validateSkillLearning(content: Partial<ContentIndex>): void {
       min: 0,
       max: competenceMax,
       exclusiveMin: true,
+    });
+    finiteNumber(tuning.intermediateThreshold ?? 50, `${where}.intermediateThreshold`, {
+      min: tuning.selfTaughtCeiling, max: Math.min(competenceMax, 50), exclusiveMin: true,
     });
     finiteNumber(tuning.baseRatePerEffectiveHour, `${where}.baseRatePerEffectiveHour`, {
       min: 0,
@@ -369,6 +383,14 @@ function validateMethodSkillRelationship(
   if (relationship.performance !== "time" && relationship.performance !== "none") {
     throw new Error(`${where} skillRelationship performance must be "time" or "none".`);
   }
+  if (relationship.doubleSpeedEvery !== undefined) {
+    if (relationship.performance !== "time") throw new Error(`${where} doubleSpeedEvery requires time performance.`);
+    finiteNumber(relationship.doubleSpeedEvery, `${where} skillRelationship doubleSpeedEvery`, { min: 0, exclusiveMin: true });
+  }
+  if (relationship.pursuitSecPerCompetence !== undefined) {
+    if (relationship.performance !== "none") throw new Error(`${where} pursuit cannot also use time performance.`);
+    finiteNumber(relationship.pursuitSecPerCompetence, `${where} pursuitSecPerCompetence`, { min: 0, exclusiveMin: true });
+  }
   if (relationship.practice === undefined) return;
   if (
     !relationship.practice ||
@@ -402,7 +424,10 @@ const conditionTypes = new Set([
   "resourceAtLeast",
   "skillAtLeast",
   "skillKnown",
+  "skillRankAtLeast",
+  "skillRankBelow",
   "skillCeilingBelow",
+  "skillCeilingAtLeast",
   "skillAtCurrentCeiling",
   "healthBelow",
   "needAbove",
@@ -449,6 +474,9 @@ function validateConditionList(
     if (type === "journalTopic") {
       if (typeof c.topicId !== "string" || !content.journalTopics || !hasOwn(content.journalTopics, c.topicId)) {
         throw new Error(`${at} references unknown journalTopic: ${String(c.topicId)}`);
+      }
+      if (c.fromEarlierLoop !== undefined && typeof c.fromEarlierLoop !== "boolean") {
+        throw new Error(`${at} journalTopic fromEarlierLoop must be a boolean.`);
       }
     }
     if (type === "loopState") {
@@ -505,7 +533,10 @@ function validateConditionList(
     if (
       type === "skillAtLeast" ||
       type === "skillKnown" ||
+      type === "skillRankAtLeast" ||
+      type === "skillRankBelow" ||
       type === "skillCeilingBelow" ||
+      type === "skillCeilingAtLeast" ||
       type === "skillAtCurrentCeiling"
     ) {
       if (typeof c.skillId !== "string" || !content.skills || !hasOwn(content.skills, c.skillId)) {
@@ -515,7 +546,10 @@ function validateConditionList(
     if (type === "skillAtLeast") {
       finiteNumber(c.competence, `${at} competence`, { min: 0, exclusiveMin: true });
     }
-    if (type === "skillCeilingBelow") {
+    if ((type === "skillRankAtLeast" || type === "skillRankBelow") && !SKILL_RANKS.some(rank => rank === c.rank)) {
+      throw new Error(`${at} ${type} requires a defined Skill rank.`);
+    }
+    if (type === "skillCeilingBelow" || type === "skillCeilingAtLeast") {
       finiteNumber(c.value, `${at} value`, {
         min: 0,
         max: content.balance?.skillLearning?.competenceMax,
@@ -600,6 +634,13 @@ function validateMethodConditionContract(
   where: string
 ): void {
   validateConditionList(method.requirements, content, `${where} requirements`);
+  if (Array.isArray(method.requirements)) {
+    for (const condition of method.requirements) {
+      if (condition.unmetHint !== undefined && (typeof condition.unmetHint !== "string" || !condition.unmetHint.trim())) {
+        throw new Error(`${where} unmetHint must be a non-blank string.`);
+      }
+    }
+  }
   if (method.danger && typeof method.danger === "object") {
     const danger = method.danger as Record<string, unknown>;
     validateConditionList(danger.knownIf, content, `${where} danger.knownIf`, true);
@@ -1099,6 +1140,8 @@ export function validateEditableContent(value: unknown): ContentIndex {
   validateSurvival(content);
   validateDeadlineArchitecture(content);
 
+  const methodIds = new Set(Object.values(content.actions).flatMap(action => action?.methods?.map(method => method?.id) ?? []));
+  const courseActionIds = new Set<string>();
   for (const [id, skill] of Object.entries(content.skills)) {
     if (!skill || typeof skill !== "object") throw new Error(`Skill ${id} must be an object.`);
     if (skill.id !== id) throw new Error(`Skill key/id mismatch: ${id}`);
@@ -1111,11 +1154,35 @@ export function validateEditableContent(value: unknown): ContentIndex {
     if (typeof skill.description !== "string" || skill.description.trim().length === 0) {
       throw new Error(`Skill ${id} needs a non-blank description.`);
     }
+    const technique = skill.intermediateTechnique;
+    if (technique !== undefined) {
+      if (!technique || typeof technique.name !== "string" || !technique.name.trim() ||
+        typeof technique.description !== "string" || !technique.description.trim() ||
+        !declaredFlags.has(technique.flag) || !hasOwn(content.actions, technique.lessonActionId)) {
+        throw new Error(`Skill ${id} has an invalid Intermediate technique or lesson reference.`);
+      }
+      if (technique.speed !== undefined) {
+        finiteNumber(technique.speed?.multiplier, `Skill ${id} technique multiplier`, { min: 1, exclusiveMin: true });
+        if (!Array.isArray(technique.speed?.methodIds) || technique.speed.methodIds.length === 0 ||
+          technique.speed.methodIds.some(methodId => !methodIds.has(methodId))) {
+          throw new Error(`Skill ${id} technique references an unknown method.`);
+        }
+      }
+    }
+    if (skill.intermediateCourseActionId !== undefined) {
+      const courseId = skill.intermediateCourseActionId;
+      const action = content.actions[courseId];
+      if (!action?.persistentWork || action.category !== "Train" || action.actionKind === "explore" || courseActionIds.has(courseId)) {
+        throw new Error(`Skill ${id} needs a unique training action with persistent work for its Intermediate course.`);
+      }
+      courseActionIds.add(courseId);
+    }
   }
   validateSkillConditionReferences(
     content,
     content.skills,
-    content.balance.skillLearning.competenceMax
+    content.balance.skillLearning.competenceMax,
+    content.balance.skillLearning.instructionCap ?? content.balance.skillLearning.competenceMax,
   );
 
   for (const [id, region] of Object.entries(content.regions)) {

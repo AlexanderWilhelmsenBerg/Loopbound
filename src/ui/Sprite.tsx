@@ -63,7 +63,7 @@ export function MapProtagonist({ x, y, totalLoops, gender }: {
   const row = paletteRow(totalLoops, gender);
   const frame = game().state.loop.worldState.has_sword ? 12 : 0;
   return (
-    <svg x={x} y={y} width="16" height="16" viewBox={frame * SIZE + " " + row * SIZE + " 32 32"}>
+    <svg x={x} y={y} width={SIZE} height={SIZE} viewBox={frame * SIZE + " " + row * SIZE + " 32 32"}>
       <image href={atlasUrl} width={TOTAL_FRAMES * SIZE} height={SIZE * 10} className="pixel-art" />
     </svg>
   );

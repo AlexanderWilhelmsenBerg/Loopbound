@@ -16,15 +16,7 @@
 }
 
 .bellhollow-map-art {
-  width: min(100%, 432px);
-  position: relative;
-  isolation: isolate;
-}
-
-.bellhollow-map-art .map-canvas > svg {
-  display: block;
-  width: 100%;
-  height: 100%;
+  width: min(100%, 640px);
 }
 
 .bellhollow-map .bellhollow-map-pin {
@@ -43,12 +35,12 @@
 .bellhollow-map-pin span {
   display: grid;
   place-items: center;
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
   border: 2px solid #fae3aa;
   background: #272317;
   color: #fff2d1;
-  font-size: 0.72rem;
+  font-size: 0.85rem;
   font-weight: 700;
   border-radius: 50%;
   line-height: 1;
@@ -100,4 +92,35 @@
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 0.18em;
+}
+.map-smoke {
+  opacity: .38;
+}
+
+.map-water-glint {
+  opacity: .55;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app:not(.reduce-motion) .map-smoke {
+    animation: map-smoke 4s steps(6) infinite;
+  }
+
+  .app:not(.reduce-motion) .map-smoke-late {
+    animation-delay: -2s;
+  }
+
+  .app:not(.reduce-motion) .map-water-glint {
+    animation: map-water-glint 3s steps(3) infinite alternate;
+  }
+}
+
+@keyframes map-smoke {
+  from { opacity: .48; transform: translate(0, 3px); }
+  to { opacity: .08; transform: translate(10px, -12px); }
+}
+
+@keyframes map-water-glint {
+  from { opacity: .30; }
+  to { opacity: .8; }
 }

@@ -38,9 +38,15 @@ function readyEvocation(g: ReturnType<typeof veteranTestGame>): void {
   g.state.loop.resources.mana = D(20);
 }
 
-function startSafeStudy(g: ReturnType<typeof veteranTestGame>): void {
-  g.state.flags.school_evocation_known = true;
-  expect(g.startStudy("evocation")).toBe(true);
+function startNoExertionClock(g: ReturnType<typeof veteranTestGame>): void {
+  g.state.loop.activeTask = {
+    kind: "study",
+    id: "__survival_test_clock__",
+    label: "No-exertion clock fixture",
+    totalLoopSec: -1,
+    remainingLoopSec: -1,
+    animationCategory: "study_solo",
+  };
 }
 
 describe("Slice 9 state, persistence and repair", () => {
@@ -307,14 +313,14 @@ describe("Slice 9 depletion and canonical Health death", () => {
   it("applies 12/hour, 4/hour and additive 16/hour only during lived time", () => {
     const water = veteranTestGame();
     water.state.loop.hydration = 0;
-    startSafeStudy(water);
+    startNoExertionClock(water);
     water.advanceLoop(3600);
     expect(water.state.loop.health).toBeCloseTo(88, 8);
     expect(water.state.loop.hydration).toBe(0);
 
     const food = veteranTestGame();
     food.state.loop.satiety = 0;
-    startSafeStudy(food);
+    startNoExertionClock(food);
     food.advanceLoop(3600);
     expect(food.state.loop.health).toBeCloseTo(96, 8);
     expect(food.state.loop.satiety).toBe(0);
@@ -322,7 +328,7 @@ describe("Slice 9 depletion and canonical Health death", () => {
     const both = veteranTestGame();
     both.state.loop.hydration = 0;
     both.state.loop.satiety = 0;
-    startSafeStudy(both);
+    startNoExertionClock(both);
     both.advanceLoop(3600);
     expect(both.state.loop.health).toBeCloseTo(84, 8);
   });
@@ -353,7 +359,7 @@ describe("Slice 9 depletion and canonical Health death", () => {
     g.state.loop.health = 1;
     g.state.loop.hydration = 0;
     g.state.loop.satiety = 100;
-    startSafeStudy(g);
+    startNoExertionClock(g);
     g.advanceLoop(1000);
     expect(g.state.loop.health).toBe(0);
     expect(g.state.loop.ended?.cause).toBe("death");
@@ -867,7 +873,7 @@ describe("Slice 9 offline and validation boundaries", () => {
     };
     g.state.loop.hydration = 0;
     g.state.loop.resources.reserve_water = D(1);
-    startSafeStudy(g);
+    startNoExertionClock(g);
     g.advanceLoop(300);
     expect(g.state.loop.health).toBeCloseTo(99, 8);
 
@@ -881,7 +887,7 @@ describe("Slice 9 offline and validation boundaries", () => {
   it("keeps zero-state Health pressure independent of exertion", () => {
     const none = veteranTestGame();
     none.state.loop.hydration = 0;
-    startSafeStudy(none);
+    startNoExertionClock(none);
 
     const light = veteranTestGame();
     light.state.loop.hydration = 0;

@@ -117,12 +117,19 @@ function noviceJourney(preset: PacingPreset) {
     openCabinet();
   }
   function studyTo(school: SchoolId, level: number) {
+    const restartPractice = school === "glyphs" ? reset : freshCabinetLoop;
     for (let i = 0; g.state.persistent.aptitude[school].level < level && i < 160; i++) {
-      if (g.state.loop.inLoopClockSec > (preset === "shortClock" ? 10.5 : 30) * 3600) { g.stopStudy(); freshCabinetLoop(); }
+      if (g.state.loop.inLoopClockSec > (preset === "shortClock" ? 10.5 : 30) * 3600) { g.stopStudy(); restartPractice(); }
       if (!g.state.loop.activeTask) expect(g.startStudy(school), `${school} has a genuine first source`).toBe(true);
-      g.advanceLoop(600); skipDialogue(g);
-      expect(g.state.loop.ended, `${school} practice survived`).toBeNull();
-      expect(g.state.loop.activeTask, `${school} requires the next formula before its tier cap`).not.toBeNull();
+      g.advanceLoop(900); skipDialogue(g);
+      if (g.state.loop.ended) {
+        expect(g.state.loop.ended.cause, `${school} exercise backfired`).toBe("death");
+        restartPractice();
+        continue;
+      }
+      if (g.state.persistent.aptitude[school].level < level) {
+        expect(g.state.loop.activeTask, `${school} requires the next formula before its tier cap`).not.toBeNull();
+      }
     }
     g.stopStudy();
     expect(g.state.persistent.aptitude[school].level, `${school} earned level`).toBeGreaterThanOrEqual(level);
@@ -146,7 +153,7 @@ describe("Act-1 redesign integrated player journey", () => {
     const short = preset === "shortClock";
     const { g, completed, worldHours, finish, travel, reset, winHollow, practise, goHollow, goBellhollow,
       goForest, goCamp, gatherCommission, openCabinet, stockLongLoop, freshCabinetLoop, studyTo, waitForCatastrophe } = route;
-    g.selectGender("boy", preset); skipDialogue(g);
+    g.selectGender(mistakes ? "girl" : "boy", preset); skipDialogue(g);
     while (2700 - g.state.loop.inLoopClockSec > 420) finish("act_walk_with_wren", "m_walk");
     expect(g.performAction("act_search_hedgerow", "m_search_hedge")).toBe(true);
     g.advanceLoop(2700 - g.state.loop.inLoopClockSec); skipDialogue(g);
@@ -157,6 +164,7 @@ describe("Act-1 redesign integrated player journey", () => {
     travel("fallen_oak"); travel("amulet_hollow");
     finish("act_search_hollow", "m_search"); finish("act_wear_amulet", "m_wear");
     expect(g.state.flags.wore_amulet_once).toBe(true);
+    expect(g.travelTo("forest_path")).toBe(false);
     expect(g.state.persistent.aptitude.glyphs.level).toBe(0);
     expect(getSkillCompetence(g.state, "sneaking")).toBe(0);
     winHollow();
@@ -178,14 +186,11 @@ describe("Act-1 redesign integrated player journey", () => {
     goHollow();
     practise("mycology", "act_practice_mycology");
     finish("act_track_compare_hollow_prints");
-    goForest();
-    expect(g.performAction("act_track_check_forest_crossing")).toBe(false);
-    reset(); winHollow();
     goForest(); finish("act_track_check_forest_crossing");
     goHollow();
-    expect(g.performAction("act_follow_animal_trail")).toBe(false);
-    reset(); winHollow(); finish("act_follow_animal_trail");
+    finish("act_follow_animal_trail");
     expect(getSkillCompetence(g.state, "tracking")).toBeGreaterThanOrEqual(5);
+    if (short) { reset(); winHollow(); }
     goBellhollow(); finish("act_learn_hunting_from_toren");
     goHollow(); practise("hunting", "act_practice_hunting");
     goBellhollow(); finish("act_learn_field_dressing_from_toren");
@@ -199,13 +204,20 @@ describe("Act-1 redesign integrated player journey", () => {
     expect(g.state.persistent.journal.topics).toContain("topic_hollow_dark_ring");
     reset(); winHollow();
     finish("act_identify_sema_inkcap");
-    while (explorationProgress(g.state, "amulet_hollow") < 75) finish(explorationActionId("amulet_hollow"));
     for (let i = 0; i < 2; i++) finish("act_forage_herbs");
     gatherCommission();
     for (let i = 0; i < 2; i++) finish("act_fill_water_at_hollow_spring");
-    goBellhollow(); finish("act_sell_herbs"); openCabinet();
-    finish("act_lecture_glyphs"); finish("act_lecture_life");
-    for (let i = 0; i < 4; i++) finish("act_read_magic_foundation_glyphs");
+    goBellhollow(); finish("act_sell_herbs");
+    expect(g.state.loop.resources.gold.gte(5)).toBe(true);
+    for (const [action, school] of [
+      ["act_lecture_glyphs", "glyphs"], ["act_lecture_life", "life"], ["act_visit_tinker", "magitek"],
+    ] as const) {
+      expect(g.performAction(action)).toBe(false);
+      expect(g.startStudy(school)).toBe(false);
+    }
+    openCabinet();
+    finish("act_read_magic_foundation_glyphs");
+    expect(g.startStudy("glyphs")).toBe(false);
     finish("act_find_sema_reference_scrolls");
 
     if (short) { reset(); winHollow(); }
@@ -218,12 +230,36 @@ describe("Act-1 redesign integrated player journey", () => {
     goBellhollow(); finish("act_listen_gossip");
     expect(g.state.persistent.lore).toContain("lore_vane_kindness");
 
-    // Scrolls are earned by separate physical windows across actual resets.
+    // Learn different marks from the same stone as its edge is restored.
+    goHollow(); finish("act_practice_first_shrine_glyph");
+    finish("act_study_glyph_margin");
     studyTo("glyphs", 1);
+    goBellhollow(); finish("act_ask_sema_about_first_working");
+    reset(); winHollow();
     goHollow(); finish("act_watch_hollow_shrine_glyphs");
+    expect(g.performAction("act_test_glyph_release")).toBe(false);
+    expect(g.performAction("act_clean_hollow_shrine_glyphs")).toBe(false);
+    reset(); winHollow(); finish("act_test_glyph_release");
     expect(g.performAction("act_read_hollow_shrine_glyphs")).toBe(false);
-    reset();
+    reset(); winHollow();
     finish("act_read_hollow_shrine_glyphs"); studyTo("glyphs", 2);
+    goBellhollow(); finish("act_show_sema_shrine_words");
+    expect(g.performAction("act_decipher_tower_lock_with_sema")).toBe(false);
+    reset(); goForest(); travel("wizard_tower_outer");
+    expect(g.performAction("act_crack_tower_gate_lock")).toBe(false);
+    finish("act_copy_tower_lock");
+    goBellhollow(); finish("act_decipher_tower_lock_with_sema");
+    expect(g.state.flags.puzzle_tower_lock_solved).not.toBe(true);
+    reset();
+    goBellhollow();
+    expect(g.performAction("act_scroll_life_intro")).toBe(false);
+    finish("act_maren_request_wild_herbs");
+    goHollow(); finish("act_identify_glassleaf"); finish("act_gather_glassleaf");
+    goForest(); finish("act_identify_silverstitch"); finish("act_gather_silverstitch");
+    goBellhollow(); finish("act_maren_lay_out_wild_herbs");
+    expect(g.performAction("act_scroll_life_intro")).toBe(false);
+    finish("act_brew_trail_dressing");
+    expect(g.startStudy("life")).toBe(false);
     function questTravel(target: string) {
       if (g.state.loop.currentRegionId === target) return;
       const currentSite = scrollQuests.find(q => q.site?.id === g.state.loop.currentRegionId)?.site;
@@ -237,8 +273,13 @@ describe("Act-1 redesign integrated player journey", () => {
       questTravel(site.parent);
       travel(site.id);
     }
+    function readyAtBellRelay() {
+      // Use the ferry's morning crossings to practise at the watch yard.
+      questTravel("village_bellhollow");
+      while (g.state.loop.inLoopClockSec < 7 * 3600) finish("act_practice_quiet_footwork");
+      questTravel("bell_relay");
+    }
     for (const school of ["evocation", "manaControl", "life", "magitek", "transmutation", "manaFusion"] as const) {
-      if (short && school === "magitek") continue;
       const quest = scrollQuests.find(q => q.school === school)!;
       const id = `act_scroll_${school}`;
       reset();
@@ -247,18 +288,23 @@ describe("Act-1 redesign integrated player journey", () => {
       if (mistakes) {
         finish(`${id}_false_lead`);
         expect(g.state.persistent.journal.topics).toContain(`topic_scroll_${school}_false_lead`);
-        expect(g.performAction(`${id}_observe`)).toBe(false);
-        reset(); questTravel(quest.observe.regionId);
+        expect(g.performAction(`${id}_observe`)).toBe(true);
+        g.cancelTask();
         expect(g.performAction(`${id}_false_lead`)).toBe(false);
       }
       finish(`${id}_observe`);
       questTravel(quest.gather.regionId);
-      expect(g.performAction(`${id}_gather`)).toBe(false);
+      finish(`${id}_gather`);
+      expect(g.state.loop.resources[`scroll_${school}_supply`].eq(1)).toBe(true);
       reset();
       questTravel(quest.trial.regionId);
       expect(g.performAction(`${id}_trial`)).toBe(false); // No current sample.
       questTravel(quest.gather.regionId); finish(`${id}_gather`);
       questTravel(quest.trial.regionId);
+      if (school === "magitek") {
+        expect(g.performAction(`${id}_trial`)).toBe(false);
+        readyAtBellRelay();
+      }
       if (mistakes) {
         if (school === "transmutation") finish("act_scroll_transmutation_inspect_fracture", "m_scroll_transmutation_cut_face");
         else finish(`${id}_trial`, `m_scroll_${school}_try_alternative`);
@@ -266,16 +312,18 @@ describe("Act-1 redesign integrated player journey", () => {
         expect(g.state.flags[`magic_${school}_foundation_known`]).not.toBe(true);
         reset(); questTravel(quest.gather.regionId); finish(`${id}_gather`);
         questTravel(quest.trial.regionId);
+        if (school === "magitek") readyAtBellRelay();
       }
       if (school === "transmutation") finish("act_scroll_transmutation_inspect_fracture", "m_scroll_transmutation_cut_across");
       finish(`${id}_trial`);
       expect(g.state.flags[`magic_${school}_foundation_known`]).toBe(true);
       studyTo(school, 1);
-      expect(g.performAction(`${id}_reward`)).toBe(false); // Cannot reuse a spent experiment.
+      expect(g.performAction(`${id}_reward`)).toBe(false); // A working uses up its real material.
       reset();
       expect(g.state.loop.resources[`scroll_${school}_supply`].eq(0)).toBe(true);
       questTravel(quest.gather.regionId); finish(`${id}_gather`);
       questTravel(quest.reward.regionId);
+      if (school === "magitek") readyAtBellRelay();
       if (school === "transmutation") finish("act_scroll_transmutation_inspect_fracture", "m_scroll_transmutation_cut_across");
       finish(`${id}_reward`);
       expect(g.state.persistent.journal.topics).toContain(`topic_scroll_${school}_reward`);

@@ -4,8 +4,12 @@ import { MapProtagonist } from "../Sprite";
 import { MapViewport } from "./MapViewport";
 import "./bellhollowMap.css";
 
-const WIDTH = 144;
-const HEIGHT = 96;
+const WIDTH = 1152;
+const HEIGHT = 768;
+
+export function MapLayer({ href, landmark }: { href: string; landmark?: string }) {
+  return <image href={href} width={WIDTH} height={HEIGHT} className="pixel-art" data-map-art={landmark} />;
+}
 
 export interface MapStop {
   id: string;
@@ -49,9 +53,9 @@ export function LocationMap({ title, viewportLabel, stopGroup, stops, discoverie
       <div className="bellhollow-map-layout">
         <div className="bellhollow-map-art">
           <MapViewport label={viewportLabel} width={WIDTH} height={HEIGHT} center={{ x: selected.x / WIDTH, y: selected.y / HEIGHT }}>
-            <svg viewBox="0 0 144 96" aria-hidden="true" shapeRendering="crispEdges">
+            <svg viewBox={"0 0 " + WIDTH + " " + HEIGHT} aria-hidden="true" shapeRendering="crispEdges">
               {children}
-              <ellipse cx={hero.x + 8} cy={hero.y + 15} rx="6" ry="2" fill="#24291f" opacity=".6" />
+              <ellipse cx={hero.x + 16} cy={hero.y + 31} rx="12" ry="4" fill="#24291f" opacity=".6" />
               <MapProtagonist {...hero} gender={gender} totalLoops={totalLoops} />
             </svg>
             {known.map((stop, index) => (
@@ -85,7 +89,10 @@ export function LocationMap({ title, viewportLabel, stopGroup, stops, discoverie
                 {links.map((action) => (
                   <li key={action.id}>
                     <a href={"#world-action-" + action.id} onClick={(event) => {
-                      const row = document.getElementById("world-action-" + action.id);
+                      const sequence = g.compoundActionPlans().find(({ preparationId, finishId }) =>
+                        action.id === preparationId || action.id === finishId);
+                      const row = document.getElementById("world-action-" + action.id)
+                        ?? (sequence && document.getElementById("world-sequence-" + sequence.id));
                       if (!row) return;
                       event.preventDefault();
                       row.focus({ preventScroll: true });

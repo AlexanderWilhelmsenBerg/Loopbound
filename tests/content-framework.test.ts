@@ -11,14 +11,14 @@ describe("location-focused Act 1 authoring packs", () => {
     const act1 = composeAct1SourcePack();
 
     expect(act1.packId).toBe("act1_kidnapping");
-    expect(act1.npcs).toHaveLength(8);
+    expect(act1.npcs).toHaveLength(11);
     expect(act1.npcs?.find((npc) => npc.id === "sema")?.name).toBe("Old Sema");
     expect(act1.regions).toHaveLength(1);
-    expect(act1.actions).toHaveLength(84);
-    expect(act1.storyEvents).toHaveLength(87);
-    expect(act1.dialogues).toHaveLength(38);
+    expect(act1.actions).toHaveLength(97);
+    expect(act1.storyEvents).toHaveLength(116);
+    expect(act1.dialogues).toHaveLength(53);
     expect(act1.loreFragments).toHaveLength(5);
-    expect(act1.journalTopics).toHaveLength(40);
+    expect(act1.journalTopics).toHaveLength(55);
     expect(act1.deposits).toHaveLength(2);
 
     expect(act1.actions?.[0]?.id).toBe("act_search_hedgerow");
@@ -32,13 +32,20 @@ describe("location-focused Act 1 authoring packs", () => {
     expect(act1.storyEvents?.[0]?.id).toBe("evt_opening");
     expect(act1.storyEvents?.some((event) => event.id === "evt_orchard_stranded")).toBe(true);
     expect(act1.storyEvents?.some((event) => event.id === "evt_act1_complete")).toBe(true);
-    expect(act1.loopStateMachines).toHaveLength(1);
+    expect(act1.loopStateMachines).toHaveLength(2);
     expect(act1.catastropheProfiles).toHaveLength(2);
     expect(act1.deadlineKnowledge).toHaveLength(3);
   });
 });
 
 describe("editable content framework", () => {
+  it("rejects a malformed earlier-loop dialogue condition in a live edit", () => {
+    const content = cloneContent(applyFrameworkMetadata(loadContent()));
+    const condition = content.dialogues.dlg_sema_delivery.loopVariants![0].condition;
+    Object.assign(condition, { fromEarlierLoop: "true" });
+    expect(() => validateEditableContent(content)).toThrow(/journalTopic fromEarlierLoop must be a boolean/);
+  });
+
   it("applies JSON-authored map positions, mastery groups and practice tuning", () => {
     const content = applyFrameworkMetadata(loadContent());
 

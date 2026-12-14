@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { game, useGameRev } from "./gameInstance";
 import { fmt, fmtLoopTime } from "../engine/num";
 import { isSkillKnown } from "../engine/skills";
+import { focusedTrainingSpeed } from "../engine/modifiers";
 import { trackingIntroduced } from "./worldIntel";
 import { formatHealth, healthSeverity } from "../engine/health";
 import {
@@ -24,6 +25,7 @@ import { JournalView } from "./views/JournalView";
 import { SettingsView } from "./views/SettingsView";
 import { DialogueOverlay } from "./overlays/DialogueOverlay";
 import { SummaryModal } from "./overlays/SummaryModal";
+import { ConfirmDialog } from "./overlays/ConfirmDialog";
 
 type Tab = "world" | "map" | "schools" | "memory" | "journal" | "settings";
 
@@ -40,9 +42,16 @@ export function App() {
   useGameRev();
   const [tab, setTab] = useState<Tab>("world");
   const [routeFocus, setRouteFocus] = useState<string>();
+  const [worldFocus, setWorldFocus] = useState<string>();
   const [focusInkcap, setFocusInkcap] = useState(false);
+  const [confirmation, setConfirmation] = useState<"loop" | "save" | null>(null);
+  const [eraseStatus, setEraseStatus] = useState<"ready" | "working" | "failed">("ready");
   const g = game();
   const summaryOpen = g.summary !== null;
+  useEffect(() => {
+    g.setConfirmationPending(confirmation !== null && !summaryOpen);
+    return () => g.setConfirmationPending(false);
+  }, [confirmation, g, summaryOpen]);
 
   // A journal topic announces itself with a toast, and a toast a player misses
   // is a piece of story they never learn exists. The count is not persisted:
@@ -51,11 +60,13 @@ export function App() {
   const journalFound = g.state.loop.journalGainedThisLoop.length;
   const [journalSeen, setJournalSeen] = useState(0);
   useEffect(() => {
-    // min() for the loop reset, when the count drops back to zero beneath us.
-    setJournalSeen((seen) =>
-      tab === "journal" ? journalFound : Math.min(seen, journalFound),
-    );
-  }, [tab, journalFound]);
+    setJournalSeen((seen) => Math.min(seen, journalFound));
+  }, [journalFound]);
+  useEffect(() => {
+    if (tab === "world" && worldFocus) {
+      document.getElementById(`world-action-${worldFocus}`)?.focus();
+    }
+  }, [tab, worldFocus]);
 
   if (!g.state.meta.protagonistGender) {
     return <CharacterSelect />;
@@ -69,21 +80,23 @@ export function App() {
         fontSize: `calc(15px * ${g.state.settings.textScale})`,
       }}
     >
-      <TopBar inert={summaryOpen} />
+      <TopBar inert={summaryOpen} onReset={() => setConfirmation("loop")} />
       <main className="main" inert={summaryOpen ? true : undefined}>
         <div className="view" style={{ marginBottom: 14 }}>
           <CharacterPanel />
         </div>
 
-        {tab === "world" && <WorldView />}
+        {tab === "world" && <WorldView focusAction={worldFocus} />}
         {tab === "map" && <MapView initialRegionId={routeFocus} onOpenJournal={() => { setFocusInkcap(true); setTab("journal"); }} />}
         {tab === "schools" && <SchoolsView />}
         {tab === "memory" && <MemoryView />}
-        {tab === "journal" && <JournalView focusInkcap={focusInkcap} onOpenRoute={(id) => {
-          setRouteFocus(id);
-          setTab("map");
-        }} />}
-        {tab === "settings" && <SettingsView />}
+        {tab === "journal" && <JournalView
+          focusInkcap={focusInkcap}
+          onOpenRoute={(id) => { setRouteFocus(id); setTab("map"); }}
+          onOpenAction={(id) => { setWorldFocus(id); setTab("world"); }}
+          onReadNotes={setJournalSeen}
+        />}
+        {tab === "settings" && <SettingsView onWipe={() => setConfirmation("save")} />}
       </main>
       <nav
         className="tabs"
@@ -95,7 +108,7 @@ export function App() {
             key={t.id}
             className={tab === t.id ? "active" : ""}
             aria-current={tab === t.id ? "page" : undefined}
-            onClick={() => { setRouteFocus(undefined); setFocusInkcap(false); setTab(t.id); }}
+            onClick={() => { setRouteFocus(undefined); setWorldFocus(undefined); setFocusInkcap(false); setTab(t.id); }}
           >
             <span className="glyph">{t.glyph}</span>
             <span>{t.id === "memory" && (trackingIntroduced(g) || Object.values(g.content.skills).some((skill) => isSkillKnown(g.state, skill.id))) ? "Learning" : t.label}</span>
@@ -112,6 +125,35 @@ export function App() {
       </nav>
       <DialogueOverlay />
       <SummaryModal />
+      {confirmation && !summaryOpen && (
+        <ConfirmDialog
+          title={confirmation === "loop" ? "End this loop?" : "Erase this save?"}
+          description={confirmation === "loop"
+            ? "You’ll keep your experience and knowledge. Your supplies and position will reset."
+            : "This permanently erases your character, loops, and journal."}
+          confirmLabel={confirmation === "loop" ? "End loop" : eraseStatus === "working" ? "Erasing…" : "Erase save"}
+          busy={eraseStatus === "working"}
+          error={eraseStatus === "failed" ? "The save could not be erased. Try again or cancel." : undefined}
+          onCancel={() => {
+            setConfirmation(null);
+            setEraseStatus("ready");
+          }}
+          onConfirm={async () => {
+            if (confirmation === "loop") {
+              setConfirmation(null);
+              g.voluntaryReset();
+              return;
+            }
+            setEraseStatus("working");
+            if (await g.wipeSave()) {
+              setConfirmation(null);
+              setEraseStatus("ready");
+            } else {
+              setEraseStatus("failed");
+            }
+          }}
+        />
+      )}
       <Toasts />
     </div>
   );
@@ -330,6 +372,7 @@ function CharacterPanel() {
   }, [loop.health, loop.healthDisclosed, loop.loopNumber, severity]);
   const region = g.content.regions[loop.currentRegionId];
   const task = loop.activeTask;
+  const trainingPlayback = focusedTrainingSpeed(g.content, task);
   const taskMethod =
     task?.kind === "action"
       ? (g.content.actions[task.id]?.methods.find(
@@ -521,6 +564,9 @@ function CharacterPanel() {
                 {task.kind === "action" && taskMethod && (
                   <div className="task-method">Approach: {taskMethod.label}</div>
                 )}
+                {trainingPlayback > 1 && (
+                  <div className="task-method">Focused training · {trainingPlayback.toFixed(1)}× playback</div>
+                )}
               </div>
               {canStopTask ? (
                 <button
@@ -572,7 +618,7 @@ function formatWorldClock(sec: number): string {
   return `Day ${day} · ${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 }
 
-function TopBar({ inert = false }: { inert?: boolean }) {
+function TopBar({ inert = false, onReset }: { inert?: boolean; onReset: () => void }) {
   useGameRev();
   const g = game();
   const loop = g.state.loop;
@@ -619,15 +665,7 @@ function TopBar({ inert = false }: { inert?: boolean }) {
               ? "The first bound loop must end in death before voluntary resets make sense."
               : "Voluntary reset — keep retained experience, magic aptitude and knowledge"
           }
-          onClick={() => {
-            if (
-              window.confirm(
-                "Let go of this loop? Retained experience, magic aptitude and learned knowledge survive; resources and position reset.",
-              )
-            ) {
-              g.voluntaryReset();
-            }
-          }}
+          onClick={onReset}
           aria-label="Voluntary reset"
         >
           ↺

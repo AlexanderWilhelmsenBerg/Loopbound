@@ -1,63 +1,76 @@
 # Scroll expeditions
 
 Act I has six field scroll chains in addition to Sema’s Glyphs cabinet and the
-Hollow shrine. They replace Bellhollow’s temporary catalogue as the working
-source for new saves. Earlier versions of the game remember their opened
-catalogue and earned skill; the old reference table is available only to those
-imports so partial work is not thrown away.
+Hollow shrine. Imports retain earned formulas and Aptitude. The old reading
+table points to the people and places where the workings were tried.
 
-Each chain uses a repeatable route, not an arbitrary loop-number gate:
+Each chain can begin as soon as its lead is known:
 
-1. Ask someone who has seen the problem, travel to its site, and watch the
-   first attempt. The protagonist learns where to find a useful material.
-   This attempt has already spent or spoiled what was ready at the site.
-2. In a fresh loop, collect physically present material at the remembered
-   spot and bring it back. Read the clue and choose how to run the trial.
-   A wrong choice spends the material and leaves its own useful journal
-   lesson. The successful trial teaches a first scroll, not free Aptitude.
-3. Practise the working. In another loop, go directly for fresh material
-   and perform a second, related working, using practical tier I to earn
-   the second scroll. Material, apparatus and working windows reset;
-   discovery, failed observations, the formulas and aptitude do not.
+1. Ask someone who has seen the problem, travel to the site, and inspect the
+   evidence. Search coverage survives interruption and reset. Once the
+   investigation is complete, the protagonist learns where to find a useful
+   material. The clues can still be studied after the working window closes.
+2. Collect material at the discovered spot and bring it back. Read the clue
+   and choose how to run the trial. A wrong choice spends the material, and
+   the outcome can leave a journal lesson. A replacement allows another
+   attempt in the same loop if there is enough time and the body survives.
+   A successful trial teaches the first formula.
+3. Practise the working, then bring another fresh supply. Practical tier I
+   and a successful second working earn the second scroll. Clues, formulas
+   and earned Aptitude carry forward. Materials, apparatus and that day's
+   working windows belong to the current loop.
 
-The working window is physical: the hare tires, the beacon loses usable
-contrast, the relay returns to service, the race is diverted, the quarry
-reclaims its slab, or the training ring loses steady shade. These windows
-close roughly three to four and a half in-game hours from reset. A test
-finishing at or after closure does not award a scroll. Scouting and gathering
-are still possible later, but a failed trial cannot be repaired by repeating
-the same click. Multiple expeditions may share a loop if the player can plan
-a route that reaches their windows; there is no global one-quest-per-loop cap.
+Working windows follow what happens at the site. Complete the live test before
+the departure or change in the table below. At the exact tie, the window closes
+first and the test is interrupted. The inspection and supply trip can still
+teach or prepare something even if the working has to wait for another loop.
+Multiple expeditions can share a loop when the player can reach their windows.
+
+Actual workings leave hidden strain, including failed magical choices. A fatal
+release can teach the protagonist what the recoil feels like. Only a survived
+release earns a formula or Aptitude. Match the correct approach, bring real
+replacements, and pay attention to lingering strain before trying again.
+[Act I magic rules](magic.md#act-i-rules)
 
 ### Dead ends that cost time
 
 Each field site offers a plausible false lead before the correct observation.
-These optional searches take two to three in-game hours and give no scroll,
-materials, Aptitude or Mastery. Once ruled out, the journal says what failed
-and where to look next. The detour consumes that school's opportunity in the
-current loop; the right lead opens again when the world resets. The spent
-time still limits everything else the player wanted to do, but other work
-remains possible until the actual hard end.
+These optional searches take two to three in-game hours. The character keeps
+track of the ground already covered and reaches the conclusion when they find
+the contradiction. The Journal records what was ruled out and points back to
+the useful observation. The correct lead can still be investigated. Time used
+on the detour can put the live test out of reach for that day.
 
-If the world ends during a search, the character keeps the finding only if
-they had already reached a revealing contradiction. Simply starting or
-manually cancelling a search does not rule anything out. A remembered dead
-end disappears from the action list, not from the journal. After a missed field
-window, World at the site and Journal show what to try on the next loop. When
-there is another known option, they suggest up to two actions reachable on the
-known, open map, including estimated travel and working time. This advice
-doesn't reveal a hidden catastrophe clock or promise an encounter-free route.
+World and Journal show why a working is unavailable and whether the player
+can return later that day. Investigation and gathering can happen before it
+opens. The fieldwork panel can also suggest up to two other things the
+character knows about, using the known map, travel estimates and world
+deadline knowledge the character has earned.
 
-| School | First lead | Working site | Fresh material |
-| --- | --- | --- | --- |
-| Life | Maren in Bellhollow | Witch’s Clearing | Pulse-root above the Hollow spring |
-| Evocation | Bellhollow’s watchkeeper | Ridge Beacon | Spare fireglass in Bellhollow |
-| Mana Control | Bellhollow’s mill apprentice | Old Mill | Willow wedge from the Hollow |
-| Magitek | Poll in Bellhollow | Birch Bell Relay | A fitting from Poll |
-| Transmutation | Bellhollow’s damaged maker’s mark | Slate Quarry | A sample from the Hollow |
-| Mana Fusion | The stolen bandit notes after Evocation I and Mana Control I | Charcoal Ring | Matched slips from the camp |
+| School | First lead | Working site | Fresh material | Working hours |
+| --- | --- | --- | --- | --- |
+| Life | Maren, after you learn her trail dressing by making it | Witch’s Clearing | Pulse-root above the Hollow spring | 03:00, the witch releases the hare |
+| Evocation | The cart road’s missing light | Ridge Beacon | Spare fireglass in Bellhollow | Before 03:00 or from 06:00. The watchkeeper guides carts around the bend between those bells. |
+| Mana Control | Bellhollow’s mill apprentice | Old Mill | Willow wedge from the Hollow | All day in the side run while the miller grinds. |
+| Magitek | Poll in Bellhollow | Birch Bell Relay | A fitting from Poll | Day 1, 07:00–10:00 between market crossings. |
+| Transmutation | Bellhollow’s damaged maker’s mark | Slate Quarry | A sample from the Hollow | All day at the assayer’s bench while the crew weighs stone. |
+| Mana Fusion | The stolen bandit notes after Evocation I and Mana Control I | Charcoal Ring | Matched slips from the camp | Available throughout the loop at the unattended seal |
 
-The Glyphs shrine now needs a first pass to compare chalk marks and a second loop with unmarked stone to apply what was learned.
+The witch stays at her hut after releasing the hare. She can demonstrate a
+discarded binding on the protagonist’s wrist then. A pulse-root already
+in the pack remains there until used or the loop ends. At the ridge the
+watchkeeper’s service slate and spent glass can be read after he leaves.
+
+At the Glyphs shrine, live tracings glaze the working edge. Use one loop
+to read Hold, another to follow Release and a clear edge to join all
+three words. The shallow cuts can still be studied. Old saves can rinse
+loose chalk from a trace made under the earlier rules. Only a reset restores
+the glazed edge. The remembered meaning of the marks survives.
+
+The tower gate has its own inscription. Record it at the threshold, then
+read the cuts with Sema after learning the words and reaching practical
+Glyphs II. The resulting counterstroke survives reset. For a gate that
+was already solved in an older save, the remembered stroke still works.
 
 The witch demonstrates how to read the direction of a living binding. That
 knowledge pays off when Life II enables reading the bindings on Wren/Kestrel.
@@ -87,14 +100,14 @@ took to rescue Wren or Kestrel.
 
 ### Field practice trials
 
-Toren’s beginner drill is a fallback. The faster Tracking route is to compare
-prints in the Hollow, check the Forest Path crossing on a later loop, then
-return to the Hollow trail with that evidence. Earned work and skill remain;
-restarting a stage does not create another full set of practice.
+Toren’s beginner drill is a fallback. The faster Tracking route compares
+prints in the Hollow, checks the Forest Path crossing, then returns to the
+Hollow trail with that evidence. The signs already read stay known through
+an interruption or reset. Follow them as soon as the paths are open.
 
 In the quarry, take a fresh sample from the Hollow and inspect a cross-cut.
-Reading only the face consumes the sample and the available assay window,
-but leaves a clue for the next loop. The checked cut is physical, so make a
-fresh one before each scroll working. Reading the first scroll doesn't give
-practical tier I; later applied work can contribute after the technique has
-been practised.
+Reading only the face consumes that sample and teaches what the polished side
+conceals. A new flake can be cut before the quarrymen take back the slab.
+Make and inspect a new cut for each scroll working. The first formula and the
+successful applied test begin the character's learning. Practical tier I
+still comes from enough lived practice.

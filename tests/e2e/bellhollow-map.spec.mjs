@@ -1,6 +1,41 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
+test.use({ hasTouch: true });
+
+async function zoomAllTheWay(surface) {
+  const zoom = surface.getByRole("button", { name: "Zoom in", exact: true });
+  for (let step = 0; step < 4; step++) await zoom.tap();
+  await expect(surface.getByRole("status")).toHaveText("400%");
+}
+
+async function panLeft(page, surface) {
+  await surface.scrollIntoViewIfNeeded();
+  const before = await surface.evaluate(el => el.scrollLeft);
+  const bounds = await surface.boundingBox();
+  const touch = await page.context().newCDPSession(page);
+  const y = Math.round(bounds.y + bounds.height / 2);
+  const x = Math.round(bounds.x + bounds.width * 0.75);
+  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+  for (let step = 1; step <= 8; step++) {
+    await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x - step * 12, y }] });
+  }
+  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect.poll(() => surface.evaluate(el => el.scrollLeft)).toBeGreaterThan(before + 30);
+  // Let native momentum finish before testing the separate Center control.
+  let lastPosition = before;
+  let lastMovement = performance.now();
+  await expect.poll(async () => {
+    const position = await surface.evaluate(el => el.scrollLeft);
+    if (position !== lastPosition) {
+      lastPosition = position;
+      lastMovement = performance.now();
+    }
+    return performance.now() - lastMovement;
+  }, { intervals: [50] }).toBeGreaterThan(250);
+  await touch.detach();
+}
+
 async function closeDialogue(page) {
   const dialogue = page.locator(".dialogue-box");
   for (let i = 0; i < 12 && await dialogue.isVisible(); i++) {
@@ -45,6 +80,23 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
   await villageZoom.getByRole("button", { name: "Fit map" }).click();
   await expect(stops.getByRole("button")).toHaveCount(3);
   await expect(map.locator("[data-map-art]")).toHaveCount(0);
+  const beforeMap = await page.locator(".world-clock").textContent();
+  await zoomAllTheWay(map);
+  const villageViewport = map.getByRole("region", { name: "Village map" });
+  await panLeft(page, villageViewport);
+  await expect(stops.getByRole("button", { name: /Market/ })).toHaveAttribute("aria-pressed", "true");
+  await map.getByRole("button", { name: "Center on selected place" }).press("Enter");
+  await expect.poll(() => villageViewport.evaluate(el => {
+    const viewport = el.getBoundingClientRect();
+    const marker = el.querySelector('[aria-pressed="true"]').getBoundingClientRect();
+    const visibleCenter = viewport.left + el.clientLeft + el.clientWidth / 2;
+    return Math.abs((marker.left + marker.width / 2) - visibleCenter);
+  })).toBeLessThan(2);
+  await stops.getByRole("button", { name: /Sema/ }).press("Enter");
+  await expect(stops.getByRole("button", { name: /Sema/ })).toHaveAttribute("aria-pressed", "true");
+  await map.getByRole("button", { name: "Fit map" }).tap();
+  await expect(map.getByRole("status")).toHaveText("100%");
+  await expect(page.locator(".world-clock")).toHaveText(beforeMap);
   await map.getByRole("button", { name: /Select Sema/ }).click();
   await expect(stops.getByRole("button", { name: /Sema/ })).toHaveAttribute("aria-pressed", "true");
   await stops.getByRole("button", { name: /Maren/ }).focus();
@@ -70,8 +122,8 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
   await expect(map.locator('[data-map-art="back-lanes"]')).toBeVisible();
   await expect(map.locator('[data-map-art="carters-yard"]')).toHaveCount(0);
 
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Voluntary reset", exact: true }).click();
+  await page.getByRole("dialog", { name: "End this loop?" }).getByRole("button", { name: "End loop" }).click();
   await page.getByRole("button", { name: "Begin Loop 3", exact: true }).click();
   await closeDialogue(page);
   await expect(map).toHaveCount(0);
@@ -81,6 +133,8 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
   await expect(hollowStops.getByRole("button", { name: "Root Hollow" })).toBeVisible();
   await expect(hollowStops.getByRole("button", { name: "Cold Spring" })).toHaveCount(0);
   await expect(hollow.locator('[data-map-art="cold-spring"]')).toHaveCount(0);
+  await expect(hollow.locator('[data-map-art="shrine"]')).toHaveCount(0);
+  await expect(hollowStops.getByRole("button", { name: "Shrine Stones" })).toHaveCount(0);
   const hollowZoom = hollow.getByRole("group", { name: "Hollow map zoom" });
   await hollowZoom.getByRole("button", { name: "Zoom in" }).click();
   await hollowZoom.getByRole("button", { name: "Zoom in" }).click();
@@ -97,33 +151,65 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
   await hollowZoom.getByRole("button", { name: "Fit map" }).click();
   if (process.env.HOLLOW_SCREENSHOT) await hollow.screenshot({ path: process.env.HOLLOW_SCREENSHOT });
   await nav.getByRole("button", { name: /Routes/ }).click();
-  const destination = page.locator(".map-region-node").and(page.getByRole("button", { name: "Bellhollow", exact: true }));
-  await destination.focus();
-  await page.keyboard.press("Enter");
+  const atlas = page.getByRole("group", { name: "World route map zoom" });
+  await zoomAllTheWay(atlas);
+  const routes = page.getByRole("region", { name: "World route map" });
+  const beforePan = await routes.evaluate(el => el.scrollLeft);
+  await routes.scrollIntoViewIfNeeded();
+  const bounds = await routes.boundingBox();
+  await page.mouse.move(bounds.x + bounds.width * 0.7, bounds.y + bounds.height * 0.55);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + bounds.width * 0.3, bounds.y + bounds.height * 0.55, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(() => routes.evaluate(el => el.scrollLeft)).toBeGreaterThan(beforePan + 30);
+  const known = page.getByLabel("Known destinations");
+  await known.selectOption("village_bellhollow");
+  await expect(page.getByRole("heading", { name: "Bellhollow", exact: true })).toBeVisible();
+  await expect(atlas.getByRole("status")).toHaveText("400%");
   await page.locator(".route-execute").getByRole("button", { name: /^Travel/ }).click();
   await page.clock.runFor(46_000);
   await nav.getByRole("button", { name: /World/ }).click();
   await expect(stops.getByRole("button", { name: "Back Lanes" })).toBeVisible();
 
-  // Stage a late-survey import to exercise the remaining art without spending
-  // several whole loops walking the same test route. Cross 70% in play.
-  save.persistent.progress.explore_village_bellhollow = 69;
+  // The yard’s saved survey note still loads. The map only offers places
+  // with an action or route use.
+  save.persistent.progress.explore_village_bellhollow = 70;
   await importSave();
   await expect(stops.getByRole("button", { name: "Bell Loft" })).toBeVisible();
   await expect(map.locator('[data-map-art="bell-loft"]')).toBeVisible();
   await expect(map.locator('[data-map-art="carters-yard"]')).toHaveCount(0);
-  await sweepUntil(stops.getByRole("button", { name: /Carter/ }));
-  await expect(stops.getByRole("button")).toHaveCount(6);
-  await expect(map.locator('[data-map-art="carters-yard"]')).toBeVisible();
+  await expect(stops.getByRole("button", { name: /Carter/ })).toHaveCount(0);
+  await expect(stops.getByRole("button")).toHaveCount(5);
   await stops.getByRole("button", { name: "Bell Loft" }).click();
   await expect(map.getByText(/looks north over the whole treeline/)).toBeVisible();
   if (process.env.BELLHOLLOW_SCREENSHOT) await map.screenshot({ path: process.env.BELLHOLLOW_SCREENSHOT });
 
+  Object.assign(save.flags, {
+    map_known_wizard_tower_inner: true, map_known_wizard_tower_outer: true, map_known_ridge_beacon: true,
+  });
+  await importSave();
+  await nav.getByRole("button", { name: /Routes/ }).click();
+  const towerLabels = await routes.locator(".map-region-label").evaluateAll(labels => labels
+    .filter(label => ["The Ritual Chamber", "Tower Approach", "Ridge Beacon"].includes(label.textContent))
+    .map(label => {
+      const rect = label.getBoundingClientRect();
+      const map = label.ownerSVGElement.getBoundingClientRect();
+      return { top: rect.top, bottom: rect.bottom, inside: rect.top >= map.top && rect.right <= map.right };
+    }));
+  expect(towerLabels).toHaveLength(3);
+  expect(towerLabels.every(label => label.inside)).toBe(true);
+  const ordered = towerLabels.sort((a, b) => a.top - b.top);
+  expect(ordered[2].top).toBeGreaterThanOrEqual(ordered[1].bottom);
+
   // A remembered campsite still points to the faster sword action next loop.
   save.loop.currentRegionId = "amulet_hollow";
   save.flags.hollow_campsite_known = true;
+  save.persistent.journal.topics.push("poi_hollow_shrine");
   save.flags.known_old_campsite_sword = true;
   await importSave();
+  await expect(hollowStops.getByRole("button", { name: "Shrine Stones" })).toBeVisible();
+  await expect(hollow.locator('[data-map-art="shrine"]')).toBeVisible();
+  if (process.env.HOLLOW_SCREENSHOT) await hollow.screenshot({ path: process.env.HOLLOW_SCREENSHOT });
   await hollowStops.getByRole("button", { name: "Old Hunter’s Campsite" }).click();
   await hollow.getByRole("link", { name: "Get sword", exact: true }).click();
   const getSword = page.locator("#world-action-act_get_known_sword");
@@ -131,4 +217,18 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
   await getSword.getByRole("button", { name: /^Get sword/ }).click();
   await page.clock.runFor(4_000);
   await expect(page.locator(".sprite-dock canvas")).toHaveAttribute("data-pose", "armed");
+
+  // A later loop can already know the two-step sequence. The map reaches
+  // its closed disclosure so either task can still be selected individually.
+  save.flags.bandit_wall_cleared = false;
+  save.persistent.muscleMemory.lifetimeReps.rep_task_act_fight_bandit_sentry = 12;
+  save.persistent.muscleMemory.lifetimeReps.rep_group_combat = 12;
+  save.persistent.progress["compound:hollow_sword_and_sentry:finishes"] = 3;
+  await importSave();
+  await hollowStops.getByRole("button", { name: /Old Hunter/ }).click();
+  await hollow.getByRole("link", { name: "Get sword", exact: true }).click();
+  const sequence = page.getByRole("region", { name: "Learned sequences" });
+  await expect(sequence).toBeFocused();
+  await sequence.getByRole("button", { name: "Choose a single task" }).click();
+  await expect(sequence.getByRole("button", { name: /^Get sword/ })).toBeEnabled();
 });

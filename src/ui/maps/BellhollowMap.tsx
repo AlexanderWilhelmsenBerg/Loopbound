@@ -1,51 +1,69 @@
 import { revealedMilestones } from "../../engine/modifiers";
 import { game } from "../gameInstance";
-import { LocationMap, type MapStop } from "./LocationMap";
-import village from "../art/bellhollow.png";
-import details from "../art/bellhollow-details.png";
+import { LocationMap, MapLayer, type MapStop } from "./LocationMap";
+import terrain from "../art/bellhollow.png";
+import loft from "../art/bellhollow-details.png";
 
 const REGION_ID = "village_bellhollow";
 
 const stops: readonly MapStop[] = [
-  { id: "market", name: "Market square", x: 46, y: 62, actions: ["act_listen_gossip", "act_buy_travel_provisions"] },
-  { id: "study", name: "Sema’s study hall", x: 99, y: 45, actions: ["act_lecture_glyphs", "act_ask_sema_about_archive", "act_deliver_sema_materials", "act_read_magic_foundation_glyphs"] },
-  { id: "herbs", name: "Maren’s bench", x: 105, y: 80, actions: ["act_lecture_life", "act_learn_mycology_from_maren", "act_maren_treat_wounds", "act_maren_request_wild_herbs", "act_maren_lay_out_wild_herbs", "act_brew_trail_dressing", "act_brew_known_trail_dressing"] },
-  { id: "backLanes", name: "Back Lanes", x: 29, y: 26, poi: "poi_bellhollow_back_lanes" },
-  { id: "bellLoft", name: "Bell Loft", x: 70, y: 28, poi: "poi_bellhollow_bell_loft" },
-  { id: "cartersYard", name: "Carter’s Yard", x: 25, y: 84, poi: "poi_bellhollow_carters_yard" },
+  { id: "market", name: "Market square", x: 505, y: 485, actions: [
+    "act_listen_gossip", "act_buy_travel_provisions", "act_ask_poll_about_charcoal", "act_deliver_orm_charcoal",
+    "act_inspect_pike_storm_bell", "act_practice_watch_swordplay", "act_demonstrate_swordsmanship_to_serah",
+    "act_learn_measure_and_recovery_from_serah", "act_learn_quiet_footwork_from_serah", "act_practice_quiet_footwork",
+    "act_learn_listening_step_from_serah", "act_learn_tracking_from_toren", "act_learn_hunting_from_toren",
+    "act_learn_field_dressing_from_toren", "act_trade_toren_boar_tusks",
+    "act_learn_technique_swordsmanship", "act_learn_technique_tracking", "act_learn_technique_hunting", "act_practice_tracks_with_toren",
+    "act_show_serah_current_form", "act_continue_sword_training_with_serah",
+  ] },
+  { id: "study", name: "Sema’s study hall", x: 832, y: 305, actions: [
+    "act_ask_sema_about_archive", "act_show_sema_lanterncap", "act_deliver_sema_materials",
+    "act_rare_magic_shelf", "act_read_magic_foundation_glyphs", "act_find_sema_reference_scrolls", "act_sema_reference_scrolls",
+    "act_ask_sema_about_first_working", "act_show_sema_shrine_words", "act_decipher_tower_lock_with_sema",
+  ] },
+  { id: "herbs", name: "Maren’s bench", x: 829, y: 571, actions: [
+    "act_learn_mycology_from_maren", "act_maren_treat_wounds", "act_maren_request_wild_herbs",
+    "act_maren_lay_out_wild_herbs", "act_brew_trail_dressing", "act_brew_known_trail_dressing",
+    "act_compare_leaf_cuts_with_maren", "act_scroll_life_intro", "act_visit_bram_at_maren", "act_speak_with_bram_after_rest",
+    "act_ask_bram_about_nella",
+    "act_learn_technique_mycology", "act_learn_technique_herbology", "act_learn_technique_alchemy",
+    "act_practice_dressing_fold", "act_practice_sorting_leaf_cuts",
+  ] },
+  { id: "backLanes", name: "Back Lanes", x: 250, y: 211, poi: "poi_bellhollow_back_lanes", actions: [
+    "act_notice_brandon", "act_follow_brandon", "act_ask_brandon_about_timing", "act_learn_technique_sneaking",
+  ] },
+  { id: "bellLoft", name: "Bell Loft", x: 749, y: 227, poi: "poi_bellhollow_bell_loft", actions: ["act_fix_pike_rope_guide"] },
 ];
-
-const artwork = [
-  { id: "back-lanes", poi: "poi_bellhollow_back_lanes", x: 22, y: 16, w: 20, h: 29 },
-  { id: "bell-loft", poi: "poi_bellhollow_bell_loft", x: 60, y: 7, w: 20, h: 31 },
-  { id: "carters-yard", poi: "poi_bellhollow_carters_yard", x: 15, y: 72, w: 18, h: 24 },
-] as const;
 
 export function BellhollowMap() {
   const g = game();
-  const { loop, meta } = g.state;
+  const { loop, meta, persistent } = g.state;
   if (loop.currentRegionId !== REGION_ID || loop.ended || g.forcedAction()) return null;
 
   const discoveries = new Map(revealedMilestones(g.state, g.content, REGION_ID).map((place) => [place.id, place.hint]));
+  for (const place of g.content.regions[REGION_ID]?.exploration?.milestones ?? []) {
+    if (persistent.journal.topics.includes(place.id)) discoveries.set(place.id, place.hint);
+  }
 
   return (
     <LocationMap
-      key={loop.loopNumber}
-      title="Bellhollow village map"
-      viewportLabel="Village map"
-      stopGroup="Known village places"
-      stops={stops}
-      discoveries={discoveries}
-      gender={meta.protagonistGender ?? "boy"}
-      totalLoops={meta.totalLoops}
-      hero={{ x: 59, y: 69 }}
+      key={loop.loopNumber} title="Bellhollow village map" viewportLabel="Village map"
+      stopGroup="Known village places" stops={stops} discoveries={discoveries}
+      gender={meta.protagonistGender ?? "boy"} totalLoops={meta.totalLoops} hero={{ x: 558, y: 686 }}
     >
-      <image href={village} width="144" height="96" className="pixel-art" />
-      {artwork.filter(({ poi }) => discoveries.has(poi)).map(({ id, x, y, w, h }) => (
-        <svg key={id} data-map-art={id} x={x} y={y} width={w} height={h} viewBox={[x, y, w, h].join(" ")} overflow="hidden">
-          <image href={details} width="144" height="96" className="pixel-art" />
-        </svg>
-      ))}
+      <MapLayer href={terrain} />
+      <g className="map-smoke" fill="#d6c7ae">
+        <path d="M255 251h9v-4h8v-5h-3v-5h8v-6h-10v5h-6v7h-6z" />
+        <path d="M288 224h8v-4h-8z" />
+      </g>
+      <path className="map-smoke map-smoke-late" d="M937 360h9v-5h8v-6h-3v-5h7v-6h-10v7h-4v5h-7z" fill="#d6c7ae" />
+      <path className="map-water-glint" d="M546 413h10v2h-10zm15-4h9v2h-9z" fill="#c2e1c3" />
+      {discoveries.has("poi_bellhollow_back_lanes") && (
+        <g data-map-art="back-lanes" fill="#76654a">
+          <path d="M242 215h7v3h-7zm11-7h7v3h-7zm11-6h7v3h-7zm11-4h7v3h-7z" />
+        </g>
+      )}
+      {discoveries.has("poi_bellhollow_bell_loft") && <MapLayer href={loft} landmark="bell-loft" />}
     </LocationMap>
   );
 }

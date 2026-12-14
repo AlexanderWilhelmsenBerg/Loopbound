@@ -1,0 +1,578 @@
+{
+  "packId": "act1_forest_path",
+  "version": 1,
+  "minEngineVersion": 1,
+  "npcs": [
+    { "id": "bram", "name": "Bram", "role": "minor", "gender": "boy" }
+  ],
+  "flagsDefined": ["bram_shelter_known"],
+  "loopStateMachines": [
+    {
+      "id": "wounded_traveler",
+      "initialState": "bleeding",
+      "states": ["bleeding", "bandaged", "on_handcart", "in_bed", "awake", "dead"],
+      "transitions": [
+        { "from": "bleeding", "to": "bandaged" },
+        { "from": "bleeding", "to": "dead" },
+        { "from": "bandaged", "to": "on_handcart" },
+        { "from": "bandaged", "to": "dead" },
+        { "from": "on_handcart", "to": "in_bed" },
+        { "from": "in_bed", "to": "awake" },
+        { "from": "awake", "to": "in_bed" }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "id": "act_find_bram_shelter",
+      "displayName": "Look below the Forest Path",
+      "description": "A strip of coat cloth is caught low on a thorn. Under it, someone dragged a heel where most people step over the bank.",
+      "regionId": "forest_path",
+      "category": "Search",
+      "exertion": "Light",
+      "persistence": ["loopLocalPhysicalOutcome", "persistentCompletion"],
+      "repeatable": true,
+      "visibleIf": [
+        { "type": "flag", "flag": "wore_amulet_once", "equals": true },
+        { "type": "loopFlag", "flag": "bram_found_this_loop", "equals": false }
+      ],
+      "methods": [
+        {
+          "id": "m_follow_bram_drag",
+          "label": "Follow the drag mark through the bracken",
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "explore",
+          "baseTimeCostSec": 1200,
+          "mastery": { "taskRepGain": 0, "groupRepGain": 0 },
+          "discoveredIf": [{ "type": "flag", "flag": "bram_shelter_known", "equals": false }]
+        },
+        {
+          "id": "m_follow_bess_below_the_bend",
+          "label": "Take the way through the roots Bess pointed out",
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "explore",
+          "baseTimeCostSec": 300,
+          "mastery": { "taskRepGain": 0, "groupRepGain": 0 },
+          "discoveredIf": [
+            { "type": "flag", "flag": "bram_shelter_known", "equals": false },
+            { "type": "loopFlag", "flag": "bram_bess_help_this_loop", "equals": true }
+          ]
+        },
+        {
+          "id": "m_return_to_bram_shelter",
+          "label": "Go straight to the split yew",
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "explore",
+          "baseTimeCostSec": 120,
+          "mastery": { "taskRepGain": 0, "groupRepGain": 0 },
+          "discoveredIf": [{ "type": "flag", "flag": "bram_shelter_known", "equals": true }]
+        }
+      ]
+    },
+    {
+      "id": "act_bind_bram_wound",
+      "displayName": "Bind Bram’s wound",
+      "description": "His sash will do if you hold it in place while you tie it. Finish binding him and getting him onto Toren’s cart before Day 1 · 06:00.",
+      "regionId": "forest_path",
+      "category": "Treat",
+      "exertion": "Light",
+      "persistence": ["loopLocalPhysicalOutcome"],
+      "repeatable": false,
+      "visibleIf": [
+        { "type": "loopFlag", "flag": "bram_found_this_loop", "equals": true },
+        { "type": "loopState", "machineId": "wounded_traveler", "state": "bleeding" }
+      ],
+      "methods": [
+        {
+          "id": "m_bind_bram_with_sash",
+          "label": "Fold his sash and bind it firmly",
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "gather",
+          "baseTimeCostSec": 720,
+          "mastery": { "taskRepGain": 0, "groupRepGain": 0 }
+        },
+        {
+          "id": "m_bind_bram_with_dressing",
+          "label": "Use one fresh trail dressing",
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "gather",
+          "baseTimeCostSec": 300,
+          "mastery": { "taskRepGain": 0, "groupRepGain": 0 },
+          "costs": [{ "resourceId": "trail_dressing", "amount": 1 }],
+          "discoveredIf": [{ "type": "flag", "flag": "trail_dressing_recipe_known", "equals": true }]
+        }
+      ]
+    },
+    {
+      "id": "act_help_bram_to_handcart",
+      "displayName": "Help Toren lift Bram onto his handcart",
+      "description": "Toren has stopped with his game cart. Get Bram aboard before Day 1 · 06:00 so Toren can take him straight to Maren.",
+      "regionId": "forest_path",
+      "category": "Utility",
+      "exertion": "Moderate",
+      "persistence": ["loopLocalPhysicalOutcome"],
+      "repeatable": false,
+      "visibleIf": [
+        { "type": "loopFlag", "flag": "bram_found_this_loop", "equals": true },
+        { "type": "loopState", "machineId": "wounded_traveler", "state": "bandaged" }
+      ],
+      "methods": [
+        {
+          "id": "m_help_bram_to_handcart",
+          "label": "Lift him carefully onto the cart",
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "gather",
+          "baseTimeCostSec": 720,
+          "mastery": { "taskRepGain": 0, "groupRepGain": 0 }
+        },
+        {
+          "id": "m_lift_bram_in_bess_sack",
+          "label": "Use Bess’s spare sack as a sling",
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "gather",
+          "baseTimeCostSec": 300,
+          "mastery": { "taskRepGain": 0, "groupRepGain": 0 },
+          "discoveredIf": [{ "type": "loopFlag", "flag": "bram_bess_help_this_loop", "equals": true }]
+        }
+      ]
+    },
+    {
+      "id": "act_visit_bram_at_maren",
+      "displayName": "Check on Bram at Maren’s bench",
+      "description": "Maren has hung a blanket across the alcove. Bram is still asleep on her spare bed.",
+      "regionId": "village_bellhollow",
+      "category": "Social",
+      "exertion": "None",
+      "persistence": ["loopLocalPhysicalOutcome"],
+      "repeatable": false,
+      "visibleIf": [{ "type": "loopState", "machineId": "wounded_traveler", "state": "in_bed" }],
+      "methods": [{
+        "id": "m_visit_bram_in_bed",
+        "label": "Ask Maren how he is doing",
+        "primaryStat": "instruction:fieldwork",
+        "animationCategory": "study_solo",
+        "baseTimeCostSec": 180,
+        "mastery": { "taskRepGain": 0, "groupRepGain": 0 }
+      }]
+    },
+    {
+      "id": "act_speak_with_bram_after_rest",
+      "displayName": "Speak to Bram after his rest",
+      "description": "Bram is sitting up with his boots beside the bed. He has his satchel in his lap.",
+      "regionId": "village_bellhollow",
+      "category": "Social",
+      "exertion": "None",
+      "persistence": ["persistentCompletion"],
+      "repeatable": false,
+      "visibleIf": [
+        { "type": "loopState", "machineId": "wounded_traveler", "state": "awake" },
+        { "type": "loopState", "machineId": "terminal_coupling", "state": "prevented" }
+      ],
+      "methods": [{
+        "id": "m_speak_to_bram",
+        "label": "Ask where he was headed",
+        "primaryStat": "instruction:fieldwork",
+        "animationCategory": "study_solo",
+        "baseTimeCostSec": 300,
+        "mastery": { "taskRepGain": 0, "groupRepGain": 0 }
+      }]
+    },
+    {
+      "id": "act_ask_bram_about_nella",
+      "displayName": "Ask Bram what to say to Nella",
+      "description": "Bram checks the satchel's buckle again. If you make it to Ashcourt first, ask him how to introduce yourself to his cousin.",
+      "regionId": "village_bellhollow",
+      "category": "Social",
+      "exertion": "None",
+      "persistence": ["persistentCompletion"],
+      "repeatable": false,
+      "visibleIf": [
+        { "type": "loopState", "machineId": "wounded_traveler", "state": "awake" },
+        { "type": "loopState", "machineId": "terminal_coupling", "state": "prevented" },
+        { "type": "journalTopic", "topicId": "topic_bram_courier" }
+      ],
+      "methods": [{
+        "id": "m_ask_bram_about_nella",
+        "label": "Ask how to introduce yourself",
+        "primaryStat": "instruction:fieldwork",
+        "animationCategory": "study_solo",
+        "baseTimeCostSec": 180,
+        "mastery": { "taskRepGain": 0, "groupRepGain": 0 }
+      }]
+    }
+  ],
+  "storyEvents": [
+    {
+      "id": "evt_bram_shelter_alive",
+      "trigger": { "type": "actionPerformed", "actionId": "act_find_bram_shelter" },
+      "conditions": [{ "type": "loopState", "machineId": "wounded_traveler", "state": "bleeding" }],
+      "effects": [
+        { "type": "setFlag", "flag": "bram_shelter_known", "value": true },
+        { "type": "setLoopFlag", "flag": "bram_found_this_loop", "value": true },
+        { "type": "grantJournal", "topicId": "topic_bram_shelter" },
+        { "type": "grantJournal", "topicId": "topic_bram_wound" },
+        { "type": "showDialogue", "dialogueId": "dlg_bram_found" }
+      ]
+    },
+    {
+      "id": "evt_bram_shelter_aftermath",
+      "trigger": { "type": "actionPerformed", "actionId": "act_find_bram_shelter" },
+      "conditions": [{ "type": "loopState", "machineId": "wounded_traveler", "state": "dead" }],
+      "effects": [
+        { "type": "setFlag", "flag": "bram_shelter_known", "value": true },
+        { "type": "setLoopFlag", "flag": "bram_found_this_loop", "value": true },
+        { "type": "grantJournal", "topicId": "topic_bram_shelter" },
+        { "type": "grantJournal", "topicId": "topic_bram_aftermath" },
+        { "type": "showDialogue", "dialogueId": "dlg_bram_aftermath" }
+      ]
+    },
+    {
+      "id": "evt_bram_bound",
+      "trigger": { "type": "actionPerformed", "actionId": "act_bind_bram_wound" },
+      "conditions": [{ "type": "loopState", "machineId": "wounded_traveler", "state": "bleeding" }],
+      "effects": [
+        { "type": "transitionLoopState", "machineId": "wounded_traveler", "to": "bandaged" },
+        { "type": "log", "text": "The binding holds when Bram lies still. Toren is hauling his game cart up the path. Wave him down while there is time." }
+      ]
+    },
+    {
+      "id": "evt_bram_on_cart",
+      "trigger": { "type": "actionPerformed", "actionId": "act_help_bram_to_handcart" },
+      "conditions": [
+        { "type": "loopState", "machineId": "wounded_traveler", "state": "bandaged" },
+        { "type": "loopFlag", "flag": "pike_storm_bell_fixed_this_loop", "equals": false }
+      ],
+      "effects": [
+        { "type": "transitionLoopState", "machineId": "wounded_traveler", "to": "on_handcart" },
+        { "type": "setLoopFlag", "flag": "toren_transporting_bram_this_loop", "value": true },
+        { "type": "scheduleBoundary", "boundaryId": "bram_handcart_arrival", "delaySec": 1200 },
+        { "type": "showDialogue", "dialogueId": "dlg_bram_handcart" }
+      ]
+    },
+    {
+      "id": "evt_bram_on_cart_with_bell",
+      "trigger": { "type": "actionPerformed", "actionId": "act_help_bram_to_handcart" },
+      "conditions": [
+        { "type": "loopState", "machineId": "wounded_traveler", "state": "bandaged" },
+        { "type": "loopFlag", "flag": "pike_storm_bell_fixed_this_loop", "equals": true }
+      ],
+      "effects": [
+        { "type": "transitionLoopState", "machineId": "wounded_traveler", "to": "on_handcart" },
+        { "type": "setLoopFlag", "flag": "toren_transporting_bram_this_loop", "value": true },
+        { "type": "setLoopFlag", "flag": "bram_bell_passage_this_loop", "value": true },
+        { "type": "scheduleBoundary", "boundaryId": "bram_handcart_arrival", "delaySec": 600 },
+        { "type": "showDialogue", "dialogueId": "dlg_bram_handcart_with_bell" }
+      ]
+    },
+    {
+      "id": "evt_bram_cutoff_bleeding",
+      "hideActivity": true,
+      "trigger": { "type": "inLoopBoundary", "sec": 21600 },
+      "conditions": [{ "type": "loopState", "machineId": "wounded_traveler", "state": "bleeding" }],
+      "effects": [
+        { "type": "transitionLoopState", "machineId": "wounded_traveler", "to": "dead" },
+        { "type": "setLoopFlag", "flag": "bram_found_this_loop", "value": false },
+        { "type": "interruptActiveTask", "actionId": "act_bind_bram_wound", "logText": "Bram goes still. When you call his name, he does not stir." }
+      ]
+    },
+    {
+      "id": "evt_bram_cutoff_bandaged",
+      "hideActivity": true,
+      "trigger": { "type": "inLoopBoundary", "sec": 21600 },
+      "conditions": [{ "type": "loopState", "machineId": "wounded_traveler", "state": "bandaged" }],
+      "effects": [
+        { "type": "transitionLoopState", "machineId": "wounded_traveler", "to": "dead" },
+        { "type": "setLoopFlag", "flag": "bram_found_this_loop", "value": false },
+        { "type": "interruptActiveTask", "actionId": "act_help_bram_to_handcart", "logText": "Bram goes still before the cart is ready. Toren puts his cap down beside him." }
+      ]
+    },
+    {
+      "id": "evt_bram_reaches_maren",
+      "hideActivity": true,
+      "trigger": { "type": "scheduledBoundary", "boundaryId": "bram_handcart_arrival" },
+      "conditions": [{ "type": "loopState", "machineId": "wounded_traveler", "state": "on_handcart" }],
+      "effects": [
+        { "type": "transitionLoopState", "machineId": "wounded_traveler", "to": "in_bed" },
+        { "type": "setLoopFlag", "flag": "toren_transporting_bram_this_loop", "value": false }
+      ]
+    },
+    {
+      "id": "evt_toren_reconcile_bram_transport",
+      "hideActivity": true,
+      "repeatable": true,
+      "trigger": { "type": "stateRestored" },
+      "conditions": [{ "type": "loopState", "machineId": "wounded_traveler", "state": "on_handcart" }],
+      "effects": [
+        { "type": "setLoopFlag", "flag": "toren_transporting_bram_this_loop", "value": true },
+        { "type": "interruptActiveTask", "actionId": "act_learn_tracking_from_toren" },
+        { "type": "interruptActiveTask", "actionId": "act_learn_hunting_from_toren" },
+        { "type": "interruptActiveTask", "actionId": "act_learn_field_dressing_from_toren" }
+      ]
+    },
+    {
+      "id": "evt_bram_rest_day_passed",
+      "hideActivity": true,
+      "trigger": { "type": "inLoopBoundary", "sec": 86400 },
+      "effects": [{ "type": "setLoopFlag", "flag": "bram_rest_day_passed_this_loop", "value": true }]
+    },
+    {
+      "id": "evt_bram_recovers_after_rescue",
+      "hideActivity": true,
+      "trigger": { "type": "inLoopTimeAtLeast", "sec": 86400 },
+      "conditions": [
+        { "type": "loopState", "machineId": "wounded_traveler", "state": "in_bed" },
+        { "type": "loopState", "machineId": "terminal_coupling", "state": "prevented" }
+      ],
+      "effects": [
+        { "type": "transitionLoopState", "machineId": "wounded_traveler", "to": "awake" },
+        { "type": "interruptActiveTask", "actionId": "act_visit_bram_at_maren", "logText": "A chair scrapes beyond Maren’s curtain. Bram is awake." }
+      ]
+    },
+    {
+      "id": "evt_bram_reconcile_recovery",
+      "hideActivity": true,
+      "repeatable": true,
+      "trigger": { "type": "stateRestored" },
+      "conditions": [
+        { "type": "loopFlag", "flag": "bram_rest_day_passed_this_loop", "equals": true },
+        { "type": "loopState", "machineId": "wounded_traveler", "state": "in_bed" },
+        { "type": "loopState", "machineId": "terminal_coupling", "state": "prevented" }
+      ],
+      "effects": [
+        { "type": "transitionLoopState", "machineId": "wounded_traveler", "to": "awake" },
+        { "type": "interruptActiveTask", "actionId": "act_visit_bram_at_maren", "logText": "A chair scrapes beyond Maren’s curtain. Bram is awake." }
+      ]
+    },
+    {
+      "id": "evt_bram_reconcile_unrescued",
+      "hideActivity": true,
+      "trigger": { "type": "stateRestored" },
+      "conditions": [
+        { "type": "loopState", "machineId": "wounded_traveler", "state": "awake" },
+        { "type": "loopState", "machineId": "terminal_coupling", "state": "unresolved" }
+      ],
+      "effects": [
+        { "type": "transitionLoopState", "machineId": "wounded_traveler", "to": "in_bed" },
+        { "type": "interruptActiveTask", "actionId": "act_speak_with_bram_after_rest" }
+      ]
+    },
+    {
+      "id": "evt_bram_reconcile_coupled",
+      "hideActivity": true,
+      "trigger": { "type": "stateRestored" },
+      "conditions": [
+        { "type": "loopState", "machineId": "wounded_traveler", "state": "awake" },
+        { "type": "loopState", "machineId": "terminal_coupling", "state": "coupled" }
+      ],
+      "effects": [
+        { "type": "transitionLoopState", "machineId": "wounded_traveler", "to": "in_bed" },
+        { "type": "interruptActiveTask", "actionId": "act_speak_with_bram_after_rest" }
+      ]
+    },
+    {
+      "id": "evt_bram_visited",
+      "trigger": { "type": "actionPerformed", "actionId": "act_visit_bram_at_maren" },
+      "conditions": [{ "type": "loopState", "machineId": "wounded_traveler", "state": "in_bed" }],
+      "effects": [{ "type": "showDialogue", "dialogueId": "dlg_bram_in_bed" }]
+    },
+    {
+      "id": "evt_bram_met_after_rest",
+      "trigger": { "type": "actionPerformed", "actionId": "act_speak_with_bram_after_rest" },
+      "conditions": [
+        { "type": "loopState", "machineId": "wounded_traveler", "state": "awake" },
+        { "type": "loopState", "machineId": "terminal_coupling", "state": "prevented" }
+      ],
+      "effects": [
+        { "type": "grantJournal", "topicId": "topic_bram_courier" },
+        { "type": "showDialogue", "dialogueId": "dlg_bram_ashcourt_courier" }
+      ]
+    },
+    {
+      "id": "evt_bram_nella_followup",
+      "trigger": { "type": "actionPerformed", "actionId": "act_ask_bram_about_nella" },
+      "conditions": [
+        { "type": "loopState", "machineId": "wounded_traveler", "state": "awake" },
+        { "type": "loopState", "machineId": "terminal_coupling", "state": "prevented" },
+        { "type": "journalTopic", "topicId": "topic_bram_courier" }
+      ],
+      "effects": [
+        { "type": "grantJournal", "topicId": "topic_bram_nella_intro" },
+        { "type": "showDialogue", "dialogueId": "dlg_bram_nella_followup" }
+      ]
+    }
+  ],
+  "dialogues": [
+    {
+      "id": "dlg_bram_found",
+      "pausesSim": true,
+      "lines": [
+        { "speaker": "narration", "text": "A man lies below the split yew. His satchel is wedged under his side. A name is stitched into the flap: Bram. His eyes stay closed when you say it." },
+        { "speaker": "narration", "text": "Blood is soaking through his sash. You hear cart wheels and call up to the path." },
+        { "speaker": "toren", "text": "Is he still breathing? Tie that sash while I bring the cart down. I need him on it by the sixth bell if I’m to get him to Maren in time." },
+        { "speaker": "player", "text": "He is. Can you get the cart down through here?" },
+        { "speaker": "toren", "text": "I'll get it as close as the ground allows. Stay with him while I fetch it." }
+      ],
+      "loopVariants": [
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_bram_shelter", "fromEarlierLoop": true },
+          "overrideLineIndex": 1,
+          "text": "The two roots took you straight to him. This time you can see the sash lifting with his breath. You hear cart wheels and call up to the path."
+        },
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_bram_aftermath", "fromEarlierLoop": true },
+          "overrideLineIndex": 3,
+          "text": "He's breathing. Can you bring the cart to the two roots below the bend? I came straight down there. It's a short way to carry him."
+        },
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_bram_aftermath", "fromEarlierLoop": true },
+          "overrideLineIndex": 4,
+          "text": "I can get it that far. I'll keep the wheel on the hard ground. Stay where I can hear you."
+        }
+      ]
+    },
+    {
+      "id": "dlg_bram_aftermath",
+      "pausesSim": true,
+      "lines": [
+        { "speaker": "narration", "text": "Under the split yew, a traveler has pressed a folded sash against a wound. His fingers are cold. You fold his coat over him." },
+        { "speaker": "narration", "text": "On the climb out you see the alder shelf straight through two exposed roots. You could have come straight down from the cart bend." }
+      ],
+      "loopVariants": [
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_bram_wound", "fromEarlierLoop": true },
+          "overrideLineIndex": 1,
+          "text": "You heard Toren call down for the sash here once. The exposed roots lead straight back to the bend. Take them down next time, before the sixth bell."
+        }
+      ]
+    },
+    {
+      "id": "dlg_bram_handcart",
+      "pausesSim": true,
+      "lines": [
+        { "speaker": "toren", "text": "Easy. That’s him aboard. I’ve cleared this track for Bram a dozen times. Never thought I’d take him down it like this." },
+        { "speaker": "toren", "text": "I’ve tucked his bag by his elbow. Give me twenty minutes to get him to Maren. You’ll find me at my stall once he’s in her bed." },
+        { "speaker": "player", "text": "Will the bag stay there over the ruts?" },
+        { "speaker": "toren", "text": "It will once I tie this strap. Pass me the short end." }
+      ],
+      "loopVariants": [
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_bram_courier", "fromEarlierLoop": true },
+          "overrideLineIndex": 2,
+          "text": "Can you keep the flap covered? He'll ask about the letters as soon as he wakes."
+        },
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_bram_courier", "fromEarlierLoop": true },
+          "overrideLineIndex": 3,
+          "text": "I'll draw the waxcloth over the bag when I've tied the strap. It can stay by his elbow."
+        }
+      ]
+    },
+    {
+      "id": "dlg_bram_handcart_with_bell",
+      "pausesSim": true,
+      "lines": [
+        { "speaker": "toren", "text": "That’s him aboard, satchel and all. I’ll wave my cap at the road watch when I get to the rise." },
+        { "speaker": "toren", "text": "Orren can ring the wagons off the lane now. If they pull over, I’ll have Bram at Maren’s in ten minutes. Then I’ll be back at my stall." },
+        { "speaker": "player", "text": "Will the wagons know to make room when they hear the bell?" },
+        { "speaker": "toren", "text": "They know the sound. They’ll have time to pull in before they see the cart." }
+      ],
+      "loopVariants": [
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_pike_storm_bell", "fromEarlierLoop": true },
+          "overrideLineIndex": 2,
+          "text": "A carter heard Orren all the way out by the turn. Is that as far as you need the wagons to hear it?"
+        },
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_pike_storm_bell", "fromEarlierLoop": true },
+          "overrideLineIndex": 3,
+          "text": "That'll do. I need them off the lane from the turn to Maren's door."
+        }
+      ]
+    },
+    {
+      "id": "dlg_bram_in_bed",
+      "pausesSim": true,
+      "lines": [
+        { "speaker": "maren", "text": "The binding held all the way. I slid a hot brick under the blanket when Toren brought him in. Let him lie for now." },
+        { "speaker": "narration", "text": "Maren tucks the blanket back around his feet. The flap of Bram's satchel shows beneath the bed." },
+        { "speaker": "player", "text": "Can I do anything for him while he sleeps?" },
+        { "speaker": "maren", "text": "Leave the stool where it is. When he wakes he'll want to sit before he thinks he can stand." }
+      ],
+      "loopVariants": [
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_bram_courier", "fromEarlierLoop": true },
+          "overrideLineIndex": 2,
+          "text": "Can we set his satchel somewhere dry? He'll want to know what happened to the letters."
+        },
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_bram_courier", "fromEarlierLoop": true },
+          "overrideLineIndex": 3,
+          "text": "Put it on the stool where he'll see it. When he wakes, the less he has to reach for, the better."
+        }
+      ]
+    },
+    {
+      "id": "dlg_bram_ashcourt_courier",
+      "pausesSim": true,
+      "lines": [
+        { "speaker": "bram", "text": "Maren says you got my satchel here, too. Let me feel the buckle. Good. The Ashcourt letters are still dry. If you get there before I do, ask my cousin Nella which doors stay open after dark." },
+        { "speaker": "bram", "text": "Tell her the satchel got back with its owner. She’ll say that’s the usual arrangement." },
+        { "speaker": "player", "text": "Do you think you can still make the road to Ashcourt?" },
+        { "speaker": "bram", "text": "When Maren lets me have my boots. She caught me trying to put one on and moved them under the bed." }
+      ]
+    },
+    {
+      "id": "dlg_bram_nella_followup",
+      "pausesSim": true,
+      "lines": [
+        { "speaker": "narration", "text": "Bram smooths a crease in the satchel flap with his thumb. It keeps coming back." },
+        { "speaker": "player", "text": "If I get to Ashcourt first, how will Nella know why I'm asking for her?" },
+        { "speaker": "bram", "text": "Tell her the satchel got back with its owner. She'll know you talked to me. Then ask which doors stay open after dark." }
+      ],
+      "loopVariants": [
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_bram_nella_intro", "fromEarlierLoop": true },
+          "overrideLineIndex": 1,
+          "text": "The satchel got back with its owner. Can I tell Nella that first, then ask where I can still knock after dark?"
+        },
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_bram_nella_intro", "fromEarlierLoop": true },
+          "overrideLineIndex": 2,
+          "text": "That'll do. You've even got the words in the right order. She'll be surprised I sent anyone who was listening."
+        }
+      ]
+    }
+  ],
+  "journalTopics": [
+    {
+      "id": "topic_bram_shelter",
+      "category": "places",
+      "title": "The split yew",
+      "entryText": "At the cart bend on Forest Path, step down between two exposed roots. The split yew hides a hollow in the bracken. You can go straight there next loop."
+    },
+    {
+      "id": "topic_bram_wound",
+      "category": "people",
+      "title": "Bram on the Forest Path",
+      "entryText": "The name on the satchel was Bram. Bind the wound and get him onto Toren’s cart before the sixth bell. A fresh trail dressing would be quicker than folding his sash."
+    },
+    {
+      "id": "topic_bram_aftermath",
+      "category": "people",
+      "title": "Too late at the yew",
+      "entryText": "The traveler was cold by the time you got there. He had pressed a folded sash against the wound. Next loop, go straight down from the cart bend. Bring a dressing if you have one, or get there with time to use his sash."
+    },
+    {
+      "id": "topic_bram_courier",
+      "category": "people",
+      "title": "Bram’s road to Ashcourt",
+      "entryText": "After his rest at Maren’s, Bram said he carries letters to Ashcourt. His cousin Nella knows which doors stay open after dark."
+    },
+    {
+      "id": "topic_bram_nella_intro",
+      "category": "people",
+      "title": "What to say to Nella",
+      "entryText": "If you reach Ashcourt before Bram, tell his cousin Nella the satchel got back with its owner. Then ask which doors stay open after dark."
+    }
+  ]
+}

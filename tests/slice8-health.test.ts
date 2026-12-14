@@ -232,10 +232,10 @@ describe("Slice 8 deterministic continuous danger", () => {
   it("does not drain or regenerate Health during safe lived time", () => {
     const g = veteranTestGame();
     g.state.loop.health = 63.5;
-    g.state.flags.school_evocation_known = true;
-    expect(g.startStudy("evocation")).toBe(true);
-
-    g.advanceLoop(3600);
+    for (let i = 0; i < 2; i++) {
+      expect(g.performAction("act_explore_amulet_hollow")).toBe(true);
+      g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec);
+    }
 
     expect(g.state.loop.health).toBe(63.5);
   });

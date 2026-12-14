@@ -1,5 +1,8 @@
 import type { FlagValue, LoopEndCause, SchoolId } from "./types";
 
+export const SKILL_RANKS = ["Beginner", "Intermediate", "Expert", "Master", "Grandmaster"] as const;
+export type SkillRank = (typeof SKILL_RANKS)[number];
+
 // ---------------------------------------------------------------------------
 // Content-pack schema (spec §9).
 // ---------------------------------------------------------------------------
@@ -9,12 +12,13 @@ export type Condition =
   | { type: "loopFlag"; flag: string; equals: FlagValue }
   | { type: "aptitudeAtLeast"; school: SchoolId; level: number }
   | { type: "aptitudeBelow"; school: SchoolId; level: number }
-  | { type: "journalTopic"; topicId: string }
+  | { type: "journalTopic"; topicId: string; fromEarlierLoop?: boolean }
   | { type: "loopNumberAtLeast"; loop: number }
   | { type: "resourceAtLeast"; resourceId: string; amount: number }
   | { type: "skillAtLeast"; skillId: string; competence: number }
   | { type: "skillKnown"; skillId: string }
-  | { type: "skillCeilingBelow"; skillId: string; value: number }
+  | { type: "skillRankAtLeast" | "skillRankBelow"; skillId: string; rank: SkillRank }
+  | { type: "skillCeilingBelow" | "skillCeilingAtLeast"; skillId: string; value: number }
   | { type: "skillAtCurrentCeiling"; skillId: string }
   | { type: "healthBelow"; value: number }
   | { type: "needAbove"; need: SurvivalNeedId; value: number }
@@ -283,6 +287,10 @@ export interface MethodSkillRelationship {
   skillId: string;
   /** Whether this Skill contributes to this Method's execution time. */
   performance: "time" | "none";
+  /** For a timed method, double its Skill speed for each interval of competence. */
+  doubleSpeedEvery?: number;
+  /** Additional lived seconds per competence before an observed subject detects the follower. */
+  pursuitSecPerCompetence?: number;
   /** When present, lived execution can also teach the referenced Skill. */
   practice?: SkillPracticeRelationship;
 }
@@ -299,7 +307,7 @@ export interface ActionMethod {
   /** Player-facing completion feasibility may compare against this deadline only when its projection is exact. */
   completionDeadlineKnowledgeId?: string;
   /** Execution requirements are evaluated only after discovery. */
-  requirements?: Condition[];
+  requirements?: (Condition & { unmetHint?: string })[];
   /** Player-safe wording for a legitimately discovered but unavailable Method.
    *  It is presentation copy, not an authorization to reveal an undiscovered Method. */
   lockedHint?: string;
@@ -560,6 +568,8 @@ export type SkillChallengeProfile =
   | FixedCapabilitySkillChallengeProfile;
 
 export interface PerSkillLearningConfig {
+  /** Competence required to finish the first rank band. Defaults to 50. */
+  intermediateThreshold?: number;
   /** Baseline ceiling reachable without instruction. */
   selfTaughtCeiling: number;
   /** Competence gained per effective in-loop hour before relevance/quality/diminishing returns. */
@@ -570,6 +580,8 @@ export interface PerSkillLearningConfig {
 
 export interface SkillLearningConfig {
   competenceMax: number;
+  /** Maximum ceiling current instruction can grant. Previously earned ceilings remain valid. */
+  instructionCap?: number;
   /** Learning tuning is owned per Skill so future Skills can progress at different rates. */
   skills: Record<string, PerSkillLearningConfig>;
   performancePerCompetence: number;
@@ -632,6 +644,15 @@ export interface SkillDef {
   name: string;
   /** Broad transferable mundane competence domain. */
   description: string;
+  /** Coached work required for competence beyond self-practice up to Intermediate. */
+  intermediateCourseActionId?: string;
+  intermediateTechnique?: {
+    name: string;
+    description: string;
+    flag: string;
+    lessonActionId: string;
+    speed?: { multiplier: number; methodIds: string[] };
+  };
 }
 
 export interface ContentPack {
