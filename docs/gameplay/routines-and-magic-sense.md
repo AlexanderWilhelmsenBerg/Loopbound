@@ -5,42 +5,47 @@ magical survival is an unusual advantage for a teenager with the amulet.
 
 ## Local life
 
-The World view shows a single, changing detail at nine places. Bellhollow's
-baker, market and cobbler have their own rhythm, the mill's apprentice puts
-the sacks away, and the witch turns her drying rack when she isn't talking to
-the player. The Orchard and camp use facts a visitor can already observe.
+The World view shows a changing detail at the places the player visits.
+Sema lays out his inkstone early and moves his copy to the window at the end
+of the day. The ferryman winds the wet rope around his sleeve for his split
+knuckles. Once you know Maren’s dressing, you can bring a fresh batch to the
+landing, see whether it holds around the oar, and take some bread for the road.
+The mill, the witch’s clearing, the Orchard and the camp have their own rhythms.
 The Hollow and Forest Path have their own living background even without a
 person standing there. These are observations, not scheduled quest NPC
 locations: no reading cost, scene interruption, or entries added to the log.
 
 ## What a fatal working teaches
 
-Overchannel and the Hollow Firebolt drill leave strain; accumulating too
-much in the same body kills. Ordinary time and travel don't clear it. The
+Overchannel, the Hollow Firebolt drill, and exercises with a known formula
+leave strain. Accumulating too much in the same body kills. Ordinary time
+and travel leave the strain in the body. The
 number is physical and internal. It resets with the body, while remembered
 deaths and Magic Sense persist. A failed working doesn't pay the rewards it
-would have produced. Positive-strain methods wait for the character's
-return on offline resume, like existing hazardous work.
+would have produced. Positive-strain methods and practical exercises wait
+for the character's return on offline resume, like existing hazardous work.
 
-A first fatal working leaves a concrete memory, not a new stat panel. Three
-actual magical deaths awaken Magic Sense; further fatal experiences develop
-it gradually up to the self-taught limit. Ordinary deaths don't count. Once
-recognized, the character can describe whether the current feels settled,
-strained, or close to turning back through them, not calculate the value.
+Before Magic Sense, the character notices physical sensations such as
+prickling fingers or a metallic taste. The first fatal working leaves a
+memory of the pull turning inward after letting go. Three magical deaths
+awaken Magic Sense. Further magical deaths develop it up to the self-taught
+limit. The more practised sense identifies a faint current and distinguishes
+dangerous recoil from ordinary strain. The sensations use words throughout.
 
 The witch keeps her second lesson back from strangers. Ask after getting a
-first Life source, learn the second scroll, and return in another loop with
-Cold Spring water. She watches the protagonist let the hare lift its own
-foot before demonstrating the difference between power and strain. This
-route never requires a death and doesn't hand out another spell. A more practised sense, earned by more fatal workings or the lesson,
+first Life source, learn the second scroll, and bring water for the basin.
+She tests what the protagonist can demonstrate before showing the difference
+between power and strain. A more practised sense, earned through fatal workings
+or the lesson,
 also lets the player separate the tower's old smoke from the trace of a
 drain below it, discovering another place to ground a charge. This is
 optional preparation: it neither opens the tower nor resolves Vane's ritual.
 
-Standard and Short Clock retain their existing deadlines. A single
-Overchannel used in the scripted rescue doesn't reach the threshold, and
-two controlled draws can still fund the established force route. Broader
-magic schools aren't globally retuned in this slice.
+Standard and Short Clock still have their respective ritual and catastrophe
+deadlines. Two controlled draws can fund the established force route on a
+fresh body. If the protagonist has already used magic, that same plan can
+leave a lethal charge. See [Act I magic rules](magic.md#act-i-rules) for
+exercise cadence and how strain is resolved.
 
 ## Authoring
 

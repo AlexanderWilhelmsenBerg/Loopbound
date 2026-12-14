@@ -20,6 +20,30 @@ type ExpectedSemantics = readonly [
 ];
 
 const expectedActions: Record<string, ExpectedSemantics> = {
+  act_show_serah_current_form: ["Train", "Light", ["loopLocalPhysicalOutcome"]],
+  act_continue_sword_training_with_serah: ["Train", "Light", ["persistentProgress", "persistentCompletion"]],
+  act_notice_brandon: ["Social", "None", ["persistentCompletion"]],
+  act_follow_brandon: ["Stealth", "Light", ["loopLocalPhysicalOutcome", "persistentProgress"]],
+  act_ask_brandon_about_timing: ["Social", "None", ["persistentCompletion"]],
+  act_ask_witch_about_tower_pull: ["Social", "None", ["persistentCompletion"]],
+  act_detect_shrine_residue: ["Study", "None", ["persistentCompletion"]],
+  act_detect_tower_residue: ["Study", "None", ["persistentCompletion"]],
+  act_practice_witch_basin_sense: ["Train", "None", ["persistentProgress"]],
+  act_practice_dressing_fold: ["Train", "None", ["persistentProgress"]],
+  act_practice_sorting_leaf_cuts: ["Train", "None", ["persistentProgress"]],
+  act_practice_tracks_with_toren: ["Train", "None", ["persistentProgress"]],
+  act_ask_poll_about_charcoal: ["Social", "None", ["persistentCompletion"]],
+  act_follow_orm_cart: ["Search", "Light", ["persistentCompletion"]],
+  act_fetch_orm_charcoal: ["Gather", "Moderate", ["loopLocalPhysicalOutcome"]],
+  act_deliver_orm_charcoal: ["Social", "None", ["loopLocalPhysicalOutcome"]],
+  act_inspect_pike_storm_bell: ["Search", "Light", ["persistentCompletion"]],
+  act_fix_pike_rope_guide: ["Craft", "Light", ["loopLocalPhysicalOutcome", "persistentCompletion"]],
+  act_find_bram_shelter: ["Search", "Light", ["loopLocalPhysicalOutcome", "persistentCompletion"]],
+  act_bind_bram_wound: ["Treat", "Light", ["loopLocalPhysicalOutcome"]],
+  act_help_bram_to_handcart: ["Utility", "Moderate", ["loopLocalPhysicalOutcome"]],
+  act_visit_bram_at_maren: ["Social", "None", ["loopLocalPhysicalOutcome"]],
+  act_speak_with_bram_after_rest: ["Social", "None", ["persistentCompletion"]],
+  act_ask_bram_about_nella: ["Social", "None", ["persistentCompletion"]],
   act_maren_request_wild_herbs: ["Social", "None", ["persistentCompletion"]],
   act_identify_glassleaf: ["Search", "Light", ["persistentProgress", "persistentCompletion"]],
   act_gather_glassleaf: ["Gather", "Light", ["loopLocalPhysicalOutcome"]],
@@ -46,10 +70,20 @@ const expectedActions: Record<string, ExpectedSemantics> = {
   act_gather_hollow_lanterncap: ["Gather", "None", ["loopLocalPhysicalOutcome"]],
   act_find_sema_reference_scrolls: ["Social", "None", ["persistentCompletion"]],
   act_sema_reference_scrolls: ["Study", "None", ["persistentCompletion"]],
-  act_watch_hollow_shrine_glyphs: ["Study", "Light", ["persistentCompletion"]],
-  act_read_hollow_shrine_glyphs: ["Study", "Light", ["persistentCompletion"]],
+  act_study_glyph_margin: ["Study", "Light", ["persistentProgress", "persistentCompletion"]],
+  act_watch_hollow_shrine_glyphs: ["Study", "Light", ["loopLocalPhysicalOutcome", "persistentCompletion"]],
+  act_test_glyph_release: ["Study", "Light", ["loopLocalPhysicalOutcome", "persistentCompletion"]],
+  act_practice_first_shrine_glyph: ["Study", "Light", ["persistentProgress", "persistentCompletion"]],
+  act_follow_maren_to_fallen_birch: ["Search", "Light", ["persistentProgress", "persistentCompletion"]],
+  act_clean_hollow_shrine_glyphs: ["Utility", "Light", ["loopLocalPhysicalOutcome"]],
+  act_show_sema_lanterncap: ["Social", "None", ["loopLocalPhysicalOutcome", "persistentCompletion"]],
+  act_dress_ferryman_knuckles: ["Treat", "None", ["loopLocalPhysicalOutcome", "persistentCompletion", "persistentProgress"]],
+  act_read_hollow_shrine_glyphs: ["Study", "Light", ["loopLocalPhysicalOutcome", "persistentCompletion"]],
   act_taste_unknown_fungus: ["Consume", "None", ["persistentCompletion"]],
   act_ask_sema_about_archive: ["Social","None",["persistentCompletion"]],
+  act_ask_sema_about_first_working: ["Social", "None", ["persistentCompletion"]],
+  act_show_sema_shrine_words: ["Social", "None", ["persistentCompletion"]],
+  act_decipher_tower_lock_with_sema: ["Social", "None", ["persistentCompletion"]],
   act_deliver_sema_materials: ["Social","None",["loopLocalPhysicalOutcome"]],
   act_identify_sema_inkcap: ["Consume","Light",["persistentProgress","persistentCompletion"]],
   act_gather_sema_inkcap: ["Gather","Light",["loopLocalPhysicalOutcome"]],
@@ -105,13 +139,14 @@ const expectedActions: Record<string, ExpectedSemantics> = {
   act_listen_gossip: ["Social", "None", ["persistentCompletion", "persistentMastery"]],
   act_buy_travel_provisions: ["Social", "None", ["loopLocalPhysicalOutcome", "persistentMastery"]],
   act_maren_treat_wounds: ["Treat", "None", ["loopLocalPhysicalOutcome"]],
-  act_lecture_glyphs: ["Study", "None", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
-  act_lecture_life: ["Study", "Light", ["loopLocalPhysicalOutcome", "persistentProgress", "persistentCompletion", "persistentMastery"]],
-  act_visit_tinker: ["Study", "Light", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
   act_demonstrate_swordsmanship_to_serah: ["Train", "Moderate", ["loopLocalPhysicalOutcome", "persistentMastery"]],
   act_learn_measure_and_recovery_from_serah: ["Train", "Moderate", ["persistentProgress"]],
   act_learn_quiet_footwork_from_serah: ["Train", "Moderate", ["persistentProgress"]],
   act_practice_quiet_footwork: ["Train", "Moderate", ["persistentProgress"]],
+  act_practice_watch_swordplay: ["Train", "Moderate", ["persistentProgress"]],
+  act_learn_listening_step_from_serah: ["Train", "Light", ["persistentCompletion"]],
+  act_compare_leaf_cuts_with_maren: ["Study", "None", ["persistentCompletion"]],
+  act_copy_tower_lock: ["Study", "None", ["persistentCompletion"]],
   act_crack_tower_gate_lock: ["Craft", "Light", ["loopLocalPhysicalOutcome", "persistentProgress", "persistentCompletion", "persistentMastery"]],
   act_study_ritual_rings: ["Study", "None", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
   act_read_anchor_bindings: ["Study", "None", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
@@ -142,10 +177,14 @@ const expectedActions: Record<string, ExpectedSemantics> = {
   act_explore_wizard_tower_outer: ["Explore", "Light", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
 };
 
+for (const skill of ["swordsmanship", "sneaking", "tracking", "hunting", "mycology", "herbology", "alchemy", "magic_sense"]) {
+  expectedActions[`act_learn_technique_${skill}`] = ["Social", "None", ["persistentCompletion"]];
+}
+
 for (const school of ["life", "evocation", "manaControl", "magitek", "transmutation", "manaFusion"]) {
-  expectedActions[`act_scroll_${school}_false_lead`] = ["Search", "Light", ["persistentCompletion"]];
+  expectedActions[`act_scroll_${school}_false_lead`] = ["Search", "Light", ["persistentProgress", "persistentCompletion"]];
   expectedActions[`act_scroll_${school}_intro`] = ["Social", "None", ["persistentCompletion"]];
-  expectedActions[`act_scroll_${school}_observe`] = ["Explore", "Light", ["persistentCompletion"]];
+  expectedActions[`act_scroll_${school}_observe`] = ["Explore", "Light", ["persistentProgress", "persistentCompletion"]];
   expectedActions[`act_scroll_${school}_gather`] = ["Gather", "Light", ["loopLocalPhysicalOutcome"]];
   expectedActions[`act_scroll_${school}_trial`] = ["Study", "None", ["persistentCompletion"]];
   expectedActions[`act_scroll_${school}_reward`] = ["Study", "None", ["persistentCompletion"]];
@@ -228,7 +267,7 @@ describe("Slice 2 action semantics", () => {
 
   it("classifies the complete action inventory exactly", () => {
     const content = loadContent();
-    expect(Object.keys(expectedActions)).toHaveLength(156);
+    expect(Object.keys(expectedActions)).toHaveLength(199);
     expect(Object.keys(content.actions).sort()).toEqual(Object.keys(expectedActions).sort());
 
     for (const [id, [category, exertion, persistence]] of Object.entries(expectedActions)) {
@@ -244,7 +283,7 @@ describe("Slice 2 action semantics", () => {
     }
   });
 
-  it("inherits ordinary method semantics and applies only the three shipped overrides", () => {
+  it("inherits ordinary method semantics and applies only the shipped overrides", () => {
     const content = loadContent();
     const ordinary = content.actions.act_gather_wood;
     expect(resolveActionSemantics(ordinary, ordinary.methods[0])).toEqual(resolveActionSemantics(ordinary));
@@ -282,6 +321,7 @@ describe("Slice 2 action semantics", () => {
       "act_confront_wizard/m_disrupt_by_force",
       "act_fight_bandit_sentry/method_evocation",
       "act_fight_bandit_sentry/method_slip_past",
+      "act_identify_sema_inkcap/m_compare_sema_inkcap",
     ]);
   });
 

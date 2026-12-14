@@ -70,6 +70,25 @@ function repair(state: GameState): void {
   state.persistent = { ...blank, ...state.persistent };
   state.persistent.muscleMemory = { ...blank.muscleMemory, ...state.persistent.muscleMemory };
   state.persistent.journal = { ...blank.journal, ...state.persistent.journal };
+  const meetings = state.persistent.journal.lastSpokeWith;
+  state.persistent.journal.lastSpokeWith = Object.fromEntries(
+    Object.entries(meetings && typeof meetings === "object" && !Array.isArray(meetings) ? meetings : {})
+      .filter(([id, meeting]) => id && meeting && typeof meeting.regionId === "string" &&
+        meeting.regionId.length > 0 && Number.isInteger(meeting.loopNumber) && meeting.loopNumber > 0)
+  );
+  state.persistent.loopHistory = Array.isArray(state.persistent.loopHistory)
+    ? state.persistent.loopHistory.filter((record) => record && Number.isFinite(record.loopNumber))
+    : [];
+  for (const record of state.persistent.loopHistory) {
+    const changes = record.journalChanges;
+    if (!changes) continue;
+    for (const key of ["topicIds", "loreIds", "outcomeIds"] as const) {
+      if (!Array.isArray(changes[key]) || changes[key].some((id) => typeof id !== "string")) {
+        delete record.journalChanges;
+        break;
+      }
+    }
+  }
   // Spreading `blank` only fills a *missing* key, so an imported `progress: null`
   // survives it and the first exploration sweep throws while writing into it.
   state.persistent.progress = { ...blank.progress, ...state.persistent.progress };
@@ -178,6 +197,9 @@ function repair(state: GameState): void {
     if (state.loop.activeTask?.workGainUnits !== undefined &&
       (!Number.isFinite(state.loop.activeTask.workGainUnits) || state.loop.activeTask.workGainUnits <= 0)) {
       delete state.loop.activeTask.workGainUnits;
+    }
+    if (state.loop.activeTask && typeof state.loop.activeTask.compoundActionId !== "string") {
+      delete state.loop.activeTask.compoundActionId;
     }
     // Do not let a corrupt in-flight work timer award instant completion.
     if (state.loop.activeTask?.kind === "action" &&

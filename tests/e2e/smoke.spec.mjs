@@ -241,11 +241,11 @@ test("recognized Swordsmanship becomes Learning and stays usable at 400px / 1.3x
   await expect(page.getByRole("heading", { name: "Learning" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Skills" })).toBeVisible();
   await expect(page.getByText("Swordsmanship", { exact: true })).toBeVisible();
-  await expect(page.getByText(/10\.00 competence/)).toBeVisible();
-  await expect(page.getByText("+<0.01 this loop", { exact: true })).toBeVisible();
-  await expect(page.getByText("+0.00 this loop", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("progressbar", { name: "Swordsmanship: Beginner → Intermediate" })).toHaveAttribute("value", "20");
+  await expect(page.locator(".mastery-row").filter({ hasText: "Swordsmanship" })).toContainText("Beginner");
+  await expect(page.locator(".mastery-row").filter({ hasText: "Swordsmanship" }).getByRole("progressbar")).toHaveCount(1);
   await expect(page.getByRole("heading", { name: "Mastery / Familiarity" })).toBeVisible();
-  await expect(page.getByText(/teacher|curriculum|Bellhollow/i)).toHaveCount(0);
+  await expect(page.getByText(/Serah|Bellhollow/i)).toHaveCount(0);
 
   // Use editable content only to make an already-visible synthetic method
   // performance-relevant. This proves the touch/keyboard explanation without
@@ -352,7 +352,7 @@ test("Slice 6 teacher chain is truthful and accessible at 400px / 1.3x", async (
   await nav.getByRole("button", { name: /World/ }).click();
   const lessonRow = page.locator(".action-row", { hasText: "Learn measure and recovery from Serah" });
   await expect(lessonRow).toContainText(
-    "Raises Swordsmanship learning potential. Your current competence will not increase from the lesson alone."
+    "Take her correction back to the drill and practice recovering your balance before the next exchange."
   );
   const lessonButton = lessonRow.getByRole("button", { name: /Learn measure and recovery/ });
   await lessonButton.focus();
@@ -1388,6 +1388,7 @@ test("Slice 11 summary and loop history mask hidden deadline timestamps", async 
   await summary.getByRole("button", { name: "Begin Loop 3" }).click();
   await closeDialogue(page);
   await nav.getByRole("button", { name: /Journal/ }).click();
+  await page.getByRole("button", { name: "Loops", exact: true }).click();
   const history = page.locator(".card", { hasText: "Loop History" });
   await expect(history).toContainText("time known only approximately");
   await expect(history).not.toContainText("1d 12h");
@@ -1412,6 +1413,7 @@ test("forced sentry state explains blocked travel and removes the misleading Sto
   save.flags.wore_amulet_once = true;
   save.flags.map_known_village_bellhollow = true;
   save.flags.school_evocation_known = true;
+  save.flags.magic_evocation_tier_2_known = true;
   save.loop.loopNumber = 2;
   save.loop.currentRegionId = "amulet_hollow";
   save.loop.activeTask = null;

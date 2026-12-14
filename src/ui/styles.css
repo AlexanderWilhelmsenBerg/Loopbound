@@ -156,6 +156,9 @@ button.small { min-height: 34px; padding: 4px 10px; font-size: 0.86em; }
 @media (max-width: 520px) {
   .tabs button { min-width: 0; padding-left: 2px; padding-right: 2px; }
 }
+@media (max-width: 360px) {
+  .tabs button { font-size: 0.7em; }
+}
 .tabs button .glyph { font-size: 1.35em; }
 .tabs button.active { color: var(--accent); }
 .tabs button .badge {
@@ -594,11 +597,26 @@ button.method-choice { width: 100%; }
 
 /* Purple always indicates retained knowledge; yellow means work happening
    in the current body. Labels remain explicit for colorblind/AT readers. */
-.persistent-work { display: grid; gap: 4px; padding: 5px 0; }
-.persistent-work-label { color: var(--persistent-progress); font-size: 0.83em; font-variant-numeric: tabular-nums; }
-.persistent-work-bar { height: 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-raise2); overflow: hidden; }
-.persistent-work-bar .fill { display: block; height: 100%; background: var(--persistent-progress); }
-.reduce-motion .persistent-work-bar .fill { transition: none; }
+.task-button {
+  --task-fill: var(--current-activity);
+  --task-tint: #6c5a2c;
+}
+.task-button.retained { --task-fill: var(--persistent-progress); --task-tint: #594478; }
+.task-button.retained, button.task-button {
+  color: var(--text);
+  background: linear-gradient(to right, var(--task-tint) var(--task-progress), var(--bg-raise2) var(--task-progress));
+}
+button.task-button.running:disabled { opacity: 1; border-color: var(--task-fill); }
+.task-button-status {
+  display: block;
+  margin-block-start: .25rem;
+  color: var(--task-fill);
+  font-size: .85em;
+  font-variant-numeric: tabular-nums;
+}
+.compound-row { display: grid; gap: 6px; padding-block: 8px; }
+.compound-disclosure { justify-self: start; }
+.compound-steps { padding-inline-start: 12px; border-inline-start: 2px solid var(--border); }
 
 /* ---- progress bars --------------------------------------------------------- */
 
@@ -616,6 +634,8 @@ button.method-choice { width: 100%; }
 
 .xp-bar { background: var(--bg-raise2); border-radius: 6px; height: 10px; overflow: hidden; }
 .xp-bar .fill { height: 100%; }
+.skill-band { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 0.45rem; }
+.skill-progress { display: block; width: 100%; height: 0.6rem; margin: 0.25rem 0; accent-color: var(--accent); }
 
 /* ---- map ------------------------------------------------------------------- */
 
@@ -847,20 +867,6 @@ button.method-choice { width: 100%; }
 h2.screen-title { font-family: var(--font); color: var(--accent); }
 
 .magic-sensation { margin: 0 0 8px; }
-
-.action-live-progress {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: .4rem;
-  margin-top: .25rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.action-live-progress progress {
-  inline-size: 5rem;
-  accent-color: currentColor;
-}
 
 .journal-update {
   margin-block: .35rem;

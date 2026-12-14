@@ -1,4 +1,4 @@
-# Bellhollow village map: first playable slice
+# Bellhollow village map
 
 This is a presentation-only (Lane B) prototype inside World after ordinary
 travel to Bellhollow. Bellhollow remains one region. Selecting a marker or
@@ -8,20 +8,71 @@ travel costs, set save flags, or model who is physically present at a site.
 
 ## Art kit
 
-- A 144×96 logical grid renders up to 288×192 CSS pixels.
+- The 144×96 logical grid fits its viewport. Zoom up to 400% and drag to
+  reach any edge. Fit map brings the whole village back into view.
 - Terrain covers the gate, lanes and square. Its three public destinations use
   distinct artwork: market awning, study hall windows and herb canopy.
 - The standing character frame and palette are shared with the main sprite.
   The map places it by the entrance to signify being in Bellhollow, not at the
   currently selected stop.
-- The Back Lanes, Bell Loft and Carter's Yard use separate art groups and
-  controls. The existing survey milestones reveal both together, survive a
-  reset, and require no new persistence fields. Public decorative cottages
-  aren't interactable addresses.
+- The Back Lanes and Bell Loft use separate art groups and controls. The lanes
+  shorten the route to Bellhollow. The loft holds Orren's bell repair. The
+  existing discoveries survive a reset. The Carter's Yard remains a survey
+  note, with no place marker. Add an address when an authored action, route
+  or later quest uses it.
 - Labels and touch/keyboard controls are outside the art. The numbered list
   duplicates map selection without relying on the graphic or on color.
 
-The district map and regional atlas are unchanged. Expand next when the
-village prototype reads well on a phone; continue to keep district travel,
-known landmarks and current-loop events separate. Add timed walking or NPC
-schedule mechanics only as a later gameplay slice.
+The Routes screen uses the same zoom and drag controls with a list of known
+destinations. Choosing another place brings it into view at the current zoom.
+Use Center to return to the selected place after dragging away from it.
+The Travel button starts the existing physical journey.
+
+## Bellhollow and Forest Path errands
+
+The market is the starting point for two optional jobs. Poll needs Bess
+Orm's dry charcoal for his forge. Fresh ruts lead to her snagged cart,
+while flecks of charcoal point to the sheltered load. Following the wrong
+trail spends time and still teaches where to look. Bess takes the load
+herself at 04:00 if the protagonist has left it on the shelf. A late visit
+can still teach the landmark. A load already collected can be handed over
+later. Poll shares one ration when he gets the actual sack.
+
+Orren Pike needs the storm bell to carry along the north road. He takes
+the protagonist to the loft to inspect the rope guide. The player can
+rework the old wooden guide, use a piece of carried wood, or fit Poll's
+quicker offcut after bringing his charcoal. Orren tests the repaired
+bell and shares water from his jar. His memory of Vane is local history.
+
+Finding the shelf and understanding the rope guide carry across loops.
+The freight, the handoff and the fitted guide belong to the current loop.
+The village map reflects either a walked survey or a visit to the loft
+with Orren. These are optional errands alongside the rescue, authored
+with the existing action, inventory, event and journal rules.
+
+## The split yew
+
+Bess notices torn coat cloth while looking for her cart pin. If you take
+Poll's sack, she points out the roots below the bend and offers a spare sack
+that Toren can use as a sling. You can also follow the drag mark and help
+Toren lift the traveler with what you find on the path.
+
+Loading has to finish before Day 1 at 06:00. If the traveler has already
+died, the climb back reveals how the shelter sits directly below the alder
+shelf. The journal keeps that approach and the clue to bring a dressing.
+On the next loop you can reach the split yew in two minutes. The rescue,
+Bess's spare sack and the repair of Orren's bell have to happen again.
+
+Toren takes twenty minutes to reach Bellhollow. If Orren's bell already
+works, the road watch can signal for a clear wagon lane and the trip takes
+ten minutes. If you reach the market first, Toren’s place is empty until
+the cart arrives. His lessons and the tusk trade resume once Bram is with Maren.
+After Bram arrives, the village acknowledges the people who
+helped. Poll brings coals to heat Maren's wash water if you delivered the
+charcoal, and Orren keeps the lane open if he cleared it for the cart.
+
+Bram rests at Maren's bench through the end of Day 1 and until Wren or
+Kestrel is rescued in this loop. On Short Clock the friend's rescue still
+has to finish before 05:00, and it buys the additional time Bram needs. In
+Standard, a successful rescue after the first day can also let Bram wake.
+His first conversation leaves a courier lead for Ashcourt.

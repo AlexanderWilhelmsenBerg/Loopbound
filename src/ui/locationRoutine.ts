@@ -1,5 +1,7 @@
-import { locationRoutines } from "../content/locationRoutines";
+import { bellhollowErrandRoutines, bramRescueRoutines, locationRoutines } from "../content/locationRoutines";
 import type { GameState } from "../model/types";
+import { scrollQuests } from "../content/scrollQuests";
+import { appointmentScene } from "../content/scrollQuestTypes";
 
 type RoutineState = Pick<GameState, "loop" | "flags">;
 
@@ -25,6 +27,29 @@ export function locationRoutine({ loop, flags }: RoutineState): string | null {
         ? "A boot lies apart from its mate. Someone is stitching up the split sole."
         : "A blanket has been laid over the kettle to keep the warmth in.";
   }
+
+  if (currentRegionId === "village_bellhollow") {
+    if (worldState.wounded_traveler === "on_handcart") return bramRescueRoutines.inTransit;
+    if (worldState.wounded_traveler === "awake") return bramRescueRoutines.awake;
+    if (worldState.wounded_traveler === "in_bed") {
+      const lines = [bramRescueRoutines.bedside];
+      if (worldState.orm_sack_delivered_this_loop === true) lines.push(bramRescueRoutines.charcoal);
+      if (worldState.bram_bell_passage_this_loop === true) lines.push(bramRescueRoutines.bell);
+      return lines.join(" ");
+    }
+    if (worldState.pike_storm_bell_fixed_this_loop === true) return bellhollowErrandRoutines.bell;
+    if (worldState.orm_sack_delivered_this_loop === true) return bellhollowErrandRoutines.charcoal;
+  }
+
+  if (currentRegionId === "forest_path" && worldState.wounded_traveler === "on_handcart") {
+    return bramRescueRoutines.forest;
+  }
+
+  const visit = scrollQuests.find(quest => quest.site?.id === currentRegionId);
+  // The public routine still happens for older saves which had already earned
+  // the final scroll and therefore skipped the former quest-only boundary.
+  const scene = visit?.appointment && appointmentScene(visit.appointment, inLoopClockSec);
+  if (scene) return scene;
 
   const routines = locationRoutines[currentRegionId];
   if (!routines) return null;

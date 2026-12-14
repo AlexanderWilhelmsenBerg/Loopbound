@@ -39,7 +39,7 @@ const EFFECT_TYPES = new Set([
 const CONDITION_TYPES = new Set([
   "flag", "loopFlag", "aptitudeAtLeast", "aptitudeBelow", "journalTopic",
   "loopNumberAtLeast", "resourceAtLeast", "journalTopicCountAtLeast",
-  "loopState", "loreKnown", "region", "skillAtLeast", "skillKnown", "skillCeilingBelow", "skillAtCurrentCeiling",
+  "loopState", "loreKnown", "region", "skillAtLeast", "skillKnown", "skillRankAtLeast", "skillRankBelow", "skillCeilingBelow", "skillCeilingAtLeast", "skillAtCurrentCeiling",
   "healthBelow", "needAbove",
 ]);
 const SOURCE_TYPES = new Set(["instruction", "dedicatedStudy", "appliedUse", "passiveExposure"]);
@@ -101,6 +101,9 @@ function checkConditions(file, where, conditions) {
       if (typeof c.topicId !== "string" || c.topicId.trim().length === 0) {
         err(file, `${at}: journalTopic needs a non-empty topicId`);
       }
+      if (c.fromEarlierLoop !== undefined && typeof c.fromEarlierLoop !== "boolean") {
+        err(file, `${at}: journalTopic fromEarlierLoop must be a boolean`);
+      }
     }
     if (c.type === "loopState") {
       if (typeof c.machineId !== "string" || c.machineId.trim().length === 0) {
@@ -146,7 +149,10 @@ function checkConditions(file, where, conditions) {
     if (
       c.type === "skillAtLeast" ||
       c.type === "skillKnown" ||
+      c.type === "skillRankAtLeast" ||
+      c.type === "skillRankBelow" ||
       c.type === "skillCeilingBelow" ||
+      c.type === "skillCeilingAtLeast" ||
       c.type === "skillAtCurrentCeiling"
     ) {
       if (typeof c.skillId !== "string" || c.skillId.trim().length === 0) {
@@ -166,14 +172,17 @@ function checkConditions(file, where, conditions) {
         );
       }
     }
+    if ((c.type === "skillRankAtLeast" || c.type === "skillRankBelow") && !["Beginner", "Intermediate", "Expert", "Master", "Grandmaster"].includes(c.rank)) {
+      err(file, `${at}: ${c.type} needs a defined Skill rank`);
+    }
 
-    if (c.type === "skillCeilingBelow") {
+    if (c.type === "skillCeilingBelow" || c.type === "skillCeilingAtLeast") {
       const competenceMax = balance?.skillLearning?.competenceMax;
-      if (finiteAtLeast(c.value, 0, `${at}: skillCeilingBelow value`, true)) {
+      if (finiteAtLeast(c.value, 0, `${at}: ${c.type} value`, true)) {
         if (Number.isFinite(competenceMax) && c.value > competenceMax) {
           err(
             file,
-            `${at}: skillCeilingBelow value must be <= skillLearning.competenceMax`,
+            `${at}: ${c.type} value must be <= skillLearning.competenceMax`,
           );
         }
       }
@@ -302,7 +311,7 @@ function checkEffects(file, where, effects) {
       }
     }
     if (e.type === "raiseSkillCeilingAtLeast") {
-      const competenceMax = balance?.skillLearning?.competenceMax;
+      const competenceMax = balance?.skillLearning?.instructionCap ?? balance?.skillLearning?.competenceMax;
       if (typeof e.skillId !== "string" || e.skillId.trim().length === 0) {
         err(file, `${where}: raiseSkillCeilingAtLeast needs non-empty skillId`);
       }
@@ -312,7 +321,7 @@ function checkEffects(file, where, effects) {
         e.value <= 0 ||
         (Number.isFinite(competenceMax) && e.value > competenceMax)
       ) {
-        err(file, `${where}: raiseSkillCeilingAtLeast value must be finite, > 0 and <= skillLearning.competenceMax`);
+        err(file, `${where}: raiseSkillCeilingAtLeast value must be finite, > 0 and within the instruction cap`);
       }
     }
   }
@@ -491,6 +500,11 @@ function checkPack(file, pack) {
         }
       }
       checkConditions(file, `${where}/${m.id} requirements`, m.requirements);
+      for (const c of Array.isArray(m.requirements) ? m.requirements : []) {
+        if (c?.unmetHint !== undefined && (typeof c.unmetHint !== "string" || !c.unmetHint.trim())) {
+          err(file, `${where}/${m.id}: unmetHint must be a non-blank string`);
+        }
+      }
       if (Array.isArray(m.discoveredIf) && Array.isArray(m.requirements)) {
         const discoveryFlags = new Map(
           m.discoveredIf
@@ -562,6 +576,14 @@ function checkPack(file, pack) {
           }
           if (relationship.performance !== "time" && relationship.performance !== "none") {
             err(file, `${where}/${m.id}: skillRelationship performance must be "time" or "none"`);
+          }
+          if (relationship.doubleSpeedEvery !== undefined &&
+            (relationship.performance !== "time" || !Number.isFinite(relationship.doubleSpeedEvery) || relationship.doubleSpeedEvery <= 0)) {
+            err(file, `${where}/${m.id}: doubleSpeedEvery requires time performance and a finite positive interval`);
+          }
+          if (relationship.pursuitSecPerCompetence !== undefined &&
+            (relationship.performance !== "none" || !Number.isFinite(relationship.pursuitSecPerCompetence) || relationship.pursuitSecPerCompetence <= 0)) {
+            err(file, `${where}/${m.id}: pursuitSecPerCompetence requires a positive number and no time performance`);
           }
           if (relationship.practice !== undefined) {
             const practice = relationship.practice;
@@ -909,7 +931,10 @@ function checkReferences(packs) {
       if (
         node.type === "skillAtLeast" ||
         node.type === "skillKnown" ||
+        node.type === "skillRankAtLeast" ||
+        node.type === "skillRankBelow" ||
         node.type === "skillCeilingBelow" ||
+        node.type === "skillCeilingAtLeast" ||
         node.type === "skillAtCurrentCeiling"
       ) need(skills, node.skillId, file, where, "Skill");
       for (const value of Object.values(node)) refConditions(where, value);
@@ -1130,6 +1155,9 @@ if (balance) {
     if (typeof competenceMax !== "number" || !Number.isFinite(competenceMax) || competenceMax <= 0 || competenceMax > 100) {
       err("balance.json", "skillLearning.competenceMax must be a finite number > 0 and <= 100");
     }
+    if (learning.instructionCap !== undefined && (!Number.isFinite(learning.instructionCap) || learning.instructionCap <= 0 || learning.instructionCap > competenceMax)) {
+      err("balance.json", "skillLearning.instructionCap must be positive and no greater than competenceMax");
+    }
     if (typeof learning.performancePerCompetence !== "number" || !Number.isFinite(learning.performancePerCompetence) || learning.performancePerCompetence < 0) {
       err("balance.json", "skillLearning.performancePerCompetence must be a finite number >= 0");
     }
@@ -1150,6 +1178,11 @@ if (balance) {
         }
         if (typeof tuning.selfTaughtCeiling !== "number" || !Number.isFinite(tuning.selfTaughtCeiling) || tuning.selfTaughtCeiling <= 0 || (Number.isFinite(competenceMax) && tuning.selfTaughtCeiling > competenceMax)) {
           err("balance.json", `${where}.selfTaughtCeiling must be finite, > 0 and <= skillLearning.competenceMax`);
+        }
+        const intermediateThreshold = tuning.intermediateThreshold ?? 50;
+        if (!Number.isFinite(intermediateThreshold) ||
+          intermediateThreshold <= tuning.selfTaughtCeiling || intermediateThreshold > Math.min(competenceMax, 50)) {
+          err("balance.json", `${where}.intermediateThreshold must be above selfTaughtCeiling and at most the default Intermediate milestone`);
         }
         if (typeof tuning.baseRatePerEffectiveHour !== "number" || !Number.isFinite(tuning.baseRatePerEffectiveHour) || tuning.baseRatePerEffectiveHour <= 0) {
           err("balance.json", `${where}.baseRatePerEffectiveHour must be a finite number greater than zero`);
@@ -1233,6 +1266,8 @@ const PACK_FILES = {
     "src/content/story/bandit-camp.json",
     "src/content/story/tower.json",
     "src/content/story/wild-herbs.json",
+    "src/content/story/local-errands.json",
+    "src/content/story/forest-path.json",
   ],
 };
 const EXTRA_PACK_FILES = ["src/content/prologue-expansion.json"];

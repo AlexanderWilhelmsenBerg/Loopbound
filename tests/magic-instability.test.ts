@@ -43,7 +43,7 @@ describe("magic instability and learned sense", () => {
     const before = g.state.loop.resources.mana;
     perform(g);
     expect(g.state.loop.ended).toBeNull();
-    expect(magicInstabilityCue(g.state)).toBeNull();
+    expect(magicInstabilityCue(g.state)).toBe("lingering");
     expect(g.state.loop.resources.mana.eq(before.add(1))).toBe(true);
     const firstMana = g.state.loop.resources.mana;
     perform(g);

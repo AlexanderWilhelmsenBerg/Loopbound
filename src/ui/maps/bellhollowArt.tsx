@@ -1,7 +1,6 @@
 interface BellhollowTerrainProps {
   backLanes: boolean;
   bellLoft: boolean;
-  cartersYard: boolean;
 }
 
 const INK = "#333b32";
@@ -26,20 +25,6 @@ function Tree({ x, y }: { x: number; y: number }) {
   );
 }
 
-function Cottage({ x, y, roof }: { x: number; y: number; roof: string }) {
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <path d="M2 5h18v11H2z" fill={GRASS_DARK} />
-      <path d="M1 6h17v8H1z" fill={INK} />
-      <path d="M2 8h15v5H2z" fill={STONE} />
-      <path d="M4 9h3v2H4zm8 0h3v4h-3z" fill={WOOD} />
-      <path d="M4 0h10v2h2v2h2v2h1v2H0V6h1V4h2V2h1z" fill={INK} />
-      <path d="M5 1h8v2h2v2h2v2H2V5h2V3h1z" fill={roof} />
-      <path d="M4 5h11v1H4z" fill={INK} opacity=".26" />
-    </g>
-  );
-}
-
 const TREES = [
   [1, 7], [10, 2], [23, 1], [36, 3], [48, 0], [58, 3],
   [112, 3], [127, 2], [134, 12], [132, 26], [131, 42],
@@ -48,7 +33,7 @@ const TREES = [
 ] as const;
 
 /** Decorative tile-scale artwork. Discovery flags come from the caller, not from the art. */
-export function BellhollowTerrain({ backLanes, bellLoft, cartersYard }: BellhollowTerrainProps) {
+export function BellhollowTerrain({ backLanes, bellLoft }: BellhollowTerrainProps) {
   return (
     <g aria-hidden="true" pointerEvents="none" shapeRendering="crispEdges">
       <rect width="144" height="96" fill={GRASS} />
@@ -72,10 +57,6 @@ export function BellhollowTerrain({ backLanes, bellLoft, cartersYard }: Bellholl
       <path d="M43 59h5v1h-5zm6 5h7v1h-7zm11 2h4v1h-4zm-5-7h5v1h-5zm9-5h6v1h-6zm12 1h4v1h-4zm-12-9h5v1h-5zm4 17h6v1h-6zm6-14h4v1h-4z" fill={STONE_SHADE} />
 
       {TREES.map(([x, y]) => <Tree key={`${x},${y}`} x={x} y={y} />)}
-      <Cottage x={10} y={30} roof="#98654f" />
-      <Cottage x={35} y={14} roof="#75745f" />
-      <Cottage x={114} y={48} roof="#98654f" />
-      <Cottage x={79} y={74} roof="#8c6b54" />
 
       {/* The well and the gate belong to the public square, not to a stop. */}
       <path d="M59 50h8v2h2v5h-2v2h-8v-2h-2v-5h2z" fill={INK} />
@@ -128,15 +109,6 @@ export function BellhollowTerrain({ backLanes, bellLoft, cartersYard }: Bellholl
           <path d="M-1-8h2v2h2v2h2v1H-5v-1h2v-2h2z" fill="#596e72" />
           <path d="M-2 0h4v5h-4z" fill={INK} />
           <path d="M-1 1h2v2h1v1h-4V3h1z" fill="#d4aa5e" />
-        </g>
-      )}
-      {cartersYard && (
-        <g transform="translate(25 76)" data-map-art="carters-yard">
-          <path d="M-9-4h18v11H-9z" fill={DIRT} />
-          <path d="M-8-4h17v1H-8zm0 0h1v7h-1zm15 0h1v7H7z" fill={WOOD} />
-          <path d="M-5-1H6v5H4v2H2V4h-4v2h-2V4h-1zm11 2h3v1H6z" fill={INK} />
-          <path d="M-4 0H5v3h-9z" fill="#a77d51" />
-          <path d="M-3 1h7v1h-7z" fill="#c69b67" />
         </g>
       )}
     </g>

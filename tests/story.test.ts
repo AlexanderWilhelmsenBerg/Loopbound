@@ -216,6 +216,8 @@ describe("Act 1 story flow through the generic event engine (spec §9/§10)", ()
     skipDialogue(g);
     expect(g.state.loop.worldState["sentry_down"]).toBe(true);
     expect(g.state.loop.worldState["path_open"]).toBe(true);
+    expect(g.visibleActions().map(action => action.id)).not.toContain("act_hide_in_hollow");
+    expect(g.performAction("act_hide_in_hollow", "m_hide")).toBe(false);
 
     expect(g.travelTo("forest_path")).toBe(true);
     g.advanceLoop(2000);

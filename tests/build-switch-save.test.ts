@@ -21,6 +21,8 @@ it.each([
 
   let saved = serializeGameState(prior.state);
   const stable = newTestGame();
+  // The integrated game includes Serah. Model the older target that lacks her ongoing course.
+  if (kind === "action" && methodId === undefined) delete stable.content.actions[id];
   await stable.init({
     name: "memory",
     load: async () => saved,
