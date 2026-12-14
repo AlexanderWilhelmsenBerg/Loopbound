@@ -60,6 +60,7 @@ export type Effect =
   | { type: "transitionLoopState"; machineId: string; to: string }
   | { type: "interruptActiveTask"; actionId?: string; methodIds?: string[]; logText?: string }
   | { type: "forceAction"; actionId: string; autoStart?: boolean; unavailableEndLoop?: { cause: LoopEndCause; headline: string } }
+  | { type: "beginLoopClock" }
   | { type: "scheduleBoundary"; boundaryId: string; delaySec: number }
   | { type: "grantMuscleMemory"; points: number }
   | { type: "grantRecipe"; recipeId: string }

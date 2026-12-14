@@ -41,7 +41,7 @@ export function LocationMap({ title, viewportLabel, description, stopGroup, stop
   const g = game();
   const heading = useId();
   const { loop } = g.state;
-  const light = mapLighting(loop.loopNumber === 1 ? 0 : loop.inLoopClockSec);
+  const light = mapLighting(g.state.flags.wore_amulet_once ? loop.inLoopClockSec : 0);
   const [selectedId, setSelected] = useState(stops[0]?.id);
   const known = stops.filter((stop) => !stop.poi || discoveries.has(stop.poi));
   const selected = known.find((stop) => stop.id === selectedId) ?? known[0];

@@ -639,9 +639,9 @@ function TopBar({ inert = false, onReset }: { inert?: boolean; onReset: () => vo
           className="res-chip world-clock"
           title="World time — advances while you act, travel or study; idle menu time does not count."
         >
-          {loop.loopNumber === 1
-            ? firstBoundLoop ? formatWorldTime(0) : "Before noon"
-            : formatWorldTime(loop.inLoopClockSec)}
+          {g.state.flags.wore_amulet_once
+            ? formatWorldTime(loop.inLoopClockSec)
+            : "Before noon"}
         </span>
         {catastropheForecast &&
           catastropheForecast.stage !== "unknown" &&

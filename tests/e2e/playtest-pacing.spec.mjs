@@ -192,40 +192,38 @@ test("task button keeps the timer separate from retained survey progress", async
   expect(await action.evaluate((button) => parseFloat(button.style.getPropertyValue("--task-progress")))).toBeGreaterThan(0);
 });
 
-test("the amulet binds at noon after the playable opening", async ({ page }) => {
-  test.slow();
+test("first binding starts the civil clock at noon and play advances it", async ({ page }) => {
   await page.clock.install();
   await page.goto("/");
+  await page.getByRole("radio", { name: "Short clock (experimental)", exact: true }).check();
   await page.getByRole("button", { name: "A girl", exact: true }).click();
   await dismissDialogue(page);
   const clock = page.locator(".world-clock");
   await expect(clock).toHaveText("Before noon");
-  // Place a fresh save just before the orchard raid. Use the normal tasks and
-  // dialogue from that boundary through the first reset.
+
   const save = await readExport(page);
-  save.loop.inLoopClockSec = save.loop.doomClock.elapsedSec = 45 * 60 - 1;
+  save.flags.prologue_played = true;
+  save.loop.currentRegionId = "amulet_hollow";
+  save.loop.worldState.left_orchard = true;
+  save.loop.resolvedBoundaries.push("evt_orchard_raid");
+  save.loop.inLoopClockSec = save.loop.doomClock.elapsedSec = 90 * 60;
+  save.loop.unlockedActions.push("act_wear_amulet");
   await importPacingSave(page, save);
   await page.getByRole("navigation", { name: "Game screens" }).getByRole("button", { name: /World/ }).click();
-  await page.locator("#world-action-act_walk_with_wren button").first().click();
-  await page.clock.runFor(2_000);
-  await expect(page.locator(".dialogue-box")).toBeVisible();
-  await dismissDialogue(page);
-  const follow = page.locator("#world-action-act_follow_bandits button").first();
-  await expect(follow).toBeVisible();
-  await follow.click();
-  await page.clock.runFor(35_000);
-  await dismissDialogue(page);
-
-  await page.locator("#world-action-act_search_hollow button").first().click();
-  await page.clock.runFor(12_000);
-  await dismissDialogue(page);
-  await expect(clock).toHaveText("Before noon");
   await page.locator("#world-action-act_wear_amulet button").first().click();
   await page.clock.runFor(4_000);
   await expect(page.locator(".dialogue-box")).toContainText("The clasp clicks shut");
   await expect(clock).toHaveText("Day 1 · 12:00");
-  await dismissDialogue(page);
-  await page.getByRole("button", { name: /Begin Loop 2/ }).click();
+
   await dismissDialogue(page);
   await expect(clock).toHaveText("Day 1 · 12:00");
+  const bound = await readExport(page);
+  expect(bound.loop.loopNumber).toBe(1);
+  expect(bound.loop.doomClock).toMatchObject({ elapsedSec: 0, totalDurationSec: 12 * 3600 });
+  expect(bound.loop.inLoopClockSec).toBe(0);
+
+  await page.getByRole("navigation", { name: "Game screens" }).getByRole("button", { name: /World/ }).click();
+  await page.locator("#world-action-act_hide_in_hollow button").first().click();
+  await page.clock.runFor(3_000);
+  await expect(clock).toHaveText(/Day 1 · 12:0[1-9]/);
 });

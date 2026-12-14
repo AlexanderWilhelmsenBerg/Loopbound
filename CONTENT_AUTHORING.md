@@ -658,6 +658,13 @@ arm an exact loop-local boundary relative to the current physical clock:
 { "type": "scheduleBoundary", "boundaryId": "hollow_sentry_first_search", "delaySec": 1500 }
 ```
 
+The first amulet binding uses `{ "type": "beginLoopClock" }` to establish
+the timed loop after the opening acts. It starts both elapsed clocks at
+zero and keeps pending relative appointments at their remaining delays.
+Put the effect before binding schedules new boundaries. The opening
+actions and discoveries still belong to the same character and save.
+
+
 Target it with `{ "type": "scheduledBoundary", "boundaryId": "hollow_sentry_first_search" }`.
 Scheduled boundaries are serialized as loop-local physical state, partition live progression
 exactly like strict absolute boundaries, and are cleared at their due instant even when the

@@ -129,7 +129,7 @@ export function settleLoop(
       loopNumber: 1,
       cause,
       headline: headline ?? CAUSE_HEADLINES[cause],
-      flavor: "The evening starts over. Without the amulet, nothing follows you back.",
+      flavor: "The day starts over. Without the amulet, nothing follows you back.",
       inLoopDurationSec: loop.inLoopClockSec,
       muscleMemory: { total: D(0), perAction: [] },
       aptitude: [],

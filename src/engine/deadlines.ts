@@ -14,6 +14,19 @@ const EPSILON = 1e-6;
 
 const SCHEDULED_BOUNDARY_PREFIX = "engine:scheduledBoundary:";
 
+/** Establish the playable loop’s origin after a timed opening scene. */
+export function beginLoopClock(state: GameState): void {
+  const loop = state.loop;
+  const priorElapsed = loop.inLoopClockSec;
+  loop.inLoopClockSec = 0;
+  loop.doomClock.elapsedSec = 0;
+  for (const [key, due] of Object.entries(loop.worldState)) {
+    if (key.startsWith(SCHEDULED_BOUNDARY_PREFIX) && typeof due === "number") {
+      loop.worldState[key] = Math.max(0, due - priorElapsed);
+    }
+  }
+}
+
 export function scheduleBoundary(
   state: GameState,
   boundaryId: string,

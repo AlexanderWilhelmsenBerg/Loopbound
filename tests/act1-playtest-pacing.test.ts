@@ -47,6 +47,29 @@ function memoryAdapter(): SaveAdapter {
 }
 
 describe("fresh-save loop pacing presets", () => {
+  it("starts the timed first loop and its sentry schedule when the amulet binds", () => {
+    const g = start("shortClock");
+    setTime(g, 90 * 60);
+    g.state.loop.currentRegionId = "amulet_hollow";
+    g.state.loop.worldState.left_orchard = true;
+    g.state.loop.resolvedBoundaries.push("evt_orchard_raid");
+    g.state.loop.unlockedActions.push("act_wear_amulet");
+    expect(g.performAction("act_wear_amulet", "m_wear")).toBe(true);
+    g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec);
+    expect(g.activeDialogue?.def.id).toBe("dlg_amulet_bound");
+    expect(g.state.loop.inLoopClockSec).toBe(0);
+    expect(g.state.loop.doomClock).toMatchObject({ elapsedSec: 0, totalDurationSec: shortEnd });
+    expect(g.state.loop.worldState["engine:scheduledBoundary:hollow_sentry_first_search"]).toBe(1500);
+    expect(g.state.loop.ended).toBeNull();
+    skipDialogue(g);
+    expect(g.importSave(g.exportSave())).toBe(true);
+    expect(g.state.loop.doomClock.elapsedSec).toBe(0);
+    expect(g.performAction("act_hide_in_hollow", "m_hide")).toBe(true);
+    g.advanceLoop(60);
+    expect(g.state.loop.inLoopClockSec).toBe(60);
+    expect(g.state.loop.doomClock.elapsedSec).toBe(60);
+  });
+
   it.each([
     ["standard", standardEnd, 36 * 3600],
     ["shortClock", shortEnd, shortLock],

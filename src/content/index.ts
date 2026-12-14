@@ -278,7 +278,7 @@ function patchedAct1Pack(): ContentPack {
   const shadow = pack.actions?.find((action) => action.id === "act_follow_bandits");
   if (shadow) {
     shadow.displayName = "Shadow the bandits";
-    shadow.description = "Torchlight, moving fast toward the treeline. Stay low. Stay quiet. Do not lose them.";
+    shadow.description = "Boots moving fast toward the treeline. Stay low. Stay quiet. Do not lose them.";
   }
 
   const orchardStranded = pack.storyEvents?.find((event) => event.id === "evt_orchard_stranded");
@@ -309,7 +309,7 @@ function patchedAct1Pack(): ContentPack {
       lines: [
         {
           speaker: "narration",
-          text: "The clasp clicks shut. The stone goes colder than the night — then still. Nothing rewinds. You are still here.",
+          text: "The clasp clicks shut. The stone is cold against your skin. Noon light catches on the wet roots. Nothing rewinds. You are still here.",
         },
         {
           speaker: "narration",

@@ -8,7 +8,7 @@ The opening screen offers **Standard** and **Short clock (experimental)** before
 | Short clock | 5h | 12h | 120h |
 
 The table uses elapsed time. The civil clock starts at noon when the
-amulet binds. On Short Clock, the rescue cutoff falls at 17:00 on Day 1
+amulet binds. The timed opening takes place before that origin. On Short Clock, the rescue cutoff falls at 17:00 on Day 1
 and the catastrophe falls at 00:00 on Day 2. A rescue must **finish** before coupling; a tie loses. Selecting a preset does not reveal the story's deadlines in the HUD. The clock remains idle when no task is active. Missing the rescue does not end the run or seal the tower: visit the chamber to observe the failure, investigate, and carry the evidence into the next loop. Physical access and resources still reset.
 
 ### Forecasts earned in play

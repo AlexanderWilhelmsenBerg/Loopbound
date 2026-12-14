@@ -1702,6 +1702,9 @@
       ],
       "effects": [
         {
+          "type": "beginLoopClock"
+        },
+        {
           "type": "setFlag",
           "flag": "wore_amulet_once",
           "value": true
