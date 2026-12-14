@@ -11,14 +11,14 @@ describe("location-focused Act 1 authoring packs", () => {
     const act1 = composeAct1SourcePack();
 
     expect(act1.packId).toBe("act1_kidnapping");
-    expect(act1.npcs).toHaveLength(8);
+    expect(act1.npcs).toHaveLength(10);
     expect(act1.npcs?.find((npc) => npc.id === "sema")?.name).toBe("Old Sema");
     expect(act1.regions).toHaveLength(1);
-    expect(act1.actions).toHaveLength(84);
-    expect(act1.storyEvents).toHaveLength(87);
-    expect(act1.dialogues).toHaveLength(38);
+    expect(act1.actions).toHaveLength(90);
+    expect(act1.storyEvents).toHaveLength(96);
+    expect(act1.dialogues).toHaveLength(44);
     expect(act1.loreFragments).toHaveLength(5);
-    expect(act1.journalTopics).toHaveLength(40);
+    expect(act1.journalTopics).toHaveLength(44);
     expect(act1.deposits).toHaveLength(2);
 
     expect(act1.actions?.[0]?.id).toBe("act_search_hedgerow");

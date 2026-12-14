@@ -11,6 +11,7 @@ The repository content lives under `src/content/`:
 - `story/orchard.json` — Orchard Row opening, gathering, friendship lesson and raid.
 - `story/hollow.json` — amulet discovery, binding, sentry and Hollow progression.
 - `story/bellhollow.json` — town conversations, tutors and Bellhollow knowledge.
+- `story/local-errands.json` — the charcoal load and storm bell quests across Bellhollow and Forest Path.
 - `story/bandit-camp.json` — camp investigation, patrol intelligence and bandit clues.
 - `story/tower.json` — tower investigation, ritual evidence, Vane and endings.
 - `story/order.json` — preserves action/event/dialogue presentation order when the story files are composed; normally leave it alone unless intentionally reordering content.

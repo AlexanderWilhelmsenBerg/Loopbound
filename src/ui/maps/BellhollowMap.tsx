@@ -8,11 +8,11 @@ import "./bellhollowMap.css";
 const REGION_ID = "village_bellhollow";
 
 const stops = [
-  { id: "market", name: "Market square", x: 46, y: 62, actions: ["act_listen_gossip", "act_buy_travel_provisions"] },
+  { id: "market", name: "Market square", x: 46, y: 62, actions: ["act_listen_gossip", "act_buy_travel_provisions", "act_ask_poll_about_charcoal", "act_deliver_orm_charcoal", "act_inspect_pike_storm_bell"] },
   { id: "study", name: "Sema’s study hall", x: 99, y: 45, actions: ["act_lecture_glyphs", "act_ask_sema_about_archive", "act_deliver_sema_materials", "act_read_magic_foundation_glyphs"] },
   { id: "herbs", name: "Maren’s bench", x: 105, y: 80, actions: ["act_lecture_life", "act_learn_mycology_from_maren", "act_maren_treat_wounds", "act_maren_request_wild_herbs", "act_maren_lay_out_wild_herbs", "act_brew_trail_dressing", "act_brew_known_trail_dressing"] },
   { id: "backLanes", name: "Back Lanes", x: 29, y: 26, poi: "poi_bellhollow_back_lanes" },
-  { id: "bellLoft", name: "Bell Loft", x: 70, y: 28, poi: "poi_bellhollow_bell_loft" },
+  { id: "bellLoft", name: "Bell Loft", x: 70, y: 28, poi: "poi_bellhollow_bell_loft", actions: ["act_fix_pike_rope_guide"] },
   { id: "cartersYard", name: "Carter’s Yard", x: 25, y: 84, poi: "poi_bellhollow_carters_yard" },
 ] as const;
 
@@ -23,8 +23,7 @@ export function BellhollowMap() {
   const { loop, meta } = g.state;
   if (loop.currentRegionId !== REGION_ID || loop.ended || g.forcedAction()) return null;
 
-  // Remount the local selection on a new loop; discovery still comes from the
-  // existing persistent survey, never from opening or clicking the map.
+  // Remount the selection on a new loop while keeping discoveries in the save.
   return <VillageMap key={loop.loopNumber} gender={meta.protagonistGender ?? "boy"} totalLoops={meta.totalLoops} />;
 }
 
@@ -33,6 +32,9 @@ function VillageMap({ gender, totalLoops }: { gender: "boy" | "girl"; totalLoops
   const heading = useId();
   const [selectedId, setSelectedId] = useState<StopId>("market");
   const discoveries = new Map(revealedMilestones(g.state, g.content, REGION_ID).map((m) => [m.id, m]));
+  for (const milestone of g.content.regions[REGION_ID]?.exploration?.milestones ?? []) {
+    if (g.state.persistent.journal.topics.includes(milestone.id)) discoveries.set(milestone.id, milestone);
+  }
   const known = stops.filter((stop) => !("poi" in stop) || discoveries.has(stop.poi));
   const selected = known.find(({ id }) => id === selectedId) ?? stops[0];
   const entry = "poi" in selected ? discoveries.get(selected.poi) : undefined;
@@ -81,7 +83,8 @@ function VillageMap({ gender, totalLoops }: { gender: "boy" | "girl"; totalLoops
           </div>
           <div className="bellhollow-map-details" aria-live="polite">
             <strong>{selected.name}</strong>
-            {entry ? <p>{g.template(entry.hint)}</p> : links.length > 0 ? (
+            {entry && <p>{g.template(entry.hint)}</p>}
+            {links.length > 0 ? (
               <ul>
                 {links.map((action) => (
                   <li key={action.id}>
@@ -95,7 +98,7 @@ function VillageMap({ gender, totalLoops }: { gender: "boy" | "girl"; totalLoops
                   </li>
                 ))}
               </ul>
-            ) : <p>No known actions for this stop right now.</p>}
+            ) : !entry && <p>No known actions for this stop right now.</p>}
           </div>
         </div>
       </div>
