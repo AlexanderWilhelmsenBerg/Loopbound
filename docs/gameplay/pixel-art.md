@@ -1,18 +1,32 @@
 # Act I pixel art
 
 The World view has illustrated 1152 × 768 maps for the Hollow and Bellhollow.
-Zoom and drag to look around. The pin list offers keyboard and touch access to
-the same places. Browsing takes no loop time. Pins and landmark artwork follow
-the protagonist's discoveries. The tavern, ordinary cottages, kiln, yards
-and their furnishings are map scenery. They have no associated interactions.
+Zoom and drag to look around or use the list of known places. Browsing takes no
+loop time. Pins and landmark artwork follow the protagonist's discoveries.
+
+## Layout
+
+- **The Hollow.** A continuous dirt trail runs from the south approach to the
+  western watch. Branches take the player to the crossing, deer trail, shrine,
+  campsite, and the spring and herb bank. The root hollow sits in a pocket
+  beside the fork. The ruin pieces appear once the stones are known.
+- **Bellhollow.** The south gate opens onto a cobbled street from the market to
+  the north road. Smaller lanes lead to private yards and named destinations.
+  The millstream on the west edge powers the working watermill, and the cart
+  lane reaches the mill yard and the gate of its fenced wheat acre. The mill
+  and wheat are scenery. The abandoned Old Mill remains a separate destination.
+
+The compositor draws route surfaces before adding buildings, woodland, and
+props. The pin coordinates shared by both layouts and the UI live in
+[locationMapLayout.json](../../src/ui/maps/locationMapLayout.json).
 
 ## Sources
 
 - [Cainos, Pixel Art Top Down – Basic v1.2.3](https://cainos.itch.io/pixel-art-top-down-basic)
-  supplies the trees, grass, paving, and stone props. The Hollow uses the split
-  stone ring, broken pillar, carved slab, and rubble already in the pack.
+  supplies the trees, grass, and stone props. The Hollow uses the carved
+  slab, broken pillars, and rubble already in the pack.
 - [Tiny Tileset, Village LITE](https://tinytileset.itch.io/village-forest-tileset-free)
-  supplies the cottages and village props. Loopbound adds custom layouts,
+  supplies village props. Loopbound adds the cobblestones, wheat, watermill,
   architecture, the market awnings, fences and furnishings where needed.
 - [Eris Esra, Character Templates Pack v4.2](https://erisesra.itch.io/character-templates-pack)
   supplies the base character poses. Loopbound adds clothing, the amulet, hair

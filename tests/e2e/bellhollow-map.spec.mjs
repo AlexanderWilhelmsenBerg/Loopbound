@@ -134,6 +134,8 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
   await expect(hollowStops.getByRole("button", { name: "Cold Spring" })).toHaveCount(0);
   await expect(hollow.locator('[data-map-art="cold-spring"]')).toHaveCount(0);
   await expect(hollow.locator('[data-map-art="shrine"]')).toHaveCount(0);
+  await expect(hollow.locator('[data-map-art="herb-banks"]')).toHaveCount(0);
+  await expect(hollow.locator('[data-map-art="deer-trail"]')).toHaveCount(0);
   await expect(hollowStops.getByRole("button", { name: "Shrine Stones" })).toHaveCount(0);
   const hollowZoom = hollow.getByRole("group", { name: "Hollow map zoom" });
   await hollowZoom.getByRole("button", { name: "Zoom in" }).click();
@@ -208,11 +210,15 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
   // A remembered campsite still points to the faster sword action next loop.
   save.loop.currentRegionId = "amulet_hollow";
   save.flags.hollow_campsite_known = true;
-  save.persistent.journal.topics.push("poi_hollow_shrine");
+  save.persistent.journal.topics.push("poi_hollow_shrine", "poi_hollow_herb_banks", "poi_hollow_game_trail");
   save.flags.known_old_campsite_sword = true;
   await importSave();
   await expect(hollowStops.getByRole("button", { name: "Shrine Stones" })).toBeVisible();
   await expect(hollow.locator('[data-map-art="shrine"]')).toBeVisible();
+  await expect(hollowStops.getByRole("button", { name: "Herb Banks" })).toBeVisible();
+  await expect(hollowStops.getByRole("button", { name: "Deer Trail" })).toBeVisible();
+  await expect(hollow.locator('[data-map-art="herb-banks"]')).toBeVisible();
+  await expect(hollow.locator('[data-map-art="deer-trail"]')).toBeVisible();
   if (process.env.HOLLOW_SCREENSHOT) await hollow.screenshot({ path: process.env.HOLLOW_SCREENSHOT });
   await hollowStops.getByRole("button", { name: "Old Hunter’s Campsite" }).click();
   await hollow.getByRole("link", { name: "Get sword", exact: true }).click();

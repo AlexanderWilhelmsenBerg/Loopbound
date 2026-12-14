@@ -10,10 +10,10 @@ travel costs, set save flags, or model who is physically present at a site.
 
 - The 1152 × 768 pixel canvas fits its viewport. Zoom up to 400% and drag to
   reach any edge. Fit map brings the whole village back into view.
-- The gate, back lanes and market connect neighborhoods with a tavern, kiln,
-  houses, laundry lines, and walled yards. The three public destinations have
-  distinct artwork for the market awning, study hall, and herb canopy. The
-  ordinary buildings and yards are scenery.
+- The cobbled main street connects the south gate, market square, and north
+  road. Smaller lanes reach the study hall, Maren's bench, and residential
+  yards. A cart spur leads to the west mill yard and the wheat field gate.
+  The tavern, houses, field, and watermill are scenery.
 - The standing character frame and palette are shared with the main sprite.
   The map places it by the entrance to signify being in Bellhollow, not at the
   currently selected stop.
