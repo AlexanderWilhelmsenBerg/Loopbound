@@ -1,4 +1,4 @@
-# Bellhollow village map: first playable slice
+# Bellhollow village map
 
 This is a presentation-only (Lane B) prototype inside World after ordinary
 travel to Bellhollow. Bellhollow remains one region. Selecting a marker or
@@ -8,23 +8,25 @@ travel costs, set save flags, or model who is physically present at a site.
 
 ## Art kit
 
-- A 144×96 logical grid renders up to 288×192 CSS pixels.
+- The 144×96 logical grid fits its viewport. Zoom up to 400% and drag to
+  reach any edge. Fit map brings the whole village back into view.
 - Terrain covers the gate, lanes and square. Its three public destinations use
   distinct artwork: market awning, study hall windows and herb canopy.
 - The standing character frame and palette are shared with the main sprite.
   The map places it by the entrance to signify being in Bellhollow, not at the
   currently selected stop.
-- The Back Lanes, Bell Loft and Carter's Yard use separate art groups and
-  controls. The existing survey milestones reveal both together, survive a
-  reset, and require no new persistence fields. Public decorative cottages
-  aren't interactable addresses.
+- The Back Lanes and Bell Loft use separate art groups and controls. The lanes
+  shorten the route to Bellhollow. The loft holds Orren's bell repair. The
+  existing discoveries survive a reset. The Carter's Yard remains a survey
+  note, with no place marker. Add an address when an authored action, route
+  or later quest uses it.
 - Labels and touch/keyboard controls are outside the art. The numbered list
   duplicates map selection without relying on the graphic or on color.
 
-The district map and regional atlas are unchanged. Expand next when the
-village prototype reads well on a phone; continue to keep district travel,
-known landmarks and current-loop events separate. Add timed walking or NPC
-schedule mechanics only as a later gameplay slice.
+The Routes screen uses the same zoom and drag controls with a list of known
+destinations. Choosing another place brings it into view at the current zoom.
+Use Center to return to the selected place after dragging away from it.
+The Travel button starts the existing physical journey.
 
 ## Bellhollow and Forest Path errands
 

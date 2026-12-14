@@ -70,6 +70,12 @@ function repair(state: GameState): void {
   state.persistent = { ...blank, ...state.persistent };
   state.persistent.muscleMemory = { ...blank.muscleMemory, ...state.persistent.muscleMemory };
   state.persistent.journal = { ...blank.journal, ...state.persistent.journal };
+  const meetings = state.persistent.journal.lastSpokeWith;
+  state.persistent.journal.lastSpokeWith = Object.fromEntries(
+    Object.entries(meetings && typeof meetings === "object" && !Array.isArray(meetings) ? meetings : {})
+      .filter(([id, meeting]) => id && meeting && typeof meeting.regionId === "string" &&
+        meeting.regionId.length > 0 && Number.isInteger(meeting.loopNumber) && meeting.loopNumber > 0)
+  );
   state.persistent.loopHistory = Array.isArray(state.persistent.loopHistory)
     ? state.persistent.loopHistory.filter((record) => record && Number.isFinite(record.loopNumber))
     : [];

@@ -20,6 +20,9 @@ test("Journal guides a quest, remembers the clue, and compares the next loop", a
   const main = journal.getByRole("region", { name: "Main quest" });
   await expect(main).toContainText("Walk with Kestrel");
   await expect(journal).not.toContainText("tower");
+  await section("People");
+  await expect(journal.getByRole("region", { name: "Kestrel" })).toContainText("My best friend");
+  await expect(journal.getByRole("region", { name: "Orren Pike" })).toHaveCount(0);
 
   await open(/Settings/);
   const exportFile = page.waitForEvent("download");
@@ -55,6 +58,11 @@ test("Journal guides a quest, remembers the clue, and compares the next loop", a
   await closeDialogue();
 
   await open(/Journal/);
+  await section("People");
+  const orren = journal.getByRole("region", { name: "Orren Pike" });
+  await expect(orren).toContainText("Last spoke in Bellhollow · This loop");
+  await orren.getByText("Where the storm bell catches", { exact: true }).click();
+  await expect(orren).toContainText("crooked guide");
   await section("Notes");
   await expect(unread).toHaveCount(0);
   await journal.getByRole("searchbox", { name: "Search notes" }).fill("crooked guide");
@@ -78,6 +86,14 @@ test("Journal guides a quest, remembers the clue, and compares the next loop", a
   await expect(page.locator(".world-clock")).toHaveText(afterReset);
 
   await open(/Journal/);
+  await section("People");
+  await journal.getByRole("searchbox", { name: "Find a person" }).fill("Orren");
+  await expect(orren).toContainText("Last spoke in Bellhollow · Loop 2");
+  await expect(journal.getByRole("region", { name: "Kestrel" })).toHaveCount(0);
+  await orren.getByRole("button", { name: "Show last location" }).click();
+  await expect(page.getByRole("heading", { name: "Bellhollow" })).toBeFocused();
+  await expect(page.locator(".world-clock")).toHaveText(afterReset);
+  await open(/Journal/);
   await section("Loops");
   await expect(journal.getByRole("region", { name: "This loop" })).toContainText("From Loop 2");
   const history = journal.locator(".journal-history");
@@ -86,7 +102,7 @@ test("Journal guides a quest, remembers the clue, and compares the next loop", a
   await expect(history.getByText("Where the storm bell catches")).toBeVisible();
   for (const width of [320, 375, 414, 768]) {
     await page.setViewportSize({ width, height: 780 });
-    for (const name of ["Quests", "Notes", "Loops"]) {
+    for (const name of ["Quests", "Notes", "People", "Loops"]) {
       await section(name);
       expect(await journal.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
