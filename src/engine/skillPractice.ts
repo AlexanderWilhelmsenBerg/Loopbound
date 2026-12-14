@@ -6,7 +6,7 @@ import {
   classifySkillLearningState,
   fixedSkillChallengeRelevance,
   getSkillCompetence,
-  getSkillCeiling,
+  getOrdinarySkillPracticeCeiling,
   isSkillKnown,
   setSkillKnown,
   skillPracticeEpisodeGainKey,
@@ -281,7 +281,7 @@ export function resolveSkillPracticeEpisode(
   const rawGain = Number(state.loop.worldState[gainKey] ?? 0);
   const gain = Number.isFinite(rawGain) && rawGain > 0 ? rawGain : 0;
   const competence = getSkillCompetence(state, skill.id);
-  const ceiling = getSkillCeiling(state, content, skill.id);
+  const ceiling = getOrdinarySkillPracticeCeiling(state, content, skill.id);
   const finalReason: SkillLearningReason =
     competence >= ceiling
       ? "selfTaughtLimit"

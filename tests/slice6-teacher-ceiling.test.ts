@@ -26,6 +26,19 @@ import { skipDialogue, veteranTestGame } from "./helpers";
 const SKILL = "swordsmanship";
 const SOURCE = "serah_swordsmanship_source_known";
 const DEMO = "serah_swordsmanship_demo_complete";
+const COURSE = "act_continue_sword_training_with_serah";
+const COURSE_CUE = "Serah marked the point where you overreach. Show her your form when you return, then take a shift with the watch to practice where you left off.";
+
+function nextSerahShift(g: ReturnType<typeof veteranTestGame>) {
+  g.state.flags.bandit_wall_cleared = true;
+  g.voluntaryReset();
+  g.beginNextLoop();
+  skipDialogue(g);
+  g.state.loop.currentRegionId = "village_bellhollow";
+  expect(g.performAction("act_show_serah_current_form")).toBe(true);
+  g.advanceLoop(300);
+  expect(g.performAction(COURSE)).toBe(true);
+}
 
 function knowSkill(g: ReturnType<typeof veteranTestGame>, competence = 25): void {
   g.state.persistent.progress[skillKnownKey(SKILL)] = 1;
@@ -285,7 +298,7 @@ describe("Slice 6 teacher-raised ceiling lesson", () => {
     expect(g.state.loop.log.some((entry) => entry.title === "Learning potential raised")).toBe(true);
     expect(g.state.loop.log).toContainEqual(
       expect.objectContaining({
-        text: "Serah marked the point where you overreach. Her Intermediate sword drill can be practiced with the watch or with the scavenged sword.",
+        text: COURSE_CUE,
       })
     );
     expect(g.state.loop.log.map((entry) => entry.text).join(" ")).not.toMatch(
@@ -313,9 +326,7 @@ describe("Slice 6 teacher-raised ceiling lesson", () => {
     expect(getSkillLearningSnapshot(g.state, g.content, SKILL)?.state).toBe("Self-taught limit reached");
 
     const playerVisibleCompletion = g.state.loop.log.map((entry) => entry.text).join(" ");
-    expect(playerVisibleCompletion).toContain(
-      "Serah marked the point where you overreach. Her Intermediate sword drill can be practiced with the watch or with the scavenged sword."
-    );
+    expect(playerVisibleCompletion).toContain(COURSE_CUE);
     expect(playerVisibleCompletion).not.toMatch(
       /further suitable practice can teach|practice is teaching you again|more room to teach/i
     );
@@ -371,8 +382,8 @@ describe("Slice 6 teacher-raised ceiling lesson", () => {
 
     const fresh = applySkillPractice(g.state, g.content, drill, 3_600, 1)!;
     expect(fresh.before).toBe(25);
-    expect(fresh.after).toBeCloseTo(26.690154502351294, 10);
-    expect(fresh.gain).toBeGreaterThan(0);
+    expect(fresh.after).toBe(25);
+    expect(fresh.gain).toBe(0);
   });
 
   it("only acknowledges renewed learning after a resolved positive Skill gain, exactly once", () => {
@@ -382,15 +393,13 @@ describe("Slice 6 teacher-raised ceiling lesson", () => {
     expect(g.state.loop.log.some((entry) => entry.text === "Practice is teaching you again.")).toBe(false);
 
     skipDialogue(g);
-    g.state.loop.currentRegionId = "amulet_hollow";
-    g.state.loop.worldState.has_sword = true;
-    expect(g.performAction("act_train_swordplay", "m_drill")).toBe(true);
-    g.advanceLoop(600);
+    expect(g.performAction(COURSE)).toBe(true);
+    g.advanceLoop(8 * 3600);
     expect(g.state.loop.log.filter((entry) => entry.text === "Practice is teaching you again.")).toHaveLength(1);
 
-    expect(g.performAction("act_train_swordplay", "m_drill")).toBe(true);
-    g.advanceLoop(600);
-    expect(g.state.loop.log.filter((entry) => entry.text === "Practice is teaching you again.")).toHaveLength(1);
+    nextSerahShift(g);
+    g.advanceLoop(8 * 3600);
+    expect(g.state.loop.log.filter((entry) => entry.text === "Practice is teaching you again.")).toHaveLength(0);
   });
 
   it("does not lose the renewed-learning acknowledgement when the first productive attempt is cancelled", () => {
@@ -399,23 +408,20 @@ describe("Slice 6 teacher-raised ceiling lesson", () => {
     g.advanceLoop(1800);
     skipDialogue(g);
 
-    g.state.loop.currentRegionId = "amulet_hollow";
-    g.state.loop.worldState.has_sword = true;
-
-    expect(g.performAction("act_train_swordplay", "m_drill")).toBe(true);
+    expect(g.performAction(COURSE)).toBe(true);
     g.advanceLoop(60);
     expect(getSkillCompetence(g.state, SKILL)).toBeGreaterThan(25);
     g.cancelTask();
     expect(g.state.loop.activeTask).toBeNull();
     expect(g.state.loop.log.filter((entry) => entry.text === "Practice is teaching you again.")).toHaveLength(0);
 
-    expect(g.performAction("act_train_swordplay", "m_drill")).toBe(true);
-    g.advanceLoop(600);
+    nextSerahShift(g);
+    g.advanceLoop(8 * 3600);
     expect(g.state.loop.log.filter((entry) => entry.text === "Practice is teaching you again.")).toHaveLength(1);
 
-    expect(g.performAction("act_train_swordplay", "m_drill")).toBe(true);
-    g.advanceLoop(600);
-    expect(g.state.loop.log.filter((entry) => entry.text === "Practice is teaching you again.")).toHaveLength(1);
+    nextSerahShift(g);
+    g.advanceLoop(8 * 3600);
+    expect(g.state.loop.log.filter((entry) => entry.text === "Practice is teaching you again.")).toHaveLength(0);
   });
 
   it("does not make an already challenge-irrelevant west sentry educational again", () => {
@@ -427,7 +433,7 @@ describe("Slice 6 teacher-raised ceiling lesson", () => {
     expect(skillPracticeRelevance(g.state, g.content, action, method)).toBe(0);
     const before = getSkillCompetence(g.state, SKILL);
     const result = applySkillPractice(g.state, g.content, method, 600, 0)!;
-    expect(result).toMatchObject({ gain: 0, reason: "challengeIrrelevant" });
+    expect(result).toMatchObject({ gain: 0, relevance: 0 });
     expect(getSkillCompetence(g.state, SKILL)).toBe(before);
   });
 

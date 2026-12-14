@@ -16,7 +16,7 @@ const SWORDSMANSHIP_KEY = skillCompetenceKey(SWORDSMANSHIP);
 describe("Slice 4 mundane Skill foundation", () => {
   it("indexes Swordsmanship alongside the Sneaking foundation and preserves its per-Skill balance", () => {
     const content = loadContent();
-    expect(content.skills[SWORDSMANSHIP]).toEqual({
+    expect(content.skills[SWORDSMANSHIP]).toMatchObject({
       id: SWORDSMANSHIP,
       name: "Swordsmanship",
       description: expect.stringContaining("sword drills"),
@@ -46,6 +46,9 @@ describe("Slice 4 mundane Skill foundation", () => {
       new Set([
         "skillAtLeast",
         "skillKnown",
+        "skillRankAtLeast",
+        "skillRankBelow",
+        "skillCeilingAtLeast",
         "skillCeilingBelow",
         "skillAtCurrentCeiling",
         "raiseSkillCeilingAtLeast",

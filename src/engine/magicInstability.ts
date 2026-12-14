@@ -1,6 +1,6 @@
 import type { ActionMethod, ContentIndex } from "../model/content";
 import type { GameState, SchoolId } from "../model/types";
-import { getSkillCeiling, getSkillCompetence, isSkillKnown, learnedSkillSpeed, setSkillCompetence, setSkillKnown, skillLoopGainKey } from "./skills";
+import { getSkillPracticeCeiling, getSkillCompetence, isSkillKnown, learnedSkillSpeed, setSkillCompetence, setSkillKnown, skillLoopGainKey } from "./skills";
 
 export const MAGIC_SENSE_SKILL = "magic_sense";
 export const PRACTICED_MAGIC_SENSE = 10;
@@ -87,7 +87,7 @@ export function applyMagicInstability(state: GameState, delta: number): boolean 
 
 function improveSense(state: GameState, content: ContentIndex, target: number): boolean {
   const before = getSkillCompetence(state, MAGIC_SENSE_SKILL);
-  const ceiling = getSkillCeiling(state, content, MAGIC_SENSE_SKILL);
+  const ceiling = getSkillPracticeCeiling(state, content, MAGIC_SENSE_SKILL);
   if (ceiling <= 0) return false;
   const after = Math.max(before, Math.min(ceiling, target));
   if (after > before) {

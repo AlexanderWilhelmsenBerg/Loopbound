@@ -20,6 +20,11 @@ export const rememberedTaskEvidence: Record<string, TaskEvidence[]> = {
   act_learn_hunting_from_toren: [flag("hunting_curriculum_known")],
   act_learn_field_dressing_from_toren: [flag("field_dressing_known")],
   act_learn_listening_step_from_serah: [topic("topic_serah_listening_step")],
+  act_notice_brandon: [topic("topic_brandon_cooperage")],
+  act_ask_brandon_about_timing: [topic("topic_brandon_timing")],
+  act_detect_shrine_residue: [topic("topic_detect_shrine_residue")],
+  act_detect_tower_residue: [topic("topic_detect_tower_residue")],
+  act_ask_witch_about_tower_pull: [topic("topic_witch_tower_pull")],
   act_taste_hollow_lanterncap: [flag("hollow_lanterncap_known")],
   act_ask_sema_about_archive: [flag("sema_commission_known")],
   act_show_sema_lanterncap: [flag("sema_lanterncap_rejected")],
@@ -58,6 +63,10 @@ export const rememberedTaskEvidence: Record<string, TaskEvidence[]> = {
   act_tower_field_library: ALL_SCHOOLS.map((school) => flag(`magic_${school}_tier_4_known`)),
   act_vane_master_folios: ALL_SCHOOLS.map((school) => flag(`magic_${school}_tier_5_known`)),
 };
+
+for (const skillId of ["swordsmanship", "sneaking", "tracking", "hunting", "mycology", "herbology", "alchemy", "magic_sense"]) {
+  rememberedTaskEvidence[`act_learn_technique_${skillId}`] = [topic(`topic_technique_${skillId}`)];
+}
 
 /** These facts have several sources (including older versions of the game).
  * Only the action that actually finished can be filed under its name. */

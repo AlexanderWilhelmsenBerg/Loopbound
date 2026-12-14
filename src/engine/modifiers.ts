@@ -8,9 +8,30 @@ import type {
   MasteryCurveConfig,
   TravelEdge,
 } from "../model/content";
-import type { GameState, SchoolId } from "../model/types";
+import { resolveActionSemantics } from "../model/content";
+import type { ActiveTask, GameState, SchoolId } from "../model/types";
 import { allConditionsMet } from "./conditions";
-import { learnedSkillSpeed, skillPerformanceSpeed } from "./skills";
+import { getSkillCompetence, intermediateCourseSkill, learnedSkillSpeed, methodSkillTechniques, skillPerformanceSpeed } from "./skills";
+
+const FOCUSED_TRAINING_MIN_SEC = 2 * 3600;
+const TRAINING_RAMP_SEC = 30 * 60;
+const MAX_TRAINING_PLAYBACK = 8;
+
+export function isFocusedTraining(content: ContentIndex, action: ActionDef, method: ActionMethod, seconds: number): boolean {
+  return seconds > FOCUSED_TRAINING_MIN_SEC && resolveActionSemantics(action, method).category === "Train" &&
+    (!!method.skillRelationship?.practice || !!intermediateCourseSkill(content, action.id));
+}
+
+/** This multiplier applies to foreground playback only. The task still lives,
+ * earns practice, and meets deadlines in ordinary loop seconds. */
+export function focusedTrainingSpeed(content: ContentIndex, task: ActiveTask | null): number {
+  if (task?.kind !== "action" || !Number.isFinite(task.remainingLoopSec) || !Number.isFinite(task.totalLoopSec)) return 1;
+  const action = content.actions[task.id];
+  const method = action?.methods.find(candidate => candidate.id === task.methodId);
+  if (!action || !method || !isFocusedTraining(content, action, method, task.totalLoopSec)) return 1;
+  const elapsed = Math.max(0, task.totalLoopSec - task.remainingLoopSec);
+  return Math.min(MAX_TRAINING_PLAYBACK, 1 + elapsed / TRAINING_RAMP_SEC);
+}
 
 // ---------------------------------------------------------------------------
 // Automatic mastery
@@ -212,6 +233,8 @@ export interface ActionProgressionBreakdown {
   skillSpeed: number;
   activitySkillId: string | null;
   activitySkillSpeed: number;
+  techniqueSpeed: number;
+  techniques: { name: string; multiplier: number }[];
   totalSpeed: number;
 }
 
@@ -233,12 +256,16 @@ export function actionProgressionBreakdown(
     ? learnedSkillSpeed(state, content, activitySkillId)
     : 1;
   const cap = Math.max(1, content.balance.skillLearning?.combinedProgressionMaxSpeed ?? 8);
+  const techniques = methodSkillTechniques(state, content, method);
+  const techniqueSpeed = techniques.reduce((speed, technique) => speed * technique.multiplier, 1);
   return {
     mastery,
     skillSpeed,
     activitySkillId,
     activitySkillSpeed,
-    totalSpeed: Math.min(cap, mastery.totalSpeed * skillSpeed * activitySkillSpeed),
+    techniqueSpeed,
+    techniques,
+    totalSpeed: Math.min(cap, mastery.totalSpeed * skillSpeed * activitySkillSpeed) * techniqueSpeed,
   };
 }
 
@@ -474,6 +501,10 @@ export function effectiveActionTimeSec(
   action: ActionDef,
   method: ActionMethod
 ): number {
+  const work = action.persistentWork;
+  if (work && validActionPersistentWork(action) && intermediateCourseSkill(content, action.id)) {
+    return Math.max(1, Math.min(work.unitsPerAction, persistentWorkRemaining(state, work)));
+  }
   const pausedSurvey = pausedSurveyAttempt(state, action, method);
   if (pausedSurvey) return pausedSurvey.remainingLoopSec;
   const solvedBase =
@@ -482,7 +513,11 @@ export function effectiveActionTimeSec(
       : method.baseTimeCostSec;
   const progression = actionProgressionBreakdown(state, content, action, method);
   const methodFactor = methodTimeMultiplier(state, content, method);
-  let effective = Math.max(1, (solvedBase * methodFactor) / progression.totalSpeed);
+  const pursuit = method.skillRelationship;
+  const pursuitTime = pursuit?.pursuitSecPerCompetence
+    ? pursuit.pursuitSecPerCompetence * Math.min(getSkillCompetence(state, pursuit.skillId), content.balance.skillLearning.competenceMax)
+    : 0;
+  let effective = Math.max(1, ((solvedBase + pursuitTime) * methodFactor) / progression.totalSpeed);
 
   if (action.actionKind === "search" && action.depositId) {
     const growth = content.balance.search?.timeGrowth ?? 1.6;

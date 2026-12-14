@@ -210,6 +210,7 @@ describe("Slice 5 Skill persistence and runtime validation", () => {
       (c) => { c.balance.skillLearning.skills[SKILL].plateauSnap = Number.NaN; },
       (c) => { (c.balance.skillLearning.challengeProfiles.fixed_west_sentry as FixedCapabilitySkillChallengeProfile).zeroRelevanceAtOrAbove = 7; },
       (c) => { c.balance.skillLearning.skills[SKILL].selfTaughtCeiling = 101; },
+      (c) => { c.balance.skillLearning.skills[SKILL].selfTaughtCeiling = 50; },
       (c) => { c.balance.skillLearning.competenceMax = 101; },
       (c) => { c.balance.skillLearning.performanceMaxSpeed = 0.5; },
       (c) => { c.balance.skillLearning.combinedProgressionMaxSpeed = 0.5; },

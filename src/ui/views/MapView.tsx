@@ -243,6 +243,7 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
             const reachable = regionUnlocked(g.state, g.content, region.id);
             const isCurrent = region.id === loop.currentRegionId && loop.activeTask?.kind !== "travel";
             const isSelected = selected?.id === region.id;
+            const isMarked = g.isRouteMarked(region.id);
             return (
               <g
                 key={region.id}
@@ -257,7 +258,7 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
                 role="button"
                 tabIndex={0}
                 aria-pressed={isSelected}
-                aria-label={`${region.displayName}${isCurrent ? ", current location" : ""}${!reachable && !isCurrent ? ", route unavailable" : ""}`}
+                aria-label={`${region.displayName}${isCurrent ? ", current location" : ""}${!reachable && !isCurrent ? ", route unavailable" : ""}${isMarked ? ", marked on your map" : ""}`}
                 style={{ cursor: "pointer", opacity: reachable || isCurrent ? 1 : 0.7 }}
               >
                 <circle className="map-hit-target" r="56" />
@@ -269,6 +270,7 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
                   strokeWidth={isCurrent ? 4 : 2}
                 />
                 {isCurrent && <text y="5" textAnchor="middle" fill="var(--accent)" fontSize="15">◆</text>}
+                {isMarked && <text x="21" y="-8" fill="var(--accent)" fontSize="21" fontWeight="700" aria-hidden="true">★</text>}
                 {!reachable && !isCurrent && <text y="5" textAnchor="middle" fill="var(--text-dim)" fontSize="14">×</text>}
                 <text
                   className="map-region-label"
@@ -312,6 +314,10 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
         <div className="card" style={{ marginTop: 12 }}>
           <h3 tabIndex={-1} ref={routeDetailsHeading}>{selected.displayName}</h3>
           <div className="dim">{g.template(orchardAfterTheRaid(g, selected.id) ?? selected.description)}</div>
+
+          {g.canMarkRoute(selected.id) && <button type="button" className="small" onClick={() => g.toggleRouteMark(selected.id)}>
+            {g.isRouteMarked(selected.id) ? "Remove map mark" : "Mark this place on your map"}
+          </button>}
 
           {watch && <p className="hint">{watch} The gap applies to the supply tent only.</p>}
           {inkcap && (

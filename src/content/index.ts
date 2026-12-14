@@ -18,6 +18,7 @@ import coreJson from "./core.json";
 import { composeAct1SourcePack } from "./story";
 import { installMagicFieldwork } from "./magicFieldwork";
 import { installGlyphStudy, shrineEdgeReady } from "./glyphStudy";
+import { installSkillTechniques } from "./skillTechniques";
 import { installScrollQuests } from "./scrollQuests";
 import { validateRepositoryContentSemantics } from "./runtimeOverrides";
 import prologueExpansionJson from "./prologue-expansion.json";
@@ -1021,6 +1022,7 @@ const act1Pack = patchedAct1Pack();
 installScrollQuests(corePack, act1Pack);
 installMagicFieldwork(act1Pack);
 installGlyphStudy(act1Pack);
+installSkillTechniques(corePack, act1Pack);
 
 const PACK_REGISTRY: Record<string, ContentPack> = {
   core: corePack,

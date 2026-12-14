@@ -20,6 +20,18 @@ type ExpectedSemantics = readonly [
 ];
 
 const expectedActions: Record<string, ExpectedSemantics> = {
+  act_show_serah_current_form: ["Train", "Light", ["loopLocalPhysicalOutcome"]],
+  act_continue_sword_training_with_serah: ["Train", "Light", ["persistentProgress", "persistentCompletion"]],
+  act_notice_brandon: ["Social", "None", ["persistentCompletion"]],
+  act_follow_brandon: ["Stealth", "Light", ["loopLocalPhysicalOutcome", "persistentProgress"]],
+  act_ask_brandon_about_timing: ["Social", "None", ["persistentCompletion"]],
+  act_ask_witch_about_tower_pull: ["Social", "None", ["persistentCompletion"]],
+  act_detect_shrine_residue: ["Study", "None", ["persistentCompletion"]],
+  act_detect_tower_residue: ["Study", "None", ["persistentCompletion"]],
+  act_practice_witch_basin_sense: ["Train", "None", ["persistentProgress"]],
+  act_practice_dressing_fold: ["Train", "None", ["persistentProgress"]],
+  act_practice_sorting_leaf_cuts: ["Train", "None", ["persistentProgress"]],
+  act_practice_tracks_with_toren: ["Train", "None", ["persistentProgress"]],
   act_ask_poll_about_charcoal: ["Social", "None", ["persistentCompletion"]],
   act_follow_orm_cart: ["Search", "Light", ["persistentCompletion"]],
   act_fetch_orm_charcoal: ["Gather", "Moderate", ["loopLocalPhysicalOutcome"]],
@@ -165,6 +177,10 @@ const expectedActions: Record<string, ExpectedSemantics> = {
   act_explore_wizard_tower_outer: ["Explore", "Light", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
 };
 
+for (const skill of ["swordsmanship", "sneaking", "tracking", "hunting", "mycology", "herbology", "alchemy", "magic_sense"]) {
+  expectedActions[`act_learn_technique_${skill}`] = ["Social", "None", ["persistentCompletion"]];
+}
+
 for (const school of ["life", "evocation", "manaControl", "magitek", "transmutation", "manaFusion"]) {
   expectedActions[`act_scroll_${school}_false_lead`] = ["Search", "Light", ["persistentProgress", "persistentCompletion"]];
   expectedActions[`act_scroll_${school}_intro`] = ["Social", "None", ["persistentCompletion"]];
@@ -251,7 +267,7 @@ describe("Slice 2 action semantics", () => {
 
   it("classifies the complete action inventory exactly", () => {
     const content = loadContent();
-    expect(Object.keys(expectedActions)).toHaveLength(179);
+    expect(Object.keys(expectedActions)).toHaveLength(199);
     expect(Object.keys(content.actions).sort()).toEqual(Object.keys(expectedActions).sort());
 
     for (const [id, [category, exertion, persistence]] of Object.entries(expectedActions)) {

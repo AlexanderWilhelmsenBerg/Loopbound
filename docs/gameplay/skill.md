@@ -43,7 +43,11 @@ intact extraction. These field results supply Sema's repeatable physical-key
 commission. All practice, research and material-access boundaries are documented
 in [the redesign contract](act1-redesign.md).
 
-A skill begins at Beginner when the protagonist first recognizes what they have learned. An Act I teacher can unlock Intermediate practice. The player earns that rank by practicing past the original self-taught limit. The later training bands are Expert, Master and Grandmaster. The seven magical Aptitudes have their own formula and practice requirements.
+A skill begins at Beginner when the protagonist recognizes it. An Act I
+teacher opens the rest of the Beginner → Intermediate band. Completing that
+band earns Intermediate. Later teachers open the bands toward Expert, Master,
+and Grandmaster. The seven magical Aptitudes have their own formula and
+practice requirements.
 
 Tracking helps the protagonist explore ground more quickly. Magic Sense helps them study and finish magical exercises sooner, with strain still settling at each release. With the west sentry, sixteen points of practiced Swordsmanship doubles sword speed, up to the combined progression cap. The time saved reduces exposure to his attacks.
 
@@ -121,7 +125,9 @@ These are independent inputs, not conversion paths. A skilled swordsman should a
 
 ## 3. General Skill learning curve
 
-General Skills learn toward a **current finite learning ceiling**. Slice 5 uses one closed-form update over qualifying lived execution time.
+General Skills learn toward a **current finite learning ceiling**. Each visible
+rank band ends at the competence required to earn that rank. Act I instruction
+opens the rest of Beginner → Intermediate. A later teacher opens the next band.
 
 Let:
 
@@ -135,7 +141,10 @@ Let:
 When `S < C`, `Q > 0`, `I > 0`, and `H > 0`:
 
 ```text
-candidate = C - (C - S) * exp(-(R * Q * I * H) / C)
+if instruction opens practice beyond the self-taught ceiling:
+    candidate = S + R * Q * I * H
+else:
+    candidate = C - (C - S) * exp(-(R * Q * I * H) / C)
 clamped   = min(C, max(S, candidate))
 
 if C - clamped <= plateauSnap:
@@ -185,7 +194,12 @@ Prototype ceiling vocabulary:
 | formal institution | 65–85 |
 | master-level sources + experience | 85–100 |
 
-For the first implemented vertical slice, Serah raises Swordsmanship from the ordinary resolved `C=25` to at least `C=50`. This does **not** move `S` merely because the lesson completed; future relevant practice must produce the competence gain. Higher-ceiling examples elsewhere in this design document remain future tuning, not Slice-6 behavior.
+Serah opens the coached band from `C=25` to `C=50`. The coached course advances
+it by lived watch training time. Thirty-five hours earn Intermediate and Power
+Slash, while each loop provides up to one eight-hour shift after the player
+shows their retained form. Ordinary sword drills and fights no longer fill this
+coached band. Their applicable familiarity and physical results still settle
+normally. Higher instruction belongs to later curricula.
 
 ### No hidden XP banking beyond the ceiling
 

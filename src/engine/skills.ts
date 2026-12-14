@@ -1,4 +1,9 @@
+import {
+  SKILL_RANKS,
+  type SkillRank,
+} from "../model/content";
 import type {
+  ActionDef,
   ActionMethod,
   ContentIndex,
   FixedCapabilitySkillChallengeProfile,
@@ -56,18 +61,17 @@ export interface SkillLearningSnapshot {
   trainingLimit: SkillRank;
   gainThisLoop: number;
   state: SkillLearningState;
+  progress: { from: SkillRank; to?: SkillRank; percent: number; awaitingTeacher: boolean };
 }
 
-export type SkillRank = "Beginner" | "Intermediate" | "Expert" | "Master" | "Grandmaster";
+export type { SkillRank } from "../model/content";
 
-/** The self-taught limit belongs to each discipline. A lesson opens the next
- * band; the player enters that band by practicing beyond the previous limit. */
-function skillRank(value: number, beginnerLimit: number): SkillRank {
-  if (value <= beginnerLimit) return "Beginner";
-  if (value <= 50) return "Intermediate";
-  if (value <= 70) return "Expert";
-  if (value <= 85) return "Master";
-  return "Grandmaster";
+function rankMilestones(tuning: PerSkillLearningConfig): readonly number[] {
+  return [0, tuning.intermediateThreshold ?? 50, 70, 85, 100];
+}
+
+function rankIndexAt(value: number, milestones: readonly number[]): number {
+  return milestones.reduce((current, minimum, index) => value >= minimum ? index : current, 0);
 }
 
 /** Authoritative persistent-progress key for one mundane Skill competence value. */
@@ -116,6 +120,7 @@ function resolvedPerSkillLearningConfig(
   if (!hasOwn(content.skills, skillId) || !hasOwn(tunings, skillId)) return null;
   const learning = tunings[skillId];
   if (!learning || typeof learning !== "object" || Array.isArray(learning)) return null;
+  const intermediate = rankMilestones(learning)[1];
   if (
     !Number.isFinite(competenceMax) ||
     competenceMax <= 0 ||
@@ -123,6 +128,9 @@ function resolvedPerSkillLearningConfig(
     !Number.isFinite(learning.selfTaughtCeiling) ||
     learning.selfTaughtCeiling <= 0 ||
     learning.selfTaughtCeiling > competenceMax ||
+    !Number.isFinite(intermediate) ||
+    intermediate <= learning.selfTaughtCeiling ||
+    intermediate > Math.min(competenceMax, 50) ||
     !Number.isFinite(learning.baseRatePerEffectiveHour) ||
     learning.baseRatePerEffectiveHour <= 0 ||
     !Number.isFinite(learning.plateauSnap) ||
@@ -150,6 +158,50 @@ export function getSkillCeiling(
     stored <= competenceMax
     ? stored
     : baseline;
+}
+
+/** Keep legacy instruction values, but stop practice at the latest full rank
+ * milestone they authorize. Partial instruction before Intermediate is valid. */
+export function getSkillPracticeCeiling(state: Pick<GameState, "persistent">, content: ContentIndex, skillId: string): number {
+  const ceiling = getSkillCeiling(state, content, skillId);
+  const tuning = resolvedPerSkillLearningConfig(content, skillId);
+  if (!tuning) return ceiling;
+  const milestones = rankMilestones(tuning);
+  const authorizedRank = rankIndexAt(ceiling, milestones);
+  return authorizedRank > 0 ? milestones[authorizedRank] : ceiling;
+}
+
+/** Ordinary field practice can introduce a taught Skill. Its coached band
+ * is earned exclusively from the linked work, even when other actions teach it. */
+export function getOrdinarySkillPracticeCeiling(state: GameState, content: ContentIndex, skillId: string): number {
+  const ceiling = getSkillPracticeCeiling(state, content, skillId);
+  const tuning = resolvedPerSkillLearningConfig(content, skillId);
+  return tuning && content.skills[skillId]?.intermediateCourseActionId &&
+    getSkillCompetence(state, skillId) < rankMilestones(tuning)[1]
+    ? Math.min(ceiling, tuning.selfTaughtCeiling) : ceiling;
+}
+
+export function intermediateCourseSkill(content: ContentIndex, actionId: string) {
+  return Object.values(content.skills).find(skill => skill.intermediateCourseActionId === actionId);
+}
+
+/** Project a completed fraction of the course onto the instructed portion of
+ * the rank bar. A previous save's competence is never lowered. */
+export function creditIntermediateCourse(state: GameState, content: ContentIndex, action: ActionDef, worked: number): void {
+  const skill = intermediateCourseSkill(content, action.id);
+  const work = action.persistentWork;
+  if (!skill || !work || !isSkillKnown(state, skill.id)) return;
+  const tuning = resolvedPerSkillLearningConfig(content, skill.id);
+  if (!tuning) return;
+  const threshold = rankMilestones(tuning)[1];
+  if (getSkillCeiling(state, content, skill.id) < threshold) return;
+  const before = getSkillCompetence(state, skill.id);
+  const after = worked >= work.goal ? threshold
+    : tuning.selfTaughtCeiling + (threshold - tuning.selfTaughtCeiling) * (worked / work.goal);
+  if (after <= before) return;
+  setSkillCompetence(state, skill.id, after);
+  const key = skillLoopGainKey(skill.id);
+  state.loop.worldState[key] = getSkillGainThisLoop(state, skill.id) + after - before;
 }
 
 export function setSkillCeiling(
@@ -180,6 +232,7 @@ export function raiseSkillCeilingAtLeast(
   if (!Number.isFinite(value) || value <= 0 || value > competenceMax) return false;
 
   const current = getSkillCeiling(state, content, skillId);
+  if (value > (content.balance.skillLearning.instructionCap ?? competenceMax)) return false;
   const next = Math.max(current, value);
   if (next === current) return true;
   return setSkillCeiling(state, content, skillId, next);
@@ -226,16 +279,57 @@ export function getSkillLearningSnapshot(
   const tuning = resolvedPerSkillLearningConfig(content, skillId);
   if (!tuning) return null;
   const competence = getSkillCompetence(state, skillId);
-  const ceiling = getSkillCeiling(state, content, skillId);
+  const ceiling = getSkillPracticeCeiling(state, content, skillId);
+  const milestones = rankMilestones(tuning);
+  const rankIndex = rankIndexAt(competence, milestones);
+  const rank = SKILL_RANKS[rankIndex];
+  const trainingLimit = SKILL_RANKS[rankIndexAt(ceiling, milestones)];
+  const bandStart = milestones[rankIndex];
+  const bandEnd = milestones[rankIndex + 1];
+  const nextRank = SKILL_RANKS[rankIndex + 1];
+  const openBand = nextRank && (rankIndex === 0 || ceiling >= bandEnd);
   return {
     skillId,
     competence,
     ceiling,
-    rank: skillRank(competence, tuning.selfTaughtCeiling),
-    trainingLimit: skillRank(ceiling, tuning.selfTaughtCeiling),
+    rank,
+    trainingLimit,
     gainThisLoop: getSkillGainThisLoop(state, skillId),
     state: classifySkillLearningState(competence, ceiling),
+    progress: {
+      from: rank,
+      to: openBand ? nextRank : undefined,
+      percent: openBand ? 100 * Math.min(1, Math.max(0, (competence - bandStart) / (bandEnd - bandStart))) : 100,
+      awaitingTeacher: nextRank !== undefined && (!openBand || competence >= ceiling),
+    },
   };
+}
+
+/** Old drafts offered technique lessons partway through Intermediate. A saved
+ * technique is evidence that the player already earned that rank. */
+export function reconcileLearnedSkillRanks(state: GameState, content: ContentIndex): void {
+  for (const skill of Object.values(content.skills)) {
+    if (!hasSkillTechnique(state, content, skill.id) || !isSkillKnown(state, skill.id)) continue;
+    const tuning = resolvedPerSkillLearningConfig(content, skill.id);
+    if (!tuning) continue;
+    const threshold = rankMilestones(tuning)[1];
+    if (getSkillCeiling(state, content, skill.id) >= threshold && getSkillCompetence(state, skill.id) < threshold) {
+      setSkillCompetence(state, skill.id, threshold);
+    }
+  }
+}
+
+export function hasSkillTechnique(state: GameState, content: ContentIndex, skillId: string): boolean {
+  const technique = content.skills[skillId]?.intermediateTechnique;
+  return !!technique && state.flags[technique.flag] === true;
+}
+
+export function methodSkillTechniques(state: GameState, content: ContentIndex, method: ActionMethod) {
+  return Object.values(content.skills).flatMap(skill => {
+    const technique = skill.intermediateTechnique;
+    return technique?.speed?.methodIds.includes(method.id) && hasSkillTechnique(state, content, skill.id)
+      ? [{ name: technique.name, multiplier: technique.speed.multiplier }] : [];
+  });
 }
 
 function competenceSpeed(
@@ -336,7 +430,7 @@ export function applySkillPractice(
   const learning = resolvedPerSkillLearningConfig(content, skill.id);
   if (!learning) return null;
   const before = getSkillCompetence(state, skill.id);
-  const ceiling = getSkillCeiling(state, content, skill.id);
+  const ceiling = getOrdinarySkillPracticeCeiling(state, content, skill.id);
   const stateLabel = classifySkillLearningState(before, ceiling);
   const safeRelevance = Number.isFinite(relevance) ? Math.min(1, Math.max(0, relevance)) : 0;
   const quality = practice.quality;
@@ -354,10 +448,12 @@ export function applySkillPractice(
     return { skillId: skill.id, before, after: before, gain: 0, ceiling, relevance: safeRelevance, state: stateLabel, reason: "notPractice" };
   }
 
-  const hours = livedLoopSec / 3600;
-  const candidate = ceiling - (ceiling - before) * Math.exp(
-    -(learning.baseRatePerEffectiveHour * safeRelevance * quality * hours) / ceiling
-  );
+  const practiceGain = learning.baseRatePerEffectiveHour * safeRelevance * quality * livedLoopSec / 3600;
+  // Instruction gives the learner a routine they can finish in finite time.
+  // Unassisted practice still slows as it approaches its plateau.
+  const candidate = ceiling > learning.selfTaughtCeiling
+    ? before + practiceGain
+    : ceiling - (ceiling - before) * Math.exp(-practiceGain / ceiling);
   const clamped = Math.min(ceiling, Math.max(before, candidate));
   const after = ceiling - clamped <= learning.plateauSnap ? ceiling : clamped;
   const gain = Math.max(0, after - before);
