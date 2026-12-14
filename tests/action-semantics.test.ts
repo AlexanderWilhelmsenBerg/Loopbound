@@ -26,6 +26,11 @@ const expectedActions: Record<string, ExpectedSemantics> = {
   act_deliver_orm_charcoal: ["Social", "None", ["loopLocalPhysicalOutcome"]],
   act_inspect_pike_storm_bell: ["Search", "Light", ["persistentCompletion"]],
   act_fix_pike_rope_guide: ["Craft", "Light", ["loopLocalPhysicalOutcome", "persistentCompletion"]],
+  act_find_bram_shelter: ["Search", "Light", ["loopLocalPhysicalOutcome", "persistentCompletion"]],
+  act_bind_bram_wound: ["Treat", "Light", ["loopLocalPhysicalOutcome"]],
+  act_help_bram_to_handcart: ["Utility", "Moderate", ["loopLocalPhysicalOutcome"]],
+  act_visit_bram_at_maren: ["Social", "None", ["loopLocalPhysicalOutcome"]],
+  act_speak_with_bram_after_rest: ["Social", "None", ["persistentCompletion"]],
   act_maren_request_wild_herbs: ["Social", "None", ["persistentCompletion"]],
   act_identify_glassleaf: ["Search", "Light", ["persistentProgress", "persistentCompletion"]],
   act_gather_glassleaf: ["Gather", "Light", ["loopLocalPhysicalOutcome"]],
@@ -234,7 +239,7 @@ describe("Slice 2 action semantics", () => {
 
   it("classifies the complete action inventory exactly", () => {
     const content = loadContent();
-    expect(Object.keys(expectedActions)).toHaveLength(162);
+    expect(Object.keys(expectedActions)).toHaveLength(167);
     expect(Object.keys(content.actions).sort()).toEqual(Object.keys(expectedActions).sort());
 
     for (const [id, [category, exertion, persistence]] of Object.entries(expectedActions)) {

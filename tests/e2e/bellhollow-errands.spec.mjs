@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
-test("Bellhollow’s errands connect the market, Forest Path, and the bell loft at phone width", async ({ page }) => {
+test("Bellhollow’s errands change the Forest Path rescue and Maren’s bench at phone width", async ({ page }) => {
   test.slow();
   await page.setViewportSize({ width: 400, height: 780 });
   await page.clock.install();
@@ -52,6 +52,9 @@ test("Bellhollow’s errands connect the market, Forest Path, and the bell loft 
   };
 
   await expect(map.getByRole("button", { name: "Bell Loft", exact: true })).toHaveCount(0);
+  await map.getByRole("button", { name: "Maren’s bench", exact: true }).click();
+  await expect(map.getByRole("link", { name: /Bram/ })).toHaveCount(0);
+  await map.getByRole("button", { name: "Market square", exact: true }).click();
   await map.getByRole("link", { name: "Ask Poll about Bess’s charcoal" }).click();
   await expect(row("act_ask_poll_about_charcoal")).toBeFocused();
   await perform("act_ask_poll_about_charcoal", /Read the tally/, 5500);
@@ -85,5 +88,27 @@ test("Bellhollow’s errands connect the market, Forest Path, and the bell loft 
   await expect(dialogue).toContainText("a carter below raises a hand");
   await closeDialogue();
   await expect(page.locator(".location-routine")).toContainText("Orren’s warning");
+
+  await travel("Forest Path");
+  await row("act_find_bram_shelter").getByRole("button", { name: /^Take the way through the roots/ }).click();
+  await perform("act_find_bram_shelter", /^Do it — Take the way through the roots/, 5500);
+  await expect(dialogue).toContainText("His eyes stay closed");
+  await closeDialogue();
+  await perform("act_bind_bram_wound", /Fold his sash/, 12_500);
+  await row("act_help_bram_to_handcart").getByRole("button", { name: /^Use Bess’s spare sack/ }).click();
+  await perform("act_help_bram_to_handcart", /^Do it — Use Bess’s spare sack/, 5500);
+  await dialogue.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(dialogue).toContainText("Maren’s in ten minutes");
+  await closeDialogue();
+
+  await travel("Bellhollow");
+  await expect(page.locator(".location-routine")).toContainText("Bess’s charcoal is heating the wash water");
+  await expect(page.locator(".location-routine")).toContainText("Orren has kept a gap");
+  await map.getByRole("button", { name: "Maren’s bench", exact: true }).click();
+  await map.getByRole("link", { name: "Check on Bram at Maren’s bench" }).click();
+  await expect(row("act_visit_bram_at_maren")).toBeFocused();
+  await expect(map.getByRole("link", { name: "Speak to Bram after his rest" })).toHaveCount(0);
+  await perform("act_visit_bram_at_maren", /Ask Maren how he is doing/, 3500);
+  await expect(dialogue).toContainText("Let him lie for now");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

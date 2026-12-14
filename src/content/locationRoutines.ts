@@ -43,3 +43,11 @@ export const bellhollowErrandRoutines = {
   charcoal: "Poll’s coals glow under the shutters. He draws a red hinge pin from the fire.",
   bell: "The carters know they can hear Orren’s warning from the north road. One takes his wagon off its blocks.",
 };
+
+export const bramRescueRoutines = {
+  forest: "Toren’s cart has left two narrow tracks in the verge. A corner of the cloth he spread on the boards is caught on a thorn.",
+  bedside: "Maren has set a stool by the curtained bed. The market voices fall to a murmur near her bench.",
+  charcoal: "Poll brought over a brazier, and Bess’s charcoal is heating the wash water.",
+  bell: "Orren has kept a gap in the wagon lane in case Maren needs anything brought through.",
+  awake: "Maren has drawn back the curtain. A pair of muddy boots is drying beside the bed.",
+};

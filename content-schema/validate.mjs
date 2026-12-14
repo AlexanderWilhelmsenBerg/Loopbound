@@ -1234,6 +1234,7 @@ const PACK_FILES = {
     "src/content/story/tower.json",
     "src/content/story/wild-herbs.json",
     "src/content/story/local-errands.json",
+    "src/content/story/forest-path.json",
   ],
 };
 const EXTRA_PACK_FILES = ["src/content/prologue-expansion.json"];
