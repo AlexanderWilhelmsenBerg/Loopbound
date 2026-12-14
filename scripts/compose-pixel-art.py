@@ -32,14 +32,17 @@ class Terrain:
         self.plants = read(archive, "Texture/Extra/TX Plant with Shadow.png")
         self.props = read(archive, "Texture/Extra/TX Props with Shadow.png")
 
-    def stamp(self, scene, sheet, position, asset, tint=None):
+    def sprite(self, sheet, asset, tint=None):
         col, row, w, h = asset
         src = sheet.crop((col * TILE, row * TILE, (col + w) * TILE, (row + h) * TILE))
         if tint:
             mixed = Image.blend(src, Image.new("RGBA", src.size, tint), 0.32)
             mixed.putalpha(src.getchannel("A"))
             src = mixed
-        scene.alpha_composite(src, position)
+        return src
+
+    def stamp(self, scene, sheet, position, asset, tint=None):
+        scene.alpha_composite(self.sprite(sheet, asset, tint), position)
 
     def ground(self, dark=False):
         scene = Image.new("RGBA", SIZE, "#494b2f" if dark else "#727046")
@@ -60,6 +63,7 @@ class Terrain:
 # Paths and places are laid out before scenery is drawn. Their coordinates are
 # local to the illustrated maps, independent of the Routes view and game state.
 LAYOUT = json.loads((OUT.parent / "maps/locationMapLayout.json").read_text(encoding="utf-8"))
+HOLLOW_SURVEY = json.loads((OUT.parent / "maps/hollowSurveyAreas.json").read_text(encoding="utf-8"))
 
 
 def anchor(region, place):
@@ -598,7 +602,7 @@ def hollow(terrain):
                                     (168, 514, 56, 53, 52), (986, 408, 85, 59, 61)], dark=True)
     scatter(terrain, woodland, 592, [(308, 190, 45, 32, 6), (781, 228, 36, 45, 6),
                                  (933, 472, 34, 46, 8), (419, 328, 35, 45, 5)], dark=True)
-    terrain.grove(woodland, trees, dark=True)
+    hollow_trees(terrain, trees)
     features = Image.new("RGBA", SIZE)
     fence(features, [(140, 315), (200, 315)], worn=True)
     fence(features, [(216, 315), (237, 315)], worn=True)
@@ -621,26 +625,54 @@ def hollow(terrain):
     return {"": ground, "-paths": routes, "-forest": woodland, "-landmarks": features}
 
 
-def unsurveyed_canopy():
-    """Canopy silhouettes cover only the portions the protagonist has not mapped."""
-    scene = Image.new("RGB", SIZE, "#202e27")
-    draw = ImageDraw.Draw(scene)
-    rng = Random(606)
-    for row in range(-28, SIZE[1] + 44, 33):
-        for col in range(-44, SIZE[0] + 51, 46):
-            x, y = col + rng.randint(-11, 11), row + rng.randint(-10, 10)
-            r = rng.randint(19, 32)
-            crown = [(x - r, y), (x - r + 5, y - 11), (x - r // 2, y - 18), (x - 5, y - 21),
-                     (x + 11, y - 20), (x + r - 4, y - 12), (x + r, y + 1), (x + r - 7, y + 13),
-                     (x + 5, y + 20), (x - 14, y + 17), (x - r + 4, y + 9)]
-            draw.polygon([(px + 3, py + 5) for px, py in crown], fill="#1c2a24")
-            draw.polygon(crown, fill=rng.choice(("#33463a", "#2d4135", "#364a3c", "#3a4b3b")))
-            draw.line(crown[1:6], fill="#425543", width=2)
-            for _ in range(3):
-                px, py = x + rng.randint(-12, 12), y + rng.randint(-11, 10)
-                box(draw, px, py, rng.randint(3, 7), 2, "#435846")
-    return scene
+def hollow_trees(terrain, fixed):
+    """Build the Hollow's tree sprites and the map positions that use them."""
+    tint = "#253e35"
+    variants = [terrain.sprite(terrain.plants, (column, 0, 3, 5), tint) for column in (1, 5, 9)]
+    width, height = variants[0].size
+    atlas = Image.new("RGBA", (width * len(variants), height))
+    for i, image in enumerate(variants):
+        atlas.alpha_composite(image, (i * width, 0))
 
+    masks = {}
+    for area, points in HOLLOW_SURVEY.items():
+        mask = Image.new("L", SIZE)
+        ImageDraw.Draw(mask).polygon([tuple(point) for point in points], fill=255)
+        masks[area] = mask
+
+    rng = Random(606)
+    alpha = [image.getchannel("A").point(lambda p: 255 if p >= 128 else 0) for image in variants]
+    area_sizes = [mask.histogram()[255] for mask in alpha]
+    trees = [{"x": x, "y": y, "sprite": i % len(variants)}
+             for i, (x, y) in enumerate(sorted(fixed, key=lambda p: p[1]))]
+    # Fill spaces away from the root clearing with the same trees that line
+    # the routes. A crown belongs to every survey area it substantially covers.
+    for row, y in enumerate(range(-73, SIZE[1] - 36, 57)):
+        for x in range(-62 + 27 * (row % 2), SIZE[0], 65):
+            left = x + rng.randint(-12, 12)
+            top = y + rng.randint(-13, 13)
+            if any(abs(left - px) < 42 and abs(top - py) < 49 for px, py in fixed):
+                continue
+            variant = rng.randrange(len(variants))
+            bounds = (left, top, left + width, top + height)
+            coverage = {
+                area: ImageChops.multiply(mask.crop(bounds), alpha[variant]).histogram()[255] / area_sizes[variant]
+                for area, mask in masks.items()
+            }
+            if coverage["clearing"] > 0.07:
+                continue
+            clears_at = [area for area, part in coverage.items() if area != "clearing" and part >= 0.14]
+            trees.append({"x": left, "y": top, "sprite": variant, "clearsAt": clears_at})
+
+    trees.sort(key=lambda tree: tree["y"])
+    atlas.save(OUT / "hollow-trees.png", optimize=True)
+    # One placement per line makes the painter order easy to inspect.
+    manifest = [
+        f'{{"width":{width},"height":{height},"variants":{len(variants)},"trees":[',
+        ",\n".join("  " + json.dumps(tree, separators=(",", ":")) for tree in trees),
+        "]}\n",
+    ]
+    (OUT / "hollow-trees.json").write_text("\n".join(manifest), encoding="utf-8", newline="\n")
 
 def hollow_details(terrain):
     shrine = Image.new("RGBA", SIZE)
@@ -779,7 +811,6 @@ def main():
         for name, layers in (("bellhollow", village(terrain, VillageKit(village_lite))), ("hollow", hollow(terrain))):
             for suffix, layer in layers.items():
                 layer.save(OUT / f"{name}{suffix}.png", optimize=True)
-        unsurveyed_canopy().save(OUT / "hollow-canopy.png", optimize=True)
         village_details().save(OUT / "bellhollow-details.png", optimize=True)
         hollow_details(terrain).save(OUT / "hollow-details.png", optimize=True)
         character(eris).save(OUT / "protagonist.png", optimize=True)

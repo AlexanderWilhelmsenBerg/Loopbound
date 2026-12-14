@@ -1,12 +1,8 @@
 import { game } from "../gameInstance";
 import { explorationProgress, revealedMilestones } from "../../engine/modifiers";
 import { LocationMap, MapLayer, type MapStop } from "./LocationMap";
-import { HollowSurveyCover } from "./HollowSurveyCover";
+import { HollowLandscape } from "./HollowLandscape";
 import layout from "./locationMapLayout.json";
-import terrain from "../art/hollow.png";
-import paths from "../art/hollow-paths.png";
-import forest from "../art/hollow-forest.png";
-import landmarks from "../art/hollow-landmarks.png";
 import shrine from "../art/hollow-details.png";
 
 const REGION_ID = "amulet_hollow";
@@ -57,11 +53,7 @@ export function HollowMap() {
       stopGroup="Known Hollow places" stops={stops} discoveries={discoveries}
       gender={meta.protagonistGender ?? "boy"} totalLoops={meta.totalLoops} hero={layout.hollow.hero}
     >
-      <MapLayer href={terrain} layer="ground" />
-      <MapLayer href={paths} layer="paths" />
-      <MapLayer href={forest} layer="forest" />
-      <MapLayer href={landmarks} layer="landmarks" />
-      <path className="map-water-glint" d="M762 179h7v2h-7zm40 132h9v2h-9zm120 184h9v2h-9zm102 145h7v2h-7z" fill="#b3d2bd" />
+      <HollowLandscape discoveries={discoveries} fullySurveyed={explorationProgress(g.state, REGION_ID) === 100} />
       {discoveries.has("poi_hollow_spring") && (
         <g data-map-art="cold-spring" transform={origin("spring")}>
           <path d="M-27-18h8v-7h11v-5h23v5h9v5h7v9h-6v7h-11v4h-25v-3h-10v-7h-6z" fill="#596650" />
@@ -98,7 +90,6 @@ export function HollowMap() {
         </g>
       )}
       {discoveries.has("poi_hollow_shrine") && <MapLayer href={shrine} landmark="shrine" layer="landmark" />}
-      <HollowSurveyCover discoveries={discoveries} fullySurveyed={explorationProgress(g.state, REGION_ID) === 100} />
     </LocationMap>
   );
 }

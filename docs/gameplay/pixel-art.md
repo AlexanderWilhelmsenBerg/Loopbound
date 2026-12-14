@@ -21,11 +21,12 @@ water and crossing surfaces. Bellhollow adds a buildings pass, and each map
 has a landmark pass drawn over the scenery. All passes use the same canvas,
 and their pins use [locationMapLayout.json](../../src/ui/maps/locationMapLayout.json).
 
-In the Hollow, a canopy illustration covers ground the protagonist has not
-mapped. It initially exposes the root clearing, then opens each known
-landmark and its approach as the existing survey or a discovery reveals it.
-Survey knowledge survives loops and old saves use their stored discoveries.
-A completed survey clears the cover altogether.
+The Hollow's woods are assembled from individual tree sprites and a separate
+forest floor pass. Trees that obscure paths leave the map once their survey
+area is known. The [survey footprints](../../src/ui/maps/hollowSurveyAreas.json)
+also define which paths are visible. The root clearing is visible on arrival,
+and a completed survey reveals the full path layer. Existing survey and
+Journal knowledge determine the view across loops.
 
 ## Sources
 
