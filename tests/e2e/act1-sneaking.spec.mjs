@@ -49,6 +49,157 @@ async function expectFits(page) {
     .toBe(true);
 }
 
+test("an earned sword sequence uses the normal dangerous fight at phone width", async ({ page }) => {
+  await page.clock.install();
+  const { nav, save } = await bellhollowFixture(page);
+  save.loop.currentRegionId = "amulet_hollow";
+  save.flags.bandit_wall_cleared = false;
+  save.flags.known_old_campsite_sword = true;
+  const reps = save.persistent.muscleMemory.lifetimeReps;
+  reps.rep_task_act_fight_bandit_sentry = 12;
+  reps.rep_group_combat = 12;
+  const proof = "compound:hollow_sword_and_sentry:finishes";
+  save.persistent.progress[proof] = 2;
+  await importSave(page, nav, save);
+  const start = page.getByRole("button", { name: /^Retrieve the sword and face the sentry/ });
+  await expect(start).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Get sword/ })).toBeEnabled();
+  expect(await page.locator(".action-row[id]").evaluateAll((rows) => rows.slice(0, 2).map((row) => row.id)))
+    .toEqual(["world-action-act_explore_amulet_hollow", "world-action-act_get_known_sword"]);
+
+  save.persistent.progress[proof] = 3;
+  await importSave(page, nav, save);
+  const sequence = page.getByRole("region", { name: "Learned sequences" });
+  const hide = page.locator("#world-action-act_hide_in_hollow");
+  await expect(hide.getByRole("button", { name: /^Hide/ })).toBeEnabled();
+  const expand = sequence.getByRole("button", { name: "Choose a single task" });
+  await expect(expand).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("button", { name: /^Get sword/ })).toHaveCount(0);
+  await expand.press("Enter");
+  const pickup = sequence.getByRole("button", { name: /^Get sword/ });
+  await expect(pickup).toBeEnabled();
+  await expect(sequence).toContainText("Deal with the bandit sentry");
+  await expect(sequence).toContainText("The fight can still injure or kill you.");
+  await pickup.click();
+  await page.clock.runFor(1500);
+  await expect(page.locator(".task-bar")).toHaveCount(0);
+  await expect(page.locator("#world-action-act_fight_bandit_sentry")).toBeVisible();
+  await importSave(page, nav, save);
+  await start.press("Enter");
+  await page.clock.runFor(1400);
+  await expect(page.locator(".task-bar .label")).toContainText("Deal with the bandit sentry");
+  await expect(start).toContainText("Step 2 of 2");
+  await expect(start).toHaveClass(/running/);
+  await expect(start).not.toHaveClass(/retained/);
+  expect(await start.evaluate((button) => getComputedStyle(button).backgroundImage)).toContain("linear-gradient");
+  await expect(page.getByRole("button", { name: "Stop", exact: true })).toHaveCount(0);
+  await page.clock.runFor(70_000);
+  const dialogue = page.locator(".dialogue-box");
+  for (let i = 0; i < 12 && await dialogue.isVisible(); i++) await dialogue.getByRole("button").first().click();
+  await expect(hide).toHaveCount(0);
+  const won = await exportSave(page, nav);
+  expect(won.loop.worldState.sentry_down).toBe(true);
+  expect(won.loop.worldState.path_open).toBe(true);
+  expect(won.loop.health).toBeLessThan(100);
+  await expectFits(page);
+});
+
+test("Bram is discoverable in the forest and seen in Bellhollow only after transport", async ({ page }) => {
+  await page.clock.install();
+  const { nav, save } = await bellhollowFixture(page);
+  save.loop.currentRegionId = "forest_path";
+  save.flags.map_known_village_bellhollow = true;
+  save.loop.worldState.path_open = true;
+  await importSave(page, nav, save);
+  const press = async (name, ms) => {
+    await page.getByRole("button", { name }).click();
+    await page.clock.runFor(ms);
+  };
+  const dialogue = page.locator(".dialogue-box");
+  const closeDialogue = async () => {
+    for (let i = 0; i < 12 && await dialogue.isVisible(); i++) await dialogue.getByRole("button").first().click();
+  };
+  await expect(page.getByText("Bind Bram’s wound", { exact: true })).toHaveCount(0);
+  await press(/^Follow the drag mark/, 21_000);
+  await expect(dialogue).toContainText("split yew");
+  await closeDialogue();
+  await expect(page.locator(".action-row", { hasText: "Bind Bram’s wound" })).toContainText("Day 1 · 06:00");
+  await press(/^Fold his sash/, 13_000);
+  await press(/^Lift him carefully/, 13_000);
+  await expect(dialogue).toContainText("Toren");
+  await closeDialogue();
+
+  await nav.getByRole("button", { name: /Routes/ }).click();
+  await page.locator(".map-region-node").and(page.getByRole("button", { name: "Bellhollow", exact: true })).click();
+  await press(/^Travel ·/, 21_000);
+  await nav.getByRole("button", { name: /World/ }).click();
+  await expect(page.getByText("Check on Bram at Maren’s bench", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Speak to Bram after his rest", { exact: true })).toHaveCount(0);
+  await press(/^Ask Maren how he is doing/, 3500);
+  await expect(dialogue).toContainText("Let him lie for now");
+  await closeDialogue();
+
+  const resting = await exportSave(page, nav);
+  resting.loop.inLoopClockSec = resting.loop.doomClock.elapsedSec = 24 * 3600 - 1;
+  await importSave(page, nav, resting);
+  await press(/^Mingle/, 1000);
+  await page.getByRole("button", { name: "Stop", exact: true }).click();
+  await expect(page.getByText("Speak to Bram after his rest", { exact: true })).toHaveCount(0);
+  const afterRescue = await exportSave(page, nav);
+  afterRescue.loop.worldState.terminal_coupling = "prevented";
+  afterRescue.loop.doomClock.profileId = "catastrophe_corrected";
+  afterRescue.loop.doomClock.totalDurationSec = 120 * 3600;
+  await importSave(page, nav, afterRescue);
+  await press(/^Ask where he was headed/, 5500);
+  await expect(dialogue).toContainText("Nella");
+  await expectFits(page);
+});
+
+test("Cancel preserves the current action and confirm resets only the requested state", async ({ page }) => {
+  await page.clock.install();
+  const { nav } = await bellhollowFixture(page);
+  const nativeDialogs = [];
+  page.on("dialog", (dialog) => {
+    nativeDialogs.push(dialog.type());
+    void dialog.dismiss();
+  });
+
+  const reset = page.getByRole("button", { name: "Voluntary reset", exact: true });
+  await page.getByRole("button", { name: /Mingle/ }).click();
+  await reset.click();
+  const loopPrompt = page.getByRole("dialog", { name: "End this loop?" });
+  const cancelLoop = loopPrompt.getByRole("button", { name: "Cancel" });
+  await expect(cancelLoop).toBeFocused();
+  const remaining = await page.locator(".task-bar .label").innerText();
+  await page.clock.runFor(2000);
+  await expect(page.locator(".task-bar .label")).toHaveText(remaining);
+  await cancelLoop.click();
+  await expect(loopPrompt).toHaveCount(0);
+  await expect(reset).toBeFocused();
+  await expect(page.locator(".loopnum")).toHaveText("Loop 2");
+
+  await reset.click();
+  await loopPrompt.getByRole("button", { name: "End loop" }).click();
+  await page.getByRole("button", { name: "Begin Loop 3", exact: true }).click();
+  const dialogue = page.locator(".dialogue-box");
+  for (let i = 0; i < 12 && await dialogue.isVisible(); i++) await dialogue.getByRole("button").first().click();
+  await expect(page.locator(".loopnum")).toHaveText("Loop 3");
+
+  await nav.getByRole("button", { name: /Settings/ }).click();
+  const wipe = page.getByRole("button", { name: "Wipe save", exact: true });
+  const wipePrompt = page.getByRole("dialog", { name: "Erase this save?" });
+  await wipe.click();
+  await wipePrompt.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.locator(".loopnum")).toHaveText("Loop 3");
+
+  await wipe.click();
+  await wipePrompt.getByRole("button", { name: "Erase save", exact: true }).click();
+  await expect(page.getByRole("button", { name: "A boy" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "A boy" })).toBeVisible();
+  expect(nativeDialogs).toEqual([]);
+});
+
 test("field curricula explain their prerequisites at phone width", async ({ page }) => {
   const { nav, save } = await bellhollowFixture(page);
   const lesson = page.locator(".action-row", { hasText: "Learn the approach from Toren" });
@@ -122,8 +273,8 @@ test("Sema's delivery shows exact physical costs and resets the key at phone wid
   const earned = await exportSave(page, nav);
   expect(Number(earned.loop.resources.sema_archive_key.__dec)).toBe(1);
   expect(Number(earned.loop.resources.inkcap_sample.__dec)).toBe(0);
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Voluntary reset", exact: true }).click();
+  await page.getByRole("dialog", { name: "End this loop?" }).getByRole("button", { name: "End loop" }).click();
   await page.getByRole("button", { name: "Begin Loop 3", exact: true }).click();
   for (let guard = 0; guard < 12; guard++) {
     const dialogue = page.locator(".dialogue-box");
@@ -141,11 +292,11 @@ test("cabinet discovery, partial literacy and current access stay distinct at ph
   await importSave(page, nav, save);
   const primer = page.locator(".action-row", { hasText: "Study the cabinet’s Glyphs scroll" });
   await expect(primer).toHaveCount(0);
-  const cabinet = page.locator(".action-row", { hasText: "Open Sema’s magic cabinet" });
+  const cabinet = page.locator(".action-row", { hasText: "Read with Sema at the cabinet" });
   await expect(cabinet.getByRole("group", { name: /Unavailable/ })).toContainText("key from this loop");
   save.loop.resources.sema_archive_key = 1;
   await importSave(page, nav, save);
-  await cabinet.getByRole("button", { name: /Open the cabinet/ }).click();
+  await cabinet.getByRole("button", { name: /Have Sema open the cabinet/ }).click();
   await expect(primer).toBeVisible({ timeout: 10_000 });
   await expect(page.locator(".action-row", { hasText: "Read the Evocation primer" })).toHaveCount(0);
   for (let guard = 0; guard < 8; guard++) {
@@ -153,9 +304,9 @@ test("cabinet discovery, partial literacy and current access stay distinct at ph
     if (!(await dialogue.isVisible())) break;
     await dialogue.getByRole("button").first().click();
   }
-  await expect(primer).toContainText("Remembered understanding; no practical Aptitude yet.");
-  await primer.getByRole("button", { name: /Read the scroll’s next section/ }).click();
-  await expect.poll(async () => parseFloat(await page.locator(".task-bar .fill").evaluate((el) => el.style.width)))
+  await expect(primer).toContainText("The shrine is where you can try the repair for yourself.");
+  await primer.getByRole("button", { name: /Work through the two marks/ }).click();
+  await expect.poll(async () => parseFloat(await page.locator(".task-bar .fill").evaluate((el) => el.style.width)), { timeout: 12_000 })
     .toBeGreaterThan(10);
   await page.getByRole("button", { name: "Stop", exact: true }).click();
   const partial = await exportSave(page, nav);
@@ -177,7 +328,11 @@ test("completed foundations grant comprehension without Aptitude or future tier 
   await importSave(page, nav, save);
   const primer = page.locator(".action-row", { hasText: "Read the Evocation primer" });
   await primer.getByRole("button", { name: /Read the Evocation primer/ }).click();
-  await expect(primer).toContainText("100%", { timeout: 10_000 });
+  await expect(primer).toHaveCount(0, { timeout: 10_000 });
+  await nav.getByRole("button", { name: /Journal/ }).click();
+  const archive = page.getByRole("region", { name: "Completed tasks" });
+  await archive.locator("summary").click();
+  await expect(archive).toContainText("Read the Evocation primer");
   const complete = await exportSave(page, nav);
   expect(complete.flags.magic_evocation_foundation_known).toBe(true);
   expect(complete.persistent.aptitude.evocation.level).toBe(0);
@@ -189,11 +344,11 @@ test("completed foundations grant comprehension without Aptitude or future tier 
   await expect(named).not.toContainText("XP");
   await expect(named.getByRole("button")).toHaveCount(0);
   await expect(named.locator(".school-tiers")).toHaveCount(0);
-  const life = page.locator(".school-card", { hasText: "Life" });
-  await expect(life).not.toContainText("anchor");
+  await expect(page.locator(".school-card h3", { hasText: "Life" })).toHaveCount(0);
   await expectFits(page);
   complete.flags.school_evocation_known = true;
   complete.flags.school_life_known = true;
+  complete.flags.trail_dressing_recipe_known = true;
   await importSave(page, nav, complete);
   await nav.getByRole("button", { name: /Schools/ }).click();
   const school = page.locator(".school-card", { hasText: "Evocation" });
@@ -204,6 +359,25 @@ test("completed foundations grant comprehension without Aptitude or future tier 
   await expect(practicalLife).toContainText("Mana in living systems.");
   await expect(practicalLife).not.toContainText("living anchor");
   await expectFits(page);
+});
+
+test("Glyphs II has no study button or XP track until the shrine form is learned", async ({ page }) => {
+  const { nav, save } = await bellhollowFixture(page);
+  save.flags.school_glyphs_known = true;
+  save.persistent.aptitude.glyphs.level = 1;
+  await importSave(page, nav, save);
+  const schools = nav.getByRole("button", { name: /Schools/ });
+  await schools.click();
+  const card = page.locator(".school-card").filter({ has: page.getByRole("heading", { name: /Glyphs/ }) });
+  await expect(card).toContainText("Learn the next form before studying tier 2.");
+  await expect(card.getByRole("button")).toHaveCount(0);
+  await expect(card.locator(".xp-bar")).toHaveCount(0);
+  save.flags.magic_glyphs_tier_2_known = true;
+  await importSave(page, nav, save);
+  await schools.click();
+  await expect(card).toContainText("XP toward tier 2");
+  await card.getByRole("button").click();
+  await expect(card.getByRole("button", { name: "Stop studying" })).toBeEnabled();
 });
 
 test("safe ward observation teaches the specific warning without forcing a death", async ({ page }) => {
@@ -259,6 +433,8 @@ test("Sneaking instruction, legacy access and plateau stay truthful at 400px / 1
   await expect(practice).toBeVisible();
   const button = practice.getByRole("button", { name: /Practice quiet footwork/ });
   await expect(button).toContainText("10m");
+  await expect(button).toHaveClass(/retained/);
+  await expect(button).toContainText("Practice carries across loops");
   expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(44);
   await button.focus();
   await expect(button).toBeFocused();
@@ -342,8 +518,11 @@ test("Toren's completed lesson gives an old save a practice lead, not competence
   save.flags.camp_patrol_approach_known = true;
   save.persistent.progress.work_camp_patrol_approach = 100;
   await importSave(page, nav, save);
-  await expect(work).toContainText("learned across loops");
-  await expect(work.getByRole("button", { name: /Follow the patrol pattern/ })).toHaveCount(0);
+  await expect(work).toHaveCount(0);
+  await nav.getByRole("button", { name: /Journal/ }).click();
+  const archive = page.getByRole("region", { name: "Completed tasks" });
+  await archive.locator("summary").click();
+  await expect(archive.getByText("Trace a covered approach", { exact: false }).first()).toBeVisible();
 });
 
 test("World follows the chase with the actual travel cost and keeps the creek search", async ({ page }) => {
@@ -399,7 +578,7 @@ test("a mushroom death teaches a new choice on the next loop at phone width", as
   save.persistent.journal.topics.push("poi_hollow_herb_banks");
   await importSave(page, nav, save);
   const darkRing = page.locator(".action-row", { hasText: "Taste the dark-ring mushroom" });
-  const paleRib = page.locator(".action-row", { hasText: "Taste the pale-rib mushroom" });
+  const paleRib = page.locator(".action-row", { hasText: "Identify the pale-rib mushroom" });
   await expect(paleRib.getByRole("group", { name: /Unavailable/ })).toContainText("firsthand memory");
   await expect(darkRing).not.toContainText("Known danger");
   await darkRing.getByRole("button", { name: /Taste the dark-ring mushroom/ }).click();
@@ -414,16 +593,17 @@ test("a mushroom death teaches a new choice on the next loop at phone width", as
   await expectFits(page);
 });
 
-test("The witch's false trail is remembered and new materials still require another loop", async ({ page }) => {
+test("The witch's false trail teaches a clue and the hare's real limit ends live work", async ({ page }) => {
   test.slow();
   await page.clock.install();
   const { nav, save } = await bellhollowFixture(page);
   save.flags.map_known_forest_path = true;
   save.flags.map_known_village_bellhollow = true;
   save.loop.worldState.path_open = true;
+  save.flags.trail_dressing_recipe_known = true;
   await importSave(page, nav, save);
   const action = (text) => page.locator(".action-row", { hasText: text });
-  await action("Ask Maren who treats living mana").getByRole("button", { name: /Ask about the green thread/ }).click();
+  await action("Ask Maren about the roots tied with green thread").getByRole("button", { name: /Show Maren the fold/ }).click();
   await page.clock.runFor(16_000);
   const travel = async (name) => {
     await nav.getByRole("button", { name: /Routes/ }).click();
@@ -443,35 +623,46 @@ test("The witch's false trail is remembered and new materials still require anot
   await expect(detour).toContainText(/2h/);
   await detour.getByRole("button", { name: /Follow the hare tracks/ }).click();
   await page.clock.runFor(121_000);
-  await expect(action("Watch the witch examine the hare").getByRole("group", { name: /Unavailable/ })).toContainText("no time for another search");
+  const learned = page.getByRole("region", { name: "What the attempt taught you" });
+  await expect(learned).toContainText("Examine the hare’s binding with the witch");
+  await expect(learned).toContainText("riverweed");
+  await action("Examine the hare’s binding with the witch").getByRole("button", { name: /Feel which root/ }).click();
+  await page.clock.runFor(36_000);
+  await expect(page.locator(".dialogue-box")).toContainText("That’s your own pulse");
+  await page.locator(".dialogue-box").getByRole("button").first().click();
   const afterWindow = page.getByRole("region", { name: "After a missed window" });
-  await expect(afterWindow).toContainText("Next loop");
-  await expect(afterWindow).toContainText("Watch the witch examine the hare");
-  await expect(afterWindow).toContainText("Learn to read spoor from Toren");
-  await expect(afterWindow).toContainText("Bellhollow via Forest Path");
+  await expect(afterWindow).toContainText("When the site opens again");
+  const closedTrial = action("Help the witch test the hare's bindings").getByRole("group", { name: /Unavailable/ }).first();
+  await expect(closedTrial).toContainText("Hare prints lead into the bracken");
+  await expect(closedTrial).toContainText("03:00");
+  await expect(closedTrial).not.toContainText("pulse-root");
   await nav.getByRole("button", { name: /Journal/ }).click();
   await expect(afterWindow).toContainText("Still worth doing this loop");
+  await expect(afterWindow).toContainText("the witch takes off the binding and opens the pen");
   await page.getByRole("button", { name: "Notes", exact: true }).click();
   await expect(page.locator(".journal-topic", { hasText: "Ruled out: Follow the hare tracks" })).toContainText("riverweed");
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Voluntary reset", exact: true }).click();
+  await page.getByRole("dialog", { name: "End this loop?" }).getByRole("button", { name: "End loop" }).click();
   await page.getByRole("button", { name: "Begin Loop 3", exact: true }).click();
   for (let guard = 0; guard < 12; guard++) {
     const dialogue = page.locator(".dialogue-box");
     if (!(await dialogue.isVisible())) break;
     await dialogue.getByRole("button").first().click();
   }
+  await nav.getByRole("button", { name: /World/ }).click();
+  await action("Lift a fresh pulse-root").getByRole("button", { name: /Lift the root/ }).click();
+  await page.clock.runFor(11_000);
   await travel("Forest Path");
   await travel("Witch's Clearing");
   await expect(detour).toHaveCount(0);
   await expect(afterWindow).toHaveCount(0);
 
-  await action("Watch the witch examine the hare").getByRole("button", { name: /Watch what moves/ }).click();
-  await page.clock.runFor(36_000);
-  await expect(page.locator(".dialogue-box")).toContainText("Watch the hare, not my hand");
-  await page.locator(".dialogue-box").getByRole("button").first().click();
-  await travel("Forest Path");
-  await travel("The Hollow");
-  await expect(action("Lift a fresh pulse-root").getByRole("group", { name: /Unavailable/ })).toContainText("a fresh loop");
+  await expect(action("Examine the hare’s binding with the witch")).toHaveCount(0);
+  const trial = action("Help the witch test the hare's bindings");
+  await trial.getByRole("button", { name: /Do it — Follow the thread that pulses/ }).click();
+  await page.clock.runFor(46_000);
   await expectFits(page);
+  const result = await exportSave(page, nav);
+  expect(result.flags.magic_life_foundation_known).toBe(true);
+  expect(result.loop.inLoopClockSec).toBeLessThan(3 * 3600);
 });

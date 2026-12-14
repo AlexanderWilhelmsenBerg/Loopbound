@@ -63,7 +63,9 @@ Bess's spare sack and the repair of Orren's bell have to happen again.
 
 Toren takes twenty minutes to reach Bellhollow. If Orren's bell already
 works, the road watch can signal for a clear wagon lane and the trip takes
-ten minutes. After Bram arrives, the village acknowledges the people who
+ten minutes. If you reach the market first, Toren’s place is empty until
+the cart arrives. His lessons and the tusk trade resume once Bram is with Maren.
+After Bram arrives, the village acknowledges the people who
 helped. Poll brings coals to heat Maren's wash water if you delivered the
 charcoal, and Orren keeps the lane open if he cleared it for the cart.
 

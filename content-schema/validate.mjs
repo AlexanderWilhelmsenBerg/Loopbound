@@ -491,6 +491,11 @@ function checkPack(file, pack) {
         }
       }
       checkConditions(file, `${where}/${m.id} requirements`, m.requirements);
+      for (const c of Array.isArray(m.requirements) ? m.requirements : []) {
+        if (c?.unmetHint !== undefined && (typeof c.unmetHint !== "string" || !c.unmetHint.trim())) {
+          err(file, `${where}/${m.id}: unmetHint must be a non-blank string`);
+        }
+      }
       if (Array.isArray(m.discoveredIf) && Array.isArray(m.requirements)) {
         const discoveryFlags = new Map(
           m.discoveredIf
@@ -562,6 +567,10 @@ function checkPack(file, pack) {
           }
           if (relationship.performance !== "time" && relationship.performance !== "none") {
             err(file, `${where}/${m.id}: skillRelationship performance must be "time" or "none"`);
+          }
+          if (relationship.doubleSpeedEvery !== undefined &&
+            (relationship.performance !== "time" || !Number.isFinite(relationship.doubleSpeedEvery) || relationship.doubleSpeedEvery <= 0)) {
+            err(file, `${where}/${m.id}: doubleSpeedEvery requires time performance and a finite positive interval`);
           }
           if (relationship.practice !== undefined) {
             const practice = relationship.practice;

@@ -1,4 +1,5 @@
 import { BANDIT_RAID_ACTION, BANDIT_WATCH_TOPIC, campWatchWindow, fitsCampWatchWindow } from "./campWatch";
+import { compoundActions, type CompoundActionDef } from "../content/compoundActions";
 import { D, Decimal } from "./num";
 import type {
   ActionDef,
@@ -12,14 +13,17 @@ import type {
   XpSourceType,
 } from "../model/content";
 import { resolveActionSemantics } from "../model/content";
+import { taskRemembered } from "./taskMemory";
+import { recordCompletedAction } from "../content/rememberedTasks";
 import type {
+  ActiveTask,
   GameState,
   LoopEndCause,
   LoopSummary,
   SchoolId,
 } from "../model/types";
 import { emptyPersistent } from "../model/types";
-import { allConditionsMet } from "./conditions";
+import { allConditionsMet, conditionMet } from "./conditions";
 import {
   applyEffects,
   evaluateEvents,
@@ -49,7 +53,14 @@ import {
   yieldMultiplier,
 } from "./modifiers";
 import { appendActivityLog } from "./activityLog";
-import { magicInstabilityDelta } from "./magicInstability";
+import {
+  PRACTICE_EXERCISE_SEC,
+  advanceMagicPractice,
+  clearMagicPractice,
+  magicInstabilityDelta,
+  magicPracticeStrain,
+  magicPracticeTimeLeft,
+} from "./magicInstability";
 import {
   resolvedMethodDanger,
   restoreHealth as restoreLoopHealth,
@@ -125,6 +136,7 @@ export class Game {
 
   private adapter: SaveAdapter | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
+  protected confirmationPending = false;
   private lastTickReal = 0;
   private sinceAutosaveSec = 0;
   private toastSeq = 0;
@@ -144,6 +156,7 @@ export class Game {
    *  must not replay, and a restored dialogue resumes without re-logging. */
   private loggedDialogueLines = new Set<string>();
   private saveChain: Promise<void> = Promise.resolve();
+  private pendingSaveWipe: Promise<boolean> | null = null;
 
   constructor(content: ContentIndex) {
     this.content = content;
@@ -205,6 +218,18 @@ export class Game {
       this.endLoop("death", "Your body gives out.");
       return;
     } else {
+      const task = state.loop.activeTask;
+      if (task?.kind === "action" && !Object.prototype.hasOwnProperty.call(this.content.actions, task.id)) {
+        state.loop.activeTask = null;
+        this.log("Your previous activity has been retired. Choose a new action to continue.");
+      }
+      if (task?.kind === "study" && !this.canStudyNextTier(task.id as SchoolId)) {
+        state.loop.activeTask = null;
+        this.log("You have practised the forms you know. Find another lesson to continue.");
+      }
+      for (const school of Object.values(this.content.schools)) {
+        if (!this.canStudyNextTier(school.id)) clearMagicPractice(state, school.id);
+      }
       // Restored saves settle already-due catastrophe/strict boundaries before
       // any offline or resumed gameplay can grant a same-timestamp completion.
       this.settleDuePhysicalBoundaries();
@@ -355,7 +380,12 @@ export class Game {
     this.notify();
   }
 
+  setConfirmationPending(pending: boolean): void {
+    this.confirmationPending = pending;
+  }
+
   simPaused(): boolean {
+    if (this.confirmationPending) return true;
     if (!this.state.meta.protagonistGender) return true; // character select
     if (this.summary) return true; // loop-summary prestige screen
     if (this.state.loop.ended) return true;
@@ -415,6 +445,12 @@ export class Game {
     return secondsUntilNextPhysicalBoundary(this.state, this.content);
   }
 
+  protected magicPracticeBoundaryLeftSec(task: ActiveTask | null): number {
+    return task?.kind === "study" && Object.prototype.hasOwnProperty.call(this.content.schools, task.id)
+      ? magicPracticeTimeLeft(this.state, this.content, task.id as SchoolId)
+      : Number.POSITIVE_INFINITY;
+  }
+
   /** Advance in-loop time with deterministic physical-boundary partitioning.
    *  The same ordering is used when called with zero to settle an offline
    *  completion that landed exactly on a boundary. */
@@ -433,7 +469,7 @@ export class Game {
       let task = loop.activeTask;
       if (task && task.kind !== "study" && task.remainingLoopSec <= 1e-6) {
         loop.activeTask = null;
-        this.completeTask(task.kind, task.id, task.methodId, task.totalLoopSec);
+        this.completeTask(task);
         if (loop.ended) return;
         task = loop.activeTask;
       }
@@ -451,6 +487,7 @@ export class Game {
       const step = Math.min(
         remaining,
         physicalLeft,
+        this.magicPracticeBoundaryLeftSec(task),
         taskLeft > 1e-6 ? taskLeft : Number.POSITIVE_INFINITY
       );
 
@@ -475,13 +512,9 @@ export class Game {
         loop.inLoopClockSec + step
       );
 
-      if (task) {
-        if (task.kind === "study") {
-          this.accrueStudy(task.id as SchoolId, step);
-        } else {
-          task.remainingLoopSec = Math.max(0, task.remainingLoopSec - step);
-          if (task.kind === "action") this.accruePersistentWork(task, step);
-        }
+      if (task && task.kind !== "study") {
+        task.remainingLoopSec = Math.max(0, task.remainingLoopSec - step);
+        if (task.kind === "action") this.accruePersistentWork(task, step);
       }
       remaining -= step;
       if (loop.ended) return;
@@ -490,6 +523,11 @@ export class Game {
       this.settleDuePhysicalBoundaries();
       if (loop.ended) return;
 
+      if (task?.kind === "study" && loop.activeTask === task) {
+        this.accrueStudy(task, step);
+        if (loop.ended) return;
+      }
+
       if (
         task &&
         task.kind !== "study" &&
@@ -497,7 +535,7 @@ export class Game {
         task.remainingLoopSec <= 1e-6
       ) {
         loop.activeTask = null;
-        this.completeTask(task.kind, task.id, task.methodId, task.totalLoopSec);
+        this.completeTask(task);
         if (loop.ended) return;
       }
 
@@ -542,12 +580,19 @@ export class Game {
     }
   }
 
-  protected accrueStudy(school: SchoolId, loopDt: number): void {
+  private accrueStudy(task: ActiveTask, loopDt: number): void {
+    const school = task.id as SchoolId;
+    if (!Object.prototype.hasOwnProperty.call(this.content.schools, school)) return;
     const def = this.content.schools[school];
-    if (!def) return;
     const apt = this.aptitudeFor(school);
     apt.studyTimeInvestedSec += loopDt;
-    const amount = def.studyXpPerLoopSec * loopDt;
+    if (!advanceMagicPractice(this.state, this.content, school, loopDt)) return;
+    if (resolveVolatileWorking(this.ctx(), magicPracticeStrain(this.state, school), `practice:${school}`, {
+      actionLabel: def.displayName,
+      methodLabel: task.label,
+      reason: "health",
+    }, "The working keeps drawing after you let go. The current turns through your body.")) return;
+    const amount = def.studyXpPerLoopSec * PRACTICE_EXERCISE_SEC;
     this.grantAptitudeXp(school, amount, "dedicatedStudy", true);
   }
 
@@ -572,27 +617,37 @@ export class Game {
     quiet = false,
     effectPolicy: EffectPolicy = "normal"
   ): void {
+    const apt = this.aptitudeFor(school);
+    if (!this.canStudyNextTier(school)) return;
     const mult =
       (this.content.balance.xpSourceMultipliers[sourceType] ?? 1) *
       xpMultiplier(this.state, this.content, school);
-    const gained = D(amount).mul(mult);
-    const apt = this.aptitudeFor(school);
+    let gained = D(amount).mul(mult);
     apt.xp = apt.xp.add(gained);
-    this.state.loop.xpGainedThisLoop[school] = (
-      this.state.loop.xpGainedThisLoop[school] ?? D(0)
-    ).add(gained);
 
     let leveled = false;
     let next = xpForNextLevel(apt.level, this.content);
     while (apt.xp.gte(next)) {
       apt.xp = apt.xp.sub(next);
       apt.level += 1;
+      clearMagicPractice(this.state, school);
       leveled = true;
       const name = this.content.schools[school]?.displayName ?? school;
       this.toast(`${name} reached tier ${apt.level}!`);
       this.state.loop.notable.push(`${name} tier ${apt.level}`);
+      if (!this.canStudyNextTier(school)) {
+        gained = gained.sub(apt.xp);
+        apt.xp = D(0);
+        if (this.state.loop.activeTask?.kind === "study" && this.state.loop.activeTask.id === school) {
+          this.state.loop.activeTask = null;
+        }
+        break;
+      }
       next = xpForNextLevel(apt.level, this.content);
     }
+    this.state.loop.xpGainedThisLoop[school] = (
+      this.state.loop.xpGainedThisLoop[school] ?? D(0)
+    ).add(gained);
     if (!quiet && !leveled && sourceType !== "dedicatedStudy") {
       this.log(`+${gained.toFixed(0)} ${school} aptitude (${sourceType})`);
     }
@@ -679,6 +734,10 @@ export class Game {
     return Object.values(this.content.actions).filter((a) => {
       if (forcedActionId && a.id !== forcedActionId) return false;
       if (a.regionId !== loop.currentRegionId) return false;
+      // A deposit or ingredient can be spent at the start. Keep the running
+      // task visible until the engine settles or cancels it.
+      if (loop.activeTask?.kind === "action" && loop.activeTask.id === a.id) return true;
+      if (taskRemembered(this.state, this.content, a)) return false;
       if (a.hidden && !loop.unlockedActions.includes(a.id) && !this.tierUnlocksAction(a.id)) {
         return false;
       }
@@ -748,7 +807,8 @@ export class Game {
     if (needsWater && needsFood) return "Need water and food";
     if (needsWater) return "Need water";
     if (needsFood) return "Need food";
-    return method.lockedHint ?? null;
+    const blocker = method.requirements?.find(c => c.unmetHint && !conditionMet(this.state, this.content, c));
+    return blocker?.unmetHint ?? method.lockedHint ?? null;
   }
 
   shownLockedMethods(action: ActionDef): ActionMethod[] {
@@ -808,7 +868,7 @@ export class Game {
         // Match ActionRow's actual rendering contract: available Methods are
         // named, and unavailable Methods are named only when they carry a
         // player-safe lockedHint. Unnamed locked Methods reveal nothing.
-        return this.methodAvailable(method) || method.lockedHint !== undefined;
+        return this.methodAvailable(method) || this.methodBlockedReason(method) !== null;
       });
     });
     if (!shouldDisclose) return;
@@ -939,6 +999,9 @@ export class Game {
    *  search it again, and the ground only rewards so many sweeps per loop.
    *  Returns a reason string when blocked, so the UI can say why. */
   actionBlockedReason(action: ActionDef): string | null {
+    if (!action.persistentWork && taskRemembered(this.state, this.content, action)) {
+      return "You have already recorded this in your Journal.";
+    }
     if (action.id === BANDIT_RAID_ACTION) {
       if (!this.state.persistent.journal.topics.includes(BANDIT_WATCH_TOPIC)) {
         return "Observe the supply watch from Forest Path first.";
@@ -987,6 +1050,75 @@ export class Game {
       const have = this.state.loop.resources[cost.resourceId] ?? D(0);
       if (have.lt(cost.amount)) return false;
     }
+    return true;
+  }
+
+  private compoundFinishCount(def: CompoundActionDef): number {
+    const count = this.state.persistent.progress[`compound:${def.id}:finishes`];
+    return Number.isSafeInteger(count) && count > 0 ? Math.min(count, def.finish.requiredFinishes) : 0;
+  }
+
+  availableCompoundActions() {
+    return this.state.loop.activeTask || this.simPaused() ? [] : this.compoundActionPlans();
+  }
+
+  compoundActionPlans(visible = this.visibleActions()): Array<{
+    id: string; label: string; description: string;
+    preparationId: string; finishId: string;
+    preparationLabel: string; preparationSec: number;
+    finishLabel: string; finishSec: number;
+  }> {
+    const loop = this.state.loop;
+    const learned = compoundActions.filter(def => this.compoundFinishCount(def) >= def.finish.requiredFinishes);
+    if (!learned.length) return [];
+    return learned.flatMap(def => {
+      const runningFinish = loop.activeTask?.compoundActionId === def.id && loop.activeTask.id === def.finish.actionId;
+      const preparation = runningFinish ? this.content.actions[def.preparation.actionId] :
+        visible.find(action => action.id === def.preparation.actionId);
+      const finish = visible.find(action => action.id === def.finish.actionId);
+      const preparationMethod = preparation?.methods.find(method => method.id === def.preparation.methodId);
+      const finishMethod = finish?.methods.find(method => method.id === def.finish.methodId);
+      if (!preparation || !finish || !preparationMethod || !finishMethod) return [];
+      if (!runningFinish && (this.actionDoneThisLoop(preparation.id) || this.actionDoneThisLoop(finish.id) ||
+        !this.actionReady(preparation) || !this.actionReady(finish) ||
+        !this.methodAvailable(preparationMethod) || !this.canAffordMethod(preparationMethod) ||
+        !this.methodDiscovered(finishMethod) || !this.canAffordMethod(finishMethod))) return [];
+      if (!preparationMethod.grants?.some(grant =>
+        grant.type === "setLoopFlag" && grant.flag === def.preparation.loopFlag && grant.value === true)) return [];
+
+      const prepared = { ...this.state, loop: {
+        ...loop,
+        worldState: { ...loop.worldState, [def.preparation.loopFlag]: true },
+      } };
+      if (!allConditionsMet(prepared, this.content, finishMethod.requirements)) return [];
+      const finishSec = effectiveActionTimeSec(prepared, this.content, finish, finishMethod);
+      if (finishSec > def.finish.maximumSec) return [];
+      const preparationSec = Math.max(1,
+        effectiveActionTimeSec(this.state, this.content, preparation, preparationMethod) * def.preparation.timeFactor);
+      return [{
+        id: def.id,
+        label: def.label,
+        description: def.description,
+        preparationId: preparation.id,
+        finishId: finish.id,
+        preparationLabel: preparation.displayName,
+        preparationSec,
+        finishLabel: finish.displayName,
+        finishSec,
+      }];
+    });
+  }
+
+  performCompoundAction(id: string): boolean {
+    const def = compoundActions.find(candidate => candidate.id === id);
+    const plan = this.availableCompoundActions().find(candidate => candidate.id === id);
+    if (!def || !plan || !this.performAction(def.preparation.actionId, def.preparation.methodId)) return false;
+    const task = this.state.loop.activeTask;
+    if (!task) return false;
+    task.compoundActionId = id;
+    task.totalLoopSec = plan.preparationSec;
+    task.remainingLoopSec = plan.preparationSec;
+    this.notify();
     return true;
   }
 
@@ -1068,7 +1200,8 @@ export class Game {
     this.notify();
   }
 
-  private completeTask(kind: "action" | "travel", id: string, methodId: string | undefined, totalLoopSec: number): void {
+  private completeTask(task: ActiveTask): void {
+    const { kind, id, methodId, totalLoopSec } = task;
     if (kind === "travel") {
       this.state.loop.currentRegionId = id;
       const region = this.content.regions[id];
@@ -1144,6 +1277,31 @@ export class Game {
       evaluateEvents(this.ctx(), { kind: "flagSet", flag: deposit.discoveredFlag });
     }
     evaluateEvents(this.ctx(), { kind: "actionPerformed", actionId: id });
+    if (recordCompletedAction.has(id)) this.state.persistent.progress[`completedTask:${id}`] = 1;
+    this.settleCompoundAction(task);
+  }
+
+  private settleCompoundAction(task: ActiveTask): void {
+    if (this.state.loop.ended) return;
+    for (const def of compoundActions) {
+      const count = this.compoundFinishCount(def);
+      if (task.id === def.finish.actionId && task.methodId === def.finish.methodId &&
+        task.totalLoopSec <= def.finish.maximumSec && count < def.finish.requiredFinishes &&
+        this.state.loop.worldState[def.finish.resultLoopFlag] === true) {
+        this.state.persistent.progress[`compound:${def.id}:finishes`] = count + 1;
+        if (count + 1 === def.finish.requiredFinishes) this.toast(`Learned sequence — ${def.label}`);
+      }
+
+      if (task.compoundActionId !== def.id || task.id !== def.preparation.actionId ||
+        task.methodId !== def.preparation.methodId || count < def.finish.requiredFinishes ||
+        this.state.loop.worldState[def.preparation.loopFlag] !== true || this.simPaused()) continue;
+      // The sword stays in hand if the second stage has become unavailable.
+      if (!this.performAction(def.finish.actionId, def.finish.methodId)) {
+        this.log("The next step of the sequence could not start.");
+      } else if (this.state.loop.activeTask) {
+        this.state.loop.activeTask.compoundActionId = def.id;
+      }
+    }
   }
 
   /** Earn permanent work only from lived action time. A partial survey or
@@ -1514,9 +1672,19 @@ export class Game {
     return !!def && allConditionsMet(this.state, this.content, def.unlockCondition);
   }
 
+  canStudyNextTier(school: SchoolId): boolean {
+    if (!this.schoolUnlocked(school)) return false;
+    const level = this.state.persistent.aptitude[school]?.level ?? 0;
+    const next = this.content.schools[school].tiers.find((tier) => tier.tier === level + 1);
+    return !!next && (!next.knowledgeFlag || this.state.flags[next.knowledgeFlag] === true);
+  }
+
   schoolDiscovered(school: SchoolId): boolean {
     if (this.schoolUnlocked(school)) return true;
-    const conditions = this.content.schools[school]?.nameKnownIf;
+    const def = this.content.schools[school];
+    const firstForm = def?.tiers.find((tier) => tier.tier === 1)?.knowledgeFlag;
+    if (firstForm && this.state.flags[firstForm] === true) return true;
+    const conditions = def?.nameKnownIf;
     return Array.isArray(conditions) && conditions.length > 0 &&
       conditions.every((condition) => condition && typeof condition.type === "string") &&
       allConditionsMet(this.state, this.content, conditions);
@@ -1526,7 +1694,7 @@ export class Game {
     const loop = this.state.loop;
     if (loop.ended || loop.activeTask || this.forcedActionId()) return false;
     const def = this.content.schools[school];
-    if (!def || !this.schoolUnlocked(school)) return false;
+    if (!this.canStudyNextTier(school)) return false;
     this.reconcileRoutineSurvivalSupplies();
     this.discloseSurvivalFromCurrentState();
     loop.activeTask = {
@@ -1778,6 +1946,7 @@ export class Game {
    *  the older snapshot and lose a settled loop. */
   save(): Promise<void> {
     if (!this.adapter || !this.state) return Promise.resolve();
+    if (this.pendingSaveWipe) return this.saveChain;
     this.state.meta.lastSeenAt = Date.now();
     const payload = serializeGameState(this.state);
     this.saveChain = this.saveChain
@@ -1810,18 +1979,32 @@ export class Game {
     }
   }
 
-  async wipeSave(): Promise<void> {
-    await this.adapter?.clear(SAVE_KEY);
-    this.state = this.freshState();
-    this.summary = null;
-    this.activeDialogue = null;
-    this.dialogueQueue = [];
-    this.notify();
+  wipeSave(): Promise<boolean> {
+    if (this.pendingSaveWipe) return this.pendingSaveWipe;
+    const wipe = this.saveChain.then(async () => {
+      try {
+        await this.adapter?.clear(SAVE_KEY);
+      } catch (error) {
+        console.error("[save] wipe failed", error);
+        return false;
+      }
+      this.state = this.freshState();
+      this.summary = null;
+      this.activeDialogue = null;
+      this.dialogueQueue = [];
+      this.notify();
+      return true;
+    }).finally(() => {
+      this.pendingSaveWipe = null;
+    });
+    this.pendingSaveWipe = wipe;
+    this.saveChain = wipe.then(() => undefined);
+    return wipe;
   }
 
   // ---- offline progress (spec §7.6) --------------------------------------------
 
-  /** Fast-forward pass on load: analytic generator output + study XP, capped.
+  /** Fast-forward pass on load for safe activity, capped.
    *  Task completions / events fire naturally on the first live tick. */
   applyOfflineProgress(): void {
     const now = Date.now();
@@ -1837,7 +2020,9 @@ export class Game {
     // A sim-pausing dialogue was open when the player left — live play would
     // not have advanced the clock, so offline must not either.
     const pending = this.state.loop.pendingDialogue;
-    if (pending && this.content.dialogues[pending.id]?.pausesSim) {
+    const task = this.state.loop.activeTask;
+    if (this.confirmationPending || (pending && this.content.dialogues[pending.id]?.pausesSim) ||
+      Number.isFinite(this.magicPracticeBoundaryLeftSec(task))) {
       this.state.meta.lastSeenAt = now;
       return;
     }
@@ -1861,15 +2046,10 @@ export class Game {
     this.state.loop.doomClock.elapsedSec += loopDt;
     this.state.loop.inLoopClockSec += loopDt;
 
-    const task = this.state.loop.activeTask;
-    if (task) {
-      if (task.kind === "study") {
-        this.accrueStudy(task.id as SchoolId, loopDt);
-      } else {
-        const livedTaskSec = Math.min(Math.max(0, task.remainingLoopSec), loopDt);
-        task.remainingLoopSec -= livedTaskSec; // completion handled by first live tick
-        if (task.kind === "action") this.accruePersistentWork(task, livedTaskSec);
-      }
+    if (task && task.kind !== "study") {
+      const livedTaskSec = Math.min(Math.max(0, task.remainingLoopSec), loopDt);
+      task.remainingLoopSec -= livedTaskSec; // completion handled by first live tick
+      if (task.kind === "action") this.accruePersistentWork(task, livedTaskSec);
     }
     this.tickGenerators(loopDt);
     if (reachesScheduledBoundary) this.settleDuePhysicalBoundaries();

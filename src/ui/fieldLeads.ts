@@ -3,6 +3,7 @@ import { allConditionsMet } from "../engine/conditions";
 import { activeCatastropheDeadlineProjection, resolveDeadlineProjection } from "../engine/deadlines";
 import { effectiveActionTimeSec, explorationActionId, resolveTravelEdgeTime } from "../engine/modifiers";
 import { scrollQuests } from "../content/scrollQuests";
+import { appointmentReminder } from "../content/scrollQuestTypes";
 import { findKnownRoute } from "./knownRoute";
 
 export interface FieldLead {
@@ -18,27 +19,33 @@ export interface FieldLead {
 export function pausedScrollWork(game: Game, hereOnly = false) {
   const { state, content } = game;
   if (state.loop.ended || game.forcedAction()) return [];
-  return scrollQuests.flatMap(({ school, observe, gather }) => {
+  return scrollQuests.flatMap(({ school, referral, appointment, observe, gather }) => {
+    if (!allConditionsMet(state, content, referral)) return [];
     if (hereOnly && observe.regionId !== state.loop.currentRegionId) return [];
     if (state.flags[`magic_${school}_tier_2_known`]) return [];
     const prefix = `scroll_${school}`;
     const failed = state.loop.worldState[`${prefix}_wrong_this_loop`] === true;
-    const detour = game.actionDoneThisLoop(`act_${prefix}_false_lead`);
-    const shut = state.loop.worldState[`${prefix}_closed_this_loop`] === true;
     const repeatTrip = state.flags[`${prefix}_observed`] === true;
+    const detour = !repeatTrip && state.loop.journalGainedThisLoop.includes(`topic_${prefix}_false_lead`);
+    const shut = !!appointment && repeatTrip && state.loop.worldState[`${prefix}_closed_this_loop`] === true;
     const currentId = `act_${prefix}_${!repeatTrip ? "observe" : state.flags[`${prefix}_tried`] ? "reward" : "trial"}`;
     const gatherPlace = repeatTrip ? content.regions[gather.regionId]?.displayName : null;
     const preparation: string[] = [];
-    if (repeatTrip && gatherPlace) preparation.push(`${gather.title} in ${gatherPlace} first.`);
-    if (repeatTrip && school === "transmutation") preparation.push("At the quarry, inspect a cross-cut before attempting the scroll.");
+    if (shut && appointment) preparation.push(`${appointment.routine} ${appointmentReminder(appointment)}`);
+    if (repeatTrip && gatherPlace && (shut || !state.loop.resources[`${prefix}_supply`]?.gte(1))) {
+      preparation.push(`${shut ? "Next loop: " : ""}${gather.title} in ${gatherPlace} first.`);
+    }
+    if (repeatTrip && school === "transmutation" && (shut || !state.loop.worldState.scroll_transmutation_fracture_checked_this_loop)) {
+      preparation.push("At the quarry, inspect a cross-cut before attempting the scroll.");
+    }
     if (repeatTrip && state.flags[`${prefix}_tried`] && (state.persistent.aptitude[school]?.level ?? 0) < 1) {
       preparation.unshift("Practise the first scroll to practical tier I before attempting the second.");
     }
     const place = content.regions[observe.regionId]?.displayName;
-    const clue = content.journalTopics[`topic_${prefix}_${detour ? "false_lead" : failed ? "wrong_approach" : "observe"}`];
+    const clue = (detour || failed) ? content.journalTopics[`topic_${prefix}_${detour ? "false_lead" : "wrong_approach"}`] : null;
     const next = content.actions[currentId]?.displayName;
     if ((!failed && !detour && !shut) || !place || !next) return [];
-    return [{ school, place, next, preparation, clue: clue && state.persistent.journal.topics.includes(clue.id) ? clue.entryText : null }];
+    return [{ school, place, next, preparation, shut, clue: clue && state.persistent.journal.topics.includes(clue.id) ? clue.entryText : null }];
   });
 }
 
@@ -74,16 +81,16 @@ export function availableFieldLeads(game: Game, excludedSchools: readonly string
     }
     return total;
   }
-  for (const { school } of scrollQuests) {
+  for (const { school, referral, appointment } of scrollQuests) {
+    if (!allConditionsMet(state, content, referral)) continue;
     const prefix = `scroll_${school}`;
     if (excludedSchools.includes(school) || state.flags[`magic_${school}_tier_2_known`] ||
-      !state.flags[`${prefix}_lead`] || loop.worldState[`${prefix}_spent_this_loop`]) continue;
+      !state.flags[`${prefix}_lead`]) continue;
     if (!state.flags[`${prefix}_observed`]) {
       candidates.set(`act_${prefix}_observe`, { until: Infinity, priority: 0 });
       continue;
     }
-    const window = content.storyEvents.find(e => e.id === `evt_${prefix}_window_closed`);
-    if (window?.trigger.type !== "inLoopBoundary" || loop.worldState[`${prefix}_closed_this_loop`]) continue;
+    if (appointment && loop.worldState[`${prefix}_closed_this_loop`]) continue;
     const kind = state.flags[`${prefix}_tried`] ? "reward" : "trial";
     if (kind === "reward" && (state.persistent.aptitude[school]?.level ?? 0) < 1) continue;
     const final = `act_${prefix}_${kind}`;
@@ -91,7 +98,7 @@ export function availableFieldLeads(game: Game, excludedSchools: readonly string
     const work = [...(needsCut ? ["act_scroll_transmutation_inspect_fracture"] : []), final];
     if (!(loop.resources[`${prefix}_supply`]?.gte(1))) work.unshift(`act_${prefix}_gather`);
     const [first, ...followUp] = work;
-    candidates.set(first, { until: window.trigger.sec, priority: 0, followUp });
+    candidates.set(first, { until: appointment ? appointment.hour * 3600 : Infinity, priority: 0, followUp });
   }
   // Familiar alternatives don't assume an unlearned quest or hunt. They are
   // also useful when this is the only scroll lead the player has heard.

@@ -50,8 +50,9 @@ describe("Transmutation at the quarry assay slab", () => {
     expect(g.performAction(trial)).toBe(false);
     expect(g.performAction(reward)).toBe(false);
 
+    reset();
     expect(g.startStudy("transmutation")).toBe(true);
-    g.advanceLoop(3600); skipDialogue(g); g.stopStudy();
+    g.advanceLoop(2700); skipDialogue(g); g.stopStudy();
     expect(aptitude.level).toBe(1);
     reset();
     finish(gather);
@@ -62,5 +63,22 @@ describe("Transmutation at the quarry assay slab", () => {
     expect(rock()).toBe(0);
     expect(g.state.flags.magic_transmutation_tier_2_known).toBe(true);
     expect(g.performAction(reward)).toBe(false);
+  });
+
+  it("consumes the prepared fracture when a live working begins", () => {
+    const g = veteranTestGame();
+    g.state.flags.scroll_transmutation_observed = true;
+    for (let i = 0; i < 2; i++) {
+      expect(g.performAction(gather)).toBe(true);
+      g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec);
+    }
+    g.state.loop.currentRegionId = "slate_quarry";
+    expect(g.performAction(cut, "m_scroll_transmutation_cut_across")).toBe(true);
+    g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec);
+    expect(g.performAction(trial)).toBe(true);
+    g.cancelTask();
+    expect(g.state.loop.resources.scroll_transmutation_supply.eq(1)).toBe(true);
+    expect(g.performAction(trial)).toBe(false);
+    expect(g.performAction(cut, "m_scroll_transmutation_cut_across")).toBe(true);
   });
 });

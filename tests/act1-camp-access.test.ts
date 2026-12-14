@@ -56,6 +56,10 @@ describe("Act-1 physical camp access", () => {
     expect(g.state.loop.worldState.camp_infiltrated).toBe(true);
     expect(g.state.flags.bandit_wall_cleared).toBe(true);
     expect(g.state.persistent.journal.topics).not.toContain("topic_wizard_trail");
+    expect(g.performAction("act_eavesdrop_camp")).toBe(true);
+    g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec); skipDialogue(g);
+    expect(g.state.loop.log.some(entry => entry.text.includes("wagon orders in the command tent"))).toBe(true);
+    expect(g.state.persistent.journal.topics).not.toContain("topic_wizard_trail");
     expect(g.performAction("act_search_command_tent")).toBe(true); g.advanceLoop(1800); skipDialogue(g);
     expect(g.state.persistent.journal.topics).toContain("topic_wizard_trail");
     g.voluntaryReset(); g.beginNextLoop(); skipDialogue(g);

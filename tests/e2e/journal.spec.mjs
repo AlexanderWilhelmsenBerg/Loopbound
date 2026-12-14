@@ -64,8 +64,8 @@ test("Journal guides a quest, remembers the clue, and compares the next loop", a
   await expect(journal.getByRole("region", { name: "This loop" })).toContainText("You and Orren got the storm bell ringing again.");
   await expect(journal.getByRole("region", { name: "This loop" })).toContainText("Where the storm bell catches");
 
-  page.once("dialog", (prompt) => prompt.accept());
   await page.getByRole("button", { name: "Voluntary reset", exact: true }).click();
+  await page.getByRole("dialog", { name: "End this loop?" }).getByRole("button", { name: "End loop" }).click();
   await page.getByRole("button", { name: "Begin Loop 3", exact: true }).click();
   await closeDialogue();
   await open(/Journal/);

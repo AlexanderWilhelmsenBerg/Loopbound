@@ -1,6 +1,6 @@
 # Loopbound Skills — Tree, Learning Math, and Act Gates
 
-**Status:** the Act-1 redesign implements five mundane Skills: Swordsmanship, Sneaking, Tracking, Mycology and Hunting. Field Dressing is retained technique Knowledge. The original teacher, Method, Survival and rescue/deadline contract remains intact. See [Act-1 delivery and acceptance](act1-redesign.md); resolve current PR/merge status from GitHub.
+**Status:** Act I includes Swordsmanship, Sneaking, Tracking, Mycology, Hunting, Herbology, Alchemy and Magic Sense. Field Dressing is retained technique Knowledge. See [Act-1 delivery and acceptance](act1-redesign.md).
 **Owner:** Agent 20 — Gameplay Mechanics & Balance.  
 **Related:** `plan.md`, `docs/story/acts/act-01-the-hollow.md`, `act-02-the-schools-and-the-prison.md`, `act-03-arenthia-and-the-source-of-magic.md`.
 
@@ -43,10 +43,9 @@ intact extraction. These field results supply Sema's repeatable physical-key
 commission. All practice, research and material-access boundaries are documented
 in [the redesign contract](act1-redesign.md).
 
-The numbered design sections below describe the broader proposed Skill graph,
-including later acts. They do not imply that additional listed Skills are already
-implemented. Production currently defines the five mundane Skills named above;
-the seven magical Aptitudes remain a separate system.
+A skill begins at Beginner when the protagonist first recognizes what they have learned. An Act I teacher can unlock Intermediate practice. The player earns that rank by practicing past the original self-taught limit. The later training bands are Expert, Master and Grandmaster. The seven magical Aptitudes have their own formula and practice requirements.
+
+Tracking helps the protagonist explore ground more quickly. Magic Sense helps them study and finish magical exercises sooner, with strain still settling at each release. With the west sentry, sixteen points of practiced Swordsmanship doubles sword speed, up to the combined progression cap. The time saved reduces exposure to his attacks.
 
 Method familiarity remains derived from the existing exact/broad Mastery architecture. There is no Method XP, Method level, Method-known persistence or global Method screen, and `✓ Fully familiar` still means exact-Mastery completion only.
 

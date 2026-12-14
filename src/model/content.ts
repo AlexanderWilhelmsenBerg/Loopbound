@@ -283,6 +283,8 @@ export interface MethodSkillRelationship {
   skillId: string;
   /** Whether this Skill contributes to this Method's execution time. */
   performance: "time" | "none";
+  /** For a timed method, double its Skill speed for each interval of competence. */
+  doubleSpeedEvery?: number;
   /** When present, lived execution can also teach the referenced Skill. */
   practice?: SkillPracticeRelationship;
 }
@@ -299,7 +301,7 @@ export interface ActionMethod {
   /** Player-facing completion feasibility may compare against this deadline only when its projection is exact. */
   completionDeadlineKnowledgeId?: string;
   /** Execution requirements are evaluated only after discovery. */
-  requirements?: Condition[];
+  requirements?: (Condition & { unmetHint?: string })[];
   /** Player-safe wording for a legitimately discovered but unavailable Method.
    *  It is presentation copy, not an authorization to reveal an undiscovered Method. */
   lockedHint?: string;

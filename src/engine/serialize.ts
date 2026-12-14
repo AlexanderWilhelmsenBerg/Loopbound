@@ -192,6 +192,9 @@ function repair(state: GameState): void {
       (!Number.isFinite(state.loop.activeTask.workGainUnits) || state.loop.activeTask.workGainUnits <= 0)) {
       delete state.loop.activeTask.workGainUnits;
     }
+    if (state.loop.activeTask && typeof state.loop.activeTask.compoundActionId !== "string") {
+      delete state.loop.activeTask.compoundActionId;
+    }
     // Do not let a corrupt in-flight work timer award instant completion.
     if (state.loop.activeTask?.kind === "action" &&
       (!Number.isFinite(state.loop.activeTask.totalLoopSec) || state.loop.activeTask.totalLoopSec <= 0 ||

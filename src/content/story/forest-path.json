@@ -221,6 +221,7 @@
       ],
       "effects": [
         { "type": "transitionLoopState", "machineId": "wounded_traveler", "to": "on_handcart" },
+        { "type": "setLoopFlag", "flag": "toren_transporting_bram_this_loop", "value": true },
         { "type": "scheduleBoundary", "boundaryId": "bram_handcart_arrival", "delaySec": 1200 },
         { "type": "showDialogue", "dialogueId": "dlg_bram_handcart" }
       ]
@@ -234,6 +235,7 @@
       ],
       "effects": [
         { "type": "transitionLoopState", "machineId": "wounded_traveler", "to": "on_handcart" },
+        { "type": "setLoopFlag", "flag": "toren_transporting_bram_this_loop", "value": true },
         { "type": "setLoopFlag", "flag": "bram_bell_passage_this_loop", "value": true },
         { "type": "scheduleBoundary", "boundaryId": "bram_handcart_arrival", "delaySec": 600 },
         { "type": "showDialogue", "dialogueId": "dlg_bram_handcart_with_bell" }
@@ -266,7 +268,23 @@
       "hideActivity": true,
       "trigger": { "type": "scheduledBoundary", "boundaryId": "bram_handcart_arrival" },
       "conditions": [{ "type": "loopState", "machineId": "wounded_traveler", "state": "on_handcart" }],
-      "effects": [{ "type": "transitionLoopState", "machineId": "wounded_traveler", "to": "in_bed" }]
+      "effects": [
+        { "type": "transitionLoopState", "machineId": "wounded_traveler", "to": "in_bed" },
+        { "type": "setLoopFlag", "flag": "toren_transporting_bram_this_loop", "value": false }
+      ]
+    },
+    {
+      "id": "evt_toren_reconcile_bram_transport",
+      "hideActivity": true,
+      "repeatable": true,
+      "trigger": { "type": "stateRestored" },
+      "conditions": [{ "type": "loopState", "machineId": "wounded_traveler", "state": "on_handcart" }],
+      "effects": [
+        { "type": "setLoopFlag", "flag": "toren_transporting_bram_this_loop", "value": true },
+        { "type": "interruptActiveTask", "actionId": "act_learn_tracking_from_toren" },
+        { "type": "interruptActiveTask", "actionId": "act_learn_hunting_from_toren" },
+        { "type": "interruptActiveTask", "actionId": "act_learn_field_dressing_from_toren" }
+      ]
     },
     {
       "id": "evt_bram_rest_day_passed",
@@ -370,7 +388,7 @@
       "pausesSim": true,
       "lines": [
         { "speaker": "toren", "text": "Easy. That’s him aboard. I’ve cleared this track for Bram a dozen times. Never thought I’d take him down it like this." },
-        { "speaker": "toren", "text": "I’ve tucked his bag by his elbow. Give me twenty minutes to get him to Maren." }
+        { "speaker": "toren", "text": "I’ve tucked his bag by his elbow. Give me twenty minutes to get him to Maren. You’ll find me at my stall once he’s in her bed." }
       ]
     },
     {
@@ -378,7 +396,7 @@
       "pausesSim": true,
       "lines": [
         { "speaker": "toren", "text": "That’s him aboard, satchel and all. I’ll wave my cap at the road watch when I get to the rise." },
-        { "speaker": "toren", "text": "Orren can ring the wagons off the lane now. If they pull over, I’ll have Bram at Maren’s in ten minutes." }
+        { "speaker": "toren", "text": "Orren can ring the wagons off the lane now. If they pull over, I’ll have Bram at Maren’s in ten minutes. Then I’ll be back at my stall." }
       ]
     },
     {

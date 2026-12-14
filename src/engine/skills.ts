@@ -52,8 +52,22 @@ export interface SkillLearningSnapshot {
   skillId: string;
   competence: number;
   ceiling: number;
+  rank: SkillRank;
+  trainingLimit: SkillRank;
   gainThisLoop: number;
   state: SkillLearningState;
+}
+
+export type SkillRank = "Beginner" | "Intermediate" | "Expert" | "Master" | "Grandmaster";
+
+/** The self-taught limit belongs to each discipline. A lesson opens the next
+ * band; the player enters that band by practicing beyond the previous limit. */
+function skillRank(value: number, beginnerLimit: number): SkillRank {
+  if (value <= beginnerLimit) return "Beginner";
+  if (value <= 50) return "Intermediate";
+  if (value <= 70) return "Expert";
+  if (value <= 85) return "Master";
+  return "Grandmaster";
 }
 
 /** Authoritative persistent-progress key for one mundane Skill competence value. */
@@ -209,16 +223,44 @@ export function getSkillLearningSnapshot(
   content: ContentIndex,
   skillId: string
 ): SkillLearningSnapshot | null {
-  if (!hasOwn(content.skills, skillId) || !resolvedPerSkillLearningConfig(content, skillId)) return null;
+  const tuning = resolvedPerSkillLearningConfig(content, skillId);
+  if (!tuning) return null;
   const competence = getSkillCompetence(state, skillId);
   const ceiling = getSkillCeiling(state, content, skillId);
   return {
     skillId,
     competence,
     ceiling,
+    rank: skillRank(competence, tuning.selfTaughtCeiling),
+    trainingLimit: skillRank(ceiling, tuning.selfTaughtCeiling),
     gainThisLoop: getSkillGainThisLoop(state, skillId),
     state: classifySkillLearningState(competence, ceiling),
   };
+}
+
+function competenceSpeed(
+  state: Pick<GameState, "persistent">,
+  content: ContentIndex,
+  skillId: string,
+  doubleSpeedEvery?: number
+): number {
+  if (!resolvedPerSkillLearningConfig(content, skillId)) return 1;
+  const cfg = content.balance.skillLearning;
+  if (!cfg || !Number.isFinite(cfg.performancePerCompetence) || cfg.performancePerCompetence < 0) return 1;
+  if (!Number.isFinite(cfg.performanceMaxSpeed) || cfg.performanceMaxSpeed < 1) return 1;
+  const competence = Math.min(
+    Math.max(0, Number.isFinite(cfg.competenceMax) ? cfg.competenceMax : 100),
+    getSkillCompetence(state, skillId)
+  );
+  if (doubleSpeedEvery !== undefined) {
+    if (!Number.isFinite(doubleSpeedEvery) || doubleSpeedEvery <= 0) return 1;
+    return Math.min(cfg.combinedProgressionMaxSpeed, 2 ** (competence / doubleSpeedEvery));
+  }
+  return Math.min(cfg.performanceMaxSpeed, 1 + cfg.performancePerCompetence * competence);
+}
+
+export function learnedSkillSpeed(state: GameState, content: ContentIndex, skillId: string): number {
+  return isSkillKnown(state, skillId) ? competenceSpeed(state, content, skillId) : 1;
 }
 
 export function skillPerformanceSpeed(
@@ -227,17 +269,9 @@ export function skillPerformanceSpeed(
   method: ActionMethod
 ): number {
   const relationship = method.skillRelationship;
-  if (!relationship || relationship.performance !== "time") return 1;
-  if (!hasOwn(content.skills, relationship.skillId)) return 1;
-  if (!resolvedPerSkillLearningConfig(content, relationship.skillId)) return 1;
-  const cfg = content.balance.skillLearning;
-  if (!cfg || !Number.isFinite(cfg.performancePerCompetence) || cfg.performancePerCompetence < 0) return 1;
-  if (!Number.isFinite(cfg.performanceMaxSpeed) || cfg.performanceMaxSpeed < 1) return 1;
-  const competence = Math.min(
-    Math.max(0, Number.isFinite(cfg.competenceMax) ? cfg.competenceMax : 100),
-    getSkillCompetence(state, relationship.skillId)
-  );
-  return Math.min(cfg.performanceMaxSpeed, 1 + cfg.performancePerCompetence * competence);
+  return relationship?.performance === "time"
+    ? competenceSpeed(state, content, relationship.skillId, relationship.doubleSpeedEvery)
+    : 1;
 }
 
 export function fixedSkillChallengeRelevance(

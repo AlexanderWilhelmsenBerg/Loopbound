@@ -90,6 +90,9 @@ export interface ActiveTask {
   totalLoopSec: number;
   remainingLoopSec: number;
   animationCategory: string;
+  /** Identifies the running stage. Only a successful preparation can start
+   * the finish; the finishing task keeps the id for its progress display. */
+  compoundActionId?: string;
   /** Positive once this physical attempt has actually lost Health. */
   healthLostThisAttempt?: number;
   /** Work units this individual action attempt can legitimately earn. Stored

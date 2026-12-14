@@ -202,6 +202,8 @@ describe("Slice 5 Skill persistence and runtime validation", () => {
     const mutations: Array<(content: ReturnType<typeof cloneContent>) => void> = [
       (c) => { c.actions.act_train_swordplay.methods[0].skillRelationship!.skillId = "missing"; },
       (c) => { c.actions.act_train_swordplay.methods[0].skillRelationship!.performance = "speed" as never; },
+      (c) => { c.actions.act_train_swordplay.methods[0].skillRelationship!.doubleSpeedEvery = 0; },
+      (c) => { c.actions.act_fight_bandit_sentry.methods[0].skillRelationship!.performance = "none"; },
       (c) => { c.actions.act_train_swordplay.methods[0].skillRelationship!.practice!.quality = 0; },
       (c) => { c.actions.act_train_swordplay.methods[0].skillRelationship!.practice!.challengeProfileId = "missing"; },
       (c) => { c.balance.skillLearning.skills[SKILL].baseRatePerEffectiveHour = 0; },

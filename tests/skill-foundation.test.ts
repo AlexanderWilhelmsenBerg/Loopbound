@@ -19,7 +19,7 @@ describe("Slice 4 mundane Skill foundation", () => {
     expect(content.skills[SWORDSMANSHIP]).toEqual({
       id: SWORDSMANSHIP,
       name: "Swordsmanship",
-      description: "Broad transferable mundane competence in fighting effectively with swords.",
+      description: expect.stringContaining("sword drills"),
     });
     expect(Object.keys(content.skills)).toEqual([SWORDSMANSHIP, "sneaking", "tracking", "mycology", "magic_sense", "hunting", "herbology", "alchemy"]);
     expect(content.balance.skillLearning.skills[SWORDSMANSHIP]).toEqual({

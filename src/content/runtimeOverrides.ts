@@ -369,6 +369,10 @@ function validateMethodSkillRelationship(
   if (relationship.performance !== "time" && relationship.performance !== "none") {
     throw new Error(`${where} skillRelationship performance must be "time" or "none".`);
   }
+  if (relationship.doubleSpeedEvery !== undefined) {
+    if (relationship.performance !== "time") throw new Error(`${where} doubleSpeedEvery requires time performance.`);
+    finiteNumber(relationship.doubleSpeedEvery, `${where} skillRelationship doubleSpeedEvery`, { min: 0, exclusiveMin: true });
+  }
   if (relationship.practice === undefined) return;
   if (
     !relationship.practice ||
@@ -600,6 +604,13 @@ function validateMethodConditionContract(
   where: string
 ): void {
   validateConditionList(method.requirements, content, `${where} requirements`);
+  if (Array.isArray(method.requirements)) {
+    for (const condition of method.requirements) {
+      if (condition.unmetHint !== undefined && (typeof condition.unmetHint !== "string" || !condition.unmetHint.trim())) {
+        throw new Error(`${where} unmetHint must be a non-blank string.`);
+      }
+    }
+  }
   if (method.danger && typeof method.danger === "object") {
     const danger = method.danger as Record<string, unknown>;
     validateConditionList(danger.knownIf, content, `${where} danger.knownIf`, true);

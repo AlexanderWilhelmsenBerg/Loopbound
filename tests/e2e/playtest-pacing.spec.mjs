@@ -177,9 +177,17 @@ test("task button keeps the timer separate from retained survey progress", async
   await nav.getByRole("button", { name: /World/ }).click();
   const action = page.locator("#world-action-act_explore_village_bellhollow").getByRole("button", { name: /^Explore/ });
   await action.click();
-  await expect(action.getByLabel("Current action progress")).toBeVisible();
+  await page.clock.runFor(2000);
+  await expect(action).toHaveClass(/retained/);
+  expect(await action.evaluate((button) => getComputedStyle(button).backgroundImage)).toContain("linear-gradient");
+  expect(await action.evaluate((button) => parseFloat(button.style.getPropertyValue("--task-progress")))).toBeGreaterThan(0);
+  await expect(action.locator("progress")).toHaveCount(0);
+  const retained = action.getByRole("progressbar", { name: "Retained work progress" });
+  await expect(retained).toBeVisible();
   await expect(action).toContainText("left");
   await expect(page.getByText(/permanently surveyed/).first()).toBeVisible();
   await page.getByRole("button", { name: "Stop", exact: true }).click();
   await expect(page.getByLabel("Current action progress")).toHaveCount(0);
+  await expect(retained).toBeVisible();
+  expect(await action.evaluate((button) => parseFloat(button.style.getPropertyValue("--task-progress")))).toBeGreaterThan(0);
 });

@@ -78,7 +78,12 @@ test("Bellhollow’s errands change the Forest Path rescue and Maren’s bench a
   await expect(dialogue).toContainText("Bess Orm");
   await closeDialogue();
   await travel("Bellhollow");
-  await perform("act_deliver_orm_charcoal", /Set the charcoal/, 4500);
+  const delivery = row("act_deliver_orm_charcoal").getByRole("button", { name: /Set the charcoal/ });
+  await delivery.click();
+  await page.clock.runFor(1000);
+  await expect(delivery.getByRole("progressbar", { name: "Current action progress" })).toBeVisible();
+  await expect(delivery).not.toContainText("Can't afford");
+  await page.clock.runFor(3500);
   await expect(dialogue).toContainText("Still dry");
   await closeDialogue();
   await expect(page.locator(".location-routine")).toContainText("Poll’s coals");

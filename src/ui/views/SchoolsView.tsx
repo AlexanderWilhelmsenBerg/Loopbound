@@ -1,12 +1,11 @@
 import { game, useGameRev } from "../gameInstance";
 import { fmt, fmtLoopTime } from "../../engine/num";
 import { xpForNextLevel } from "../../engine/LoopManager";
-import { xpMultiplier } from "../../engine/modifiers";
+import { magicPracticeTimeLeft } from "../../engine/magicInstability";
 import { ALL_SCHOOLS } from "../../model/types";
+import { MagicSensation } from "./MagicSensation";
 
-/** Magic Aptitude is practice; tiers are knowledge. A player may train all the
- * way to a boundary, but only a discovered tutor/book/spell lets that boundary
- * be crossed. */
+/** Each tier needs its own learned form before practice can begin. */
 export function SchoolsView() {
   useGameRev();
   const g = game();
@@ -29,6 +28,10 @@ export function SchoolsView() {
           {forcedStudyMessage}
         </div>
       )}
+      {ALL_SCHOOLS.some((school) => g.schoolUnlocked(school)) && (
+        <p className="hint">A completed exercise leaves practice you can remember. Each working can leave a pull in your body. Stop and ground it if it keeps drawing.</p>
+      )}
+      <MagicSensation practising={task?.kind === "study"} />
       {ALL_SCHOOLS.map((schoolId) => {
         const def = g.content.schools[schoolId];
         if (!def) return null;
@@ -40,10 +43,7 @@ export function SchoolsView() {
         const unlocked = g.schoolUnlocked(schoolId);
         const discovered = g.schoolDiscovered(schoolId);
         const studying = task?.kind === "study" && task.id === schoolId;
-        const nextTier = def.tiers.find((tier) => tier.tier === apt.level + 1);
-        const knowledgeReady =
-          !nextTier?.knowledgeFlag || g.state.flags[nextTier.knowledgeFlag] === true;
-        const knowledgeCapped = unlocked && !knowledgeReady && pct >= 99.8;
+        const canStudy = g.canStudyNextTier(schoolId);
 
         return (
           <div key={schoolId} className="card school-card" style={{ borderLeftColor: unlocked ? def.color : "var(--border)" }}>
@@ -70,46 +70,32 @@ export function SchoolsView() {
                     <span className="done-tag">Mastered</span>
                   ) : studying ? (
                     <button onClick={() => g.stopStudy()}>Stop studying</button>
-                  ) : (
+                  ) : canStudy ? (
                     <button
-                      disabled={g.state.loop.activeTask !== null || knowledgeCapped || forcedAction !== null}
+                      disabled={g.state.loop.activeTask !== null || forcedAction !== null}
                       onClick={() => g.startStudy(schoolId)}
-                      title={
-                        forcedStudyMessage ??
-                        (knowledgeCapped ? "Further instruction is needed." : "")
-                      }
+                      title={forcedStudyMessage ?? ""}
                     >
                       {def.studyActionLabel}
                     </button>
+                  ) : (
+                    <span className="hint">Learn the next form before studying tier {apt.level + 1}.</span>
                   )
-                ) : !discovered ? (
-                  <span className="hint">🔒 {def.unlockHint ?? "Find a tutor or book that teaches this school."}</span>
+                ) : discovered && def.unlockHint ? (
+                  <span className="hint">{def.unlockHint}</span>
                 ) : null}
               </div>
             </div>
 
-            {unlocked && !maxed && next && (
+            {canStudy && next && (
               <div style={{ marginTop: 8 }}>
                 <div className="dim" style={{ fontSize: "0.82em", marginBottom: 3 }}>
                   {fmt(apt.xp)} / {fmt(next)} XP toward tier {apt.level + 1}
-                  {studying && knowledgeReady && (() => {
-                    const xpPerLoopSec =
-                      def.studyXpPerLoopSec *
-                      (g.content.balance.xpSourceMultipliers.dedicatedStudy ?? 1) *
-                      xpMultiplier(g.state, g.content, schoolId);
-                    const etaLoopSec = next.sub(apt.xp).toNumber() / xpPerLoopSec;
-                    return <> — tier {apt.level + 1} in ≈{fmtLoopTime(etaLoopSec)} of study</>;
-                  })()}
+                  {studying && <> · {fmtLoopTime(Math.ceil(magicPracticeTimeLeft(g.state, g.content, schoolId)))} to finish this exercise</>}
                 </div>
                 <div className="xp-bar">
                   <div className="fill" style={{ width: `${pct}%`, background: def.color }} />
                 </div>
-                {!knowledgeReady && nextTier && (
-                  <div className="hint" style={{ marginTop: 5 }}>
-                    📖 {knowledgeCapped ? "Practice cap reached. " : "Tier boundary: "}
-                    Further instruction is needed.
-                  </div>
-                )}
               </div>
             )}
 

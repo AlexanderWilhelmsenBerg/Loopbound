@@ -3,7 +3,9 @@ import { MagicSensation } from "./MagicSensation";
 import { FieldLeads } from "./FieldLeads";
 import { LocationRoutine } from "./LocationRoutine";
 import { BellhollowMap } from "../maps/BellhollowMap";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import type { Game } from "../../engine/Game";
+import { isRetainedTask } from "../../engine/taskMemory";
 import { game, useGameRev } from "../gameInstance";
 import { regionKnown, regionUnlocked } from "../../engine/LoopManager";
 import { orchardAfterTheRaid, trackingPracticeLead } from "../worldIntel";
@@ -40,7 +42,7 @@ import {
 } from "../../model/content";
 import type { LogEntry, LogEntryKind } from "../../model/types";
 
-export function WorldView() {
+export function WorldView({ focusAction }: { focusAction?: string }) {
   useGameRev();
 
   return (
@@ -59,7 +61,7 @@ export function WorldView() {
         </div>
         <MagicSensation />
         <DepositChips />
-        <ActionList />
+        <ActionList focusAction={focusAction} />
       </div>
 
       <Generators />
@@ -220,10 +222,11 @@ function LogRow({ entry }: { entry: LogEntry }) {
   );
 }
 
-const GROUP_ORDER = ["Explore", "Search", "Gather", "Other"] as const;
+const GROUP_ORDER = ["Explore", "Sword", "Search", "Gather", "Other"] as const;
 
 function actionGroup(action: ActionDef): string {
   if (action.actionKind === "explore") return "Explore";
+  if (action.id === "act_get_known_sword" || action.id === "act_scavenge_sword") return "Sword";
   if (action.actionKind === "search") return "Search";
   if (action.actionKind === "gather") return "Gather";
   return "Other";
@@ -305,7 +308,7 @@ function RegionKnowledge() {
   );
 }
 
-function ActionList() {
+function ActionList({ focusAction }: { focusAction?: string }) {
   const g = game();
   const actions = g.visibleActions();
   if (actions.length === 0) {
@@ -313,8 +316,11 @@ function ActionList() {
   }
 
   const grouped = new Map<string, ActionDef[]>();
+  const compounds = g.compoundActionPlans(actions);
   for (const a of actions) {
-    const key = actionGroup(a);
+    const sequence = compounds.find((candidate) => candidate.finishId === a.id);
+    if (sequence && actions.some((candidate) => candidate.id === sequence.preparationId)) continue;
+    const key = actionGroup(sequence ? g.content.actions[sequence.preparationId] : a);
     if (!grouped.has(key)) grouped.set(key, []);
     grouped.get(key)!.push(a);
   }
@@ -325,12 +331,48 @@ function ActionList() {
       {GROUP_ORDER.filter((k) => grouped.has(k)).map((key) => (
         <div key={key}>
           {showHeadings && <div className="action-group">{key}</div>}
-          {grouped.get(key)!.map((a) => (
-            <ActionRow key={a.id} action={a} />
-          ))}
+          {grouped.get(key)!.map((a) => {
+            const sequence = compounds.find((candidate) => candidate.preparationId === a.id || candidate.finishId === a.id);
+            return sequence
+              ? <CompoundRow key={sequence.id} sequence={sequence} focusAction={focusAction} />
+              : <ActionRow key={a.id} action={a} />;
+          })}
         </div>
       ))}
     </>
+  );
+}
+
+function CompoundRow({ sequence, focusAction }: {
+  sequence: ReturnType<Game["compoundActionPlans"]>[number]; focusAction?: string;
+}) {
+  const g = game();
+  const [expanded, setExpanded] = useState(focusAction === sequence.preparationId || focusAction === sequence.finishId);
+  const prep = g.content.actions[sequence.preparationId];
+  const finish = g.content.actions[sequence.finishId];
+  const task = g.state.loop.activeTask;
+  const running = task?.compoundActionId === sequence.id ? task : null;
+  const finishing = running?.id === finish.id;
+  const controls = `steps-${sequence.id}`;
+  return (
+    <section className="compound-row" aria-label="Learned sequences">
+      <strong>Learned sequence</strong>
+      <div className="action-desc">{sequence.description}</div>
+      <TaskButton action={finishing ? finish : prep} methodId={running?.methodId}
+        disabled={!!task || g.simPaused()} onClick={() => g.performCompoundAction(sequence.id)}>
+        {sequence.label} · {running ? `Step ${finishing ? "2" : "1"} of 2` : fmtLoopTime(sequence.preparationSec + sequence.finishSec)}
+      </TaskButton>
+      <button type="button" className="compound-disclosure" aria-expanded={expanded} aria-controls={controls}
+        onClick={() => setExpanded(!expanded)}>
+        <span aria-hidden="true">{expanded ? "▾" : "▸"}</span> Choose a single task
+      </button>
+      <div id={controls} className="compound-steps" hidden={!expanded}>
+        {expanded && <>
+          {finishing ? <span className="done-tag">✓ {g.template(prep.displayName)}</span> : <ActionRow action={prep} />}
+          <ActionRow action={finish} />
+        </>}
+      </div>
+    </section>
   );
 }
 
@@ -364,9 +406,11 @@ function DepositChips() {
 function ActionRow({ action }: { action: ActionDef }) {
   const g = game();
   const done = action.repeatable === false && g.actionDoneThisLoop(action.id);
-  const busy = g.state.loop.activeTask !== null;
-  const methods = action.methods.filter((m) => g.methodAvailable(m));
-  const namedLocked = g.shownLockedMethods(action);
+  const task = g.state.loop.activeTask;
+  const busy = task !== null;
+  const runningMethod = task?.kind === "action" && task.id === action.id ? task.methodId : undefined;
+  const methods = action.methods.filter((m) => m.id === runningMethod || g.methodAvailable(m));
+  const namedLocked = g.shownLockedMethods(action).filter((method) => method.id !== runningMethod);
   const namedLockedIds = new Set(namedLocked.map((method) => method.id));
   const unnamedLocked = action.methods.filter(
     (m) =>
@@ -379,9 +423,6 @@ function ActionRow({ action }: { action: ActionDef }) {
   const shownMethods = action.methods.filter((m) => shownIds.has(m.id));
   const renderedKnownDanger = shownMethods.find((method) => g.methodHasKnownHealthRisk(method));
   const blocked = g.actionBlockedReason(action);
-  const work = action.persistentWork;
-  const workPercent = work ? 100 * persistentWorkProgress(g.state, work) / work.goal : 0;
-  const workComplete = Boolean(work && work.goal > 0 && workPercent >= 100);
 
   useEffect(() => {
     if (renderedKnownDanger) g.discloseRenderedKnownHealthRisk(renderedKnownDanger);
@@ -400,28 +441,11 @@ function ActionRow({ action }: { action: ActionDef }) {
     <div className="action-row" id={`world-action-${action.id}`} tabIndex={-1}>
       <div>
         <span className="action-name">{g.template(action.displayName)}</span>{" "}
-        {workComplete
-          ? <span className="done-tag">✓ learned across loops</span>
-          : done && <span className="done-tag">✓ done this loop</span>}
+        {done && <span className="done-tag">✓ done this loop</span>}
       </div>
       {action.description && <div className="action-desc">{g.template(action.description)}</div>}
       {action.id === BANDIT_RAID_ACTION && !done && !busy && <div className="hint">{campWatchForecast(g.state)}</div>}
-      {work && (
-        <div className="persistent-work" aria-label={`${action.displayName} permanent progress`}>
-          <span className="persistent-work-label">Retained across loops · {Math.floor(workPercent)}%</span>
-          <div
-            className="persistent-work-bar"
-            role="progressbar"
-            aria-label={`${action.displayName} retained progress`}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.floor(workPercent)}
-          >
-            <span className="fill" style={{ width: `${workPercent}%` }} />
-          </div>
-        </div>
-      )}
-      {!done && !workComplete && (
+      {!done && (
         <div className="method-btns">
           {shownMethods.length >= 2 ? (
             <MethodChooser
@@ -446,20 +470,43 @@ function ActionRow({ action }: { action: ActionDef }) {
           )}
         </div>
       )}
-      {!done && !workComplete && blocked && <span className="hint">{blocked}</span>}
+      {!done && blocked && <span className="hint">{blocked}</span>}
     </div>
   );
 }
 
-function RunningActionProgress({ actionId, methodId }: { actionId: string; methodId: string }) {
-  const task = game().state.loop.activeTask;
-  if (!task || task.kind !== "action" || task.id !== actionId || task.methodId !== methodId || task.totalLoopSec <= 0) return null;
-  const percent = Math.floor(Math.max(0, Math.min(1, 1 - task.remainingLoopSec / task.totalLoopSec)) * 100);
+function TaskButton({ action, methodId, children, className = "", describedBy, disabled, onClick }: {
+  action: ActionDef; methodId?: string; children: ReactNode; className?: string; describedBy?: string;
+  disabled: boolean; onClick: () => void;
+}) {
+  const g = game();
+  const active = g.state.loop.activeTask;
+  const task = active?.kind === "action" && active.id === action.id && active.methodId === methodId
+    && active.totalLoopSec > 0 ? active : null;
+  const practice = action.persistence?.includes("persistentProgress") &&
+    !action.persistence.includes("loopLocalPhysicalOutcome") &&
+    action.methods.some((m) => m.id === methodId && m.skillRelationship?.practice);
+  const retained = isRetainedTask(action) || practice;
+  const work = action.persistentWork;
+  const percent = work ? persistentWorkProgress(g.state, work) / work.goal * 100 :
+    task ? Math.max(0, Math.min(1, 1 - task.remainingLoopSec / task.totalLoopSec)) * 100 : 0;
+  const value = Math.floor(percent);
   return (
-    <span className="action-live-progress">
-      <progress aria-label="Current action progress" max={100} value={percent} />
-      <span>{percent}% · {fmtLoopTime(Math.ceil(task.remainingLoopSec))} left</span>
-    </span>
+    <button type="button" className={`task-button ${className}${retained ? " retained" : ""}${task ? " running" : ""}`}
+      style={{ "--task-progress": `${percent}%` } as CSSProperties}
+      aria-describedby={describedBy} disabled={disabled} onClick={onClick}>
+      {children}
+      {(retained || task) && (
+        <span className="task-button-status" role={task || work ? "progressbar" : undefined}
+          aria-label={work ? "Retained work progress" : task ? "Current action progress" : undefined}
+          aria-valuemin={task || work ? 0 : undefined} aria-valuemax={task || work ? 100 : undefined}
+          aria-valuenow={task || work ? value : undefined}>
+          {work ? `Retained across loops · ${value}%` : practice ? "Practice carries across loops" :
+            retained ? "Remembered on completion" : "This loop"}
+          {task && ` · ${work ? "" : `${value}% · `}${fmtLoopTime(Math.ceil(task.remainingLoopSec))} left`}
+        </span>
+      )}
+    </button>
   );
 }
 
@@ -520,6 +567,8 @@ function MethodOutcome({ method, action }: { method: ActionMethod; action: Actio
 
 function LockedMethodCard({ action, method }: { action: ActionDef; method: ActionMethod }) {
   const g = game();
+  const work = action.persistentWork;
+  const retained = work ? persistentWorkProgress(g.state, work) / work.goal * 100 : 0;
   const engineReason = g.methodBlockedReason(method);
   const baseReason = engineReason ?? method.lockedHint ?? "Requirements not met";
   const genericNeedReason =
@@ -537,7 +586,8 @@ function LockedMethodCard({ action, method }: { action: ActionDef; method: Actio
         : baseReason;
   return (
     <div
-      className="method-choice locked"
+      className={`method-choice locked${work ? " task-button retained" : ""}`}
+      style={work ? { "--task-progress": `${retained}%` } as CSSProperties : undefined}
       role="group"
       tabIndex={0}
       aria-label={`${method.label}. Unavailable. ${reason}.`}
@@ -547,6 +597,7 @@ function LockedMethodCard({ action, method }: { action: ActionDef; method: Actio
         <strong>Unavailable</strong>
       </div>
       <div className="hint">{reason}</div>
+      {work && <span className="task-button-status">Retained across loops · {Math.floor(retained)}%</span>}
       {practiceLead && <div className="hint">{practiceLead}</div>}
       {g.methodKnownDangerWarning(method) && <div className="health-risk-tag">⚠ Known danger — {g.methodKnownDangerWarning(method)}</div>}
     </div>
@@ -574,7 +625,7 @@ function MethodChooser({
   const running = task?.kind === "action" && task.id === action.id
     ? shownMethods.find((method) => method.id === task.methodId)
     : undefined;
-  const selectedAffordable = selected ? g.canAffordMethod(selected) : false;
+  const selectedAffordable = selected ? selected.id === running?.id || g.canAffordMethod(selected) : false;
   const availableIds = new Set(availableMethods.map((m) => m.id));
 
   return (
@@ -596,7 +647,7 @@ function MethodChooser({
               <div className="method-outcome">
                 <MethodOutcome action={action} method={method} />
               </div>
-              {!g.canAffordMethod(method) && <div className="hint">Can't afford the cost</div>}
+              {running?.id !== method.id && !g.canAffordMethod(method) && <div className="hint">Can't afford the cost</div>}
             </button>
           ) : (
             <LockedMethodCard key={method.id} action={action} method={method} />
@@ -610,14 +661,13 @@ function MethodChooser({
             <strong>Selected: {selected.label}</strong>
             <span className="method-outcome"><MethodOutcome action={action} method={selected} /></span>
           </div>
-          <button
+          <TaskButton action={action} methodId={running?.id ?? selected.id}
             className="primary method-execute-button"
             disabled={busy || !selectedAffordable || blocked !== null}
             onClick={() => g.performAction(action.id, selected.id)}
           >
             {running ? running.label : `Do it — ${selected.label}`}
-            {running && <RunningActionProgress actionId={action.id} methodId={running.id} />}
-          </button>
+          </TaskButton>
           {!selectedAffordable && <div className="hint">Can't afford the selected approach</div>}
           {blocked && <div className="hint">{blocked}</div>}
           <MethodBreakdown action={action} method={selected} />
@@ -637,6 +687,8 @@ function MethodBreakdown({ action, method }: { action: ActionDef; method: Action
     : null;
   const skill = method.skillRelationship ? g.content.skills[method.skillRelationship.skillId] : undefined;
   const showSkill = !!skill && isSkillKnown(g.state, skill.id) && method.skillRelationship?.performance === "time";
+  const activitySkill = progression.activitySkillId && progression.activitySkillSpeed > 1
+    ? g.content.skills[progression.activitySkillId] : null;
 
   return (
     <details className="progression-detail" id={`progression-${action.id}-${method.id}`}>
@@ -645,7 +697,8 @@ function MethodBreakdown({ action, method }: { action: ActionDef; method: Action
         Resulting speed {speed.toFixed(2)}× · Exact familiarity {mastery.taskSpeed.toFixed(2)}×
         {groupName ? ` · ${groupName} familiarity ${mastery.groupSpeed.toFixed(2)}×` : ""}
         {showSkill ? ` · ${skill.name} ${progression.skillSpeed.toFixed(2)}×` : ""}
-        {showSkill ? ` · progression ${progression.totalSpeed.toFixed(2)}×` : ""}
+        {activitySkill ? ` · ${activitySkill.name} ${progression.activitySkillSpeed.toFixed(2)}×` : ""}
+        {showSkill || activitySkill ? ` · progression ${progression.totalSpeed.toFixed(2)}×` : ""}
       </div>
     </details>
   );
@@ -663,23 +716,24 @@ function MethodButton({
   blocked: string | null;
 }) {
   const g = game();
-  const affordable = g.canAffordMethod(method);
+  const task = g.state.loop.activeTask;
+  const running = task?.kind === "action" && task.id === action.id && task.methodId === method.id;
+  const affordable = running || g.canAffordMethod(method);
 
   return (
     <div className="method-option">
-      <button
+      <TaskButton action={action} methodId={method.id}
         disabled={busy || !affordable || blocked !== null}
         onClick={() => g.performAction(action.id, method.id)}
-        aria-describedby={`progression-${action.id}-${method.id}`}
+        describedBy={`progression-${action.id}-${method.id}`}
       >
         <div className="method-choice-title">
           <span>{method.label}</span>
           <MethodOutcome action={action} method={method} />
         </div>
-        <RunningActionProgress actionId={action.id} methodId={method.id} />
         {!affordable && <div className="hint">Can't afford the cost</div>}
         {blocked && <div className="hint">{blocked}</div>}
-      </button>
+      </TaskButton>
       <MethodBreakdown action={action} method={method} />
     </div>
   );

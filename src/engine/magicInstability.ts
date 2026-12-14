@@ -1,25 +1,68 @@
 import type { ActionMethod, ContentIndex } from "../model/content";
-import type { GameState } from "../model/types";
-import { getSkillCeiling, getSkillCompetence, isSkillKnown, setSkillCompetence, setSkillKnown, skillLoopGainKey } from "./skills";
+import type { GameState, SchoolId } from "../model/types";
+import { getSkillCeiling, getSkillCompetence, isSkillKnown, learnedSkillSpeed, setSkillCompetence, setSkillKnown, skillLoopGainKey } from "./skills";
 
 export const MAGIC_SENSE_SKILL = "magic_sense";
 export const PRACTICED_MAGIC_SENSE = 10;
+export const PRACTICE_EXERCISE_SEC = 15 * 60;
 const INSTABILITY = "engine:magicInstability";
 const FATAL_WORKINGS = "magicSense:fatalWorkings";
 const CRITICAL = 100;
 
-export type MagicInstabilityCue = "steady" | "strained" | "critical";
+export type MagicInstabilityCue = "tingling" | "lingering" | "steady" | "strained" | "critical";
 
 function instability(state: GameState): number {
   const n = state.loop.worldState[INSTABILITY];
   return typeof n === "number" && Number.isSafeInteger(n) && n >= 0 && n <= CRITICAL ? n : 0;
 }
 
+function practiceTimeKey(school: SchoolId): string {
+  return `engine:magicPracticeTime:${school}`;
+}
+
+function magicPracticeWorkLeft(state: GameState, school: SchoolId): number {
+  const progress = state.loop.worldState[practiceTimeKey(school)];
+  const lived = typeof progress === "number" && Number.isFinite(progress) &&
+    progress >= 0 && progress < PRACTICE_EXERCISE_SEC - 1e-6 ? progress : 0;
+  return PRACTICE_EXERCISE_SEC - lived;
+}
+
+export function magicPracticeTimeLeft(state: GameState, content: ContentIndex, school: SchoolId): number {
+  return magicPracticeWorkLeft(state, school) / learnedSkillSpeed(state, content, MAGIC_SENSE_SKILL);
+}
+
+export function clearMagicPractice(state: GameState, school: SchoolId): void {
+  delete state.loop.worldState[practiceTimeKey(school)];
+}
+
+/** An interrupted exercise can be resumed in the same body. No XP is
+ * settled until the full working releases, when its strain comes due. */
+export function advanceMagicPractice(state: GameState, content: ContentIndex, school: SchoolId, seconds: number): boolean {
+  const left = magicPracticeWorkLeft(state, school) - seconds * learnedSkillSpeed(state, content, MAGIC_SENSE_SKILL);
+  if (left <= 1e-6) {
+    clearMagicPractice(state, school);
+    return true;
+  }
+  state.loop.worldState[practiceTimeKey(school)] = PRACTICE_EXERCISE_SEC - left;
+  return false;
+}
+
+export function magicPracticeStrain(state: GameState, school: SchoolId): number {
+  const aptitude = state.persistent.aptitude[school]?.level ?? 0;
+  const control = Number.isFinite(aptitude) ? Math.min(12, Math.max(0, Math.floor(aptitude)) * 3) : 0;
+  const practicedSense = getSkillCompetence(state, MAGIC_SENSE_SKILL) >= PRACTICED_MAGIC_SENSE;
+  return 30 - control - (practicedSense ? 6 : 0);
+}
+
 /** This projection does not reveal the physical value or exact margin. */
 export function magicInstabilityCue(state: GameState): MagicInstabilityCue | null {
-  if (!isSkillKnown(state, MAGIC_SENSE_SKILL)) return null;
   const n = instability(state);
-  return n >= 80 ? "critical" : n >= 45 ? "strained" : "steady";
+  if (!isSkillKnown(state, MAGIC_SENSE_SKILL)) {
+    return n >= 45 ? "lingering" : n > 0 ? "tingling" : null;
+  }
+  const practiced = getSkillCompetence(state, MAGIC_SENSE_SKILL) >= PRACTICED_MAGIC_SENSE;
+  if (n >= 80) return practiced ? "critical" : "strained";
+  return n >= (practiced ? 25 : 45) ? "strained" : "steady";
 }
 
 export function validMagicInstabilityDelta(n: unknown): n is number {

@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { loopStateValue } from "../src/engine/deadlines";
 import { createLoopState } from "../src/engine/LoopManager";
 import { D } from "../src/engine/num";
+import { setSkillCompetence } from "../src/engine/skills";
 import type { PacingPreset } from "../src/model/types";
+import { journalQuestEntries } from "../src/ui/journalQuestView";
 import { locationRoutine } from "../src/ui/locationRoutine";
 import { skipDialogue, veteranTestGame } from "./helpers";
 
@@ -140,6 +142,7 @@ describe("Bram on Forest Path", () => {
     expect(g.activeDialogue?.def.id).toBe("dlg_bram_handcart_with_bell");
     skipDialogue(g);
     expect(locationRoutine(g.state)).toContain("Toren’s cart");
+    expect(g.state.loop.worldState.toren_transporting_bram_this_loop).toBe(true);
 
     expect(g.importSave(g.exportSave())).toBe(true);
     expect(g.performAction("act_explore_forest_path")).toBe(true);
@@ -147,6 +150,7 @@ describe("Bram on Forest Path", () => {
     expect(bram(g)).toBe("on_handcart");
     g.advanceLoop(1);
     expect(bram(g)).toBe("in_bed");
+    expect(g.state.loop.worldState.toren_transporting_bram_this_loop).toBe(false);
     g.cancelTask();
     walk(g, bellhollow);
     expect(locationRoutine(g.state)).toContain("Bess’s charcoal is heating the wash water");
@@ -164,6 +168,114 @@ describe("Bram on Forest Path", () => {
     expect(g.state.loop.worldState.bram_bess_help_this_loop).toBeUndefined();
     expect(g.state.loop.worldState.bram_bell_passage_this_loop).toBeUndefined();
     expect(g.state.persistent.journal.topics).toContain("topic_bram_shelter");
+  });
+
+  it("keeps Toren out of the market until the cart arrives, including on an old mid-trip save", () => {
+    const g = fixture();
+    g.state.flags.tracked_first_animal = true;
+    setSkillCompetence(g.state, "tracking", 5);
+    setSkillCompetence(g.state, "hunting", 5);
+    sendSoloCart(g);
+    g.state.persistent.journal.topics.push("poi_bellhollow_back_lanes");
+    walk(g, bellhollow);
+    expect(bram(g)).toBe("on_handcart");
+    expect(locationRoutine(g.state)).toContain("He’ll be back at his stall");
+
+    delete g.state.loop.worldState.toren_transporting_bram_this_loop;
+    expect(g.importSave(g.exportSave())).toBe(true);
+    expect(locationRoutine(g.state)).toContain("He’ll be back at his stall");
+    const lessons = [
+      "act_learn_tracking_from_toren",
+      "act_learn_hunting_from_toren",
+      "act_learn_field_dressing_from_toren",
+    ];
+    const visible = () => g.visibleActions().map(action => action.id);
+    for (const lesson of lessons) {
+      expect(visible()).not.toContain(lesson);
+      expect(g.performAction(lesson)).toBe(false);
+    }
+    const trade = "act_trade_toren_boar_tusks";
+    g.state.flags.field_dressing_known = true;
+    g.state.loop.resources.intact_boar_tusk_pair = D(1);
+    expect(visible()).not.toContain(trade);
+    expect(g.performAction(trade)).toBe(false);
+    expect(g.state.loop.resources.intact_boar_tusk_pair.eq(1)).toBe(true);
+
+    expect(g.performAction("act_listen_gossip")).toBe(true);
+    const arrival = g.state.loop.worldState["engine:scheduledBoundary:bram_handcart_arrival"];
+    expect(typeof arrival).toBe("number");
+    g.advanceLoop(Number(arrival) - g.state.loop.inLoopClockSec - 1);
+    expect(visible()).not.toContain(trade);
+    g.advanceLoop(1);
+    g.cancelTask();
+    expect(bram(g)).toBe("in_bed");
+    expect(locationRoutine(g.state)).toContain("curtained bed");
+    expect(visible()).toContain(trade);
+    finish(g, trade);
+    expect(g.state.loop.resources.intact_boar_tusk_pair.eq(0)).toBe(true);
+    g.state.flags.field_dressing_known = false;
+    expect(visible()).toEqual(expect.arrayContaining(lessons));
+    for (const lesson of lessons) {
+      finish(g, lesson);
+      skipDialogue(g);
+    }
+  });
+
+  it("gives the rescue Journal a waiting step only while Toren is in transit", () => {
+    const g = fixture();
+    g.state.persistent.journal.topics.push("topic_bandit_movements", "poi_bellhollow_back_lanes");
+    sendSoloCart(g);
+    walk(g, bellhollow);
+    const rescueStep = () => journalQuestEntries(g).main;
+    expect(rescueStep()).toMatchObject({
+      status: "waiting", text: "Toren is bringing Bram to Maren.",
+      detail: expect.stringContaining("when he returns to his market stall"),
+      destination: { id: bellhollow, here: true },
+    });
+    expect(rescueStep()?.actionId).toBeUndefined();
+    finish(g, "act_listen_gossip");
+    expect(bram(g)).toBe("in_bed");
+    expect(rescueStep()).toMatchObject({ status: "active", actionId: "act_learn_tracking_from_toren" });
+  });
+
+  it("honours an already paid trade on import without starting a new one during transport", () => {
+    const g = fixture();
+    sendSoloCart(g);
+    g.state.persistent.journal.topics.push("poi_bellhollow_back_lanes");
+    walk(g, bellhollow);
+    g.state.flags.field_dressing_known = true;
+    const trade = g.content.actions.act_trade_toren_boar_tusks;
+    const method = trade.methods[0];
+    // An earlier build reserved the tusks before starting this task.
+    g.state.loop.resources.intact_boar_tusk_pair = D(0);
+    const rationsBeforeTrade = g.state.loop.resources.food_ration;
+    g.state.loop.activeTask = {
+      kind: "action", id: trade.id, methodId: method.id, label: trade.displayName,
+      totalLoopSec: method.baseTimeCostSec, remainingLoopSec: 100, animationCategory: method.animationCategory,
+    };
+    delete g.state.loop.worldState.toren_transporting_bram_this_loop;
+    expect(g.importSave(g.exportSave())).toBe(true);
+    expect(g.state.loop.activeTask?.remainingLoopSec).toBe(100);
+    settle(g);
+    expect(g.state.loop.activeTask).toBeNull();
+    expect(g.state.loop.resources.intact_boar_tusk_pair.eq(0)).toBe(true);
+    expect(g.state.loop.resources.food_ration.eq(rationsBeforeTrade.add(2))).toBe(true);
+    expect(g.importSave(g.exportSave())).toBe(true);
+    expect(g.state.loop.resources.food_ration.eq(rationsBeforeTrade.add(2))).toBe(true);
+    expect(g.performAction(trade.id)).toBe(false);
+  });
+
+  it("returns Toren to his ordinary stall when a loop ends during transport", () => {
+    const g = fixture();
+    sendSoloCart(g);
+    expect(bram(g)).toBe("on_handcart");
+    g.voluntaryReset();
+    g.beginNextLoop();
+    skipDialogue(g);
+    walk(g, bellhollow);
+    expect(bram(g)).toBe("bleeding");
+    expect(locationRoutine(g.state)).not.toContain("Toren’s place at the market is empty");
+    expect(g.performAction("act_learn_tracking_from_toren")).toBe(true);
   });
 
   it("spends the real dressing and treats a load finishing exactly at 06:00 as too late", () => {
