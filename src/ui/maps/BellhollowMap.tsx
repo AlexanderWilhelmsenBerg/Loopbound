@@ -3,6 +3,9 @@ import { game } from "../gameInstance";
 import { LocationMap, MapLayer, type MapStop } from "./LocationMap";
 import layout from "./locationMapLayout.json";
 import terrain from "../art/bellhollow.png";
+import paths from "../art/bellhollow-paths.png";
+import forest from "../art/bellhollow-forest.png";
+import buildings from "../art/bellhollow-buildings.png";
 import loft from "../art/bellhollow-details.png";
 
 const REGION_ID = "village_bellhollow";
@@ -52,7 +55,10 @@ export function BellhollowMap() {
       stopGroup="Known village places" stops={stops} discoveries={discoveries}
       gender={meta.protagonistGender ?? "boy"} totalLoops={meta.totalLoops} hero={layout.village.hero}
     >
-      <MapLayer href={terrain} />
+      <MapLayer href={terrain} layer="ground" />
+      <MapLayer href={paths} layer="paths" />
+      <MapLayer href={forest} layer="forest" />
+      <MapLayer href={buildings} layer="buildings" />
       <g className="map-smoke" fill="#d6c7ae">
         <path d="M476 228h9v-4h8v-5h-3v-5h8v-6h-10v5h-6v7h-6z" />
         <path d="M509 201h8v-4h-8z" />
@@ -64,7 +70,7 @@ export function BellhollowMap() {
           <path d="M241 332h6v3h-6zm5-9h6v3h-6zm6-9h6v3h-6zm8-8h6v3h-6z" />
         </g>
       )}
-      {discoveries.has("poi_bellhollow_bell_loft") && <MapLayer href={loft} landmark="bell-loft" />}
+      {discoveries.has("poi_bellhollow_bell_loft") && <MapLayer href={loft} landmark="bell-loft" layer="landmark" />}
     </LocationMap>
   );
 }

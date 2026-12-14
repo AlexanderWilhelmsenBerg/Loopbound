@@ -80,6 +80,8 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
   await villageZoom.getByRole("button", { name: "Fit map" }).click();
   await expect(stops.getByRole("button")).toHaveCount(3);
   await expect(map.locator("[data-map-art]")).toHaveCount(0);
+  expect(await map.locator("[data-map-layer]").evaluateAll(layers => layers.map(layer => layer.dataset.mapLayer)))
+    .toEqual(["ground", "paths", "forest", "buildings"]);
   const beforeMap = await page.locator(".world-clock").textContent();
   await zoomAllTheWay(map);
   const villageViewport = map.getByRole("region", { name: "Village map" });
@@ -107,9 +109,9 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
   const explore = page.locator("#world-action-act_explore_village_bellhollow").getByRole("button", { name: /Explore/ });
-  const sweepUntil = async (stop) => {
+  const sweepUntil = async (surveyButton, stop) => {
     for (let tick = 0; tick < 12 && !await stop.isVisible(); tick++) {
-      if (await explore.isEnabled()) await explore.click();
+      if (await surveyButton.isEnabled()) await surveyButton.click();
       await page.clock.runFor(15_000);
       await closeDialogue(page);
     }
@@ -117,7 +119,7 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
     const stopTask = page.getByRole("button", { name: "Stop", exact: true });
     if (await stopTask.isVisible()) await stopTask.click();
   };
-  await sweepUntil(stops.getByRole("button", { name: "Back Lanes" }));
+  await sweepUntil(explore, stops.getByRole("button", { name: "Back Lanes" }));
   await expect(stops.getByRole("button")).toHaveCount(4);
   await expect(map.locator('[data-map-art="back-lanes"]')).toBeVisible();
   await expect(map.locator('[data-map-art="carters-yard"]')).toHaveCount(0);
@@ -137,6 +139,12 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
   await expect(hollow.locator('[data-map-art="herb-banks"]')).toHaveCount(0);
   await expect(hollow.locator('[data-map-art="deer-trail"]')).toHaveCount(0);
   await expect(hollowStops.getByRole("button", { name: "Shrine Stones" })).toHaveCount(0);
+  const cover = hollow.locator('[data-map-layer="survey-cover"]');
+  const springCutout = hollow.locator('[data-survey-area="poi_hollow_spring"]');
+  await expect(cover).toBeVisible();
+  await expect(springCutout).toHaveCount(0);
+  expect(await hollow.locator("[data-map-layer]").evaluateAll(layers => layers.map(layer => layer.dataset.mapLayer)))
+    .toEqual(["ground", "paths", "forest", "landmarks", "survey-cover"]);
   const hollowZoom = hollow.getByRole("group", { name: "Hollow map zoom" });
   await hollowZoom.getByRole("button", { name: "Zoom in" }).click();
   await hollowZoom.getByRole("button", { name: "Zoom in" }).click();
@@ -151,7 +159,21 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
   await page.mouse.up();
   expect(await hollowView.evaluate((node) => node.scrollLeft)).toBeLessThan(startOffset - 20);
   await hollowZoom.getByRole("button", { name: "Fit map" }).click();
-  if (process.env.HOLLOW_SCREENSHOT) await hollow.screenshot({ path: process.env.HOLLOW_SCREENSHOT });
+  if (process.env.HOLLOW_UNSURVEYED_SCREENSHOT) await hollowView.screenshot({ path: process.env.HOLLOW_UNSURVEYED_SCREENSHOT });
+  const walkHollow = page.locator("#world-action-act_explore_amulet_hollow").getByRole("button", { name: /Explore/ });
+  await sweepUntil(walkHollow, hollowStops.getByRole("button", { name: "Cold Spring" }));
+  await expect(springCutout).toHaveCount(1);
+  await expect(hollow.locator('[data-map-art="cold-spring"]')).toBeVisible();
+  await expect(hollow.locator('[data-survey-area="poi_hollow_shrine"]')).toHaveCount(0);
+  await expect(cover).toBeVisible();
+  if (process.env.HOLLOW_PARTIAL_SCREENSHOT) await hollowView.screenshot({ path: process.env.HOLLOW_PARTIAL_SCREENSHOT });
+
+  await page.getByRole("button", { name: "Voluntary reset", exact: true }).click();
+  await page.getByRole("dialog", { name: "End this loop?" }).getByRole("button", { name: "End loop" }).click();
+  await page.getByRole("button", { name: "Begin Loop 4", exact: true }).click();
+  await closeDialogue(page);
+  await expect(springCutout).toHaveCount(1);
+  await expect(hollowStops.getByRole("button", { name: "Cold Spring" })).toBeVisible();
   await nav.getByRole("button", { name: /Routes/ }).click();
   const atlas = page.getByRole("group", { name: "World route map zoom" });
   await zoomAllTheWay(atlas);
@@ -215,6 +237,8 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
   await importSave();
   await expect(hollowStops.getByRole("button", { name: "Shrine Stones" })).toBeVisible();
   await expect(hollow.locator('[data-map-art="shrine"]')).toBeVisible();
+  await expect(hollow.locator('[data-survey-area="poi_hollow_shrine"]')).toHaveCount(1);
+  await expect(hollow.locator('[data-survey-area="poi_hollow_campsite"]')).toHaveCount(1);
   await expect(hollowStops.getByRole("button", { name: "Herb Banks" })).toBeVisible();
   await expect(hollowStops.getByRole("button", { name: "Deer Trail" })).toBeVisible();
   await expect(hollow.locator('[data-map-art="herb-banks"]')).toBeVisible();
@@ -241,4 +265,10 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
   await expect(sequence).toBeFocused();
   await sequence.getByRole("button", { name: "Choose a single task" }).click();
   await expect(sequence.getByRole("button", { name: /^Get sword/ })).toBeEnabled();
+
+  save.persistent.progress.explore_amulet_hollow = 100;
+  await importSave();
+  await expect(cover).toHaveCount(0);
+  await expect(hollow.locator('[data-map-layer="forest"]')).toBeVisible();
+  if (process.env.HOLLOW_SURVEYED_SCREENSHOT) await hollowView.screenshot({ path: process.env.HOLLOW_SURVEYED_SCREENSHOT });
 });

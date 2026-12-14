@@ -16,9 +16,16 @@ loop time. Pins and landmark artwork follow the protagonist's discoveries.
   lane reaches the mill yard and the gate of its fenced wheat acre. The mill
   and wheat are scenery. The abandoned Old Mill remains a separate destination.
 
-The compositor draws route surfaces before adding buildings, woodland, and
-props. The pin coordinates shared by both layouts and the UI live in
-[locationMapLayout.json](../../src/ui/maps/locationMapLayout.json).
+Both maps load independent ground, path and forest images. The paths include
+water and crossing surfaces. Bellhollow adds a buildings pass, and each map
+has a landmark pass drawn over the scenery. All passes use the same canvas,
+and their pins use [locationMapLayout.json](../../src/ui/maps/locationMapLayout.json).
+
+In the Hollow, a canopy illustration covers ground the protagonist has not
+mapped. It initially exposes the root clearing, then opens each known
+landmark and its approach as the existing survey or a discovery reveals it.
+Survey knowledge survives loops and old saves use their stored discoveries.
+A completed survey clears the cover altogether.
 
 ## Sources
 

@@ -193,6 +193,7 @@ def hollow_ground(terrain):
                                 (671, 648), (502, 711), (326, 680), (195, 608), (125, 498)],
                                fill=(133, 144, 74, 63))
     scene.alpha_composite(sun.filter(ImageFilter.GaussianBlur(36)))
+    routes = Image.new("RGBA", SIZE)
     fork = (530, 473)
     ways = [
         (46, [(550, 788), (523, 670), (514, 572), fork, (423, 444), (328, 421),
@@ -206,16 +207,17 @@ def hollow_ground(terrain):
         (21, [fork, (575, 524), (591, 565), anchor("hollow", "camp")]),
         (17, [(422, 444), (379, 485), (323, 531), anchor("hollow", "trail"), (164, 589), (103, 628)]),
     ]
-    paths = soil(scene, ways)
+    paths = soil(routes, ways)
     river = [(768, -26), (761, 68), (750, 138), (764, 207), (789, 273), (814, 322),
              (860, 376), (885, 436), (925, 503), (980, 559), (1022, 638), (1038, 703), (1048, 785)]
-    stream = water(scene, river, 37)
-    bridge(scene, 860, 378, 84, 26)
-    return scene, ImageChops.lighter(paths, stream)
+    stream = water(routes, river, 37)
+    bridge(routes, 860, 378, 84, 26)
+    return scene, routes, ImageChops.lighter(paths, stream)
 
 
 def village_ground(terrain):
     scene = terrain.ground()
+    routes = Image.new("RGBA", SIZE)
     # The north road curves around the belfry. The market is a widening of the
     # through street, and the smaller lanes end at doors, yards, or the fields.
     streets = [
@@ -232,12 +234,12 @@ def village_ground(terrain):
         (40, [(397, 396), (366, 448), (316, 482), (258, 483), (179, 483)]),
         (30, [(258, 483), (270, 504), (270, 530)]),
     ]
-    roads = cobbles(scene, streets, [(434, 334, 662, 468), (139, 460, 221, 501)])
+    roads = cobbles(routes, streets, [(434, 334, 662, 468), (139, 460, 221, 501)])
     river = [(65, -26), (81, 70), (62, 149), (78, 235), (91, 295), (105, 355),
              (101, 414), (118, 453), (97, 535), (113, 614), (90, 685), (76, 790)]
-    stream = water(scene, river, 43, pale=True)
-    bridge(scene, 106, 354, 82, 44, stone=True)
-    return scene, ImageChops.lighter(roads, stream)
+    stream = water(routes, river, 43, pale=True)
+    bridge(routes, 106, 354, 82, 44, stone=True)
+    return scene, routes, ImageChops.lighter(roads, stream)
 
 ROOFS = {
     "clay": ("#5c4140", "#875348", "#a66a50", "#b67c59"),
@@ -498,8 +500,9 @@ def undergrowth(scene, reserved, seed, beds, dark=False):
 
 
 def village(terrain, kit):
-    scene, reserved = village_ground(terrain)
-    terrain.grove(scene, edge_trees(
+    ground, routes, reserved = village_ground(terrain)
+    woodland = Image.new("RGBA", SIZE)
+    terrain.grove(woodland, edge_trees(
         431, [(-48, -111, 42, 208), (-46, 389, 35, 795), (1045, -110, 1190, 213),
               (1067, 449, 1198, 797), (120, -116, 503, -14), (722, -107, 1110, -16),
               (267, 727, 484, 803), (691, 759, 1140, 820)],
@@ -507,39 +510,40 @@ def village(terrain, kit):
          ((1009, 545), ((15, 0), (67, 36))), ((615, 663), ((30, -5),))],
     ))
     # Trees and small vegetation come after the street plan, before buildings.
-    undergrowth(scene, reserved, 724, [(297, 122, 148, 50, 90), (931, 207, 132, 61, 95),
+    undergrowth(woodland, reserved, 724, [(297, 122, 148, 50, 90), (931, 207, 132, 61, 95),
                                      (687, 491, 82, 69, 76), (903, 673, 196, 72, 140),
                                      (417, 496, 43, 65, 53), (129, 617, 31, 124, 51)])
 
     # Each front door or work yard reaches the curb through its own apron.
-    house(scene, 212, 151, 116, "clay", wings=True)
-    house(scene, 353, 155, 111, "moss")
-    house(scene, 140, 224, 112, "thatch", walls="#b7a17b")
-    house(scene, 367, 218, 133, "clay", wings=True, walls="#bd9b78")
-    house(scene, 774, 197, 128, "slate", wings=True, walls="#b7b09a")
-    house(scene, 917, 167, 111, "moss", walls="#b5a185")
-    house(scene, 751, 411, 134, "moss", wings=True, walls="#bca685")
-    house(scene, 911, 423, 120, "thatch", walls="#ae9d86")
-    house(scene, 774, 582, 114, "clay", walls="#b49d86")
-    house(scene, 933, 574, 127, "slate", walls="#a99678")
-    mill(scene)
-    wheat(scene)
+    buildings = Image.new("RGBA", SIZE)
+    house(buildings, 212, 151, 116, "clay", wings=True)
+    house(buildings, 353, 155, 111, "moss")
+    house(buildings, 140, 224, 112, "thatch", walls="#b7a17b")
+    house(buildings, 367, 218, 133, "clay", wings=True, walls="#bd9b78")
+    house(buildings, 774, 197, 128, "slate", wings=True, walls="#b7b09a")
+    house(buildings, 917, 167, 111, "moss", walls="#b5a185")
+    house(buildings, 751, 411, 134, "moss", wings=True, walls="#bca685")
+    house(buildings, 911, 423, 120, "thatch", walls="#ae9d86")
+    house(buildings, 774, 582, 114, "clay", walls="#b49d86")
+    house(buildings, 933, 574, 127, "slate", walls="#a99678")
+    mill(buildings)
+    wheat(buildings)
 
     # Fences enclose yards along their edges. Openings face the approached lane.
-    fence(scene, [(200, 145), (200, 122), (343, 122), (343, 207)])
-    fence(scene, [(1039, 240), (1039, 142), (904, 142), (904, 166)])
-    fence(scene, [(758, 617), (737, 617), (737, 720), (891, 720), (891, 662)])
-    fence(scene, [(935, 690), (919, 690), (919, 733), (1071, 733), (1071, 642)])
-    wash_line(scene, 751, 694)
-    woodpile(scene, 1028, 526)
-    woodpile(scene, 332, 289)
-    woodpile(scene, 922, 679)
-    drawing_room(scene, stall, (446, 344), (45, 37), 1, 0, 41, "#a75e50", "#edd09f")
-    drawing_room(scene, stall, (572, 384), (42, 39), 2, 1, 37, "#a58a50", "#e2cb8a")
-    drawing_room(scene, stall, (837, 501), (36, 33), 2, 0, 32, "#5a785b", "#adba85", herbs=True)
-    well(scene, 538, 367)
+    fence(buildings, [(200, 145), (200, 122), (343, 122), (343, 207)])
+    fence(buildings, [(1039, 240), (1039, 142), (904, 142), (904, 166)])
+    fence(buildings, [(758, 617), (737, 617), (737, 720), (891, 720), (891, 662)])
+    fence(buildings, [(935, 690), (919, 690), (919, 733), (1071, 733), (1071, 642)])
+    wash_line(buildings, 751, 694)
+    woodpile(buildings, 1028, 526)
+    woodpile(buildings, 332, 289)
+    woodpile(buildings, 922, 679)
+    drawing_room(buildings, stall, (446, 344), (45, 37), 1, 0, 41, "#a75e50", "#edd09f")
+    drawing_room(buildings, stall, (572, 384), (42, 39), 2, 1, 37, "#a58a50", "#e2cb8a")
+    drawing_room(buildings, stall, (837, 501), (36, 33), 2, 0, 32, "#5a785b", "#adba85", herbs=True)
+    well(buildings, 538, 367)
 
-    d = ImageDraw.Draw(scene)
+    d = ImageDraw.Draw(buildings)
     # Tavern sign faces the lane. Two gate posts frame the public entrance.
     box(d, 474, 294, 3, 21, "#634a37")
     box(d, 470, 303, 26, 17, "#513e32")
@@ -561,12 +565,13 @@ def village(terrain, kit):
         "sign_post": [(341, 367), (646, 598), (291, 511)],
     }.items():
         for x, y in spots:
-            kit.place(scene, name, x, y)
-    return scene
+            kit.place(buildings, name, x, y)
+    return {"": ground, "-paths": routes, "-forest": woodland, "-buildings": buildings}
 
 
 def hollow(terrain):
-    scene, reserved = hollow_ground(terrain)
+    ground, routes, reserved = hollow_ground(terrain)
+    woodland = Image.new("RGBA", SIZE)
     candidates = edge_trees(
         902, [(-67, -108, 132, 275), (-60, 380, 135, 826),
               (69, -105, 700, 80), (834, -118, 1190, 100),
@@ -586,20 +591,21 @@ def hollow(terrain):
     trees = [(x, y) for x, y in candidates
              if not reserved.crop((x + 17, y + 37, x + 75, y + 131)).getbbox()
              and all(abs(x + 48 - px) > 61 or abs(y + 91 - py) > 72 for px, py in protected)]
-    undergrowth(scene, reserved, 94, [(228, 289, 91, 71, 47), (372, 359, 80, 61, 58),
+    undergrowth(woodland, reserved, 94, [(228, 289, 91, 71, 47), (372, 359, 80, 61, 58),
                                     (601, 364, 122, 71, 76), (666, 227, 61, 58, 40),
                                     (887, 275, 56, 87, 48), (398, 605, 91, 63, 64),
                                     (664, 648, 78, 62, 60), (852, 580, 117, 87, 92),
                                     (168, 514, 56, 53, 52), (986, 408, 85, 59, 61)], dark=True)
-    scatter(terrain, scene, 592, [(308, 190, 45, 32, 6), (781, 228, 36, 45, 6),
+    scatter(terrain, woodland, 592, [(308, 190, 45, 32, 6), (781, 228, 36, 45, 6),
                                  (933, 472, 34, 46, 8), (419, 328, 35, 45, 5)], dark=True)
-    terrain.grove(scene, trees, dark=True)
-    fence(scene, [(140, 315), (200, 315)], worn=True)
-    fence(scene, [(216, 315), (237, 315)], worn=True)
+    terrain.grove(woodland, trees, dark=True)
+    features = Image.new("RGBA", SIZE)
+    fence(features, [(140, 315), (200, 315)], worn=True)
+    fence(features, [(216, 315), (237, 315)], worn=True)
 
     # The old oak is uphill of the landing. Its roots stop on the grass side
     # of the approach, leaving the fork entirely open to walk through.
-    d = ImageDraw.Draw(scene)
+    d = ImageDraw.Draw(features)
     d.ellipse((372, 316, 477, 364), fill="#536147")
     for branch in [
         ((412, 322), (390, 335), (381, 352), (360, 359)),
@@ -609,9 +615,30 @@ def hollow(terrain):
     ]:
         d.line(branch, fill="#463c2e", width=11, joint="curve")
         d.line(branch, fill="#82684a", width=4, joint="curve")
-    terrain.stamp(scene, terrain.plants, (374, 187), (5, 0, 3, 5), "#354f41")
+    terrain.stamp(features, terrain.plants, (374, 187), (5, 0, 3, 5), "#354f41")
     d.ellipse((414, 324, 438, 348), fill="#38362a")
     d.arc((409, 319, 444, 349), 173, 349, fill="#9a8054", width=4)
+    return {"": ground, "-paths": routes, "-forest": woodland, "-landmarks": features}
+
+
+def unsurveyed_canopy():
+    """Canopy silhouettes cover only the portions the protagonist has not mapped."""
+    scene = Image.new("RGB", SIZE, "#202e27")
+    draw = ImageDraw.Draw(scene)
+    rng = Random(606)
+    for row in range(-28, SIZE[1] + 44, 33):
+        for col in range(-44, SIZE[0] + 51, 46):
+            x, y = col + rng.randint(-11, 11), row + rng.randint(-10, 10)
+            r = rng.randint(19, 32)
+            crown = [(x - r, y), (x - r + 5, y - 11), (x - r // 2, y - 18), (x - 5, y - 21),
+                     (x + 11, y - 20), (x + r - 4, y - 12), (x + r, y + 1), (x + r - 7, y + 13),
+                     (x + 5, y + 20), (x - 14, y + 17), (x - r + 4, y + 9)]
+            draw.polygon([(px + 3, py + 5) for px, py in crown], fill="#1c2a24")
+            draw.polygon(crown, fill=rng.choice(("#33463a", "#2d4135", "#364a3c", "#3a4b3b")))
+            draw.line(crown[1:6], fill="#425543", width=2)
+            for _ in range(3):
+                px, py = x + rng.randint(-12, 12), y + rng.randint(-11, 10)
+                box(draw, px, py, rng.randint(3, 7), 2, "#435846")
     return scene
 
 
@@ -749,8 +776,10 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     with ZipFile(args.cainos) as cainos, ZipFile(args.eris) as eris, ZipFile(args.village_lite) as village_lite:
         terrain = Terrain(cainos)
-        village(terrain, VillageKit(village_lite)).save(OUT / "bellhollow.png", optimize=True)
-        hollow(terrain).save(OUT / "hollow.png", optimize=True)
+        for name, layers in (("bellhollow", village(terrain, VillageKit(village_lite))), ("hollow", hollow(terrain))):
+            for suffix, layer in layers.items():
+                layer.save(OUT / f"{name}{suffix}.png", optimize=True)
+        unsurveyed_canopy().save(OUT / "hollow-canopy.png", optimize=True)
         village_details().save(OUT / "bellhollow-details.png", optimize=True)
         hollow_details(terrain).save(OUT / "hollow-details.png", optimize=True)
         character(eris).save(OUT / "protagonist.png", optimize=True)

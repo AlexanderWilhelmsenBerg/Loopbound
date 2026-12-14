@@ -1,8 +1,12 @@
 import { game } from "../gameInstance";
-import { revealedMilestones } from "../../engine/modifiers";
+import { explorationProgress, revealedMilestones } from "../../engine/modifiers";
 import { LocationMap, MapLayer, type MapStop } from "./LocationMap";
+import { HollowSurveyCover } from "./HollowSurveyCover";
 import layout from "./locationMapLayout.json";
 import terrain from "../art/hollow.png";
+import paths from "../art/hollow-paths.png";
+import forest from "../art/hollow-forest.png";
+import landmarks from "../art/hollow-landmarks.png";
 import shrine from "../art/hollow-details.png";
 
 const REGION_ID = "amulet_hollow";
@@ -49,10 +53,14 @@ export function HollowMap() {
   return (
     <LocationMap
       key={loop.loopNumber} title="The Hollow map" viewportLabel="Hollow map"
+      description="Walking the Hollow uncovers more of the map. Known ground stays visible across loops."
       stopGroup="Known Hollow places" stops={stops} discoveries={discoveries}
       gender={meta.protagonistGender ?? "boy"} totalLoops={meta.totalLoops} hero={layout.hollow.hero}
     >
-      <MapLayer href={terrain} />
+      <MapLayer href={terrain} layer="ground" />
+      <MapLayer href={paths} layer="paths" />
+      <MapLayer href={forest} layer="forest" />
+      <MapLayer href={landmarks} layer="landmarks" />
       <path className="map-water-glint" d="M762 179h7v2h-7zm40 132h9v2h-9zm120 184h9v2h-9zm102 145h7v2h-7z" fill="#b3d2bd" />
       {discoveries.has("poi_hollow_spring") && (
         <g data-map-art="cold-spring" transform={origin("spring")}>
@@ -89,7 +97,8 @@ export function HollowMap() {
           <path d="M-22 8h3v3h-3zm-5-2h3v3h-3zm40-14h3v3h-3zm-5-2h3v3H8zm20-13h3v3h-3zm-5-2h3v3h-3z" />
         </g>
       )}
-      {discoveries.has("poi_hollow_shrine") && <MapLayer href={shrine} landmark="shrine" />}
+      {discoveries.has("poi_hollow_shrine") && <MapLayer href={shrine} landmark="shrine" layer="landmark" />}
+      <HollowSurveyCover discoveries={discoveries} fullySurveyed={explorationProgress(g.state, REGION_ID) === 100} />
     </LocationMap>
   );
 }

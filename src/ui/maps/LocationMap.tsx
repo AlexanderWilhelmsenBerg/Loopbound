@@ -4,11 +4,11 @@ import { MapProtagonist } from "../Sprite";
 import { MapViewport } from "./MapViewport";
 import "./bellhollowMap.css";
 
-const WIDTH = 1152;
-const HEIGHT = 768;
+export const LOCATION_MAP_WIDTH = 1152;
+export const LOCATION_MAP_HEIGHT = 768;
 
-export function MapLayer({ href, landmark }: { href: string; landmark?: string }) {
-  return <image href={href} width={WIDTH} height={HEIGHT} className="pixel-art" data-map-art={landmark} />;
+export function MapLayer({ href, landmark, layer }: { href: string; landmark?: string; layer?: string }) {
+  return <image href={href} width={LOCATION_MAP_WIDTH} height={LOCATION_MAP_HEIGHT} className="pixel-art" data-map-art={landmark} data-map-layer={layer} />;
 }
 
 export interface MapStop {
@@ -23,6 +23,7 @@ export interface MapStop {
 interface Props {
   title: string;
   viewportLabel: string;
+  description?: string;
   stopGroup: string;
   stops: readonly MapStop[];
   discoveries: ReadonlyMap<string, string>;
@@ -32,7 +33,7 @@ interface Props {
   children: ReactNode;
 }
 
-export function LocationMap({ title, viewportLabel, stopGroup, stops, discoveries, gender, totalLoops, hero, children }: Props) {
+export function LocationMap({ title, viewportLabel, description, stopGroup, stops, discoveries, gender, totalLoops, hero, children }: Props) {
   const g = game();
   const heading = useId();
   const [selectedId, setSelected] = useState(stops[0]?.id);
@@ -49,11 +50,11 @@ export function LocationMap({ title, viewportLabel, stopGroup, stops, discoverie
   return (
     <section className="card bellhollow-map" aria-labelledby={heading}>
       <h3 id={heading}>{title}</h3>
-      <p className="dim">Choose a place to see what you know and jump to its actions. Browsing takes no time.</p>
+      <p className="dim">{description ?? "Choose a place to see what you know and jump to its actions. Browsing takes no time."}</p>
       <div className="bellhollow-map-layout">
         <div className="bellhollow-map-art">
-          <MapViewport label={viewportLabel} width={WIDTH} height={HEIGHT} center={{ x: selected.x / WIDTH, y: selected.y / HEIGHT }}>
-            <svg viewBox={"0 0 " + WIDTH + " " + HEIGHT} aria-hidden="true" shapeRendering="crispEdges">
+          <MapViewport label={viewportLabel} width={LOCATION_MAP_WIDTH} height={LOCATION_MAP_HEIGHT} center={{ x: selected.x / LOCATION_MAP_WIDTH, y: selected.y / LOCATION_MAP_HEIGHT }}>
+            <svg viewBox={"0 0 " + LOCATION_MAP_WIDTH + " " + LOCATION_MAP_HEIGHT} aria-hidden="true" shapeRendering="crispEdges">
               {children}
               <ellipse cx={hero.x + 16} cy={hero.y + 31} rx="12" ry="4" fill="#24291f" opacity=".6" />
               <MapProtagonist {...hero} gender={gender} totalLoops={totalLoops} />
@@ -66,7 +67,7 @@ export function LocationMap({ title, viewportLabel, stopGroup, stops, discoverie
                 aria-label={"Select " + stop.name + " on map"}
                 aria-pressed={selected.id === stop.id}
                 onClick={() => setSelected(stop.id)}
-                style={{ left: (stop.x / WIDTH) * 100 + "%", top: (stop.y / HEIGHT) * 100 + "%" }}
+                style={{ left: (stop.x / LOCATION_MAP_WIDTH) * 100 + "%", top: (stop.y / LOCATION_MAP_HEIGHT) * 100 + "%" }}
               >
                 <span aria-hidden="true">{index + 1}</span>
               </button>
