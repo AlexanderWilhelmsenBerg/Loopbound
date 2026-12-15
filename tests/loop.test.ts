@@ -38,7 +38,7 @@ describe("LoopManager reset model (spec §5/§6)", () => {
     expect(fresh.resources.mana.toNumber()).toBe(0);
     expect(fresh.generators).toEqual({});
     expect(fresh.repsThisLoop).toEqual({});
-    expect(fresh.worldState).toEqual({ terminal_coupling: "unresolved" });
+    expect(fresh.worldState).toEqual({ terminal_coupling: "unresolved", wounded_traveler: "bleeding" });
     expect(fresh.unlockedActions).toEqual([]);
     expect(fresh.doomClock.elapsedSec).toBe(0);
     expect(fresh.doomClock.totalDurationSec).toBe(g.content.balance.doomClockTotalSec);

@@ -11,6 +11,10 @@ The repository content lives under `src/content/`:
 - `story/orchard.json` — Orchard Row opening, gathering, friendship lesson and raid.
 - `story/hollow.json` — amulet discovery, binding, sentry and Hollow progression.
 - `story/bellhollow.json` — town conversations, tutors and Bellhollow knowledge.
+- `story/local-errands.json` — the charcoal load and storm bell quests across Bellhollow and Forest Path.
+- `story/forest-path.json` — the split-yew discovery, handcart rescue, and its aftermath at Maren’s.
+- `journalQuests.ts` — quest guidance and witnessed outcomes for the Journal.
+- `journalPeople.ts` — names and retained note links for the People tab.
 - `story/bandit-camp.json` — camp investigation, patrol intelligence and bandit clues.
 - `story/tower.json` — tower investigation, ritual evidence, Vane and endings.
 - `story/order.json` — preserves action/event/dialogue presentation order when the story files are composed; normally leave it alone unless intentionally reordering content.
@@ -41,6 +45,64 @@ uncorrected catastrophe profile, and alternate approximate timing prose.
 The standard profile is still authored and validated normally; opening
 Content Studio does not change a campaign's selected preset.
 
+
+## Journal quests and loop changes
+
+Define Journal guidance in `src/content/journalQuests.ts`. A quest can require
+prior discovery. Its steps are checked in order and the first matching step
+provides the objective, status and action or destination. Use the same flags,
+journal topics and resources as the underlying action. Place same-loop outcomes
+ahead of earlier stages so a quest can show completion now and be replayed
+after reset. Use retained knowledge for things the protagonist remembers.
+
+Only name places and discoveries the character has grounds to know about.
+Destination links use the existing known map, and they preview routes without
+travel. A quiet deadline or encounter elsewhere should not tell the player
+what just happened. Add noteworthy physical outcomes to `journalOutcomes.ts`
+using witnessed event IDs. The loop record keeps those outcome IDs alongside
+the topics and lore learned in that run. Older loop records can still display
+their original recap. Quest guidance does not alter access conditions, grant
+rewards, or advance time.
+
+Field expeditions can use `persistentWork` for ground checked, clues compared,
+or a form understood. Use loop-local inventory or world state for a cut
+fitting, a repaired object, or a treatment underway. Give the player a real
+replacement or cleanup step for another attempt while the site is available.
+Leave work open throughout the day when the site can support it. If a person
+or working space is only available later, make the opening discoverable and
+leave preparation available earlier. Give every cutoff a physical cause the
+character can learn, and keep safe investigation available when it can still
+teach something. A live magical working adds its hidden strain before
+completion rewards. See [Act I magic rules](docs/gameplay/magic.md#act-i-rules).
+
+### People
+
+The People tab records the location and loop of the last displayed line from
+a registered speaker. Notes can introduce a person by name before a conversation
+or restore a known reference in an older save. Link only notes that actually
+identify the person. A shared anonymous speaker ID should stay out of People.
+The last conversation's location is a memory. When someone moves, use the
+current quest or a witnessed local scene to communicate their whereabouts.
+
+Use the [character voice guide](docs/story/characters/README.md) when writing
+dialogue and the [decision records](docs/adr/README.md) when extending an Act's
+quest, journal, skill or magic rules.
+
+### Remembered conversations
+
+Use `Dialogue.loopVariants` to change what the protagonist asks and how the
+other person answers. A `journalTopic` condition with
+`"fromEarlierLoop": true` requires the topic in the persistent Journal and
+excludes topics first gained in the current loop. Leave the field out when
+the protagonist may use the clue immediately. A high loop number alone
+provides no evidence.
+
+Pair a returning question with a reply that makes sense to someone meeting
+the protagonist in this loop. Give it something the scene can support, such
+as a test the player has performed or an object in hand. Use a scene the
+player can actually revisit. Line indexes start at zero, and the last
+matching variant takes precedence. Preserve line order where possible so
+older saves can continue an open conversation.
 
 ## Locations and map placement
 
@@ -237,6 +299,14 @@ discovery separately from practical `unlockCondition`. Omission keeps the legacy
 practical-unlock discovery behavior. The engine projects this distinction;
 name-only Schools cards show no practical description, tiers, XP or study control.
 
+Each tier’s `knowledgeFlag` admits practice toward that tier. Earning the last
+known tier ends an active exercise; XP from that exercise or later applied uses
+cannot spill into the next tier until its formula is learned. Life also
+requires `trail_dressing_recipe_known`, earned by preparing Maren’s first
+dressing. Her referral reveals the school’s name. The witch’s witnessed trial
+teaches the first practical formula. Previously recorded formulas and Aptitude
+remain in the save while the commission is unfinished.
+
 - Keys must be unique across all authored and generated actions. Research uses
   `work_<stable_id>`; only generated surveys use `explore_<regionId>`.
   Never reuse a survey key for a gated advanced discovery.
@@ -254,8 +324,14 @@ name-only Schools cards show no practical description, tiers, XP or study contro
   it does not mint competence. After reaching the goal, the action is blocked
   and the completed research is retained. Do not couple a new discovery to
   `explorationAtLeast` on an existing survey: old 100% saves would qualify.
-- The World view labels retained progress in purple and current-task progress
-  in yellow. Both have descriptive accessible labels; never rely on hue alone.
+- World task buttons fill purple for retained projects and one-time learning.
+  A project shows the percentage banked across loops. A one-time lesson shows
+  the time left to earn its outcome. A repeatable skill drill labels retained
+  practice and stays available. Physical tasks fill yellow for this attempt.
+  Completed projects move to **Journal → Quests → Completed tasks**. For a
+  one-time lesson without a work ledger, declare its source-specific proof in
+  `src/content/rememberedTasks.ts`. If several activities teach the same fact,
+  record the completed action itself. Leave repeatable physical work available.
   The authoring validator and Content Studio validator check work configuration.
 
 `explorationAtLeast { regionId, percent }` is a tick trigger, so an authored
@@ -582,6 +658,15 @@ arm an exact loop-local boundary relative to the current physical clock:
 { "type": "scheduleBoundary", "boundaryId": "hollow_sentry_first_search", "delaySec": 1500 }
 ```
 
+The first amulet binding uses `{ "type": "beginLoopClock" }` to establish
+the timed loop after the opening acts. It starts both elapsed clocks at
+zero, reopens the strict boundary ledger, and keeps pending relative
+appointments at their remaining delays. Absolute Act I appointments are
+conditional on a bound character. The orchard uses its own opening timings.
+Put the effect before binding schedules new boundaries. The opening
+actions and discoveries still belong to the same character and save.
+
+
 Target it with `{ "type": "scheduledBoundary", "boundaryId": "hollow_sentry_first_search" }`.
 Scheduled boundaries are serialized as loop-local physical state, partition live progression
 exactly like strict absolute boundaries, and are cleared at their due instant even when the
@@ -698,7 +783,7 @@ The log is meant to be readable history, not merely a debug console. If a dialog
 
 ## Mundane Skills and Method relationships
 
-Slice 5 activates the broad mundane Skill foundation. `SkillDef` remains ordinary content-pack data; production defines `swordsmanship`, `sneaking`, `tracking`, `mycology` and `hunting`. Field Dressing remains retained technique Knowledge. A Skill definition looks like:
+Define Skills in content packs. Act I uses `swordsmanship`, `sneaking`, `tracking`, `mycology`, `hunting`, `herbology`, `alchemy` and `magic_sense`. Field Dressing remains retained technique Knowledge.
 
 ```json
 {
@@ -709,6 +794,16 @@ Slice 5 activates the broad mundane Skill foundation. `SkillDef` remains ordinar
 ```
 
 Skill IDs are stable references. They must be unique across loaded packs and use a non-empty ID, non-blank name and description. Skill competence, the current ceiling and the persistent known marker are engine-owned state; content must not duplicate those facts as story flags or Mastery counters. Skills remain distinct from exact/broad **Mastery** and magical **Aptitude**.
+
+The Learning screen shows the rank earned through practice and the rank opened by instruction. Beginner covers each Skill’s self-taught range. Intermediate extends through 50 competence, Expert through 70, Master through 85, and Grandmaster through 100. Keep Act I teacher ceilings within the Intermediate band. Describe what the Skill helps the player do faster in its description.
+
+Learned Tracking speeds activities categorized as Explore. Learned Magic Sense speeds Study activities and the Schools exercises. A method that already uses the same Skill for time receives its bonus once. For a method on which practiced technique compounds, a timed `skillRelationship` may set a positive `doubleSpeedEvery` interval in competence points. The west sentry’s sword method uses 16. The combined progression speed cap still applies.
+
+Use `skillRankAtLeast` to require a recognized Skill at an earned rank with sufficient instruction. A new `raiseSkillCeilingAtLeast` value must fit the active `skillLearning.instructionCap`. A Skill earns Intermediate by filling its first rank band. The default endpoint is 50 and a tuning may set a lower `intermediateThreshold`, such as Mycology's 40. An advanced teacher must open the next full band before the player can practise toward it. Technique lessons in `src/content/skillTechniques.ts` require Intermediate plus any local evidence. A Skill's `intermediateTechnique` points to its persistent flag and lesson action. An optional list of method IDs lets the learned technique multiply their speed after the normal progression cap. Keep the encounter's regular requirements on any technique-specific method.
+
+For a pursuit that ends once the follower is noticed, an untimed Skill relationship can set `pursuitSecPerCompetence`. This extends the encounter's lived duration from its starting competence. Use the normal `skillRelationship.practice` to credit that time. A loop-local attempt flag can keep walking away from reopening the same pursuit that day.
+
+A Skill can link an `intermediateCourseActionId` to a training action with `persistentWork`. Its goal and per-action work allotment are lived seconds. The course fills the instructed part of Beginner → Intermediate. Ordinary practice cannot bypass that part of the bar. Use loop flags for attendance and persistent work for time actually practiced. The final technique can be a work completion effect. Training planned for more than two hours uses a foreground playback ramp, while authored duration and offline progression stay in ordinary loop time.
 
 Act-1 redesign Slice 2a adds `act_practice_quiet_footwork` in Bellhollow after
 Serah's existing quiet-footwork capability is learned. The 600-second
@@ -746,6 +841,18 @@ The effect resolves the current ceiling, keeps the higher of current/target, and
 
 The first implementation is intentionally narrow: Serah Rook's Bellhollow chain uses `serah_swordsmanship_source_known` as retained source knowledge, `serah_swordsmanship_demo_complete` as loop-local demonstration state, and `raiseSkillCeilingAtLeast(swordsmanship, 50)` for the lesson. The demonstration and lesson have no `skillRelationship`; the lesson explicitly authors zero exact/broad Mastery gain. Do not generalize this into a trainer catalogue, curriculum tree, purchase flag, or combat Method.
 
+Act I teachers open Intermediate practice. Each lesson can use a different
+occasion in the teacher's day.
+
+| Skill | Teacher and occasion |
+| --- | --- |
+| Swordsmanship | Guard Serah lends a wooden sword in Bellhollow’s market yard. The drill teaches beginners through practice. Once the pupil reaches the self-taught limit, Serah watches a demonstration and teaches measure and recovery. |
+| Sneaking | After the pupil has practiced her quiet step, Serah listens to them cross a loose board. |
+| Tracking and Hunting | Toren explains how to read spoor. A trail the pupil actually followed gives him a starting point for his Hunting lesson. |
+| Mycology | Maren shares her recollection of the bank mushrooms. The player learns specimen effects firsthand. |
+| Herbology and Alchemy | Making the trail dressing qualifies the pupil to compare damaged leaves with Maren and test which folds hold. These observations apply both in the field and at the bench. |
+| Magic Sense | The forest witch opens Intermediate practice during the basin demonstration, after the pupil earns her trust. Repeated fatal recoil can teach Beginner Magic Sense independently. |
+
 ### Authoring Method discovery and availability
 
 A Method can now separate **whether the protagonist knows the approach exists** from **whether they can execute it**.
@@ -772,6 +879,14 @@ Semantics:
 - an explicit `discoveredIf` must be a non-empty normal condition array;
 - when `discoveredIf` is false, the Method is absent from normal UI, locked UI, accessibility output and execution;
 - after discovery, `requirements` control availability;
+- a method requirement can carry an optional `unmetHint` sentence. When several
+  requirements fail, the first failed requirement with a hint supplies the
+  explanation after any disclosed Survival need. Put the physical cause first
+  when fetching supplies cannot help. For fieldwork, the same appointment
+  supplies the local scene, opening or interruption, and the routine recorded on
+  observation. Journal `waiting` means the player can return in the current loop.
+  Reserve `nextLoop` for a window that will stay closed. In-loop boundary event
+  IDs are recorded in saves, so give a moved boundary a new ID.
 - `lockedHint` is safe player-facing wording for a **discovered** but unavailable Method; it never grants permission to reveal an undiscovered Method;
 - discovery is evaluated from ordinary retained state such as Journal Knowledge. Do not add Method-known flags, a Method inventory, Method XP or a Method persistence ledger;
 - direct execution still checks discovery and requirements in the engine. UI filtering is not a security or gameplay boundary;

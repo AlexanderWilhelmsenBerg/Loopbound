@@ -173,6 +173,16 @@ describe("content-schema/validate.mjs", () => {
     expect(output).toContain('unknown resource "manna"');
   });
 
+  it("rejects a non-boolean earlier-loop setting in a dialogue variant", () => {
+    patchPack("src/content/story/bellhollow.json", (pack) => {
+      const delivery = pack.dialogues.find((entry: { id: string }) => entry.id === "dlg_sema_delivery");
+      delivery.loopVariants[0].condition.fromEarlierLoop = "true";
+    });
+    const { status, output } = validate();
+    expect(status).toBe(1);
+    expect(output).toContain("journalTopic fromEarlierLoop must be a boolean");
+  });
+
   it("rejects duplicate and malformed Skill definitions", () => {
     patchPack("src/content/core.json", (pack) => {
       pack.skills.push({ ...pack.skills[0] });

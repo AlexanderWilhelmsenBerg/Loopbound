@@ -32,7 +32,7 @@ for (const [name, expected, hours] of [
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.getByRole("button", { name: "A girl", exact: true }).click();
     await dismissDialogue(page);
-    await expect(page.locator(".world-clock")).toHaveText("Day 1 · 00:00");
+    await expect(page.locator(".world-clock")).toHaveText("Before noon");
     await expect(page.locator(".catastrophe-forecast")).toHaveCount(0);
     const save = await readExport(page);
     expect(save.meta.pacingPreset).toBe(expected);
@@ -66,12 +66,12 @@ test("the short rescue threshold stays unobserved during work away from the towe
   const nav = page.getByRole("navigation", { name: "Game screens" });
   await nav.getByRole("button", { name: /World/ }).click();
   const rescueForecast = page.locator(".rescue-status");
-  const approximate = "The terminal lock comes early on the first day.";
+  const approximate = "The terminal lock comes late in the afternoon.";
   await expect(rescueForecast).toContainText(approximate);
-  await expect(page.locator(".world-clock")).toHaveText("Day 1 · 04:59");
+  await expect(page.locator(".world-clock")).toHaveText("Day 1 · 16:59");
   await page.getByRole("button", { name: /^Mingle/ }).click();
   await page.clock.runFor(4000);
-  await expect(page.locator(".world-clock")).toHaveText(/Day 1 · 05:0[1-9]/);
+  await expect(page.locator(".world-clock")).toHaveText(/Day 1 · 17:0[1-9]/);
   await expect(rescueForecast).toContainText(approximate);
   await expect(page.locator(".dialogue-box")).toHaveCount(0);
   await expect(page.getByText(/Terminal Coupling Deadline|rescue failed this loop/i)).toHaveCount(0);
@@ -111,7 +111,7 @@ test("world end becomes a live countdown only after dying to it", async ({ page 
   await page.getByRole("button", { name: "Begin Loop 3" }).click();
   await dismissDialogue(page);
   await expect(page.locator(".catastrophe-forecast")).toContainText("World ends in 12h 0m");
-  await expect(page.locator(".catastrophe-forecast")).toContainText("12:00");
+  await expect(page.locator(".catastrophe-forecast")).toContainText("Day 2 · 00:00");
 });
 
 test("a retained rescue estimate stays rough until the exact clue is learned", async ({ page }) => {
@@ -126,12 +126,12 @@ test("a retained rescue estimate stays rough until the exact clue is learned", a
   await importPacingSave(page, save);
   const status = page.locator(".rescue-status");
   await expect(status).toContainText("between 4 and 6 hours");
-  await expect(status).not.toContainText("05:00");
+  await expect(status).not.toContainText("17:00");
   await expect(status).not.toContainText("left");
   save.flags.deadline_terminal_exact_known = true;
   await importPacingSave(page, save);
   await expect(status).toContainText("5h 0m left");
-  await expect(status).toContainText("05:00");
+  await expect(status).toContainText("17:00");
 });
 
 test("inkcap notebook link previews Routes without advancing time", async ({ page }) => {
@@ -147,6 +147,7 @@ test("inkcap notebook link previews Routes without advancing time", async ({ pag
   await importPacingSave(page, save);
   const nav = page.getByRole("navigation", { name: "Game screens" });
   await nav.getByRole("button", { name: /Journal/ }).click();
+  await page.getByRole("button", { name: "Notes", exact: true }).click();
   const note = page.locator(".journal-topic", { hasText: /the sheltered side of the fallen birch/i });
   await expect(note).toHaveCount(1);
   await expect(note).toContainText("cabinet key");
@@ -176,9 +177,53 @@ test("task button keeps the timer separate from retained survey progress", async
   await nav.getByRole("button", { name: /World/ }).click();
   const action = page.locator("#world-action-act_explore_village_bellhollow").getByRole("button", { name: /^Explore/ });
   await action.click();
-  await expect(action.getByLabel("Current action progress")).toBeVisible();
+  await page.clock.runFor(2000);
+  await expect(action).toHaveClass(/retained/);
+  expect(await action.evaluate((button) => getComputedStyle(button).backgroundImage)).toContain("linear-gradient");
+  expect(await action.evaluate((button) => parseFloat(button.style.getPropertyValue("--task-progress")))).toBeGreaterThan(0);
+  await expect(action.locator("progress")).toHaveCount(0);
+  const retained = action.getByRole("progressbar", { name: "Retained work progress" });
+  await expect(retained).toBeVisible();
   await expect(action).toContainText("left");
   await expect(page.getByText(/permanently surveyed/).first()).toBeVisible();
   await page.getByRole("button", { name: "Stop", exact: true }).click();
   await expect(page.getByLabel("Current action progress")).toHaveCount(0);
+  await expect(retained).toBeVisible();
+  expect(await action.evaluate((button) => parseFloat(button.style.getPropertyValue("--task-progress")))).toBeGreaterThan(0);
+});
+
+test("first binding starts the civil clock at noon and play advances it", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/");
+  await page.getByRole("radio", { name: "Short clock (experimental)", exact: true }).check();
+  await page.getByRole("button", { name: "A girl", exact: true }).click();
+  await dismissDialogue(page);
+  const clock = page.locator(".world-clock");
+  await expect(clock).toHaveText("Before noon");
+
+  const save = await readExport(page);
+  save.flags.prologue_played = true;
+  save.loop.currentRegionId = "amulet_hollow";
+  save.loop.worldState.left_orchard = true;
+  save.loop.resolvedBoundaries.push("evt_orchard_raid");
+  save.loop.inLoopClockSec = save.loop.doomClock.elapsedSec = 90 * 60;
+  save.loop.unlockedActions.push("act_wear_amulet");
+  await importPacingSave(page, save);
+  await page.getByRole("navigation", { name: "Game screens" }).getByRole("button", { name: /World/ }).click();
+  await page.locator("#world-action-act_wear_amulet button").first().click();
+  await page.clock.runFor(4_000);
+  await expect(page.locator(".dialogue-box")).toContainText("The clasp clicks shut");
+  await expect(clock).toHaveText("Day 1 · 12:00");
+
+  await dismissDialogue(page);
+  await expect(clock).toHaveText("Day 1 · 12:00");
+  const bound = await readExport(page);
+  expect(bound.loop.loopNumber).toBe(1);
+  expect(bound.loop.doomClock).toMatchObject({ elapsedSec: 0, totalDurationSec: 12 * 3600 });
+  expect(bound.loop.inLoopClockSec).toBe(0);
+
+  await page.getByRole("navigation", { name: "Game screens" }).getByRole("button", { name: /World/ }).click();
+  await page.locator("#world-action-act_hide_in_hollow button").first().click();
+  await page.clock.runFor(3_000);
+  await expect(clock).toHaveText(/Day 1 · 12:0[1-9]/);
 });

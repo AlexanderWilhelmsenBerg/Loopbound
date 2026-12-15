@@ -1,3 +1,4 @@
+import { CastPortrait } from "../CastSprite";
 import { game, useGameRev } from "../gameInstance";
 import { allConditionsMet } from "../../engine/conditions";
 
@@ -23,8 +24,11 @@ export function DialogueOverlay() {
   return (
     <div className="overlay">
       <div className="dialogue-box">
-        {speaker && <div className="speaker">{speaker}</div>}
-        <div className="line">{g.dialogueLineText()}</div>
+        <div className="dialogue-speech">
+          {speaker && <CastPortrait actor={line.speaker} />}
+          {speaker && <div className="speaker">{speaker}</div>}
+          <div className="line">{g.dialogueLineText()}</div>
+        </div>
         {visibleChoices.length > 0 ? (
           <div className="choices">
             {visibleChoices.map((c, i) => (

@@ -197,10 +197,10 @@ The locations below include existing regions and proposed additions/subregions. 
 2. **Discovery and access:** Existing route after Hollow/Bellhollow progression. Side cuts reveal through Tracking/Wayfinding/Stealth.
 3. **First impression:** A narrow game-and-cart path where every bend could hide trouble.
 4. **Ordinary life:** Hunters, charcoal burners and wood gatherers use parts of it; bandits exploit the same terrain rather than occupying an empty “enemy zone.”
-5. **People:** Toren on some routes; provisional charcoal burner **Bess Orm**, whose smoke plumes become a time/position landmark.
-6. **Loop evolution:** Threatening corridor → mapped blinds and side cuts → optimized western departure route.
+5. **People:** Toren hauls a handcart through the woods. Charcoal burner **Bess Orm** shelters Poll’s load at the alder shelf. **Bram**, a wounded letter courier, has dragged himself down to the split yew below the bend.
+6. **Loop evolution:** Threatening corridor → mapped blinds and side cuts → optimized western departure route. Finding Bram too late teaches the direct descent to his shelter. Taking Bess’s load and fixing Orren’s bell can change how the rescue plays out.
 7. **Secrets and reinterpretations:** Arcane Tracking in Act 2 reveals strange mana disturbances on routes used to transport ritual materials.
-8. **Reveal boundaries and later relevance:** It can support evidence about Vane's logistics but not explain the prisoner in Act 1. Later it becomes a test bed for how magic changes mundane travel.
+8. **Reveal boundaries and later relevance:** It can support evidence about Vane's logistics but not explain the prisoner in Act 1. Bram wakes at Maren’s after Day 1 and the same-loop rescue of Wren or Kestrel. He leaves a lead to a relative in Ashcourt. Later the path becomes a test bed for how magic changes mundane travel.
 9. **Story hooks for mechanics:** Exploration milestones, stealth blinds, ambushes, charcoal/fuel, route variants, transition into routines.
 
 ## 17. Bandit Camp — existing

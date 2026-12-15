@@ -6,7 +6,7 @@
     {
       "id": "act_crack_tower_gate_lock",
       "displayName": "Crack the gate's glyph lock",
-      "description": "A warding lattice, dense and proud. Solve it once and your hands will never forget the shape of the answer.",
+      "description": "Begin at the hinge and trace the counterstroke through both Holds. You can repeat the motion from memory once the gate has yielded under your hand.",
       "regionId": "wizard_tower_outer",
       "repeatable": false,
       "visibleIf": [
@@ -14,6 +14,11 @@
           "type": "aptitudeAtLeast",
           "school": "glyphs",
           "level": 2
+        },
+        {
+          "type": "flag",
+          "flag": "tower_counterstroke_known",
+          "equals": true
         }
       ],
       "methods": [
@@ -94,6 +99,11 @@
       "regionId": "wizard_tower_inner",
       "repeatable": false,
       "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "trail_dressing_recipe_known",
+          "equals": true
+        },
         {
           "type": "aptitudeAtLeast",
           "school": "life",
@@ -294,6 +304,13 @@
         {
           "id": "m_present_proof",
           "label": "Present the unified proof",
+          "discoveredIf": [
+            {
+              "type": "journalTopic",
+              "topicId": "evidence_unified_proof"
+            }
+          ],
+          "lockedHint": "the screening record and Vane’s signed order, with time to finish before the anchor locks",
           "requirements": [
             {
               "type": "journalTopic",
@@ -400,7 +417,7 @@
     {
       "id": "act_read_candidate_screening",
       "displayName": "Read the candidate screening record",
-      "description": "Vane kept the rejected names beside the chosen one. The pattern matters.",
+      "description": "The screening record on Vane’s desk ends with {friend}’s name. See what Vane crossed out and what he kept when he chose an anchor.",
       "regionId": "wizard_tower_inner",
       "repeatable": false,
       "visibleIf": [
@@ -427,7 +444,7 @@
     {
       "id": "act_read_vane_authorization",
       "displayName": "Read Vane's authorization",
-      "description": "A signed order sits beside the anchor protocol. Read what Vane chose with full knowledge of the cost.",
+      "description": "A signed order sits beside the anchor protocol in Vane’s study. Vane can dispute your reading of the rings. His own order will show which risks he understood when he began.",
       "regionId": "wizard_tower_inner",
       "repeatable": false,
       "visibleIf": [
@@ -1623,11 +1640,11 @@
       "lines": [
         {
           "speaker": "narration",
-          "text": "The chamber is a cathedral of glyphwork — seven concentric rings turning at seven speeds, all of it alive, all of it beautiful."
+          "text": "Seven blue rings brighten and dim across the floor. Even the strokes furthest from the pedestal seem to be breathing."
         },
         {
           "speaker": "narration",
-          "text": "And at the center, suspended in amber light, hair drifting like water: {friend}. Held. Anchoring it."
+          "text": "At the center, amber bonds hold {friend} against a stone pedestal. Every ring leads back to the wrist."
         },
         {
           "speaker": "vane",
@@ -1636,6 +1653,18 @@
         {
           "speaker": "narration",
           "text": "He doesn't sound like a monster. That is the worst part."
+        }
+      ],
+      "loopVariants": [
+        {
+          "condition": { "type": "loopState", "machineId": "terminal_coupling", "state": "coupled" },
+          "overrideLineIndex": 0,
+          "text": "Dim blue strokes mark the floor. Something still shines at {friend}’s wrist."
+        },
+        {
+          "condition": { "type": "loopState", "machineId": "terminal_coupling", "state": "coupled" },
+          "overrideLineIndex": 2,
+          "text": "The regulator has closed. (after a pause) I thought I would hear the bells by now."
         }
       ]
     },
@@ -1692,6 +1721,18 @@
           "speaker": "narration",
           "text": "He does not release {friend}. He does not strike you down either. Tears are not enough to change the machine."
         }
+      ],
+      "loopVariants": [
+        {
+          "condition": { "type": "loopState", "machineId": "terminal_coupling", "state": "coupled" },
+          "overrideLineIndex": 0,
+          "text": "Please, tell me which mark closed. I need to know what happened to {friend}."
+        },
+        {
+          "condition": { "type": "loopState", "machineId": "terminal_coupling", "state": "coupled" },
+          "overrideLineIndex": 3,
+          "text": "He puts his hand on the signed order and looks back at the regulator. You have time to read what he wrote."
+        }
       ]
     },
     {
@@ -1744,7 +1785,7 @@
         },
         {
           "speaker": "narration",
-          "text": "The final live connection burns out. {friend} drops free. The wider currents keep moving beyond the tower, unanswered."
+          "text": "The final live connection burns out. {friend} pulls free of the pedestal. The wider currents keep moving beyond the tower, unanswered."
         },
         {
           "speaker": "narration",
@@ -1794,15 +1835,15 @@
       "lines": [
         {
           "speaker": "narration",
-          "text": "The amber field holds one steady note. A glyph has closed around {friend}'s wrist like a lock. You watch for a breath that doesn't come."
+          "text": "You wait for {friend}’s chest to move. The amber makes the smallest things look as if they are breathing. You watch the sleeve until you know it is the light."
         },
         {
           "speaker": "narration",
-          "text": "There is no safe release now. But the rings are still turning. Their markings, the bindings and the mana returns can show where Vane went wrong."
+          "text": "A line of light runs down to the glyph at {friend}’s wrist and comes back to the regulator. The glyph stays shut. The regulator and Vane’s records can still tell you when and why it closed."
         },
         {
           "speaker": "narration",
-          "text": "You can't bring {friend} out this time. You can bring out what you learn."
+          "text": "You can come straight back through the gate now that you know its counterstroke. Find something here that will make Vane listen before the lock closes again."
         }
       ]
     },
@@ -1826,7 +1867,7 @@
       "id": "topic_ritual_anchor",
       "category": "people",
       "title": "The Living Anchor",
-      "entryText": "Vane's ritual is anchored to a living person: {friend}. The amber suspension isn't a cage — it's a component."
+      "entryText": "Vane's ritual is anchored to a living person: {friend}. The amber bindings on the pedestal are part of the working."
     },
     {
       "id": "evidence_glyph_grammar",
@@ -1888,7 +1929,7 @@
       "id": "knowledge_terminal_coupling_observed",
       "category": "intel",
       "title": "The anchor lock you could not stop",
-      "entryText": "You found {friend} beyond help. The fading rings leave a rough time for the lock, not an exact mark. Calibrate the phase regulator using the anchor protocol and the ritual layout. The apparatus remains readable even after the lock."
+      "entryText": "You found {friend} beyond help. The pulse was still returning to the regulator after the wrist glyph closed. Read the layout and anchor bindings, then calibrate the regulator to learn when the lock closes. You can finish the investigation here and carry the evidence straight back through the gate in another loop."
     },
     {
       "id": "knowledge_terminal_coupling_exact",
@@ -2034,7 +2075,7 @@
               "equals": true
             }
           ],
-          "text": "Terminal lock comes in the later phase of the second day."
+          "text": "Terminal lock comes at the end of the second day."
         },
         {
           "id": "terminal_observed",
@@ -2046,7 +2087,7 @@
               "topicId": "knowledge_terminal_coupling_observed"
             }
           ],
-          "text": "Estimated from the chamber: late morning to early afternoon, Day 2. Calibrate the phase regulator to pin it down."
+          "text": "Estimated from the chamber: around the turn from Day 2 to Day 3. Calibrate the phase regulator to pin it down."
         },
         {
           "id": "terminal_exact",
@@ -2137,6 +2178,7 @@
     "deadline_corrected_exact_known",
     "act1_complete",
     "tower_conversion_observed",
+    "tower_counterstroke_known",
     "vane_ward_response_known",
     "vane_ward_release_known"
   ]

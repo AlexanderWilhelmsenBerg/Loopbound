@@ -74,8 +74,8 @@ test("a wild-herb commission teaches a remembered route, not permanent ingredien
   expect(treated.loop.health).toBeGreaterThan(70);
   expect(Number(treated.loop.resources.trail_dressing.__dec)).toBe(0);
   await nav.getByRole("button", { name: /World/ }).click();
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Voluntary reset", exact: true }).click();
+  await page.getByRole("dialog", { name: "End this loop?" }).getByRole("button", { name: "End loop" }).click();
   await page.getByRole("button", { name: "Begin Loop 3", exact: true }).click();
   await closeDialogue(page);
   await expect(page.locator(".region-title")).toHaveText("The Hollow");
