@@ -1,0 +1,53 @@
+.task-groups:not(:empty) { margin-block: 8px 12px; }
+
+.task-group {
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  margin-top: 6px;
+  padding-inline: 10px;
+  background: var(--bg-raise);
+  overflow-wrap: anywhere;
+}
+
+.task-group summary {
+  min-height: 44px;
+  padding-block: 10px;
+  cursor: pointer;
+}
+
+.task-group summary::marker { color: var(--accent); }
+.task-group summary .dim { margin-inline-start: .7em; font-size: .85em; }
+.task-group-body { padding-bottom: 8px; }
+.task-group-edit { min-height: 37px; }
+.task-group-form {
+  display: grid;
+  gap: 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 12px;
+  background: var(--bg);
+}
+
+.task-group-name { display: grid; gap: 4px; }
+.task-group-name input {
+  width: 100%;
+  min-height: 42px;
+  padding: 6px 8px;
+  background: var(--bg-raise);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font: inherit;
+}
+
+.task-group-form fieldset { border: 0; min-width: 0; }
+.task-group-form legend { color: var(--text-dim); }
+.task-group-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  padding-block: 5px;
+  border-bottom: 1px solid var(--border);
+}
+.task-group-buttons { display: flex; flex-wrap: wrap; gap: 6px; }

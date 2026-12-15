@@ -4,6 +4,10 @@ Loopbound is designed as a small time-loop game engine with game content stored 
 
 ## Where to edit
 
+Use the [Godot authoring workspace](docs/gameplay/godot-authoring.md) to edit
+repository data, maps and menu assets. It links to the browser Content Studio
+and cast workshop for playtesting and animation previews.
+
 The repository content lives under `src/content/`:
 
 - `core.json` — regions, routes, schools, resources, generators and core actions.
@@ -48,12 +52,31 @@ Content Studio does not change a campaign's selected preset.
 
 ## Journal quests and loop changes
 
-Define Journal guidance in `src/content/journalQuests.ts`. A quest can require
-prior discovery. Its steps are checked in order and the first matching step
-provides the objective, status and action or destination. Use the same flags,
+Use the Godot authoring workspace to edit Journal guidance. The generated
+definitions live in `src/content/journalQuests.ts`. The editor stores changed
+fields in `src/content/journal-authoring.json`. A quest can require prior
+discovery. The first matching step provides the objective, status and action
+or destination, with the matching method shown during a running task. Use the same flags,
 journal topics and resources as the underlying action. Place same-loop outcomes
 ahead of earlier stages so a quest can show completion now and be replayed
 after reset. Use retained knowledge for things the protagonist remembers.
+
+Give each unfinished step a short `hint` in the Godot quest editor. Name a
+landmark, first turn or person the character can reasonably look for at
+that point. Put exact directions discovered later on a later step.
+Keep appointment details in `detail` and longer accounts in `story`.
+
+The Skills page reads `journalSkills.ts` after a skill is recognized through
+practice. Include a real practice action, an instructor, evidence for naming
+them and a search clue for players who have yet to meet them. A lead alone
+must never create an entry. Use the existing skill record for the rank and
+earned technique.
+
+Use `supplies` for what to gather before a later task. The journal reads
+current method costs and possession requirements from the action. Give item
+sources readable directions and gate precise pickup locations behind their
+discovery. Add story entries as witnessed notes or learned topic references.
+The quest displays them below the objective, its item list, and directions.
 
 Only name places and discoveries the character has grounds to know about.
 Destination links use the existing known map, and they preview routes without

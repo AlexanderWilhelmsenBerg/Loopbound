@@ -19,9 +19,8 @@ export function SchoolsView() {
     <div className="view">
       <h2 className="screen-title">Seven Schools</h2>
       <p className="dim">
-        Knowing a school's name and understanding its foundations are separate from practical
-        Aptitude. Practical study begins with a real formula or lesson; later tiers require
-        further knowledge.
+        Learn a form, then practise it until its tier reads Mastered.
+        Only then can you learn the next form in that school.
       </p>
       {forcedStudyMessage && (
         <div className="hint" role="status" style={{ marginBottom: 10 }}>
@@ -104,12 +103,14 @@ export function SchoolsView() {
                 {def.tiers.map((tier) => {
                   const reached = apt.level >= tier.tier;
                   const isNext = apt.level === tier.tier - 1;
-                  const tierKnowledgeKnown = !tier.knowledgeFlag || g.state.flags[tier.knowledgeFlag] === true;
+                  const tierKnowledgeKnown = isNext && canStudy;
                   return (
                     <div key={tier.tier} className={`tier-row ${reached ? "reached" : "locked"}`}>
                       <span className="tier-num">{tier.tier}</span>
                       <span>
                         <strong>{reached || tierKnowledgeKnown ? tier.title : "Unlearned tier"}.</strong>{" "}
+                        {reached && <span className="done-tag">Mastered</span>}{" "}
+                        {tierKnowledgeKnown && <span className="hint">In practice · </span>}
                         {reached || tierKnowledgeKnown ? tier.unlockText : "Further instruction is needed."}
                         {isNext && !tierKnowledgeKnown && (
                           <span className="hint"> — instruction not yet learned</span>

@@ -19,7 +19,7 @@ describe("Bellhollow's Tiled map", () => {
     expect(map.hero).toMatchObject({ x: 536, y: 685 });
     const milestones = content.regions[map.region].exploration?.milestones ?? [];
     const gatedStops = map.stops.filter((stop) => stop.poi);
-    expect(gatedStops).toHaveLength(2);
+    expect(gatedStops.map(stop => stop.poi)).toEqual(milestones.slice(0, 3).map(place => place.id));
     for (const stop of map.stops) {
       if (stop.poi) expect(milestones.some((place) => place.id === stop.poi)).toBe(true);
       for (const id of stop.actions ?? []) expect(content.actions[id], id).toBeDefined();
@@ -79,7 +79,10 @@ describe("Bellhollow's Tiled map", () => {
 
     const map = readTiledMap(source, assets);
     const layers = map.layers.map(({ name }) => name);
-    expect(layers.slice(0, 4)).toEqual(["ground", "farm-track", "paths", "yard-paths"]);
+    expect(layers.slice(0, 2)).toEqual(["painted-terrain", "forest"]);
+    expect(map.layers[0].images[0]).toMatchObject({ width: 1152, height: 768 });
+    expect(map.layers[0].images[0].url).toContain("bellhollow-terrain");
+    expect(layers).not.toContain("paths");
     const millArt = map.layers.find((layer) => layer.name === "buildings")?.images
       .filter(({ key }) => key === 11 || key === 76);
     expect(millArt?.map(({ key }) => key)).toEqual([11, 76]);
@@ -125,6 +128,8 @@ describe("Bellhollow's Tiled map", () => {
   it("applies edited tiles, points, and landmark positions without changing discovery IDs", () => {
     const json = JSON.parse(source);
     const paths = json.layers.find((layer: { name: string }) => layer.name === "paths");
+    for (const layer of json.layers.slice(0, 4)) layer.visible = true;
+    json.layers.find((layer: { name: string }) => layer.name === "painted-terrain").visible = false;
     paths.data[0] = 0;
     const points = json.layers.find((layer: { name: string }) => layer.name === "points-of-interest");
     points.objects.find((object: { name: string }) => object.name === "Bell Loft").x += 32;
@@ -132,6 +137,7 @@ describe("Bellhollow's Tiled map", () => {
     landmarks.objects.find((object: { name: string }) => object.name === "Bell Loft").x += 32;
     const original = readTiledMap(source, assets);
     const changed = readTiledMap(JSON.stringify(json), assets);
+    expect(changed.layers.slice(0, 4).map(layer => layer.name)).toEqual(["ground", "farm-track", "paths", "yard-paths"]);
     expect(changed.layers.find((layer) => layer.name === "paths")?.images[0])
       .toMatchObject({ x: 32, width: 1120, crop: { x: 32, y: 0 } });
     expect(changed.stops.find(({ id }) => id === "bellLoft")).toMatchObject({ x: 568, poi: "poi_bellhollow_bell_loft" });

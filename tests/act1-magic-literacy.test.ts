@@ -170,6 +170,7 @@ describe("Act-1 cabinet literacy and source ladder", () => {
 
   it("keeps legitimate old formula, Aptitude and practice without manufacturing new access", () => {
     const g = fixture(); g.state.flags.school_evocation_known = true;
+    g.grantAptitudeXp("evocation", 100, "instruction");
     g.state.flags.magic_evocation_tier_2_known = true;
     g.grantAptitudeXp("evocation", 1_000, "instruction");
     const level = g.state.persistent.aptitude.evocation.level;

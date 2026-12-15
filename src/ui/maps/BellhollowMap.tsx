@@ -1,5 +1,6 @@
-import { revealedMilestones } from "../../engine/modifiers";
-import { pollMillScenes } from "../../content/locationRoutines";
+import { mapDiscoveries } from "./areaState";
+import { RestingTraveler } from "./AreaMap";
+import { bramRescueRoutines, pollMillScenes } from "../../content/locationRoutines";
 import { game } from "../gameInstance";
 import { LocationMap } from "./LocationMap";
 import { MapResident } from "../CastSprite";
@@ -8,7 +9,7 @@ import { TiledMapArt } from "./TiledMapArt";
 import { readTiledMap } from "./tiledMap";
 import source from "./bellhollow.tmj?raw";
 
-const assets = import.meta.glob<string>("../art/{bellhollow*,village/*}.png", {
+const assets = import.meta.glob<string>("../art/{bellhollow*,village/**/*}.png", {
   eager: true, query: "?url", import: "default",
 });
 const map = readTiledMap(source, assets);
@@ -28,7 +29,15 @@ export function BellhollowMap() {
     return stop;
   }) : map.stops;
   const millScene = cartRepaired ? pollMillScenes.mended : pollAtMill ? pollMillScenes.working : pollMillScenes.broken;
+  const resting = loop.worldState.wounded_traveler === "in_bed";
+  const awake = loop.worldState.wounded_traveler === "awake";
+  const bed = map.layers.flatMap(layer => layer.images).find(image => image.landmark === "maren-bed");
   const stopNotes = {
+    cartersYard: loop.worldState.bram_bell_passage_this_loop ? bramRescueRoutines.bell
+      : "The wheel ruts run west to the mill. Across the square, the same iron rims have scored the stones by the forge.",
+    ...(awake ? { herbs: bramRescueRoutines.awake } : resting ? {
+      herbs: bramRescueRoutines.bedside + (loop.worldState.orm_sack_delivered_this_loop ? " " + bramRescueRoutines.charcoal : ""),
+    } : {}),
     mill: knowsRound ? millScene + " " + pollMillScenes.scheduled : millScene,
     ...(pollAtMill ? { forge: pollMillScenes.forgeAway } : {}),
   };
@@ -36,10 +45,8 @@ export function BellhollowMap() {
     cartRepaired ? "mill-cart-broken" : "barn-cart-mended",
   ]);
 
-  const discoveries = new Map(revealedMilestones(g.state, g.content, map.region).map((place) => [place.id, place.hint]));
-  for (const place of g.content.regions[map.region]?.exploration?.milestones ?? []) {
-    if (persistent.journal.topics.includes(place.id)) discoveries.set(place.id, place.hint);
-  }
+  if (!resting && !awake) hiddenLandmarks.add("maren-bed");
+  const discoveries = mapDiscoveries(g.state, g.content, map.region);
 
   const day = mapLighting(g.state.flags.wore_amulet_once ? loop.inLoopClockSec : 0).phase === "Day";
   const atLoft = g.state.flags.pike_rope_guide_known && discoveries.has("poi_bellhollow_bell_loft");
@@ -61,6 +68,8 @@ export function BellhollowMap() {
     >
       <TiledMapArt map={map} discoveries={discoveries} hiddenLandmarks={hiddenLandmarks} />
       <g data-map-layer="residents">
+        {resting && bed && <RestingTraveler x={bed.x + 39} y={bed.y - 10} />}
+        {awake && bed && <MapResident actor="bram" x={bed.x + 56} y={bed.y + 14} />}
         {residents.map(person => <MapResident key={person.name} {...person} />)}
       </g>
     </LocationMap>

@@ -40,12 +40,10 @@ export function pausedScrollWork(game: Game, hereOnly = false) {
     if (repeatTrip && school === "transmutation" && !state.loop.worldState.scroll_transmutation_fracture_checked_this_loop) {
       preparation.push("At the quarry, inspect a cross-cut before attempting the scroll.");
     }
-    if (repeatTrip && state.flags[`${prefix}_tried`] && (state.persistent.aptitude[school]?.level ?? 0) < 1) {
-      preparation.unshift("Practise the first scroll to practical tier I before attempting the second.");
-    }
+    const needsPractice = repeatTrip && state.flags[`${prefix}_tried`] && (state.persistent.aptitude[school]?.level ?? 0) < 1;
     const place = content.regions[observe.regionId]?.displayName;
     const clue = (detour || failed) ? content.journalTopics[`topic_${prefix}_${detour ? "false_lead" : "wrong_approach"}`] : null;
-    const next = content.actions[currentId]?.displayName;
+    const next = needsPractice ? `Master ${content.schools[school].displayName} I in Schools` : content.actions[currentId]?.displayName;
     if ((!failed && !detour && !pause) || !place || !next) return [];
     return [{ school, place, next, preparation, paused: pause?.status, clue: clue && state.persistent.journal.topics.includes(clue.id) ? clue.entryText : null }];
   });

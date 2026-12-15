@@ -241,6 +241,8 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
     const g = veteranTestGame();
     g.state.flags.school_evocation_known = true;
     for (let tier = 2; tier <= 5; tier += 1) {
+      g.grantAptitudeXp("evocation", 10_000_000, "instruction");
+      expect(g.state.persistent.aptitude.evocation.level).toBe(tier - 1);
       g.state.flags[`magic_evocation_tier_${tier}_known`] = true;
     }
 

@@ -1,0 +1,621 @@
+{
+  "forest_path": {
+    "title": "Forest Path",
+    "columns": 48,
+    "hero": [9.6,21.6],
+    "trees": [
+      [3,5,6,6,33],
+      [3.5,11,4.5,3,15],
+      [4,22,4,4,17],
+      [17,25,4.9,3.2,13],
+      [21,10,3.5,1.5,8],
+      [32,23,5,3,11],
+      [34,1,2,2,5],
+      [33,17,2,1,4],
+      [13,1,5,2,12]
+    ],
+    "props": [
+      {"art":"tree","x":14,"y":13,"size":1.3},
+      {"art":"yew","x":25.25,"y":19,"size":1.55},
+      {"art":"thicket","x":23,"y":17,"size":1},
+      {"art":"thicket","x":26,"y":18,"size":1.2},
+      {"art":"thicket","x":13,"y":7,"size":1.3},
+      {"art":"post","x":27,"y":8},
+      {"art":"birch","x":26.4,"y":16.6,"size":1.5},
+      {"art":"gravel","x":6,"y":17},
+      {"art":"cloth","x":17.25,"y":14,"size":0.62},
+      {"art":"cart","x":10.9,"y":14.2,"size":1,"when":"cart"},
+      {"art":"sack","x":15.5,"y":13.3,"size":1,"when":"sack"},
+      {"art":"stump","x":17.7,"y":14.8,"size":1.3},
+      {"art":"cloth","x":17.1,"y":14.5,"size":1.35},
+      {"art":"track","x":18.6,"y":15.2},
+      {"art":"track","x":21.4,"y":17.5,"size":1,"when":"descent"},
+      {"art":"shrub","x":11.6,"y":7.6,"size":1.7},
+      {"art":"shrub","x":12.5,"y":8.5,"size":1.4},
+      {"art":"shrub","x":27.7,"y":15.2,"size":1.4},
+      {"art":"shrub","x":28.7,"y":15.8},
+      {"art":"rock","x":23,"y":12.3},
+      {"art":"stone","x":20.6,"y":12.7},
+      {"art":"stone","x":19.2,"y":13.7},
+      {"art":"rock","x":33,"y":8},
+      {"art":"birch","x":7,"y":20,"size":1.55},
+      {"art":"birch","x":15,"y":20,"size":1.45},
+      {"art":"tree","x":15.6,"y":23.2,"size":1.25},
+      {"art":"tree","x":31,"y":13},
+      {"art":"tree","x":23.2,"y":4.5,"size":1.05},
+      {"art":"snare","x":18.4,"y":2.6,"size":1,"when":"poi_forest_path_snare_line"},
+      {"art":"stump","x":24,"y":18.7,"size":1.6},
+      {"art":"reed","x":24.7,"y":18.8}
+    ],
+    "stops": [
+      {"id":"bend","name":"Cart bend","x":9,"y":14,"actions":["act_explore_forest_path","act_follow_orm_cart","act_fetch_orm_charcoal","act_use_trail_dressing_forest"],"note":"One rut stops short of the slope. A smear of black grit runs along the lip."},
+      {"id":"roots","name":"Torn cloth","x":17.4,"y":16.3,"actions":["act_identify_silverstitch","act_find_bram_shelter"],"note":"A scrap of coat cloth hangs between two roots. A heel has slipped in the dirt below it."},
+      {"id":"fork","name":"Ridge fork","x":28,"y":8,"actions":["act_scout_patrols","act_watch_camp_relief","act_track_check_forest_crossing","act_trace_camp_approach"],"note":"Two paths climb above the bend. The lower tracks run close together."},
+      {"id":"yew","name":"Split yew","x":24,"y":20.3,"actions":["act_find_bram_shelter","act_bind_bram_wound","act_help_bram_to_handcart"],"note":"I remember the way down from the cloth. The trunk splits just below the bank.","when":"descent"},
+      {"id":"blind","name":"Bracken Blind","x":11,"y":6.5,"actions":["act_scout_patrols","act_watch_camp_relief"],"when":"poi_forest_path_blind"},
+      {"id":"sidecut","name":"Sidecut","x":26,"y":2.5,"actions":["act_trace_camp_approach"],"when":"poi_forest_path_sidecut"},
+      {"id":"snares","name":"Old snare line","x":18.8,"y":2.6,"actions":["act_track_check_forest_crossing"],"when":"poi_forest_path_snare_line"},
+      {"id":"bank","name":"Silverstitch","x":29,"y":14.4,"actions":["act_identify_silverstitch","act_gather_silverstitch"],"when":"herb"}
+    ],
+    "resident": [12.2,14.3],
+    "terrain": "forest_path.webp",
+    "trails": [
+      {"d":"M14 14 Q18 15 21 18 L24 19","when":"descent"},
+      {"d":"M12 8 Q11 4 15 2 L23 3 L29 8.7","when":"poi_forest_path_sidecut"}
+    ]
+  },
+  "bandit_camp": {
+    "title": "Bandit Camp",
+    "columns": 36,
+    "hero": [2,17],
+    "trees": [
+      [3,6,4,6,21],
+      [11,1,7,2.6,15],
+      [34,4,4.5,6,17],
+      [35,14,3,6,16],
+      [29,26,9,1.8,18],
+      [9,26.3,10,1.9,17],
+      [2,14,3,1,5]
+    ],
+    "props": [
+      {"art":"tent","x":10,"y":7.2,"size":1.4},
+      {"art":"supply","x":10,"y":19.4,"size":1.16},
+      {"art":"command","x":22.4,"y":7.2,"size":1.55},
+      {"art":"patched","x":25,"y":17.5,"size":1.35},
+      {"art":"fire","x":17.5,"y":12,"size":1.2},
+      {"art":"post","x":20,"y":12},
+      {"art":"crate","x":23,"y":19},
+      {"art":"table","x":19,"y":8.5,"when":"inside"},
+      {"art":"barrel","x":27,"y":18},
+      {"art":"cart","x":27,"y":5},
+      {"art":"thicket","x":6,"y":12,"size":1},
+      {"art":"thicket","x":8,"y":10,"size":1},
+      {"art":"post","x":5,"y":17},
+      {"art":"crate","x":14.3,"y":18.7,"size":0.75},
+      {"art":"crate","x":12.9,"y":8.7,"size":0.85},
+      {"art":"crate","x":13,"y":19},
+      {"art":"sack","x":12.5,"y":20},
+      {"art":"sack","x":9.2,"y":19.2},
+      {"art":"barrel","x":28.1,"y":18},
+      {"art":"logs","x":16,"y":10},
+      {"art":"fence","x":30,"y":10},
+      {"art":"rock","x":6,"y":21},
+      {"art":"stump","x":19.3,"y":13.4},
+      {"art":"shrub","x":13.9,"y":6},
+      {"art":"shrub","x":28.1,"y":11},
+      {"art":"shrub","x":3.1,"y":19.2}
+    ],
+    "stops": [
+      {"id":"entry","name":"Cart track","x":5,"y":16,"actions":["act_infiltrate_bandit_camp","act_camp_guarded_approach"],"note":"The cart track runs back to the Forest Path. Beyond the brush, four canvas roofs face the same fire."},
+      {"id":"pit","name":"Fire pit","x":17,"y":12.7,"actions":["act_eavesdrop_camp"],"note":"Voices carry across the coals. A cut length of rope hangs from the post."},
+      {"id":"supply","name":"Supply tent","x":7.4,"y":19.3,"actions":["act_dawn_raid"],"note":"One tent faces the way out. There’s room beside the stacked crates to turn a handcart.","when":"supply"},
+      {"id":"orders","name":"Command tent","x":22,"y":7.6,"actions":["act_search_command_tent"],"note":"An inkpot and a stack of wagon chits weigh down the corners of a map.","when":"inside"},
+      {"id":"goods","name":"Stolen goods","x":10,"y":7.6,"actions":["act_search_reliquary_tent","act_stolen_grimoires","act_scroll_manaFusion_intro","act_scroll_manaFusion_gather"],"note":"Half the bundles here are tied with household ribbon.","when":"inside"},
+      {"id":"stock","name":"Quartermaster","x":26,"y":18.8,"actions":["act_search_quartermaster_tent","act_get_better_sword"],"note":"A line of casks separates the stores from the fire.","when":"inside"}
+    ],
+    "terrain": "bandit_camp.webp",
+    "trails": [
+      {"d":"M4 17 Q6 12 8 11 L14 12","when":"watch"}
+    ]
+  },
+  "wizard_tower_outer": {
+    "title": "Tower Approach",
+    "columns": 36,
+    "hero": [18.4,22],
+    "trees": [
+      [2,7,4,8,24],
+      [34,5,3,5,14],
+      [2,21,4,5,14],
+      [33,24,5,3,13],
+      [10,1,6,3,10]
+    ],
+    "props": [
+      {"art":"table","x":10,"y":15},
+      {"art":"tent","x":8,"y":13,"size":0.8},
+      {"art":"stone","x":25,"y":6},
+      {"art":"rock","x":6,"y":21},
+      {"art":"rock","x":30,"y":20},
+      {"art":"stone","x":14,"y":19},
+      {"art":"stone","x":24,"y":17},
+      {"art":"tower","x":18,"y":13,"size":0.96},
+      {"art":"cistern","x":8.5,"y":6,"size":1,"when":"poi_tower_dry_cistern"},
+      {"art":"cart","x":28.5,"y":14,"size":1,"when":"poi_tower_supply_track"},
+      {"art":"rock","x":30.5,"y":7,"size":1.5},
+      {"art":"rock","x":5.5,"y":10,"size":1.3},
+      {"art":"rock","x":6,"y":17,"size":1.25},
+      {"art":"rock","x":31,"y":19,"size":2},
+      {"art":"stone","x":10,"y":7},
+      {"art":"lamp","x":8.5,"y":15},
+      {"art":"crate","x":6.9,"y":15},
+      {"art":"shrub","x":28,"y":21.5},
+      {"art":"shrub","x":4,"y":14.6}
+    ],
+    "stops": [
+      {"id":"gate","name":"Stone gate","x":18,"y":13.7,"actions":["act_copy_tower_lock","act_crack_tower_gate_lock","act_study_vane_ward","act_detect_tower_residue"],"note":"The cut strokes run across the join between the doors."},
+      {"id":"slope","name":"Lower slope","x":20,"y":20.1,"actions":["act_explore_wizard_tower_outer","act_ground_strain_at_tower","act_read_tower_spill"],"note":"Grass gives way to black stone where the road begins to climb."},
+      {"id":"library","name":"Field library","x":9,"y":15.8,"actions":["act_tower_field_library"],"note":"Pages under canvas, weighted at the corners against the wind."},
+      {"id":"track","name":"Supply track","x":29,"y":15,"actions":["act_explore_wizard_tower_outer"],"when":"poi_tower_supply_track"},
+      {"id":"cistern","name":"Dry cistern","x":8.3,"y":5.9,"actions":["act_ground_strain_at_tower"],"when":"poi_tower_dry_cistern"},
+      {"id":"seam","name":"Glyph seam","x":24,"y":10.6,"actions":["act_copy_tower_lock","act_read_tower_spill"],"when":"poi_tower_glyph_seam"}
+    ],
+    "terrain": "wizard_tower_outer.webp",
+    "trails": [
+      {"d":"M19 21 Q30 18 29 11 T26 4 Q23 2 8 4","when":"poi_tower_supply_track"}
+    ]
+  },
+  "witch_clearing": {
+    "title": "Witch’s Clearing",
+    "columns": 30,
+    "hero": [12.4,21.5],
+    "trees": [
+      [2,5,4,6,17],
+      [14,1.9,6,3,12],
+      [29,3,7,5,19],
+      [34,15,3,8,12],
+      [23,23.5,9,3,21],
+      [3,22,3,6,12],
+      [1,12,3.5,3,8],
+      [13.9,14,1.45,1.5,3]
+    ],
+    "props": [
+      {"art":"reed","x":9,"y":6},
+      {"art":"house","x":20,"y":8.1,"size":1.4},
+      {"art":"table","x":20,"y":12},
+      {"art":"well","x":14.7,"y":8.9,"size":0.7},
+      {"art":"thicket","x":29,"y":14,"size":1.4},
+      {"art":"birch","x":25,"y":6,"size":1.2},
+      {"art":"post","x":11,"y":19},
+      {"art":"cloth","x":11,"y":18.4},
+      {"art":"post","x":15,"y":16.6},
+      {"art":"cloth","x":15,"y":16},
+      {"art":"pen","x":26,"y":10,"size":1,"when":"penned"},
+      {"art":"openPen","x":26,"y":10,"size":1,"when":"released"},
+      {"art":"track","x":28.5,"y":11.3,"size":1.55,"when":"released"},
+      {"art":"track","x":29.5,"y":12.5,"size":1.4,"when":"released"},
+      {"art":"logs","x":16.3,"y":7.4},
+      {"art":"barrel","x":23.2,"y":7.3},
+      {"art":"shrub","x":22.2,"y":8.6},
+      {"art":"gravel","x":6.1,"y":4.9},
+      {"art":"reed","x":7.4,"y":8.3},
+      {"art":"birch","x":22,"y":17,"size":1.4},
+      {"art":"rock","x":30,"y":18}
+    ],
+    "stops": [
+      {"id":"hut","name":"Witch’s workcloth","x":19.4,"y":12.6,"actions":["act_scroll_life_observe","act_scroll_life_reward","act_ask_witch_about_strain","act_ask_witch_about_tower_pull"],"note":"Two roots lie across the cloth. The witch keeps a finger on one of them."},
+      {"id":"pen","name":"Hare pen","x":25.7,"y":10.7,"actions":["act_scroll_life_observe","act_scroll_life_trial"],"note":"A hare shifts against the wicker. Its foot is bound."},
+      {"id":"basin","name":"Stone basin","x":12.6,"y":8.7,"actions":["act_witch_basin_lesson","act_practice_witch_basin_sense","act_learn_technique_magic_sense"],"note":"A shallow basin stands in the shade. The water is still."},
+      {"id":"pool","name":"Upper pool","x":6.9,"y":5.6,"actions":["act_scroll_life_false_lead"],"note":"The water widens where the two banks come together."},
+      {"id":"markers","name":"Thread markers","x":14.6,"y":18.4,"note":"Little knots of thread mark the path back through the trees."}
+    ],
+    "resident": [18,12],
+    "terrain": "witch_clearing.webp",
+    "trails": []
+  },
+  "ridge_beacon": {
+    "title": "Ridge Beacon",
+    "columns": 30,
+    "hero": [6.5,21],
+    "trees": [
+      [2,4,3,4,10],
+      [36,25,3,2,7],
+      [16,25,4,3,8]
+    ],
+    "props": [
+      {"art":"stone","x":29,"y":6,"size":1.3},
+      {"art":"cart","x":23,"y":18},
+      {"art":"stone","x":6,"y":7},
+      {"art":"stone","x":32,"y":4},
+      {"art":"stump","x":31,"y":21},
+      {"art":"table","x":10.6,"y":8.8},
+      {"art":"beacon","x":16,"y":6.9,"size":1.6},
+      {"art":"lamp","x":19,"y":7.6,"size":1,"when":"post"},
+      {"art":"lamp","x":20,"y":18.5,"size":1,"when":"road"},
+      {"art":"slab","x":29,"y":6.5,"size":0.75},
+      {"art":"rock","x":26,"y":3.8},
+      {"art":"rock","x":5,"y":11.3},
+      {"art":"rock","x":3,"y":12},
+      {"art":"shrub","x":27,"y":20},
+      {"art":"shrub","x":23,"y":11},
+      {"art":"rock","x":33.5,"y":9},
+      {"art":"rock","x":31,"y":10},
+      {"art":"gravel","x":12,"y":8.3},
+      {"art":"wall","x":4,"y":9},
+      {"art":"wall","x":6.6,"y":8.6},
+      {"art":"wall","x":12.5,"y":7.6},
+      {"art":"wall","x":20.3,"y":7},
+      {"art":"wall","x":22.8,"y":6.8},
+      {"art":"wall","x":25,"y":6.4}
+    ],
+    "stops": [
+      {"id":"lamp","name":"Shuttered beacon","x":16.9,"y":8.3,"actions":["act_scroll_evocation_trial","act_scroll_evocation_reward"],"note":"A shutter hangs over the cart road. One vane is black with old smoke."},
+      {"id":"slate","name":"Service slate","x":10.3,"y":9.8,"actions":["act_scroll_evocation_observe"],"note":"Someone has left spent glass beside the slate."},
+      {"id":"road","name":"Cart road","x":23.4,"y":18.8,"note":"The road doubles back under the wall. A loaded wagon barely clears the bend."},
+      {"id":"saddle","name":"Eastern saddle","x":29.2,"y":6.8,"actions":["act_scroll_evocation_false_lead"],"note":"Something catches the sun across the saddle."}
+    ],
+    "resident": [18,7.6],
+    "terrain": "ridge_beacon.webp",
+    "trails": []
+  },
+  "old_mill": {
+    "title": "Old Mill",
+    "columns": 30,
+    "hero": [32.6,11],
+    "trees": [
+      [2,6,2,7,11],
+      [25,1,10,3,19],
+      [35,24,4,4,10],
+      [2,21,2,4,7]
+    ],
+    "props": [
+      {"art":"bridge","x":15,"y":16.4},
+      {"art":"post","x":22.1,"y":14},
+      {"art":"barrel","x":22,"y":9},
+      {"art":"cart","x":27,"y":9},
+      {"art":"reed","x":8,"y":14},
+      {"art":"tree","x":29,"y":17.3,"size":1.4},
+      {"art":"tree","x":28,"y":5,"size":1.3},
+      {"art":"bridge","x":21,"y":16.35,"size":0.74},
+      {"art":"sack","x":12,"y":14,"size":1},
+      {"art":"gate","x":14.8,"y":5.1},
+      {"art":"mill","x":19.45,"y":10.55},
+      {"art":"wheel","x":15.64,"y":10.78},
+      {"art":"stone","x":13.6,"y":13.6},
+      {"art":"stone","x":13.7,"y":14.3},
+      {"art":"logs","x":26,"y":16.8},
+      {"art":"shrub","x":23,"y":7.6},
+      {"art":"shrub","x":11.2,"y":10.2},
+      {"art":"reed","x":12.8,"y":21.4},
+      {"art":"reed","x":9,"y":19},
+      {"art":"birch","x":11.7,"y":3.3,"size":1.6},
+      {"art":"birch","x":25.6,"y":15.2,"size":1.6},
+      {"art":"tree","x":30,"y":20},
+      {"art":"rock","x":4,"y":10}
+    ],
+    "stops": [
+      {"id":"wheel","name":"Millwheel","x":17.4,"y":10.7,"actions":["act_scroll_manaControl_observe"],"note":"The wheel stutters, even though the water runs steadily."},
+      {"id":"head","name":"Intake","x":12,"y":3.8,"actions":["act_scroll_manaControl_false_lead"],"note":"A level line of river stain runs along the gate."},
+      {"id":"tail","name":"Tailrace","x":11.7,"y":18.5,"actions":["act_scroll_manaControl_observe"],"note":"Splash marks climb the stone below the wheel."},
+      {"id":"side","name":"Side channel","x":22.6,"y":18.9,"actions":["act_scroll_manaControl_trial","act_scroll_manaControl_reward"],"note":"The narrow run is nearly dry. A wooden brace holds the return in place."},
+      {"id":"lane","name":"Village road","x":29.4,"y":10.6,"note":"The sacks go back to Bellhollow by this road."}
+    ],
+    "resident": [18,15.9],
+    "terrain": "old_mill.webp",
+    "trails": []
+  },
+  "bell_relay": {
+    "title": "The Birch Bell Relay",
+    "columns": 30,
+    "hero": [5.7,13],
+    "trees": [
+      [2,3,5,4,15],
+      [17,2,6,3,13],
+      [5,24.5,6,3,17],
+      [16,25,4,2,9]
+    ],
+    "props": [
+      {"art":"birch","x":8,"y":10,"size":1.6},
+      {"art":"birch","x":10,"y":6,"size":1.2},
+      {"art":"birch","x":13,"y":7,"size":1.6},
+      {"art":"pier","x":24,"y":14,"size":1.2},
+      {"art":"post","x":21,"y":18},
+      {"art":"barrel","x":13,"y":17},
+      {"art":"reed","x":23,"y":5},
+      {"art":"reed","x":23,"y":21},
+      {"art":"boat","x":28,"y":16,"size":1.3,"when":"tied"},
+      {"art":"floodBell","x":14.5,"y":9,"size":1.4},
+      {"art":"bell","x":20.3,"y":9,"size":1},
+      {"art":"hood","x":17.5,"y":12.3,"size":1.2,"when":"uncovered"},
+      {"art":"shut","x":17.5,"y":12.3,"size":1.2,"when":"shut"},
+      {"art":"birch","x":12,"y":20,"size":1.55},
+      {"art":"birch","x":6,"y":9,"size":1.8},
+      {"art":"logs","x":16,"y":19},
+      {"art":"shrub","x":7,"y":16},
+      {"art":"crate","x":19.6,"y":18.6},
+      {"art":"rope","x":22.5,"y":14},
+      {"art":"reed","x":22,"y":7}
+    ],
+    "stops": [
+      {"id":"landing","name":"Ferry landing","x":24.8,"y":15.8,"actions":["act_dress_ferryman_knuckles","act_scroll_magitek_trial","act_scroll_magitek_reward"],"note":"The jetty reaches past the reeds."},
+      {"id":"flood","name":"Flood bell","x":11.1,"y":9.5,"actions":["act_scroll_magitek_observe"],"note":"The heavier bell faces inland. A chalk arrow points to its hammer."},
+      {"id":"ferry","name":"Ferry bell","x":21.8,"y":9.5,"actions":["act_scroll_magitek_false_lead"],"note":"The smaller bell faces the river. The rope is worn smooth."},
+      {"id":"hood","name":"Service hood","x":17.5,"y":14.7,"actions":["act_scroll_magitek_observe","act_scroll_magitek_trial"],"note":"Both fittings disappear under one hood."}
+    ],
+    "resident": [22,14.7],
+    "terrain": "bell_relay.webp",
+    "trails": []
+  },
+  "slate_quarry": {
+    "title": "The Slate Quarry",
+    "columns": 30,
+    "hero": [5,20.8],
+    "trees": [
+      [1,8,2,5,9],
+      [35,22,3,5,11],
+      [5,1,6,2,9]
+    ],
+    "props": [
+      {"art":"rock","x":6,"y":6,"size":1.4},
+      {"art":"rock","x":12,"y":7},
+      {"art":"rock","x":21,"y":5,"size":1.4},
+      {"art":"rock","x":29,"y":4,"size":1.4},
+      {"art":"rock","x":31,"y":9},
+      {"art":"rock","x":8,"y":12,"size":1.7},
+      {"art":"stone","x":10,"y":14},
+      {"art":"stone","x":6,"y":11},
+      {"art":"slab","x":17,"y":10},
+      {"art":"scale","x":21,"y":13.4},
+      {"art":"table","x":27,"y":14,"size":1.2},
+      {"art":"crate","x":30,"y":16},
+      {"art":"cart","x":14,"y":19.7},
+      {"art":"stone","x":25,"y":19},
+      {"art":"slab","x":21,"y":14.9,"size":1.2},
+      {"art":"rock","x":4,"y":12.5},
+      {"art":"rock","x":6,"y":14.5},
+      {"art":"rock","x":8.4,"y":15,"size":0.7},
+      {"art":"rock","x":25,"y":4.7,"size":1.55},
+      {"art":"rock","x":14.5,"y":7.7,"size":1.3},
+      {"art":"stone","x":18,"y":6},
+      {"art":"stone","x":19,"y":6.1},
+      {"art":"crate","x":29,"y":16.3},
+      {"art":"gravel","x":13.7,"y":12},
+      {"art":"gravel","x":15,"y":12.4},
+      {"art":"gravel","x":32.2,"y":10}
+    ],
+    "stops": [
+      {"id":"split","name":"Split marker","x":16.8,"y":10.6,"actions":["act_scroll_transmutation_observe"],"note":"A pale line runs through the broken face and out the other side."},
+      {"id":"spoil","name":"Spoil bank","x":7.3,"y":12.3,"actions":["act_scroll_transmutation_false_lead"],"note":"Small, sharp fragments collect at the foot of the wall."},
+      {"id":"weigh","name":"Weighing slab","x":21,"y":16.4,"note":"The crew sends each load past these scales."},
+      {"id":"tray","name":"Assay bench","x":29.1,"y":13.3,"actions":["act_scroll_transmutation_observe","act_scroll_transmutation_inspect_fracture","act_scroll_transmutation_trial","act_scroll_transmutation_reward"],"note":"A tray of marker fragments sits beside a clear space for the next sample."}
+    ],
+    "resident": [25.6,14.5],
+    "terrain": "slate_quarry.webp",
+    "trails": []
+  },
+  "charcoal_ring": {
+    "title": "The Charcoal Ring",
+    "columns": 30,
+    "hero": [4,19.8],
+    "trees": [
+      [2,9,4,7,20],
+      [15,2,11,3,24],
+      [33,6,4,7,19],
+      [34,22,4,4,13],
+      [14,26,8,2.6,13]
+    ],
+    "props": [
+      {"art":"logs","x":8,"y":11,"size":1.2},
+      {"art":"logs","x":9,"y":14},
+      {"art":"kiln","x":27,"y":7},
+      {"art":"stump","x":30,"y":15},
+      {"art":"stump","x":12,"y":6},
+      {"art":"table","x":13,"y":18},
+      {"art":"seal","x":19,"y":12,"size":1.25},
+      {"art":"stone","x":25,"y":16},
+      {"art":"tree","x":5,"y":7,"size":1.4},
+      {"art":"logs","x":7.8,"y":12.5,"size":1.3},
+      {"art":"stump","x":26,"y":19},
+      {"art":"tree","x":30,"y":12,"size":1.45},
+      {"art":"tree","x":5.2,"y":16,"size":1.1},
+      {"art":"rock","x":26,"y":8.3},
+      {"art":"stump","x":11.7,"y":9},
+      {"art":"shrub","x":9.1,"y":19.8},
+      {"art":"shrub","x":29,"y":16.8},
+      {"art":"shrub","x":16.6,"y":6}
+    ],
+    "stops": [
+      {"id":"seal","name":"Cold seal","x":19,"y":12.5,"actions":["act_scroll_manaFusion_observe","act_scroll_manaFusion_trial","act_scroll_manaFusion_reward"],"note":"Two narrow cuts run through the stones. The ground inside them is cold."},
+      {"id":"margins","name":"Copied margins","x":11.3,"y":18.8,"actions":["act_scroll_manaFusion_false_lead"],"note":"The two hands disagree even here, at the edge of the page."},
+      {"id":"stacks","name":"Wood stacks","x":8,"y":12.2,"note":"The undersides of the logs have turned black where they touch the soil."},
+      {"id":"kiln","name":"Spent clamp","x":27.6,"y":8.1,"note":"The top has fallen in. The last burn must have been years ago."}
+    ],
+    "terrain": "charcoal_ring.webp",
+    "trails": []
+  },
+  "orchard_row": {
+    "title": "Orchard Row",
+    "columns": 24,
+    "hero": [6.8,18.4],
+    "trees": [
+      [6,1,9,3,13],
+      [24,1,5,2,7],
+      [36,19,1.6,4,5]
+    ],
+    "props": [
+      {"art":"orchard","x":3,"y":10,"size":1.25},
+      {"art":"orchard","x":9,"y":10,"size":1.25},
+      {"art":"orchard","x":15,"y":10,"size":1.25},
+      {"art":"orchard","x":3,"y":15,"size":1.25},
+      {"art":"orchard","x":21,"y":17,"size":1.25},
+      {"art":"orchard","x":27,"y":18,"size":1.25},
+      {"art":"orchard","x":33,"y":18,"size":1.25},
+      {"art":"orchard","x":15,"y":22,"size":1.25},
+      {"art":"orchard","x":21,"y":22,"size":1.25},
+      {"art":"orchard","x":27,"y":22,"size":1.25},
+      {"art":"orchard","x":33,"y":22,"size":1.25},
+      {"art":"basket","x":11.8,"y":15,"size":1.3,"when":"beforeRaid"},
+      {"art":"spill","x":11.8,"y":15,"size":1.6,"when":"raid"},
+      {"art":"cart","x":29.8,"y":13},
+      {"art":"fence","x":28.4,"y":4},
+      {"art":"fence","x":35.2,"y":4},
+      {"art":"logs","x":21.5,"y":8.6},
+      {"art":"stump","x":23.5,"y":9,"size":1.4},
+      {"art":"track","x":30,"y":7,"size":1.4,"when":"raid"},
+      {"art":"shrub","x":10.2,"y":6},
+      {"art":"shrub","x":17,"y":6},
+      {"art":"birch","x":2,"y":23,"size":1.7}
+    ],
+    "stops": [
+      {"id":"row","name":"Orchard path","x":11,"y":16,"actions":["act_walk_with_wren","act_follow_bandits","act_run_for_help","act_give_up_chase"],"note":"The path turns between the rows of apples. Someone is singing beyond the hedge."},
+      {"id":"hedge","name":"Hedgerow","x":6.2,"y":5,"actions":["act_search_hedgerow","act_gather_hedgerow_herbs"],"note":"Small leaves poke through gaps in the hedge."},
+      {"id":"wood","name":"Windfalls","x":22.8,"y":9,"actions":["act_search_windfall","act_gather_windfall_wood"],"note":"A branch has come down beside the old stump."},
+      {"id":"gap","name":"Broken hedge","x":31.6,"y":4,"actions":["act_follow_bandits"],"note":"One deep line of hoofprints cuts through the hedge.","when":"raid"}
+    ],
+    "terrain": "orchard_row.webp",
+    "trails": []
+  },
+  "orchard_gate": {
+    "title": "The Old Stile",
+    "columns": 24,
+    "hero": [11,21],
+    "trees": [
+      [4,2,6,3,12],
+      [17,3,5,4,11],
+      [35,5,4,4,8],
+      [29,23,8,4,21]
+    ],
+    "props": [
+      {"art":"fence","x":2,"y":11.8},
+      {"art":"fence","x":5.7,"y":11.8},
+      {"art":"fence","x":13.5,"y":11.8},
+      {"art":"fence","x":24.8,"y":11.8},
+      {"art":"fence","x":28.5,"y":11.8},
+      {"art":"fence","x":32.2,"y":11.8},
+      {"art":"fence","x":35.9,"y":11.8},
+      {"art":"orchard","x":4,"y":17,"size":1.5},
+      {"art":"orchard","x":4,"y":23,"size":1.6},
+      {"art":"orchard","x":17,"y":22,"size":1.5},
+      {"art":"rail","x":16,"y":12.3},
+      {"art":"rail","x":22,"y":10.4},
+      {"art":"birch","x":26,"y":5,"size":1.3},
+      {"art":"birch","x":30,"y":16,"size":1.5},
+      {"art":"shrub","x":9,"y":12},
+      {"art":"thicket","x":6,"y":6,"size":1.8},
+      {"art":"track","x":9.4,"y":10},
+      {"art":"track","x":19,"y":11.5,"size":1.4}
+    ],
+    "stops": [
+      {"id":"rails","name":"Broken stile","x":18,"y":11.9,"note":"The rails have split along the grain. The widest set of prints carries on uphill."},
+      {"id":"tear","name":"Narrow gap","x":8,"y":8,"note":"One set of tracks breaks away here. Most of the riders stayed together."}
+    ],
+    "terrain": "orchard_gate.webp",
+    "trails": []
+  },
+  "briar_lane": {
+    "title": "Briar Lane",
+    "columns": 24,
+    "hero": [6,18.6],
+    "trees": [
+      [4,7,9,8,33],
+      [15,3,3,7,13],
+      [32,2,5,3,12],
+      [31,22,8,7,33],
+      [5,25,7,3,8]
+    ],
+    "props": [
+      {"art":"thicket","x":9,"y":15,"size":1.4},
+      {"art":"thicket","x":14,"y":12,"size":1.5},
+      {"art":"thicket","x":23,"y":11,"size":1.2},
+      {"art":"thicket","x":27,"y":3,"size":1.2},
+      {"art":"birch","x":21,"y":17,"size":1.5},
+      {"art":"gravel","x":32,"y":10,"size":1.15},
+      {"art":"thicket","x":4,"y":15.3,"size":1.45},
+      {"art":"thicket","x":11,"y":16.4,"size":1.5},
+      {"art":"thicket","x":20,"y":14.4,"size":1.4},
+      {"art":"thicket","x":15,"y":9,"size":1.5},
+      {"art":"thicket","x":28,"y":13,"size":1.5},
+      {"art":"track","x":23,"y":6,"size":1.4},
+      {"art":"track","x":27,"y":7.8,"size":1.4},
+      {"art":"lamp","x":31.2,"y":9.2}
+    ],
+    "stops": [
+      {"id":"bend","name":"Blackthorn bend","x":15.5,"y":15,"note":"Through one break in the thorns I could see {friend}’s boot against the saddle."},
+      {"id":"drop","name":"Downhill turn","x":29,"y":8.4,"note":"The lane drops out of sight. The last torch disappeared here."}
+    ],
+    "terrain": "briar_lane.webp",
+    "trails": []
+  },
+  "creek_ford": {
+    "title": "Creek Ford",
+    "columns": 24,
+    "hero": [6,18],
+    "trees": [
+      [4,4,7,5,19],
+      [30,13,6,5,22],
+      [33,23,8,5,15],
+      [5,25,7,3,11]
+    ],
+    "props": [
+      {"art":"gravel","x":13,"y":15,"size":1.2},
+      {"art":"gravel","x":22,"y":12,"size":1.1},
+      {"art":"reed","x":13,"y":8},
+      {"art":"tree","x":21,"y":5,"size":1.6},
+      {"art":"reed","x":18,"y":19},
+      {"art":"reed","x":24,"y":18},
+      {"art":"birch","x":9,"y":8,"size":1.5},
+      {"art":"reed","x":12,"y":10},
+      {"art":"reed","x":18.5,"y":8},
+      {"art":"track","x":10.6,"y":16,"size":1.55},
+      {"art":"track","x":13,"y":17,"size":1.3},
+      {"art":"track","x":11.5,"y":14.5},
+      {"art":"hoof","x":21.4,"y":6.3,"size":1.6,"when":"read"},
+      {"art":"brokenReed","x":12.5,"y":8,"size":1.5,"when":"read"},
+      {"art":"stone","x":21.8,"y":14},
+      {"art":"shrub","x":8.8,"y":11.3},
+      {"art":"rock","x":10,"y":20.1},
+      {"art":"rock","x":27,"y":16.5}
+    ],
+    "stops": [
+      {"id":"bank","name":"Churned bank","x":12.8,"y":15.8,"actions":["act_read_creek_trail"],"note":"Hoofprints enter the water all along this bank. Loose gravel lies opposite."},
+      {"id":"reed","name":"Snapped reed","x":10.6,"y":7.6,"note":"Wet mud clings to the break. The tip points upstream.","when":"read"},
+      {"id":"alder","name":"Far alder","x":24.8,"y":5.4,"note":"One fresh hoofprint beneath the roots. The riders came out early.","when":"read"}
+    ],
+    "terrain": "creek_ford.webp",
+    "trails": [
+      {"d":"M19 6 Q26 3 37 4","when":"read"}
+    ]
+  },
+  "fallen_oak": {
+    "title": "The Fallen Oak",
+    "columns": 24,
+    "hero": [8,15.7],
+    "trees": [
+      [5,6,8,7,26],
+      [19,2,7,4,20],
+      [32,4,5,3,11],
+      [34,19,5,5,15],
+      [8,24,9,4,18],
+      [20,25,5,4,12]
+    ],
+    "props": [
+      {"art":"gravel","x":5,"y":16},
+      {"art":"fallen","x":18,"y":12,"size":1.6},
+      {"art":"thicket","x":27,"y":16,"size":1.4},
+      {"art":"tree","x":12,"y":7,"size":1.7},
+      {"art":"tree","x":29,"y":6,"size":1.1},
+      {"art":"stump","x":23.5,"y":17,"size":1.8},
+      {"art":"shrub","x":22,"y":18,"size":1.4},
+      {"art":"glint","x":22,"y":18.04,"size":1.4,"when":"drop"},
+      {"art":"shrub","x":15,"y":8,"size":1.5},
+      {"art":"birch","x":7,"y":12,"size":1.8},
+      {"art":"rock","x":14,"y":18},
+      {"art":"thicket","x":27,"y":13,"size":1.6},
+      {"art":"logs","x":18,"y":15.4}
+    ],
+    "stops": [
+      {"id":"oak","name":"Low branch","x":17,"y":11.5,"note":"The trunk crosses the old path just high enough for a rider to duck under."},
+      {"id":"moss","name":"Mossy roots","x":24.6,"y":17.9,"note":"A chain snapped on the branch. I saw a flash in the moss below it.","when":"drop"}
+    ],
+    "terrain": "fallen_oak.webp",
+    "trails": []
+  }
+}

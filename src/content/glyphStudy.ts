@@ -6,7 +6,8 @@ const glyphs = (level: number): Condition => ({ type: "aptitudeAtLeast", school:
 const note = (topicId: string): Condition => ({ type: "journalTopic", topicId });
 const hollow = "amulet_hollow";
 const village = "village_bellhollow";
-const shrine = [flag("magic_glyphs_foundation_known"), flag("school_glyphs_known"), local("sentry_hunt_active", false)];
+export const shrineMastery = glyphs(1);
+const shrine = [shrineMastery, flag("magic_glyphs_foundation_known"), flag("school_glyphs_known"), local("sentry_hunt_active", false)];
 
 export const shrineEdgeReady: NonNullable<ActionDef["methods"][number]["requirements"]> = [
   { ...local("glyph_shrine_edge_spent", false), unmetHint: "The working glazed the thin edge. Come back when the stone is whole in a later loop." },
@@ -45,7 +46,7 @@ export function installGlyphStudy(pack: ContentPack): void {
         { type: "grantJournal", topicId: "topic_glyph_margin" },
       ],
     },
-    methods: [{ ...fieldwork, id: "m_read_hollow_glyph_margin", label: "Compare the shallow copies", baseTimeCostSec: 2100 }],
+    methods: [{ ...fieldwork, discoveredIf: [shrineMastery], id: "m_read_hollow_glyph_margin", label: "Compare the shallow copies", baseTimeCostSec: 2100 }],
   }, {
     id: "act_test_glyph_release",
     displayName: "Follow the warning stroke through the stone",
@@ -57,7 +58,7 @@ export function installGlyphStudy(pack: ContentPack): void {
     repeatable: false,
     visibleIf: [...shrine, note("topic_glyph_margin"), flag("glyph_shrine_trace_known"), flag("glyph_shrine_release_confirmed", false)],
     methods: [{
-      ...fieldwork, id: "m_test_glyph_release", label: "Find where the short stroke turns the line back", baseTimeCostSec: 2100,
+      ...fieldwork, discoveredIf: [shrineMastery], id: "m_test_glyph_release", label: "Find where the short stroke turns the line back", baseTimeCostSec: 2100,
       requirements: shrineEdgeReady,
       grants: [
         { type: "magicInstability", delta: 45 },

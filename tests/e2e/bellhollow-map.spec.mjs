@@ -130,7 +130,8 @@ test("Bellhollow lights change as the game clock reaches night", async ({ page }
 });
 
 test("Bellhollow's illustrated action index remembers real survey discoveries", async ({ page }) => {
-  test.slow();
+  // This test runs two real surveys and a reset with the simulated clock.
+  test.setTimeout(180_000);
   const { save, importSave, map, nav } = await stageBellhollow(page);
   await importSave();
 
@@ -145,7 +146,7 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
   await expect(map.locator('[data-map-art="poll-smithy"]')).toBeVisible();
   await expect(map.locator('[data-map-art="grain-barn"]')).toBeVisible();
   expect(await map.locator("[data-map-layer]").evaluateAll(layers => layers.map(layer => layer.dataset.mapLayer)))
-    .toEqual(["ground", "farm-track", "paths", "yard-paths", "forest", "palisade", "cropland", "field-fences",
+    .toEqual(["painted-terrain", "forest", "palisade", "cropland", "field-fences",
       "buildings", "yards", "furnishings", "landmarks", "residents"]);
   const beforeMap = await page.locator(".world-clock").textContent();
   await zoomAllTheWay(map);
@@ -271,15 +272,15 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
   await nav.getByRole("button", { name: /World/ }).click();
   await expect(stops.getByRole("button", { name: "Back Lanes" })).toBeVisible();
 
-  // The yard’s saved survey note still loads. The map only offers places
-  // with an action or route use.
+  // The ledger links the mill to the forge only after the yard survey.
   save.persistent.progress.explore_village_bellhollow = 70;
   await importSave();
   await expect(stops.getByRole("button", { name: "Bell Loft" })).toBeVisible();
   await expect(map.locator('[data-map-art="bell-loft"]')).toBeVisible();
-  await expect(map.locator('[data-map-art="carters-yard"]')).toHaveCount(0);
-  await expect(stops.getByRole("button", { name: /Carter/ })).toHaveCount(0);
-  await expect(stops.getByRole("button")).toHaveCount(7);
+  await expect(map.locator('[data-map-art="carters-yard"]')).toBeVisible();
+  await stops.getByRole("button", { name: /Carter/ }).click();
+  await expect(map).toContainText("wagon ledger");
+  await expect(stops.getByRole("button")).toHaveCount(8);
   // At fit zoom the two nearby stops still have separately tappable pins.
   await map.getByRole("button", { name: /Select Sema/ }).tap();
   await expect(stops.getByRole("button", { name: /Sema/ })).toHaveAttribute("aria-pressed", "true");

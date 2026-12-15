@@ -232,8 +232,9 @@ describe("Act-1 redesign integrated player journey", () => {
 
     // Learn different marks from the same stone as its edge is restored.
     goHollow(); finish("act_practice_first_shrine_glyph");
-    finish("act_study_glyph_margin");
+    expect(g.performAction("act_study_glyph_margin")).toBe(false);
     studyTo("glyphs", 1);
+    finish("act_study_glyph_margin");
     goBellhollow(); finish("act_ask_sema_about_first_working");
     reset(); winHollow();
     goHollow(); finish("act_watch_hollow_shrine_glyphs");

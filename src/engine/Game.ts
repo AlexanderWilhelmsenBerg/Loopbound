@@ -24,6 +24,7 @@ import type {
 } from "../model/types";
 import { emptyPersistent } from "../model/types";
 import { allConditionsMet, conditionMet } from "./conditions";
+import { canSetKnowledgeFlag, meetsStudyPrerequisites, reconcileMagicForms } from "./magicTiers";
 import { creditIntermediateCourse, hasSkillTechnique, intermediateCourseSkill, reconcileLearnedSkillRanks } from "./skills";
 import {
   applyEffects,
@@ -204,6 +205,7 @@ export class Game {
     // outside its try/catch — that meant a bad import froze the game until reload.
     assertUsableState(state);
     reconcileLearnedSkillRanks(state, this.content);
+    for (const school of Object.values(this.content.schools)) reconcileMagicForms(state, this.content, school.id);
     this.state = state;
     this.summary = null;
     this.activeDialogue = null;
@@ -212,6 +214,14 @@ export class Game {
     ensureResourceDefaults(this.state, this.content);
     const task = state.loop.activeTask;
     const retiredTask = !state.loop.ended && !!task && !this.supportsSavedTask(task, state.loop.currentRegionId);
+    if (!retiredTask && !state.loop.ended && task?.kind === "action") {
+      const action = this.content.actions[task.id];
+      const method = action.methods.find(m => m.id === task.methodId) ?? action.methods[0];
+      if (!meetsStudyPrerequisites(state, this.content, method)) {
+        state.loop.activeTask = null;
+        this.log("That lesson needs more practice. Master the earlier form in Schools first.");
+      }
+    }
     if (retiredTask) {
       state.loop.activeTask = null;
       this.log("This build does not have your previous activity. The clock stopped while you were away.");
@@ -305,6 +315,7 @@ export class Game {
         reduceAudio: false,
         colorblindSafe: false,
         textScale: 1,
+        taskGroups: [],
       },
     };
     state.loop = createLoopState(state, this.content, 1);
@@ -661,6 +672,7 @@ export class Game {
 
     let leveled = false;
     let next = xpForNextLevel(apt.level, this.content);
+    if (apt.xp.gte(next)) reconcileMagicForms(this.state, this.content, school);
     while (apt.xp.gte(next)) {
       apt.xp = apt.xp.sub(next);
       apt.level += 1;
@@ -1265,7 +1277,7 @@ export class Game {
 
     const action = this.content.actions[id];
     const method = action?.methods.find((m) => m.id === methodId) ?? action?.methods[0];
-    if (!action || !method) return;
+    if (!action || !method || !meetsStudyPrerequisites(this.state, this.content, method)) return;
 
     // Imported tasks and offline completion use the same strict window as a live start.
     if (id === BANDIT_RAID_ACTION) {
@@ -1541,6 +1553,7 @@ export class Game {
         }
         break;
       case "setFlag":
+        if (grant.value && !canSetKnowledgeFlag(this.state, this.content, grant.flag)) break;
         this.state.flags[grant.flag] = grant.value;
         evaluateEvents(this.ctx(), { kind: "flagSet", flag: grant.flag });
         break;

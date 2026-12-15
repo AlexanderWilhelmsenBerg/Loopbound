@@ -437,7 +437,7 @@ const conditionTypes = new Set([
   "region",
 ]);
 
-function validateConditionList(
+export function validateConditionList(
   value: unknown,
   content: Partial<ContentIndex>,
   where: string,

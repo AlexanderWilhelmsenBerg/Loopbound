@@ -159,6 +159,7 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
     resources.push({ id: supply, displayName: supplyNames[school], icon: "◇", startAmount: 0, showFromStart: false });
     const foundation = `magic_${school}_foundation_known`;
     const tierOne = `school_${school}_known`;
+    const masteredFirst: Condition = { type: "aptitudeAtLeast", school, level: 1 };
     const tierTwo = `magic_${school}_tier_2_known`;
     flags.push(met, observed, tried, foundation, tierOne, tierTwo);
 
@@ -306,6 +307,7 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
           primaryStat: "instruction:fieldwork",
           animationCategory: category === "Study" ? "study_solo" : "explore",
           mastery: { taskRepGain: 0, groupRepGain: 0 },
+          ...(kind === "reward" ? { discoveredIf: [masteredFirst] } : {}),
           ...(requirements.length ? { requirements } : {}),
           ...(requirements.length && lockedHint ? { lockedHint } : {}),
           grants: [...strain, ...grants],
@@ -439,8 +441,8 @@ export function installScrollQuests(core: ContentPack, act: ContentPack): void {
       [{ type: "setFlag", flag: tried, value: true }, { type: "setFlag", flag: foundation, value: true }, { type: "setFlag", flag: tierOne, value: true },
         ...clearedAttempt,
         ...(school === "transmutation" ? [{ type: "aptitudeXp" as const, school, sourceType: "appliedUse" as const, amount: 28 }] : [])], true, true);
-    make("reward", reward, "Study", [flag(tried), flag(tierTwo, false)],
-      [...liveRequirements, { type: "aptitudeAtLeast", school, level: 1, unmetHint: "Practise the first scroll to practical tier I before attempting the second." }], "",
+    make("reward", reward, "Study", [flag(tried), flag(tierOne), masteredFirst, flag(tierTwo, false)],
+      [...liveRequirements, masteredFirst], "",
       [{ type: "setFlag", flag: tierTwo, value: true }, ...clearedAttempt,
         ...(school === "transmutation" ? [{ type: "aptitudeXp" as const, school, sourceType: "appliedUse" as const, amount: 55 }] : [])], true, true);
   }

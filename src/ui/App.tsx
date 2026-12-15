@@ -27,6 +27,8 @@ import { SettingsView } from "./views/SettingsView";
 import { DialogueOverlay } from "./overlays/DialogueOverlay";
 import { SummaryModal } from "./overlays/SummaryModal";
 import { ConfirmDialog } from "./overlays/ConfirmDialog";
+import { menuLogo, navigationImage } from "./menuTheme";
+import { focusWorldTask } from "./focusWorldTask";
 
 type Tab = "world" | "map" | "schools" | "memory" | "journal" | "settings";
 
@@ -41,7 +43,8 @@ const TABS: { id: Tab; glyph: string; label: string }[] = [
 
 export function App() {
   useGameRev();
-  const [tab, setTab] = useState<Tab>("world");
+  const [tab, setTab] = useState<Tab>(() => import.meta.env.DEV &&
+    new URLSearchParams(location.search).has("studio") ? "settings" : "world");
   const [routeFocus, setRouteFocus] = useState<string>();
   const [worldFocus, setWorldFocus] = useState<string>();
   const [focusInkcap, setFocusInkcap] = useState(false);
@@ -65,7 +68,7 @@ export function App() {
   }, [journalFound]);
   useEffect(() => {
     if (tab === "world" && worldFocus) {
-      document.getElementById(`world-action-${worldFocus}`)?.focus();
+      focusWorldTask(document.getElementById(`world-action-${worldFocus}`));
     }
   }, [tab, worldFocus]);
 
@@ -111,7 +114,7 @@ export function App() {
             aria-current={tab === t.id ? "page" : undefined}
             onClick={() => { setRouteFocus(undefined); setWorldFocus(undefined); setFocusInkcap(false); setTab(t.id); }}
           >
-            <span className="glyph">{t.glyph}</span>
+            {navigationImage(t.id) ? <img className="tab-art" alt="" src={navigationImage(t.id)} /> : <span className="glyph">{t.glyph}</span>}
             <span>{t.id === "memory" && (trackingIntroduced(g) || Object.values(g.content.skills).some((skill) => isSkillKnown(g.state, skill.id))) ? "Learning" : t.label}</span>
             {t.id === "journal" && journalFound > journalSeen && (
               <span
@@ -676,7 +679,7 @@ function CharacterSelect() {
   const [pacingPreset, setPacingPreset] = useState<"standard" | "shortClock">("standard");
   return (
     <div className="charselect">
-      <h1>LOOPBOUND</h1>
+      <h1>{menuLogo ? <img src={menuLogo} alt="Loopbound" /> : "LOOPBOUND"}</h1>
       <p className="tagline">
         Your best friend has been taken. In the woods there is an amulet, and
         the amulet is patient. Every meaningful attempt can teach. Every loop,

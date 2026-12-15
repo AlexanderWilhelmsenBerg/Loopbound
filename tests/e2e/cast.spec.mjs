@@ -45,9 +45,12 @@ test("the sentry watches only the discovered, uncleared west route", async ({ pa
   const sentry = page.locator('[data-map-character="sentry"]');
   await load();
   await expect(sentry).toHaveCount(0);
+  const maskedLandmarks = page.locator('g[clip-path] > [data-map-layer="landmarks"]');
+  await expect(maskedLandmarks).toHaveCount(1);
   save.persistent.journal.topics.push("poi_hollow_west_watch");
   await load();
   await expect(sentry).toBeVisible();
+  await expect(maskedLandmarks).toHaveCount(0);
   await expect(sentry.locator("[data-cast-layer]")).toHaveCount(7);
   save.loop.worldState.sentry_down = true;
   await load();

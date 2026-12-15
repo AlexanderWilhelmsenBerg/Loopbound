@@ -6,6 +6,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "author": "node scripts/authoring.mjs",
+    "editor": "node scripts/launch-authoring.mjs",
+    "maps:export": "node scripts/export-maps.mjs",
     "build": "npm run typecheck && npm run build:web",
     "build:web": "vite build",
     "typecheck": "tsc --noEmit",

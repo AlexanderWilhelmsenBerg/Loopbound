@@ -17,6 +17,13 @@ teenager who remembers one can investigate what went wrong and try again.
   in-world sources. Sema's cabinet is the reference for discovery and
   access. An identified fresh inkcap earns access to a scroll; the scroll
   points toward a live working at the Hollow shrine.
+- Master each form before beginning the next one in the same school.
+  Mastery means a completed Aptitude level. Knowing the formula opens
+  practice for that level. For example, after the first repair, practise
+  Glyphs I in Schools before reading the shallow copies for Glyphs II.
+  Require this order for discovery, work in progress and formula grants.
+  When importing older saves, preserve earned XP and observations, remove
+  premature formulas and allow the player to earn them again.
 - Keep passive observation, reading and live practice distinct. Record
   what the protagonist actually saw or understood. Charge strain for
   authored live workings and exercises. Resolve a lethal release before

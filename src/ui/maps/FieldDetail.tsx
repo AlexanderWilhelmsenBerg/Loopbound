@@ -1,0 +1,101 @@
+import fallenOak from "../art/locations/fallen-oak.png";
+
+// Small field equipment drawn on the same pixel grid as the village props.
+// Each variant has a different silhouette even with lighting disabled.
+export function FieldDetail({ art }: { art: string }) {
+  const wood = "#a37447", light = "#e2bb79", dark = "#4c3427", stone = "#736f69";
+  const grain = { stroke: dark, fill: wood, strokeWidth: 2, strokeLinejoin: "round" } as const;
+  switch (art) {
+    case "rail": return <path d="M-22-13l35 12 9-1-5 3 4 4-45-13z" {...grain} />;
+    case "spill": return <g {...grain}>
+      <path d="M-20-11l11-6 6 15-10 6zM-15-12l5 13" />
+      {[-1,7,16,23].map((x,i)=><circle key={x} cx={x} cy={i%2 ? -8 : 0} r="3" fill="#c25132" strokeWidth="1"/>)}
+    </g>;
+    case "brokenReed": return <path d="M0 0l1-9 -12-9 9 2 7 8-1 8Z" fill={light} stroke={dark}/>;
+    case "hoof": return <path d="M-6-9Q-11 2 0 2T6-9" fill="none" stroke={dark} strokeWidth="5"/>;
+    case "fallen": return <image href={fallenOak} x="-90" y="-60" width="180" height="120" className="pixel-art" />;
+    case "glint": return <path d="M-13 0l10-3 3-13 3 13L13 0 3 3 0 14-3 3Z" fill="#fffde9" stroke="#e1c470"/>;
+    case "reed": return <g strokeWidth="2.5" stroke="#49582f">
+      <path d="M-3 0l-6-19M0 0l2-29M4 0l6-21M-7 0l-8-12M2 0l-5-15"/>
+      <path d="M-9-17l-2-6M2-27v-6M10-20l2-5" stroke="#805132" strokeWidth="4" />
+    </g>;
+    case "pen":
+    case "openPen": return <g {...grain}>
+      <path d="M-41 0v-39h83V0h-5v-34h-73V0Z"/>
+      <path d="M-38-16h76v5h-76z" fill="#63552e" stroke="none"/>
+      {art === "pen" && <g fill="#f0ddba">
+        <path d="M-9-11v-9l5-4 5-1-2-11 4 1 3 9 4-10 3 3-3 9 4 6-3 4H6l-1 4Z"/>
+        <path d="M7-21h2v2H7z" stroke="none" fill={dark} />
+      </g>}
+      <path d="M-42-13h25V0h-25zM18-13h24V0H18z" />
+      <path d="M-42-8h25m35 0h24" stroke={light}/>
+      <path d="M-41 2v-21h4V2zm21 0v-21h4V2zm37 0v-21h4V2zm21 0v-21h4V2z"/>
+      {art === "pen" ? <path d="M-16-14h33V0h-33zm1 13 31-12" fill="#bc8e53"/> :
+        <path d="M17-14l11 19v13L17 0Z" fill={light}/>}
+    </g>;
+    case "beacon": return <g {...grain}>
+      <path d="M-19 0v-5h4v-23h30v23h4v5Z" fill={stone}/>
+      <path d="M-14-21h28m-28 7h28m-28 7h28M0-21v7M-7-14v7M7-14v7"/>
+      <path d="M-12-28v-21h24v21Z" fill={light}/>
+      <path d="M-17-48l17-11 17 11zM-17-26v-4h34v4Z" fill="#59534d"/>
+      <path d="M-15-47h9v16h-9zM6-47h9v16H6zM0-48v18" />
+      <path d="M-4-34l3-10 5 10z" fill="#ffefb4" stroke="none"/>
+    </g>;
+    case "bridge":
+    case "pier":
+    case "gate": {
+      const span = art === "pier" ? 49 : 27;
+      return <g {...grain}>
+        {Array.from({length: 4},(_,i) => <rect key={i} x={-span} y={i*6-19} width={span*2} height="6" fill={i%2 ? wood : "#bd925c"}/>)}
+        {[-span,span].map(x=><g key={x}><path d={`M${x}-15v-21h6v21zM${x} 8v-16h6V8z`}/></g>)}
+        {art === "gate" && <path d="M-26-32h57v6h-57zM0-35v37M-15-22h31v18h-31z" />}
+      </g>;
+    }
+    case "boat": return <g {...grain}>
+      <path d="M0-85l14 16 3 16v39L8-2H-8l-9-12v-39l3-16Z" fill="#67462f"/>
+      <path d="M0-78l10 14 2 16v33l-5 7H-7l-5-7v-33l2-16Z"/>
+      <path d="M-14-58h28v6h-28zm0 33h28v6h-28zm-10-17h45v-3h10l6 4-5 4H-24z" fill={light}/>
+      <path d="M-5-74l-19 8" fill="none" stroke={light}/>
+    </g>;
+    case "floodBell":
+    case "bell": return <g {...grain}>
+      <path d="M-22 0v-48h44V0h-6v-42h-32V0Z" />
+      <path d="M-25-48l25-12 25 12z" fill="#65635f"/>
+      <path d="M-3-42h6v6l6 5 2 13 4 5h-30l4-5 2-13 6-5z" fill="#c69243"/>
+      <path d="M-6-30v9M-10-18h20" stroke="#f4d784"/>
+      <path d="M-2-12h4v5h-4z" fill="#6a6960"/>
+      {art === "floodBell" ? <g data-hammer="raised">
+        <path d="M-21-9l-16-24 4-3 16 24zM-43-32l12-10 6 9-12 9z" fill="#73757c" />
+        <path d="M-46-7l8-13m-8 2 8-2 2 8" fill="none" stroke="#fff2c8" strokeWidth="3"/>
+      </g> : <path d="M-23-26h6v17h-6zM-27-12h14v9h-14z" fill="#686766" data-hammer="down"/>}
+    </g>;
+    case "shut":
+    case "hood": return <g {...grain}>
+      <path d="M-23 0v-26h46V0h-5v-7h-36v7Z" />
+      <path d="M-27-26l7-8h40l7 8Z" fill={stone}/>
+      {art === "hood" ? <path d="M-18-24h36v14h-36zM-10-13v-7h20v6" fill="#40392c" stroke={light}/> :
+        <path d="M-17-21h34m-34 5h34M-6-14H6v5H-6z" />}
+    </g>;
+    case "slab": return <g {...grain}>
+      <path d="M-33-14l12-13h47l8 7v17l-9 4h-51l-7-6Z" fill="#676565"/>
+      <path d="M-33-14l12-13h47l8 7-10 9h-48Z" fill="#a19d8b"/>
+      <path d="M-7-26l12 4-9 4 6 6-3 9" stroke="#f6ebcc" fill="none" strokeWidth="3"/>
+    </g>;
+    case "scale": return <g stroke={dark} strokeWidth="3" fill="#c6a45a">
+      <path d="M-11 0h22v-4H-11zM0-5v-39m-22 8h44M0-44l-5 7h10z" />
+      {[-18,18].map(x=><path key={x} d={`M${x}-36l-10 20h20zl10 20-5 5h-10l-5-5`}/>)}
+    </g>;
+    case "kiln": return <g {...grain}>
+      <path d="M-46-2l7-22 16-21 20-8 15 6 14 19 10 2L47 0Z" fill="#544c43"/>
+      <path d="M-35-22l15-19 15-5 14 3M-13-27h30M-21-16H7" fill="none" stroke="#8d8070" strokeWidth="4" />
+      <path d="M-9 0v-14l12-5 9 8V0Z" fill="#29251f"/>
+    </g>;
+    case "seal": return <g fill="none" stroke="#aaa08c">
+      <ellipse rx="64" ry="45" strokeWidth="12" strokeDasharray="24 4"/>
+      <ellipse rx="42" ry="28" strokeWidth="4" />
+      <path d="M-8-51V-12L-22 0l14 12v39M8-51V-12L22 0 8 12v39" stroke="#292524" strokeWidth="8"/>
+      <path d="M-8-51V-12L-22 0l14 12v39M8-51V-12L22 0 8 12v39" stroke="#ceb487" strokeWidth="2"/>
+    </g>;
+    case "rope": return <ellipse rx="8" ry="5" fill="none" stroke={light} strokeWidth="3"/>;
+  }
+}

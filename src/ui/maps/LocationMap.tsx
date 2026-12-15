@@ -1,3 +1,4 @@
+import { focusWorldTask } from "../focusWorldTask";
 import { useId, useState, type ReactNode } from "react";
 import { game } from "../gameInstance";
 import { MapProtagonist } from "../Sprite";
@@ -30,13 +31,14 @@ interface Props {
   discoveries: ReadonlyMap<string, string>;
   stopNotes?: Readonly<Record<string, string>>;
   hero: { x: number; y: number };
+  heroScale?: number;
   width?: number;
   height?: number;
   lights?: readonly (MapLight & { poi?: string })[];
   children: ReactNode;
 }
 
-export function LocationMap({ title, viewportLabel, description, stopGroup, stops, discoveries, stopNotes, hero, width = LOCATION_MAP_WIDTH, height = LOCATION_MAP_HEIGHT, lights = [], children }: Props) {
+export function LocationMap({ title, viewportLabel, description, stopGroup, stops, discoveries, stopNotes, hero, heroScale = .55, width = LOCATION_MAP_WIDTH, height = LOCATION_MAP_HEIGHT, lights = [], children }: Props) {
   const g = game();
   const heading = useId();
   const { loop } = g.state;
@@ -65,7 +67,7 @@ export function LocationMap({ title, viewportLabel, description, stopGroup, stop
           <MapViewport label={viewportLabel} width={width} height={height} center={{ x: selected.x / width, y: selected.y / height }}>
             <svg viewBox={`0 0 ${width} ${height}`} aria-hidden="true" shapeRendering="crispEdges">
               {children}
-              <MapProtagonist x={hero.x + 16} y={hero.y + 31} scale={0.55} />
+              <MapProtagonist x={hero.x + 16} y={hero.y + 31} scale={heroScale} />
               <MapLighting light={light} lights={lights.filter(({ poi }) => !poi || discoveries.has(poi))} width={width} height={height} />
             </svg>
             {known.map((stop, index) => (
@@ -94,7 +96,7 @@ export function LocationMap({ title, viewportLabel, description, stopGroup, stop
           <div className="bellhollow-map-details" aria-live="polite">
             <strong>{selected.name}</strong>
             {hint && <p>{g.template(hint)}</p>}
-            {note && <p>{note}</p>}
+            {note && <p>{g.template(note)}</p>}
             {links.length > 0 ? (
               <ul>
                 {links.map((action) => (
@@ -106,8 +108,7 @@ export function LocationMap({ title, viewportLabel, description, stopGroup, stop
                         ?? (sequence && document.getElementById("world-sequence-" + sequence.id));
                       if (!row) return;
                       event.preventDefault();
-                      row.focus({ preventScroll: true });
-                      row.scrollIntoView({ block: "center" });
+                      focusWorldTask(row);
                     }}>{g.template(action.displayName)}</a>
                   </li>
                 ))}

@@ -1,3 +1,4 @@
+import { focusWorldTask } from "../focusWorldTask";
 import { useId, useState } from "react";
 import { loopStateValue } from "../../engine/deadlines";
 import towerExterior from "../art/tower/tower-exterior.png";
@@ -9,6 +10,7 @@ import wrenProne from "../art/tower/wren-prone.png";
 import kestrelProne from "../art/tower/kestrel-prone.png";
 import { game } from "../gameInstance";
 import { MapLighting, mapLighting } from "./MapLighting";
+import { AreaMap } from "./AreaMap";
 import { MapViewport } from "./MapViewport";
 import "./towerMap.css";
 
@@ -45,6 +47,17 @@ function GateMark({ x, y, reverse = false }: { x: number; y: number; reverse?: b
 }
 
 function TowerApproach() {
+  const [grounds, setGrounds] = useState(false);
+  return <>
+    <div className="tower-room-select" role="group" aria-label="Tower approach">
+      <button type="button" aria-pressed={!grounds} onClick={() => setGrounds(false)}>Gate</button>
+      <button type="button" aria-pressed={grounds} onClick={() => setGrounds(true)}>Grounds</button>
+    </div>
+    {grounds ? <AreaMap /> : <GateView />}
+  </>;
+}
+
+function GateView() {
   const { loop } = game().state;
   const heading = useId();
   const sky = useId();
@@ -145,7 +158,21 @@ function TowerInterior() {
     : rescued ? "The pedestal is empty. The rings have gone dark."
     : alive ? friend + " strains against the amber bindings. Pale blue rings brighten around the pedestal."
     : friend + " lies still on the pedestal. The last blue strokes smolder.";
-  const actions = showStudy ? g.visibleActions().filter((action) => studyActions.has(action.id)) : [];
+  const actions = g.visibleActions().filter(action => action.regionId === chamberId && studyActions.has(action.id) === showStudy);
+  const stations = showStudy ? [
+    { name: "Intake desk", x: 22, y: 52, ids: ["act_read_candidate_screening"] },
+    { name: "Signed papers", x: 78, y: 54, ids: ["act_read_vane_authorization"] },
+    { name: "Calculation table", x: 50, y: 47, ids: ["act_run_scale_calculation"] },
+    { name: "High shelf", x: 73, y: 19, ids: ["act_vane_master_folios"] },
+  ] : [
+    { name: "Outer rings", x: 25, y: 64, ids: ["act_study_ritual_rings", "act_trace_mana_flows", "act_calibrate_terminal_mark"] },
+    { name: "Pedestal", x: 50, y: 40, ids: ["act_read_anchor_bindings", "act_fuse_the_proof"] },
+    { name: "Vane", x: 76, y: 62, ids: ["act_observe_vane_ward", "act_release_vane_ward", "act_confront_wizard", "act_attack_vane"] },
+  ];
+  const [station, select] = useState("");
+  const available = stations.filter(place => actions.some(action => place.ids.includes(action.id)));
+  const selected = available.find(place => place.name === station);
+  const links = selected ? actions.filter(action => selected.ids.includes(action.id)) : actions;
 
   return (
     <section className="card tower-view" aria-labelledby={heading}>
@@ -156,7 +183,7 @@ function TowerInterior() {
       </div>
       <p className="dim" aria-live="polite">{description}</p>
       <MapViewport key={showStudy ? "study" : "ritual"} label={showStudy ? "Vane’s study map" : "Ritual chamber map"}
-        width={artWidth} height={artHeight} center={{ x: .5, y: .5 }}>
+        width={artWidth} height={artHeight} center={{ x: (selected?.x ?? 50)/100, y: (selected?.y ?? 50)/100 }}>
         <svg viewBox="0 0 1536 1024" aria-hidden="true">
           {showStudy ? (
             <image href={study} width={artWidth} height={artHeight} className="pixel-art" data-map-art="vane-study" />
@@ -172,17 +199,25 @@ function TowerInterior() {
           )}
           <MapProtagonist x={showStudy ? 789 : 808} y={showStudy ? 828 : 903} scale={3.3} />
         </svg>
+        {available.map((place, index) => <button key={place.name} type="button" className="bellhollow-map-pin"
+          aria-label={"Select " + place.name + " on map"} aria-pressed={selected === place}
+          style={{left: place.x + "%", top: place.y + "%"}} onClick={() => select(place.name)}>
+          <span aria-hidden="true">{index+1}</span></button>)}
       </MapViewport>
-      {actions.length > 0 && (
+      {available.length > 0 && <div className="bellhollow-map-stops" role="group" aria-label="Room landmarks">
+        <button type="button" aria-pressed={!selected} onClick={() => select("")}>All tasks</button>
+        {available.map((place,index) => <button key={place.name} type="button" aria-pressed={selected === place}
+          onClick={() => select(place.name)}>{index+1}. {place.name}</button>)}
+      </div>}
+      {links.length > 0 && (
         <ul className="tower-study-actions">
-          {actions.map((action) => (
+          {links.map((action) => (
             <li key={action.id}>
               <a href={"#world-action-" + action.id} onClick={(event) => {
                 const row = document.getElementById("world-action-" + action.id);
                 if (!row) return;
                 event.preventDefault();
-                row.focus({ preventScroll: true });
-                row.scrollIntoView({ block: "center" });
+                focusWorldTask(row);
               }}>{g.template(action.displayName)}</a>
             </li>
           ))}
@@ -196,7 +231,7 @@ export function TowerMap() {
   const g = game();
   const { loop } = g.state;
   if (loop.ended || g.forcedAction()) return null;
-  if (loop.currentRegionId === approachId) return <TowerApproach />;
+  if (loop.currentRegionId === approachId) return <TowerApproach key={loop.loopNumber} />;
   if (loop.currentRegionId === chamberId) return <TowerInterior key={loop.loopNumber} />;
   return null;
 }

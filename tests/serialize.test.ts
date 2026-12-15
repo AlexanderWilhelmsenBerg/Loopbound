@@ -59,6 +59,19 @@ describe("save round-trip (spec §12.1)", () => {
     expect(g.state.meta.protagonistGender).toBeNull();
   });
 
+  it("keeps task groups through resets and restores older saves without groups", () => {
+    const g = veteranTestGame();
+    expect(g.state.settings.taskGroups).toEqual([]);
+    const group = { name: "Forest errands", regionId: "forest_path", actionIds: ["act_follow_orm_cart", "act_scout_patrols"] };
+    g.state.settings.taskGroups = [group];
+    g.voluntaryReset();
+    g.beginNextLoop();
+    expect(deserializeGameState(serializeGameState(g.state)).settings.taskGroups).toEqual([group]);
+    const old = JSON.parse(serializeGameState(g.state));
+    delete old.settings.taskGroups;
+    expect(deserializeGameState(JSON.stringify(old)).settings.taskGroups).toEqual([]);
+  });
+
   it("serializes and restores a full GameState with Decimals intact", () => {
     const g = newTestGame();
     g.state.meta.protagonistGender = "girl";

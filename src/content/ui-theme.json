@@ -1,0 +1,20 @@
+{
+  "palette": {
+    "bg": "#14121f",
+    "bg-raise": "#1e1b2e",
+    "bg-raise2": "#272338",
+    "border": "#383152",
+    "text": "#e8e3f4",
+    "text-dim": "#9a92b8",
+    "accent": "#c9a84c",
+    "accent-soft": "#8d7a45",
+    "persistent-progress": "#ba9af6",
+    "current-activity": "#f1d56b",
+    "danger": "#e2574c",
+    "ok": "#63c7b2",
+    "doom": "#e2574c"
+  },
+  "fonts": { "heading": "", "body": "" },
+  "images": { "titleLogo": "", "menuBackground": "", "panelTexture": "" },
+  "navigation": { "world": "imported/nav-world.png", "map": "imported/nav-map.png", "schools": "imported/nav-schools.png", "memory": "imported/nav-memory.png", "journal": "imported/nav-journal.png", "settings": "imported/nav-settings.png" }
+}

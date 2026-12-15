@@ -13,7 +13,8 @@ export function SettingsView({ onWipe }: { onWipe: () => void }) {
   const [importMsg, setImportMsg] = useState("");
   // The Content Studio is a development tool. It lives here, behind a click,
   // rather than spending one of six slots in the player's navigation bar.
-  const [showAdmin, setShowAdmin] = useState(false);
+  const [showAdmin, setShowAdmin] = useState(() => import.meta.env.DEV &&
+    new URLSearchParams(location.search).has("studio"));
 
   const setSetting = <K extends keyof typeof s>(key: K, value: (typeof s)[K]) => {
     g.state.settings[key] = value;

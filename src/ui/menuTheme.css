@@ -1,0 +1,11 @@
+.charselect {
+  background-image: var(--menu-art, none);
+  background-position: center;
+  background-size: cover;
+}
+.charselect h1 img { display: block; max-width: min(76vw, 23rem); max-height: 10rem; object-fit: contain; margin-inline: auto; }
+.tabs .tab-art { width: 1.5rem; height: 1.5rem; object-fit: contain; image-rendering: pixelated; }
+.tabs, .dialogue-box, .charselect fieldset {
+  background-image: var(--menu-panel, none);
+  background-blend-mode: soft-light;
+}

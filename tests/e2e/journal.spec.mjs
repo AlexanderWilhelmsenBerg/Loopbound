@@ -20,6 +20,10 @@ test("Journal guides a quest, remembers the clue, and compares the next loop", a
   const main = journal.getByRole("region", { name: "Main quest" });
   await expect(main).toContainText("Walk with Kestrel");
   await expect(journal).not.toContainText("tower");
+  await expect(main.locator(".journal-hint")).toContainText("Orchard Row");
+  await section("Skills");
+  await expect(journal.locator(".journal-skill")).toHaveCount(0);
+  await expect(journal).not.toContainText("Magic Sense");
   await section("People");
   await expect(journal.getByRole("region", { name: "Kestrel" })).toContainText("My best friend");
   await expect(journal.getByRole("region", { name: "Orren Pike" })).toHaveCount(0);
@@ -43,13 +47,52 @@ test("Journal guides a quest, remembers the clue, and compares the next loop", a
   await page.clock.runFor(8500);
   await expect(dialogue).toBeVisible();
   await closeDialogue();
+
+  const groupButton = page.getByRole("button", { name: "Group tasks", exact: true });
+  await groupButton.click();
+  const groupForm = page.getByRole("form", { name: "New task group" });
+  await expect(groupForm.getByRole("textbox", { name: "Group name" })).toBeFocused();
+  await groupForm.getByRole("textbox", { name: "Group name" }).fill("Village work");
+  await groupForm.getByRole("checkbox", { name: "Refit the storm bell’s rope guide" }).check();
+  await groupForm.getByRole("checkbox", { name: "Listen to market gossip" }).check();
+  const beforeGrouping = await page.locator(".world-clock").textContent();
+  await groupForm.getByRole("button", { name: "Save group" }).click();
+  const group = page.locator('details.task-group[aria-label="Village work"]');
+  const groupSummary = group.locator(":scope > summary");
+  await expect(groupSummary).toBeFocused();
+  await expect(row("act_fix_pike_rope_guide")).toBeHidden();
+  await page.getByRole("link", { name: "Listen to market gossip" }).click();
+  await expect(row("act_listen_gossip")).toBeFocused();
+  await groupSummary.click();
+  await expect(page.locator(".world-clock")).toHaveText(beforeGrouping);
+
   await open(/Journal/);
+  await expect(screens.locator(".tab-art")).toHaveCount(6);
+  expect(await screens.locator(".tab-art").evaluateAll(icons => icons.every(icon => icon.complete && icon.naturalWidth === 32))).toBe(true);
   const side = journal.getByRole("region", { name: "Side quests" });
   const unread = screens.getByRole("button", { name: /Journal/ }).locator(".badge");
   await expect(unread).toBeVisible();
   const clockBefore = await page.locator(".world-clock").textContent();
-  await expect(side).toContainText("Bellhollow · Here");
-  await side.getByRole("button", { name: "Show action" }).click();
+  const bell = side.locator(".journal-quest").filter({ hasText: "Orren’s storm bell" });
+  await bell.locator(".journal-quest-summary").click();
+  await expect(bell).toContainText("Bellhollow · Here");
+  await expect(bell.locator(".journal-hint")).toContainText("groove");
+  await expect(bell.getByRole("heading", { name: "Items for this step" })).toBeVisible();
+  await expect(bell.getByText("1 × Wood")).toBeVisible();
+  await expect(bell.getByText("No items consumed.")).toBeVisible();
+  await expect(bell.getByText("Look for loose wood as you search the Hollow.", { exact: false })).toBeVisible();
+  await bell.locator(".journal-quest-story summary").click();
+  await expect(bell.getByText("Where the storm bell catches", { exact: true })).toBeVisible();
+  if (process.env.LOOPBOUND_JOURNAL_CAPTURE) await journal.screenshot({ path: process.env.LOOPBOUND_JOURNAL_CAPTURE });
+  await bell.getByRole("button", { name: "Show action", exact: true }).click();
+  await expect(group).toHaveAttribute("open", "");
+  await expect(row("act_fix_pike_rope_guide")).toBeFocused();
+  await group.getByRole("button", { name: "Edit group" }).click();
+  const editing = page.getByRole("form", { name: "Edit task group" });
+  await expect(editing.getByRole("textbox", { name: "Group name" })).toBeFocused();
+  await editing.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(groupSummary).toBeFocused();
+  await row("act_fix_pike_rope_guide").focus();
   await expect(row("act_fix_pike_rope_guide")).toBeFocused();
   await expect(page.locator(".world-clock")).toHaveText(clockBefore);
   await row("act_fix_pike_rope_guide").getByRole("button", { name: /^Do it — Turn the old guide/ }).click();
@@ -81,7 +124,8 @@ test("Journal guides a quest, remembers the clue, and compares the next loop", a
   const next = journal.getByRole("region", { name: "Side quests" });
   await expect(next).toContainText("Refit the rope guide");
   const afterReset = await page.locator(".world-clock").textContent();
-  await next.getByRole("button", { name: "Show route" }).click();
+  await next.locator(".journal-quest-summary").filter({ hasText: "Orren’s storm bell" }).click();
+  await next.getByRole("button", { name: "Show route", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Bellhollow" })).toBeFocused();
   await expect(page.locator(".world-clock")).toHaveText(afterReset);
 
@@ -102,7 +146,7 @@ test("Journal guides a quest, remembers the clue, and compares the next loop", a
   await expect(history.getByText("Where the storm bell catches")).toBeVisible();
   for (const width of [320, 375, 414, 768]) {
     await page.setViewportSize({ width, height: 780 });
-    for (const name of ["Quests", "Notes", "People", "Loops"]) {
+    for (const name of ["Quests", "Skills", "Notes", "People", "Loops"]) {
       await section(name);
       expect(await journal.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

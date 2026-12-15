@@ -2,6 +2,7 @@ import { BANDIT_RAID_ACTION, campWatchForecast } from "../../engine/campWatch";
 import { MagicSensation } from "./MagicSensation";
 import { FieldLeads } from "./FieldLeads";
 import { LocationRoutine } from "./LocationRoutine";
+import { AreaMap } from "../maps/AreaMap";
 import { BellhollowMap } from "../maps/BellhollowMap";
 import { HollowMap } from "../maps/HollowMap";
 import { TowerMap } from "../maps/TowerMap";
@@ -44,6 +45,7 @@ import {
   type GeneratorDef,
 } from "../../model/content";
 import type { LogEntry, LogEntryKind } from "../../model/types";
+import { groupContains, TaskGroups, type GroupableTask } from "./TaskGroups";
 
 export function WorldView({ focusAction }: { focusAction?: string }) {
   useGameRev();
@@ -53,6 +55,7 @@ export function WorldView({ focusAction }: { focusAction?: string }) {
       <ChaseContinuation />
       <StoryLog />
 
+      {game().state.loop.currentRegionId !== "wizard_tower_outer" && <AreaMap />}
       <BellhollowMap />
       <HollowMap />
       <TowerMap />
@@ -320,36 +323,51 @@ function ActionList({ focusAction }: { focusAction?: string }) {
     return <div className="dim">Nothing to do here right now. Check Routes, or use what you have learned elsewhere.</div>;
   }
 
-  const grouped = new Map<string, ActionDef[]>();
   const compounds = g.compoundActionPlans(actions);
-  for (const a of actions) {
-    const sequence = compounds.find((candidate) => candidate.finishId === a.id);
-    if (sequence && actions.some((candidate) => candidate.id === sequence.preparationId)) continue;
-    const key = actionGroup(sequence ? g.content.actions[sequence.preparationId] : a);
-    if (!grouped.has(key)) grouped.set(key, []);
-    grouped.get(key)!.push(a);
+  const groups = g.forcedAction() ? [] : g.state.settings.taskGroups.filter(group => group.regionId === g.state.loop.currentRegionId);
+  const shown = new Set(actions.map(action => action.id));
+  const plans = new Map(compounds.flatMap(sequence => [[sequence.preparationId, sequence], [sequence.finishId, sequence]] as const));
+  const tasks = actions.flatMap(action => {
+    const plan = plans.get(action.id);
+    if (plan?.finishId === action.id && shown.has(plan.preparationId)) return [];
+    return [{
+      id: action.id,
+      label: g.template(plan?.label ?? action.displayName),
+      actionIds: plan ? [plan.preparationId, plan.finishId] : [action.id],
+    }];
+  });
+  const categorized = new Map<string, GroupableTask[]>();
+  for (const task of tasks) {
+    if (groups.some(group => groupContains(group, task))) continue;
+    const category = actionGroup(g.content.actions[task.actionIds[0]]);
+    const entries = categorized.get(category) ?? [];
+    entries.push(task);
+    categorized.set(category, entries);
   }
-  const showHeadings = grouped.size > 1;
+  const renderTask = (task: GroupableTask, presented = true) => {
+    const sequence = plans.get(task.id);
+    return sequence
+      ? <CompoundRow key={sequence.id} sequence={sequence} focusAction={focusAction} presented={presented} />
+      : <ActionRow key={task.id} action={g.content.actions[task.id]} presented={presented} />;
+  };
 
   return (
     <>
-      {GROUP_ORDER.filter((k) => grouped.has(k)).map((key) => (
+      {!g.forcedAction() && (
+        <TaskGroups key={g.state.loop.currentRegionId} tasks={tasks} groups={groups} focusAction={focusAction} renderTask={renderTask} />
+      )}
+      {GROUP_ORDER.filter(key => categorized.has(key)).map(key => (
         <div key={key}>
-          {showHeadings && <div className="action-group">{key}</div>}
-          {grouped.get(key)!.map((a) => {
-            const sequence = compounds.find((candidate) => candidate.preparationId === a.id || candidate.finishId === a.id);
-            return sequence
-              ? <CompoundRow key={sequence.id} sequence={sequence} focusAction={focusAction} />
-              : <ActionRow key={a.id} action={a} />;
-          })}
+          {categorized.size > 1 && <div className="action-group">{key}</div>}
+          {categorized.get(key)!.map(task => renderTask(task))}
         </div>
       ))}
     </>
   );
 }
 
-function CompoundRow({ sequence, focusAction }: {
-  sequence: ReturnType<Game["compoundActionPlans"]>[number]; focusAction?: string;
+function CompoundRow({ sequence, focusAction, presented }: {
+  sequence: ReturnType<Game["compoundActionPlans"]>[number]; focusAction?: string; presented: boolean;
 }) {
   const g = game();
   const [expanded, setExpanded] = useState(focusAction === sequence.preparationId || focusAction === sequence.finishId);
@@ -373,8 +391,8 @@ function CompoundRow({ sequence, focusAction }: {
       </button>
       <div id={controls} className="compound-steps" hidden={!expanded}>
         {expanded && <>
-          {finishing ? <span className="done-tag">✓ {g.template(prep.displayName)}</span> : <ActionRow action={prep} />}
-          <ActionRow action={finish} />
+          {finishing ? <span className="done-tag">✓ {g.template(prep.displayName)}</span> : <ActionRow action={prep} presented={presented} />}
+          <ActionRow action={finish} presented={presented} />
         </>}
       </div>
     </section>
@@ -408,7 +426,7 @@ function DepositChips() {
   );
 }
 
-function ActionRow({ action }: { action: ActionDef }) {
+function ActionRow({ action, presented }: { action: ActionDef; presented: boolean }) {
   const g = game();
   const done = action.repeatable === false && g.actionDoneThisLoop(action.id);
   const task = g.state.loop.activeTask;
@@ -430,17 +448,17 @@ function ActionRow({ action }: { action: ActionDef }) {
   const blocked = g.actionBlockedReason(action);
 
   useEffect(() => {
-    if (renderedKnownDanger) g.discloseRenderedKnownHealthRisk(renderedKnownDanger);
-  }, [g, renderedKnownDanger]);
+    if (presented && renderedKnownDanger) g.discloseRenderedKnownHealthRisk(renderedKnownDanger);
+  }, [g, presented, renderedKnownDanger]);
 
   useEffect(() => {
-    if (busy || blocked !== null || done) return;
+    if (!presented || busy || blocked !== null || done) return;
     for (const method of methods) {
       if (g.canAffordMethod(method)) {
         g.discloseSurvivalForRenderedAction(action.id, method.id);
       }
     }
-  }, [g, action.id, busy, blocked, done, methods]);
+  }, [g, action.id, presented, busy, blocked, done, methods]);
 
   return (
     <div className="action-row" id={`world-action-${action.id}`} tabIndex={-1}>
@@ -470,7 +488,7 @@ function ActionRow({ action }: { action: ActionDef }) {
               ))}
             </>
           )}
-          {methods.length === 0 && unnamedLocked.length > 0 && (
+          {methods.length === 0 && (unnamedLocked.length > 0 || namedLocked.length === 0) && (
             <span className="hint">No available approach yet — check what you have learned.</span>
           )}
         </div>

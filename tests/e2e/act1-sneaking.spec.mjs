@@ -373,20 +373,53 @@ test("completed foundations grant comprehension without Aptitude or future tier 
   await expectFits(page);
 });
 
+test("the Journal records a completed watch drill and links back to practice", async ({ page }) => {
+  await page.clock.install();
+  const { nav } = await bellhollowFixture(page);
+  const journal = page.locator(".journal-view");
+  const skills = async () => {
+    await nav.getByRole("button", { name: /Journal/ }).click();
+    await journal.getByRole("button", { name: "Skills", exact: true }).click();
+  };
+  await skills();
+  const card = journal.getByRole("region", { name: "Swordsmanship" });
+  await expect(card).toHaveCount(0);
+  await nav.getByRole("button", { name: /World/ }).click();
+  const drill = page.locator("#world-action-act_practice_watch_swordplay");
+  await drill.getByRole("button", { name: /Take a turn with the watch/ }).click();
+  await page.clock.runFor(16000);
+  await skills();
+  await expect(card).toContainText("How to learn");
+  await expect(card).toContainText("Practice");
+  await expect(card).toContainText("Serah");
+  await expect(card).not.toContainText("Power Slash");
+  await expectFits(page);
+  await card.getByRole("button", { name: /Show task/ }).click();
+  await expect(drill).toBeFocused();
+});
+
 test("Glyphs II study opens after the shrine's three separate workings", async ({ page }) => {
   test.slow();
   await page.clock.install();
   const { nav, save } = await bellhollowFixture(page);
   save.flags.school_glyphs_known = true;
   save.flags.magic_glyphs_foundation_known = true;
-  save.persistent.aptitude.glyphs.level = 1;
   save.loop.currentRegionId = "amulet_hollow";
   save.persistent.journal.topics.push("poi_hollow_shrine");
+  await importSave(page, nav, save);
+  await expect(page.locator("#world-action-act_study_glyph_margin")).toHaveCount(0);
+  await nav.getByRole("button", { name: /Journal/ }).click();
+  const words = page.locator(".journal-quest").filter({ hasText: "Words in the Hollow stone" });
+  await words.locator("summary").first().click();
+  await expect(words.locator(".journal-hint")).toContainText("Choose Glyphs in Schools");
+  await expect(words).not.toContainText("Release");
+  save.persistent.aptitude.glyphs.level = 1;
   await importSave(page, nav, save);
   const schools = nav.getByRole("button", { name: /Schools/ });
   await schools.click();
   const card = page.locator(".school-card").filter({ has: page.getByRole("heading", { name: /Glyphs/ }) });
   await expect(card).toContainText("Learn the next form before studying tier 2.");
+  await expect(card.locator(".tier-row.reached")).toContainText("Mastered");
   await expect(card.getByRole("button")).toHaveCount(0);
   await expect(card.locator(".xp-bar")).toHaveCount(0);
   const world = nav.getByRole("button", { name: /World/ });
@@ -797,7 +830,8 @@ test("the ferry's afternoon opening and fieldwork plan are clear at phone width"
   await expect(trial.getByRole("group", { name: /Unavailable/ }).first()).toContainText("taking market passengers across");
   await expect(page.getByRole("heading", { name: "Later this loop" })).toBeVisible();
   await nav.getByRole("button", { name: /Journal/ }).click();
-  const quest = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "The Birch Bell Relay" }) });
+  const quest = page.locator("details.journal-quest").filter({ hasText: "The Birch Bell Relay" });
+  await quest.locator(".journal-quest-summary").click();
   await expect(quest).toContainText("Waiting");
   await expect(quest).toContainText("19:00 this loop");
   await expect(quest).toContainText("Fetch Poll’s three-notch contact");

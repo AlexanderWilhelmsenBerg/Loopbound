@@ -43,6 +43,8 @@ export const rememberedTaskEvidence: Record<string, TaskEvidence[]> = {
   act_practice_first_shrine_glyph: [topic("topic_glyph_first_repair")],
   act_watch_hollow_shrine_glyphs: [flag("glyph_shrine_trace_known")],
   act_test_glyph_release: [topic("topic_glyph_release")],
+  // A recorded attempt can predate the repair of out-of-order formula flags.
+  act_read_hollow_shrine_glyphs: [flag("magic_glyphs_tier_2_known")],
   act_copy_tower_lock: [topic("topic_tower_lock_copy")],
   act_ask_sema_about_first_working: [topic("topic_sema_glyphs_i")],
   act_show_sema_shrine_words: [topic("topic_sema_glyphs_ii")],
@@ -79,5 +81,6 @@ for (const school of ALL_SCHOOLS.filter((id) => id !== "glyphs")) {
   for (const beat of ["intro", "trial", "reward"]) {
     const step = `scroll_${school}_${beat}`;
     rememberedTaskEvidence[`act_${step}`] = [topic(`topic_${step}`)];
+    if (beat === "reward") rememberedTaskEvidence[`act_${step}`].push(flag(`magic_${school}_tier_2_known`));
   }
 }
