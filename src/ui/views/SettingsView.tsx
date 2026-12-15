@@ -2,8 +2,10 @@ import { useState } from "react";
 import { game, useGameRev } from "../gameInstance";
 import { fmtLoopTime } from "../../engine/num";
 import { AdminView } from "./AdminView";
+import { BLADE_STYLES } from "../../model/types";
+import { bladeLayer, bladeNames, clips, columns, rows, size, sourceCell } from "../playerAnimation";
 
-export function SettingsView() {
+export function SettingsView({ onWipe }: { onWipe: () => void }) {
   useGameRev();
   const g = game();
   const s = g.state.settings;
@@ -60,6 +62,29 @@ export function SettingsView() {
           </label>
         </div>
       </div>
+
+      {(g.state.flags.known_old_campsite_sword || g.state.loop.worldState.has_sword) && (
+        <section className="card" aria-labelledby="blade-title">
+          <h3 id="blade-title">Blade appearance</h3>
+          <p className="dim">Changes how your sword looks when carried. The choice lasts across loops and leaves combat unchanged.</p>
+          <div className="blade-choices">
+            {BLADE_STYLES.map((style) => {
+              const { url, variant, count } = bladeLayer(style);
+              const { x, y } = sourceCell(clips.armed.start, variant);
+              const selected = s.bladeStyle === style;
+              return (
+                <button key={style} type="button" aria-pressed={selected}
+                  onClick={() => setSetting("bladeStyle", style)}>
+                  <svg aria-hidden="true" viewBox={`${x + 18} ${y + 7} 40 40`} width="56" height="56" overflow="hidden">
+                    <image href={url} className="pixel-art" width={columns * size} height={rows * size * count} />
+                  </svg>
+                  <span>{selected && <span aria-hidden="true">✓ </span>}{bladeNames[style]}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       <div className="card">
         <h3>Audio</h3>
@@ -132,11 +157,7 @@ export function SettingsView() {
           </button>
           <button
             className="danger"
-            onClick={() => {
-              if (window.confirm("Really erase everything? Every loop, every memory, every journal page. This cannot be undone.")) {
-                void g.wipeSave();
-              }
-            }}
+            onClick={onWipe}
           >
             Wipe save
           </button>

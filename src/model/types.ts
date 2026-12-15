@@ -46,12 +46,21 @@ export interface LoopRecord {
   endedAtReal: number;
   /** Active catastrophe profile at loop end; optional on legacy history. */
   catastropheProfileId?: string;
+  /** What was learned or witnessed before the reset. Absent on older records. */
+  journalChanges?: LoopJournalChanges;
+}
+
+export interface LoopJournalChanges {
+  topicIds: string[];
+  loreIds: string[];
+  outcomeIds: string[];
 }
 
 export interface JournalState {
   topics: string[];
   discoveredVia: Record<string, string>;
   discoveredIn: Record<string, string>;
+  lastSpokeWith: Record<string, { regionId: string; loopNumber: number }>;
 }
 
 export interface PersistentProgress {
@@ -82,6 +91,9 @@ export interface ActiveTask {
   totalLoopSec: number;
   remainingLoopSec: number;
   animationCategory: string;
+  /** Identifies the running stage. Only a successful preparation can start
+   * the finish; the finishing task keeps the id for its progress display. */
+  compoundActionId?: string;
   /** Positive once this physical attempt has actually lost Health. */
   healthLostThisAttempt?: number;
   /** Work units this individual action attempt can legitimately earn. Stored
@@ -172,7 +184,12 @@ export interface LoopState {
   ended: null | { cause: LoopEndCause; headline: string };
 }
 
+export const BLADE_STYLES = ["steel", "shortSword", "knife", "bastardSword", "longKatana", "darkBastardSword"] as const;
+export type BladeStyle = (typeof BLADE_STYLES)[number];
+
 export interface GameSettings {
+  /** Cosmetic only. Possession still comes from this loop's has_sword flag. */
+  bladeStyle: BladeStyle;
   musicVolume: number;
   sfxVolume: number;
   reduceMotion: boolean;
@@ -236,7 +253,7 @@ export function emptyPersistent(): PersistentProgress {
     progress: {},
     aptitude: emptyAptitude(),
     lore: [],
-    journal: { topics: [], discoveredVia: {}, discoveredIn: {} },
+    journal: { topics: [], discoveredVia: {}, discoveredIn: {}, lastSpokeWith: {} },
     knownRecipes: [],
     loopHistory: [],
     achievements: [],

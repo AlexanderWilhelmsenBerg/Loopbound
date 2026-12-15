@@ -18,7 +18,7 @@ function open(g: ReturnType<typeof fixture>, withReferences = true) {
   g.state.loop.resources.sema_archive_key = D(1);
   finish(g, "act_rare_magic_shelf", "m_open_magic_cabinet");
   if (withReferences) {
-    for (let i = 0; i < 4; i++) finish(g, "act_read_magic_foundation_glyphs");
+    finish(g, "act_read_magic_foundation_glyphs");
     g.state.flags.magic_reference_scrolls_seen = true;
     expect(g.importSave(g.exportSave())).toBe(true);
     expect(g.state.flags.magic_reference_sources_legacy).toBe(true);
@@ -26,6 +26,26 @@ function open(g: ReturnType<typeof fixture>, withReferences = true) {
 }
 
 describe("Act-1 cabinet literacy and source ladder", () => {
+  it("keeps an old catalogue's unfinished Life primer on hold until Maren's dressing is learned", () => {
+    const g = fixture();
+    open(g);
+    const primer = "act_read_magic_foundation_life";
+    expect(g.visibleActions().map(action => action.id)).not.toContain(primer);
+    expect(g.performAction(primer)).toBe(false);
+    g.state.flags.trail_dressing_recipe_known = true;
+    g.state.persistent.progress.work_magic_foundation_life = 99;
+    expect(g.performAction(primer)).toBe(true);
+    delete g.state.flags.trail_dressing_recipe_known;
+    expect(g.importSave(g.exportSave())).toBe(true);
+    expect(g.state.loop.activeTask).toBeNull();
+    expect(g.state.persistent.progress.work_magic_foundation_life).toBe(99);
+    expect(g.state.flags.magic_life_foundation_known).not.toBe(true);
+    g.state.flags.trail_dressing_recipe_known = true;
+    finish(g, primer);
+    expect(g.state.flags.magic_life_foundation_known).toBe(true);
+    expect(g.startStudy("life")).toBe(false);
+  });
+
   it("requires the physical key to discover exactly one scroll without awarding comprehension", () => {
     const g = fixture();
     expect(g.visibleActions().some((a) => a.id.startsWith("act_read_magic_foundation_"))).toBe(false);
@@ -49,7 +69,7 @@ describe("Act-1 cabinet literacy and source ladder", () => {
 
   it("points new saves toward scroll journeys without offering the legacy table", () => {
     const g = fixture(); open(g, false);
-    for (let i = 0; i < 4; i++) finish(g, "act_read_magic_foundation_glyphs");
+    finish(g, "act_read_magic_foundation_glyphs");
     finish(g, "act_find_sema_reference_scrolls");
     expect(g.importSave(g.exportSave())).toBe(true);
     expect(g.state.flags.magic_reference_sources_legacy).not.toBe(true);
@@ -72,8 +92,9 @@ describe("Act-1 cabinet literacy and source ladder", () => {
 
   it.each(ALL_SCHOOLS)("teaches %s foundations without an Aptitude prerequisite or XP reward", (school) => {
     const g = fixture(); open(g, school !== "glyphs");
+    if (school === "life") g.state.flags.trail_dressing_recipe_known = true;
     const id = `act_read_magic_foundation_${school}`;
-    for (let i = 0; i < 4; i++) finish(g, id);
+    for (let i = 0; i < (school === "glyphs" ? 1 : 4); i++) finish(g, id);
     expect(g.state.persistent.progress[`work_magic_foundation_${school}`]).toBe(100);
     expect(g.state.flags[`magic_${school}_foundation_known`]).toBe(true);
     expect(g.state.persistent.aptitude[school].level).toBe(0);
@@ -99,16 +120,17 @@ describe("Act-1 cabinet literacy and source ladder", () => {
     expect(g.performAction("act_read_magic_foundation_evocation")).toBe(true);
   });
 
-  it("checks current physical access for formula lessons as well as primers", () => {
+  it("checks current physical access for the old annotations without turning them into lessons", () => {
     const g = fixture(); g.state.flags.magic_evocation_foundation_known = true;
     g.state.flags.magic_reference_scrolls_seen = true;
     g.state.flags.magic_reference_sources_legacy = true;
-    expect(g.performAction("act_sema_reference_scrolls", "m_learn_evocation_tier_1")).toBe(false);
+    expect(g.performAction("act_sema_reference_scrolls")).toBe(false);
     g.state.loop.resources.sema_archive_key = D(1);
-    expect(g.performAction("act_sema_reference_scrolls", "m_learn_evocation_tier_1")).toBe(false);
+    expect(g.performAction("act_sema_reference_scrolls")).toBe(false);
     finish(g, "act_rare_magic_shelf", "m_open_magic_cabinet");
-    g.state.loop.resources.sema_archive_key = D(0);
     expect(g.performAction("act_sema_reference_scrolls", "m_learn_evocation_tier_1")).toBe(false);
+    g.state.loop.resources.sema_archive_key = D(0);
+    expect(g.performAction("act_sema_reference_scrolls")).toBe(false);
   });
 
   it("keeps a previously earned catalogue on import without inventing physical access", () => {
@@ -131,17 +153,19 @@ describe("Act-1 cabinet literacy and source ladder", () => {
     for (const id of ALL_SCHOOLS) expect(g.state.flags[`magic_${id}_foundation_known`]).not.toBe(true);
   });
 
-  it("provides genuine Transmutation instruction instead of free comprehension from arrival", () => {
+  it("points old catalogue owners toward Transmutation fieldwork without minting a new formula", () => {
     const g = fixture();
     const approach = g.content.storyEvents.find((e) => e.id === "evt_tower_approach")!;
     expect(approach.effects.some((e) => e.type === "grantAptitudeXp" || (e.type === "setFlag" && e.flag === "school_transmutation_known"))).toBe(false);
     expect(g.performAction("act_sema_reference_scrolls", "m_learn_transmutation_tier_1")).toBe(false);
     open(g);
     for (let i = 0; i < 4; i++) finish(g, "act_read_magic_foundation_transmutation");
-    finish(g, "act_sema_reference_scrolls", "m_learn_transmutation_tier_1");
-    expect(g.state.flags.school_transmutation_known).toBe(true);
+    finish(g, "act_sema_reference_scrolls", "m_read_sema_old_annotations");
+    expect(g.state.persistent.journal.topics).toContain("topic_sema_reading_table_leads");
+    expect(g.state.flags.school_transmutation_known).not.toBe(true);
     expect(g.state.persistent.aptitude.transmutation.level).toBe(0);
-    expect(g.startStudy("transmutation")).toBe(true);
+    expect(g.startStudy("transmutation")).toBe(false);
+    expect(g.visibleActions().some((action) => action.id === "act_scroll_transmutation_intro")).toBe(true);
   });
 
   it("keeps legitimate old formula, Aptitude and practice without manufacturing new access", () => {
@@ -151,16 +175,28 @@ describe("Act-1 cabinet literacy and source ladder", () => {
     const level = g.state.persistent.aptitude.evocation.level;
     expect(g.importSave(g.exportSave())).toBe(true);
     expect(g.state.persistent.aptitude.evocation.level).toBe(level);
-    expect(g.startStudy("evocation")).toBe(true);
+    expect(level).toBe(2);
+    expect(g.startStudy("evocation")).toBe(false);
+    expect(g.state.persistent.aptitude.evocation.xp.eq(0)).toBe(true);
     expect(g.state.flags.magic_evocation_foundation_known).not.toBe(true);
     expect(g.state.loop.resources.sema_archive_key.eq(0)).toBe(true);
   });
 
-  it("keeps public teacher first sources accessible without the cabinet", () => {
-    const g = fixture(); g.state.loop.resources.gold = D(100);
-    for (const [action, school] of [["act_lecture_glyphs", "glyphs"], ["act_lecture_life", "life"], ["act_visit_tinker", "magitek"]] as const) {
-      finish(g, action); expect(g.state.flags[`school_${school}_known`]).toBe(true);
-    }
-    expect(g.state.flags.magic_cabinet_seen).not.toBe(true);
+  it("requires a successful applied repair after reading to start Glyphs practice", () => {
+    const g = fixture();
+    open(g, false);
+    finish(g, "act_read_magic_foundation_glyphs");
+    expect(g.schoolDiscovered("glyphs")).toBe(true);
+    expect(g.startStudy("glyphs")).toBe(false);
+    expect(g.state.persistent.aptitude.glyphs.xp.eq(0)).toBe(true);
+    expect(g.performAction("act_practice_first_shrine_glyph")).toBe(false);
+    g.state.loop.currentRegionId = "amulet_hollow";
+    expect(g.state.persistent.journal.topics).not.toContain("poi_hollow_shrine");
+    finish(g, "act_practice_first_shrine_glyph");
+    expect(g.state.persistent.journal.topics).toContain("poi_hollow_shrine");
+    expect(g.state.persistent.journal.topics).toContain("topic_glyph_first_repair");
+    expect(g.state.persistent.aptitude.glyphs.level).toBe(0);
+    expect(g.state.persistent.aptitude.glyphs.xp.gt(0)).toBe(true);
+    expect(g.startStudy("glyphs")).toBe(true);
   });
 });

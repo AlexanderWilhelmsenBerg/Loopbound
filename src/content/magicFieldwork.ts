@@ -2,7 +2,6 @@ import { PRACTICED_MAGIC_SENSE } from "../engine/magicInstability";
 import type { ActionDef, Condition, ContentPack } from "../model/content";
 
 const flag = (id: string, equals = true): Condition => ({ type: "flag", flag: id, equals });
-const here = (id: string, equals = true): Condition => ({ type: "loopFlag", flag: id, equals });
 
 /** The first applied slice: dangerous amulet work, a reluctant teacher and
  * optional field applications. Reading scrolls and the main rescue do not
@@ -14,9 +13,9 @@ export function installMagicFieldwork(act: ContentPack): void {
   const dialogues = act.dialogues ??= [];
   (act.flagsDefined ??= []).push("magic_sense_teacher_terms", "magic_sense_witch_taught", "magic_sense_tower_drain_known");
   const topicsById = [
-    { id: "knowledge_magic_recoil", title: "The working that didn't stop", entryText: "Something had stayed warm after the earlier working. The pull caught and turned inward, tight behind your teeth, and then you were back at the Hollow. Letting go or drawing harder had done nothing to settle it." },
-    { id: "knowledge_magic_sense", title: "Magic Sense", entryText: "Power and strain are not the same. A small working can still pull against itself; listen for the strain that lingers after the working stops." },
-    { id: "topic_magic_teacher_terms", title: "The witch's terms", entryText: "She won't teach a stranger to force a working. Learn to follow a living thread without forcing it. On another loop, bring two portions of water from the Cold Spring and demonstrate on the hare at her basin. Let her see how you set up the work, not how much power you can draw." },
+    { id: "knowledge_magic_recoil", title: "The working that didn't stop", entryText: "The pull tightened behind your teeth after you let go. Then everything went white, and you were back at the Hollow." },
+    { id: "knowledge_magic_sense", title: "Magic Sense", entryText: "You can feel the difference between a working that has stopped and a pull that stays in your body after you let go." },
+    { id: "topic_magic_teacher_terms", title: "The witch's terms", entryText: "The witch asked what I felt when the binding went slack. Once I understand her second Life scroll in practice, I can bring two portions of water from the Cold Spring and show her at the basin." },
     { id: "topic_magic_tower_spill", title: "The tower's second stain", entryText: "The soot around the threshold is old smoke. The ache behind your teeth comes from a thinner return mark below it. The stone culvert carries loose strain out into wet ground; it can ground a charge without touching the gate." },
   ];
   topics.push(...topicsById.map(topic => ({ ...topic, category: "intel" as const })));
@@ -30,22 +29,21 @@ export function installMagicFieldwork(act: ContentPack): void {
     exertion: "None",
     persistence: ["persistentCompletion"],
     repeatable: false,
-    visibleIf: [flag("magic_life_foundation_known"), flag("magic_sense_teacher_terms", false)],
+    visibleIf: [flag("trail_dressing_recipe_known"), flag("magic_life_foundation_known"), flag("magic_sense_teacher_terms", false)],
     methods: [{ id: "m_ask_witch_about_strain", label: "Ask how she knows when to stop", primaryStat: "instruction:fieldwork", animationCategory: "study_solo", baseTimeCostSec: 900, mastery: { taskRepGain: 0, groupRepGain: 0 } }],
   });
   dialogues.push({
     id: "dlg_magic_teacher_terms",
     pausesSim: true,
     lines: [
-      { speaker: "witch", text: "You turn up with a warm stone and ask me to teach you what burned down my first kitchen. No." },
-      { speaker: "witch", text: "Learn to read a living thread all the way back. Then bring spring water, not another question, and show me on the hare. I want to see what you do before you start." },
+      { speaker: "witch", text: "I used to keep the working going until I was sure it would hold. Then one went on after I took my hands away. It burned down my kitchen." },
+      { speaker: "witch", text: "When you’ve felt the binding go slack, come tell me what kept beating. Bring enough spring water to fill the basin. I’ll show you what burned my hands." },
     ],
   });
   events.push({
     id: "evt_magic_teacher_terms", trigger: { type: "actionPerformed", actionId: "act_ask_witch_about_strain" },
     effects: [
       { type: "setFlag", flag: "magic_sense_teacher_terms", value: true },
-      { type: "setLoopFlag", flag: "magic_sense_asked_this_loop", value: true },
       { type: "grantJournal", topicId: "topic_magic_teacher_terms" },
       { type: "showDialogue", dialogueId: "dlg_magic_teacher_terms" },
     ],
@@ -54,7 +52,7 @@ export function installMagicFieldwork(act: ContentPack): void {
   actions.push({
     id: "act_witch_basin_lesson",
     displayName: "Set the witch's basin with water from the spring",
-    description: "Fill the basin while she watches. Follow the line back to the hare's foot and let it lift its own weight; only then does she have you watch a weaker line climb the wet rim.",
+    description: "Fill the basin and tell the witch what kept beating when the hare’s binding went slack. She holds your wrist against the wet rim so you can feel your pulse beside the pull of her working.",
     regionId: "witch_clearing",
     category: "Study",
     exertion: "None",
@@ -62,30 +60,41 @@ export function installMagicFieldwork(act: ContentPack): void {
     repeatable: false,
     visibleIf: [flag("magic_sense_teacher_terms"), flag("magic_sense_witch_taught", false)],
     methods: [{
-      id: "m_witch_basin_lesson", label: "Set the basin and follow the hare’s thread", primaryStat: "instruction:fieldwork",
+      id: "m_witch_basin_lesson", label: "Fill the basin and explain the hare’s pulse", primaryStat: "instruction:fieldwork",
       animationCategory: "study_solo", baseTimeCostSec: 1800, mastery: { taskRepGain: 0, groupRepGain: 0 },
       costs: [{ resourceId: "water_portion", amount: 2 }],
-      requirements: [flag("magic_life_tier_2_known"), { type: "aptitudeAtLeast", school: "life", level: 1 }, here("magic_sense_asked_this_loop", false)],
-      lockedHint: "Learn the second Life scroll first, then return on another loop with two portions of spring water to demonstrate.",
+      requirements: [flag("trail_dressing_recipe_known"), flag("magic_life_tier_2_known"), { type: "aptitudeAtLeast", school: "life", level: 1 }],
+      lockedHint: "the second Life scroll, practical Life I, and two portions of spring water",
     }],
   });
   dialogues.push({
     id: "dlg_magic_basin_lesson",
     pausesSim: true,
     lines: [
-      { speaker: "witch", text: "You let the hare lift its own foot. Good. Now feel the little line at the rim. It's still pulling after you let go; my stronger line is quiet." },
-      { speaker: "witch", text: "Don't shove back. Put the loose end to wet stone and let it run down. That's all I'm teaching you today." },
+      { speaker: "witch", text: "There, under my thumb. That beat is yours. Now feel the thin line at the rim. My hand is off the basin, but the current is still pulling." },
+      { speaker: "witch", text: "The wet rim gives the pull somewhere to go. If your own working keeps pulling, find running water over stone and let the strain run with it." },
     ],
   });
   events.push({
     id: "evt_magic_basin_lesson", trigger: { type: "actionPerformed", actionId: "act_witch_basin_lesson" },
     effects: [
       { type: "teachMagicSense" },
+      { type: "raiseSkillCeilingAtLeast", skillId: "magic_sense", value: 50 },
       { type: "setFlag", flag: "magic_sense_witch_taught", value: true },
       { type: "grantJournal", topicId: "knowledge_magic_sense" },
       { type: "showDialogue", dialogueId: "dlg_magic_basin_lesson" },
     ],
   });
+
+  // The old basin lesson was one-time. Its retained completion is proof of
+  // instruction on both a mid-loop import and the first wake after an ended save.
+  for (const trigger of ["stateRestored", "loopStart"] as const) {
+    events.push({
+      id: `evt_remember_basin_instruction_${trigger}`, trigger: { type: trigger }, hideActivity: true,
+      conditions: [flag("magic_sense_witch_taught"), { type: "skillCeilingBelow", skillId: "magic_sense", value: 50 }],
+      effects: [{ type: "raiseSkillCeilingAtLeast", skillId: "magic_sense", value: 50 }],
+    });
+  }
 
   const sense: Condition = { type: "skillKnown", skillId: "magic_sense" };
   function ground(id: string, place: string, description: string, requirements: Condition[], seconds: number, pull: number): ActionDef {

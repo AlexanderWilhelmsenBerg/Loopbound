@@ -47,6 +47,39 @@ function memoryAdapter(): SaveAdapter {
 }
 
 describe("fresh-save loop pacing presets", () => {
+  it.each([false, true])("starts the first timed loop with stale opening deadlines: %s", (staleOpening) => {
+    const g = start("shortClock");
+    setTime(g, shortLock + 60);
+    g.state.loop.currentRegionId = "amulet_hollow";
+    g.state.loop.worldState.left_orchard = true;
+    g.state.loop.resolvedBoundaries.push("evt_orchard_raid");
+    if (staleOpening) {
+      const stale = ["evt_terminal_coupling_deadline", "evt_orm_takes_load"];
+      g.state.loop.firedEvents.push(...stale);
+      g.state.loop.resolvedBoundaries.push(...stale);
+      g.state.loop.worldState.terminal_coupling = "coupled";
+      g.state.loop.worldState.orm_shelf_closed_this_loop = true;
+    }
+    g.state.loop.unlockedActions.push("act_wear_amulet");
+    expect(g.performAction("act_wear_amulet", "m_wear")).toBe(true);
+    g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec);
+    expect(g.activeDialogue?.def.id).toBe("dlg_amulet_bound");
+    expect(g.state.loop.inLoopClockSec).toBe(0);
+    expect(g.state.loop.doomClock).toMatchObject({ elapsedSec: 0, totalDurationSec: shortEnd });
+    expect(g.state.loop.worldState["engine:scheduledBoundary:hollow_sentry_first_search"]).toBe(1500);
+    expect(g.state.loop.ended).toBeNull();
+    expect(g.state.loop.worldState.terminal_coupling).toBe("unresolved");
+    expect(g.state.loop.worldState.orm_shelf_closed_this_loop).not.toBe(true);
+    expect(g.state.loop.resolvedBoundaries).not.toContain("evt_terminal_coupling_deadline");
+    skipDialogue(g);
+    expect(g.importSave(g.exportSave())).toBe(true);
+    expect(g.state.loop.doomClock.elapsedSec).toBe(0);
+    expect(g.performAction("act_hide_in_hollow", "m_hide")).toBe(true);
+    g.advanceLoop(60);
+    expect(g.state.loop.inLoopClockSec).toBe(60);
+    expect(g.state.loop.doomClock.elapsedSec).toBe(60);
+  });
+
   it.each([
     ["standard", standardEnd, 36 * 3600],
     ["shortClock", shortEnd, shortLock],
@@ -110,10 +143,10 @@ describe("fresh-save loop pacing presets", () => {
       .toBe("time known only approximately");
     g.state.flags.ritual_layout_memorized = true;
     expect(resolveDeadlineProjection(g.state, g.content, "deadline_terminal_coupling"))
-      .toMatchObject({ stage: "approximate", targetSec: null, text: "The terminal lock comes early on the first day." });
+      .toMatchObject({ stage: "approximate", targetSec: null, text: "The terminal lock comes late in the afternoon." });
     g.state.flags.deadline_terminal_exact_known = true;
     expect(resolveDeadlineProjection(g.state, g.content, "deadline_terminal_coupling"))
-      .toMatchObject({ stage: "exact", targetSec: shortLock, text: "complete before Day 1 · 05:00" });
+      .toMatchObject({ stage: "exact", targetSec: shortLock, text: "complete before Day 1 · 17:00" });
     g.state.flags.deadline_uncorrected_exact_known = true;
     expect(resolveDeadlineProjection(g.state, g.content, "deadline_catastrophe_uncorrected").targetSec)
       .toBe(shortEnd);
@@ -129,6 +162,24 @@ describe("fresh-save loop pacing presets", () => {
     g.advanceLoop(duration);
     expect(g.state.loop.worldState.terminal_coupling).toBe(margin > 0 ? "prevented" : "coupled");
     expect(g.state.loop.doomClock.totalDurationSec).toBe(margin > 0 ? corrected : shortEnd);
+  });
+
+  it("shows the missing witnesses for the argument only once the proof is known", () => {
+    const g = fixture("shortClock");
+    const confrontation = g.content.actions.act_confront_wizard;
+    const proof = confrontation.methods.find(method => method.id === "m_present_proof")!;
+    g.state.persistent.journal.topics = ritualTopics.filter(id =>
+      !["evidence_unified_proof", "evidence_candidate_screening", "evidence_vane_authorization"].includes(id)
+    );
+    expect(g.shownLockedMethods(confrontation)).not.toContain(proof);
+    g.state.persistent.journal.topics.push("evidence_unified_proof");
+    expect(g.shownLockedMethods(confrontation)).toContain(proof);
+    expect(g.methodBlockedReason(proof)).toContain("the screening record and Vane’s signed order");
+    for (const id of ["act_read_candidate_screening", "act_read_vane_authorization"]) {
+      expect(g.performAction(id)).toBe(true);
+      g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec); skipDialogue(g);
+    }
+    expect(g.methodAvailable(proof)).toBe(true);
   });
 
   it("lets missed-loop investigations finish, carries the proof, and rescues on a new attempt", () => {
@@ -148,6 +199,11 @@ describe("fresh-save loop pacing presets", () => {
     skipDialogue(g);
     expect(g.state.persistent.journal.topics).toContain("evidence_unified_proof");
     expect(g.performAction("act_confront_wizard", "m_present_proof")).toBe(false);
+    expect(g.performAction("act_confront_wizard", "m_plead")).toBe(true);
+    g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec);
+    expect(g.dialogueLineText()).toContain("which mark closed");
+    expect(g.state.loop.worldState.terminal_coupling).toBe("coupled");
+    skipDialogue(g);
     g.voluntaryReset();
     g.beginNextLoop();
     skipDialogue(g);

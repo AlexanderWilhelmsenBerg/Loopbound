@@ -1,0 +1,83 @@
+.tower-view .map-browser {
+  width: min(100%, 900px);
+  margin: .65rem auto 0;
+}
+
+.tower-map-heading,
+.tower-room-select {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem;
+}
+
+.tower-room-select {
+  margin: .55rem 0;
+}
+
+.tower-room-select button {
+  min-height: 44px;
+}
+
+.tower-room-select button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px currentColor;
+  font-weight: 700;
+}
+
+.tower-study-actions {
+  margin: .65rem 0 0;
+  padding-left: 1.3rem;
+}
+
+.tower-study-actions a {
+  display: inline-block;
+  padding: .4rem 0;
+}
+
+.tower-glyphs {
+  fill: none;
+  stroke: #bfe7ff;
+  stroke-linejoin: round;
+  opacity: .85;
+  filter: drop-shadow(0 0 7px #49aaff) drop-shadow(0 0 13px #5a9ed9);
+}
+
+.tower-glyphs[data-glow="dim"] {
+  opacity: .36;
+  filter: drop-shadow(0 0 4px #49aaff);
+}
+
+.tower-glyphs[data-glow="off"] {
+  stroke: #252f3a;
+  opacity: .68;
+  filter: none;
+}
+
+.tower-captive-struggle {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app:not(.reduce-motion) .tower-glyphs[data-glow="active"] {
+    animation: tower-glyph-dim 3.8s ease-in-out infinite alternate;
+  }
+
+  .app:not(.reduce-motion) [data-glow="active"] .tower-glyph-phase {
+    animation: tower-glyph-dim 2.9s ease-in-out .8s infinite alternate;
+  }
+
+  .app:not(.reduce-motion) .tower-captive-struggle {
+    animation: tower-captive-shift .32s steps(1, end) infinite;
+  }
+}
+
+@keyframes tower-glyph-dim {
+  from { opacity: .42; }
+  to { opacity: .94; }
+}
+
+@keyframes tower-captive-shift {
+  0%, 100% { transform: translateY(2px) rotate(-1deg); }
+  50% { transform: translateY(-4px) rotate(2deg); }
+}

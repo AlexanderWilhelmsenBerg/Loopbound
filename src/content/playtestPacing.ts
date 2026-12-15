@@ -11,6 +11,6 @@ export const SHORT_CLOCK_PACING = {
   ]),
   approximateTiming: new Map<string, string>([
     ["terminal_observed", "Estimated from the chamber: between 4 and 6 hours into the loop. Calibrate the phase regulator to pin it down."],
-    ["terminal_approximate", "The terminal lock comes early on the first day."],
+    ["terminal_approximate", "The terminal lock comes late in the afternoon."],
   ]),
 };

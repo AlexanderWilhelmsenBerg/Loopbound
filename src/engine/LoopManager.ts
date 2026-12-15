@@ -11,6 +11,7 @@ import type {
 import { ALL_SCHOOLS, emptyPersistent } from "../model/types";
 import { allConditionsMet } from "./conditions";
 import { catastropheProfileForPacing } from "./deadlines";
+import { collectJournalChanges } from "./journalHistory";
 
 // ---------------------------------------------------------------------------
 // LoopManager
@@ -128,7 +129,7 @@ export function settleLoop(
       loopNumber: 1,
       cause,
       headline: headline ?? CAUSE_HEADLINES[cause],
-      flavor: "The evening starts over. Without the amulet, nothing follows you back.",
+      flavor: "The day starts over. Without the amulet, nothing follows you back.",
       inLoopDurationSec: loop.inLoopClockSec,
       muscleMemory: { total: D(0), perAction: [] },
       aptitude: [],
@@ -178,6 +179,7 @@ export function settleLoop(
     notable: [...loop.notable],
     endedAtReal: state.meta.lastSeenAt,
     catastropheProfileId: loop.doomClock.profileId,
+    journalChanges: collectJournalChanges(loop),
   };
   p.loopHistory.push(record);
   const historyCap = content.balance.loopHistoryCap ?? 60;

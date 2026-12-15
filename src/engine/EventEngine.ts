@@ -6,7 +6,7 @@ import { D } from "./num";
 import { appendActivityLog, humanizeId } from "./activityLog";
 import { raiseSkillCeilingAtLeast } from "./skills";
 import { applyMagicInstability, rememberFatalWorking, teachMagicSense } from "./magicInstability";
-import { boundaryEventSec, scheduleBoundary, transitionLoopState } from "./deadlines";
+import { beginLoopClock, boundaryEventSec, scheduleBoundary, transitionLoopState } from "./deadlines";
 
 // ---------------------------------------------------------------------------
 // EventEngine (spec §9.2) — a generic rules evaluator, never per-event code.
@@ -353,6 +353,9 @@ function applyEffect(
         break;
       }
       ctx.forceAction(eff.actionId, eff.unavailableEndLoop, eff.autoStart);
+      break;
+    case "beginLoopClock":
+      beginLoopClock(state, content);
       break;
     case "scheduleBoundary":
       scheduleBoundary(state, eff.boundaryId, eff.delaySec);

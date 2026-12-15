@@ -22,7 +22,7 @@ function fixture(instructed = true) {
 }
 
 describe("Act-1 redesign Slice 2a Sneaking foundation", () => {
-  it("authors exactly one explicit Sneaking source through the existing Skill contract", () => {
+  it("authors the contextual Sneaking sources through the existing Skill contract", () => {
     const { g, action, method } = fixture();
     expect(g.content.skills[SKILL]).toMatchObject({ id: SKILL, name: "Sneaking" });
     expect(g.content.balance.skillLearning.skills[SKILL]).toEqual({
@@ -32,7 +32,7 @@ describe("Act-1 redesign Slice 2a Sneaking foundation", () => {
       entry.methods.filter((approach) => approach.skillRelationship?.skillId === SKILL)
         .map((approach) => `${entry.id}/${approach.id}`),
     );
-    expect(sources).toEqual([`${DRILL}/m_practice_quiet_footwork`, "act_infiltrate_bandit_camp/m_infiltrate_camp"]);
+    expect(sources).toEqual([`${DRILL}/m_practice_quiet_footwork`, "act_infiltrate_bandit_camp/m_infiltrate_camp", "act_follow_brandon/m_follow_brandon"]);
     expect(action).toMatchObject({
       regionId: "village_bellhollow", repeatable: true,
       category: "Train", exertion: "Moderate", persistence: ["persistentProgress"],

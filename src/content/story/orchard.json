@@ -180,7 +180,7 @@
     {
       "id": "act_follow_bandits",
       "displayName": "Follow the bandits",
-      "description": "Torchlight, moving fast toward the treeline. Stay low. Stay quiet. Don't lose it.",
+      "description": "Boots moving fast toward the treeline. Stay low. Stay quiet. Don't lose them.",
       "regionId": "orchard_row",
       "hidden": true,
       "repeatable": false,
@@ -212,7 +212,7 @@
     {
       "id": "orchard_row",
       "displayName": "Orchard Row",
-      "description": "The long hedgerow above Bellhollow, heavy with harvest dusk. {friend} is here, walking ahead of you, talking the whole way.",
+      "description": "The long hedgerow above Bellhollow, heavy with ripe apples. {friend} is here, walking ahead of you, talking the whole way.",
       "prologueStartingRegion": true,
       "musicCue": "forest_theme",
       "travelEdges": [
@@ -345,7 +345,7 @@
         },
         {
           "type": "log",
-          "text": "They took {friend}. The torches are already at the treeline — follow, into the woods."
+          "text": "They took {friend}. The bandits are already at the treeline — follow, into the woods."
         }
       ]
     },
@@ -525,7 +525,7 @@
       "lines": [
         {
           "speaker": "narration",
-          "text": "The bells of Bellhollow are ringing for harvest, and the light over the orchard row has gone the colour of weak tea."
+          "text": "The bells of Bellhollow are ringing for harvest, and a thin sun picks out the red apples over the wall."
         },
         {
           "speaker": "best_friend",
@@ -566,7 +566,7 @@
       "lines": [
         {
           "speaker": "narration",
-          "text": "You stand in the orchard until the torchlight is a rumour, and then until it isn't even that."
+          "text": "You stand in the orchard while the last wagon ruts dry in the sun."
         },
         {
           "speaker": "narration",

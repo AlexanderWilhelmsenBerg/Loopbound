@@ -1,0 +1,118 @@
+name: Publish verified Loopbound bundle
+
+on:
+  workflow_call:
+    inputs:
+      revision:
+        required: true
+        type: string
+      artifact:
+        required: true
+        type: string
+      pr:
+        required: false
+        type: string
+        default: ""
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: read
+    concurrency:
+      group: bookwave-release-${{ inputs.pr || 'main' }}
+      cancel-in-progress: false
+    steps:
+      - name: Read only the bundle built by this run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ inputs.artifact }}
+          path: bundle
+      - name: Publish the verified web game
+        shell: bash
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ inputs.revision }}
+          PR: ${{ inputs.pr }}
+        run: |
+          set -euo pipefail
+          [[ "$REVISION" =~ ^[a-f0-9]{40}$ ]]
+          [[ -z "$PR" || "$PR" =~ ^[1-9][0-9]*$ ]]
+          test -s bundle/index.html
+          test "$(cat bundle/BOOKWAVE_LOOPBOUND_VERSION)" = "$REVISION"
+          test -z "$(find bundle -type l -print -quit)"
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+
+          root = Path("bundle")
+          with ZipFile("loopbound-web.zip", "w", compression=ZIP_DEFLATED) as package:
+              for path in sorted(root.rglob("*")):
+                  if path.is_file():
+                      member = ZipInfo(path.relative_to(root).as_posix())
+                      member.compress_type = ZIP_DEFLATED
+                      package.writestr(member, path.read_bytes())
+          PY
+          test "$(stat -c %s loopbound-web.zip)" -le 50331648
+          digest="sha256:$(sha256sum loopbound-web.zip | cut -d' ' -f1)"
+
+          expect_prerelease=false
+          latest=true
+          if [[ -n "$PR" ]]; then
+            tag="bookwave-pr-$PR-$REVISION"
+            title="Loopbound PR #$PR · $REVISION"
+            expect_prerelease=true
+            latest=false
+          else
+            tag="bookwave-main-$REVISION"
+            title="Loopbound · $REVISION"
+          fi
+
+          # Recheck against GitHub after the build and again just before publishing.
+          current_revision() {
+            if [[ -n "$PR" ]]; then
+              gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq 'select(.state == "open") | .head.sha'
+            else
+              gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq '.commit.sha'
+            fi
+          }
+          if [[ "$(current_revision)" != "$REVISION" ]]; then
+            echo "::notice::This source advanced while the bundle was building."
+            exit 0
+          fi
+
+          tag_endpoint="repos/$GITHUB_REPOSITORY/git/ref/tags/$tag"
+          if ! gh api "$tag_endpoint" > tag.json 2>/dev/null; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f "ref=refs/tags/$tag" -f "sha=$REVISION" > tag.json
+          fi
+          jq -e --arg revision "$REVISION" '.object.type == "commit" and .object.sha == $revision' tag.json >/dev/null
+
+          if ! gh release view "$tag" --json databaseId,isDraft,isPrerelease > release.json 2>/dev/null; then
+            flags=()
+            if [[ "$expect_prerelease" == true ]]; then flags+=(--prerelease); fi
+            gh release create "$tag" --draft --verify-tag --title "$title" \
+              --notes "Embedded Loopbound web game at commit $REVISION." "${flags[@]}"
+            gh release view "$tag" --json databaseId,isDraft,isPrerelease > release.json
+          fi
+
+          jq -e --argjson expected "$expect_prerelease" '.isPrerelease == $expected' release.json >/dev/null
+          if [[ "$(jq -r .isDraft release.json)" == true ]]; then
+            gh release upload "$tag" loopbound-web.zip --clobber
+          fi
+          release_id="$(jq -r .databaseId release.json)"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" \
+            | jq -e --arg digest "$digest" \
+                '[.[] | select(.name == "loopbound-web.zip" and .state == "uploaded" and .digest == $digest)] | length == 1' \
+                >/dev/null
+
+          if [[ "$(current_revision)" != "$REVISION" ]]; then
+            echo "::notice::This source advanced before publication. The uploaded bundle stays a draft."
+            exit 0
+          fi
+          if [[ "$(jq -r .isDraft release.json)" == true ]]; then
+            gh release edit "$tag" --draft=false "--latest=$latest"
+          fi
