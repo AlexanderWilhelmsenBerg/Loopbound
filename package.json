@@ -37,7 +37,7 @@
   "devDependencies": {
     "@capacitor/cli": "^8.5.3",
     "@playwright/test": "1.64.0",
-    "@tauri-apps/cli": "^2.0.0",
+    "@tauri-apps/cli": "^2.13.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@typescript-eslint/eslint-plugin": "8.74.0",
