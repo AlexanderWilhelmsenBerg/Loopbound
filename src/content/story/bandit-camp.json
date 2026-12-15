@@ -6,7 +6,7 @@
     {
       "id": "act_scout_patrols",
       "displayName": "Scout the bandit patrols",
-      "description": "Watch from the ridge. Count torches. Learn their rhythm the direct way.",
+      "description": "Lie back from the ridge and watch the torches trade places. See which watcher stays near the cart track when the others move.",
       "regionId": "forest_path",
       "repeatable": false,
       "methods": [
@@ -136,7 +136,7 @@
     {
       "id": "act_trace_camp_approach",
       "displayName": "Trace a covered approach",
-      "description": "Follow the lesser-used marks around the guarded cart track. Find where the ground and the watch pattern leave a usable gap.",
+      "description": "A set of heel marks leaves the cart ruts for the low brush. Work out where you can leave the road and still see the moving torch.",
       "regionId": "forest_path",
       "category": "Study",
       "exertion": "Light",
@@ -186,7 +186,7 @@
     {
       "id": "act_infiltrate_bandit_camp",
       "displayName": "Slip through the watch gap",
-      "description": "Use the covered approach and the patrol rhythm together. Knowing the gap does not make crossing it quiet.",
+      "description": "Keep under the low brush until the moving torch turns at the bend. Cross the last strip of open ground while its light falls on the cart track.",
       "regionId": "bandit_camp",
       "category": "Stealth",
       "exertion": "Moderate",
@@ -441,7 +441,7 @@
         },
         {
           "type": "log",
-          "text": "You count the torches until the pattern surfaces. At dawn fewer guards cross the ridge, but a light still moves along the cart track."
+          "text": "One torch goes to the firepit at relief. Another keeps moving along the cart track. When that watcher calls, someone answers from beyond the tents."
         }
       ]
     },
@@ -453,12 +453,12 @@
       },
       "effects": [
         {
-          "type": "grantJournal",
-          "topicId": "topic_wizard_trail"
+          "type": "log",
+          "text": "A guard asks where to leave his delivery chit. Someone tells him to put it with the wagon orders in the command tent, then calls for fresh torches for both cart-track watchers."
         },
         {
-          "type": "grantLore",
-          "loreId": "lore_bandit_ledger"
+          "type": "grantJournal",
+          "topicId": "topic_bandit_movements"
         }
       ]
     },
@@ -658,25 +658,25 @@
       "id": "topic_bandit_movements",
       "category": "intel",
       "title": "Bandit Patrol Routes",
-      "entryText": "The bandits rotate camp guards every hour. Coverage is lightest at dawn, but the cart track stays exposed. Watch long enough to trace a covered route; knowing the patrol rhythm alone won’t get you inside."
+      "entryText": "The bandits keep two watchers on the cart track, including one beyond the tents. The watch changes without leaving the road empty. Look for heel marks into the low brush to find an approach away from both."
     },
     {
       "id": "topic_wizard_trail",
       "category": "intel",
       "title": "Where They Took {friend}",
-      "entryText": "The written delivery order names {friend} specifically: living, undamaged, no substitution, delivered to the basalt tower beyond the ridge — to Aldous Vane."
+      "entryText": "The written order names {friend} and Aldous Vane: deliver the captive living and undamaged to the basalt tower. From camp, go back to Forest Path and take the ridge road to the tower."
     },
     {
       "id": "topic_camp_guarded_approach",
       "category": "intel",
       "title": "The Guarded Track",
-      "entryText": "The cart track is watched from both sides. The first watcher’s call brings a second bow into play. Reaching the camp’s edge is not the same as getting inside."
+      "entryText": "A call came from the cart track. The bow you missed was beyond the tents. Next loop, stay on Forest Path and trace where the low brush leaves the ruts before you approach the camp."
     },
     {
       "id": "topic_camp_perimeter_route",
       "category": "intel",
       "title": "The Covered Approach",
-      "entryText": "A lesser-used passage skirts the guarded cart track. It reaches a gap in the patrol coverage; crossing the gap still requires quiet movement."
+      "entryText": "The low brush follows the ridge until the cart track bends. At that bend the moving torch turns away from the strip you have to cross. Take the covered approach next loop and cross it quietly."
     },
     {
       "id": "topic_bandit_watch_window",

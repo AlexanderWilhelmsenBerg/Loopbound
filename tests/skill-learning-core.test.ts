@@ -45,7 +45,7 @@ function sentryFixture(): LoopboundGame {
 }
 
 describe("Slice 5 Skill learning sources and formula", () => {
-  it("authors per-Skill Swordsmanship learning balance and exactly the deliberate drill and sentry sword Method as practice", () => {
+  it("teaches Swordsmanship at both drills and in the sentry's sword fight", () => {
     const content = loadContent();
     expect(content.balance.skillLearning.skills[SKILL]).toEqual({
       selfTaughtCeiling: 25,
@@ -59,6 +59,8 @@ describe("Slice 5 Skill learning sources and formula", () => {
       .sort();
     expect(sources).toEqual([
       "act_fight_bandit_sentry/method_sword",
+      "act_practice_watch_swordplay/m_watch_sword_drill",
+      "act_practice_watch_swordplay/m_watch_sword_full_rotation",
       "act_train_swordplay/m_drill",
     ]);
     expect(content.actions.act_train_swordplay.methods[0].skillRelationship).toEqual({
@@ -70,6 +72,7 @@ describe("Slice 5 Skill learning sources and formula", () => {
     expect(sentry.methods.find((m) => m.id === "method_sword")!.skillRelationship).toEqual({
       skillId: SKILL,
       performance: "time",
+      doubleSpeedEvery: 16,
       practice: { quality: 0.75, challengeProfileId: "fixed_west_sentry" },
     });
     expect(sentry.methods.find((m) => m.id === "method_evocation")!.skillRelationship).toBeUndefined();
@@ -180,8 +183,8 @@ describe("Slice 5 Skill learning sources and formula", () => {
     expect(setSkillCeiling(g.state, g.content, SKILL, 30)).toBe(true);
     expect(getSkillCompetence(g.state, SKILL)).toBe(25);
     const renewed = applySkillPractice(g.state, g.content, method, 60, 1)!;
-    expect(renewed.gain).toBeGreaterThan(0);
-    expect(renewed.after).toBeLessThan(30);
+    expect(renewed.gain).toBe(0);
+    expect(renewed.after).toBe(25);
   });
 
   it("preserves competence above the current ceiling and awards zero at S >= C", () => {

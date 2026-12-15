@@ -216,6 +216,7 @@ describe("Hollow opening sentry hunt", () => {
     expect(g.state.loop.worldState.sentry_hunt_active).toBe(false);
     expect(g.state.loop.worldState.path_open).toBe(true);
     expect(g.state.loop.worldState["engine:forcedActionId"]).toBeUndefined();
+    expect(g.performAction("act_hide_in_hollow", "m_hide")).toBe(false);
 
     g.advanceLoop(540);
     expect(g.state.loop.ended).toBeNull();
@@ -319,6 +320,22 @@ describe("Hollow opening sentry hunt", () => {
 
     expect(target.state.loop.ended?.cause).toBe("death");
     expect(target.summary?.headline).toMatch(/sentry finds you unarmed/i);
+  });
+
+  it("stops an old post-victory Hide on load and allows hiding when the hunt returns", () => {
+    const g = huntGame();
+    expect(g.performAction("act_hide_in_hollow", "m_hide")).toBe(true);
+    // The previous version allowed this task to start after winning the fight.
+    Object.assign(g.state.loop.worldState, { sentry_down: true, sentry_hunt_active: false, path_open: true });
+    expect(g.importSave(encodedState(g))).toBe(true);
+    expect(g.state.loop.activeTask).toBeNull();
+    expect(g.state.loop.worldState.hidden).not.toBe(true);
+    expect(g.state.flags.hollow_campsite_known).not.toBe(true);
+    expect(g.performAction("act_hide_in_hollow", "m_hide")).toBe(false);
+    g.voluntaryReset();
+    g.beginNextLoop();
+    skipDialogue(g);
+    expect(g.performAction("act_hide_in_hollow", "m_hide")).toBe(true);
   });
 
   it("does not let offline progress advance an ordinary task past a scheduled hunt boundary", () => {

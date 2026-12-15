@@ -76,6 +76,7 @@ describe("audit regressions", () => {
 
   it("aptitude XP for a school the save predates does not stall the simulation", () => {
     const g = veteranTestGame();
+    g.state.flags.school_evocation_known = true;
     delete (g.state.persistent.aptitude as Record<string, unknown>)["evocation"];
     delete (g.state.loop.xpGainedThisLoop as Record<string, unknown>)["evocation"];
 
@@ -128,6 +129,10 @@ describe("audit regressions", () => {
 
   it("a repeatable event that feeds its own trigger cannot recurse without bound", () => {
     const g = veteranTestGame();
+    g.state.flags.school_evocation_known = true;
+    for (const tier of g.content.schools.evocation.tiers.slice(1)) {
+      g.state.flags[tier.knowledgeFlag!] = true;
+    }
     g.content.storyEvents.push({
       id: "evt_test_runaway",
       repeatable: true,

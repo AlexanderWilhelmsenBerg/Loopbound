@@ -1,0 +1,1097 @@
+{
+  "type": "tileset",
+  "version": "1.10",
+  "tiledversion": "1.12.2",
+  "name": "Loopbound Modular Village",
+  "tilewidth": 32,
+  "tileheight": 32,
+  "columns": 9,
+  "tilecount": 108,
+  "spacing": 0,
+  "margin": 0,
+  "image": "../../art/village/modular-village.png",
+  "imagewidth": 288,
+  "imageheight": 384,
+  "tiles": [
+    {
+      "id": 0,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Slate cap left"
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Slate cap center"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Slate cap right"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Moss cap left"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Moss cap center"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Moss cap right"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Clay gable cap left"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Clay gable cap center"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Clay gable cap right"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Slate course left"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Slate course center"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Slate course right"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Moss course left"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Moss course center"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Moss course right"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Clay gable course left"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Clay gable course center"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Clay gable course right"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Slate eave left"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Slate eave center"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Slate eave right"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Moss eave left"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Moss eave center"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Moss eave right"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Clay gable eave left"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Clay gable eave center"
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Clay gable eave right"
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Stone left"
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Stone center"
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Stone right"
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Plaster left"
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Plaster center"
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Plaster right"
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Timber left"
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Timber center"
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Timber right"
+        }
+      ]
+    },
+    {
+      "id": 36,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Stone door"
+        }
+      ]
+    },
+    {
+      "id": 37,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Stone window"
+        }
+      ]
+    },
+    {
+      "id": 38,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Stone double door"
+        }
+      ]
+    },
+    {
+      "id": 39,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Plaster door"
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Plaster window"
+        }
+      ]
+    },
+    {
+      "id": 41,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Plaster shutters"
+        }
+      ]
+    },
+    {
+      "id": 42,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Timber shutters"
+        }
+      ]
+    },
+    {
+      "id": 43,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Timber window"
+        }
+      ]
+    },
+    {
+      "id": 44,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Timber double door"
+        }
+      ]
+    },
+    {
+      "id": 45,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Plain grass"
+        }
+      ]
+    },
+    {
+      "id": 46,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Meadow grass"
+        }
+      ]
+    },
+    {
+      "id": 47,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Flower meadow"
+        }
+      ]
+    },
+    {
+      "id": 48,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Earth"
+        }
+      ]
+    },
+    {
+      "id": 49,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Cobbles"
+        }
+      ]
+    },
+    {
+      "id": 50,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Earth edge north"
+        }
+      ]
+    },
+    {
+      "id": 51,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Earth edge east"
+        }
+      ]
+    },
+    {
+      "id": 52,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Earth edge south"
+        }
+      ]
+    },
+    {
+      "id": 53,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Earth edge west"
+        }
+      ]
+    },
+    {
+      "id": 54,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Fence horizontal"
+        }
+      ]
+    },
+    {
+      "id": 55,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Fence vertical"
+        }
+      ]
+    },
+    {
+      "id": 56,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Fence north-east"
+        }
+      ]
+    },
+    {
+      "id": 57,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Fence north-west"
+        }
+      ]
+    },
+    {
+      "id": 58,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Fence south-east"
+        }
+      ]
+    },
+    {
+      "id": 59,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Fence south-west"
+        }
+      ]
+    },
+    {
+      "id": 60,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Fence three-way"
+        }
+      ]
+    },
+    {
+      "id": 61,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Fence end"
+        }
+      ]
+    },
+    {
+      "id": 62,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Fence gate"
+        }
+      ]
+    },
+    {
+      "id": 63,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Crate"
+        }
+      ]
+    },
+    {
+      "id": 64,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Barrel"
+        }
+      ]
+    },
+    {
+      "id": 65,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Sack"
+        }
+      ]
+    },
+    {
+      "id": 66,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Bench"
+        }
+      ]
+    },
+    {
+      "id": 67,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Lamp"
+        }
+      ]
+    },
+    {
+      "id": 68,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Sign"
+        }
+      ]
+    },
+    {
+      "id": 69,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Logs"
+        }
+      ]
+    },
+    {
+      "id": 70,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Hay"
+        }
+      ]
+    },
+    {
+      "id": 71,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Wheat"
+        }
+      ]
+    },
+    {
+      "id": 72,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Well top left"
+        }
+      ]
+    },
+    {
+      "id": 73,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Well top right"
+        }
+      ]
+    },
+    {
+      "id": 74,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Bush"
+        }
+      ]
+    },
+    {
+      "id": 75,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Yellow Shrub"
+        }
+      ]
+    },
+    {
+      "id": 76,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Flower Planter"
+        }
+      ]
+    },
+    {
+      "id": 77,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Grass Tuft"
+        }
+      ]
+    },
+    {
+      "id": 78,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Stones"
+        }
+      ]
+    },
+    {
+      "id": 79,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Trough"
+        }
+      ]
+    },
+    {
+      "id": 80,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Low Masonry"
+        }
+      ]
+    },
+    {
+      "id": 81,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Well bottom left"
+        }
+      ]
+    },
+    {
+      "id": 82,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Well bottom right"
+        }
+      ]
+    },
+    {
+      "id": 83,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Planter Box"
+        }
+      ]
+    },
+    {
+      "id": 84,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Tool Stand"
+        }
+      ]
+    },
+    {
+      "id": 85,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Grain Basket"
+        }
+      ]
+    },
+    {
+      "id": 86,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Chimney Cap"
+        }
+      ]
+    },
+    {
+      "id": 87,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Timber Post"
+        }
+      ]
+    },
+    {
+      "id": 88,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Awning"
+        }
+      ]
+    },
+    {
+      "id": 89,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Loose Slate"
+        }
+      ]
+    },
+    {
+      "id": 90,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Oak crown left"
+        }
+      ]
+    },
+    {
+      "id": 91,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Oak crown center"
+        }
+      ]
+    },
+    {
+      "id": 92,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Oak crown right"
+        }
+      ]
+    },
+    {
+      "id": 93,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Birch crown left"
+        }
+      ]
+    },
+    {
+      "id": 94,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Birch crown center"
+        }
+      ]
+    },
+    {
+      "id": 95,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Birch crown right"
+        }
+      ]
+    },
+    {
+      "id": 96,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Orchard tree crown left"
+        }
+      ]
+    },
+    {
+      "id": 97,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Orchard tree crown center"
+        }
+      ]
+    },
+    {
+      "id": 98,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Orchard tree crown right"
+        }
+      ]
+    },
+    {
+      "id": 99,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Oak trunk left"
+        }
+      ]
+    },
+    {
+      "id": 100,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Oak trunk center"
+        }
+      ]
+    },
+    {
+      "id": 101,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Oak trunk right"
+        }
+      ]
+    },
+    {
+      "id": 102,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Birch trunk left"
+        }
+      ]
+    },
+    {
+      "id": 103,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Birch trunk center"
+        }
+      ]
+    },
+    {
+      "id": 104,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Birch trunk right"
+        }
+      ]
+    },
+    {
+      "id": 105,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Orchard tree trunk left"
+        }
+      ]
+    },
+    {
+      "id": 106,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Orchard tree trunk center"
+        }
+      ]
+    },
+    {
+      "id": 107,
+      "properties": [
+        {
+          "name": "Part",
+          "type": "string",
+          "value": "Orchard tree trunk right"
+        }
+      ]
+    }
+  ]
+}

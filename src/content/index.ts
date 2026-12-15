@@ -10,12 +10,15 @@ import type { SchoolId } from "../model/types";
 import { ALL_SCHOOLS } from "../model/types";
 import { buildContentIndex } from "../engine/contentLoader";
 import { mapKnowledgeFlag } from "../engine/LoopManager";
+import { PRACTICED_MAGIC_SENSE } from "../engine/magicInstability";
 import { explorationActionId } from "../engine/modifiers";
 import balanceJson from "./balance.json";
 import manifestJson from "./manifest.json";
 import coreJson from "./core.json";
 import { composeAct1SourcePack } from "./story";
 import { installMagicFieldwork } from "./magicFieldwork";
+import { installGlyphStudy, shrineEdgeReady } from "./glyphStudy";
+import { installSkillTechniques } from "./skillTechniques";
 import { installScrollQuests } from "./scrollQuests";
 import { validateRepositoryContentSemantics } from "./runtimeOverrides";
 import prologueExpansionJson from "./prologue-expansion.json";
@@ -44,10 +47,10 @@ const SCHOOL_DISCOVERY_FLAGS: Record<SchoolId, string> = {
 
 const SCHOOL_DISCOVERY_HINTS: Record<SchoolId, string> = {
   evocation: "Ask in Bellhollow about the dark ridge beacon.",
-  glyphs: "Old Sema in Bellhollow teaches letters that glow.",
-  magitek: "Poll the Tinker can explain why his machines hum like the amulet.",
+  glyphs: "Read Sema’s scroll, then try its repair mark at the Hollow shrine.",
+  magitek: "Follow the wrong bell with Poll and see where the signal goes.",
   manaControl: "Find the old mill and follow the current beyond the wheel.",
-  life: "Ask Maren about the witch who treats living mana.",
+  life: "Start at Maren’s herb bench in Bellhollow and follow the directions she gives you.",
   manaFusion: "Find a rare treatise on combining schools after learning two foundations.",
   transmutation: "Ask in Bellhollow about the damaged maker’s mark and the slate quarry.",
 };
@@ -82,7 +85,7 @@ const TIER_LESSONS: Record<SchoolId, Record<number, string>> = {
     5: "Sea Channeling",
   },
   life: {
-    1: "Maren's lesson on living mana",
+    1: "The witch's first Life scroll",
     2: "Reading the Pulse",
     3: "Mending form",
     4: "Binding Weave",
@@ -117,6 +120,7 @@ function lessonMethod(
   const knowledgeFlag = tierKnowledgeFlag(school, tier);
   const requirements: Condition[] = [
     { type: "flag", flag: knowledgeFlag, equals: false },
+    ...(school === "life" ? [{ type: "flag" as const, flag: "trail_dressing_recipe_known", equals: true }] : []),
     ...extraRequirements,
   ];
   if (tier > 1) {
@@ -274,7 +278,7 @@ function patchedAct1Pack(): ContentPack {
   const shadow = pack.actions?.find((action) => action.id === "act_follow_bandits");
   if (shadow) {
     shadow.displayName = "Shadow the bandits";
-    shadow.description = "Torchlight, moving fast toward the treeline. Stay low. Stay quiet. Do not lose them.";
+    shadow.description = "Boots moving fast toward the treeline. Stay low. Stay quiet. Do not lose them.";
   }
 
   const orchardStranded = pack.storyEvents?.find((event) => event.id === "evt_orchard_stranded");
@@ -305,7 +309,7 @@ function patchedAct1Pack(): ContentPack {
       lines: [
         {
           speaker: "narration",
-          text: "The clasp clicks shut. The stone goes colder than the night — then still. Nothing rewinds. You are still here.",
+          text: "The clasp clicks shut. The stone is cold against your skin. Noon light catches on the wet roots. Nothing rewinds. You are still here.",
         },
         {
           speaker: "narration",
@@ -620,7 +624,7 @@ function patchedAct1Pack(): ContentPack {
 
   addKnowledgeAction(pack, {
     id: "act_rare_magic_shelf",
-    displayName: "Open Sema’s magic cabinet",
+    displayName: "Read with Sema at the cabinet",
     description:
       "Bellhollow's study hall owns a tiny locked cabinet of real magical texts. Most villages have none. Sema keeps the key.",
     regionId: "village_bellhollow",
@@ -631,7 +635,7 @@ function patchedAct1Pack(): ContentPack {
     visibleIf: [{ type: "flag", flag: "sema_commission_known", equals: true }],
     methods: [
       {
-        id: "m_open_magic_cabinet", label: "Open the cabinet",
+        id: "m_open_magic_cabinet", label: "Have Sema open the cabinet",
         discoveredIf: [{ type: "loopFlag", flag: "magic_cabinet_open", equals: false }],
         requirements: [{ type: "resourceAtLeast", resourceId: "sema_archive_key", amount: 1 }],
         lockedHint: "Sema’s cabinet key from this loop",
@@ -672,50 +676,156 @@ function patchedAct1Pack(): ContentPack {
 
   addKnowledgeAction(pack, {
     id: "act_sema_reference_scrolls",
-    displayName: "Study the reading-table scrolls",
-    description: "Sema keeps annotated references at the study hall’s reading table, separate from his personal cabinet. The key shows you have his permission this loop.",
+    displayName: "Read Sema’s old annotations",
+    description: "Sema kept his old catalogue beside a set of marginal notes. They say where the workings were tried and who might still remember them.",
     regionId: "village_bellhollow",
     category: "Study",
     exertion: "None",
     persistence: ["persistentCompletion"],
-    repeatable: true,
+    repeatable: false,
     visibleIf: [{ type: "flag", flag: "magic_reference_sources_legacy", equals: true }],
-    methods: [
-      lessonMethod("transmutation", 1, 1800),
-      lessonMethod("evocation", 1, 1800),
-      lessonMethod("manaControl", 1, 1800),
-      ...ALL_SCHOOLS.filter((school) => school !== "glyphs").map((school) => lessonMethod(school, 2, 2400)),
+    methods: [{
+      id: "m_read_sema_old_annotations",
+      label: "Copy the names beside the entries",
+      primaryStat: "instruction:magic-foundation",
+      animationCategory: "study_solo",
+      baseTimeCostSec: 600,
+      mastery: { taskRepGain: 0, groupRepGain: 0 },
+      requirements: [
+        { type: "resourceAtLeast", resourceId: "sema_archive_key", amount: 1 },
+        { type: "loopFlag", flag: "magic_cabinet_open", equals: true },
+      ],
+      lockedHint: "Sema’s open cabinet and permission for this visit",
+    }],
+  });
+  (pack.journalTopics ??= []).push({
+    id: "topic_sema_reading_table_leads",
+    category: "intel",
+    title: "Names beside the old workings",
+    entryText: "Sema’s notes name the beacon watchkeeper, the miller’s apprentice, and Poll. Ask what went wrong at each site before trying to make a mark of your own.",
+  });
+  pack.storyEvents.push({
+    id: "evt_read_sema_old_annotations", trigger: { type: "actionPerformed", actionId: "act_sema_reference_scrolls" },
+    effects: [{ type: "grantJournal", topicId: "topic_sema_reading_table_leads" }],
+  });
+
+  addKnowledgeAction(pack, {
+    id: "act_follow_maren_to_fallen_birch",
+    displayName: "Look for Maren’s fallen birch",
+    description: "Follow the spring downhill and check both sides of each deadfall. Maren remembers a birch lying across the damp bank.",
+    regionId: "amulet_hollow",
+    category: "Search",
+    exertion: "Light",
+    persistence: ["persistentProgress", "persistentCompletion"],
+    repeatable: true,
+    visibleIf: [
+      { type: "flag", flag: "mycology_curriculum_known", equals: true },
+      { type: "flag", flag: "found_hollow_herbs", equals: false },
     ],
+    methods: [{
+      id: "m_follow_maren_landmark", label: "Look downhill from the spring",
+      primaryStat: "instruction:fieldwork", animationCategory: "explore",
+      baseTimeCostSec: 1200, mastery: { taskRepGain: 0, groupRepGain: 0 },
+    }],
+    persistentWork: {
+      key: "work_maren_fallen_birch",
+      goal: 100,
+      unitsPerAction: 100,
+      completionEffects: [{ type: "setFlag", flag: "found_hollow_herbs", value: true }],
+    },
+  });
+  pack.storyEvents.push({
+    id: "evt_maren_fallen_birch", trigger: { type: "actionPerformed", actionId: "act_follow_maren_to_fallen_birch" },
+    effects: [
+      { type: "grantJournal", topicId: "poi_hollow_herb_banks" },
+      { type: "log", text: "The birch lies across the damp bank. Different caps grow on each side of the trunk." },
+    ],
+  });
+
+  const firstRepair = lessonMethod("glyphs", 1, 1500);
+  const repairGrants: NonNullable<ActionMethod["grants"]> = [
+    { type: "setFlag", flag: "school_glyphs_known", value: true },
+    { type: "aptitudeXp", school: "glyphs", amount: 12, sourceType: "appliedUse" },
+  ];
+  addKnowledgeAction(pack, {
+    id: "act_practice_first_shrine_glyph",
+    displayName: "Try Sema’s repair mark",
+    description: "Follow Sema’s sketch west of the spring and find the three standing stones. The line on a cracked chip of slate pulls against your fingers as you copy it.",
+    regionId: "amulet_hollow",
+    category: "Study",
+    exertion: "Light",
+    persistence: ["persistentProgress", "persistentCompletion"],
+    repeatable: false,
+    visibleIf: [
+      { type: "flag", flag: "magic_glyphs_foundation_known", equals: true },
+      { type: "flag", flag: "school_glyphs_known", equals: false },
+      { type: "loopFlag", flag: "sentry_hunt_active", equals: false },
+    ],
+    methods: [
+      {
+        ...firstRepair,
+        id: "m_try_shrine_repair",
+        label: "Copy the repair across the break",
+        primaryStat: "instruction:fieldwork",
+        mastery: { taskRepGain: 0, groupRepGain: 0 },
+        grants: [{ type: "magicInstability", delta: 72 }, ...repairGrants],
+      },
+      {
+        ...firstRepair,
+        id: "m_try_shrine_repair_open_hand",
+        label: "Lift your hand as the line settles",
+        primaryStat: "instruction:fieldwork",
+        baseTimeCostSec: 2100,
+        mastery: { taskRepGain: 0, groupRepGain: 0 },
+        discoveredIf: [
+          { type: "skillKnown", skillId: "magic_sense" },
+          { type: "skillAtLeast", skillId: "magic_sense", competence: PRACTICED_MAGIC_SENSE },
+        ],
+        grants: [{ type: "magicInstability", delta: 30 }, ...repairGrants],
+      },
+    ],
+  });
+  pack.storyEvents.push({
+    id: "evt_glyph_first_repair", trigger: { type: "actionPerformed", actionId: "act_practice_first_shrine_glyph" },
+    effects: [
+      { type: "grantJournal", topicId: "poi_hollow_shrine" },
+      { type: "grantJournal", topicId: "topic_glyph_first_repair" },
+    ], priority: 50,
   });
 
   addKnowledgeAction(pack, {
     id: "act_watch_hollow_shrine_glyphs",
     displayName: "Trace the shrine’s weathered marks",
-    description: "Sema’s two marks look almost alike in the stone. You can catch the difference by chalking the crack and watching which branch stays lit. The stone will not answer twice to the same chalk.",
+    description: "Use the shallow copies to find the forward branch. Chalk it and watch what holds the split shut. Heat from a live trace glazes the thin edge of the stone.",
     regionId: "amulet_hollow",
     category: "Study",
     exertion: "Light",
-    persistence: ["persistentCompletion"],
+    persistence: ["loopLocalPhysicalOutcome", "persistentCompletion"],
     repeatable: false,
     visibleIf: [
       { type: "journalTopic", topicId: "poi_hollow_shrine" },
       { type: "flag", flag: "magic_glyphs_foundation_known", equals: true },
-      { type: "flag", flag: "magic_glyphs_tier_2_known", equals: false },
+      { type: "flag", flag: "school_glyphs_known", equals: true },
       { type: "flag", flag: "glyph_shrine_trace_known", equals: false },
+      { type: "journalTopic", topicId: "topic_glyph_margin" },
+      { type: "loopFlag", flag: "sentry_hunt_active", equals: false },
     ],
     methods: [{
       id: "m_watch_hollow_shrine_glyphs", label: "Trace both marks across the crack",
       primaryStat: "instruction:fieldwork", animationCategory: "study_solo",
       baseTimeCostSec: 1500, mastery: { taskRepGain: 0, groupRepGain: 0 },
+      requirements: shrineEdgeReady,
       grants: [
+        { type: "magicInstability", delta: 42 },
         { type: "setFlag", flag: "glyph_shrine_trace_known", value: true },
-        { type: "setLoopFlag", flag: "glyph_shrine_chalk_spent", value: true },
+        { type: "setLoopFlag", flag: "glyph_shrine_edge_spent", value: true },
+        { type: "aptitudeXp", school: "glyphs", amount: 27, sourceType: "appliedUse" },
       ],
     }],
   });
   (pack.journalTopics ??= []).push({
-    id: "topic_glyph_shrine_trace", title: "The Branch That Stayed Lit", category: "intel",
-    entryText: "The repair mark continues through the crack. The warning stops at the lip. With fresh stone and first-tier Glyphs next loop, trace the line that continues instead of the one that tells you to stop.",
+    id: "topic_glyph_shrine_trace", title: "Hold closes against the split", category: "intel",
+    entryText: "The forward branch stayed lit while the stone held shut. That's Hold. Heat glazed the thin edge where the small warning begins. Return when the edge is whole and follow that warning to the far face.",
   });
   pack.storyEvents.push({
     id: "evt_glyph_shrine_trace", trigger: { type: "actionPerformed", actionId: "act_watch_hollow_shrine_glyphs" },
@@ -723,27 +833,68 @@ function patchedAct1Pack(): ContentPack {
   });
 
   addKnowledgeAction(pack, {
+    id: "act_clean_hollow_shrine_glyphs",
+    displayName: "Wash the spent chalk off the shrine",
+    description: "Fresh water lifts the chalk from the crack. The stone has to dry before it will take a clean mark.",
+    regionId: "amulet_hollow",
+    category: "Utility",
+    exertion: "Light",
+    persistence: ["loopLocalPhysicalOutcome"],
+    repeatable: true,
+    visibleIf: [
+      { type: "loopFlag", flag: "glyph_shrine_chalk_spent", equals: true },
+      { type: "loopFlag", flag: "glyph_shrine_edge_spent", equals: false },
+      { type: "loopFlag", flag: "sentry_hunt_active", equals: false },
+    ],
+    methods: [{
+      id: "m_wash_spent_shrine_chalk",
+      label: "Rinse the stone and let it dry",
+      primaryStat: "instruction:fieldwork",
+      animationCategory: "gather",
+      baseTimeCostSec: 600,
+      mastery: { taskRepGain: 0, groupRepGain: 0 },
+      costs: [{ resourceId: "water_portion", amount: 1 }],
+      grants: [{ type: "setLoopFlag", flag: "glyph_shrine_chalk_spent", value: false }],
+    }],
+  });
+
+  const weatheredMark = lessonMethod("glyphs", 2, 2400);
+  addKnowledgeAction(pack, {
     id: "act_read_hollow_shrine_glyphs",
     displayName: "Read the weathered shrine glyphs",
-    description: "Compare the cut holding a cracked stone together with the warning on its neighbour. Sema’s scroll explains the marks; the stone shows why the order matters.",
+    description: "On an untouched edge, put Join across the split, Hold against it, and Release on the return. Lift your hand and see what remains joined after the light goes out.",
     regionId: "amulet_hollow",
     category: "Study",
     exertion: "Light",
-    persistence: ["persistentCompletion"],
+    persistence: ["loopLocalPhysicalOutcome", "persistentCompletion"],
     repeatable: false,
     visibleIf: [
       { type: "journalTopic", topicId: "poi_hollow_shrine" },
       { type: "flag", flag: "magic_glyphs_foundation_known", equals: true },
       { type: "flag", flag: "magic_glyphs_tier_2_known", equals: false },
-      { type: "flag", flag: "glyph_shrine_trace_known", equals: true },
+      { type: "journalTopic", topicId: "topic_glyph_release" },
+      { type: "loopFlag", flag: "sentry_hunt_active", equals: false },
     ],
-    methods: [
-      {
-        ...lessonMethod("glyphs", 2, 2400, [{ type: "loopFlag", flag: "glyph_shrine_chalk_spent", equals: false }]),
-        label: "Distinguish the repair mark from the warning",
-        lockedHint: "practical Glyphs I and unmarked stone in a fresh loop",
-      },
-    ],
+    methods: [{
+      ...weatheredMark,
+      label: "Work Join, Hold and Release in order",
+      requirements: [...shrineEdgeReady, ...(weatheredMark.requirements ?? [])],
+      lockedHint: "practical Glyphs I from Schools",
+      grants: [
+        { type: "magicInstability", delta: 44 }, ...(weatheredMark.grants ?? []),
+        { type: "setLoopFlag", flag: "glyph_shrine_edge_spent", value: true },
+        { type: "aptitudeXp", school: "glyphs", amount: 90, sourceType: "appliedUse" },
+      ],
+    }],
+  });
+  (pack.journalTopics ??= []).push({
+    id: "topic_glyph_words_joined", title: "Three words in one working", category: "intel",
+    entryText: "When you released the pull, the stone stayed joined and the light went out. You know the full second form now. Practise it in Schools before asking Sema to compare another inscription.",
+  });
+  pack.storyEvents.push({
+    id: "evt_join_hollow_glyph_words",
+    trigger: { type: "actionPerformed", actionId: "act_read_hollow_shrine_glyphs" },
+    effects: [{ type: "grantJournal", topicId: "topic_glyph_words_joined" }],
   });
 
   addKnowledgeAction(pack, {
@@ -757,22 +908,8 @@ function patchedAct1Pack(): ContentPack {
     persistence: ["persistentCompletion"],
     repeatable: true,
     visibleIf: [{ type: "flag", flag: "camp_grimoires_found", equals: true }],
-    methods: [
-      lessonMethod("manaFusion", 1, 2700, [
-        { type: "flag", flag: "magic_reference_sources_legacy", equals: true },
-        { type: "aptitudeAtLeast", school: "evocation", level: 1 },
-        { type: "aptitudeAtLeast", school: "manaControl", level: 1 },
-      ]),
-      ...ALL_SCHOOLS.map((school) => lessonMethod(school, 3, 3000)),
-    ],
+    methods: ALL_SCHOOLS.map((school) => lessonMethod(school, 3, 3000)),
   });
-
-  const formerFusionIntro = pack.actions?.find((a) => a.id === "act_stolen_grimoires")
-    ?.methods.find((m) => m.id === "m_learn_manaFusion_tier_1");
-  if (formerFusionIntro) {
-    formerFusionIntro.discoveredIf = [...(formerFusionIntro.discoveredIf ?? []),
-      { type: "flag", flag: "magic_reference_sources_legacy", equals: true }];
-  }
 
   addKnowledgeAction(pack, {
     id: "act_tower_field_library",
@@ -842,7 +979,7 @@ function patchedAct1Pack(): ContentPack {
     conditions: [{ type: "loopFlag", flag: "magic_cabinet_open", equals: true }],
     effects: [{ type: "showDialogue", dialogueId: "dlg_magic_cabinet_opened" }], priority: 50,
   });
-  // Prior playtest saves can finish a scroll route they had already opened.
+  // Prior playtest saves keep their catalogue and any already learned formulas.
   pack.storyEvents.push({
     id: "evt_legacy_reference_sources", trigger: { type: "stateRestored" },
     conditions: [
@@ -856,17 +993,11 @@ function patchedAct1Pack(): ContentPack {
   for (const action of pack.actions ?? []) {
     if (action.id.startsWith("act_read_magic_foundation_") && action.id !== "act_read_magic_foundation_glyphs") {
       action.visibleIf = [{ type: "flag", flag: "magic_reference_sources_legacy", equals: true }];
+      if (action.id === "act_read_magic_foundation_life") {
+        action.visibleIf.push({ type: "flag", flag: "trail_dressing_recipe_known", equals: true });
+      }
     }
   }
-  const referenceScrolls = pack.actions?.find((action) => action.id === "act_sema_reference_scrolls");
-  for (const method of referenceScrolls?.methods ?? []) {
-    method.requirements = [...(method.requirements ?? []),
-      { type: "resourceAtLeast", resourceId: "sema_archive_key", amount: 1 },
-      { type: "loopFlag", flag: "magic_cabinet_open", equals: true },
-    ];
-    method.lockedHint = "Sema’s permission this loop, the related foundation, and the preceding Aptitude";
-  }
-
   for (const action of pack.actions ?? []) {
     if (action.regionId === "bandit_camp" && !["act_infiltrate_bandit_camp", "act_camp_guarded_approach"].includes(action.id)) {
       action.visibleIf = [...(action.visibleIf ?? []), { type: "loopFlag", flag: "camp_infiltrated", equals: true }];
@@ -890,6 +1021,19 @@ const corePack = patchedCorePack();
 const act1Pack = patchedAct1Pack();
 installScrollQuests(corePack, act1Pack);
 installMagicFieldwork(act1Pack);
+installGlyphStudy(act1Pack);
+installSkillTechniques(corePack, act1Pack);
+
+// Absolute Act I appointments belong to the timed loop. The orchard's raid
+// and stranded scenes already carry the inverse flag and run in the opening.
+for (const event of act1Pack.storyEvents ?? []) {
+  if (event.trigger.type !== "inLoopBoundary" && event.trigger.type !== "inLoopTimeAtLeast") continue;
+  if (event.conditions?.some((c) => c.type === "flag" && c.flag === "wore_amulet_once")) continue;
+  event.conditions = [
+    ...(event.conditions ?? []),
+    { type: "flag", flag: "wore_amulet_once", equals: true },
+  ];
+}
 
 const PACK_REGISTRY: Record<string, ContentPack> = {
   core: corePack,

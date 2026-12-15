@@ -156,6 +156,9 @@ button.small { min-height: 34px; padding: 4px 10px; font-size: 0.86em; }
 @media (max-width: 520px) {
   .tabs button { min-width: 0; padding-left: 2px; padding-right: 2px; }
 }
+@media (max-width: 360px) {
+  .tabs button { font-size: 0.7em; }
+}
 .tabs button .glyph { font-size: 1.35em; }
 .tabs button.active { color: var(--accent); }
 .tabs button .badge {
@@ -224,7 +227,7 @@ button.small { min-height: 34px; padding: 4px 10px; font-size: 0.86em; }
    once the prose beside it has gone too. 6x rather than 4x: it is the smallest
    integer scale that clears the deficit. */
 .status-strip { padding: 10px 14px; }
-.status-strip .sprite-dock canvas { width: 72px; height: 84px; }
+.status-strip .sprite-dock canvas { width: 72px; height: 72px; }
 
 /* ---- health --------------------------------------------------------------- */
 
@@ -420,7 +423,7 @@ button.small.supply-use {
 @media (max-width: 430px) {
   .status-strip { padding-left: 10px; padding-right: 10px; }
   .region-head { gap: 9px; }
-  .status-strip .sprite-dock canvas { width: 60px; height: 70px; }
+  .status-strip .sprite-dock canvas { width: 60px; height: 60px; }
   .health-status-line { align-items: flex-start; }
   .needs-grid { grid-template-columns: 1fr; }
   .supply-row { align-items: flex-start; }
@@ -594,11 +597,26 @@ button.method-choice { width: 100%; }
 
 /* Purple always indicates retained knowledge; yellow means work happening
    in the current body. Labels remain explicit for colorblind/AT readers. */
-.persistent-work { display: grid; gap: 4px; padding: 5px 0; }
-.persistent-work-label { color: var(--persistent-progress); font-size: 0.83em; font-variant-numeric: tabular-nums; }
-.persistent-work-bar { height: 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-raise2); overflow: hidden; }
-.persistent-work-bar .fill { display: block; height: 100%; background: var(--persistent-progress); }
-.reduce-motion .persistent-work-bar .fill { transition: none; }
+.task-button {
+  --task-fill: var(--current-activity);
+  --task-tint: #6c5a2c;
+}
+.task-button.retained { --task-fill: var(--persistent-progress); --task-tint: #594478; }
+.task-button.retained, button.task-button {
+  color: var(--text);
+  background: linear-gradient(to right, var(--task-tint) var(--task-progress), var(--bg-raise2) var(--task-progress));
+}
+button.task-button.running:disabled { opacity: 1; border-color: var(--task-fill); }
+.task-button-status {
+  display: block;
+  margin-block-start: .25rem;
+  color: var(--task-fill);
+  font-size: .85em;
+  font-variant-numeric: tabular-nums;
+}
+.compound-row { display: grid; gap: 6px; padding-block: 8px; }
+.compound-disclosure { justify-self: start; }
+.compound-steps { padding-inline-start: 12px; border-inline-start: 2px solid var(--border); }
 
 /* ---- progress bars --------------------------------------------------------- */
 
@@ -616,6 +634,8 @@ button.method-choice { width: 100%; }
 
 .xp-bar { background: var(--bg-raise2); border-radius: 6px; height: 10px; overflow: hidden; }
 .xp-bar .fill { height: 100%; }
+.skill-band { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 0.45rem; }
+.skill-progress { display: block; width: 100%; height: 0.6rem; margin: 0.25rem 0; accent-color: var(--accent); }
 
 /* ---- map ------------------------------------------------------------------- */
 
@@ -766,11 +786,20 @@ button.method-choice { width: 100%; }
   border: 1px solid var(--accent-soft);
   border-radius: 14px 14px 0 0;
   width: 100%; max-width: 640px;
+  max-height: 100%; overflow-y: auto;
   padding: 18px;
   padding-bottom: calc(18px + env(safe-area-inset-bottom));
   display: flex; flex-direction: column; gap: 12px;
 }
 @media (min-width: 860px) { .dialogue-box { border-radius: 14px; } }
+.cast-portrait {
+  flex: none;
+  border-bottom: 2px solid var(--accent-soft);
+  background: radial-gradient(ellipse at bottom, var(--accent-soft), transparent 74%);
+}
+.dialogue-speech .cast-portrait, .location-routine .cast-portrait { float: left; margin-right: 10px; }
+.journal-person .cast-portrait { float: right; margin-left: 8px; }
+.dialogue-speech .speaker { margin-bottom: 8px; }
 .dialogue-box .speaker { color: var(--accent); font-weight: 700; font-family: var(--font); }
 .dialogue-box .line { font-family: var(--font); font-size: 1.06em; line-height: 1.55; }
 .dialogue-box .choices { display: flex; flex-direction: column; gap: 8px; }
@@ -785,6 +814,13 @@ button.method-choice { width: 100%; }
 }
 .summary-box h2 { font-family: var(--font); color: var(--accent); font-size: 1.4em; }
 .summary-box .flavor { font-family: var(--font); font-style: italic; color: var(--text-dim); }
+.confirm-dialog {
+  width: min(420px, calc(100% - 24px)); max-width: none;
+  margin: auto; padding: 0; border: 0;
+  background: transparent; color: inherit;
+}
+.confirm-dialog::backdrop { background: rgba(10, 8, 18, 0.78); }
+.confirm-dialog p { margin: 0; }
 .summary-section { border-top: 1px solid var(--border); padding-top: 10px; }
 .summary-section h4 { color: var(--accent-soft); text-transform: uppercase; font-size: 0.78em; letter-spacing: 0.1em; margin-bottom: 6px; }
 .summary-row { display: flex; justify-content: space-between; font-size: 0.92em; padding: 2px 0; gap: 10px; }
@@ -822,13 +858,31 @@ button.method-choice { width: 100%; }
 .charselect .genders { display: flex; gap: 16px; }
 .charselect .genders button { min-width: 140px; min-height: 60px; font-size: 1.05em; }
 
+.blade-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr));
+  gap: 8px;
+}
+.blade-choices button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: .25em;
+  padding: .5em;
+  overflow-wrap: anywhere;
+}
+.blade-choices button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
 /* ---- sprite ---------------------------------------------------------------------------------- */
 
 .sprite-dock { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-/* The frames are a 12x14 pixel map under image-rendering: pixelated, so only
-   integer scales are honest — 96x112 is 8x. The loop summary keeps it: there
-   the drawing of the body is the point. */
-.sprite-dock canvas { image-rendering: pixelated; width: 96px; height: 112px; }
+.pixel-art { image-rendering: pixelated; }
+.sprite-dock canvas { image-rendering: pixelated; width: 96px; height: 96px; }
 
 .offline-banner {
   background: var(--bg-raise2); border: 1px solid var(--accent-soft); border-radius: 10px;
@@ -840,20 +894,6 @@ button.method-choice { width: 100%; }
 h2.screen-title { font-family: var(--font); color: var(--accent); }
 
 .magic-sensation { margin: 0 0 8px; }
-
-.action-live-progress {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: .4rem;
-  margin-top: .25rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.action-live-progress progress {
-  inline-size: 5rem;
-  accent-color: currentColor;
-}
 
 .journal-update {
   margin-block: .35rem;

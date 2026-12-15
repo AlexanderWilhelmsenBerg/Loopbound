@@ -1,0 +1,474 @@
+{
+  "packId": "act1_local_errands",
+  "version": 1,
+  "minEngineVersion": 1,
+  "npcs": [
+    { "id": "bess_orm", "name": "Bess Orm", "role": "minor" },
+    { "id": "orren_pike", "name": "Orren Pike", "role": "minor" }
+  ],
+  "resources": [
+    {
+      "id": "orm_charcoal_sack",
+      "displayName": "Bess’s charcoal sack",
+      "icon": "◆",
+      "startAmount": 0,
+      "showFromStart": false
+    }
+  ],
+  "flagsDefined": [
+    "orm_charcoal_order_known",
+    "orm_alder_shelf_known",
+    "pike_rope_guide_known"
+  ],
+  "actions": [
+    {
+      "id": "act_ask_poll_about_charcoal",
+      "displayName": "Ask Poll about Bess’s charcoal",
+      "description": "Poll is checking Bess Orm’s chalk tally against the fuel book. He carries it between jobs.",
+      "regionId": "village_bellhollow",
+      "category": "Social",
+      "exertion": "None",
+      "persistence": ["persistentCompletion"],
+      "repeatable": false,
+      "visibleIf": [
+        { "type": "flag", "flag": "wore_amulet_once", "equals": true },
+        { "type": "flag", "flag": "orm_charcoal_order_known", "equals": false }
+      ],
+      "methods": [{
+        "id": "m_read_charcoal_tally",
+        "label": "Read the tally with Poll",
+        "primaryStat": "instruction:fieldwork",
+        "animationCategory": "study_solo",
+        "baseTimeCostSec": 300,
+        "mastery": { "taskRepGain": 0, "groupRepGain": 0 },
+        "grants": [{ "type": "setFlag", "flag": "orm_charcoal_order_known", "value": true }]
+      }]
+    },
+    {
+      "id": "act_read_poll_mill_slate",
+      "displayName": "Read the mill’s repair slate",
+      "description": "A chalk slate hangs by the mill door. Its last line is for a grain cart with a split wheel.",
+      "regionId": "village_bellhollow",
+      "category": "Search",
+      "exertion": "None",
+      "persistence": ["persistentCompletion"],
+      "repeatable": false,
+      "methods": [{
+        "id": "m_read_mill_slate",
+        "label": "Look over the mill’s repair slate",
+        "primaryStat": "muscleMemory:investigation",
+        "animationCategory": "study_solo",
+        "baseTimeCostSec": 60,
+        "mastery": { "taskRepGain": 0, "groupRepGain": 0 }
+      }]
+    },
+    {
+      "id": "act_follow_orm_cart",
+      "displayName": "Follow Bess’s cart signs",
+      "description": "A wheel has bitten deep into the wet ground. Fine black flecks run out across the roots beside the rut.",
+      "regionId": "forest_path",
+      "category": "Search",
+      "exertion": "Light",
+      "persistence": ["persistentCompletion"],
+      "repeatable": false,
+      "visibleIf": [
+        { "type": "flag", "flag": "orm_charcoal_order_known", "equals": true },
+        { "type": "flag", "flag": "orm_alder_shelf_known", "equals": false }
+      ],
+      "methods": [
+        {
+          "id": "m_follow_charcoal_flecks",
+          "label": "Follow the black flecks",
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "explore",
+          "baseTimeCostSec": 600,
+          "mastery": { "taskRepGain": 0, "groupRepGain": 0 },
+          "grants": [{ "type": "setFlag", "flag": "orm_alder_shelf_known", "value": true }]
+        },
+        {
+          "id": "m_follow_cart_rut",
+          "label": "Follow the deeper wheel rut",
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "explore",
+          "baseTimeCostSec": 1080,
+          "mastery": { "taskRepGain": 0, "groupRepGain": 0 },
+          "grants": [
+            { "type": "setFlag", "flag": "orm_alder_shelf_known", "value": true },
+            { "type": "setLoopFlag", "flag": "orm_cart_detour_this_loop", "value": true }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act_fetch_orm_charcoal",
+      "displayName": "Collect Bess’s charcoal from the alder",
+      "description": "Under the alder roots there’s a shelf above the runoff. Bess takes the sack to town herself at Day 1 · 16:00. Finish collecting it before then.",
+      "regionId": "forest_path",
+      "category": "Gather",
+      "exertion": "Moderate",
+      "persistence": ["loopLocalPhysicalOutcome"],
+      "repeatable": false,
+      "visibleIf": [
+        { "type": "flag", "flag": "orm_alder_shelf_known", "equals": true },
+        { "type": "loopFlag", "flag": "orm_sack_collected_this_loop", "equals": false }
+      ],
+      "methods": [{
+        "id": "m_lift_orm_sack",
+        "label": "Lift the sack from the dry shelf",
+        "primaryStat": "instruction:fieldwork",
+        "animationCategory": "gather",
+        "baseTimeCostSec": 180,
+        "mastery": { "taskRepGain": 0, "groupRepGain": 0 },
+        "requirements": [{ "type": "loopFlag", "flag": "orm_shelf_closed_this_loop", "equals": false }],
+        "lockedHint": "Bess has taken the sack to town. Use the alder path before Day 1 · 16:00 next loop.",
+        "grants": [
+          { "type": "resource", "resourceId": "orm_charcoal_sack", "amount": 1 },
+          { "type": "setLoopFlag", "flag": "orm_sack_collected_this_loop", "value": true }
+        ]
+      }]
+    },
+    {
+      "id": "act_deliver_orm_charcoal",
+      "displayName": "Bring Bess’s charcoal to Poll",
+      "description": "Hand Poll the dry sack so he can heat the ironwork waiting at his forge.",
+      "regionId": "village_bellhollow",
+      "category": "Social",
+      "exertion": "None",
+      "persistence": ["loopLocalPhysicalOutcome"],
+      "repeatable": false,
+      "visibleIf": [
+        { "type": "resourceAtLeast", "resourceId": "orm_charcoal_sack", "amount": 1 }
+      ],
+      "methods": [{
+        "id": "m_deliver_orm_sack",
+        "label": "Set the charcoal down beside Poll",
+        "primaryStat": "instruction:fieldwork",
+        "animationCategory": "gather",
+        "baseTimeCostSec": 240,
+        "committed": true,
+        "mastery": { "taskRepGain": 0, "groupRepGain": 0 },
+        "costs": [{ "resourceId": "orm_charcoal_sack", "amount": 1 }],
+        "grants": [
+          { "type": "resource", "resourceId": "food_ration", "amount": 1 },
+          { "type": "setLoopFlag", "flag": "orm_sack_delivered_this_loop", "value": true }
+        ]
+      }, {
+        "id": "m_deliver_orm_sack_on_mill_round",
+        "label": "Hand Poll the sack by the mill cart",
+        "discoveredIf": [
+          { "type": "journalTopic", "topicId": "topic_poll_mill_round", "fromEarlierLoop": true }
+        ],
+        "requirements": [
+          { "type": "loopFlag", "flag": "poll_at_mill", "equals": true }
+        ],
+        "primaryStat": "instruction:fieldwork",
+        "animationCategory": "gather",
+        "baseTimeCostSec": 60,
+        "committed": true,
+        "mastery": { "taskRepGain": 0, "groupRepGain": 0 },
+        "costs": [{ "resourceId": "orm_charcoal_sack", "amount": 1 }],
+        "grants": [
+          { "type": "resource", "resourceId": "food_ration", "amount": 1 },
+          { "type": "setLoopFlag", "flag": "orm_sack_delivered_this_loop", "value": true }
+        ]
+      }]
+    },
+    {
+      "id": "act_inspect_pike_storm_bell",
+      "displayName": "Find what silenced the storm bell",
+      "description": "Orren Pike has come down to ask if anyone by the gate could hear his test. The storm bell gives one flat knock.",
+      "regionId": "village_bellhollow",
+      "category": "Search",
+      "exertion": "Light",
+      "persistence": ["persistentCompletion"],
+      "repeatable": false,
+      "visibleIf": [
+        { "type": "flag", "flag": "wore_amulet_once", "equals": true },
+        { "type": "flag", "flag": "pike_rope_guide_known", "equals": false }
+      ],
+      "methods": [{
+        "id": "m_watch_the_bell_rope",
+        "label": "Go up with Orren and watch the rope",
+        "primaryStat": "instruction:fieldwork",
+        "animationCategory": "explore",
+        "baseTimeCostSec": 480,
+        "mastery": { "taskRepGain": 0, "groupRepGain": 0 },
+        "grants": [{ "type": "setFlag", "flag": "pike_rope_guide_known", "value": true }]
+      }]
+    },
+    {
+      "id": "act_fix_pike_rope_guide",
+      "displayName": "Refit the storm bell’s rope guide",
+      "description": "The rope has worn a bright groove against the beam. A guide set square on the old nail marks will carry the pull cleanly.",
+      "regionId": "village_bellhollow",
+      "category": "Craft",
+      "exertion": "Light",
+      "persistence": ["loopLocalPhysicalOutcome", "persistentCompletion"],
+      "repeatable": false,
+      "visibleIf": [
+        { "type": "flag", "flag": "pike_rope_guide_known", "equals": true },
+        { "type": "loopFlag", "flag": "pike_storm_bell_fixed_this_loop", "equals": false }
+      ],
+      "methods": [
+        {
+          "id": "m_refit_old_guide",
+          "label": "Turn the old guide and cut a new groove",
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "gather",
+          "baseTimeCostSec": 960,
+          "mastery": { "taskRepGain": 0, "groupRepGain": 0 }
+        },
+        {
+          "id": "m_cut_new_guide",
+          "label": "Cut a sound guide from your wood",
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "gather",
+          "baseTimeCostSec": 600,
+          "mastery": { "taskRepGain": 0, "groupRepGain": 0 },
+          "costs": [{ "resourceId": "wood", "amount": 1 }]
+        },
+        {
+          "id": "m_fit_poll_offcut",
+          "label": "Fit the grooved offcut Poll set aside",
+          "primaryStat": "instruction:fieldwork",
+          "animationCategory": "gather",
+          "baseTimeCostSec": 300,
+          "mastery": { "taskRepGain": 0, "groupRepGain": 0 },
+          "discoveredIf": [{ "type": "loopFlag", "flag": "orm_sack_delivered_this_loop", "equals": true }]
+        }
+      ]
+    }
+  ],
+  "storyEvents": [
+    {
+      "id": "evt_poll_starts_mill_repair",
+      "hideActivity": true,
+      "trigger": { "type": "inLoopBoundary", "sec": 7200 },
+      "effects": [{ "type": "setLoopFlag", "flag": "poll_at_mill", "value": true }]
+    },
+    {
+      "id": "evt_poll_finishes_mill_repair",
+      "hideActivity": true,
+      "trigger": { "type": "inLoopBoundary", "sec": 10800 },
+      "effects": [
+        { "type": "setLoopFlag", "flag": "poll_at_mill", "value": false },
+        { "type": "setLoopFlag", "flag": "mill_cart_repaired", "value": true }
+      ]
+    },
+    {
+      "id": "evt_poll_mill_slate_seen",
+      "hideActivity": true,
+      "trigger": { "type": "actionPerformed", "actionId": "act_read_poll_mill_slate" },
+      "effects": [
+        { "type": "grantJournal", "topicId": "topic_poll_mill_round" },
+        { "type": "log", "text": "Poll’s chalk runs into the edge of the slate. ‘Grain cart at the mill, two to three. Back to the forge after.’" }
+      ]
+    },
+    {
+      "id": "evt_poll_charcoal_order",
+      "trigger": { "type": "actionPerformed", "actionId": "act_ask_poll_about_charcoal" },
+      "conditions": [{ "type": "loopFlag", "flag": "orm_shelf_closed_this_loop", "equals": false }],
+      "effects": [
+        { "type": "grantJournal", "topicId": "topic_orm_charcoal_order" },
+        { "type": "showDialogue", "dialogueId": "dlg_poll_charcoal_order" }
+      ]
+    },
+    {
+      "id": "evt_poll_charcoal_order_late",
+      "trigger": { "type": "actionPerformed", "actionId": "act_ask_poll_about_charcoal" },
+      "conditions": [{ "type": "loopFlag", "flag": "orm_shelf_closed_this_loop", "equals": true }],
+      "effects": [
+        { "type": "grantJournal", "topicId": "topic_orm_charcoal_order" },
+        { "type": "showDialogue", "dialogueId": "dlg_poll_charcoal_order_late" }
+      ]
+    },
+    {
+      "id": "evt_find_orm_alder_shelf",
+      "trigger": { "type": "actionPerformed", "actionId": "act_follow_orm_cart" },
+      "effects": [{ "type": "grantJournal", "topicId": "topic_orm_alder_shelf" }]
+    },
+    {
+      "id": "evt_orm_cart_detour",
+      "trigger": { "type": "actionPerformed", "actionId": "act_follow_orm_cart" },
+      "conditions": [{ "type": "loopFlag", "flag": "orm_cart_detour_this_loop", "equals": true }],
+      "effects": [{ "type": "log", "text": "The rut ends at a snapped cart pin. You double back and notice black crumbs crossing the roots to a dry shelf under an alder." }]
+    },
+    {
+      "id": "evt_orm_takes_load",
+      "hideActivity": true,
+      "trigger": { "type": "inLoopBoundary", "sec": 14400 },
+      "effects": [
+        { "type": "setLoopFlag", "flag": "orm_shelf_closed_this_loop", "value": true },
+        {
+          "type": "interruptActiveTask",
+          "actionId": "act_fetch_orm_charcoal",
+          "logText": "Bess shoulders the sack as you reach for it. Her wheel is ready and she has to set off. You know the way to the shelf now."
+        }
+      ]
+    },
+    {
+      "id": "evt_bess_hands_over_charcoal",
+      "trigger": { "type": "actionPerformed", "actionId": "act_fetch_orm_charcoal" },
+      "effects": [
+        { "type": "setLoopFlag", "flag": "bram_bess_help_this_loop", "value": true },
+        { "type": "log", "text": "Bess braces her foot against the empty cart and nods at Poll’s chalk mark on the sack." },
+        { "type": "showDialogue", "dialogueId": "dlg_bess_charcoal_shelf" }
+      ]
+    },
+    {
+      "id": "evt_poll_receives_charcoal",
+      "trigger": { "type": "actionPerformed", "actionId": "act_deliver_orm_charcoal" },
+      "effects": [{ "type": "showDialogue", "dialogueId": "dlg_poll_charcoal_delivered" }]
+    },
+    {
+      "id": "evt_pike_rope_guide_examined",
+      "trigger": { "type": "actionPerformed", "actionId": "act_inspect_pike_storm_bell" },
+      "effects": [
+        { "type": "grantJournal", "topicId": "poi_bellhollow_bell_loft" },
+        { "type": "grantJournal", "topicId": "topic_pike_rope_guide" },
+        { "type": "showDialogue", "dialogueId": "dlg_pike_rope_guide" }
+      ]
+    },
+    {
+      "id": "evt_pike_tests_storm_bell",
+      "trigger": { "type": "actionPerformed", "actionId": "act_fix_pike_rope_guide" },
+      "effects": [
+        { "type": "setLoopFlag", "flag": "pike_storm_bell_fixed_this_loop", "value": true },
+        { "type": "grantResource", "resourceId": "water_portion", "amount": 1 },
+        { "type": "grantJournal", "topicId": "topic_pike_storm_bell" },
+        { "type": "showDialogue", "dialogueId": "dlg_pike_tests_bell" }
+      ]
+    }
+  ],
+  "dialogues": [
+    {
+      "id": "dlg_poll_charcoal_order",
+      "pausesSim": true,
+      "lines": [
+        { "speaker": "poll", "text": "Bess marked the load ready. I've scraped the bottom of the bin twice. It's still empty." },
+        { "speaker": "player", "text": "Should I go and see where she got to?" },
+        { "speaker": "poll", "text": "Follow the Forest Path. A single wheel track, black dust at the bend. Get the sack before four this afternoon and I can heat this pin while she sorts out her wheel. She'll carry it in herself after that." }
+      ]
+    },
+    {
+      "id": "dlg_poll_charcoal_order_late",
+      "pausesSim": true,
+      "lines": [
+        { "speaker": "poll", "text": "Four's gone by. I can put the tally down. Bess carries the sack in herself once the road gets busy." },
+        { "speaker": "player", "text": "Where would I have caught her earlier?" },
+        { "speaker": "poll", "text": "The bend in Forest Path. Look for one wheel track and the black dust. Get the sack to me before the orders pile up and I can put a few pins in the fire together." }
+      ]
+    },
+    {
+      "id": "dlg_bess_charcoal_shelf",
+      "pausesSim": true,
+      "lines": [
+        { "speaker": "bess_orm", "text": "Mind your fingers while I prop up the axle. A wet load won't take a spark, so I put the sacks up under the roots when that pin snapped." },
+        { "speaker": "player", "text": "Is this Poll's mark on the sack?" },
+        { "speaker": "bess_orm", "text": "It is. Tell him to strike my name off the slate when he opens it. Last week he paid me twice and spent the day counting sacks that weren't there." },
+        { "speaker": "bess_orm", "text": "I saw a strip of good coat caught below the bend while I looked for the pin. Look down through the roots if you pass that way. Take the spare sack for your knees. It's wet down there." }
+      ],
+      "loopVariants": [
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_orm_alder_shelf", "fromEarlierLoop": true },
+          "overrideLineIndex": 1,
+          "text": "I've got the chalked sack from under the roots. Do you want me to take a message to Poll, too?"
+        },
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_orm_alder_shelf", "fromEarlierLoop": true },
+          "overrideLineIndex": 2,
+          "text": "That's Poll's. Tell him to cross me off when he opens it. If he loses count again, he's weighing every sack himself."
+        }
+      ]
+    },
+    {
+      "id": "dlg_poll_charcoal_delivered",
+      "pausesSim": true,
+      "lines": [
+        { "speaker": "poll", "text": "Still dry. That'll take a spark. Once the pin's hot, I can see how badly it's bent." },
+        { "speaker": "player", "text": "Does Bess get her mark crossed out now?" },
+        { "speaker": "poll", "text": "The tally. Right. My bread's on the bench. Take a share. The grooved offcut beside it was meant for Orren’s bell rope. Take that, too, if you’re headed up there." }
+      ],
+      "loopVariants": [
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_orm_alder_shelf", "fromEarlierLoop": true },
+          "overrideLineIndex": 1,
+          "text": "The alder kept it dry. Want me to strike Bess off the tally while you start the fire?"
+        },
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_orm_alder_shelf", "fromEarlierLoop": true },
+          "overrideLineIndex": 2,
+          "text": "If you can find the chalk. Oh, it's behind my ear. Bread on the bench, and the grooved offcut if you're going up to Orren. It's for his bell rope."
+        }
+      ]
+    },
+    {
+      "id": "dlg_pike_rope_guide",
+      "pausesSim": true,
+      "lines": [
+        { "speaker": "orren_pike", "text": "It has a voice right here. I need it to have one out on the road. When the rain swallows the crossing, this is how we tell the carts to turn back." },
+        { "speaker": "player", "text": "Could you pull it once more? I thought I saw the rope jump." },
+        { "speaker": "narration", "text": "The rope drags a bright stripe across the beam. You follow it to a crooked wooden guide and the square nail marks where it used to sit." },
+        { "speaker": "orren_pike", "text": "Turn the block to the sound face and we might get another season out of it. A new piece would take less work." }
+      ]
+    },
+    {
+      "id": "dlg_pike_tests_bell",
+      "pausesSim": true,
+      "lines": [
+        { "speaker": "narration", "text": "Orren gives one pull. This time the rope moves through your fingers without snatching. The sound carries over the roofs, and a carter below raises a hand." },
+        { "speaker": "player", "text": "Did he hear it all the way out there?" },
+        { "speaker": "orren_pike", "text": "That's what the hand means. He'll know to stop when I ring. Vane climbed this ladder himself after the last flood. Wouldn’t take the fee. Here, fill your flask from my jar before you go back down." }
+      ],
+      "loopVariants": [
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_pike_storm_bell", "fromEarlierLoop": true },
+          "overrideLineIndex": 0,
+          "text": "You watch the north road as Orren pulls. The rope runs clean through the guide, and a carter below raises a hand."
+        },
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_pike_storm_bell", "fromEarlierLoop": true },
+          "overrideLineIndex": 1,
+          "text": "Does his raised hand mean the bell's carrying far enough for a wagon to turn back before the crossing?"
+        },
+        {
+          "condition": { "type": "journalTopic", "topicId": "topic_pike_storm_bell", "fromEarlierLoop": true },
+          "overrideLineIndex": 2,
+          "text": "Aye. He's still at the turn. I can warn the next wagon before it reaches the water. Fill your flask from the jar before you go."
+        }
+      ]
+    }
+  ],
+  "journalTopics": [
+    {
+      "id": "topic_poll_mill_round",
+      "title": "Poll’s mill round",
+      "category": "people",
+      "entryText": "Poll’s repair slate puts him at Bellhollow’s mill from Day 1 · 14:00 to 15:00. He works at the forge before and after the wheel repair. On a later loop, bring Bess’s dry sack straight to the mill cart during that hour for a quick handoff."
+    },
+    {
+      "id": "topic_orm_charcoal_order",
+      "title": "A tally for an empty bin",
+      "category": "intel",
+      "entryText": "Bess Orm’s charcoal is meant for Poll’s forge. Look for a single wheel track and black dust at the bend in Forest Path. Bess carries the sack into town herself at four in the afternoon (Day 1 · 16:00)."
+    },
+    {
+      "id": "topic_orm_alder_shelf",
+      "title": "Bess’s dry shelf",
+      "category": "places",
+      "entryText": "The wheel rut leads to the cart. Black flecks at the roots lead to a dry shelf under the alder. You can go straight there next loop. Lift the sack before Day 1 · 16:00 if you want to take it to Poll yourself."
+    },
+    {
+      "id": "topic_pike_rope_guide",
+      "title": "Where the storm bell catches",
+      "category": "intel",
+      "entryText": "The bell itself rings. A crooked guide tugs the rope against the beam before Orren can finish the pull. Set the guide square on the old nail marks. You can go straight to it next loop."
+    },
+    {
+      "id": "topic_pike_storm_bell",
+      "title": "A sound over the roofs",
+      "category": "people",
+      "entryText": "The new pull carried over Bellhollow, and a carter raised his hand. Orren remembers Vane fixing the storm bell after a flood and refusing the fee."
+    }
+  ]
+}

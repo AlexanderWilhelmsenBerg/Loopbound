@@ -12,21 +12,10 @@ import {
 import { skipDialogue, veteranTestGame } from "./helpers";
 import { D } from "../src/engine/num";
 
-function readEvocationFoundation(g: ReturnType<typeof veteranTestGame>) {
-  g.state.loop.currentRegionId = "village_bellhollow";
-  g.state.flags.sema_commission_known = true;
-  g.state.loop.resources.sema_archive_key = D(1);
-  expect(g.performAction("act_rare_magic_shelf", "m_open_magic_cabinet")).toBe(true);
-  g.advanceLoop(300); skipDialogue(g);
-  for (let i = 0; i < 4; i++) {
-    expect(g.performAction("act_read_magic_foundation_glyphs")).toBe(true);
-    g.advanceLoop(900);
-  }
-  g.state.flags.magic_reference_sources_legacy = true;
-  for (let i = 0; i < 4; i++) {
-    expect(g.performAction("act_read_magic_foundation_evocation")).toBe(true);
-    g.advanceLoop(900);
-  }
+function finish(g: ReturnType<typeof veteranTestGame>, action: string) {
+  expect(g.performAction(action), action).toBe(true);
+  g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec);
+  skipDialogue(g);
 }
 
 describe("automatic mastery, combat wall and knowledge-gated magic progression", () => {
@@ -180,8 +169,8 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
 
     // The amulet is a loop device, not a tutor. That used to be enforced by
     // stripping one event's effects at load time; the event is gone, so assert
-    // the property itself — walk the resolved content for anything at all that
-    // claims to teach the school, and expect only the manual on Sema's shelf.
+    // the property itself across the resolved content. Only the mill working
+    // now opens Mana Control.
     const flag = "school_manaControl_known";
     const setters: string[] = [];
     for (const event of g.content.storyEvents) {
@@ -203,23 +192,25 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
         }
       }
     }
-    expect(setters).toEqual(["act_sema_reference_scrolls/m_learn_manaControl_tier_1", "act_scroll_manaControl_trial/m_scroll_manaControl_trial"]);
+    expect(setters).toEqual(["act_scroll_manaControl_trial/m_scroll_manaControl_trial"]);
   });
 
-  it("requires a real book/tutor source before a school can be practiced", () => {
+  it("requires a real source and applied working before a school can be practiced", () => {
     const g = veteranTestGame();
+    g.state.flags.scroll_evocation_lead = true;
+    g.state.loop.currentRegionId = "ridge_beacon";
+    finish(g, "act_scroll_evocation_observe");
+    expect(g.startStudy("evocation")).toBe(false);
     g.state.loop.currentRegionId = "village_bellhollow";
-    readEvocationFoundation(g);
-
-    expect(g.performAction("act_sema_reference_scrolls", "m_learn_evocation_tier_1")).toBe(true);
-    g.advanceLoop(1900);
-
+    finish(g, "act_scroll_evocation_gather");
+    g.state.loop.currentRegionId = "ridge_beacon";
+    finish(g, "act_scroll_evocation_trial");
     expect(g.state.flags.school_evocation_known).toBe(true);
     expect(g.schoolUnlocked("evocation")).toBe(true);
     expect(g.startStudy("evocation")).toBe(true);
   });
 
-  it("lets practice fill a magic boundary but refuses to cross without the next spell or lesson", () => {
+  it("stops practice at a learned tier without banking XP for the next formula", () => {
     const g = veteranTestGame();
     g.state.flags.school_evocation_known = true;
 
@@ -227,16 +218,18 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
     expect(g.state.persistent.aptitude.evocation.level).toBe(1);
     expect(g.state.flags.magic_evocation_tier_2_known).not.toBe(true);
 
-    expect(g.startStudy("evocation")).toBe(true);
-    g.advanceLoop(200);
+    expect(g.state.persistent.aptitude.evocation.xp.eq(0)).toBe(true);
+    expect(g.startStudy("evocation")).toBe(false);
     expect(g.state.persistent.aptitude.evocation.level).toBe(1);
     expect(g.state.loop.activeTask).toBeNull();
 
-    g.state.loop.currentRegionId = "village_bellhollow";
-    readEvocationFoundation(g);
-    expect(g.performAction("act_sema_reference_scrolls", "m_learn_evocation_tier_2")).toBe(true);
-    g.advanceLoop(2500);
+    g.state.flags.scroll_evocation_tried = true;
+    g.state.loop.resources.scroll_evocation_supply = D(1);
+    g.state.loop.currentRegionId = "ridge_beacon";
+    finish(g, "act_scroll_evocation_reward");
     expect(g.state.flags.magic_evocation_tier_2_known).toBe(true);
+    expect(g.startStudy("evocation")).toBe(true);
+    g.stopStudy();
 
     g.grantAptitudeXp("evocation", 1_000, "instruction");
     expect(g.state.persistent.aptitude.evocation.level).toBe(2);
