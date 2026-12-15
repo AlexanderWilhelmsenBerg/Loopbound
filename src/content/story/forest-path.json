@@ -72,7 +72,7 @@
     {
       "id": "act_bind_bram_wound",
       "displayName": "Bind Bram’s wound",
-      "description": "His sash will do if you hold it in place while you tie it. Finish binding him and getting him onto Toren’s cart before Day 1 · 06:00.",
+      "description": "His sash will do if you hold it in place while you tie it. Finish binding him and getting him onto Toren’s cart before Day 1 · 18:00.",
       "regionId": "forest_path",
       "category": "Treat",
       "exertion": "Light",
@@ -106,7 +106,7 @@
     {
       "id": "act_help_bram_to_handcart",
       "displayName": "Help Toren lift Bram onto his handcart",
-      "description": "Toren has stopped with his game cart. Get Bram aboard before Day 1 · 06:00 so Toren can take him straight to Maren.",
+      "description": "Toren has stopped with his game cart. Get Bram aboard before Day 1 · 18:00 so Toren can take him straight to Maren.",
       "regionId": "forest_path",
       "category": "Utility",
       "exertion": "Moderate",
@@ -408,7 +408,7 @@
       "lines": [
         { "speaker": "narration", "text": "A man lies below the split yew. His satchel is wedged under his side. A name is stitched into the flap: Bram. His eyes stay closed when you say it." },
         { "speaker": "narration", "text": "Blood is soaking through his sash. You hear cart wheels and call up to the path." },
-        { "speaker": "toren", "text": "Is he still breathing? Tie that sash while I bring the cart down. I need him on it by the sixth bell if I’m to get him to Maren in time." },
+        { "speaker": "toren", "text": "Is he still breathing? Tie that sash while I bring the cart down. I need him on it by six this evening if I’m to get him to Maren in time." },
         { "speaker": "player", "text": "He is. Can you get the cart down through here?" },
         { "speaker": "toren", "text": "I'll get it as close as the ground allows. Stay with him while I fetch it." }
       ],
@@ -441,7 +441,7 @@
         {
           "condition": { "type": "journalTopic", "topicId": "topic_bram_wound", "fromEarlierLoop": true },
           "overrideLineIndex": 1,
-          "text": "You heard Toren call down for the sash here once. The exposed roots lead straight back to the bend. Take them down next time, before the sixth bell."
+          "text": "You heard Toren call down for the sash here once. The exposed roots lead straight back to the bend. Take them down next time, before six in the evening."
         }
       ]
     },
@@ -554,7 +554,7 @@
       "id": "topic_bram_wound",
       "category": "people",
       "title": "Bram on the Forest Path",
-      "entryText": "The name on the satchel was Bram. Bind the wound and get him onto Toren’s cart before the sixth bell. A fresh trail dressing would be quicker than folding his sash."
+      "entryText": "The name on the satchel was Bram. Bind the wound and get him onto Toren’s cart before six in the evening. A fresh trail dressing would be quicker than folding his sash."
     },
     {
       "id": "topic_bram_aftermath",

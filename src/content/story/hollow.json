@@ -6,7 +6,7 @@
     {
       "id": "act_search_hollow",
       "displayName": "Search the mossy hollow",
-      "description": "Something glinted when the torchlight passed.",
+      "description": "Something glinted among the roots.",
       "regionId": "amulet_hollow",
       "hidden": true,
       "repeatable": false,
@@ -1225,7 +1225,7 @@
         },
         {
           "type": "log",
-          "text": "The abduction begins again. What you know survives; the night itself does not."
+          "text": "The abduction begins again. What you know survives; the day itself starts over."
         }
       ]
     },
@@ -1702,6 +1702,9 @@
       ],
       "effects": [
         {
+          "type": "beginLoopClock"
+        },
+        {
           "type": "setFlag",
           "flag": "wore_amulet_once",
           "value": true
@@ -1805,7 +1808,7 @@
       "lines": [
         {
           "speaker": "narration",
-          "text": "You track them to a mossy hollow deep in the woods before you lose the torchlight. Your legs are shaking. Your palms are cut."
+          "text": "You track them to a mossy hollow deep in the woods before you lose sight of them. Your legs are shaking. Your palms are cut."
         },
         {
           "speaker": "narration",
@@ -1819,7 +1822,7 @@
       "lines": [
         {
           "speaker": "narration",
-          "text": "The amulet is cold in your palm. Colder than the night is. A flat grey stone in a setting of tarnished silver, humming very faintly, like a struck bell heard from underwater."
+          "text": "The amulet is cold in your palm. Colder than the air under the trees. A flat grey stone in a setting of tarnished silver, humming very faintly, like a struck bell heard from underwater."
         },
         {
           "speaker": "player",
@@ -1843,7 +1846,7 @@
                 },
                 {
                   "type": "log",
-                  "text": "You pocket it. Torchlight sweeps the hollow — there is no later. It's now or never."
+                  "text": "You pocket it. A boot scuffs the roots — there is no later. It's now or never."
                 }
               ]
             }
@@ -1872,7 +1875,7 @@
       "lines": [
         {
           "speaker": "narration",
-          "text": "The clasp clicks shut against your collarbone — and the bandits step out of the dark, and there is nowhere to run."
+          "text": "The clasp clicks shut against your collarbone — and the bandits step out from behind the trees, and there is nowhere to run."
         },
         {
           "speaker": "bandit",
@@ -1888,7 +1891,7 @@
         },
         {
           "speaker": "narration",
-          "text": "You wake at the exact moment you first put it on. Same cold clasp. Same boots in the underbrush. Same night — but not the same you.",
+          "text": "You wake at the exact moment you first put it on. Same cold clasp. Same boots in the underbrush. Same noon sun through the leaves. This time you know what happens next.",
           "choices": [
             {
               "text": "Open your eyes.",
@@ -1909,7 +1912,7 @@
       "lines": [
         {
           "speaker": "narration",
-          "text": "Loop {loop}. The clasp clicks shut. The night takes a breath. Somewhere out there, {friend} is being taken again."
+          "text": "Loop {loop}. The clasp clicks shut. Noon light catches on the wet roots. Somewhere out there, {friend} is being taken again."
         }
       ],
       "loopVariants": [

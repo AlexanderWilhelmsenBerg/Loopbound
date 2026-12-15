@@ -24,7 +24,7 @@
     {
       "id": "act_ask_poll_about_charcoal",
       "displayName": "Ask Poll about Bess’s charcoal",
-      "description": "Poll is checking Bess Orm’s chalk tally against the fuel book beside his forge.",
+      "description": "Poll is checking Bess Orm’s chalk tally against the fuel book. He carries it between jobs.",
       "regionId": "village_bellhollow",
       "category": "Social",
       "exertion": "None",
@@ -42,6 +42,24 @@
         "baseTimeCostSec": 300,
         "mastery": { "taskRepGain": 0, "groupRepGain": 0 },
         "grants": [{ "type": "setFlag", "flag": "orm_charcoal_order_known", "value": true }]
+      }]
+    },
+    {
+      "id": "act_read_poll_mill_slate",
+      "displayName": "Read the mill’s repair slate",
+      "description": "A chalk slate hangs by the mill door. Its last line is for a grain cart with a split wheel.",
+      "regionId": "village_bellhollow",
+      "category": "Search",
+      "exertion": "None",
+      "persistence": ["persistentCompletion"],
+      "repeatable": false,
+      "methods": [{
+        "id": "m_read_mill_slate",
+        "label": "Look over the mill’s repair slate",
+        "primaryStat": "muscleMemory:investigation",
+        "animationCategory": "study_solo",
+        "baseTimeCostSec": 60,
+        "mastery": { "taskRepGain": 0, "groupRepGain": 0 }
       }]
     },
     {
@@ -84,7 +102,7 @@
     {
       "id": "act_fetch_orm_charcoal",
       "displayName": "Collect Bess’s charcoal from the alder",
-      "description": "Under the alder roots there’s a shelf above the runoff. Bess takes the sack to town herself at Day 1 · 04:00. Finish collecting it before then.",
+      "description": "Under the alder roots there’s a shelf above the runoff. Bess takes the sack to town herself at Day 1 · 16:00. Finish collecting it before then.",
       "regionId": "forest_path",
       "category": "Gather",
       "exertion": "Moderate",
@@ -102,7 +120,7 @@
         "baseTimeCostSec": 180,
         "mastery": { "taskRepGain": 0, "groupRepGain": 0 },
         "requirements": [{ "type": "loopFlag", "flag": "orm_shelf_closed_this_loop", "equals": false }],
-        "lockedHint": "Bess has taken the sack to town. Use the alder path before Day 1 · 04:00 next loop.",
+        "lockedHint": "Bess has taken the sack to town. Use the alder path before Day 1 · 16:00 next loop.",
         "grants": [
           { "type": "resource", "resourceId": "orm_charcoal_sack", "amount": 1 },
           { "type": "setLoopFlag", "flag": "orm_sack_collected_this_loop", "value": true }
@@ -112,7 +130,7 @@
     {
       "id": "act_deliver_orm_charcoal",
       "displayName": "Bring Bess’s charcoal to Poll",
-      "description": "Set the dry sack down by the forge. Poll can get his fire going and heat the ironwork waiting on his bench.",
+      "description": "Hand Poll the dry sack so he can heat the ironwork waiting at his forge.",
       "regionId": "village_bellhollow",
       "category": "Social",
       "exertion": "None",
@@ -123,10 +141,29 @@
       ],
       "methods": [{
         "id": "m_deliver_orm_sack",
-        "label": "Set the charcoal beside Poll’s forge",
+        "label": "Set the charcoal down beside Poll",
         "primaryStat": "instruction:fieldwork",
         "animationCategory": "gather",
         "baseTimeCostSec": 240,
+        "committed": true,
+        "mastery": { "taskRepGain": 0, "groupRepGain": 0 },
+        "costs": [{ "resourceId": "orm_charcoal_sack", "amount": 1 }],
+        "grants": [
+          { "type": "resource", "resourceId": "food_ration", "amount": 1 },
+          { "type": "setLoopFlag", "flag": "orm_sack_delivered_this_loop", "value": true }
+        ]
+      }, {
+        "id": "m_deliver_orm_sack_on_mill_round",
+        "label": "Hand Poll the sack by the mill cart",
+        "discoveredIf": [
+          { "type": "journalTopic", "topicId": "topic_poll_mill_round", "fromEarlierLoop": true }
+        ],
+        "requirements": [
+          { "type": "loopFlag", "flag": "poll_at_mill", "equals": true }
+        ],
+        "primaryStat": "instruction:fieldwork",
+        "animationCategory": "gather",
+        "baseTimeCostSec": 60,
         "committed": true,
         "mastery": { "taskRepGain": 0, "groupRepGain": 0 },
         "costs": [{ "resourceId": "orm_charcoal_sack", "amount": 1 }],
@@ -203,6 +240,30 @@
     }
   ],
   "storyEvents": [
+    {
+      "id": "evt_poll_starts_mill_repair",
+      "hideActivity": true,
+      "trigger": { "type": "inLoopBoundary", "sec": 7200 },
+      "effects": [{ "type": "setLoopFlag", "flag": "poll_at_mill", "value": true }]
+    },
+    {
+      "id": "evt_poll_finishes_mill_repair",
+      "hideActivity": true,
+      "trigger": { "type": "inLoopBoundary", "sec": 10800 },
+      "effects": [
+        { "type": "setLoopFlag", "flag": "poll_at_mill", "value": false },
+        { "type": "setLoopFlag", "flag": "mill_cart_repaired", "value": true }
+      ]
+    },
+    {
+      "id": "evt_poll_mill_slate_seen",
+      "hideActivity": true,
+      "trigger": { "type": "actionPerformed", "actionId": "act_read_poll_mill_slate" },
+      "effects": [
+        { "type": "grantJournal", "topicId": "topic_poll_mill_round" },
+        { "type": "log", "text": "Poll’s chalk runs into the edge of the slate. ‘Grain cart at the mill, two to three. Back to the forge after.’" }
+      ]
+    },
     {
       "id": "evt_poll_charcoal_order",
       "trigger": { "type": "actionPerformed", "actionId": "act_ask_poll_about_charcoal" },
@@ -286,14 +347,14 @@
       "lines": [
         { "speaker": "poll", "text": "Bess marked the load ready. I've scraped the bottom of the bin twice. It's still empty." },
         { "speaker": "player", "text": "Should I go and see where she got to?" },
-        { "speaker": "poll", "text": "Follow the Forest Path. A single wheel track, black dust at the bend. Get the sack before fourth bell and I can heat this pin while she sorts out her wheel. She'll carry it in herself after that." }
+        { "speaker": "poll", "text": "Follow the Forest Path. A single wheel track, black dust at the bend. Get the sack before four this afternoon and I can heat this pin while she sorts out her wheel. She'll carry it in herself after that." }
       ]
     },
     {
       "id": "dlg_poll_charcoal_order_late",
       "pausesSim": true,
       "lines": [
-        { "speaker": "poll", "text": "Fourth bell’s gone. I can put the tally down. Bess carries the sack in herself once the road gets busy." },
+        { "speaker": "poll", "text": "Four's gone by. I can put the tally down. Bess carries the sack in herself once the road gets busy." },
         { "speaker": "player", "text": "Where would I have caught her earlier?" },
         { "speaker": "poll", "text": "The bend in Forest Path. Look for one wheel track and the black dust. Get the sack to me before the orders pile up and I can put a few pins in the fire together." }
       ]
@@ -380,16 +441,22 @@
   ],
   "journalTopics": [
     {
+      "id": "topic_poll_mill_round",
+      "title": "Poll’s mill round",
+      "category": "people",
+      "entryText": "Poll’s repair slate puts him at Bellhollow’s mill from Day 1 · 14:00 to 15:00. He works at the forge before and after the wheel repair. On a later loop, bring Bess’s dry sack straight to the mill cart during that hour for a quick handoff."
+    },
+    {
       "id": "topic_orm_charcoal_order",
       "title": "A tally for an empty bin",
       "category": "intel",
-      "entryText": "Bess Orm’s charcoal is meant for Poll’s forge. Look for a single wheel track and black dust at the bend in Forest Path. Bess carries the sack into town herself at the fourth bell (Day 1 · 04:00)."
+      "entryText": "Bess Orm’s charcoal is meant for Poll’s forge. Look for a single wheel track and black dust at the bend in Forest Path. Bess carries the sack into town herself at four in the afternoon (Day 1 · 16:00)."
     },
     {
       "id": "topic_orm_alder_shelf",
       "title": "Bess’s dry shelf",
       "category": "places",
-      "entryText": "The wheel rut leads to the cart. Black flecks at the roots lead to a dry shelf under the alder. You can go straight there next loop. Lift the sack before Day 1 · 04:00 if you want to take it to Poll yourself."
+      "entryText": "The wheel rut leads to the cart. Black flecks at the roots lead to a dry shelf under the alder. You can go straight there next loop. Lift the sack before Day 1 · 16:00 if you want to take it to Poll yourself."
     },
     {
       "id": "topic_pike_rope_guide",

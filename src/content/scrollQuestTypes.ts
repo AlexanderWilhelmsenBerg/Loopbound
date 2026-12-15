@@ -1,6 +1,6 @@
 import type { ActionMethod, Condition } from "../model/content";
 import type { SchoolId } from "../model/types";
-import { formatAbsoluteDayTime } from "../engine/deadlines";
+import { formatWorldTime } from "../engine/worldTime";
 
 export interface QuestBeat {
   regionId: string;
@@ -38,7 +38,7 @@ export interface FieldAppointment {
   open?: { hour: number; scene: string; before?: string };
 }
 
-const bell = (hour: number) => formatAbsoluteDayTime(hour * 3600);
+const bell = (hour: number) => formatWorldTime(hour * 3600);
 
 export function reopensToday({ open, close }: FieldAppointment): boolean {
   return !!open && !!close && open.hour > close.hour;
@@ -82,8 +82,17 @@ export function appointmentRestrictions(prefix: string, appointment: FieldAppoin
 }
 
 /** Public scenery follows the clock even after the player has earned both scrolls. */
-export function appointmentScene({ open, close }: FieldAppointment, elapsedSec: number): string | undefined {
+export function appointmentStage({ open, close }: FieldAppointment, elapsedSec: number) {
   const hour = elapsedSec / 3600;
-  if (close && hour >= close.hour && (!open || open.hour < close.hour || hour < open.hour)) return close.scene;
-  if (open) return hour >= open.hour ? open.scene : open.before;
+  if (close && hour >= close.hour && (!open || open.hour < close.hour || hour < open.hour)) return "closed";
+  if (open && hour >= open.hour) return "open";
+  return "before";
+}
+
+export function appointmentScene(appointment: FieldAppointment, elapsedSec: number): string | undefined {
+  switch (appointmentStage(appointment, elapsedSec)) {
+    case "closed": return appointment.close?.scene;
+    case "open": return appointment.open?.scene;
+    case "before": return appointment.open?.before;
+  }
 }

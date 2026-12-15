@@ -844,7 +844,7 @@
     {
       "id": "wizard_tower_inner",
       "displayName": "The Ritual Chamber",
-      "description": "Concentric rings of living glyphwork, and at their center — {friend}, suspended in amber light.",
+      "description": "An octagonal stone chamber beyond the tower gate.",
       "unlockCondition": [
         {
           "type": "loopFlag",

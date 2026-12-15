@@ -1,3 +1,4 @@
+import { formatWorldTime } from "../engine/worldTime";
 import { useEffect, useRef, useState } from "react";
 import { game, useGameRev } from "./gameInstance";
 import { fmt, fmtLoopTime } from "../engine/num";
@@ -610,14 +611,6 @@ function CharacterPanel() {
   );
 }
 
-function formatWorldClock(sec: number): string {
-  const elapsed = Math.max(0, Math.floor(sec));
-  const day = Math.floor(elapsed / 86400) + 1;
-  const hour = Math.floor((elapsed % 86400) / 3600);
-  const minute = Math.floor((elapsed % 3600) / 60);
-  return `Day ${day} · ${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
-}
-
 function TopBar({ inert = false, onReset }: { inert?: boolean; onReset: () => void }) {
   useGameRev();
   const g = game();
@@ -646,7 +639,9 @@ function TopBar({ inert = false, onReset }: { inert?: boolean; onReset: () => vo
           className="res-chip world-clock"
           title="World time — advances while you act, travel or study; idle menu time does not count."
         >
-          {formatWorldClock(loop.inLoopClockSec)}
+          {g.state.flags.wore_amulet_once
+            ? formatWorldTime(loop.inLoopClockSec)
+            : "Before noon"}
         </span>
         {catastropheForecast &&
           catastropheForecast.stage !== "unknown" &&

@@ -25,7 +25,7 @@ test("boots, selects a character, and navigates the main screens", async ({ page
   await expect(page.getByText("Time is waiting", { exact: false })).toBeVisible();
   await expect(nav.getByRole("button", { name: /Skills|Learning/ })).toHaveCount(0);
   await expect(page.getByText("Swordsmanship", { exact: true })).toHaveCount(0);
-  await expect(page.locator(".world-clock")).toHaveText("Day 1 · 00:00");
+  await expect(page.locator(".world-clock")).toHaveText("Before noon");
   await expect(page.locator(".doom")).toHaveCount(0);
 
   await nav.getByRole("button", { name: /Routes/ }).click();
@@ -1295,15 +1295,15 @@ test("Slice 11 deadline knowledge stays safe, strict and accessible at 400px / 1
 
   await importCurrent();
   await expect(page.locator(".rescue-status")).toContainText("terminal timing unknown");
-  await expect(page.getByText("Day 2 · 12:00", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Day 3 · 00:00", { exact: true })).toHaveCount(0);
   await expect(page.locator(".catastrophe-forecast")).toHaveCount(0);
 
   save.flags.ritual_layout_memorized = true;
   await importCurrent();
   await expect(page.locator(".rescue-status")).toContainText(
-    "Terminal lock comes in the later phase of the second day.",
+    "Terminal lock comes at the end of the second day.",
   );
-  await expect(page.getByText("Day 2 · 12:00", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Day 3 · 00:00", { exact: true })).toHaveCount(0);
 
   save.flags.deadline_terminal_exact_known = true;
   if (!save.persistent.journal.topics.includes("knowledge_terminal_coupling_exact")) {
@@ -1311,8 +1311,8 @@ test("Slice 11 deadline knowledge stays safe, strict and accessible at 400px / 1
   }
   await importCurrent();
   const rescue = page.locator(".rescue-status");
-  await expect(rescue).toHaveAttribute("aria-label", /complete before Day 2 · 12:00/);
-  await expect(rescue).toContainText("complete before Day 2 · 12:00");
+  await expect(rescue).toHaveAttribute("aria-label", /complete before Day 3 · 00:00/);
+  await expect(rescue).toContainText("complete before Day 3 · 00:00");
 
   const confront = page.locator(".action-row", { hasText: "Confront Aldous Vane" });
   await expect(confront).toContainText("Too late — completion would reach or pass the known deadline.");

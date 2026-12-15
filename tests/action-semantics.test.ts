@@ -33,6 +33,7 @@ const expectedActions: Record<string, ExpectedSemantics> = {
   act_practice_sorting_leaf_cuts: ["Train", "None", ["persistentProgress"]],
   act_practice_tracks_with_toren: ["Train", "None", ["persistentProgress"]],
   act_ask_poll_about_charcoal: ["Social", "None", ["persistentCompletion"]],
+  act_read_poll_mill_slate: ["Search", "None", ["persistentCompletion"]],
   act_follow_orm_cart: ["Search", "Light", ["persistentCompletion"]],
   act_fetch_orm_charcoal: ["Gather", "Moderate", ["loopLocalPhysicalOutcome"]],
   act_deliver_orm_charcoal: ["Social", "None", ["loopLocalPhysicalOutcome"]],
@@ -267,7 +268,7 @@ describe("Slice 2 action semantics", () => {
 
   it("classifies the complete action inventory exactly", () => {
     const content = loadContent();
-    expect(Object.keys(expectedActions)).toHaveLength(199);
+    expect(Object.keys(expectedActions)).toHaveLength(200);
     expect(Object.keys(content.actions).sort()).toEqual(Object.keys(expectedActions).sort());
 
     for (const [id, [category, exertion, persistence]] of Object.entries(expectedActions)) {

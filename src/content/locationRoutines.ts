@@ -5,7 +5,7 @@ export const locationRoutines: Readonly<Record<string, readonly [string, string,
   village_bellhollow: [
     "The baker shakes yesterday’s flour out of a cloth. Across the square Sema sets his inkstone to soak.",
     "Two neighbours argue about a bent hinge over the clatter of the market.",
-    "A stallholder folds an awning. At the study hall, Sema brings his work to the window for the last of the light.",
+    "A stallholder folds an awning. At the study hall, Sema brings his work to the window to check the edges of a rubbing.",
   ],
   amulet_hollow: [
     "A wren works the wet moss. Water drips into the spring one drop at a time.",
@@ -23,8 +23,8 @@ export const locationRoutines: Readonly<Record<string, readonly [string, string,
     "The sacks are stacked clear of the ground. A mouse noses at a loose thread.",
   ],
   witch_clearing: [
-    "A hare holds one forefoot off the ground. The witch slips a peg through the wicker gate. “Till the third bell,” she says.",
-    "The hare noses the wicker. The witch lays a clean cloth by the gate, ready to take the binding off at the third bell.",
+    "A hare holds one forefoot off the ground. The witch slips a peg through the wicker gate. “Till three,” she says.",
+    "The hare noses the wicker. The witch lays a clean cloth by the gate, ready to take the binding off at three in the afternoon.",
     "A washcloth dries on the sill. A brown moth is trying to get under it.",
   ],
   slate_quarry: [
@@ -38,6 +38,16 @@ export const bellhollowErrandRoutines = {
   charcoal: "Poll’s coals glow under the shutters. He draws a red hinge pin from the fire.",
   bell: "The carters know they can hear Orren’s warning from the north road. One takes his wagon off its blocks.",
 };
+
+export const pollMillScenes = {
+  broken: "A grain cart leans on a block outside the mill. One wheel has split at the hub. There’s a chalk slate by the door.",
+  working: "Poll has his knee against the wheel. He taps the new hub home and holds the rim up to see if it runs true.",
+  mended: "Two fresh wheel tracks lead from the mill to the barn. The cart is standing level again.",
+  forgeAway: "Poll’s hammer hook is empty. He’s taken his tools down to the mill.",
+  scheduled: "You remember the repair slate. Poll works at the mill from 14:00 to 15:00 on Day 1.",
+};
+
+export const bessAtShelf = "Bess rolls the sack onto its seam under the alder and picks a splinter out of the wheel hub.";
 
 export const bramRescueRoutines = {
   forest: "Toren’s cart has left two narrow tracks in the verge. A corner of the cloth he spread on the boards is caught on a thorn.",

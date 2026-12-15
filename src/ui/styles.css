@@ -227,7 +227,7 @@ button.small { min-height: 34px; padding: 4px 10px; font-size: 0.86em; }
    once the prose beside it has gone too. 6x rather than 4x: it is the smallest
    integer scale that clears the deficit. */
 .status-strip { padding: 10px 14px; }
-.status-strip .sprite-dock canvas { width: 72px; height: 84px; }
+.status-strip .sprite-dock canvas { width: 72px; height: 72px; }
 
 /* ---- health --------------------------------------------------------------- */
 
@@ -423,7 +423,7 @@ button.small.supply-use {
 @media (max-width: 430px) {
   .status-strip { padding-left: 10px; padding-right: 10px; }
   .region-head { gap: 9px; }
-  .status-strip .sprite-dock canvas { width: 60px; height: 70px; }
+  .status-strip .sprite-dock canvas { width: 60px; height: 60px; }
   .health-status-line { align-items: flex-start; }
   .needs-grid { grid-template-columns: 1fr; }
   .supply-row { align-items: flex-start; }
@@ -786,11 +786,20 @@ button.task-button.running:disabled { opacity: 1; border-color: var(--task-fill)
   border: 1px solid var(--accent-soft);
   border-radius: 14px 14px 0 0;
   width: 100%; max-width: 640px;
+  max-height: 100%; overflow-y: auto;
   padding: 18px;
   padding-bottom: calc(18px + env(safe-area-inset-bottom));
   display: flex; flex-direction: column; gap: 12px;
 }
 @media (min-width: 860px) { .dialogue-box { border-radius: 14px; } }
+.cast-portrait {
+  flex: none;
+  border-bottom: 2px solid var(--accent-soft);
+  background: radial-gradient(ellipse at bottom, var(--accent-soft), transparent 74%);
+}
+.dialogue-speech .cast-portrait, .location-routine .cast-portrait { float: left; margin-right: 10px; }
+.journal-person .cast-portrait { float: right; margin-left: 8px; }
+.dialogue-speech .speaker { margin-bottom: 8px; }
 .dialogue-box .speaker { color: var(--accent); font-weight: 700; font-family: var(--font); }
 .dialogue-box .line { font-family: var(--font); font-size: 1.06em; line-height: 1.55; }
 .dialogue-box .choices { display: flex; flex-direction: column; gap: 8px; }
@@ -849,13 +858,31 @@ button.task-button.running:disabled { opacity: 1; border-color: var(--task-fill)
 .charselect .genders { display: flex; gap: 16px; }
 .charselect .genders button { min-width: 140px; min-height: 60px; font-size: 1.05em; }
 
+.blade-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr));
+  gap: 8px;
+}
+.blade-choices button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: .25em;
+  padding: .5em;
+  overflow-wrap: anywhere;
+}
+.blade-choices button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
 /* ---- sprite ---------------------------------------------------------------------------------- */
 
 .sprite-dock { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-/* The frames are a 12x14 pixel map under image-rendering: pixelated, so only
-   integer scales are honest — 96x112 is 8x. The loop summary keeps it: there
-   the drawing of the body is the point. */
-.sprite-dock canvas { image-rendering: pixelated; width: 96px; height: 112px; }
+.pixel-art { image-rendering: pixelated; }
+.sprite-dock canvas { image-rendering: pixelated; width: 96px; height: 96px; }
 
 .offline-banner {
   background: var(--bg-raise2); border: 1px solid var(--accent-soft); border-radius: 10px;

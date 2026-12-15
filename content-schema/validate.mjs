@@ -33,7 +33,7 @@ const EFFECT_TYPES = new Set([
   "setFlag", "setLoopFlag", "showDialogue", "grantLore", "grantJournal",
   "unlockAction", "unlockRegion", "grantResource", "grantAptitudeXp",
   "grantMuscleMemory", "grantRecipe", "raiseSkillCeilingAtLeast", "teachMagicSense", "magicInstability", "transitionLoopState",
-  "interruptActiveTask", "forceAction", "scheduleBoundary", "endLoop", "log", "notable",
+  "interruptActiveTask", "forceAction", "beginLoopClock", "scheduleBoundary", "endLoop", "log", "notable",
   "playMusicCue", "achievement",
 ]);
 const CONDITION_TYPES = new Set([
@@ -1033,7 +1033,7 @@ function checkReferences(packs) {
       if (evt.trigger?.type === "catastropheDeadlineReached") {
         need(catastropheProfiles, evt.trigger.profileId, file, `event ${evt.id}`, "catastrophe profile");
         for (const effect of evt.effects ?? []) {
-          if (effect.type === "transitionLoopState" || effect.type === "interruptActiveTask" || effect.type === "forceAction" || effect.type === "scheduleBoundary" || effect.type === "endLoop") {
+          if (effect.type === "transitionLoopState" || effect.type === "interruptActiveTask" || effect.type === "forceAction" || effect.type === "scheduleBoundary" || effect.type === "beginLoopClock" || effect.type === "endLoop") {
             err(file, `event ${evt.id}: catastropheDeadlineReached hooks cannot escape or mutate physical expiry`);
           }
         }

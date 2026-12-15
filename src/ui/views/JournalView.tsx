@@ -10,6 +10,7 @@ import { game, useGameRev } from "../gameInstance";
 import { fmtLoopTime } from "../../engine/num";
 import { resolveDeadlineProjection, safeDeadlineTimestampText } from "../../engine/deadlines";
 import { journalQuestEntries, type JournalQuestEntry } from "../journalQuestView";
+import { CastPortrait } from "../CastSprite";
 import { journalPeopleEntries } from "../journalPeopleView";
 import "./journal.css";
 
@@ -71,6 +72,7 @@ function PeoplePage({ onOpenRoute }: Pick<JournalLinks, "onOpenRoute">) {
       {matches.length === 0 && <p className="dim">{people.length ? "No names match." : "Names you learn will appear here."}</p>}
       {matches.map(({ id, name, friend, meeting, place, notes }) => (
         <section key={id} className="card journal-person" aria-label={name}>
+          {meeting && <CastPortrait actor={id} />}
           <h3>{name}</h3>
           {friend && <p>My best friend</p>}
           {meeting && (

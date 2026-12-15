@@ -4,7 +4,7 @@ export const scrollQuestSecondHalf: ScrollQuestSpec[] = [
   {
     school: "magitek",
     appointment: {
-      routine: "The ferryman is making the market calls by hand. He can spare the landing between the seventh bell, when the last market passengers step off, and the tenth, when he starts the return crossings.",
+      routine: "The ferryman is making the market calls by hand. He can spare the landing between seven in the evening, when the last market passengers step off, and ten, when he starts the return crossings.",
       open: {
         hour: 7,
         before: "The ferryman is taking market passengers across. A chalk arrow under the hood marks the flood hammer he wants you to inspect.",

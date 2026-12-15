@@ -3,6 +3,8 @@ import { MagicSensation } from "./MagicSensation";
 import { FieldLeads } from "./FieldLeads";
 import { LocationRoutine } from "./LocationRoutine";
 import { BellhollowMap } from "../maps/BellhollowMap";
+import { HollowMap } from "../maps/HollowMap";
+import { TowerMap } from "../maps/TowerMap";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { Game } from "../../engine/Game";
 import { isRetainedTask } from "../../engine/taskMemory";
@@ -52,6 +54,8 @@ export function WorldView({ focusAction }: { focusAction?: string }) {
       <StoryLog />
 
       <BellhollowMap />
+      <HollowMap />
+      <TowerMap />
       <RegionKnowledge />
       <FieldLeads hereOnly />
 
@@ -356,7 +360,7 @@ function CompoundRow({ sequence, focusAction }: {
   const finishing = running?.id === finish.id;
   const controls = `steps-${sequence.id}`;
   return (
-    <section className="compound-row" aria-label="Learned sequences">
+    <section id={"world-sequence-" + sequence.id} className="compound-row" aria-label="Learned sequences" tabIndex={-1}>
       <strong>Learned sequence</strong>
       <div className="action-desc">{sequence.description}</div>
       <TaskButton action={finishing ? finish : prep} methodId={running?.methodId}

@@ -1,6 +1,6 @@
 import { Decimal, D } from "./num";
 import type { GameState, SchoolId } from "../model/types";
-import { ALL_SCHOOLS, emptyPersistent } from "../model/types";
+import { ALL_SCHOOLS, BLADE_STYLES, emptyPersistent } from "../model/types";
 import { repairSkillCompetenceProgress } from "./skills";
 
 export const SAVE_VERSION = 1;
@@ -227,6 +227,7 @@ function repair(state: GameState): void {
     textScale: 1,
   };
   state.settings = { ...defaults, ...(state.settings ?? {}) };
+  if (!BLADE_STYLES.includes(state.settings.bladeStyle)) state.settings.bladeStyle = "steel";
   // textScale is written straight into a CSS custom property; an imported 999
   // or -1 would leave no in-app way back except wiping the save.
   const scale = Number(state.settings.textScale);

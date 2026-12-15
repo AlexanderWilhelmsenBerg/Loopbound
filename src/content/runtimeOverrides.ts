@@ -1086,7 +1086,7 @@ function validateStoryEventArchitecture(content: Partial<ContentIndex>): void {
       }
       if (
         trigger.type === "catastropheDeadlineReached" &&
-        (effect.type === "transitionLoopState" || effect.type === "interruptActiveTask" || effect.type === "forceAction" || effect.type === "scheduleBoundary" || effect.type === "endLoop")
+        (effect.type === "transitionLoopState" || effect.type === "interruptActiveTask" || effect.type === "forceAction" || effect.type === "scheduleBoundary" || effect.type === "beginLoopClock" || effect.type === "endLoop")
       ) {
         throw new Error(`${where} cannot mutate/escape physical catastrophe expiry.`);
       }

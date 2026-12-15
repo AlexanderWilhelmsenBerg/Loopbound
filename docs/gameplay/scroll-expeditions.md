@@ -49,10 +49,10 @@ deadline knowledge the character has earned.
 
 | School | First lead | Working site | Fresh material | Working hours |
 | --- | --- | --- | --- | --- |
-| Life | Maren, after you learn her trail dressing by making it | Witch’s Clearing | Pulse-root above the Hollow spring | 03:00, the witch releases the hare |
-| Evocation | The cart road’s missing light | Ridge Beacon | Spare fireglass in Bellhollow | Before 03:00 or from 06:00. The watchkeeper guides carts around the bend between those bells. |
+| Life | Maren, after you learn her trail dressing by making it | Witch’s Clearing | Pulse-root above the Hollow spring | Until 15:00, when the witch releases the hare |
+| Evocation | The cart road’s missing light | Ridge Beacon | Spare fireglass in Bellhollow | Before 15:00 or from 18:00. The watchkeeper guides carts around the bend during that gap. |
 | Mana Control | Bellhollow’s mill apprentice | Old Mill | Willow wedge from the Hollow | All day in the side run while the miller grinds. |
-| Magitek | Poll in Bellhollow | Birch Bell Relay | A fitting from Poll | Day 1, 07:00–10:00 between market crossings. |
+| Magitek | Poll in Bellhollow | Birch Bell Relay | A fitting from Poll | Day 1, 19:00–22:00 between market crossings. |
 | Transmutation | Bellhollow’s damaged maker’s mark | Slate Quarry | A sample from the Hollow | All day at the assayer’s bench while the crew weighs stone. |
 | Mana Fusion | The stolen bandit notes after Evocation I and Mana Control I | Charcoal Ring | Matched slips from the camp | Available throughout the loop at the unattended seal |
 

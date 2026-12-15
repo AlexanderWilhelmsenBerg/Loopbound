@@ -8,7 +8,7 @@ export const journalPeople: Readonly<Record<string, { rememberedName: string; to
   maren: { rememberedName: "Maren", topics: ["topic_maren_wild_herb_commission", "topic_maren_leaf_cuts", "topic_technique_mycology", "topic_technique_herbology", "topic_technique_alchemy"] },
   nella: { rememberedName: "Nella", topics: ["topic_bram_courier", "topic_bram_nella_intro"] },
   orren_pike: { rememberedName: "Orren", topics: ["topic_pike_rope_guide", "topic_pike_storm_bell"] },
-  poll: { rememberedName: "Poll", topics: ["topic_orm_charcoal_order"] },
+  poll: { rememberedName: "Poll", topics: ["topic_orm_charcoal_order", "topic_poll_mill_round"] },
   sema: { rememberedName: "Sema", topics: ["topic_sema_commission", "topic_sema_reading_table_leads", "topic_sema_glyphs_i", "topic_sema_glyphs_ii", "topic_tower_counterstroke"] },
   serah: { rememberedName: "Serah", topics: ["topic_serah_measure", "topic_serah_listening_step", "topic_technique_swordsmanship"] },
   toren: { rememberedName: "Toren", topics: ["topic_field_dressing", "topic_technique_tracking", "topic_technique_hunting"] },

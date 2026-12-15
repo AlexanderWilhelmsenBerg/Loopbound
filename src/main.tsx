@@ -1,6 +1,7 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./ui/App";
+import { PlayerAnimationProvider } from "./ui/Sprite";
 import { LoopboundGame } from "./engine/LoopboundGame";
 import { loadContent } from "./content";
 import { prepareEditableContent } from "./content/editableContent";
@@ -33,7 +34,9 @@ async function boot() {
   const root = createRoot(document.getElementById("root")!);
   root.render(
     <React.StrictMode>
-      <App />
+      <PlayerAnimationProvider>
+        <App />
+      </PlayerAnimationProvider>
     </React.StrictMode>
   );
 }
