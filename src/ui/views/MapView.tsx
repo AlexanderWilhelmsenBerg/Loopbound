@@ -4,6 +4,7 @@ import { campWatchForecast } from "../../engine/campWatch";
 import { campRouteAdvisory, orchardAfterTheRaid } from "../worldIntel";
 import { findKnownRoute } from "../knownRoute";
 import { MapViewport } from "../maps/MapViewport";
+import towerExterior from "../art/tower/tower-exterior.png";
 import { fmtLoopTime } from "../../engine/num";
 import { allConditionsMet } from "../../engine/conditions";
 import { regionKnown, regionUnlocked } from "../../engine/LoopManager";
@@ -71,6 +72,7 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
     positions[region.id] = region.mapPosition ?? fallbackPoint(index);
   });
 
+  const towerPoint = positions.wizard_tower_outer;
   const [selectedId, setSelectedId] = useState(initialRegionId ?? loop.currentRegionId);
   const focusRouteDetails = useRef(initialRegionId !== undefined);
   const routeDetailsHeading = useRef<HTMLHeadingElement>(null);
@@ -213,6 +215,11 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
             </pattern>
           </defs>
           <rect x={atlas.x} y={atlas.y} width={atlas.width} height={atlas.height} fill="url(#map-grid)" />
+
+          {towerPoint && (
+            <image href={towerExterior} x={towerPoint.x + 54} y={towerPoint.y + 6}
+              width="90" height="60" className="pixel-art" data-map-art="tower" aria-hidden="true" pointerEvents="none" />
+          )}
 
           {edges.map((edge) => {
             const a = positions[edge.from];

@@ -31,6 +31,7 @@ export const rememberedTaskEvidence: Record<string, TaskEvidence[]> = {
   act_maren_request_wild_herbs: [flag("maren_wild_herbs_requested")],
   act_compare_leaf_cuts_with_maren: [topic("topic_maren_leaf_cuts")],
   act_ask_poll_about_charcoal: [flag("orm_charcoal_order_known")],
+  act_read_poll_mill_slate: [topic("topic_poll_mill_round")],
   act_follow_orm_cart: [flag("orm_alder_shelf_known")],
   act_inspect_pike_storm_bell: [flag("pike_rope_guide_known")],
   act_speak_with_bram_after_rest: [topic("topic_bram_courier")],

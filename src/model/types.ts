@@ -184,7 +184,12 @@ export interface LoopState {
   ended: null | { cause: LoopEndCause; headline: string };
 }
 
+export const BLADE_STYLES = ["steel", "shortSword", "knife", "bastardSword", "longKatana", "darkBastardSword"] as const;
+export type BladeStyle = (typeof BLADE_STYLES)[number];
+
 export interface GameSettings {
+  /** Cosmetic only. Possession still comes from this loop's has_sword flag. */
+  bladeStyle: BladeStyle;
   musicVolume: number;
   sfxVolume: number;
   reduceMotion: boolean;

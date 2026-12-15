@@ -1,3 +1,4 @@
+import { isCastId } from "../cast";
 import type { MapStop } from "./LocationMap";
 
 interface TiledProperty {
@@ -180,6 +181,20 @@ export function readTiledMap(json: string, assets: Record<string, string>) {
       actions: property(object, "actions")?.split(",").map((action) => action.trim()).filter(Boolean),
     };
   });
+  const residentNames = new Set<string>();
+  const residents = points("residents").map((object) => {
+    const actor = property(object, "actor");
+    const facing = property(object, "facing") ?? "right";
+    const shift = property(object, "shift") ?? "always";
+    if (!actor || !isCastId(actor) || !object.name || residentNames.has(object.name) ||
+        !["left", "right"].includes(facing) || !["day", "evening", "always"].includes(shift)) {
+      throw new Error("Invalid or duplicate Tiled resident " + object.name);
+    }
+    residentNames.add(object.name);
+    return {
+      name: object.name, actor, x: object.x, y: object.y, left: facing === "left", shift, poi: property(object, "poi"),
+    };
+  });
   const lights: MapLight[] = points("lights").map((object) => {
     const radius = object.properties?.find((entry) => entry.name === "radius")?.value;
     if (typeof radius !== "number" || !Number.isFinite(radius) || radius <= 0) {
@@ -197,7 +212,7 @@ export function readTiledMap(json: string, assets: Record<string, string>) {
   const width = map.width * map.tilewidth;
   const height = map.height * map.tileheight;
   const layers = map.layers.flatMap((layer) => {
-    if (layer.visible === false || ["player", "points-of-interest", "lights", "effects"].includes(layer.name)) return [];
+    if (layer.visible === false || ["player", "points-of-interest", "lights", "effects", "residents"].includes(layer.name)) return [];
     let images: MapImage[];
     switch (layer.type) {
       case "tilelayer":
@@ -219,7 +234,7 @@ export function readTiledMap(json: string, assets: Record<string, string>) {
     }];
   });
 
-  return { region, width, height, hero, stops, lights, layers, effects };
+  return { region, width, height, hero, stops, lights, layers, effects, residents };
 }
 
 export type TiledMap = ReturnType<typeof readTiledMap>;

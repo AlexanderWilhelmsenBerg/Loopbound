@@ -4,6 +4,7 @@ import { FieldLeads } from "./FieldLeads";
 import { LocationRoutine } from "./LocationRoutine";
 import { BellhollowMap } from "../maps/BellhollowMap";
 import { HollowMap } from "../maps/HollowMap";
+import { TowerMap } from "../maps/TowerMap";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { Game } from "../../engine/Game";
 import { isRetainedTask } from "../../engine/taskMemory";
@@ -54,6 +55,7 @@ export function WorldView({ focusAction }: { focusAction?: string }) {
 
       <BellhollowMap />
       <HollowMap />
+      <TowerMap />
       <RegionKnowledge />
       <FieldLeads hereOnly />
 

@@ -55,6 +55,67 @@ function setClock(g: ErrandGame, seconds: number) {
 }
 
 describe("Bellhollow’s local errands", () => {
+  it("learns Poll’s mill round on site, resets the cart, and uses the remembered handoff", () => {
+    const g = fixture();
+    const slate = "act_read_poll_mill_slate";
+    const quick = "m_deliver_orm_sack_on_mill_round";
+    const topic = "topic_poll_mill_round";
+
+    travel(g, village);
+    expect(g.state.loop.worldState.poll_at_mill).not.toBe(true);
+    expect(g.state.loop.worldState.mill_cart_repaired).not.toBe(true);
+    expect(g.state.persistent.journal.topics).not.toContain(topic);
+    setClock(g, 7199);
+    expect(g.performAction(slate)).toBe(true);
+    g.advanceLoop(1);
+    expect(g.state.loop.worldState.poll_at_mill).toBe(true);
+    expect(g.state.persistent.journal.topics).not.toContain(topic);
+    settle(g);
+    expect(g.state.persistent.journal.topics).toContain(topic);
+    expect(g.state.loop.journalGainedThisLoop).toContain(topic);
+    expect(g.visibleActions().some(action => action.id === slate)).toBe(false);
+    g.state.loop.resources.orm_charcoal_sack = D(1);
+    expect(g.performAction(deliver, quick)).toBe(false);
+
+    setClock(g, 10800);
+    expect(g.importSave(g.exportSave())).toBe(true);
+    expect(g.state.loop.worldState.poll_at_mill).toBe(false);
+    expect(g.state.loop.worldState.mill_cart_repaired).toBe(true);
+    reset(g);
+    travel(g, village);
+    expect(g.state.persistent.journal.topics).toContain(topic);
+    expect(g.state.loop.journalGainedThisLoop).not.toContain(topic);
+    expect(g.state.loop.worldState.mill_cart_repaired).not.toBe(true);
+    expect(g.visibleActions().some(action => action.id === slate)).toBe(false);
+    g.state.loop.resources.orm_charcoal_sack = D(1);
+    expect(g.performAction(deliver, quick)).toBe(false);
+
+    // An older-style save with no Poll flags catches up on import. Handing
+    // the sack over just before Poll leaves still settles the committed task.
+    setClock(g, 10770);
+    expect(g.importSave(g.exportSave())).toBe(true);
+    expect(g.state.loop.worldState.poll_at_mill).toBe(true);
+    expect(g.performAction(deliver, quick)).toBe(true);
+    expect(g.state.loop.activeTask!.remainingLoopSec).toBe(60);
+    settle(g);
+    expect(g.state.loop.worldState.poll_at_mill).toBe(false);
+    expect(g.state.loop.worldState.mill_cart_repaired).toBe(true);
+    expect(g.state.loop.resources.orm_charcoal_sack.eq(0)).toBe(true);
+    expect(g.state.loop.resources.food_ration.eq(1)).toBe(true);
+    expect(g.state.loop.worldState.orm_sack_delivered_this_loop).toBe(true);
+  });
+
+  it("settles Poll’s repair in an older save without teaching someone away from town", () => {
+    const g = fixture();
+    travel(g, forest);
+    setClock(g, 10800);
+    expect(g.importSave(g.exportSave())).toBe(true);
+    expect(g.state.loop.worldState.poll_at_mill).toBe(false);
+    expect(g.state.loop.worldState.mill_cart_repaired).toBe(true);
+    expect(g.state.persistent.journal.topics).not.toContain("topic_poll_mill_round");
+    expect(g.state.loop.log.some(entry => entry.text.includes("grain cart"))).toBe(false);
+  });
+
   it("turns a wrong lead after the handoff window into a usable shortcut on the next loop", () => {
     const g = fixture();
     travel(g, village);

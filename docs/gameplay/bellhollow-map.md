@@ -1,10 +1,9 @@
 # Bellhollow village map
 
-This is a presentation-only (Lane B) prototype inside World after ordinary
-travel to Bellhollow. Bellhollow remains one region. Selecting a marker or
-list entry browses the place; choosing an action link focuses the same World
-action row the player already uses. The map doesn't start actions, change
-travel costs, set save flags, or model who is physically present at a site.
+Bellhollow is one region with a local map in World. Selecting a marker
+or list entry shows that place's current scene. Action links focus the
+existing World action rows. The map reads the same loop state as the actions
+and browsing takes no game time.
 
 ## Edit Bellhollow in Tiled
 
@@ -14,9 +13,10 @@ builds. Save edits as a finite orthogonal JSON map on the 32 × 32 grid.
 
 | Layer | What to edit |
 | --- | --- |
-| `ground`, `paths`, `forest`, `yards` | Paint, move, copy, or erase cells with the atlas named by the layer’s `atlas` property. |
-| `buildings`, `furnishings`, `landmarks` | Drag tile objects, or stamp more copies from the **Village buildings and furnishings** tileset. |
+| `ground`, `paths`, `forest`, `palisade`, `cropland`, `field-fences` | Paint cells with the atlas named by the layer’s `atlas` property. |
+| `farm-track`, `yard-paths`, `yards`, `buildings`, `furnishings`, `landmarks` | Drag tile objects or stamp more copies from **Bellhollow house and harvest sprites** and the furnishing palettes. |
 | `points-of-interest` | Move or rename pins. Give each point a unique stable `stopId`. The optional `actions` string holds comma-separated action IDs. |
+| `residents` | Set a unique point name, then give it an `actor` string matching a [cast recipe](../../src/ui/art/cast.json). The point sits at the feet. Optional properties are `facing` (left or right), `shift` (day, evening or always) and `poi` (discovery ID). |
 | `player` | Move the single entrance point to set where the standing character appears. |
 | `lights`, `effects` | Add points for lantern glow using a positive `radius`, or for animated `smoke` and `glint` using the `effect` property. |
 
@@ -36,10 +36,23 @@ and preview the map in World when changing its geometry or references.
 
 - The 1152 × 768 pixel canvas fits its viewport. Zoom up to 400% and drag to
   reach any edge. Fit map brings the whole village back into view.
-- The cobbled main street connects the south gate, market square, and north
-  road. Smaller lanes reach the study hall, Maren's bench, and residential
-  yards. A cart spur leads to the west mill yard and the wheat field gate.
-  The tavern, houses, field, and watermill are scenery.
+- The timber palisade has openings at the south gate, north road, east road,
+  and west bridge. The market sits on the cobbled main street, with the
+  grocer’s stall, produce cart and windlass well around its edges.
+- Poll’s forge opens onto a workyard off the north market road. Its pin links
+  to his existing charcoal errand. The southwest cart track reaches the
+  watermill and bends around the barn’s west side before reaching its
+  loading yard. The cobbled apron draws over the dirt where they meet. On the
+  buildings layer, the mill wheel draws over the side wall and dips into the stream.
+  Footpaths branch to the lower wheat plots and the east gate.
+  Standing wheat and cut stubble frame the yard, with bales, loose hay and
+  a scarecrow alongside the paths.
+- The western houses and cooperage make a tight passage behind the street.
+  Use the Back Lanes discovery to reveal the shortcut marker. The cottages
+  and named buildings use the new original village sprites.
+- Regenerate the original palisade, crop tiles, gate and lane surfaces with
+  `python scripts/build-bellhollow-fieldwork.py`. The assembled buildings
+  and harvest props use map-sized copies of the original ImageGen sprites.
 - The standing character frame and palette are shared with the main sprite.
   The map places it by the entrance to signify being in Bellhollow, not at the
   currently selected stop.
@@ -56,10 +69,37 @@ destinations. Choosing another place brings it into view at the current zoom.
 Use Center to return to the selected place after dragging away from it.
 The Travel button starts the existing physical journey.
 
+## Poll’s mill round
+
+Bellhollow’s grain cart starts each loop on a block beside the mill. Poll
+works at the forge until Day 1 at 14:00, then goes to the mill to repair
+the hub. At 15:00 he returns to the forge and the repaired cart is parked
+by the barn. The two clock boundaries settle even if the player is away.
+The Mill Yard stop describes what can be seen there and follows Poll’s
+current location when linking to his errands.
+
+Reading the mill’s repair slate records his working hour under People in the
+Journal. A later loop lets you use that knowledge to hand Bess’s charcoal to
+him quickly at the mill. The ordinary handoff stays available. A handoff
+already started can finish as Poll leaves. The grain cart is separate from
+Bess’s cart on Forest Path.
+
+Edit the carts in `furnishings` and Poll’s two points in `residents`.
+Keep the names `poll-at-forge` and `poll-at-mill` so the existing repair
+events still select the correct position. Orren moves from `orren-at-market`
+to `orren-at-loft` after the player learns about the rope guide and finds
+the loft. Brandon requires the Back Lanes discovery. Toren leaves the market
+while he is bringing Bram to Maren.
+
+Day workers yield to the lamplighter when the map enters dusk. This visual
+shift never switches off an action. All residents use the same regular idle
+as the player. See the [character workshop](pixel-art.md#villagers-and-the-west-sentry)
+to make a new outfit or add a resident.
+
 ## Bellhollow and Forest Path errands
 
-The market is the starting point for two optional jobs. Poll needs Bess
-Orm's dry charcoal for his forge. Fresh ruts lead to her snagged cart,
+Poll’s forge and the market are starting points for two optional jobs. Poll
+needs Bess Orm’s dry charcoal for his forge. Fresh ruts lead to her snagged cart,
 while flecks of charcoal point to the sheltered load. Following the wrong
 trail spends time and still teaches where to look. Bess takes the load
 herself at 16:00 if the protagonist has left it on the shelf. A late visit

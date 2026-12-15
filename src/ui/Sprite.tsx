@@ -1,142 +1,225 @@
-import { useEffect, useRef, useState } from "react";
-import atlasUrl from "./art/protagonist.png";
+import {
+  createContext,
+  useContext,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { game, useGameRev } from "./gameInstance";
+import {
+  clips,
+  idleGestureAt,
+  type Gender,
+  columns,
+  playerLayers,
+  playerMotion,
+  rows,
+  size,
+  sourceCell,
+  wardrobe,
+  type Pose,
+} from "./playerAnimation";
 
-const SIZE = 32;
-const TOTAL_FRAMES = 31;
-type Gender = "boy" | "girl";
+const motionQuery = "(prefers-reduced-motion: reduce)";
+function subscribeMotion(notify: () => void) {
+  const query = window.matchMedia(motionQuery);
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
+}
+const systemReduced = () => window.matchMedia(motionQuery).matches;
 
-const animations = {
-  idle: { frames: [0, 1], ms: 420 },
-  walk: { frames: [2, 3, 4, 5], ms: 180 },
-  run: { frames: [6, 7, 8, 9, 10, 11], ms: 115 },
-  armed: { frames: [12], ms: 0 },
-  sword: { frames: [13, 14, 15, 16], ms: 145 },
-  eat: { frames: [17, 18, 19, 19, 20], ms: 155 },
-  cast: { frames: [21, 22, 23, 24], ms: 220 },
-  bow: { frames: [25, 26, 27, 27, 28], ms: 160 },
-  work: { frames: [21, 22, 24], ms: 280 },
-  death: { frames: [29], ms: 0 },
-  victory: { frames: [30], ms: 0 },
-} as const;
-
-type Pose = keyof typeof animations;
-
-const colors: Record<string, string> = {
-  spellcast_evocation: "#e2574c",
-  spellcast_life: "#63c7b2",
-  spellcast_fusion: "#b48ce6",
-  spellcast_transmutation: "#e6a4c4",
-  puzzle_glyphwork: "#5aa9e6",
-};
-
-function paletteRow(totalLoops: number, gender: Gender) {
-  const tier = totalLoops >= 100 ? 4 : totalLoops >= 50 ? 3 : totalLoops >= 20 ? 2 : totalLoops >= 8 ? 1 : 0;
-  return (gender === "girl" ? 5 : 0) + tier;
+export function useReducedMotion() {
+  return useSyncExternalStore(subscribeMotion, systemReduced) || game().state.settings.reduceMotion;
 }
 
-function currentPose(category: string): Pose {
+export function useFrame(pose: Pose, reduced: boolean, phase = 0) {
+  const clip = clips[pose];
+  const [tick, setTick] = useState({ pose, index: phase });
+  useEffect(() => {
+    if (reduced || clip.times.length === 1) return;
+    let index = phase;
+    let timer: number;
+    function advance() {
+      setTick({ pose, index });
+      timer = window.setTimeout(advance, clip.times[index]);
+      index = (index + 1) % clip.times.length;
+    }
+    advance();
+    return () => window.clearTimeout(timer);
+  }, [pose, clip, reduced, phase]);
+  return clip.start + (reduced ? clip.still : tick.pose === pose ? tick.index : 0);
+}
+
+function useIdleGesture(gender: Gender, enabled: boolean) {
+  const loop = game().state.loop;
+  const [gesture, setGesture] = useState<Pose>();
+  useEffect(() => {
+    if (!enabled) {
+      setGesture(undefined);
+      return;
+    }
+    const began = performance.now();
+    let timer: number;
+    function transition() {
+      const { gesture, delay } = idleGestureAt(gender, performance.now() - began);
+      setGesture(gesture);
+      timer = window.setTimeout(transition, Math.ceil(delay));
+    }
+    transition();
+    return () => window.clearTimeout(timer);
+  }, [gender, loop, enabled]);
+  return enabled ? gesture : undefined;
+}
+
+function useActor() {
+  useGameRev();
   const g = game();
-  const { loop, flags } = g.state;
-  if (g.summary) {
-    return g.summary.cause === "death" || g.summary.cause === "doom_clock_expired" ? "death" : "victory";
-  }
-  if (loop.activeTask?.kind === "action" && loop.activeTask.id.startsWith("act_taste_")) return "eat";
-  if (loop.activeTask?.id === "act_identify_sema_inkcap") return "eat";
-  if (category in colors) return "cast";
-  if (category === "travel_walk") return loop.worldState.chase_started && !flags.wore_amulet_once ? "run" : "walk";
-  if (category === "travel_run") return "run";
-  if (category === "combat_ranged") return "bow";
-  if (category === "train_swordsmanship" || (category === "combat_melee" && loop.worldState.has_sword)) return "sword";
-  if (category === "idle") return loop.worldState.has_sword ? "armed" : "idle";
-  if (category === "explore") return "walk";
-  return "work";
+  const { loop, flags, settings, meta } = g.state;
+  const gender = meta.protagonistGender ?? "boy";
+  const totalLoops = meta.totalLoops;
+  const reduce = useReducedMotion();
+  const [snack, setSnack] = useState<typeof g.lastManualFoodUse>(null);
+  const consumed = g.lastManualFoodUse;
+  // Opening World after eating must not replay the previous ration.
+  const lastSeen = useRef(consumed);
+  useEffect(() => {
+    const fresh = lastSeen.current !== consumed;
+    lastSeen.current = consumed;
+    if (!fresh || consumed?.loop !== loop || reduce) {
+      setSnack(null);
+      return;
+    }
+    setSnack(consumed);
+    const timeout = window.setTimeout(
+      () => setSnack(null),
+      clips.eat.times.reduce((sum, ms) => sum + ms, 0),
+    );
+    return () => window.clearTimeout(timeout);
+  }, [consumed, loop, reduce]);
+
+  const amulet = !!flags.wore_amulet_once;
+  const {
+    pose: base,
+    weapon,
+    spell,
+  } = playerMotion(
+    loop.activeTask,
+    !!loop.worldState.has_sword,
+    !!loop.worldState.chase_started && !amulet,
+    g.summary?.cause,
+    !reduce && snack?.loop === loop,
+    settings.bladeStyle,
+  );
+  const gesture = useIdleGesture(
+    gender,
+    !!meta.protagonistGender &&
+      !reduce &&
+      !loop.activeTask &&
+      !g.activeDialogue &&
+      (base === "idle" || base === "armed"),
+  );
+  const pose = gesture ?? base;
+  const layers = useMemo(
+    () => playerLayers({ ...wardrobe(gender, totalLoops), amulet, weapon, spell }, !!gesture),
+    [gender, totalLoops, amulet, weapon, spell, gesture],
+  );
+  return { gender, layers, pose, frame: useFrame(pose, reduce) };
 }
 
-/** The map uses the same equipped idle pose and palette as the character panel. */
-export function MapProtagonist({ x, y, totalLoops, gender }: {
-  x: number;
-  y: number;
-  totalLoops: number;
-  gender: Gender;
-}) {
-  const row = paletteRow(totalLoops, gender);
-  const frame = game().state.loop.worldState.has_sword ? 12 : 0;
+// Keep the HUD and map on a single clock even when changing tabs mid-gesture.
+const Actor = createContext<ReturnType<typeof useActor> | null>(null);
+export function PlayerAnimationProvider({ children }: { children: ReactNode }) {
+  const actor = useActor();
+  return <Actor.Provider value={actor}>{children}</Actor.Provider>;
+}
+function usePlayer() {
+  const actor = useContext(Actor);
+  if (!actor) throw new Error("Missing PlayerAnimationProvider");
+  return actor;
+}
+
+/** Map coordinates anchor the feet, even when a lunge extends past the shadow. */
+export function MapProtagonist({ x, y, scale }: { x: number; y: number; scale: number }) {
+  const { pose, layers, frame, gender } = usePlayer();
   return (
-    <svg x={x} y={y} width={SIZE} height={SIZE} viewBox={frame * SIZE + " " + row * SIZE + " 32 32"}>
-      <image href={atlasUrl} width={TOTAL_FRAMES * SIZE} height={SIZE * 10} className="pixel-art" />
-    </svg>
+    <g
+      transform={`translate(${x} ${y}) scale(${scale})`}
+      data-map-character="protagonist"
+      data-character-variant={gender}
+      data-pose={pose}
+      data-frame={frame}
+      pointerEvents="none"
+    >
+      <ellipse cx="0" cy="-1" rx="12" ry="3" fill="#17171b" opacity=".6" />
+      <svg x={-24} y={-57} width={size} height={size} overflow="hidden">
+        {layers.map(({ slot, url, variant, count }) => {
+          const cell = sourceCell(frame, variant);
+          return (
+            <image
+              key={slot}
+              data-player-layer={slot}
+              data-variant={variant}
+              href={url}
+              x={-cell.x}
+              y={-cell.y}
+              width={columns * size}
+              height={rows * size * count}
+              className="pixel-art"
+            />
+          );
+        })}
+      </svg>
+    </g>
   );
 }
 
-function castEffect(ctx: CanvasRenderingContext2D, frame: number, color: string) {
-  if (frame === 21) return;
-  const x = frame === 22 ? 24 : 26;
-  const y = frame === 22 ? 17 : frame === 23 ? 13 : 11;
-  ctx.fillStyle = color;
-  ctx.fillRect(x, y - 2, 1, 5);
-  ctx.fillRect(x - 2, y, 5, 1);
-  if (frame === 24) {
-    ctx.fillRect(x + 3, y - 3, 1, 1);
-    ctx.fillRect(x - 4, y + 3, 1, 1);
+const decodedArt = new Map<string, Promise<HTMLImageElement | null>>();
+function loadArt(url: string) {
+  let pending = decodedArt.get(url);
+  if (!pending) {
+    const art = new Image();
+    art.src = url;
+    pending = art.decode().then(
+      () => art,
+      () => {
+        // One unavailable accessory should not hide the rest of the actor.
+        decodedArt.delete(url);
+        return null;
+      },
+    );
+    decodedArt.set(url, pending);
   }
-  ctx.fillStyle = "#f3ddb4";
-  ctx.fillRect(x, y, 1, 1);
+  return pending;
 }
 
 export function Sprite() {
-  useGameRev();
-  const g = game();
-  const { loop, meta, settings } = g.state;
+  const { layers, pose, frame } = usePlayer();
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [snack, setSnack] = useState<typeof g.lastManualFoodUse>(null);
-  const consumed = g.lastManualFoodUse;
-  const category = loop.activeTask?.animationCategory ?? "idle";
-  const pose = !settings.reduceMotion && snack?.loop === loop && !g.summary ? "eat" : currentPose(category);
-  const row = paletteRow(meta.totalLoops, meta.protagonistGender ?? "boy");
-
-  useEffect(() => {
-    if (consumed?.loop !== loop || settings.reduceMotion) return;
-    setSnack(consumed);
-    const timeout = window.setTimeout(() => setSnack(null), animations.eat.frames.length * animations.eat.ms);
-    return () => window.clearTimeout(timeout);
-  }, [consumed, loop, settings.reduceMotion]);
-
   useEffect(() => {
     const context = canvas.current?.getContext("2d");
     if (!context) return;
-    const art = new Image();
-    const { frames, ms } = animations[pose];
-    let tick = 0;
-    let timer: number | undefined;
-
-    function draw() {
-      if (!context) return;
-      const frame = frames[tick % frames.length];
-      context.clearRect(0, 0, SIZE, SIZE);
+    let cancelled = false;
+    void Promise.all(layers.map((layer) => loadArt(layer.url))).then((images) => {
+      if (cancelled) return;
+      context.clearRect(0, 0, size, size);
       context.imageSmoothingEnabled = false;
-      context.drawImage(art, frame * SIZE, row * SIZE, SIZE, SIZE, 0, 0, SIZE, SIZE);
-      if (pose === "cast") castEffect(context, frame, colors[category] ?? "#8d9fbc");
-    }
-
-    art.onload = () => {
-      draw();
-      if (settings.reduceMotion || frames.length < 2) return;
-      timer = window.setInterval(() => {
-        tick++;
-        draw();
-      }, ms);
-    };
-    art.src = atlasUrl;
+      layers.forEach(({ variant }, i) => {
+        const { x, y } = sourceCell(frame, variant);
+        const art = images[i];
+        if (art) context.drawImage(art, x, y, size, size, 0, 0, size, size);
+      });
+    });
     return () => {
-      art.onload = null;
-      window.clearInterval(timer);
+      cancelled = true;
     };
-  }, [pose, row, category, settings.reduceMotion]);
+  }, [frame, layers]);
 
   return (
     <div className="sprite-dock">
-      <canvas aria-hidden="true" ref={canvas} width={SIZE} height={SIZE} data-pose={pose} />
+      <canvas aria-hidden="true" ref={canvas} width={size} height={size} data-pose={pose} data-frame={frame} />
     </div>
   );
 }

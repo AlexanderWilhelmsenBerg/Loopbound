@@ -1,6 +1,7 @@
 import { game } from "../gameInstance";
 import { explorationProgress, revealedMilestones } from "../../engine/modifiers";
 import { LocationMap, MapLayer, type MapStop } from "./LocationMap";
+import { MapResident } from "../CastSprite";
 import { HollowLandscape } from "./HollowLandscape";
 import layout from "./locationMapLayout.json";
 import shrine from "../art/hollow-details.png";
@@ -30,7 +31,7 @@ const stops: readonly MapStop[] = [
 
 export function HollowMap() {
   const g = game();
-  const { loop, meta, persistent, flags } = g.state;
+  const { loop, persistent, flags } = g.state;
   if (loop.currentRegionId !== REGION_ID || loop.ended || g.forcedAction()) return null;
 
   const discoveries = new Map(revealedMilestones(g.state, g.content, REGION_ID).map((place) => [place.id, place.hint]));
@@ -51,7 +52,7 @@ export function HollowMap() {
       key={loop.loopNumber} title="The Hollow map" viewportLabel="Hollow map"
       description="Walking the Hollow uncovers more of the map. Known ground stays visible across loops."
       stopGroup="Known Hollow places" stops={stops} discoveries={discoveries}
-      gender={meta.protagonistGender ?? "boy"} totalLoops={meta.totalLoops} hero={layout.hollow.hero}
+      hero={layout.hollow.hero}
     >
       <HollowLandscape discoveries={discoveries} fullySurveyed={explorationProgress(g.state, REGION_ID) === 100} />
       {discoveries.has("poi_hollow_spring") && (
@@ -90,6 +91,9 @@ export function HollowMap() {
         </g>
       )}
       {discoveries.has("poi_hollow_shrine") && <MapLayer href={shrine} landmark="shrine" layer="landmark" />}
+      {discoveries.has("poi_hollow_west_watch") && !loop.worldState.sentry_down && !loop.worldState.sentry_slipped && (
+        <MapResident actor="sentry" x={layout.hollow.watch.x + 55} y={layout.hollow.watch.y + 22} />
+      )}
     </LocationMap>
   );
 }

@@ -88,6 +88,10 @@ test("an earned sword sequence uses the normal dangerous fight at phone width", 
   await start.press("Enter");
   await page.clock.runFor(1400);
   await expect(page.locator(".task-bar .label")).toContainText("Deal with the bandit sentry");
+  await expect(page.locator(".sprite-dock canvas")).toHaveAttribute("data-pose", "sword");
+  const actor = page.locator('[data-map-character="protagonist"]');
+  await expect(actor).toHaveAttribute("data-pose", "sword");
+  await expect(actor.locator('[data-player-layer="weapon"]')).toHaveAttribute("data-variant", "0");
   await expect(start).toContainText("Step 2 of 2");
   await expect(start).toHaveClass(/running/);
   await expect(start).not.toHaveClass(/retained/);
@@ -534,6 +538,8 @@ test("Serah's long training shift shows accelerated playback and retains practic
   await page.clock.runFor(6000);
   await expect(show).toHaveCount(0);
   await course.getByRole("button").first().click();
+  await expect(page.locator(".sprite-dock canvas")).toHaveAttribute("data-pose", "sword");
+  await expect(page.locator('[data-map-character="protagonist"] [data-player-layer="weapon"]')).toHaveAttribute("data-variant", "1");
   await page.clock.runFor(25_000);
   await expect(page.getByText(/Focused training · [2-9]\.\d× playback/)).toBeVisible();
   await expect(course.getByRole("progressbar", { name: "Retained work progress" })).toBeVisible();
@@ -647,6 +653,7 @@ test("World follows the chase with the actual travel cost and keeps the creek se
   await next.focus();
   await next.press("Enter");
   await expect(page.getByText(/Traveling to The Old Stile/)).toBeVisible();
+  await expect(page.locator(".sprite-dock canvas")).toHaveAttribute("data-pose", "run");
   await expectFits(page);
 
   save.loop.currentRegionId = "creek_ford";

@@ -1,9 +1,34 @@
-import { bellhollowErrandRoutines, bramRescueRoutines, locationRoutines } from "../content/locationRoutines";
+import { bessAtShelf, bellhollowErrandRoutines, bramRescueRoutines, locationRoutines, pollMillScenes } from "../content/locationRoutines";
 import type { GameState } from "../model/types";
 import { scrollQuests } from "../content/scrollQuests";
-import { appointmentScene } from "../content/scrollQuestTypes";
+import type { CastId } from "./cast";
+import { appointmentScene, appointmentStage, reopensToday } from "../content/scrollQuestTypes";
 
 type RoutineState = Pick<GameState, "loop" | "flags">;
+
+function waitingAtShelf({ flags, loop: { worldState } }: RoutineState) {
+  return flags.orm_alder_shelf_known && !worldState.orm_shelf_closed_this_loop &&
+    !worldState.orm_sack_collected_this_loop && worldState.wounded_traveler !== "on_handcart";
+}
+
+export function routineActor(state: RoutineState): CastId | undefined {
+  const { currentRegionId, inLoopClockSec, ended } = state.loop;
+  if (ended) return;
+  switch (currentRegionId) {
+    case "forest_path": return waitingAtShelf(state) ? "bess_orm" : undefined;
+    case "old_mill": return "apprentice";
+    case "slate_quarry": return "assayer";
+    case "witch_clearing": return "witch";
+    case "bell_relay":
+    case "ridge_beacon": {
+      const visit = scrollQuests.find(quest => quest.site?.id === currentRegionId)?.appointment;
+      if (!visit) return;
+      const stage = appointmentStage(visit, inLoopClockSec);
+      if (stage === "closed" || (stage === "before" && !reopensToday(visit))) return;
+      return currentRegionId === "bell_relay" ? "ferryman" : "watchkeeper";
+    }
+  }
+}
 
 /** Project ordinary, observable life from state the player is already in.
  * This is deliberately read-only: no time advancement, dialogue, events,
@@ -38,12 +63,16 @@ export function locationRoutine({ loop, flags }: RoutineState): string | null {
       return lines.join(" ");
     }
     if (worldState.pike_storm_bell_fixed_this_loop === true) return bellhollowErrandRoutines.bell;
-    if (worldState.orm_sack_delivered_this_loop === true) return bellhollowErrandRoutines.charcoal;
+    if (worldState.orm_sack_delivered_this_loop === true) {
+      return worldState.poll_at_mill === true ? pollMillScenes.working : bellhollowErrandRoutines.charcoal;
+    }
   }
 
   if (currentRegionId === "forest_path" && worldState.wounded_traveler === "on_handcart") {
     return bramRescueRoutines.forest;
   }
+
+  if (currentRegionId === "forest_path" && waitingAtShelf({ loop, flags })) return bessAtShelf;
 
   const visit = scrollQuests.find(quest => quest.site?.id === currentRegionId);
   // The public routine still happens for older saves which had already earned

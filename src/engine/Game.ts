@@ -298,6 +298,7 @@ export class Game {
       flags: {},
       loop: null as never,
       settings: {
+        bladeStyle: "steel",
         musicVolume: 0.7,
         sfxVolume: 0.8,
         reduceMotion: false,

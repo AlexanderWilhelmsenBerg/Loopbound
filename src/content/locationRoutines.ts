@@ -39,6 +39,16 @@ export const bellhollowErrandRoutines = {
   bell: "The carters know they can hear Orren’s warning from the north road. One takes his wagon off its blocks.",
 };
 
+export const pollMillScenes = {
+  broken: "A grain cart leans on a block outside the mill. One wheel has split at the hub. There’s a chalk slate by the door.",
+  working: "Poll has his knee against the wheel. He taps the new hub home and holds the rim up to see if it runs true.",
+  mended: "Two fresh wheel tracks lead from the mill to the barn. The cart is standing level again.",
+  forgeAway: "Poll’s hammer hook is empty. He’s taken his tools down to the mill.",
+  scheduled: "You remember the repair slate. Poll works at the mill from 14:00 to 15:00 on Day 1.",
+};
+
+export const bessAtShelf = "Bess rolls the sack onto its seam under the alder and picks a splinter out of the wheel hub.";
+
 export const bramRescueRoutines = {
   forest: "Toren’s cart has left two narrow tracks in the verge. A corner of the cloth he spread on the boards is caught on a thorn.",
   inTransit: "Toren’s place at the market is empty. Maren asks you to leave the lane clear. He’ll be back at his stall once Bram is in her bed.",

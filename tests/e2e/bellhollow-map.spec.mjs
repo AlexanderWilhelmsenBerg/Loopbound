@@ -72,6 +72,37 @@ async function stageBellhollow(page) {
   return { save, importSave, map, nav };
 }
 
+test("the grain cart and Poll change places as the clock advances", async ({ page }) => {
+  const { save, importSave, map, nav } = await stageBellhollow(page);
+  save.loop.inLoopClockSec = save.loop.doomClock.elapsedSec = 7199;
+  await importSave();
+  await expect(map.locator('[data-map-art="poll-at-forge"]')).toBeVisible();
+  await expect(map.locator('[data-map-art="mill-cart-broken"]')).toBeVisible();
+  await expect(map.locator('[data-map-art="poll-at-mill"]')).toHaveCount(0);
+  await map.getByRole("button", { name: "Select Mill yard on map" }).tap();
+  await expect(map.getByText(/One wheel has split at the hub/)).toBeVisible();
+  await expect(map.getByText(/You remember the repair slate/)).toHaveCount(0);
+  await map.getByRole("link", { name: "Read the mill’s repair slate" }).click();
+  await page.locator("#world-action-act_read_poll_mill_slate").getByRole("button").click();
+  await page.clock.runFor(1800);
+  await expect(map.locator('[data-map-art="poll-at-mill"]')).toBeVisible();
+  await expect(map.locator('[data-map-art="poll-at-forge"]')).toHaveCount(0);
+  await expect(map.getByRole("link", { name: "Ask Poll about Bess’s charcoal" })).toBeVisible();
+  await expect(map.getByText(/You remember the repair slate/)).toBeVisible();
+  await map.getByRole("button", { name: "Poll’s forge", exact: true }).click();
+  await expect(map.getByText(/He’s taken his tools down to the mill/)).toBeVisible();
+  await expect(map.getByRole("link", { name: "Ask Poll about Bess’s charcoal" })).toHaveCount(0);
+  await nav.getByRole("button", { name: /Journal/ }).click();
+  await page.getByRole("button", { name: "People", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Poll" })).toContainText("Poll’s mill round");
+
+  save.loop.inLoopClockSec = save.loop.doomClock.elapsedSec = 10800;
+  await importSave();
+  await expect(map.locator('[data-map-art="poll-at-forge"]')).toBeVisible();
+  await expect(map.locator('[data-map-art="barn-cart-mended"]')).toBeVisible();
+  await expect(map.locator('[data-map-art="mill-cart-broken"]')).toHaveCount(0);
+});
+
 test("Bellhollow lights change as the game clock reaches night", async ({ page }) => {
   const { save, importSave, map } = await stageBellhollow(page);
   await importSave();
@@ -109,10 +140,13 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
   await villageZoom.getByRole("button", { name: "Zoom in" }).click();
   await expect(villageZoom.getByText("150%")).toBeVisible();
   await villageZoom.getByRole("button", { name: "Fit map" }).click();
-  await expect(stops.getByRole("button")).toHaveCount(3);
-  await expect(map.locator("[data-map-art]")).toHaveCount(0);
+  await expect(stops.getByRole("button")).toHaveCount(5);
+  await expect(map.locator('[data-map-art="back-lanes"], [data-map-art="bell-loft"]')).toHaveCount(0);
+  await expect(map.locator('[data-map-art="poll-smithy"]')).toBeVisible();
+  await expect(map.locator('[data-map-art="grain-barn"]')).toBeVisible();
   expect(await map.locator("[data-map-layer]").evaluateAll(layers => layers.map(layer => layer.dataset.mapLayer)))
-    .toEqual(["ground", "paths", "forest", "buildings", "yards", "furnishings", "landmarks"]);
+    .toEqual(["ground", "farm-track", "paths", "yard-paths", "forest", "palisade", "cropland", "field-fences",
+      "buildings", "yards", "furnishings", "landmarks", "residents"]);
   const beforeMap = await page.locator(".world-clock").textContent();
   await zoomAllTheWay(map);
   const villageViewport = map.getByRole("region", { name: "Village map" });
@@ -132,6 +166,10 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
   await expect(page.locator(".world-clock")).toHaveText(beforeMap);
   await map.getByRole("button", { name: /Select Sema/ }).click();
   await expect(stops.getByRole("button", { name: /Sema/ })).toHaveAttribute("aria-pressed", "true");
+  await map.getByRole("button", { name: "Select Poll’s forge on map" }).tap();
+  await expect(stops.getByRole("button", { name: "Poll’s forge" })).toHaveAttribute("aria-pressed", "true");
+  await map.getByRole("link", { name: "Ask Poll about Bess’s charcoal" }).click();
+  await expect(page.locator("#world-action-act_ask_poll_about_charcoal")).toBeFocused();
   await stops.getByRole("button", { name: /Maren/ }).focus();
   await page.keyboard.press("Enter");
   await map.getByRole("link", { name: "Ask Maren for a wild-herb commission" }).click();
@@ -151,8 +189,9 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
     if (await stopTask.isVisible()) await stopTask.click();
   };
   await sweepUntil(explore, stops.getByRole("button", { name: "Back Lanes" }));
-  await expect(stops.getByRole("button")).toHaveCount(4);
+  await expect(stops.getByRole("button")).toHaveCount(6);
   await expect(map.locator('[data-map-art="back-lanes"]')).toBeVisible();
+  await expect(map.locator('[data-map-character="brandon"]')).toBeVisible();
   await expect(map.locator('[data-map-art="carters-yard"]')).toHaveCount(0);
 
   await page.getByRole("button", { name: "Voluntary reset", exact: true }).click();
@@ -240,7 +279,7 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
   await expect(map.locator('[data-map-art="bell-loft"]')).toBeVisible();
   await expect(map.locator('[data-map-art="carters-yard"]')).toHaveCount(0);
   await expect(stops.getByRole("button", { name: /Carter/ })).toHaveCount(0);
-  await expect(stops.getByRole("button")).toHaveCount(5);
+  await expect(stops.getByRole("button")).toHaveCount(7);
   // At fit zoom the two nearby stops still have separately tappable pins.
   await map.getByRole("button", { name: /Select Sema/ }).tap();
   await expect(stops.getByRole("button", { name: /Sema/ })).toHaveAttribute("aria-pressed", "true");

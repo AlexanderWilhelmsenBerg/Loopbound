@@ -24,7 +24,7 @@
     {
       "id": "act_ask_poll_about_charcoal",
       "displayName": "Ask Poll about Bess’s charcoal",
-      "description": "Poll is checking Bess Orm’s chalk tally against the fuel book beside his forge.",
+      "description": "Poll is checking Bess Orm’s chalk tally against the fuel book. He carries it between jobs.",
       "regionId": "village_bellhollow",
       "category": "Social",
       "exertion": "None",
@@ -42,6 +42,24 @@
         "baseTimeCostSec": 300,
         "mastery": { "taskRepGain": 0, "groupRepGain": 0 },
         "grants": [{ "type": "setFlag", "flag": "orm_charcoal_order_known", "value": true }]
+      }]
+    },
+    {
+      "id": "act_read_poll_mill_slate",
+      "displayName": "Read the mill’s repair slate",
+      "description": "A chalk slate hangs by the mill door. Its last line is for a grain cart with a split wheel.",
+      "regionId": "village_bellhollow",
+      "category": "Search",
+      "exertion": "None",
+      "persistence": ["persistentCompletion"],
+      "repeatable": false,
+      "methods": [{
+        "id": "m_read_mill_slate",
+        "label": "Look over the mill’s repair slate",
+        "primaryStat": "muscleMemory:investigation",
+        "animationCategory": "study_solo",
+        "baseTimeCostSec": 60,
+        "mastery": { "taskRepGain": 0, "groupRepGain": 0 }
       }]
     },
     {
@@ -112,7 +130,7 @@
     {
       "id": "act_deliver_orm_charcoal",
       "displayName": "Bring Bess’s charcoal to Poll",
-      "description": "Set the dry sack down by the forge. Poll can get his fire going and heat the ironwork waiting on his bench.",
+      "description": "Hand Poll the dry sack so he can heat the ironwork waiting at his forge.",
       "regionId": "village_bellhollow",
       "category": "Social",
       "exertion": "None",
@@ -123,10 +141,29 @@
       ],
       "methods": [{
         "id": "m_deliver_orm_sack",
-        "label": "Set the charcoal beside Poll’s forge",
+        "label": "Set the charcoal down beside Poll",
         "primaryStat": "instruction:fieldwork",
         "animationCategory": "gather",
         "baseTimeCostSec": 240,
+        "committed": true,
+        "mastery": { "taskRepGain": 0, "groupRepGain": 0 },
+        "costs": [{ "resourceId": "orm_charcoal_sack", "amount": 1 }],
+        "grants": [
+          { "type": "resource", "resourceId": "food_ration", "amount": 1 },
+          { "type": "setLoopFlag", "flag": "orm_sack_delivered_this_loop", "value": true }
+        ]
+      }, {
+        "id": "m_deliver_orm_sack_on_mill_round",
+        "label": "Hand Poll the sack by the mill cart",
+        "discoveredIf": [
+          { "type": "journalTopic", "topicId": "topic_poll_mill_round", "fromEarlierLoop": true }
+        ],
+        "requirements": [
+          { "type": "loopFlag", "flag": "poll_at_mill", "equals": true }
+        ],
+        "primaryStat": "instruction:fieldwork",
+        "animationCategory": "gather",
+        "baseTimeCostSec": 60,
         "committed": true,
         "mastery": { "taskRepGain": 0, "groupRepGain": 0 },
         "costs": [{ "resourceId": "orm_charcoal_sack", "amount": 1 }],
@@ -203,6 +240,30 @@
     }
   ],
   "storyEvents": [
+    {
+      "id": "evt_poll_starts_mill_repair",
+      "hideActivity": true,
+      "trigger": { "type": "inLoopBoundary", "sec": 7200 },
+      "effects": [{ "type": "setLoopFlag", "flag": "poll_at_mill", "value": true }]
+    },
+    {
+      "id": "evt_poll_finishes_mill_repair",
+      "hideActivity": true,
+      "trigger": { "type": "inLoopBoundary", "sec": 10800 },
+      "effects": [
+        { "type": "setLoopFlag", "flag": "poll_at_mill", "value": false },
+        { "type": "setLoopFlag", "flag": "mill_cart_repaired", "value": true }
+      ]
+    },
+    {
+      "id": "evt_poll_mill_slate_seen",
+      "hideActivity": true,
+      "trigger": { "type": "actionPerformed", "actionId": "act_read_poll_mill_slate" },
+      "effects": [
+        { "type": "grantJournal", "topicId": "topic_poll_mill_round" },
+        { "type": "log", "text": "Poll’s chalk runs into the edge of the slate. ‘Grain cart at the mill, two to three. Back to the forge after.’" }
+      ]
+    },
     {
       "id": "evt_poll_charcoal_order",
       "trigger": { "type": "actionPerformed", "actionId": "act_ask_poll_about_charcoal" },
@@ -379,6 +440,12 @@
     }
   ],
   "journalTopics": [
+    {
+      "id": "topic_poll_mill_round",
+      "title": "Poll’s mill round",
+      "category": "people",
+      "entryText": "Poll’s repair slate puts him at Bellhollow’s mill from Day 1 · 14:00 to 15:00. He works at the forge before and after the wheel repair. On a later loop, bring Bess’s dry sack straight to the mill cart during that hour for a quick handoff."
+    },
     {
       "id": "topic_orm_charcoal_order",
       "title": "A tally for an empty bin",

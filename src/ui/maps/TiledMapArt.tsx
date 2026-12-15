@@ -13,13 +13,18 @@ function TileImage({ image }: { image: MapImage }) {
     transform={rotation ? `rotate(${rotation} ${x} ${y})` : undefined} data-map-art={landmark} />;
 }
 
-export function TiledMapArt({ map, discoveries }: { map: TiledMap; discoveries: ReadonlyMap<string, string> }) {
+export function TiledMapArt({ map, discoveries, hiddenLandmarks }: {
+  map: TiledMap;
+  discoveries: ReadonlyMap<string, string>;
+  hiddenLandmarks?: ReadonlySet<string>;
+}) {
   const layers = map.layers.map((layer) => {
     if (layer.poi && !discoveries.has(layer.poi)) return null;
     return (
       <g key={layer.name} data-map-layer={layer.name} opacity={layer.opacity}
         transform={layer.x || layer.y ? `translate(${layer.x} ${layer.y})` : undefined}>
-        {layer.images.filter((image) => !image.poi || discoveries.has(image.poi))
+        {layer.images.filter(({ poi, landmark }) =>
+          (!poi || discoveries.has(poi)) && (!landmark || !hiddenLandmarks?.has(landmark)))
           .map((image) => <TileImage key={image.key} image={image} />)}
       </g>
     );

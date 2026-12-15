@@ -154,7 +154,13 @@ const charcoal: JournalQuestDefinition = {
   introduced: [flag("orm_charcoal_order_known")],
   steps: [
     { when: [loop("orm_sack_delivered_this_loop")], status: "done", text: "Poll has the dry charcoal. His offcut is available for Orren’s repair." },
-    { when: [carry("orm_charcoal_sack")], text: "Bring the sack you’re carrying to Poll’s forge.", action: "act_deliver_orm_charcoal" },
+    {
+      when: [carry("orm_charcoal_sack"), note("topic_poll_mill_round")],
+      text: "Bring the dry sack to Poll in Bellhollow.",
+      detail: "His slate puts him at the mill from Day 1 · 14:00 to 15:00 and at the forge before and after.",
+      action: "act_deliver_orm_charcoal",
+    },
+    { when: [carry("orm_charcoal_sack")], text: "Bring the sack you’re carrying to Poll in Bellhollow.", action: "act_deliver_orm_charcoal" },
     { when: [loop("orm_shelf_closed_this_loop"), flag("orm_alder_shelf_known")], status: "nextLoop", text: "Collect the sack at Bess’s alder shelf before Day 1 · 16:00.", region: forest, detail: "You remember the shelf and can go straight there." },
     { when: [flag("orm_alder_shelf_known")], text: "Collect the charcoal before Bess leaves at Day 1 · 16:00.", action: "act_fetch_orm_charcoal" },
     { when: [loop("orm_shelf_closed_this_loop")], text: "Follow Bess’s cart signs on Forest Path for next time.", action: "act_follow_orm_cart", detail: "The pickup window is over. You can still look for the dry shelf." },

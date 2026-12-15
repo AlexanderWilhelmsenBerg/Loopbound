@@ -28,8 +28,7 @@ interface Props {
   stopGroup: string;
   stops: readonly MapStop[];
   discoveries: ReadonlyMap<string, string>;
-  gender: "boy" | "girl";
-  totalLoops: number;
+  stopNotes?: Readonly<Record<string, string>>;
   hero: { x: number; y: number };
   width?: number;
   height?: number;
@@ -37,7 +36,7 @@ interface Props {
   children: ReactNode;
 }
 
-export function LocationMap({ title, viewportLabel, description, stopGroup, stops, discoveries, gender, totalLoops, hero, width = LOCATION_MAP_WIDTH, height = LOCATION_MAP_HEIGHT, lights = [], children }: Props) {
+export function LocationMap({ title, viewportLabel, description, stopGroup, stops, discoveries, stopNotes, hero, width = LOCATION_MAP_WIDTH, height = LOCATION_MAP_HEIGHT, lights = [], children }: Props) {
   const g = game();
   const heading = useId();
   const { loop } = g.state;
@@ -47,6 +46,7 @@ export function LocationMap({ title, viewportLabel, description, stopGroup, stop
   const selected = known.find((stop) => stop.id === selectedId) ?? known[0];
   if (!selected) return null;
   const hint = selected.poi && discoveries.get(selected.poi);
+  const note = stopNotes?.[selected.id];
   const visibleActions = new Map(g.visibleActions().map((action) => [action.id, action]));
   const links = (selected.actions ?? []).flatMap((id) => {
     const action = visibleActions.get(id);
@@ -65,8 +65,7 @@ export function LocationMap({ title, viewportLabel, description, stopGroup, stop
           <MapViewport label={viewportLabel} width={width} height={height} center={{ x: selected.x / width, y: selected.y / height }}>
             <svg viewBox={`0 0 ${width} ${height}`} aria-hidden="true" shapeRendering="crispEdges">
               {children}
-              <ellipse cx={hero.x + 16} cy={hero.y + 31} rx="12" ry="4" fill="#24291f" opacity=".6" />
-              <MapProtagonist {...hero} gender={gender} totalLoops={totalLoops} />
+              <MapProtagonist x={hero.x + 16} y={hero.y + 31} scale={0.55} />
               <MapLighting light={light} lights={lights.filter(({ poi }) => !poi || discoveries.has(poi))} width={width} height={height} />
             </svg>
             {known.map((stop, index) => (
@@ -95,6 +94,7 @@ export function LocationMap({ title, viewportLabel, description, stopGroup, stop
           <div className="bellhollow-map-details" aria-live="polite">
             <strong>{selected.name}</strong>
             {hint && <p>{g.template(hint)}</p>}
+            {note && <p>{note}</p>}
             {links.length > 0 ? (
               <ul>
                 {links.map((action) => (
@@ -112,7 +112,7 @@ export function LocationMap({ title, viewportLabel, description, stopGroup, stop
                   </li>
                 ))}
               </ul>
-            ) : !hint && <p>No known actions for this stop right now.</p>}
+            ) : !hint && !note && <p>No known actions for this stop right now.</p>}
           </div>
         </div>
       </div>
