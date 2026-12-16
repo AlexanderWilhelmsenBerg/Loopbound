@@ -343,6 +343,7 @@ function applyEffect(
             `${task.id}|${task.methodId ?? ""}|${state.loop.inLoopClockSec}`;
         }
         state.loop.activeTask = null;
+        state.loop.actionQueue = [];
         if (eff.logText) {
           appendActivityLog(state, { kind: "story", text: eff.logText });
         }

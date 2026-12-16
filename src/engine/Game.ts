@@ -22,10 +22,10 @@ import type {
   LoopSummary,
   SchoolId,
 } from "../model/types";
-import { emptyPersistent } from "../model/types";
+import { emptyPersistent, MAX_QUEUED_ACTIONS } from "../model/types";
 import { allConditionsMet, conditionMet } from "./conditions";
 import { canSetKnowledgeFlag, meetsStudyPrerequisites, reconcileMagicForms } from "./magicTiers";
-import { creditIntermediateCourse, hasSkillTechnique, intermediateCourseSkill, reconcileLearnedSkillRanks } from "./skills";
+import { creditIntermediateCourse, getOrdinarySkillPracticeCeiling, getSkillCompetence, hasSkillTechnique, intermediateCourseSkill, reconcileLearnedSkillRanks } from "./skills";
 import {
   applyEffects,
   evaluateEvents,
@@ -272,6 +272,17 @@ export class Game {
         state.loop.pendingDialogue = null;
       }
     }
+    const queue = state.loop.actionQueue;
+    if (queue.length && (state.loop.ended || this.forcedActionId() ||
+      !(state.loop.activeTask?.kind === "action" || (!task && this.activeDialogue)) ||
+      queue.some(entry => {
+        const action = this.content.actions[entry.actionId];
+        return action?.regionId !== state.loop.currentRegionId ||
+          !action.methods.some(method => method.id === entry.methodId);
+      }))) {
+      state.loop.actionQueue = [];
+      this.log("This plan no longer fits the current loop. The task queue was cleared.");
+    }
     return retiredTask;
   }
 
@@ -315,7 +326,6 @@ export class Game {
         reduceAudio: false,
         colorblindSafe: false,
         textScale: 1,
-        taskGroups: [],
       },
     };
     state.loop = createLoopState(state, this.content, 1);
@@ -729,6 +739,7 @@ export class Game {
     const loop = this.state.loop;
     if (loop.ended || loop.health <= 0) return;
     if (loop.activeTask?.kind === "action" && loop.activeTask.id === actionId) {
+      loop.actionQueue = [];
       loop.worldState["engine:forcedActionId"] = actionId;
       return;
     }
@@ -753,6 +764,7 @@ export class Game {
       return;
     }
 
+    loop.actionQueue = [];
     loop.worldState["engine:forcedActionId"] = actionId;
     if (autoStart) {
       const method = this.forcedEncounterMethod(action);
@@ -1117,6 +1129,62 @@ export class Game {
     return true;
   }
 
+  queuedCount(): number {
+    return this.state.loop.actionQueue.reduce((sum, entry) => sum + entry.count, 0);
+  }
+
+  queueAction(actionId: string, methodId: string, count = 1): boolean {
+    const { activeTask, actionQueue } = this.state.loop;
+    if (activeTask?.kind !== "action" || this.forcedActionId() || this.simPaused() ||
+        !Number.isSafeInteger(count) || count < 1 || this.queuedCount() + count > MAX_QUEUED_ACTIONS) return false;
+    const action = this.visibleActions().find(a => a.id === actionId);
+    const method = action?.methods.find(m => m.id === methodId);
+    if (!action || !method || !this.actionReady(action) || !this.methodAvailable(method)) return false;
+    if (action.repeatable === false && (count > 1 || activeTask.id === actionId || this.actionDoneThisLoop(actionId) ||
+        actionQueue.some(entry => entry.actionId === actionId))) return false;
+    const last = actionQueue[actionQueue.length - 1];
+    if (last?.actionId === actionId && last.methodId === methodId) last.count += count;
+    else actionQueue.push({ actionId, methodId, count });
+    this.notify();
+    return true;
+  }
+
+  removeQueuedAction(index: number): void {
+    const queue = this.state.loop.actionQueue;
+    if (!Number.isInteger(index) || index < 0 || index >= queue.length) return;
+    queue.splice(index, 1);
+    this.notify();
+  }
+
+  clearQueue(): void {
+    this.state.loop.actionQueue = [];
+    this.notify();
+  }
+
+  /** Start only after the previous episode has settled, including its skill
+   * recognition. No costs, grants or time are reserved by the queue. */
+  protected continueQueue(): void {
+    const loop = this.state.loop;
+    const next = loop.actionQueue[0];
+    if (!next || loop.activeTask || this.simPaused() || this.forcedActionId()) return;
+    const { actionId, methodId } = next;
+    if (--next.count === 0) loop.actionQueue.shift();
+    const action = this.visibleActions().find(a => a.id === actionId);
+    const method = action?.methods.find(m => m.id === methodId);
+    const skill = method?.skillRelationship;
+    const capped = action && method && skill?.practice && (method.category ?? action.category) === "Train" &&
+      getSkillCompetence(this.state, skill.skillId) >= getOrdinarySkillPracticeCeiling(this.state, this.content, skill.skillId);
+    if (!capped && action && method && this.performAction(actionId, methodId)) return;
+    loop.actionQueue = [];
+    if (loop.ended) return;
+    const reason = capped ? "This drill has taught you all it can." : action && method && this.methodDiscovered(method)
+      ? this.actionBlockedReason(action) ?? this.methodBlockedReason(method) ??
+        (!this.canAffordMethod(method) ? "Supplies ran out." : null) : null;
+    const message = `Queue stopped. ${reason ?? "The next task is no longer available."}`;
+    this.log(message);
+    this.toast(message);
+  }
+
   private compoundFinishCount(def: CompoundActionDef): number {
     const count = this.state.persistent.progress[`compound:${def.id}:finishes`];
     return Number.isSafeInteger(count) && count > 0 ? Math.min(count, def.finish.requiredFinishes) : 0;
@@ -1129,6 +1197,7 @@ export class Game {
   compoundActionPlans(visible = this.visibleActions()): Array<{
     id: string; label: string; description: string;
     preparationId: string; finishId: string;
+    preparationMethodId: string; finishMethodId: string;
     preparationLabel: string; preparationSec: number;
     finishLabel: string; finishSec: number;
   }> {
@@ -1136,6 +1205,7 @@ export class Game {
     const learned = compoundActions.filter(def => this.compoundFinishCount(def) >= def.finish.requiredFinishes);
     if (!learned.length) return [];
     return learned.flatMap(def => {
+      if (loop.activeTask?.compoundActionId && loop.activeTask.compoundActionId !== def.id) return [];
       const runningFinish = loop.activeTask?.compoundActionId === def.id && loop.activeTask.id === def.finish.actionId;
       const preparation = runningFinish ? this.content.actions[def.preparation.actionId] :
         visible.find(action => action.id === def.preparation.actionId);
@@ -1165,9 +1235,11 @@ export class Game {
         description: def.description,
         preparationId: preparation.id,
         finishId: finish.id,
+        preparationMethodId: preparationMethod.id,
+        finishMethodId: finishMethod.id,
         preparationLabel: preparation.displayName,
         preparationSec,
-        finishLabel: finish.displayName,
+        finishLabel: def.label,
         finishSec,
       }];
     });
@@ -1257,6 +1329,7 @@ export class Game {
     // No refunds — abandoning work costs what it cost (deliberate). Cancellation
     // is an authored event boundary so local threats can resume without naming them here.
     const task = this.state.loop.activeTask;
+    this.state.loop.actionQueue = [];
     this.state.loop.activeTask = null;
     if (task?.kind === "action") {
       evaluateEvents(this.ctx(), { kind: "actionCancelled", actionId: task.id });
@@ -1396,7 +1469,7 @@ export class Game {
     const after = Math.min(work.goal - epsilon, before + practicedSec);
     if (after <= before) return;
     this.state.persistent.progress[work.key] = after;
-    creditIntermediateCourse(this.state, this.content, action, after);
+    creditIntermediateCourse(this.state, this.content, action, after, before);
     if (action.actionKind === "explore") {
       this.resolveCrossedSurveyMilestones(action.regionId, before, after);
     }
@@ -1416,7 +1489,7 @@ export class Game {
       this.resolveCrossedSurveyMilestones(action.regionId, before, after);
     }
     if (before < work.goal && after === work.goal) {
-      creditIntermediateCourse(this.state, this.content, action, after);
+      creditIntermediateCourse(this.state, this.content, action, after, before);
       // Only completion effects, not a death counter or a previously surveyed
       // region, can unlock this project's new knowledge.
       applyEffects(this.ctx(), work.completionEffects ?? [], `work_${work.key}`);
@@ -1961,6 +2034,7 @@ export class Game {
       this.syncPendingDialogue();
       const next = this.dialogueQueue.shift();
       if (next) this.enqueueDialogue(next);
+      else this.continueQueue();
     }
     this.notify();
   }
@@ -1970,6 +2044,7 @@ export class Game {
   endLoop(cause: LoopEndCause, headline?: string): void {
     if (this.state.loop.ended) return;
     this.state.loop.activeTask = null;
+    this.state.loop.actionQueue = [];
     this.activeDialogue = null;
     this.dialogueQueue = [];
     this.state.loop.pendingDialogue = null;

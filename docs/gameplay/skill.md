@@ -49,7 +49,9 @@ band earns Intermediate. Later teachers open the bands toward Expert, Master,
 and Grandmaster. The seven magical Aptitudes have their own formula and
 practice requirements.
 
-Tracking helps the protagonist explore ground more quickly. Magic Sense helps them study and finish magical exercises sooner, with strain still settling at each release. With the west sentry, sixteen points of practiced Swordsmanship doubles sword speed, up to the combined progression cap. The time saved reduces exposure to his attacks.
+Tracking helps the protagonist explore ground more quickly. Magic Sense helps them study and finish magical exercises sooner, with strain still settling at each release. Each Skill adds a speed factor from 1× at the start of Beginner to 2× at Intermediate. Intermediate opens a fresh field familiarity factor that rises from 1× to 2× over twelve equivalent uses. A learned technique such as Power Slash contributes another 2× to qualifying work. These factors multiply the existing task and family familiarity. A faster encounter with the west sentry reduces exposure to his attacks.
+
+A deliberate drill takes the same time and teaches the same amount regardless of prior task familiarity. Once the watch drill reaches its limit, Serah can assess the protagonist's form. Her course continues from the practice already earned.
 
 Method familiarity remains derived from the existing exact/broad Mastery architecture. There is no Method XP, Method level, Method-known persistence or global Method screen, and `✓ Fully familiar` still means exact-Mastery completion only.
 

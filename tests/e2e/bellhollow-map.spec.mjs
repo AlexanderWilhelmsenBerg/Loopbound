@@ -346,9 +346,8 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
   await importSave();
   await hollowStops.getByRole("button", { name: /Old Hunter/ }).click();
   await hollow.getByRole("link", { name: "Get sword", exact: true }).click();
-  const sequence = page.getByRole("region", { name: "Learned sequences" });
+  const sequence = page.getByRole("region", { name: "Fight sentry sequence" });
   await expect(sequence).toBeFocused();
-  await sequence.getByRole("button", { name: "Choose a single task" }).click();
   await expect(sequence.getByRole("button", { name: /^Get sword/ })).toBeEnabled();
 
   save.persistent.progress.explore_amulet_hollow = 100;

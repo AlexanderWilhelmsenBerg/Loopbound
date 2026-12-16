@@ -1,6 +1,6 @@
 import type { ActionMethod, ContentIndex } from "../model/content";
 import type { GameState, SchoolId } from "../model/types";
-import { getSkillPracticeCeiling, getSkillCompetence, isSkillKnown, learnedSkillSpeed, setSkillCompetence, setSkillKnown, skillLoopGainKey } from "./skills";
+import { creditIntermediateUse, hasSkillTechnique, intermediateFamiliarity, getSkillPracticeCeiling, getSkillCompetence, isSkillKnown, learnedSkillSpeed, setSkillCompetence, setSkillKnown, skillLoopGainKey } from "./skills";
 
 export const MAGIC_SENSE_SKILL = "magic_sense";
 export const PRACTICED_MAGIC_SENSE = 10;
@@ -27,8 +27,14 @@ function magicPracticeWorkLeft(state: GameState, school: SchoolId): number {
   return PRACTICE_EXERCISE_SEC - lived;
 }
 
+function studySpeed(state: GameState, content: ContentIndex): number {
+  return learnedSkillSpeed(state, content, MAGIC_SENSE_SKILL)
+    * (intermediateFamiliarity(state, content, MAGIC_SENSE_SKILL)?.speed ?? 1)
+    * (hasSkillTechnique(state, content, MAGIC_SENSE_SKILL) ? 2 : 1);
+}
+
 export function magicPracticeTimeLeft(state: GameState, content: ContentIndex, school: SchoolId): number {
-  return magicPracticeWorkLeft(state, school) / learnedSkillSpeed(state, content, MAGIC_SENSE_SKILL);
+  return magicPracticeWorkLeft(state, school) / studySpeed(state, content);
 }
 
 export function clearMagicPractice(state: GameState, school: SchoolId): void {
@@ -38,8 +44,9 @@ export function clearMagicPractice(state: GameState, school: SchoolId): void {
 /** An interrupted exercise can be resumed in the same body. No XP is
  * settled until the full working releases, when its strain comes due. */
 export function advanceMagicPractice(state: GameState, content: ContentIndex, school: SchoolId, seconds: number): boolean {
-  const left = magicPracticeWorkLeft(state, school) - seconds * learnedSkillSpeed(state, content, MAGIC_SENSE_SKILL);
+  const left = magicPracticeWorkLeft(state, school) - seconds * studySpeed(state, content);
   if (left <= 1e-6) {
+    creditIntermediateUse(state, content, MAGIC_SENSE_SKILL, 1);
     clearMagicPractice(state, school);
     return true;
   }

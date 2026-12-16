@@ -84,9 +84,10 @@ normal preview or BookWave save. Choose a character the first time you open
 Content Studio on this origin. Content Studio's temporary overrides still work.
 Use **Reset to repository JSON** there before checking a saved Godot edit.
 
-In a playtest, use **Group tasks** under Actions to collect related tasks
-into a named group for the current location. These groups are saved with the
-character. The existing learned sequences still handle combined execution.
+While an action runs, use **+ Queue** to schedule a local task or **+5** to
+repeat it five times. Choose a method first. The queue belongs to this loop
+and stops if a step becomes unavailable. Learned sentry sequences list both
+steps underneath the button that runs them together.
 
 Copy a cast look between the two tools through the same recipe fields. The
 browser workshop still owns the manual idle timing preview. Change the compiler

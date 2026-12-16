@@ -32,7 +32,7 @@ describe("Act-1 redesign Slice 2a Sneaking foundation", () => {
       entry.methods.filter((approach) => approach.skillRelationship?.skillId === SKILL)
         .map((approach) => `${entry.id}/${approach.id}`),
     );
-    expect(sources).toEqual([`${DRILL}/m_practice_quiet_footwork`, "act_infiltrate_bandit_camp/m_infiltrate_camp", "act_follow_brandon/m_follow_brandon"]);
+    expect(sources.sort()).toEqual(["act_fight_bandit_sentry/method_slip_past", `${DRILL}/m_practice_quiet_footwork`, "act_infiltrate_bandit_camp/m_infiltrate_camp", "act_follow_brandon/m_follow_brandon"].sort());
     expect(action).toMatchObject({
       regionId: "village_bellhollow", repeatable: true,
       category: "Train", exertion: "Moderate", persistence: ["persistentProgress"],
@@ -85,7 +85,7 @@ describe("Act-1 redesign Slice 2a Sneaking foundation", () => {
     const { g } = fixture();
     expect(g.performAction(DRILL)).toBe(true);
     g.advanceLoop(600);
-    const expected = 30 - 30 * Math.exp(-(5 * (600 / 3600)) / 30);
+    const expected = 5 * (600 / 3600);
     expect(getSkillCompetence(g.state, SKILL)).toBeCloseTo(expected, 8);
     expect(getSkillGainThisLoop(g.state, SKILL)).toBeCloseTo(expected, 8);
     expect(isSkillKnown(g.state, SKILL)).toBe(true);
@@ -117,7 +117,7 @@ describe("Act-1 redesign Slice 2a Sneaking foundation", () => {
     expect(isSkillKnown(g.state, SKILL)).toBe(true);
   });
 
-  it("does not feed any Mastery ledger or change existing sentry timing", () => {
+  it("improves only the stealth approach without giving any Mastery credit", () => {
     const { g } = fixture();
     const sentry = g.content.actions.act_fight_bandit_sentry;
     const before = sentry.methods.map((method) => effectiveActionTimeSec(g.state, g.content, sentry, method));
@@ -128,19 +128,19 @@ describe("Act-1 redesign Slice 2a Sneaking foundation", () => {
     expect(JSON.stringify(g.state.persistent.muscleMemory)).toBe(beforeReps);
     setSkillCompetence(g.state, SKILL, 30);
     expect(sentry.methods.map((method) => effectiveActionTimeSec(g.state, g.content, sentry, method)))
-      .toEqual(before);
+      .toEqual([before[0], before[1], before[2] / 1.6]);
     const slip = sentry.methods.find((method) => method.id === "method_slip_past")!;
     expect(slip.requirements).toEqual([{ type: "flag", flag: CAPABILITY, equals: true }]);
-    expect(slip.skillRelationship).toBeUndefined();
+    expect(slip.skillRelationship).toEqual({ skillId: SKILL, performance: "time" });
   });
 
   it("transfers time performance to an unfamiliar relevant Method without exact Mastery", () => {
     const { g, action, method } = fixture();
-    const unfamiliar = { ...action, id: "test_unfamiliar_sneaking_problem" };
+    const unfamiliar = { ...action, category: "Stealth" as const, id: "test_unfamiliar_sneaking_problem" };
     expect(actionMasteryBreakdown(g.state, g.content, unfamiliar, method).taskReps).toBe(0);
     expect(effectiveActionTimeSec(g.state, g.content, unfamiliar, method)).toBe(600);
     setSkillCompetence(g.state, SKILL, 20);
-    expect(effectiveActionTimeSec(g.state, g.content, unfamiliar, method)).toBe(500);
+    expect(effectiveActionTimeSec(g.state, g.content, unfamiliar, method)).toBeCloseTo(600 / 1.4);
     expect(actionMasteryBreakdown(g.state, g.content, unfamiliar, method).taskReps).toBe(0);
   });
 
@@ -153,7 +153,8 @@ describe("Act-1 redesign Slice 2a Sneaking foundation", () => {
     }
     expect(getSkillCompetence(g.state, SKILL)).toBe(30);
     expect(getSkillGainThisLoop(g.state, SKILL)).toBe(0);
-    expect(isSkillKnown(g.state, SKILL)).toBe(false);
+    // A completed drill recognizes existing competence even at the cap.
+    expect(isSkillKnown(g.state, SKILL)).toBe(true);
     expect(raiseSkillCeilingAtLeast(g.state, g.content, SKILL, 50)).toBe(true);
     expect(getSkillCompetence(g.state, SKILL)).toBe(30);
     expect(g.performAction(DRILL)).toBe(true);
@@ -170,7 +171,7 @@ describe("Act-1 redesign Slice 2a Sneaking foundation", () => {
       expect(g.performAction(DRILL)).toBe(true);
       g.state.meta.lastSeenAt = now - 10_000;
       g.applyOfflineProgress();
-      const expected = 30 - 30 * Math.exp(-(5 * (600 / 3600)) / 30);
+      const expected = 5 * (600 / 3600);
       expect(getSkillCompetence(g.state, SKILL)).toBeCloseTo(expected, 8);
       expect(isSkillKnown(g.state, SKILL)).toBe(false);
       expect(g.state.loop.activeTask!.remainingLoopSec).toBe(0);

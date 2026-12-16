@@ -134,8 +134,8 @@
         "plateauSnap": 0.05
       }
     },
-    "performancePerCompetence": 0.01,
-    "performanceMaxSpeed": 1.75,
+    "performancePerCompetence": 0.02,
+    "performanceMaxSpeed": 2,
     "combinedProgressionMaxSpeed": 8,
     "challengeProfiles": {
       "adaptive_self_practice": {

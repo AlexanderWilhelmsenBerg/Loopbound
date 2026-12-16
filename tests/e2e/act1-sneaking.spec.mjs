@@ -61,7 +61,7 @@ test("an earned sword sequence uses the normal dangerous fight at phone width", 
   const proof = "compound:hollow_sword_and_sentry:finishes";
   save.persistent.progress[proof] = 2;
   await importSave(page, nav, save);
-  const start = page.getByRole("button", { name: /^Retrieve the sword and face the sentry/ });
+  const start = page.locator("#world-sequence-hollow_sword_and_sentry > .task-button");
   await expect(start).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Get sword/ })).toBeEnabled();
   expect(await page.locator(".action-row[id]").evaluateAll((rows) => rows.slice(0, 2).map((row) => row.id)))
@@ -69,18 +69,19 @@ test("an earned sword sequence uses the normal dangerous fight at phone width", 
 
   save.persistent.progress[proof] = 3;
   await importSave(page, nav, save);
-  const sequence = page.getByRole("region", { name: "Learned sequences" });
+  const sequence = page.getByRole("region", { name: "Fight sentry sequence" });
   const hide = page.locator("#world-action-act_hide_in_hollow");
   await expect(hide.getByRole("button", { name: /^Hide/ })).toBeEnabled();
-  const expand = sequence.getByRole("button", { name: "Choose a single task" });
-  await expect(expand).toHaveAttribute("aria-expanded", "false");
-  await expect(page.getByRole("button", { name: /^Get sword/ })).toHaveCount(0);
-  await expand.press("Enter");
+  await expect(sequence.getByRole("listitem")).toHaveCount(2);
+  await expect(sequence.getByRole("button", { name: /Get sword first/ })).toBeDisabled();
   const pickup = sequence.getByRole("button", { name: /^Get sword/ });
   await expect(pickup).toBeEnabled();
-  await expect(sequence).toContainText("Deal with the bandit sentry");
+  await expect(sequence).toContainText("Fight sentry");
   await expect(sequence).toContainText("The fight can still injure or kill you.");
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 10000)));
   await pickup.click();
+  await expect(pickup.getByRole("progressbar")).toBeVisible();
+  await expect(pickup).toContainText("left");
   await page.clock.runFor(1500);
   await expect(page.locator(".task-bar")).toHaveCount(0);
   await expect(page.locator("#world-action-act_fight_bandit_sentry")).toBeVisible();
@@ -522,13 +523,11 @@ test("Sneaking instruction, legacy access and plateau stay truthful at 400px / 1
   save.persistent.progress["skill:sneaking:known"] = 1;
   await importSave(page, nav, save);
   await expect(button).toBeEnabled();
-  const explanation = practice.locator("details.progression-detail summary");
-  await explanation.focus();
-  await explanation.press("Enter");
-  await expect(practice.locator("details.progression-detail")).toContainText("Sneaking 1.30×");
+  await expect(practice).toContainText("Fixed drill time");
   await nav.getByRole("button", { name: /Learning/ }).click();
   const skill = page.locator(".mastery-row", { hasText: "Sneaking" });
   await expect(skill.getByRole("progressbar", { name: "Sneaking: Beginner → Intermediate" })).toHaveAttribute("value", "60");
+  await expect(skill).toContainText("Skill speed 1.60×");
   await expect(skill).toContainText("Self-taught limit reached");
   await expect(skill).toContainText("Find an instructor to open Intermediate.");
   await expect(skill).not.toContainText("Expert");
@@ -848,4 +847,56 @@ test("the ferry's afternoon opening and fieldwork plan are clear at phone width"
   const result = await exportSave(page, nav);
   expect(result.flags.magic_magitek_foundation_known).toBe(true);
   expect(result.loop.loopNumber).toBe(save.loop.loopNumber);
+});
+
+test("queue repeated gathering and a different drill at phone width", async ({ page }) => {
+  await page.clock.install();
+  const { nav, save } = await bellhollowFixture(page);
+  save.loop.currentRegionId = "amulet_hollow";
+  save.loop.worldState.has_sword = true;
+  save.persistent.journal.topics.push("poi_hollow_spring");
+  await importSave(page, nav, save);
+  const water = page.locator("#world-action-act_fill_water_at_hollow_spring");
+  const drill = page.locator("#world-action-act_train_swordplay");
+  await water.getByRole("button", { name: /^Fill water/ }).click();
+  await water.getByRole("button", { name: /^Queue 5/ }).click();
+  await drill.getByRole("button", { name: /^Queue Drill/ }).click();
+  const queue = page.getByRole("region", { name: "Task queue" });
+  await expect(queue).toContainText("Up next · 6");
+  await expect(queue.getByRole("listitem")).toHaveCount(2);
+  await expectFits(page);
+  await queue.getByRole("button", { name: /Remove Fill water/ }).click();
+  await expect(queue).toContainText("Up next · 1");
+  await page.clock.runFor(5500);
+  await expect(page.locator(".task-bar .label")).toContainText("Drill with the scavenged sword");
+  await expect(queue).toHaveCount(0);
+  await drill.getByRole("button", { name: /^Queue 5/ }).click();
+  await queue.getByRole("button", { name: "Clear queue" }).click();
+  await expect(queue).toHaveCount(0);
+  await expect(page.locator(".task-bar")).toBeVisible();
+});
+
+test("both nested sentry routes are usable and stealth keeps the blade", async ({ page }) => {
+  await page.clock.install();
+  const { nav, save } = await bellhollowFixture(page);
+  save.loop.currentRegionId = "amulet_hollow";
+  save.flags.known_old_campsite_sword = true;
+  save.flags.skill_shadowstep_known = true;
+  save.persistent.journal.topics.push("poi_hollow_west_watch");
+  save.persistent.muscleMemory.lifetimeReps.rep_task_act_fight_bandit_sentry = 12;
+  save.persistent.muscleMemory.lifetimeReps.rep_group_combat = 12;
+  save.persistent.progress["compound:hollow_sword_and_sentry:finishes"] = 3;
+  save.persistent.progress["compound:hollow_sword_and_slip:finishes"] = 3;
+  await importSave(page, nav, save);
+  for (const name of ["Fight sentry", "Slip past sentry"]) {
+    const region = page.getByRole("region", { name: name + " sequence" });
+    await expect(region.getByRole("listitem")).toHaveCount(2);
+    await expect(region.getByRole("button", { name: /^Get sword/ })).toBeEnabled();
+    await expect(region.getByRole("listitem").last()).toContainText(name);
+  }
+  await expectFits(page);
+  await page.locator("#world-sequence-hollow_sword_and_slip > .task-button").click();
+  await page.clock.runFor(15_000);
+  const done = await exportSave(page, nav);
+  expect(done.loop.worldState).toMatchObject({ has_sword: true, sentry_slipped: true, path_open: true });
 });

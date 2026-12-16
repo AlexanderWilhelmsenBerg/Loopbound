@@ -76,6 +76,7 @@ export function createLoopState(
     firedEvents: [],
     resolvedBoundaries: [],
     activeTask: null,
+    actionQueue: [],
     pendingDialogue: null,
     notable: [],
     log: [],

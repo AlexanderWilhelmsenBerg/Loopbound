@@ -7,7 +7,7 @@ import {
   masterySpeedMultiplier,
   practiceReps,
 } from "../../engine/modifiers";
-import { getSkillLearningSnapshot, hasSkillTechnique, isSkillKnown } from "../../engine/skills";
+import { getSkillLearningSnapshot, hasSkillTechnique, intermediateFamiliarity, isSkillKnown, learnedSkillSpeed } from "../../engine/skills";
 import { allConditionsMet } from "../../engine/conditions";
 
 function formatPractice(value: number): string {
@@ -117,6 +117,7 @@ export function MemoryView() {
             const band = to ? `${from} → ${to}` : `${from} reached`;
             const technique = skill.intermediateTechnique;
             const lesson = technique && g.content.actions[technique.lessonActionId];
+            const field = intermediateFamiliarity(g.state, g.content, skill.id);
             const learned = hasSkillTechnique(g.state, g.content, skill.id);
             const lessonAvailable = lesson && allConditionsMet(g.state, g.content, lesson.visibleIf ?? []);
             return (
@@ -127,10 +128,13 @@ export function MemoryView() {
                   <span className="skill-learning-state">{skill.description}</span>
                   <span className="skill-band">{band} <span>{Math.floor(percent)}%</span></span>
                   <progress className="skill-progress" aria-label={`${skill.name}: ${band}`} max={100} value={percent} />
+                  <span className="skill-learning-state">Skill speed {learnedSkillSpeed(g.state, g.content, skill.id).toFixed(2)}×
+                    {field && <> · Intermediate familiarity {field.speed.toFixed(2)}×</>}
+                  </span>
                   {awaitingTeacher && <span className="hint skill-limit-copy">{from === "Beginner"
                     ? "Self-taught limit reached. Find an instructor to open Intermediate."
                     : "Current training limit reached. More advanced instruction is needed."}</span>}
-                  {learned && technique && <span className="skill-learning-state"><strong>{technique.name}</strong> · {technique.description}</span>}
+                  {learned && technique && <span className="skill-learning-state"><strong>{technique.name}</strong> · 2× · {technique.description}</span>}
                   {lessonAvailable && <span className="hint">{lesson.displayName} in {g.content.regions[lesson.regionId]?.displayName}.</span>}
                 </span>
               </div>
@@ -240,7 +244,7 @@ export function MemoryView() {
         <div className="dim">
           Exact-task and broad-family familiarity combine first, capped at {cfg.totalMaxSpeed.toFixed(1)}×.
           {learningKnown
-            ? ` Explicitly relevant Skills can then improve execution too; the final progression contribution is capped at ${g.content.balance.skillLearning.combinedProgressionMaxSpeed.toFixed(1)}×.`
+            ? ` Skill, Intermediate familiarity and techniques multiply that speed separately. Practice drills take the same time at every rank.`
             : " Familiarity with related work can help future actions without instantly mastering them."}
         </div>
       </div>

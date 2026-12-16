@@ -288,7 +288,7 @@ export interface MethodSkillRelationship {
   skillId: string;
   /** Whether this Skill contributes to this Method's execution time. */
   performance: "time" | "none";
-  /** For a timed method, double its Skill speed for each interval of competence. */
+  /** @deprecated Accepted for older editable packs. The rank band now determines speed. */
   doubleSpeedEvery?: number;
   /** Additional lived seconds per competence before an observed subject detects the follower. */
   pursuitSecPerCompetence?: number;

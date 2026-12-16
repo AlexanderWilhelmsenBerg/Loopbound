@@ -48,23 +48,9 @@ test("Journal guides a quest, remembers the clue, and compares the next loop", a
   await expect(dialogue).toBeVisible();
   await closeDialogue();
 
-  const groupButton = page.getByRole("button", { name: "Group tasks", exact: true });
-  await groupButton.click();
-  const groupForm = page.getByRole("form", { name: "New task group" });
-  await expect(groupForm.getByRole("textbox", { name: "Group name" })).toBeFocused();
-  await groupForm.getByRole("textbox", { name: "Group name" }).fill("Village work");
-  await groupForm.getByRole("checkbox", { name: "Refit the storm bell’s rope guide" }).check();
-  await groupForm.getByRole("checkbox", { name: "Listen to market gossip" }).check();
-  const beforeGrouping = await page.locator(".world-clock").textContent();
-  await groupForm.getByRole("button", { name: "Save group" }).click();
-  const group = page.locator('details.task-group[aria-label="Village work"]');
-  const groupSummary = group.locator(":scope > summary");
-  await expect(groupSummary).toBeFocused();
-  await expect(row("act_fix_pike_rope_guide")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Group tasks" })).toHaveCount(0);
   await page.getByRole("link", { name: "Listen to market gossip" }).click();
   await expect(row("act_listen_gossip")).toBeFocused();
-  await groupSummary.click();
-  await expect(page.locator(".world-clock")).toHaveText(beforeGrouping);
 
   await open(/Journal/);
   await expect(screens.locator(".tab-art")).toHaveCount(6);
@@ -85,14 +71,6 @@ test("Journal guides a quest, remembers the clue, and compares the next loop", a
   await expect(bell.getByText("Where the storm bell catches", { exact: true })).toBeVisible();
   if (process.env.LOOPBOUND_JOURNAL_CAPTURE) await journal.screenshot({ path: process.env.LOOPBOUND_JOURNAL_CAPTURE });
   await bell.getByRole("button", { name: "Show action", exact: true }).click();
-  await expect(group).toHaveAttribute("open", "");
-  await expect(row("act_fix_pike_rope_guide")).toBeFocused();
-  await group.getByRole("button", { name: "Edit group" }).click();
-  const editing = page.getByRole("form", { name: "Edit task group" });
-  await expect(editing.getByRole("textbox", { name: "Group name" })).toBeFocused();
-  await editing.getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(groupSummary).toBeFocused();
-  await row("act_fix_pike_rope_guide").focus();
   await expect(row("act_fix_pike_rope_guide")).toBeFocused();
   await expect(page.locator(".world-clock")).toHaveText(clockBefore);
   await row("act_fix_pike_rope_guide").getByRole("button", { name: /^Do it — Turn the old guide/ }).click();

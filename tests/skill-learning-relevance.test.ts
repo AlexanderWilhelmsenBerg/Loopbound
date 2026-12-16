@@ -199,7 +199,7 @@ describe("Slice 5 challenge relevance and transfer", () => {
     expect(skillPracticeRelevance(g.state, g.content, action, sword)).toBe(baseline);
 
     expect(action.methods.find((m) => m.id === "method_evocation")!.skillRelationship).toBeUndefined();
-    expect(action.methods.find((m) => m.id === "method_slip_past")!.skillRelationship).toBeUndefined();
+    expect(action.methods.find((m) => m.id === "method_slip_past")!.skillRelationship).toEqual({ skillId: "sneaking", performance: "time" });
   });
 
   it("keeps Skill, exact Mastery, and broad Mastery independently capable of gaining or stopping", () => {
@@ -250,6 +250,7 @@ describe("Slice 5 challenge relevance and transfer", () => {
     const synthetic = {
       ...action,
       id: "test_new_sword_problem",
+      category: "Combat" as const,
       taskMasteryId: "test_new_sword_problem",
       methods: [{ ...method, id: "test_sword_method", practice: undefined }],
     };
@@ -264,7 +265,7 @@ describe("Slice 5 challenge relevance and transfer", () => {
     setSkillCompetence(g.state, SKILL, 10);
     const withSkill = actionProgressionBreakdown(g.state, g.content, synthetic, syntheticMethod);
     expect(withSkill.mastery.taskReps).toBe(0);
-    expect(withSkill.skillSpeed).toBeCloseTo(1.1, 8);
+    expect(withSkill.skillSpeed).toBeCloseTo(1.2, 8);
     expect(withSkill.totalSpeed).toBeCloseTo(withSkill.mastery.totalSpeed * withSkill.skillSpeed, 8);
     expect(effectiveActionTimeSec(g.state, g.content, synthetic, syntheticMethod)).toBeLessThan(
       withoutSkillTime
@@ -272,7 +273,7 @@ describe("Slice 5 challenge relevance and transfer", () => {
 
     setSkillCompetence(g.state, SKILL, 100);
     const skillCapped = actionProgressionBreakdown(g.state, g.content, synthetic, syntheticMethod);
-    expect(skillCapped.skillSpeed).toBe(1.75);
+    expect(skillCapped.skillSpeed).toBe(2);
 
     const mastery = actionMasteryBreakdown(g.state, g.content, synthetic, syntheticMethod);
     g.state.persistent.muscleMemory.lifetimeReps[mastery.taskRepId] = 999;
@@ -281,8 +282,8 @@ describe("Slice 5 challenge relevance and transfer", () => {
     }
     const maxed = actionProgressionBreakdown(g.state, g.content, synthetic, syntheticMethod);
     expect(maxed.mastery.totalSpeed).toBeLessThanOrEqual(6);
-    expect(maxed.skillSpeed).toBe(1.75);
-    expect(maxed.totalSpeed).toBe(8);
+    expect(maxed.skillSpeed).toBe(2);
+    expect(maxed.totalSpeed).toBeCloseTo(maxed.mastery.totalSpeed * 2);
   });
 
   it("keeps exact Mastery completion truthful while broad Skill remains independently available", () => {

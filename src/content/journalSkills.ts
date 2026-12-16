@@ -16,7 +16,7 @@ interface SkillGuide {
 export const journalSkills: Record<string, SkillGuide> = {
   swordsmanship: {
     learn: "A turn with the watch or a sword fight in the Hollow teaches the first movements.",
-    practice: "Take turns in the watch yard. When the ordinary drill stops helping, show your form and ask about measure and recovery.",
+    practice: "Take turns in Bellhollow’s watch yard. If the sentry stops teaching you, the watch drill still works. At the self-taught limit, show your form and ask about measure and recovery.",
     coach: "Show where you left off each loop, then take a training shift. The hours you put in carry over.",
     teacher: "serah", evidence: ["serah_swordsmanship_source_known"],
     search: "Look for the guard correcting the watch drill in the village yard.",

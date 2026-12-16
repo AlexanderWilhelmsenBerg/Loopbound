@@ -100,7 +100,7 @@ describe("Act I Intermediate skill techniques", () => {
     const result = breakdown();
     expect(result.mastery.taskSpeed).toBeGreaterThan(1);
     expect(result.mastery.groupSpeed).toBeGreaterThan(1);
-    expect(result.skillSpeed).toBeCloseTo(Math.SQRT2);
+    expect(result.skillSpeed).toBeCloseTo(1.16);
     expect(effectiveActionTimeSec(g.state, g.content, fight, sword)).toBeCloseTo(base / (result.mastery.totalSpeed * result.skillSpeed));
     setSkillCompetence(g.state, "swordsmanship", 50);
     const capped = effectiveActionTimeSec(g.state, g.content, fight, sword);

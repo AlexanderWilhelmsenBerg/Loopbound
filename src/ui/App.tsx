@@ -68,7 +68,9 @@ export function App() {
   }, [journalFound]);
   useEffect(() => {
     if (tab === "world" && worldFocus) {
-      focusWorldTask(document.getElementById(`world-action-${worldFocus}`));
+      const plan = g.compoundActionPlans().find(p => p.preparationId === worldFocus || p.finishId === worldFocus);
+      focusWorldTask(document.getElementById(`world-action-${worldFocus}`) ??
+        (plan ? document.getElementById("world-sequence-" + plan.id) : null));
     }
   }, [tab, worldFocus]);
 
@@ -90,7 +92,7 @@ export function App() {
           <CharacterPanel />
         </div>
 
-        {tab === "world" && <WorldView focusAction={worldFocus} />}
+        {tab === "world" && <WorldView />}
         {tab === "map" && <MapView initialRegionId={routeFocus} onOpenJournal={() => { setFocusInkcap(true); setTab("journal"); }} />}
         {tab === "schools" && <SchoolsView />}
         {tab === "memory" && <MemoryView />}

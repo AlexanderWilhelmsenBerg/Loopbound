@@ -274,7 +274,7 @@ test("recognized Swordsmanship becomes Learning and stays usable at 400px / 1.3x
   await summary.press("Enter");
   await expect(details).toHaveAttribute("open", "");
   await expect(details).toContainText("Resulting speed");
-  await expect(details).toContainText("Swordsmanship 1.10×");
+  await expect(details).toContainText("Swordsmanship 1.20×");
 
   const noHorizontalOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth <= window.innerWidth,

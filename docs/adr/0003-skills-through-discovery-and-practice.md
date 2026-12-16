@@ -52,22 +52,41 @@ Finishing the rank makes its Intermediate lesson available once the teacher's
 other conditions are met. Finishing the lesson grants a retained technique,
 separate from the Skill's numerical factor. Saves that already learned an
 Intermediate technique under the earlier rules retain the completed rank.
-The sword approach to
-the west sentry multiplies exact sentry familiarity, broad Combat familiarity,
-and Swordsmanship within the existing progression cap. Power Slash then applies
-a separate 2× multiplier. It uses the same timing when the sword approach is
-selected directly or in a compound action.
+Deliberate training uses the authored time and quality of the drill. A familiar
+task cannot shorten the lesson or reduce the competence it teaches. Field
+practice can still run out of things to teach. A watch drill can always cover
+the last fraction before Serah's demonstration.
+
+Beginner starts at 1×. The skill factor grows linearly to 2× at Intermediate,
+using the skill's own threshold. On reaching Intermediate, retain all task and
+family familiarity and start a separate Intermediate familiarity factor at 1×.
+It grows to 2× over twelve equivalent uses of that skill in the field. Partial
+execution counts, including failed attempts. No earlier work is banked into
+this factor. The technique gives another 2× on the relevant work, alongside
+any special ability. Only ordinary task and family familiarity share a cap.
+Drills, introductions and the time spent following Brandon are excluded from
+these execution bonuses.
+
+A queue holds up to 99 upcoming tasks for the current loop. Saving retains
+the remaining plan. Each step must still be possible and
+affordable when it starts. Cancel, interruption, death and reset discard queued
+work. Dialogue pauses it. A blocked step stops the queue with an explanation.
+
+The Hollow shortcuts combine getting the sword with fighting or slipping past
+the sentry. Each requires three successful finishes within its time limit.
+The current limit is one hour for a sword fight and eleven minutes for
+slipping past. Either step can still be chosen separately when available.
 
 | Skill | Intermediate technique | Act I application |
 | --- | --- | --- |
 | Swordsmanship | Serah's Power Slash | Double sword execution speed against the west sentry. |
-| Sneaking | Brandon's Slow Breath | Cross the known bandit watch gap faster. Following Brandon earns Sneaking for the time spent undetected. |
-| Tracking | Toren's Cartography | Add or remove personal marks on known places in Routes. Marks survive a loop and grant no discoveries. |
+| Sneaking | Brandon's Slow Breath | Slip past the sentry or cross the known bandit watch gap twice as fast. Following Brandon earns Sneaking for the time spent undetected. |
+| Tracking | Toren's Cartography | Explore twice as fast and add or remove personal marks on known places in Routes. Marks survive a loop and grant no discoveries. |
 | Hunting | Toren's Wind Direction | Follow a less exposed downwind approach to the Hollow boar. |
 | Mycology | Maren's Gill Check | Compare or gather known mushrooms faster. The specimen still has to be examined or tested to learn its effects. |
 | Herbology | Maren's Clean Cut | Gather glassleaf and silverstitch faster after finding the patches. |
 | Alchemy | Maren's Cold Fold | Prepare the known trail dressing faster with fresh ingredients. |
-| Magic Sense | The witch's Detect Magic | Passively notice faint workings and reveal optional inspections and a question about the tower. |
+| Magic Sense | The witch's Detect Magic | Study twice as fast, passively notice faint workings and reveal optional inspections and a question about the tower. |
 
 Serah's coached course fills the instructed portion of Beginner → Intermediate
 through 35 lived hours. After she first corrects your form, demonstrate what you

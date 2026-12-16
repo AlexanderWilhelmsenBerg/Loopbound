@@ -1357,7 +1357,7 @@
       "trigger": { "type": "actionPerformed", "actionId": "act_practice_watch_swordplay" },
       "repeatable": true,
       "conditions": [
-        { "type": "skillKnown", "skillId": "swordsmanship" },
+        { "type": "skillAtLeast", "skillId": "swordsmanship", "competence": 25 },
         { "type": "skillAtCurrentCeiling", "skillId": "swordsmanship" },
         { "type": "skillCeilingBelow", "skillId": "swordsmanship", "value": 50 },
         { "type": "flag", "flag": "serah_swordsmanship_source_known", "equals": false }
