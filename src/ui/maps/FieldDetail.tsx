@@ -19,19 +19,17 @@ export function FieldDetail({ art }: { art: string }) {
       <path d="M-3 0l-6-19M0 0l2-29M4 0l6-21M-7 0l-8-12M2 0l-5-15"/>
       <path d="M-9-17l-2-6M2-27v-6M10-20l2-5" stroke="#805132" strokeWidth="4" />
     </g>;
-    case "pen":
-    case "openPen": return <g {...grain}>
-      <path d="M-41 0v-39h83V0h-5v-34h-73V0Z"/>
-      <path d="M-38-16h76v5h-76z" fill="#63552e" stroke="none"/>
-      {art === "pen" && <g fill="#f0ddba">
-        <path d="M-9-11v-9l5-4 5-1-2-11 4 1 3 9 4-10 3 3-3 9 4 6-3 4H6l-1 4Z"/>
-        <path d="M7-21h2v2H7z" stroke="none" fill={dark} />
-      </g>}
-      <path d="M-42-13h25V0h-25zM18-13h24V0H18z" />
-      <path d="M-42-8h25m35 0h24" stroke={light}/>
-      <path d="M-41 2v-21h4V2zm21 0v-21h4V2zm37 0v-21h4V2zm21 0v-21h4V2z"/>
-      {art === "pen" ? <path d="M-16-14h33V0h-33zm1 13 31-12" fill="#bc8e53"/> :
-        <path d="M17-14l11 19v13L17 0Z" fill={light}/>}
+    // The clearing's wicker walls, straw and closed gate are painted into the terrain.
+    // Keep only the living hare and the exact foreground-gate replacement dynamic.
+    case "pen": return <g fill="#f0ddba" stroke={dark} strokeWidth="1.5">
+      <path d="M-8-1v-7l5-3 3-1-2-8 3 1 3 7 3-7 2 2-2 7 2 3-2 3H3l-2 3Z"/>
+      <path d="M4-8h2v2H4z" stroke="none" fill={dark}/>
+    </g>;
+    case "openPen": return <g>
+      <path d="M-10 1v-18l3-1 11 1 6-1v18l-4 1-12-1Z" fill="#a9875d"/>
+      <path d="M-9-15l8-1 9 1M-9-9l4 1m3-3 3 1m-8 7 8 1" fill="none" stroke="#bba270" strokeWidth="1.1"/>
+      <path d="M9-17l8 6V4l-8-4z" {...grain}/>
+      <path d="M11-14v13m3-11V1" fill="none" stroke={light} strokeWidth="1.25"/>
     </g>;
     case "beacon": return <g {...grain}>
       <path d="M-19 0v-5h4v-23h30v23h4v5Z" fill={stone}/>

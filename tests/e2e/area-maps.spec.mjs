@@ -44,9 +44,13 @@ test("the field sites follow their real appointment boundaries", async ({page}) 
   const person = id => page.locator(`.map-canvas [data-map-character="${id}"]`);
   await visit("witch_clearing", 2.99);
   await expect(art("pen")).toBeVisible();
+  await expect(page.locator('[data-terrain="witch_clearing.webp"]')).toBeVisible();
+  await expect(art("house")).toHaveCount(0);
+  await expect(art("track")).toHaveCount(0);
   await visit("witch_clearing", 3);
   await expect(art("openPen")).toBeVisible();
   await expect(art("pen")).toHaveCount(0);
+  await expect(art("track")).toHaveCount(2);
   await expect(person("witch")).toBeVisible();
   await visit("ridge_beacon", 3);
   await expect(person("watchkeeper")).toHaveCount(0);
