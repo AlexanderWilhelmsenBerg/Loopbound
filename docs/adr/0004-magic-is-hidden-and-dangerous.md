@@ -47,6 +47,12 @@ outcomes, practical exercises and authored field workings. Use the
 [field expeditions](../gameplay/scroll-expeditions.md) for source-specific
 contracts.
 
+Act I offers first forms through field discovery. The tower gate needs
+mastered Glyphs II and Sema’s help with the copied inscription. The bandits’
+stolen grimoires teach the third form after Glyphs II. It takes more practice,
+and mastered Glyphs III is enough to read the copied inscription alone.
+Either reading earns the same remembered gate shortcut.
+
 Act II's formal institutions require travel, discovery, admission and
 curriculum. Conventional study is careful and slow; the looper may
 learn from a dangerous attempt if they can experience and remember what

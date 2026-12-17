@@ -196,12 +196,11 @@ Prototype ceiling vocabulary:
 | formal institution | 65–85 |
 | master-level sources + experience | 85–100 |
 
-Serah opens the coached band from `C=25` to `C=50`. The coached course advances
-it by lived watch training time. Thirty-five hours earn Intermediate and Power
-Slash, while each loop provides up to one eight-hour shift after the player
-shows their retained form. Ordinary sword drills and fights no longer fill this
-coached band. Their applicable familiarity and physical results still settle
-normally. Higher instruction belongs to later curricula.
+Serah opens the coached band from `C=25` to `C=50`. Coached practice earns
+two hours of credit per lived hour. Thirty-five credited hours earn Intermediate
+and Power Slash. Each loop provides a shift of up to four lived hours after the
+player demonstrates their form. Ordinary sword drills and fights can still build
+familiarity. Higher instruction belongs to later curricula.
 
 ### No hidden XP banking beyond the ceiling
 
@@ -268,7 +267,7 @@ Using the current task curve only as a pacing prototype gives approximately:
 | 10 | ~3.14× | ~1h 12m |
 | 12 | ~3.33× | ~1h 08m |
 
-These are **playtest seeds**, not production tuning. The canonical rule is the finite endpoint, not the number 12.
+This table shows the earlier prototype. The current sword fight starts at 6,300 seconds before familiarity, equipment or Skill bonuses. The canonical rule is the finite endpoint, not the number 12.
 
 At full familiarity:
 

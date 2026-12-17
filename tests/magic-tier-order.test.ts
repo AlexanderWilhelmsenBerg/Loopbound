@@ -129,6 +129,45 @@ describe("A formula is not mastery", () => {
     expect(g.startStudy("evocation")).toBe(false);
   });
 
+  it("needs a separately learned third form and full Glyphs III to decipher the copied gate solo", () => {
+    const g = fixture();
+    Object.assign(g.state.flags, {
+      school_glyphs_known: true, magic_glyphs_foundation_known: true,
+      magic_glyphs_tier_2_known: true, camp_grimoires_found: true, tower_conversion_observed: true,
+    });
+    g.state.persistent.journal.topics.push("topic_wizard_trail", "topic_glyph_release");
+    const finish = (id: string, method?: string) => {
+      expect(g.performAction(id, method)).toBe(true);
+      g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec);
+      skipDialogue(g);
+    };
+    g.state.persistent.aptitude.glyphs.level = 1;
+    g.grantAptitudeXp("glyphs", 1000, "appliedUse");
+    expect(g.state.persistent.aptitude.glyphs.level).toBe(2);
+    expect(g.startStudy("glyphs")).toBe(false);
+    g.state.loop.currentRegionId = "wizard_tower_outer";
+    finish("act_copy_tower_lock");
+    expect(g.performAction("act_decipher_tower_lock_alone")).toBe(false);
+    g.state.loop.currentRegionId = "bandit_camp";
+    g.state.loop.worldState.camp_infiltrated = true;
+    finish("act_stolen_grimoires", "m_learn_glyphs_tier_3");
+    expect(g.canStudyNextTier("glyphs")).toBe(true);
+    g.state.loop.currentRegionId = "wizard_tower_outer";
+    expect(g.performAction("act_decipher_tower_lock_alone")).toBe(false);
+    g.state.persistent.aptitude.glyphs.xp = D(899);
+    expect(g.performAction("act_decipher_tower_lock_alone")).toBe(false);
+    g.grantAptitudeXp("glyphs", 1, "dedicatedStudy");
+    expect(g.state.persistent.aptitude.glyphs.level).toBe(3);
+    expect(g.startStudy("glyphs")).toBe(false);
+    expect(journalQuestEntries(g).main?.actionId).toBe("act_decipher_tower_lock_alone");
+    finish("act_decipher_tower_lock_alone");
+    expect(g.state.persistent.journal.topics).toContain("topic_tower_counterstroke_alone");
+    expect(g.state.persistent.journal.topics).not.toContain("topic_tower_counterstroke");
+    finish("act_crack_tower_gate_lock");
+    expect(g.state.loop.worldState.gate_open).toBe(true);
+    expect(g.state.flags.puzzle_tower_lock_solved).toBe(true);
+  });
+
   it("repairs premature knowledge without losing the ability to earn the lesson again", () => {
     const g = fixture();
     Object.assign(g.state.flags, {

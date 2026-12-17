@@ -80,7 +80,27 @@ export function installGlyphStudy(pack: ContentPack): void {
     methods: [{ ...fieldwork, id: "m_copy_tower_lock", label: "Copy the cuts and mark the hinge", baseTimeCostSec: 720 }],
   });
 
+  const soloGateReading = [
+    glyphs(3), flag("magic_glyphs_tier_3_known"), note("topic_tower_lock_copy"), flag("tower_counterstroke_known", false),
+  ];
+  actions.push({
+    id: "act_decipher_tower_lock_alone",
+    displayName: "Decipher the tower gate on your own",
+    description: "Read the return stroke against the hinge. The recurring cuts fit the grammar you mastered in Schools.",
+    regionId: "wizard_tower_outer",
+    category: "Study",
+    exertion: "None",
+    persistence: ["persistentCompletion"],
+    repeatable: false,
+    visibleIf: soloGateReading,
+    methods: [{ ...fieldwork, id: "m_decipher_tower_lock_alone", discoveredIf: [glyphs(3)], label: "Work out the counterstroke", baseTimeCostSec: 1080 }],
+  });
+
   topics.push(
+    {
+      id: "topic_tower_counterstroke_alone", category: "intel", title: "The counterstroke you read at the hinge",
+      entryText: "You recognized two Holds sharing a stem. The short Release stroke sends the pull back toward the hinge. You can open the working in the right order and remember how in later loops.",
+    },
     {
       id: "topic_glyph_margin", category: "intel", title: "The shrine's shallow copies",
       entryText: "One cut runs all the way across a break. That's Join, the repair Sema drew. Two shorter strokes share its stem. The pale copy points to the back face of the middle stone. Trace the forward branch first and watch which stroke carries power.",
@@ -118,6 +138,16 @@ export function installGlyphStudy(pack: ContentPack): void {
     });
   }
 
+  events.push({
+    id: "evt_decipher_tower_lock_alone",
+    trigger: { type: "actionPerformed", actionId: "act_decipher_tower_lock_alone" },
+    conditions: soloGateReading,
+    effects: [
+      { type: "setFlag", flag: "tower_counterstroke_known", value: true },
+      { type: "grantJournal", topicId: "topic_tower_counterstroke_alone" },
+    ],
+  });
+
   function talk(
     id: string,
     title: string,
@@ -142,6 +172,7 @@ export function installGlyphStudy(pack: ContentPack): void {
     events.push({
       id: `evt_${id.slice(4)}`,
       trigger: { type: "actionPerformed", actionId: id },
+      conditions,
       effects: [...effects, { type: "grantJournal", topicId }, { type: "showDialogue", dialogueId }],
     });
   }

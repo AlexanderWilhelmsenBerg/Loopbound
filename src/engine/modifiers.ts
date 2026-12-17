@@ -525,7 +525,8 @@ export function effectiveActionTimeSec(
 ): number {
   const work = action.persistentWork;
   if (work && validActionPersistentWork(action) && intermediateCourseSkill(content, action.id)) {
-    return Math.max(1, Math.min(work.unitsPerAction, persistentWorkRemaining(state, work)));
+    const workInShift = Math.min(work.unitsPerAction, persistentWorkRemaining(state, work));
+    return Math.max(1, method.baseTimeCostSec * workInShift / work.unitsPerAction);
   }
   const pausedSurvey = pausedSurveyAttempt(state, action, method);
   if (pausedSurvey) return pausedSurvey.remainingLoopSec;

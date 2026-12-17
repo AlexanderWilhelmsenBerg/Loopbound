@@ -88,13 +88,12 @@ slipping past. Either step can still be chosen separately when available.
 | Alchemy | Maren's Cold Fold | Prepare the known trail dressing faster with fresh ingredients. |
 | Magic Sense | The witch's Detect Magic | Study twice as fast, passively notice faint workings and reveal optional inspections and a question about the tower. |
 
-Serah's coached course fills the instructed portion of Beginner → Intermediate
-through 35 lived hours. After she first corrects your form, demonstrate what you
-remember whenever you return in a new loop. She gives you one shift of up to
-eight hours per loop. Practice carries forward even if you stop or the loop
-ends. The completed course earns Intermediate and teaches Power Slash in the
-same action, retiring the course and its demonstration. A prior save already
-at Intermediate can still learn Power Slash directly from Serah.
+Serah's course fills the instructed portion of Beginner → Intermediate.
+There are 35 credited hours to earn. Coaching counts double, so the full
+course takes 17.5 hours of lived practice. Show your form each loop for a
+shift of up to four hours. Practice carries forward if you stop or the loop
+ends. Completion earns Intermediate and Power Slash together. A prior save
+at Intermediate can learn Power Slash directly from Serah.
 
 Training sessions planned for more than two hours speed up progressively in
 foreground play. Course time, needs, and story deadlines all advance in lived

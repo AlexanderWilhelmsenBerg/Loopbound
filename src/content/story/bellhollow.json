@@ -53,7 +53,7 @@
           "skillRelationship": {
             "skillId": "swordsmanship",
             "performance": "time",
-            "practice": { "quality": 8, "challengeProfileId": "adaptive_self_practice" }
+            "practice": { "quality": 12, "challengeProfileId": "adaptive_self_practice" }
           }
         },
         {
@@ -67,7 +67,7 @@
           "skillRelationship": {
             "skillId": "swordsmanship",
             "performance": "time",
-            "practice": { "quality": 8, "challengeProfileId": "adaptive_self_practice" }
+            "practice": { "quality": 12, "challengeProfileId": "adaptive_self_practice" }
           }
         }
       ]

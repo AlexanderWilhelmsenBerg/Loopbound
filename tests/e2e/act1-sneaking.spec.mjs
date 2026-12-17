@@ -368,7 +368,7 @@ test("completed foundations grant comprehension without Aptitude or future tier 
   await expect(school).toContainText("Further instruction is needed.");
   await expect(school.locator(".school-tiers")).not.toContainText("Torrent");
   await expect(school.locator(".school-tiers")).not.toContainText("Storm");
-  const practicalLife = page.locator(".school-card", { hasText: "Life — tier" });
+  const practicalLife = page.locator(".school-card", { hasText: "Life · First form learned" });
   await expect(practicalLife).toContainText("Mana in living systems.");
   await expect(practicalLife).not.toContainText("living anchor");
   await expectFits(page);
@@ -474,6 +474,29 @@ test("safe ward observation teaches the specific warning without forcing a death
   expect(observed.loop.health).toBe(100); await expectFits(page);
 });
 
+test("an older save after pleading shows the way forward in the chamber at phone width", async ({ page }) => {
+  const { nav, save } = await bellhollowFixture(page);
+  save.loop.currentRegionId = "wizard_tower_inner";
+  Object.assign(save.loop.worldState, {
+    gate_open: true,
+    done_act_confront_wizard: true,
+    confront_mode: "plead",
+    terminal_coupling: "unresolved",
+  });
+  save.flags.map_known_wizard_tower_inner = true;
+  save.loop.firedEvents.push("evt_ending_plead");
+  save.persistent.journal.topics.push("topic_ritual_anchor");
+  await importSave(page, nav, save);
+  const confront = page.locator("#world-action-act_confront_wizard");
+  await expect(confront).toContainText("Fuse proof from the glyph rings");
+  await expect(confront).toContainText("Evocation III, Mana Fusion II and 60 mana");
+  await expect(confront.getByRole("button", { name: /Just plead/ })).toHaveCount(0);
+  await expect(confront).not.toContainText("done this loop");
+  await nav.getByRole("button", { name: /Journal/ }).click();
+  await expect(page.getByText("Read the candidate screening record in Vane’s study.", { exact: true })).toBeVisible();
+  await expectFits(page);
+});
+
 test("releasing the ward preserves the distinct confrontation and baseline clock", async ({ page }) => {
   const { nav, save } = await bellhollowFixture(page);
   save.loop.currentRegionId = "wizard_tower_inner";
@@ -489,7 +512,7 @@ test("releasing the ward preserves the distinct confrontation and baseline clock
   await expect(release).toHaveCount(0, { timeout: 20_000 });
   await expect(page.locator(".action-row", { hasText: "Strike at Vane" })).toHaveCount(0);
   const confront = page.locator(".action-row", { hasText: "Confront Aldous Vane" });
-  await expect(confront.getByRole("button", { name: /Just plead/ })).toBeEnabled();
+  await expect(confront.getByRole("button", { name: /^Do it — Just plead/ })).toBeEnabled();
   const opened = await exportSave(page, nav);
   expect(opened.loop.worldState.ward_released).toBe(true);
   expect(opened.loop.worldState.done_act_confront_wizard).not.toBe(true);

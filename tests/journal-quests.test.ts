@@ -291,7 +291,8 @@ describe("Quest journal", () => {
     g.state.loop.worldState.gate_open = true;
     g.state.persistent.journal.topics.push("topic_ritual_anchor");
     finish(g, "act_confront_wizard", "m_plead");
-    expect(journalQuestEntries(g).main?.status).toBe("nextLoop");
+    expect(journalQuestEntries(g).main).toMatchObject({ status: "active", actionId: "act_read_candidate_screening" });
+    expect(g.performAction("act_confront_wizard", "m_plead")).toBe(false);
     expect(collectJournalChanges(g.state.loop).outcomeIds).toContain("friend_plea");
     expect(collectJournalChanges(g.state.loop).outcomeIds).not.toContain("friend_safe");
   });

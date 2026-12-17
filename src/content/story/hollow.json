@@ -176,7 +176,7 @@
           ],
           "primaryStat": "combatAptitude:swordplay",
           "animationCategory": "combat_melee",
-          "baseTimeCostSec": 13500,
+          "baseTimeCostSec": 6300,
           "grants": [],
           "skillRelationship": {
             "skillId": "swordsmanship",

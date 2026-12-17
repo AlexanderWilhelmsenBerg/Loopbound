@@ -1465,8 +1465,7 @@ export class Game {
       };
     }
     const epsilon = Math.min(1e-6, work.goal / 1e6);
-    const practicedSec = intermediateCourseSkill(this.content, action.id) ? step : gain * (step / task.totalLoopSec);
-    const after = Math.min(work.goal - epsilon, before + practicedSec);
+    const after = Math.min(work.goal - epsilon, before + gain * (step / task.totalLoopSec));
     if (after <= before) return;
     this.state.persistent.progress[work.key] = after;
     creditIntermediateCourse(this.state, this.content, action, after, before);
@@ -1818,7 +1817,7 @@ export class Game {
     if (!this.schoolUnlocked(school)) return false;
     const level = this.state.persistent.aptitude[school]?.level ?? 0;
     const next = this.content.schools[school].tiers.find((tier) => tier.tier === level + 1);
-    return !!next && (!next.knowledgeFlag || this.state.flags[next.knowledgeFlag] === true);
+    return !!next?.knowledgeFlag && this.state.flags[next.knowledgeFlag] === true;
   }
 
   schoolDiscovered(school: SchoolId): boolean {

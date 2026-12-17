@@ -164,22 +164,43 @@ describe("fresh-save loop pacing presets", () => {
     expect(g.state.loop.doomClock.totalDurationSec).toBe(margin > 0 ? corrected : shortEnd);
   });
 
-  it("shows the missing witnesses for the argument only once the proof is known", () => {
+  it("explains the proof and missing records in the chamber", () => {
     const g = fixture("shortClock");
     const confrontation = g.content.actions.act_confront_wizard;
     const proof = confrontation.methods.find(method => method.id === "m_present_proof")!;
     g.state.persistent.journal.topics = ritualTopics.filter(id =>
       !["evidence_unified_proof", "evidence_candidate_screening", "evidence_vane_authorization"].includes(id)
     );
-    expect(g.shownLockedMethods(confrontation)).not.toContain(proof);
+    expect(g.shownLockedMethods(confrontation)).toContain(proof);
+    expect(g.methodBlockedReason(proof)).toContain("Fuse proof");
     g.state.persistent.journal.topics.push("evidence_unified_proof");
     expect(g.shownLockedMethods(confrontation)).toContain(proof);
-    expect(g.methodBlockedReason(proof)).toContain("the screening record and Vane’s signed order");
+    expect(g.methodBlockedReason(proof)).toContain("Read the candidate screening record");
     for (const id of ["act_read_candidate_screening", "act_read_vane_authorization"]) {
       expect(g.performAction(id)).toBe(true);
       g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec); skipDialogue(g);
     }
     expect(g.methodAvailable(proof)).toBe(true);
+  });
+
+  it.each([false, true])("can present proof in the same loop after a plea, including legacy saves (%s)", legacy => {
+    const g = fixture("shortClock");
+    setTime(g, 2700);
+    expect(g.performAction("act_confront_wizard", "m_plead")).toBe(true);
+    g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec);
+    skipDialogue(g);
+    expect(g.state.loop.worldState.terminal_coupling ?? "unresolved").toBe("unresolved");
+    if (legacy) {
+      g.state.loop.worldState.done_act_confront_wizard = true;
+      delete g.state.loop.worldState.vane_pleaded;
+      expect(g.importSave(g.exportSave())).toBe(true);
+    }
+    expect(g.actionDoneThisLoop("act_confront_wizard")).toBe(false);
+    expect(g.performAction("act_confront_wizard", "m_plead")).toBe(false);
+    expect(g.performAction("act_confront_wizard", "m_present_proof")).toBe(true);
+    g.advanceLoop(g.state.loop.activeTask!.remainingLoopSec);
+    expect(g.state.loop.worldState.terminal_coupling).toBe("prevented");
+    expect(g.actionDoneThisLoop("act_confront_wizard")).toBe(true);
   });
 
   it("lets missed-loop investigations finish, carries the proof, and rescues on a new attempt", () => {

@@ -49,6 +49,7 @@ export const rememberedTaskEvidence: Record<string, TaskEvidence[]> = {
   act_ask_sema_about_first_working: [topic("topic_sema_glyphs_i")],
   act_show_sema_shrine_words: [topic("topic_sema_glyphs_ii")],
   act_decipher_tower_lock_with_sema: [topic("topic_tower_counterstroke")],
+  act_decipher_tower_lock_alone: [topic("topic_tower_counterstroke_alone")],
   act_ask_witch_about_strain: [flag("magic_sense_teacher_terms")],
   act_witch_basin_lesson: [flag("magic_sense_witch_taught")],
   act_read_tower_spill: [flag("magic_sense_tower_drain_known")],

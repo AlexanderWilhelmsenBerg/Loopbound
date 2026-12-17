@@ -297,38 +297,19 @@
     {
       "id": "act_confront_wizard",
       "displayName": "Confront Aldous Vane",
-      "description": "He is standing at the center of his life's work. Choose how this goes.",
+      "description": "Bring the unified proof, the screening record and Vane’s signed order to convince him. To disrupt the ritual, bring your notes on the rings and anchor bindings, Evocation III, Mana Fusion II and 60 mana.",
       "regionId": "wizard_tower_inner",
       "repeatable": false,
       "methods": [
         {
           "id": "m_present_proof",
           "label": "Present the unified proof",
-          "discoveredIf": [
-            {
-              "type": "journalTopic",
-              "topicId": "evidence_unified_proof"
-            }
-          ],
-          "lockedHint": "the screening record and Vane’s signed order, with time to finish before the anchor locks",
+          "lockedHint": "the unified proof, the candidate screening record, and Vane’s signed authorization before the anchor locks",
           "requirements": [
-            {
-              "type": "journalTopic",
-              "topicId": "evidence_unified_proof"
-            },
-            {
-              "type": "journalTopic",
-              "topicId": "evidence_candidate_screening"
-            },
-            {
-              "type": "journalTopic",
-              "topicId": "evidence_vane_authorization"
-            },
-            {
-              "type": "loopState",
-              "machineId": "terminal_coupling",
-              "state": "unresolved"
-            }
+            { "type": "loopState", "machineId": "terminal_coupling", "state": "unresolved", "unmetHint": "The anchor has locked. Gather evidence for the next loop." },
+            { "type": "journalTopic", "topicId": "evidence_unified_proof", "unmetHint": "Fuse proof from the glyph rings, anchor bindings, mana flows, and scale calculation." },
+            { "type": "journalTopic", "topicId": "evidence_candidate_screening", "unmetHint": "Read the candidate screening record at the intake desk in Vane’s study." },
+            { "type": "journalTopic", "topicId": "evidence_vane_authorization", "unmetHint": "Read the signed authorization in Vane’s study after reading the anchor bindings." }
           ],
           "primaryStat": "aptitude:manaFusion",
           "animationCategory": "spellcast_fusion",
@@ -345,22 +326,13 @@
         {
           "id": "m_disrupt_by_force",
           "label": "Disrupt the ritual by force",
+          "lockedHint": "Evocation III, Mana Fusion II, 60 mana, and notes from the glyph rings and anchor bindings",
           "requirements": [
-            {
-              "type": "aptitudeAtLeast",
-              "school": "evocation",
-              "level": 3
-            },
-            {
-              "type": "aptitudeAtLeast",
-              "school": "manaFusion",
-              "level": 2
-            },
-            {
-              "type": "loopState",
-              "machineId": "terminal_coupling",
-              "state": "unresolved"
-            }
+            { "type": "loopState", "machineId": "terminal_coupling", "state": "unresolved", "unmetHint": "The anchor has locked. Prepare this approach for the next loop." },
+            { "type": "journalTopic", "topicId": "evidence_glyph_grammar", "unmetHint": "Study the glyph rings in the ritual chamber." },
+            { "type": "journalTopic", "topicId": "evidence_living_anchor", "unmetHint": "Read the pedestal’s anchor bindings with Life II after learning Maren’s trail dressing." },
+            { "type": "aptitudeAtLeast", "school": "evocation", "level": 3, "unmetHint": "Master Evocation III in Schools." },
+            { "type": "aptitudeAtLeast", "school": "manaFusion", "level": 2, "unmetHint": "Master Mana Fusion II in Schools." }
           ],
           "primaryStat": "aptitude:evocation",
           "animationCategory": "spellcast_evocation",
@@ -380,21 +352,12 @@
           ],
           "category": "Combat",
           "exertion": "Heavy",
-          "discoveredIf": [
-            {
-              "type": "journalTopic",
-              "topicId": "evidence_glyph_grammar"
-            },
-            {
-              "type": "journalTopic",
-              "topicId": "evidence_living_anchor"
-            }
-          ],
           "completionDeadlineKnowledgeId": "deadline_terminal_coupling"
         },
         {
           "id": "m_plead",
           "label": "Just plead with him",
+          "discoveredIf": [{ "type": "loopFlag", "flag": "vane_pleaded", "equals": false }],
           "primaryStat": "muscleMemory:resolve",
           "animationCategory": "idle",
           "baseTimeCostSec": 600,
@@ -1013,10 +976,26 @@
         }
       ],
       "effects": [
+        { "type": "setLoopFlag", "flag": "done_act_confront_wizard", "value": false },
+        { "type": "setLoopFlag", "flag": "vane_pleaded", "value": true },
         {
           "type": "showDialogue",
           "dialogueId": "dlg_ending_plead"
         }
+      ]
+    },
+    {
+      "id": "evt_restore_vane_plea",
+      "trigger": { "type": "stateRestored" },
+      "hideActivity": true,
+      "repeatable": true,
+      "conditions": [
+        { "type": "loopFlag", "flag": "confront_mode", "equals": "plead" },
+        { "type": "loopFlag", "flag": "done_act_confront_wizard", "equals": true }
+      ],
+      "effects": [
+        { "type": "setLoopFlag", "flag": "done_act_confront_wizard", "value": false },
+        { "type": "setLoopFlag", "flag": "vane_pleaded", "value": true }
       ]
     },
     {
@@ -1715,11 +1694,11 @@
         },
         {
           "speaker": "vane",
-          "text": "One life against millions is an obscenity. It is still the lesser death unless you can show me the model is wrong."
+          "text": "You want me to stop? Take my figures and the signed order from the study. Show me where the model fails before the anchor closes."
         },
         {
           "speaker": "narration",
-          "text": "He does not release {friend}. He does not strike you down either. Tears are not enough to change the machine."
+          "text": "He turns back to the rings. You can still examine the chamber and return to him before the anchor locks."
         }
       ],
       "loopVariants": [

@@ -116,7 +116,8 @@ export function installSkillTechniques(core: ContentPack, pack: ContentPack): vo
   const showedForm: Condition = { type: "loopFlag", flag: "serah_swordsmanship_demo_complete", equals: true };
   const needsDemonstration: Condition = { type: "loopFlag", flag: "serah_swordsmanship_demo_complete", equals: false };
   const shiftAvailable: Condition = { type: "loopFlag", flag: "serah_sword_shift_spent", equals: false };
-  const shiftSec = 8 * 3600;
+  const creditedPracticePerShift = 8 * 3600;
+  const supervisedShiftSec = 4 * 3600;
   flags.push("serah_sword_shift_spent", "serah_course_practice_acknowledged");
   actions.push({
     id: demonstration, displayName: "Show Serah where you left off", regionId: village,
@@ -128,15 +129,15 @@ export function installSkillTechniques(core: ContentPack, pack: ContentPack): vo
     }],
   }, {
     id: course, displayName: "Continue Swordsmanship with Serah", regionId: village,
-    description: "The course takes 35 hours of practice across loops. Serah gives you up to one eight-hour watch shift each loop. Bring water and food for the long drill. Time spent practicing stays with you if you stop or the loop ends.",
+    description: "Serah corrects each pass as you drill, so coached practice counts double. Train for up to four hours per loop. Bring food and water. The practice you put in stays with you if you stop or the loop ends.",
     category: "Train", exertion: "Light", persistence: ["persistentProgress", "persistentCompletion"], repeatable: true,
     visibleIf: [...knowsSerahCourse, ungraduated, shiftAvailable],
-    persistentWork: { key: "work_serah_sword_course", goal: 35 * 3600, unitsPerAction: shiftSec, completionEffects: [
+    persistentWork: { key: "work_serah_sword_course", goal: 35 * 3600, unitsPerAction: creditedPracticePerShift, completionEffects: [
       { type: "setFlag", flag: "technique_swordsmanship", value: true },
       { type: "grantJournal", topicId: "topic_technique_swordsmanship" },
       { type: "showDialogue", dialogueId: "dlg_learn_technique_swordsmanship" },
     ] },
-    methods: [{ ...fieldwork, id: "m_continue_serah_sword_training", label: "Take the watch's training shift", baseTimeCostSec: shiftSec,
+    methods: [{ ...fieldwork, id: "m_continue_serah_sword_training", label: "Take the watch's training shift", baseTimeCostSec: supervisedShiftSec,
       animationCategory: "train_swordsmanship", requirements: [{ ...showedForm, unmetHint: "Show Serah your form at the watch yard first this loop." }],
     }],
   });

@@ -48,7 +48,7 @@ describe("training and field execution", () => {
     expect(g.performAction(shift)).toBe(true);
     g.advanceLoop(3600);
     expect(percent()).toBeGreaterThan(ceiling * 2);
-    expect(g.state.persistent.progress.work_serah_sword_course).toBe(3600);
+    expect(g.state.persistent.progress.work_serah_sword_course).toBe(7200);
   });
 
   it("recognizes a completed watch drill when cancelled attempts filled the bar before recognition", () => {

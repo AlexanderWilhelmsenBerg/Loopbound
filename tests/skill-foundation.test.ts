@@ -19,7 +19,7 @@ describe("Slice 4 mundane Skill foundation", () => {
     expect(content.skills[SWORDSMANSHIP]).toMatchObject({
       id: SWORDSMANSHIP,
       name: "Swordsmanship",
-      description: expect.stringContaining("sword drills"),
+      description: expect.stringContaining("sword fights"),
     });
     expect(Object.keys(content.skills)).toEqual([SWORDSMANSHIP, "sneaking", "tracking", "mycology", "magic_sense", "hunting", "herbology", "alchemy"]);
     expect(content.balance.skillLearning.skills[SWORDSMANSHIP]).toEqual({

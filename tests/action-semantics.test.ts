@@ -84,6 +84,7 @@ const expectedActions: Record<string, ExpectedSemantics> = {
   act_ask_sema_about_archive: ["Social","None",["persistentCompletion"]],
   act_ask_sema_about_first_working: ["Social", "None", ["persistentCompletion"]],
   act_show_sema_shrine_words: ["Social", "None", ["persistentCompletion"]],
+  act_decipher_tower_lock_alone: ["Study", "None", ["persistentCompletion"]],
   act_decipher_tower_lock_with_sema: ["Social", "None", ["persistentCompletion"]],
   act_deliver_sema_materials: ["Social","None",["loopLocalPhysicalOutcome"]],
   act_identify_sema_inkcap: ["Consume","Light",["persistentProgress","persistentCompletion"]],
@@ -268,7 +269,7 @@ describe("Slice 2 action semantics", () => {
 
   it("classifies the complete action inventory exactly", () => {
     const content = loadContent();
-    expect(Object.keys(expectedActions)).toHaveLength(200);
+    expect(Object.keys(expectedActions)).toHaveLength(201);
     expect(Object.keys(content.actions).sort()).toEqual(Object.keys(expectedActions).sort());
 
     for (const [id, [category, exertion, persistence]] of Object.entries(expectedActions)) {

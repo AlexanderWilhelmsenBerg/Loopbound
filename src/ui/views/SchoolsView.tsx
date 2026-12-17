@@ -43,6 +43,10 @@ export function SchoolsView() {
         const discovered = g.schoolDiscovered(schoolId);
         const studying = task?.kind === "study" && task.id === schoolId;
         const canStudy = g.canStudyNextTier(schoolId);
+        const nextTier = apt.level + 1;
+        const tierSource = schoolId === "glyphs" && nextTier === 3 && g.state.flags.camp_grimoires_found
+          ? "Read Recursive Grammar in the stolen grimoires at Bandit Camp."
+          : "Look for the next form in your journal and field notes.";
 
         return (
           <div key={schoolId} className="card school-card" style={{ borderLeftColor: unlocked ? def.color : "var(--border)" }}>
@@ -50,7 +54,7 @@ export function SchoolsView() {
               <div>
                 <h3 style={{ color: unlocked ? def.color : "var(--text-dim)" }}>
                   {unlocked ? (
-                    <>{def.displayName} <span className="dim">— tier {apt.level}</span></>
+                    <>{def.displayName} <span className="dim">{apt.level ? `· Mastered through tier ${apt.level}` : "· First form learned"}</span></>
                   ) : (
                     <>{discovered ? def.displayName : "Undiscovered School"}</>
                   )}
@@ -78,7 +82,10 @@ export function SchoolsView() {
                       {def.studyActionLabel}
                     </button>
                   ) : (
-                    <span className="hint">Learn the next form before studying tier {apt.level + 1}.</span>
+                    <div className="hint">
+                      <strong>Tier {nextTier} locked.</strong> Learn the next form before studying tier {nextTier}.
+                      <div>{tierSource}</div>
+                    </div>
                   )
                 ) : discovered && def.unlockHint ? (
                   <span className="hint">{def.unlockHint}</span>
@@ -105,12 +112,12 @@ export function SchoolsView() {
                   const isNext = apt.level === tier.tier - 1;
                   const tierKnowledgeKnown = isNext && canStudy;
                   return (
-                    <div key={tier.tier} className={`tier-row ${reached ? "reached" : "locked"}`}>
+                    <div key={tier.tier} className={`tier-row ${reached || tierKnowledgeKnown ? "reached" : "locked"}`}>
                       <span className="tier-num">{tier.tier}</span>
                       <span>
                         <strong>{reached || tierKnowledgeKnown ? tier.title : "Unlearned tier"}.</strong>{" "}
                         {reached && <span className="done-tag">Mastered</span>}{" "}
-                        {tierKnowledgeKnown && <span className="hint">In practice · </span>}
+                        {tierKnowledgeKnown && <span className="hint">{studying ? "Practising." : "Form learned · Ready to practise."} </span>}
                         {reached || tierKnowledgeKnown ? tier.unlockText : "Further instruction is needed."}
                         {isNext && !tierKnowledgeKnown && (
                           <span className="hint"> — instruction not yet learned</span>

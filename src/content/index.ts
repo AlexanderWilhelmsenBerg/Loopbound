@@ -377,7 +377,7 @@ function patchedAct1Pack(): ContentPack {
   });
 
   // The west-sentry Methods are authored in story/hollow.json. Health danger,
-  // continuous practice and the fixed 13,500-second Swordplay base belong to
+  // continuous practice and the authored Swordplay duration belong to
   // content rather than an implementation-time story patch.
 
   // Victory is no longer tied to a fixed attempt number. If the long action
