@@ -12,6 +12,7 @@ import { game } from "../gameInstance";
 import { MapLighting, mapLighting } from "./MapLighting";
 import { AreaMap } from "./AreaMap";
 import { OpenTowerGate } from "./OpenTowerGate";
+import { TowerDoorGlyphs } from "./TowerDoorGlyphs";
 import { MapViewport } from "./MapViewport";
 import "./towerMap.css";
 
@@ -42,17 +43,6 @@ const glyphs = [
   "M-11-11H0l11 11L0 11H-11M0-11V11M-11 0H4",
   "M0-15V15M-11-6L0 1 11-6M-12 8L0 15l12-7",
 ];
-
-function GateMark({ x, y, reverse = false }: { x: number; y: number; reverse?: boolean }) {
-  return (
-    <g transform={"translate(" + x + " " + y + ")"}>
-      <path d="M-51 27h102m-88 8h74M-46-28h92" strokeWidth="2" />
-      {glyphs.map((d, i) => (
-        <path key={d} d={d} transform={"translate(" + (i - 1) * 36 * (reverse ? -1 : 1) + " 0)"} />
-      ))}
-    </g>
-  );
-}
 
 function TowerApproach() {
   const [grounds, setGrounds] = useState(false);
@@ -85,10 +75,7 @@ function GateView() {
           {gateOpen && <OpenTowerGate />}
           <MapProtagonist x={790} y={630} scale={1.25} />
           <MapLighting light={light} lights={[]} width={artWidth} height={artHeight} />
-          <g className="tower-glyphs" data-map-layer="outer-glyphs" data-glow={gateOpen ? "dim" : "active"} strokeWidth="3">
-            <g transform="translate(688 468) scale(.62)"><GateMark x={0} y={0} /></g>
-            <g transform="translate(890 468) scale(.62)"><GateMark x={0} y={0} reverse /></g>
-          </g>
+          <TowerDoorGlyphs gateOpen={gateOpen} />
         </svg>
       </MapViewport>
     </section>

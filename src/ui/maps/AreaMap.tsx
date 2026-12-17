@@ -4,6 +4,7 @@ import { recipes } from "../cast";
 import { MapResident } from "../CastSprite";
 import { areaScene } from "./areaState";
 import { OpenTowerGate } from "./OpenTowerGate";
+import { TowerDoorGlyphs } from "./TowerDoorGlyphs";
 import { Landscape } from "./Landscape";
 import { LocationMap } from "./LocationMap";
 
@@ -32,8 +33,11 @@ export function AreaMap() {
       hero={{ x: layout.hero[0] * unit - 16, y: layout.hero[1] * unit - 31 }} lights={lights}>
       <g transform={`scale(${unit})`}>
         <Landscape layout={layout} conditions={[...seen].join(" ")} />
-        {loop.currentRegionId === "wizard_tower_outer" && loop.worldState.gate_open === true &&
-          <g transform={`scale(${36 / 1536})`}><OpenTowerGate /></g>}
+        {loop.currentRegionId === "wizard_tower_outer" &&
+          <g transform={`scale(${36 / 1536})`}>
+            {loop.worldState.gate_open === true && <OpenTowerGate />}
+            <TowerDoorGlyphs gateOpen={loop.worldState.gate_open === true} />
+          </g>}
       </g>
       {actor && layout.resident && <g transform={`translate(${layout.resident[0]*unit} ${layout.resident[1]*unit}) scale(${unit*.05})`}>
         <MapResident actor={actor} x={0} y={0} />

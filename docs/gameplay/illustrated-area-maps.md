@@ -7,3 +7,6 @@ A full illustration can paint ordinary trees, buildings, and paths. It must not 
 Review both sides of each state transition in a phone-width browser: Forest Path before and after transporting Bram, Orchard Row before and after the raid, the ford before and after reading the trail, and the relay during and after its appointment. At Tower Approach, keep the gate, library and survey discoveries aligned independently; the ritual chamber uses its original map renderer and is not part of this art pass.
 
 The 12-map pass replaces Forest Path, Ridge Beacon, Tower Approach, Old Mill, Birch Bell Relay, Slate Quarry, Charcoal Ring, and the five Orchard Chase areas. The original full-resolution art is kept separate from the compressed WebPs used by the game. Do not turn visual path bends, streams or gates into new world travel edges in an art-only change.
+
+
+The exterior ward shares the painting coordinates in both Gate and Grounds. Before unweaving it has a translucent pulse; afterwards the glow is gone, the stone cuts stay faint, and the opening is clear. Reduced-motion mode keeps the sealed ward static.
