@@ -11,6 +11,14 @@ export function FieldDetail({ art }: { art: string }) {
       <path d="M-20-11l11-6 6 15-10 6zM-15-12l5 13" />
       {[-1,7,16,23].map((x,i)=><circle key={x} cx={x} cy={i%2 ? -8 : 0} r="3" fill="#c25132" strokeWidth="1"/>)}
     </g>;
+    // Ground patch for the orchard raid only; the underlying hedge stays intact.
+    case "brokenHedge": return <g>
+      <path d="M-33-36h8v-5h12v4h13v-5h22v7h10v7h8v17h-4v13h10v6h-19V5H9v5h-18V8h-23V1h-9v-14h6v-13h-4v-7z" fill="#28371d" />
+      <path d="M-22-29h7v-6h23v5h11v7h9v10h-5v8h14v7H22v5H7v-3H-9v4h-18V3h-10v-5h13v-6h-6v-17h8z" fill="#856a2e" />
+      <path d="M-18-14h11v-6h15v4h12v6h-6v5h9v6H7v4h-18V2h-12v-7h5z" fill="#a88642" />
+      <path d="M-33-27l16 9 8 2-2 4-11-1-13-8zm61 8-8 10-11 4 1 4 13-3 10-11zM-20 5l10-6 9 2-3 4-14 4zm29-31 4-10 6-2-5 11z" fill="#c19957" stroke="#4c3f25" strokeWidth="1.6" />
+      <path d="M-29-29h5v4h-5zm9 19h5v4h-5zm45-20h4v5h-4zm-1 28h5v4h-5zM-3-25h3v4h-3zm4 21h4v3H1z" fill="#c0a245" />
+    </g>;
     case "brokenReed": return <path d="M0 0l1-9 -12-9 9 2 7 8-1 8Z" fill={light} stroke={dark}/>;
     case "hoof": return <path d="M-6-9Q-11 2 0 2T6-9" fill="none" stroke={dark} strokeWidth="5"/>;
     case "fallen": return <image href={fallenOak} x="-90" y="-60" width="180" height="120" className="pixel-art" />;
