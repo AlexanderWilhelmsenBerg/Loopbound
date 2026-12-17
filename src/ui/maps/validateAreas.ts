@@ -48,7 +48,8 @@ export function validateAreas(layouts: Record<string, AreaLayout>, content: Cont
       }
     }
     for (const prop of layout.props) {
-      if (!point([prop.x, prop.y]) || !art.has(prop.art) || (prop.size !== undefined && !(prop.size > 0 && Number.isFinite(prop.size)))) {
+      if (!point([prop.x, prop.y]) || !art.has(prop.art) ||
+          (prop.painted !== undefined && typeof prop.painted !== "boolean") || (prop.size !== undefined && !(prop.size > 0 && Number.isFinite(prop.size)))) {
         throw new Error(id + " has an invalid map prop " + prop.art);
       }
     }

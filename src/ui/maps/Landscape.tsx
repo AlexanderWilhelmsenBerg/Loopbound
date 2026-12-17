@@ -102,7 +102,7 @@ export const Landscape = memo(function Landscape({layout,conditions}: {layout: A
   const id = useId();
   const seen = new Set(conditions.split(" "));
   const visible = ({ when }: {when?: string}) => !when || seen.has(when);
-  const items = [...layout.trees.flatMap(grove), ...layout.props.filter(visible)].sort((a,b) => a.y-b.y);
+  const items = [...layout.trees.flatMap(grove), ...layout.props.filter(prop => !prop.painted && visible(prop))].sort((a,b) => a.y-b.y);
   return <>
     <defs>{[0,1,2].map(i => <symbol key={i} id={id+i} viewBox={`${i*96} 0 96 160`}>
       <image href={forest} width="288" height="160" className="pixel-art" />

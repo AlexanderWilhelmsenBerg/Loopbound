@@ -67,55 +67,22 @@
   "bandit_camp": {
     "title": "Bandit Camp",
     "columns": 36,
-    "hero": [2,17],
-    "trees": [
-      [3,6,4,6,21],
-      [11,1,7,2.6,15],
-      [34,4,4.5,6,17],
-      [35,14,3,6,16],
-      [29,26,9,1.8,18],
-      [9,26.3,10,1.9,17],
-      [2,14,3,1,5]
-    ],
+    "hero": [4,13.65],
+    "trees": [],
     "props": [
-      {"art":"tent","x":10,"y":7.2,"size":1.4},
-      {"art":"supply","x":10,"y":19.4,"size":1.16},
-      {"art":"command","x":22.4,"y":7.2,"size":1.55},
-      {"art":"patched","x":25,"y":17.5,"size":1.35},
-      {"art":"fire","x":17.5,"y":12,"size":1.2},
-      {"art":"post","x":20,"y":12},
-      {"art":"crate","x":23,"y":19},
-      {"art":"table","x":19,"y":8.5,"when":"inside"},
-      {"art":"barrel","x":27,"y":18},
-      {"art":"cart","x":27,"y":5},
-      {"art":"thicket","x":6,"y":12,"size":1},
-      {"art":"thicket","x":8,"y":10,"size":1},
-      {"art":"post","x":5,"y":17},
-      {"art":"crate","x":14.3,"y":18.7,"size":0.75},
-      {"art":"crate","x":12.9,"y":8.7,"size":0.85},
-      {"art":"crate","x":13,"y":19},
-      {"art":"sack","x":12.5,"y":20},
-      {"art":"sack","x":9.2,"y":19.2},
-      {"art":"barrel","x":28.1,"y":18},
-      {"art":"logs","x":16,"y":10},
-      {"art":"fence","x":30,"y":10},
-      {"art":"rock","x":6,"y":21},
-      {"art":"stump","x":19.3,"y":13.4},
-      {"art":"shrub","x":13.9,"y":6},
-      {"art":"shrub","x":28.1,"y":11},
-      {"art":"shrub","x":3.1,"y":19.2}
+      {"art":"fire","x":18.75,"y":12.85,"painted":true}
     ],
     "stops": [
-      {"id":"entry","name":"Cart track","x":5,"y":16,"actions":["act_infiltrate_bandit_camp","act_camp_guarded_approach"],"note":"The cart track runs back to the Forest Path. Beyond the brush, four canvas roofs face the same fire."},
-      {"id":"pit","name":"Fire pit","x":17,"y":12.7,"actions":["act_eavesdrop_camp"],"note":"Voices carry across the coals. A cut length of rope hangs from the post."},
-      {"id":"supply","name":"Supply tent","x":7.4,"y":19.3,"actions":["act_dawn_raid"],"note":"One tent faces the way out. There’s room beside the stacked crates to turn a handcart.","when":"supply"},
-      {"id":"orders","name":"Command tent","x":22,"y":7.6,"actions":["act_search_command_tent"],"note":"An inkpot and a stack of wagon chits weigh down the corners of a map.","when":"inside"},
-      {"id":"goods","name":"Stolen goods","x":10,"y":7.6,"actions":["act_search_reliquary_tent","act_stolen_grimoires","act_scroll_manaFusion_intro","act_scroll_manaFusion_gather"],"note":"Half the bundles here are tied with household ribbon.","when":"inside"},
-      {"id":"stock","name":"Quartermaster","x":26,"y":18.8,"actions":["act_search_quartermaster_tent","act_get_better_sword"],"note":"A line of casks separates the stores from the fire.","when":"inside"}
+      {"id":"entry","name":"Cart track","x":7.25,"y":13.25,"actions":["act_infiltrate_bandit_camp","act_camp_guarded_approach"],"note":"The cart track runs back to the Forest Path. Beyond the brush, four canvas roofs face the same fire."},
+      {"id":"pit","name":"Fire pit","x":18.75,"y":12.45,"actions":["act_eavesdrop_camp"],"note":"Voices carry across the coals. A cut length of rope hangs from the post."},
+      {"id":"supply","name":"Supply tent","x":12.05,"y":18.55,"actions":["act_dawn_raid"],"note":"One tent faces the way out. There’s room beside the stacked crates to turn a handcart.","when":"supply"},
+      {"id":"orders","name":"Command tent","x":26.15,"y":7.8,"actions":["act_search_command_tent"],"note":"An inkpot and a stack of wagon chits weigh down the corners of a map.","when":"inside"},
+      {"id":"goods","name":"Stolen goods","x":11.55,"y":7.65,"actions":["act_search_reliquary_tent","act_stolen_grimoires","act_scroll_manaFusion_intro","act_scroll_manaFusion_gather"],"note":"Half the bundles here are tied with household ribbon.","when":"inside"},
+      {"id":"stock","name":"Quartermaster","x":24.65,"y":18.5,"actions":["act_search_quartermaster_tent","act_get_better_sword"],"note":"A line of casks separates the stores from the fire.","when":"inside"}
     ],
     "terrain": "bandit_camp.webp",
     "trails": [
-      {"d":"M4 17 Q6 12 8 11 L14 12","when":"watch"}
+      {"d":"M6 13.3 Q6.6 11.3 8.1 10.35 Q9.4 9.45 11.75 11.2 L15.1 12.35","when":"watch"}
     ]
   },
   "wizard_tower_outer": {
