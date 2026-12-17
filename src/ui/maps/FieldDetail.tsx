@@ -55,24 +55,19 @@ export function FieldDetail({ art }: { art: string }) {
       <path d="M-14-58h28v6h-28zm0 33h28v6h-28zm-10-17h45v-3h10l6 4-5 4H-24z" fill={light}/>
       <path d="M-5-74l-19 8" fill="none" stroke={light}/>
     </g>;
-    case "floodBell":
-    case "bell": return <g {...grain}>
-      <path d="M-22 0v-48h44V0h-6v-42h-32V0Z" />
-      <path d="M-25-48l25-12 25 12z" fill="#65635f"/>
-      <path d="M-3-42h6v6l6 5 2 13 4 5h-30l4-5 2-13 6-5z" fill="#c69243"/>
-      <path d="M-6-30v9M-10-18h20" stroke="#f4d784"/>
-      <path d="M-2-12h4v5h-4z" fill="#6a6960"/>
-      {art === "floodBell" ? <g data-hammer="raised">
-        <path d="M-21-9l-16-24 4-3 16 24zM-43-32l12-10 6 9-12 9z" fill="#73757c" />
-        <path d="M-46-7l8-13m-8 2 8-2 2 8" fill="none" stroke="#fff2c8" strokeWidth="3"/>
-      </g> : <path d="M-23-26h6v17h-6zM-27-12h14v9h-14z" fill="#686766" data-hammer="down"/>}
+    // Birch Relay's frames, bells and hood are terrain. Only the working
+    // hardware is layered above them to avoid doubling the painted landmarks.
+    case "floodBell": return <g {...grain} data-hammer="raised">
+      <path d="M-2 3l-16-26 4-3L3 1zM-23-22l13-9 6 7-13 9z" fill="#73757c"/>
+      <path d="M-24 3l8-14m-7 2 7-2 2 7" fill="none" stroke="#fff2c8" strokeWidth="2.5"/>
+    </g>;
+    case "bell": return <g {...grain} data-hammer="down">
+      <path d="M-4-20h6V0h-6zM-8-4H6v8H-8z" fill="#686766"/>
     </g>;
     case "shut":
     case "hood": return <g {...grain}>
-      <path d="M-23 0v-26h46V0h-5v-7h-36v7Z" />
-      <path d="M-27-26l7-8h40l7 8Z" fill={stone}/>
-      {art === "hood" ? <path d="M-18-24h36v14h-36zM-10-13v-7h20v6" fill="#40392c" stroke={light}/> :
-        <path d="M-17-21h34m-34 5h34M-6-14H6v5H-6z" />}
+      {art === "hood" ? <path d="M-20-17H20v15H-20zM-13-5v-8H13v8" fill="#40392c" stroke={light}/> :
+        <path d="M-22-20H22v20h-44zM-21-13H21m-30 7H9M-3-5h6v4h-6z" />}
     </g>;
     case "slab": return <g {...grain}>
       <path d="M-33-14l12-13h47l8 7v17l-9 4h-51l-7-6Z" fill="#676565"/>

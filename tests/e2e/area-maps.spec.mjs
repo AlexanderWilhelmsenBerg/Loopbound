@@ -57,6 +57,9 @@ test("the field sites follow their real appointment boundaries", async ({page}) 
   await visit("ridge_beacon", 6);
   await expect(person("watchkeeper")).toBeVisible();
   await visit("bell_relay", 6.99);
+  await expect(page.locator('[data-terrain="bell_relay.webp"]')).toBeVisible();
+  await expect(art("pier")).toHaveCount(0);
+  await expect(art("hood")).toBeVisible();
   await expect(art("boat")).toHaveCount(0);
   await visit("bell_relay", 7);
   await expect(art("boat")).toBeVisible();
@@ -66,6 +69,15 @@ test("the field sites follow their real appointment boundaries", async ({page}) 
   await visit("bell_relay", 10);
   await expect(art("boat")).toHaveCount(0);
   await expect(art("shut")).toBeVisible();
+  await expect(art("hood")).toHaveCount(0);
+  await visit("slate_quarry", 1);
+  await expect(page.locator('[data-terrain="slate_quarry.webp"]')).toBeVisible();
+  await expect(page.getByRole("button", { name: "Select Assay bench on map" })).toBeVisible();
+  await expect(art("scale")).toHaveCount(0);
+  await visit("charcoal_ring", 1);
+  await expect(page.locator('[data-terrain="charcoal_ring.webp"]')).toBeVisible();
+  await expect(page.getByRole("button", { name: "Select Cold seal on map" })).toBeVisible();
+  await expect(art("seal")).toHaveCount(0);
 });
 
 test("the creek crossing stays unread until the bank is examined", async ({page}) => {
