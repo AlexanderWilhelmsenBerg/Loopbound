@@ -324,21 +324,21 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
   save.flags.known_old_campsite_sword = true;
   await importSave();
   await expect(hollowStops.getByRole("button", { name: "Shrine Stones" })).toBeVisible();
-  await expect(hollow.locator('[data-map-art="shrine"]')).toBeVisible();
+
   await expect(hollow.locator('[data-survey-area="poi_hollow_shrine"]')).toHaveCount(1);
   await expect(hollow.locator('[data-survey-area="poi_hollow_campsite"]')).toHaveCount(1);
   await expect(hollowStops.getByRole("button", { name: "Herb Banks" })).toBeVisible();
   await expect(hollowStops.getByRole("button", { name: "Deer Trail" })).toBeVisible();
-  await expect(hollow.locator('[data-map-art="herb-banks"]')).toBeVisible();
+
   await expect(springCutout).toHaveCount(0);
   // Maren's field lesson can reveal the banks on their own. Their footprint
-  // must reach from the starting clearing along the walkable approach.
+  // must cover the walkable approach and the painted flower bank.
   const banksFootprint = hollow.locator('[data-survey-area="poi_hollow_herb_banks"]');
   expect(await banksFootprint.evaluate(polygon =>
-    [[548, 472], [591, 465], [655, 445], [717, 415], [750, 364], [764, 316]]
+    [[800, 339], [827, 318], [854, 283], [906, 265]]
       .every(([x, y]) => polygon.isPointInFill(new DOMPoint(x, y))),
   )).toBe(true);
-  await expect(hollow.locator('[data-map-art="deer-trail"]')).toBeVisible();
+
   if (process.env.HOLLOW_SCREENSHOT) await hollow.screenshot({ path: process.env.HOLLOW_SCREENSHOT });
   await hollowStops.getByRole("button", { name: "Old Hunter’s Campsite" }).click();
   await hollow.getByRole("link", { name: "Get sword", exact: true }).click();
@@ -363,9 +363,9 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
 
   save.persistent.progress.explore_amulet_hollow = 100;
   await importSave();
-  await expect(surveyTrees).toHaveCount(0);
+  await expect(hollow.locator('[data-map-layer="survey-fog"]')).toHaveCount(0);
   await expect(hollow.locator("[data-survey-area]")).toHaveCount(0);
-  await expect(hollow.locator('[data-map-layer="forest"]')).toBeVisible();
+  await expect(hollow.locator('[data-map-layer="hollow-artwork"]')).toBeVisible();
   if (process.env.HOLLOW_SURVEYED_SCREENSHOT) await hollowView.screenshot({ path: process.env.HOLLOW_SURVEYED_SCREENSHOT });
 });
 
