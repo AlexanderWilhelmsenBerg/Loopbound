@@ -17,7 +17,7 @@ export interface AreaLayout {
   trees: number[][];
   resident?: number[];
   trails: { when: string; d: string }[];
-  props: (Feature & { art: string; x: number; y: number; size?: number })[];
+  props: (Feature & { art: string; x: number; y: number; size?: number; painted?: boolean })[];
   stops: (Feature & { id: string; name: string; x: number; y: number; actions?: string[]; note?: string | null })[];
 }
 

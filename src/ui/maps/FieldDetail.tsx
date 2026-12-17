@@ -11,6 +11,14 @@ export function FieldDetail({ art }: { art: string }) {
       <path d="M-20-11l11-6 6 15-10 6zM-15-12l5 13" />
       {[-1,7,16,23].map((x,i)=><circle key={x} cx={x} cy={i%2 ? -8 : 0} r="3" fill="#c25132" strokeWidth="1"/>)}
     </g>;
+    // Ground patch for the orchard raid only; the underlying hedge stays intact.
+    case "brokenHedge": return <g>
+      <path d="M-33-36h8v-5h12v4h13v-5h22v7h10v7h8v17h-4v13h10v6h-19V5H9v5h-18V8h-23V1h-9v-14h6v-13h-4v-7z" fill="#28371d" />
+      <path d="M-22-29h7v-6h23v5h11v7h9v10h-5v8h14v7H22v5H7v-3H-9v4h-18V3h-10v-5h13v-6h-6v-17h8z" fill="#856a2e" />
+      <path d="M-18-14h11v-6h15v4h12v6h-6v5h9v6H7v4h-18V2h-12v-7h5z" fill="#a88642" />
+      <path d="M-33-27l16 9 8 2-2 4-11-1-13-8zm61 8-8 10-11 4 1 4 13-3 10-11zM-20 5l10-6 9 2-3 4-14 4zm29-31 4-10 6-2-5 11z" fill="#c19957" stroke="#4c3f25" strokeWidth="1.6" />
+      <path d="M-29-29h5v4h-5zm9 19h5v4h-5zm45-20h4v5h-4zm-1 28h5v4h-5zM-3-25h3v4h-3zm4 21h4v3H1z" fill="#c0a245" />
+    </g>;
     case "brokenReed": return <path d="M0 0l1-9 -12-9 9 2 7 8-1 8Z" fill={light} stroke={dark}/>;
     case "hoof": return <path d="M-6-9Q-11 2 0 2T6-9" fill="none" stroke={dark} strokeWidth="5"/>;
     case "fallen": return <image href={fallenOak} x="-90" y="-60" width="180" height="120" className="pixel-art" />;
@@ -19,19 +27,17 @@ export function FieldDetail({ art }: { art: string }) {
       <path d="M-3 0l-6-19M0 0l2-29M4 0l6-21M-7 0l-8-12M2 0l-5-15"/>
       <path d="M-9-17l-2-6M2-27v-6M10-20l2-5" stroke="#805132" strokeWidth="4" />
     </g>;
-    case "pen":
-    case "openPen": return <g {...grain}>
-      <path d="M-41 0v-39h83V0h-5v-34h-73V0Z"/>
-      <path d="M-38-16h76v5h-76z" fill="#63552e" stroke="none"/>
-      {art === "pen" && <g fill="#f0ddba">
-        <path d="M-9-11v-9l5-4 5-1-2-11 4 1 3 9 4-10 3 3-3 9 4 6-3 4H6l-1 4Z"/>
-        <path d="M7-21h2v2H7z" stroke="none" fill={dark} />
-      </g>}
-      <path d="M-42-13h25V0h-25zM18-13h24V0H18z" />
-      <path d="M-42-8h25m35 0h24" stroke={light}/>
-      <path d="M-41 2v-21h4V2zm21 0v-21h4V2zm37 0v-21h4V2zm21 0v-21h4V2z"/>
-      {art === "pen" ? <path d="M-16-14h33V0h-33zm1 13 31-12" fill="#bc8e53"/> :
-        <path d="M17-14l11 19v13L17 0Z" fill={light}/>}
+    // The clearing's wicker walls, straw and closed gate are painted into the terrain.
+    // Keep only the living hare and the exact foreground-gate replacement dynamic.
+    case "pen": return <g fill="#f0ddba" stroke={dark} strokeWidth="1.5">
+      <path d="M-8-1v-7l5-3 3-1-2-8 3 1 3 7 3-7 2 2-2 7 2 3-2 3H3l-2 3Z"/>
+      <path d="M4-8h2v2H4z" stroke="none" fill={dark}/>
+    </g>;
+    case "openPen": return <g>
+      <path d="M-10 1v-18l3-1 11 1 6-1v18l-4 1-12-1Z" fill="#a9875d"/>
+      <path d="M-9-15l8-1 9 1M-9-9l4 1m3-3 3 1m-8 7 8 1" fill="none" stroke="#bba270" strokeWidth="1.1"/>
+      <path d="M9-17l8 6V4l-8-4z" {...grain}/>
+      <path d="M11-14v13m3-11V1" fill="none" stroke={light} strokeWidth="1.25"/>
     </g>;
     case "beacon": return <g {...grain}>
       <path d="M-19 0v-5h4v-23h30v23h4v5Z" fill={stone}/>
@@ -57,24 +63,26 @@ export function FieldDetail({ art }: { art: string }) {
       <path d="M-14-58h28v6h-28zm0 33h28v6h-28zm-10-17h45v-3h10l6 4-5 4H-24z" fill={light}/>
       <path d="M-5-74l-19 8" fill="none" stroke={light}/>
     </g>;
-    case "floodBell":
-    case "bell": return <g {...grain}>
-      <path d="M-22 0v-48h44V0h-6v-42h-32V0Z" />
-      <path d="M-25-48l25-12 25 12z" fill="#65635f"/>
-      <path d="M-3-42h6v6l6 5 2 13 4 5h-30l4-5 2-13 6-5z" fill="#c69243"/>
-      <path d="M-6-30v9M-10-18h20" stroke="#f4d784"/>
-      <path d="M-2-12h4v5h-4z" fill="#6a6960"/>
-      {art === "floodBell" ? <g data-hammer="raised">
-        <path d="M-21-9l-16-24 4-3 16 24zM-43-32l12-10 6 9-12 9z" fill="#73757c" />
-        <path d="M-46-7l8-13m-8 2 8-2 2 8" fill="none" stroke="#fff2c8" strokeWidth="3"/>
-      </g> : <path d="M-23-26h6v17h-6zM-27-12h14v9h-14z" fill="#686766" data-hammer="down"/>}
+    // Birch Relay's frames, bells and hood are terrain. Only the working
+    // hardware is layered above them to avoid doubling the painted landmarks.
+    case "floodBell": return <g {...grain} data-hammer="raised">
+      <path d="M-2 3l-16-26 4-3L3 1zM-23-22l13-9 6 7-13 9z" fill="#73757c"/>
+      <path d="M-24 3l8-14m-7 2 7-2 2 7" fill="none" stroke="#fff2c8" strokeWidth="2.5"/>
     </g>;
-    case "shut":
+    case "bell": return <g {...grain} data-hammer="down">
+      <path d="M-4-20h6V0h-6zM-8-4H6v8H-8z" fill="#686766"/>
+    </g>;
+    // Closed shutter follows the painted aperture, but leaves the roof,
+    // stone sill and both uprights visible. No second frame in the open state.
+    case "shut": return <g {...grain} data-hood-cover="closed">
+      <path d="M-37-36H37L36-1H-37Z" fill="#59402a"/>
+      <path d="M-35-33H35V-27H-35ZM-35-23H35V-17H-35ZM-35-13H35V-7H-35Z" fill="#785737" stroke="none"/>
+      <path d="M-36-28H36M-36-18H36M-36-8H36" fill="none" stroke="#34291e" strokeWidth="1.3"/>
+      <path d="M-29-33v31m58-31v31" opacity=".85" stroke="#92704a" fill="none" strokeWidth="4"/>
+      <path d="M-8-19H8v4H-8Z" fill="#9d8863" stroke="#322820" />
+    </g>;
     case "hood": return <g {...grain}>
-      <path d="M-23 0v-26h46V0h-5v-7h-36v7Z" />
-      <path d="M-27-26l7-8h40l7 8Z" fill={stone}/>
-      {art === "hood" ? <path d="M-18-24h36v14h-36zM-10-13v-7h20v6" fill="#40392c" stroke={light}/> :
-        <path d="M-17-21h34m-34 5h34M-6-14H6v5H-6z" />}
+      <path d="M-20-17H20v15H-20zM-13-5v-8H13v8" fill="#40392c" stroke={light}/>
     </g>;
     case "slab": return <g {...grain}>
       <path d="M-33-14l12-13h47l8 7v17l-9 4h-51l-7-6Z" fill="#676565"/>

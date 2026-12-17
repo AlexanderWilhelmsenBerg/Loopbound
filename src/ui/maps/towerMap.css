@@ -81,3 +81,53 @@
   0%, 100% { transform: translateY(2px) rotate(-1deg); }
   50% { transform: translateY(-4px) rotate(2deg); }
 }
+
+/* The exterior ward emits a separate transparent halo. Dim cuts remain in
+   the stone after unweaving but no longer emit light or move. */
+.tower-door-ward {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: square;
+  stroke-width: 4;
+}
+
+.tower-ward-arch {
+  stroke-dasharray: 17 6 3 6;
+}
+
+.tower-ward-halo {
+  stroke: #51b9ff;
+  stroke-width: 15;
+  opacity: .48;
+  filter: blur(4px);
+}
+
+.tower-ward-cuts {
+  stroke: #b9eaff;
+  opacity: .92;
+}
+
+.tower-door-ward[data-glow="dim"] .tower-ward-cuts {
+  stroke: #475562;
+  opacity: .38;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app:not(.reduce-motion) .tower-door-ward[data-glow="active"] .tower-ward-halo {
+    animation: tower-ward-bloom 3.6s ease-in-out infinite;
+  }
+
+  .app:not(.reduce-motion) .tower-door-ward[data-glow="active"] .tower-ward-cuts {
+    animation: tower-ward-cuts-pulse 3.6s ease-in-out infinite;
+  }
+}
+
+@keyframes tower-ward-bloom {
+  0%, 100% { opacity: .28; }
+  50% { opacity: .78; }
+}
+
+@keyframes tower-ward-cuts-pulse {
+  0%, 100% { opacity: .74; }
+  50% { opacity: .99; }
+}

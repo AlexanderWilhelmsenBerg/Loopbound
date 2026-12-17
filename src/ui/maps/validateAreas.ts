@@ -4,7 +4,7 @@ import type { AreaLayout } from "./areaState";
 const art = new Set(`tree wall yew thicket post birch gravel cloth cart sack stump track shrub rock stone snare
 tent supply command patched fire crate table barrel logs fence tower cistern lamp reed house well pen openPen
 beacon slab bridge gate mill wheel pier boat bell floodBell hood shut rope scale kiln seal orchard basket spill rail hoof
-brokenReed fallen glint`.split(/\s+/));
+brokenReed brokenHedge fallen glint`.split(/\s+/));
 const conditions: Record<string, string[]> = {
   forest_path: ["cart", "sack", "descent", "herb"],
   bandit_camp: ["inside", "watch", "supply"],
@@ -48,7 +48,8 @@ export function validateAreas(layouts: Record<string, AreaLayout>, content: Cont
       }
     }
     for (const prop of layout.props) {
-      if (!point([prop.x, prop.y]) || !art.has(prop.art) || (prop.size !== undefined && !(prop.size > 0 && Number.isFinite(prop.size)))) {
+      if (!point([prop.x, prop.y]) || !art.has(prop.art) ||
+          (prop.painted !== undefined && typeof prop.painted !== "boolean") || (prop.size !== undefined && !(prop.size > 0 && Number.isFinite(prop.size)))) {
         throw new Error(id + " has an invalid map prop " + prop.art);
       }
     }

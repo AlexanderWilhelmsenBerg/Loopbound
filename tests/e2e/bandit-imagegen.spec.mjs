@@ -1,0 +1,34 @@
+import { test, expect } from "@playwright/test";
+import { start } from "./player-fixture.mjs";
+
+test("the painted Bandit Camp keeps its learned route and live tent access", async ({ page }) => {
+  const { save, load } = await start(page);
+  save.loop.currentRegionId = "bandit_camp";
+  save.loop.worldState.camp_entry_evaluated = true;
+  await load();
+  const map = page.getByRole("region", { name: "Bandit Camp map" });
+  const stop = name => map.getByRole("button", { name: "Select " + name + " on map" });
+  const terrain = map.locator('[data-terrain="bandit_camp.webp"]');
+  await expect(terrain).toBeVisible();
+  const terrainUrl = await terrain.getAttribute("href");
+  expect((await page.request.get(new URL(terrainUrl, page.url()).href)).ok()).toBe(true);
+  await expect(map.locator('[data-map-art="fire"]')).toHaveCount(0);
+  await expect(stop("Cart track")).toBeVisible();
+  await expect(stop("Fire pit")).toBeVisible();
+  await expect(stop("Command tent")).toHaveCount(0);
+  await expect(stop("Supply tent")).toHaveCount(0);
+  await expect(map.locator('[data-map-trail="watch"]')).toHaveCount(0);
+  save.persistent.journal.topics.push("topic_bandit_watch_window");
+  await load();
+  await expect(map.locator('[data-map-trail="watch"]')).toBeVisible();
+  await stop("Supply tent").click();
+  await expect(map).toContainText(/clear before the next pair/);
+  save.loop.worldState.camp_infiltrated = true;
+  await load();
+  await expect(stop("Stolen goods")).toBeVisible();
+  await expect(stop("Quartermaster")).toBeVisible();
+  await stop("Command tent").click();
+  await expect(map).toContainText("wagon chits");
+  await map.getByRole("link").first().click();
+  await expect(page.locator("#world-action-act_search_command_tent")).toBeInViewport();
+});
