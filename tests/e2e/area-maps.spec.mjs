@@ -86,3 +86,53 @@ test("the creek crossing stays unread until the bank is examined", async ({page}
   await expect(page.locator('[data-map-trail="read"]')).toBeVisible();
   await expect(page.getByRole("button", {name:"Select Far alder on map"})).toBeVisible();
 });
+
+test("the painted chase landmarks reveal only the current loop’s evidence on a phone", async ({page}) => {
+  const {save, load} = await start(page);
+  save.flags.wore_amulet_once = false;
+  save.loop.loopNumber = 1;
+  Object.assign(save.loop.worldState, { raid_happened: true, chase_started: true });
+
+  async function visit(id, title, landmark) {
+    save.loop.currentRegionId = id;
+    await load();
+    const map = page.getByRole("region", {name: title + " map"});
+    const ground = map.locator('[data-map-layer="ground"]');
+    await expect(ground).toHaveAttribute("data-terrain", id + ".webp");
+    expect(await ground.evaluate(async image => {
+      const response = await fetch(image.getAttribute("href"));
+      const bitmap = await createImageBitmap(await response.blob());
+      const size = [bitmap.width, bitmap.height];
+      bitmap.close();
+      return size;
+    })).toEqual([1536, 1024]);
+    await expect(map.getByRole("button", {name: "Select " + landmark + " on map"})).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    return map;
+  }
+
+  const lane = await visit("briar_lane", "Briar Lane", "Blackthorn bend");
+  await expect(lane.locator('[data-map-layer="landmarks"] > *')).toHaveCount(0);
+  await expect(lane.getByRole("button", {name:"Select Downhill turn on map"})).toBeVisible();
+
+  const ford = await visit("creek_ford", "Creek Ford", "Churned bank");
+  const reed = ford.locator('[data-map-art="brokenReed"]');
+  await expect(ford.locator('[data-map-layer="landmarks"] > *')).toHaveCount(0);
+  await expect(reed).toHaveCount(0);
+  save.loop.worldState.trail_found = true;
+  await load();
+  await expect(reed).toBeVisible();
+  await expect(ford.locator('[data-map-layer="landmarks"] > *')).toHaveCount(2);
+  await expect(ford.getByRole("button", {name:"Select Snapped reed on map"})).toBeVisible();
+
+  const oak = await visit("fallen_oak", "The Fallen Oak", "Low branch");
+  const glint = oak.locator('[data-map-art="glint"]');
+  await expect(oak.locator('[data-map-layer="landmarks"] > *')).toHaveCount(0);
+  const moss = oak.getByRole("button", {name:"Select Mossy roots on map"});
+  await expect(moss).toHaveCount(0);
+  save.loop.worldState.amulet_drop_seen = true;
+  await load();
+  await expect(glint).toBeVisible();
+  await expect(oak.locator('[data-map-layer="landmarks"] > *')).toHaveCount(1);
+  await expect(moss).toBeVisible();
+});
