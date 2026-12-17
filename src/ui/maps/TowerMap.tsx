@@ -11,6 +11,7 @@ import kestrelProne from "../art/tower/kestrel-prone.png";
 import { game } from "../gameInstance";
 import { MapLighting, mapLighting } from "./MapLighting";
 import { AreaMap } from "./AreaMap";
+import { OpenTowerGate } from "./OpenTowerGate";
 import { MapViewport } from "./MapViewport";
 import "./towerMap.css";
 
@@ -81,6 +82,7 @@ function GateView() {
       <MapViewport label="Tower base map" width={840} height={540} center={{ x: .5, y: .55 }}>
         <svg viewBox="370 245 840 540" aria-hidden="true">
           <image href={towerExterior} width={artWidth} height={artHeight} className="pixel-art" data-map-art="tower-base" />
+          {gateOpen && <OpenTowerGate />}
           <MapProtagonist x={790} y={630} scale={1.25} />
           <MapLighting light={light} lights={[]} width={artWidth} height={artHeight} />
           <g className="tower-glyphs" data-map-layer="outer-glyphs" data-glow={gateOpen ? "dim" : "active"} strokeWidth="3">

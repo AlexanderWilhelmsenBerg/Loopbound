@@ -12,8 +12,8 @@
       {"art":"cloth","x":5.75,"y":15.75,"size":1.1}
     ],
     "stops": [
-      {"id":"bend","name":"Cart bend","x":7.4,"y":17.1,"actions":["act_explore_forest_path","act_follow_orm_cart","act_fetch_orm_charcoal","act_use_trail_dressing_forest"],"note":"One rut stops short of the slope. A smear of black grit runs along the lip."},
-      {"id":"roots","name":"Torn cloth","x":5.65,"y":15.4,"actions":["act_identify_silverstitch","act_find_bram_shelter"],"note":"A scrap of coat cloth hangs between two roots. A heel has slipped in the dirt below it."},
+      {"id":"bend","name":"Cart bend","x":7.75,"y":17.9,"actions":["act_explore_forest_path","act_follow_orm_cart","act_fetch_orm_charcoal","act_use_trail_dressing_forest"],"note":"One rut stops short of the slope. A smear of black grit runs along the lip."},
+      {"id":"roots","name":"Torn cloth","x":4.65,"y":15.25,"actions":["act_identify_silverstitch","act_find_bram_shelter"],"note":"A scrap of coat cloth hangs between two roots. A heel has slipped in the dirt below it."},
       {"id":"fork","name":"Ridge fork","x":24.85,"y":6.25,"actions":["act_scout_patrols","act_watch_camp_relief","act_track_check_forest_crossing","act_trace_camp_approach"],"note":"Two paths climb above the bend. The lower tracks run close together."},
       {"id":"yew","name":"Split yew","x":27,"y":16.05,"actions":["act_find_bram_shelter","act_bind_bram_wound","act_help_bram_to_handcart"],"note":"I remember the way down from the cloth. The trunk splits just below the bank.","when":"descent"},
       {"id":"blind","name":"Bracken Blind","x":9.1,"y":10.05,"actions":["act_scout_patrols","act_watch_camp_relief"],"when":"poi_forest_path_blind"},
@@ -108,7 +108,7 @@
       {"id":"lamp","name":"Shuttered beacon","x":22.3,"y":5.75,"actions":["act_scroll_evocation_trial","act_scroll_evocation_reward"],"note":"A shutter hangs over the cart road. One vane is black with old smoke."},
       {"id":"slate","name":"Service slate","x":27.3,"y":6.15,"actions":["act_scroll_evocation_observe"],"note":"Someone has left spent glass beside the slate."},
       {"id":"road","name":"Cart road","x":9,"y":15.7,"note":"The road doubles back under the wall. A loaded wagon barely clears the bend."},
-      {"id":"saddle","name":"Eastern saddle","x":28.9,"y":7.8,"actions":["act_scroll_evocation_false_lead"],"note":"Something catches the sun across the saddle."}
+      {"id":"saddle","name":"Eastern saddle","x":31.7,"y":8.6,"actions":["act_scroll_evocation_false_lead"],"note":"Something catches the sun across the saddle."}
     ],
     "resident": [21.2, 5.8],
     "terrain": "ridge_beacon.webp",
