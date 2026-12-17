@@ -155,8 +155,15 @@ const expectedActions: Record<string, ExpectedSemantics> = {
   act_trace_mana_flows: ["Study", "None", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
   act_run_scale_calculation: ["Study", "None", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
   act_fuse_the_proof: ["Study", "None", ["persistentProgress", "persistentCompletion", "persistentMastery"]],
+  act_shape_soulscape_slate: ["Craft", "None", ["loopLocalPhysicalOutcome", "persistentMastery"]],
+  act_fit_soulscape_witness: ["Craft", "None", ["loopLocalPhysicalOutcome", "persistentMastery"]],
+  act_compare_soulscape_returns: ["Study", "None", ["persistentCompletion", "persistentMastery"]],
+  act_braid_soulscape_theory: ["Study", "None", ["persistentCompletion", "persistentMastery"]],
+  act_rebuild_soulscape: ["Craft", "None", ["loopLocalPhysicalOutcome", "persistentMastery"]],
   act_confront_wizard: ["Social", "None", ["loopLocalPhysicalOutcome", "persistentMastery"]],
   act_read_candidate_screening: ["Study", "None", ["persistentCompletion"]],
+  act_read_soulscape_authorization: ["Study", "None", ["persistentCompletion"]],
+  act_calibrate_soulscape_terminal: ["Study", "None", ["persistentCompletion"]],
   act_read_vane_authorization: ["Study", "None", ["persistentCompletion"]],
   act_calibrate_terminal_mark: ["Study", "None", ["persistentCompletion"]],
   act_calibrate_opening_catastrophe: ["Study", "None", ["persistentCompletion"]],
@@ -269,7 +276,7 @@ describe("Slice 2 action semantics", () => {
 
   it("classifies the complete action inventory exactly", () => {
     const content = loadContent();
-    expect(Object.keys(expectedActions)).toHaveLength(201);
+    expect(Object.keys(expectedActions)).toHaveLength(208);
     expect(Object.keys(content.actions).sort()).toEqual(Object.keys(expectedActions).sort());
 
     for (const [id, [category, exertion, persistence]] of Object.entries(expectedActions)) {

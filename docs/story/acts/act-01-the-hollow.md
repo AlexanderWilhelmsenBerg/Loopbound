@@ -224,6 +224,14 @@ A later Story pass can decide whether he is a mercenary, Vane retainer or bandit
 12. **Later catastrophe.** The world still ends. The protagonist now knows Vane was accelerating, not causing, the deeper failure.
 13. **Reset.** `{friend}` is kidnapped again. The victory persists as knowledge, route mastery and access to later time—not as a permanently changed physical rescue.
 
+### Unified Mana Theory: the tower experiment
+
+Glyphs II and Sema's help open the gate; Glyphs III is the difficult solo alternative. Neither alone rescues the anchor. The experiment requires Glyphs II plus Transmutation I, Mana Control I and Mana Fusion I. Life II can substitute a direct binding measurement for the slate trial, not waive the four-school requirements. The Evocation III force route and existing completed-proof saves retain their prior rules.
+
+The Soulscape is a remembered plan, not a mana bank. A slate stand-in and return witness compare an empty baseline with the phase regulator's recorded living sample. Following the bright inlet burns the strip: next loop the player remembers why the return matters. The records, two readings and design survive, and the research and signed order remain obtainable after the lock. To persuade Vane live on a later loop, draw six mana into a freshly built witness in the study and show him the return branch changing the outer ring before the lock. The demonstration interrupts the ritual; it does not explain the deeper catastrophe.
+
+Mana Control I restores 0.15 mana per in-world minute up to a passive reserve of 12. Normal exertion and world time still apply. Idling or a paused screen generates nothing, and other sources can exceed the passive ceiling. Mana and the witness construct reset with the loop.
+
 ## 6. Repeated-loop evolution
 
 Act 1 should gradually turn panic into choreography.

@@ -4,6 +4,422 @@
   "minEngineVersion": 1,
   "actions": [
     {
+      "id": "act_read_soulscape_authorization",
+      "displayName": "Read Vane's authorization",
+      "description": "A signed order sits beside the anchor protocol in Vane’s study. Vane can dispute your reading of the rings. His own order will show which risks he understood when he began.",
+      "regionId": "wizard_tower_inner",
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "journalTopic",
+          "topicId": "note_soulscape_readings"
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_read_soulscape_authorization",
+          "label": "Read Vane's authorization",
+          "primaryStat": "muscleMemory:investigation",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 1800
+        }
+      ],
+      "category": "Study",
+      "exertion": "None",
+      "persistence": [
+        "persistentCompletion"
+      ]
+    },
+    {
+      "id": "act_calibrate_soulscape_terminal",
+      "displayName": "Calibrate the terminal mark",
+      "description": "Match the chamber's phase regulator to ordinary world time and fix the one-way lock to a repeatable mark.",
+      "regionId": "wizard_tower_inner",
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "journalTopic",
+          "topicId": "note_soulscape_readings"
+        },
+        {
+          "type": "flag",
+          "flag": "ritual_layout_memorized",
+          "equals": true
+        },
+        {
+          "type": "flag",
+          "flag": "terminal_lock_observed_once",
+          "equals": true
+        },
+        {
+          "type": "flag",
+          "flag": "deadline_terminal_exact_known",
+          "equals": false
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_calibrate_soulscape_terminal",
+          "label": "Calibrate the terminal mark",
+          "primaryStat": "muscleMemory:investigation",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 1200
+        }
+      ],
+      "category": "Study",
+      "exertion": "None",
+      "persistence": [
+        "persistentCompletion"
+      ]
+    },
+    {
+      "id": "act_shape_soulscape_slate",
+      "displayName": "Shape a slate stand-in",
+      "description": "At Vane's bench, turn a piece of discarded assay slate into a small copy of the pedestal. Cut two grooves using the rings you copied. There is no living subject in this test.",
+      "regionId": "wizard_tower_inner",
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "journalTopic",
+          "topicId": "topic_ritual_anchor"
+        },
+        {
+          "type": "journalTopic",
+          "topicId": "evidence_glyph_grammar"
+        },
+        {
+          "type": "flag",
+          "flag": "soulscape_experiment_known",
+          "equals": false
+        },
+        {
+          "type": "aptitudeAtLeast",
+          "school": "transmutation",
+          "level": 1
+        },
+        {
+          "type": "loopFlag",
+          "flag": "soulscape_slate_cut",
+          "equals": false
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_shape_soulscape_slate",
+          "label": "Cut the inlet and return into slate",
+          "primaryStat": "aptitude:transmutation",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 1500,
+          "grants": [
+            {
+              "type": "setLoopFlag",
+              "flag": "soulscape_slate_cut",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "category": "Craft",
+      "exertion": "None",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentMastery"
+      ]
+    },
+    {
+      "id": "act_fit_soulscape_witness",
+      "displayName": "Lay out the Soulscape",
+      "description": "Picture the pulse making its whole circuit, then set a witness strip in one of the two grooves. Vane's slate starts every reading at the bright inlet. At the mill, the high mark was on the return.",
+      "regionId": "wizard_tower_inner",
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "journalTopic",
+          "topicId": "topic_ritual_anchor"
+        },
+        {
+          "type": "journalTopic",
+          "topicId": "evidence_glyph_grammar"
+        },
+        {
+          "type": "flag",
+          "flag": "soulscape_experiment_known",
+          "equals": false
+        },
+        {
+          "type": "loopFlag",
+          "flag": "soulscape_slate_cut",
+          "equals": true
+        },
+        {
+          "type": "loopFlag",
+          "flag": "soulscape_witness_spent",
+          "equals": false
+        },
+        {
+          "type": "loopFlag",
+          "flag": "soulscape_witness_ready",
+          "equals": false
+        },
+        {
+          "type": "aptitudeAtLeast",
+          "school": "manaControl",
+          "level": 1
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_witness_return",
+          "label": "Pin the witness in the return groove",
+          "primaryStat": "aptitude:manaControl",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 1080,
+          "grants": [
+            {
+              "type": "setLoopFlag",
+              "flag": "soulscape_witness_ready",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": "m_witness_bright",
+          "label": "Capture the brightest pulse at the inlet",
+          "primaryStat": "aptitude:manaControl",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 1920,
+          "grants": [
+            {
+              "type": "setLoopFlag",
+              "flag": "soulscape_witness_spent",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "category": "Craft",
+      "exertion": "None",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentMastery"
+      ]
+    },
+    {
+      "id": "act_compare_soulscape_returns",
+      "displayName": "Compare the two returns",
+      "description": "Feed the same small charge through the empty slate and then through the tower's isolated test channel. The grooves hold the first imprint while the tower's phase regulator plays back a sample of the living anchor. Neither test touches the pedestal.",
+      "regionId": "wizard_tower_inner",
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "journalTopic",
+          "topicId": "topic_ritual_anchor"
+        },
+        {
+          "type": "journalTopic",
+          "topicId": "evidence_glyph_grammar"
+        },
+        {
+          "type": "flag",
+          "flag": "soulscape_experiment_known",
+          "equals": false
+        },
+        {
+          "type": "flag",
+          "flag": "soulscape_readings_known",
+          "equals": false
+        },
+        {
+          "type": "aptitudeAtLeast",
+          "school": "manaControl",
+          "level": 1
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_compare_soulscape_returns",
+          "label": "Hold the first print and compare the second",
+          "requirements": [{ "type": "loopFlag", "flag": "soulscape_witness_ready", "equals": true, "unmetHint": "Fit a witness strip in the slate return groove first." }],
+          "primaryStat": "aptitude:manaControl",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 1800,
+          "costs": [
+            {
+              "resourceId": "mana",
+              "amount": 6
+            }
+          ],
+          "grants": [
+            {
+              "type": "setFlag",
+              "flag": "soulscape_readings_known",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": "m_compare_soulscape_with_life",
+          "label": "Match the recorded pulse to your direct reading",
+          "discoveredIf": [
+            { "type": "aptitudeAtLeast", "school": "life", "level": 2 },
+            { "type": "journalTopic", "topicId": "evidence_living_anchor" }
+          ],
+          "primaryStat": "aptitude:manaControl",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 1440,
+          "costs": [{ "resourceId": "mana", "amount": 6 }],
+          "grants": [{ "type": "setFlag", "flag": "soulscape_readings_known", "value": true }]
+        }
+      ],
+      "category": "Study",
+      "exertion": "None",
+      "persistence": [
+        "persistentCompletion",
+        "persistentMastery"
+      ]
+    },
+    {
+      "id": "act_braid_soulscape_theory",
+      "displayName": "Braid the Unified Mana Theory",
+      "description": "Use the two remembered readings to design a construct that retains the return in the tower instead of losing it between pulses. Decide what each theory predicts when you close the return on the test branch.",
+      "regionId": "wizard_tower_inner",
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "journalTopic",
+          "topicId": "topic_ritual_anchor"
+        },
+        {
+          "type": "journalTopic",
+          "topicId": "evidence_glyph_grammar"
+        },
+        {
+          "type": "flag",
+          "flag": "soulscape_experiment_known",
+          "equals": false
+        },
+        {
+          "type": "flag",
+          "flag": "soulscape_readings_known",
+          "equals": true
+        },
+        {
+          "type": "aptitudeAtLeast",
+          "school": "glyphs",
+          "level": 2
+        },
+        {
+          "type": "aptitudeAtLeast",
+          "school": "transmutation",
+          "level": 1
+        },
+        {
+          "type": "aptitudeAtLeast",
+          "school": "manaControl",
+          "level": 1
+        },
+        {
+          "type": "aptitudeAtLeast",
+          "school": "manaFusion",
+          "level": 1
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_braid_soulscape_theory",
+          "label": "Memorize the construct and its prediction",
+          "primaryStat": "aptitude:manaFusion",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 2160,
+          "grants": [
+            {
+              "type": "setFlag",
+              "flag": "soulscape_experiment_known",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "category": "Study",
+      "exertion": "None",
+      "persistence": [
+        "persistentCompletion",
+        "persistentMastery"
+      ]
+    },
+    {
+      "id": "act_rebuild_soulscape",
+      "displayName": "Rebuild the witness construct",
+      "description": "Shape a fresh offcut from Vane's bench and set the strip into the return from memory. Give it enough mana to retain the evidence inside the tower. The construct belongs to this loop, not the next one.",
+      "regionId": "wizard_tower_inner",
+      "repeatable": false,
+      "visibleIf": [
+        {
+          "type": "flag",
+          "flag": "soulscape_experiment_known",
+          "equals": true
+        },
+        {
+          "type": "loopState",
+          "machineId": "terminal_coupling",
+          "state": "unresolved"
+        },
+        {
+          "type": "loopFlag",
+          "flag": "soulscape_construct_ready",
+          "equals": false
+        },
+        {
+          "type": "aptitudeAtLeast",
+          "school": "glyphs",
+          "level": 2
+        },
+        {
+          "type": "aptitudeAtLeast",
+          "school": "transmutation",
+          "level": 1
+        },
+        {
+          "type": "aptitudeAtLeast",
+          "school": "manaControl",
+          "level": 1
+        },
+        {
+          "type": "aptitudeAtLeast",
+          "school": "manaFusion",
+          "level": 1
+        }
+      ],
+      "methods": [
+        {
+          "id": "m_rebuild_soulscape",
+          "label": "Set the witness up for Vane",
+          "primaryStat": "aptitude:manaFusion",
+          "animationCategory": "study_solo",
+          "baseTimeCostSec": 720,
+          "costs": [
+            {
+              "resourceId": "mana",
+              "amount": 6
+            }
+          ],
+          "grants": [
+            {
+              "type": "setLoopFlag",
+              "flag": "soulscape_construct_ready",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "category": "Craft",
+      "exertion": "None",
+      "persistence": [
+        "loopLocalPhysicalOutcome",
+        "persistentMastery"
+      ]
+    },
+    {
       "id": "act_crack_tower_gate_lock",
       "displayName": "Crack the gate's glyph lock",
       "description": "Begin at the hinge and trace the counterstroke through both Holds. You can repeat the motion from memory once the gate has yielded under your hand.",
@@ -57,7 +473,7 @@
     {
       "id": "act_study_ritual_rings",
       "displayName": "Study the ritual's glyph rings",
-      "description": "Read the working the way its author reads it. Memorize the layout.",
+      "description": "Copy the outer ring, including the inlet and the return. A sketch on the workbench shows where an isolated test branch joins the chamber.",
       "regionId": "wizard_tower_inner",
       "repeatable": false,
       "visibleIf": [
@@ -297,17 +713,18 @@
     {
       "id": "act_confront_wizard",
       "displayName": "Confront Aldous Vane",
-      "description": "Bring the unified proof, the screening record and Vane’s signed order to convince him. To disrupt the ritual, bring your notes on the rings and anchor bindings, Evocation III, Mana Fusion II and 60 mana.",
+      "description": "Bring the unified proof, the screening record and Vane’s signed order. If you learned the Soulscape, rebuild its witness to show Vane what the return does. To disrupt the ritual, bring your notes on the rings and anchor bindings, Evocation III, Mana Fusion II and 60 mana.",
       "regionId": "wizard_tower_inner",
       "repeatable": false,
       "methods": [
         {
           "id": "m_present_proof",
+          "discoveredIf": [{ "type": "flag", "flag": "soulscape_experiment_known", "equals": false }],
           "label": "Present the unified proof",
           "lockedHint": "the unified proof, the candidate screening record, and Vane’s signed authorization before the anchor locks",
           "requirements": [
             { "type": "loopState", "machineId": "terminal_coupling", "state": "unresolved", "unmetHint": "The anchor has locked. Gather evidence for the next loop." },
-            { "type": "journalTopic", "topicId": "evidence_unified_proof", "unmetHint": "Fuse proof from the glyph rings, anchor bindings, mana flows, and scale calculation." },
+            { "type": "journalTopic", "topicId": "evidence_unified_proof", "unmetHint": "Fuse proof from the traditional measurements, or study the rings and test the return at the study bench." },
             { "type": "journalTopic", "topicId": "evidence_candidate_screening", "unmetHint": "Read the candidate screening record at the intake desk in Vane’s study." },
             { "type": "journalTopic", "topicId": "evidence_vane_authorization", "unmetHint": "Read the signed authorization in Vane’s study after reading the anchor bindings." }
           ],
@@ -322,6 +739,77 @@
             }
           ],
           "completionDeadlineKnowledgeId": "deadline_terminal_coupling"
+        },
+        {
+          "id": "m_demonstrate_soulscape",
+          "label": "Demonstrate the unified proof",
+          "lockedHint": "the remembered theory, screening record, signed order and a fresh witness construct before the anchor locks",
+          "requirements": [
+            {
+              "type": "loopState",
+              "machineId": "terminal_coupling",
+              "state": "unresolved"
+            },
+            {
+              "type": "journalTopic",
+              "topicId": "evidence_unified_proof",
+              "unmetHint": "Braid the Unified Mana Theory at the study bench."
+            },
+            {
+              "type": "journalTopic",
+              "topicId": "evidence_candidate_screening",
+              "unmetHint": "Read the screening record at Vane's intake desk."
+            },
+            {
+              "type": "journalTopic",
+              "topicId": "evidence_vane_authorization",
+              "unmetHint": "Read the signed order in Vane's study."
+            },
+            {
+              "type": "loopFlag",
+              "flag": "soulscape_construct_ready",
+              "equals": true,
+              "unmetHint": "Rebuild the witness construct in this loop."
+            },
+            {
+              "type": "aptitudeAtLeast",
+              "school": "glyphs",
+              "level": 2
+            },
+            {
+              "type": "aptitudeAtLeast",
+              "school": "transmutation",
+              "level": 1
+            },
+            {
+              "type": "aptitudeAtLeast",
+              "school": "manaControl",
+              "level": 1
+            },
+            {
+              "type": "aptitudeAtLeast",
+              "school": "manaFusion",
+              "level": 1
+            }
+          ],
+          "primaryStat": "aptitude:manaFusion",
+          "animationCategory": "spellcast_fusion",
+          "baseTimeCostSec": 1200,
+          "grants": [
+            {
+              "type": "setLoopFlag",
+              "flag": "confront_mode",
+              "value": "demonstrate"
+            }
+          ],
+          "completionDeadlineKnowledgeId": "deadline_terminal_coupling",
+          "discoveredIf": [
+            {
+              "type": "flag",
+              "flag": "soulscape_experiment_known",
+              "equals": true
+            }
+          ]
         },
         {
           "id": "m_disrupt_by_force",
@@ -771,6 +1259,164 @@
     }
   ],
   "storyEvents": [
+    {
+      "id": "evt_soulscape_order",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_read_soulscape_authorization"
+      },
+      "priority": 100,
+      "effects": [
+        {
+          "type": "grantJournal",
+          "topicId": "evidence_vane_authorization"
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_vane_authorization"
+        }
+      ]
+    },
+    {
+      "id": "evt_soulscape_exact",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_calibrate_soulscape_terminal"
+      },
+      "priority": 100,
+      "effects": [
+        {
+          "type": "grantJournal",
+          "topicId": "knowledge_terminal_coupling_exact"
+        },
+        {
+          "type": "setFlag",
+          "flag": "deadline_terminal_exact_known",
+          "value": true
+        },
+        {
+          "type": "log",
+          "text": "The phase regulator aligns with ordinary time. You can now place terminal lock exactly."
+        }
+      ]
+    },
+    {
+      "id": "evt_soulscape_slate",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_shape_soulscape_slate"
+      },
+      "conditions": [],
+      "effects": [
+        {
+          "type": "log",
+          "text": "One groove takes the charge. The other tells you if it came back."
+        }
+      ]
+    },
+    {
+      "id": "evt_soulscape_burn",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_fit_soulscape_witness"
+      },
+      "conditions": [
+        {
+          "type": "loopFlag",
+          "flag": "soulscape_witness_spent",
+          "equals": true
+        }
+      ],
+      "effects": [
+        {
+          "type": "grantJournal",
+          "topicId": "note_soulscape_inlet"
+        },
+        {
+          "type": "log",
+          "text": "A beautiful white streak, and nothing left to measure. The whole strip is glazed. Pin the next one in the return groove when the day resets."
+        }
+      ]
+    },
+    {
+      "id": "evt_soulscape_returns",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_compare_soulscape_returns"
+      },
+      "conditions": [],
+      "effects": [
+        {
+          "type": "grantJournal",
+          "topicId": "note_soulscape_readings"
+        },
+        {
+          "type": "grantJournal",
+          "topicId": "evidence_flow_imbalance"
+        },
+        {
+          "type": "log",
+          "text": "Your blank slate gives back less than you put in. The phase regulator's living sample gives back more. Vane has mistaken a second feed for harmless circulation."
+        }
+      ]
+    },
+    {
+      "id": "evt_soulscape_braid",
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_braid_soulscape_theory"
+      },
+      "conditions": [],
+      "effects": [
+        {
+          "type": "grantJournal",
+          "topicId": "note_soulscape_design"
+        },
+        {
+          "type": "grantJournal",
+          "topicId": "evidence_scale_error"
+        },
+        {
+          "type": "grantJournal",
+          "topicId": "evidence_unified_proof"
+        },
+        {
+          "type": "log",
+          "text": "If closing the test return makes the outer ring dim, this problem gets worse at scale. You remember the layout; the slate and the print won't come back with you."
+        }
+      ]
+    },
+    {
+      "id": "evt_soulscape_demonstrate",
+      "repeatable": true,
+      "trigger": {
+        "type": "actionPerformed",
+        "actionId": "act_confront_wizard"
+      },
+      "conditions": [
+        {
+          "type": "loopFlag",
+          "flag": "confront_mode",
+          "equals": "demonstrate"
+        },
+        {
+          "type": "loopState",
+          "machineId": "terminal_coupling",
+          "state": "unresolved"
+        }
+      ],
+      "effects": [
+        {
+          "type": "transitionLoopState",
+          "machineId": "terminal_coupling",
+          "to": "prevented"
+        },
+        {
+          "type": "showDialogue",
+          "dialogueId": "dlg_soulscape_demonstrate"
+        }
+      ]
+    },
     {
       "id": "evt_tower_approach",
       "trigger": {
@@ -1453,10 +2099,6 @@
         },
         {
           "type": "journalTopic",
-          "topicId": "evidence_living_anchor"
-        },
-        {
-          "type": "journalTopic",
           "topicId": "evidence_flow_imbalance"
         },
         {
@@ -1597,6 +2239,41 @@
     }
   ],
   "dialogues": [
+    {
+      "id": "dlg_soulscape_demonstrate",
+      "pausesSim": true,
+      "musicCue": "ritual_theme",
+      "lines": [
+        {
+          "speaker": "player",
+          "text": "Your own order says to stop if the anchor adds to the return. Close the return on this test branch. What will the outer ring do?"
+        },
+        {
+          "speaker": "vane",
+          "text": "It will brighten. You'd be cutting a drain."
+        },
+        {
+          "speaker": "narration",
+          "text": "Vane closes the branch. The outer ring dims. In the little slate the two retained prints separate: the weaker one from the empty stone, the stronger one beating in time with {friend}."
+        },
+        {
+          "speaker": "vane",
+          "text": "It isn't a drain. I've been feeding it."
+        },
+        {
+          "speaker": "narration",
+          "text": "He looks down at his signature, then takes both hands off the working. Four quiet syllables unwind the lock. {friend} pulls a wrist free."
+        },
+        {
+          "speaker": "best_friend",
+          "text": "Slow down. I'm coming."
+        },
+        {
+          "speaker": "narration",
+          "text": "You get {friend} off the pedestal. Vane watches the empty ring, waiting for a sea that hasn't come back."
+        }
+      ]
+    },
     {
       "id": "dlg_tower_approach",
       "pausesSim": true,
@@ -1842,6 +2519,27 @@
     }
   ],
   "journalTopics": [
+    {
+      "id": "note_soulscape_inlet",
+      "category": "intel",
+      "title": "Soulscape: a bright pulse proves nothing",
+      "entryText": "The foil burned white at the inlet. It caught the size of the charge, not where the charge went. With the strip spent, next loop I should pin it in the return groove.",
+      "evidenceKind": "observed"
+    },
+    {
+      "id": "note_soulscape_readings",
+      "category": "intel",
+      "title": "Soulscape: two returns",
+      "entryText": "The slate's return fades after the same small charge. The recorded living-anchor sample returns stronger, in time with {friend}'s pulse. The regulator preserves the last readings after the lock; it is safe to keep investigating.",
+      "evidenceKind": "observed"
+    },
+    {
+      "id": "note_soulscape_design",
+      "category": "intel",
+      "title": "Soulscape: a remembered construct",
+      "entryText": "Rebuild the slate witness from this design. Let Vane predict what happens when the return of the test branch closes. He expects the outer ring to brighten; a ring fed from the anchor will dim instead.",
+      "evidenceKind": "contradiction"
+    },
     {
       "id": "topic_ritual_anchor",
       "category": "people",
@@ -2150,6 +2848,8 @@
     }
   ],
   "flagsDefined": [
+    "soulscape_readings_known",
+    "soulscape_experiment_known",
     "terminal_lock_observed_once",
     "terminal_lock_scene_seen",
     "deadline_terminal_exact_known",

@@ -1,6 +1,7 @@
 import { applyEffects } from "./EventEngine";
 import { magicInstabilityDelta } from "./magicInstability";
 import { Game } from "./Game";
+import { D } from "./num";
 import {
   resolveActionSemantics,
   type ActionExertion,
@@ -38,6 +39,9 @@ import {
   type ResolvedSkillPracticeEpisode,
 } from "./skillPractice";
 
+const PASSIVE_MANA_PER_MINUTE = 0.15;
+const PASSIVE_MANA_RESERVE = 12;
+
 function renewedLearningAcknowledgementKey(skillId: string): string {
   return `presentation:skill:${skillId}:renewed-learning-acknowledged`;
 }
@@ -51,6 +55,22 @@ function renewedLearningAcknowledgementKey(skillId: string): string {
 export class LoopboundGame extends Game {
   constructor(content: ContentIndex) {
     super(content);
+  }
+
+  /** A mastered Breath form builds a small reserve during lived time.
+   * Overchanneling and wells can still fill beyond the passive ceiling. */
+  protected override tickGenerators(loopDt: number): void {
+    const { loop, persistent } = this.state;
+    if ((persistent.aptitude.manaControl?.level ?? 0) >= 1 && this.content.resources.mana) {
+      const mana = loop.resources.mana ?? D(0);
+      if (mana.lt(PASSIVE_MANA_RESERVE)) {
+        loop.resources.mana = mana.add(Math.min(
+          PASSIVE_MANA_RESERVE - mana.toNumber(),
+          (loopDt / 60) * PASSIVE_MANA_PER_MINUTE,
+        ));
+      }
+    }
+    super.tickGenerators(loopDt);
   }
 
   /** Base-engine breadcrumbs also belong in the rich transcript. */
