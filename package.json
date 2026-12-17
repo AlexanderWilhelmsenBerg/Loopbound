@@ -31,14 +31,14 @@
     "mobile:open:ios": "cap open ios"
   },
   "dependencies": {
-    "@capacitor/core": "^8.5.3",
-    "@capacitor/preferences": "^8.0.1",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/preferences": "^9.0.2",
     "break_infinity.js": "^2.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.5.3",
+    "@capacitor/cli": "^9.2.0",
     "@playwright/test": "1.64.0",
     "@tauri-apps/cli": "^2.13.0",
     "@types/react": "^19.3.3",
