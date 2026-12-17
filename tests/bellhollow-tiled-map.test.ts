@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { loadContent } from "../src/content";
 import { formatWorldTime } from "../src/engine/worldTime";
+import { alignBellhollowPainting } from "../src/ui/maps/bellhollowPainting";
 import { mapLighting } from "../src/ui/maps/MapLighting";
 import { readTiledMap } from "../src/ui/maps/tiledMap";
 import source from "../src/ui/maps/bellhollow.tmj?raw";
@@ -26,6 +27,21 @@ describe("Bellhollow's Tiled map", () => {
     }
     expect(map.layers.flatMap((layer) => layer.images.map((image) => image.poi).filter(Boolean)))
       .toEqual(gatedStops.map((stop) => stop.poi));
+  });
+
+  it("keeps the authored triggers and action links over the production painting", () => {
+    const tiled = readTiledMap(source, assets);
+    const painted = alignBellhollowPainting(tiled);
+
+    expect([painted.width, painted.height, painted.region]).toEqual([tiled.width, tiled.height, tiled.region]);
+    expect(painted.hero).not.toMatchObject({ x: tiled.hero.x, y: tiled.hero.y });
+    expect(painted.stops.map(({ id, name, poi, actions }) => ({ id, name, poi, actions })))
+      .toEqual(tiled.stops.map(({ id, name, poi, actions }) => ({ id, name, poi, actions })));
+    expect(painted.residents.map(({ name, actor, poi, shift, left }) => ({ name, actor, poi, shift, left })))
+      .toEqual(tiled.residents.map(({ name, actor, poi, shift, left }) => ({ name, actor, poi, shift, left })));
+    expect(painted.stops.every(({ x, y }) => x > 0 && x < painted.width && y > 0 && y < painted.height)).toBe(true);
+    expect(painted.layers.flatMap((layer) => layer.images.map(({ landmark }) => landmark)))
+      .toEqual(["mill-cart-broken", "barn-cart-mended", "carters-yard", "maren-bed"]);
   });
 
   it("leaves the four roads open and anchors Poll’s actions at the forge", () => {

@@ -103,6 +103,17 @@ test("the grain cart and Poll change places as the clock advances", async ({ pag
   await expect(map.locator('[data-map-art="mill-cart-broken"]')).toHaveCount(0);
 });
 
+test("Bellhollow falls back to its authored tiles if the painting cannot load", async ({ page }) => {
+  await page.route("**/bellhollow-painted-village*.webp", route => route.abort());
+  const { importSave, map } = await stageBellhollow(page);
+  await importSave();
+  await expect(map.locator('[data-map-layer="painted-terrain"]')).toBeVisible();
+  await expect(map.locator('[data-map-layer="painted-village"]')).toHaveCount(0);
+  await expect(map.getByRole("button", { name: "Select Bell Loft on map" })).toHaveCount(0);
+  await map.getByRole("button", { name: "Select Mill yard on map" }).tap();
+  await expect(map.getByRole("link", { name: "Read the mill’s repair slate" })).toBeVisible();
+});
+
 test("Bellhollow lights change as the game clock reaches night", async ({ page }) => {
   const { save, importSave, map } = await stageBellhollow(page);
   await importSave();
@@ -143,11 +154,17 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
   await villageZoom.getByRole("button", { name: "Fit map" }).click();
   await expect(stops.getByRole("button")).toHaveCount(5);
   await expect(map.locator('[data-map-art="back-lanes"], [data-map-art="bell-loft"]')).toHaveCount(0);
-  await expect(map.locator('[data-map-art="poll-smithy"]')).toBeVisible();
-  await expect(map.locator('[data-map-art="grain-barn"]')).toBeVisible();
+  const painting = map.locator('[data-map-layer="painted-village"]');
+  await expect(painting).toBeVisible();
+  const dimensions = await painting.evaluate(async image => {
+    const response = await fetch(image.getAttribute("href"));
+    const bitmap = await createImageBitmap(await response.blob());
+    return [bitmap.width, bitmap.height];
+  });
+  expect(dimensions).toEqual([1536, 1024]);
+  await expect(map.locator("[data-map-bell-shutter]")).toBeVisible();
   expect(await map.locator("[data-map-layer]").evaluateAll(layers => layers.map(layer => layer.dataset.mapLayer)))
-    .toEqual(["painted-terrain", "forest", "palisade", "cropland", "field-fences",
-      "buildings", "yards", "furnishings", "landmarks", "residents"]);
+    .toEqual(["painted-village", "furnishings", "landmarks", "residents"]);
   const beforeMap = await page.locator(".world-clock").textContent();
   await zoomAllTheWay(map);
   const villageViewport = map.getByRole("region", { name: "Village map" });
@@ -276,7 +293,7 @@ test("Bellhollow's illustrated action index remembers real survey discoveries", 
   save.persistent.progress.explore_village_bellhollow = 70;
   await importSave();
   await expect(stops.getByRole("button", { name: "Bell Loft" })).toBeVisible();
-  await expect(map.locator('[data-map-art="bell-loft"]')).toBeVisible();
+  await expect(map.locator("[data-map-bell-shutter]")).toHaveCount(0);
   await expect(map.locator('[data-map-art="carters-yard"]')).toBeVisible();
   await stops.getByRole("button", { name: /Carter/ }).click();
   await expect(map).toContainText("wagon ledger");

@@ -5,11 +5,37 @@ or list entry shows that place's current scene. Action links focus the
 existing World action rows. The map reads the same loop state as the actions
 and browsing takes no game time.
 
-## Edit Bellhollow in Tiled
+## Production painting and placement
+
+World uses the approved [Bellhollow village painting](../../src/ui/art/bellhollow-painted-village.webp)
+as one lossless WebP at its original 1536 × 1024 size. It fills the existing
+1152 × 768 map space without cropping or stretching. The background replaces
+the ordinary tile layers; it does not draw another village over them.
+[The placement pass](../../src/ui/maps/bellhollowPainting.ts) anchors the same
+authored stop IDs, player, residents, lights and scene props to the painted
+doors, paths and yards. The tiled village and its original positions still work
+if the painting cannot be loaded.
+
+The map keeps the public village shape visible. A closed shutter conceals the
+bell until its loft is known; the Back Lanes route trace and Carter’s ledger
+also require their existing discoveries. No artwork creates a new route or
+makes an action available. Poll’s moving cart, the bedside scene, village
+residents and lighting remain separate runtime layers.
+
+The source image was `Loopbound-Bellhollow.png`, SHA-256
+`4175de912d35c75a546570c413a7d36aa46d67855975c46cefe9b33b8229afeb`.
+For a replacement approved separately, encode with FFmpeg's
+`-c:v libwebp -lossless 1 -compression_level 6`. Compare decoded RGBA
+frame hashes before committing and review every point at 100% and 400% zoom.
+
+## Edit the Bellhollow authoring and fallback map in Tiled
 
 Open [bellhollow.tmj](../../src/ui/maps/bellhollow.tmj) in Tiled 1.12.
-The game reads this same file on reload and bundles it in web and BookWave
-builds. Save edits as a finite orthogonal JSON map on the 32 × 32 grid.
+The game reads this file on reload and bundles it in web and BookWave builds.
+It still owns stop names, action IDs, discovery gates and resident schedules.
+Its points govern fallback mode; when moving a stop or resident on the main
+painting, also update its painted position. Save Tiled edits as a finite
+orthogonal JSON map on the 32 × 32 grid.
 
 | Layer | What to edit |
 | --- | --- |
@@ -34,7 +60,7 @@ and orientation. The game does not use Tiled’s collision, infinite maps or
 extra group formats. Run `npm test -- tests/bellhollow-tiled-map.test.ts`
 and preview the map in World when changing its geometry or references.
 
-## Art kit
+## Fallback art kit and shared controls
 
 - The 1152 × 768 pixel canvas fits its viewport. Zoom up to 400% and drag to
   reach any edge. Fit map brings the whole village back into view.
@@ -58,12 +84,12 @@ and preview the map in World when changing its geometry or references.
 - The standing character frame and palette are shared with the main sprite.
   The map places it by the entrance to signify being in Bellhollow, not at the
   currently selected stop.
-- The Back Lanes and Bell Loft use separate art groups and controls. The lanes
+- The Back Lanes and Bell Loft use separate reveal overlays and controls. The lanes
   shorten the route to Bellhollow. The loft holds Orren's bell repair. The
   existing discoveries survive a reset. At 70% survey the Carter’s Yard
   ledger marks the wagon route between the mill and forge.
 - Maren’s spare bed appears only while Bram is resting or awake in the
-  village. Its Tiled position anchors his figure. The bedside and yard notes
+  village. In both versions the bed anchors his figure. The bedside and yard notes
   reflect Bess’s charcoal and Orren’s clear passage for the current loop.
 - Labels and touch/keyboard controls are outside the art. The numbered list
   duplicates map selection without relying on the graphic or on color.
@@ -88,7 +114,8 @@ him quickly at the mill. The ordinary handoff stays available. A handoff
 already started can finish as Poll leaves. The grain cart is separate from
 Bess’s cart on Forest Path.
 
-Edit the carts in `furnishings` and Poll’s two points in `residents`.
+Edit the carts in `furnishings` and Poll’s two points in `residents`;
+adjust their painted anchors separately.
 Keep the names `poll-at-forge` and `poll-at-mill` so the existing repair
 events still select the correct position. Orren moves from `orren-at-market`
 to `orren-at-loft` after the player learns about the rope guide and finds
