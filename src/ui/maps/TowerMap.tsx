@@ -23,8 +23,15 @@ const captiveArt = { boy: kestrelProne, girl: wrenProne };
 const studyActions = new Set([
   "act_read_candidate_screening",
   "act_read_vane_authorization",
+  "act_read_soulscape_authorization",
+  "act_calibrate_soulscape_terminal",
   "act_run_scale_calculation",
   "act_vane_master_folios",
+  "act_shape_soulscape_slate",
+  "act_fit_soulscape_witness",
+  "act_compare_soulscape_returns",
+  "act_braid_soulscape_theory",
+  "act_rebuild_soulscape",
 ]);
 
 // The glyphs share the art's coordinate system so they stay pinned to the
@@ -161,8 +168,8 @@ function TowerInterior() {
   const actions = g.visibleActions().filter(action => action.regionId === chamberId && studyActions.has(action.id) === showStudy);
   const stations = showStudy ? [
     { name: "Intake desk", x: 22, y: 52, ids: ["act_read_candidate_screening"] },
-    { name: "Signed papers", x: 78, y: 54, ids: ["act_read_vane_authorization"] },
-    { name: "Calculation table", x: 50, y: 47, ids: ["act_run_scale_calculation"] },
+    { name: "Signed papers", x: 78, y: 54, ids: ["act_read_vane_authorization", "act_read_soulscape_authorization", "act_calibrate_soulscape_terminal"] },
+    { name: "Worktable", x: 50, y: 47, ids: ["act_run_scale_calculation", "act_shape_soulscape_slate", "act_fit_soulscape_witness", "act_compare_soulscape_returns", "act_braid_soulscape_theory", "act_rebuild_soulscape"] },
     { name: "High shelf", x: 73, y: 19, ids: ["act_vane_master_folios"] },
   ] : [
     { name: "Outer rings", x: 25, y: 64, ids: ["act_study_ritual_rings", "act_trace_mana_flows", "act_calibrate_terminal_mark"] },

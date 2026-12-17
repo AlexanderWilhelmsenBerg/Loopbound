@@ -40,9 +40,10 @@ describe("Act 1 applied Magic Sense", () => {
       expect(g.state.loop.resources.mana.gte(80)).toBe(true); // The existing force route can still fund itself.
       expect(g.state.loop.ended).toBeNull();
       const before = g.state.persistent.aptitude.evocation.xp.toNumber();
+      const manaBefore = g.state.loop.resources.mana;
       finish(g, draw);
       expect(g.state.loop.ended?.cause).toBe("death");
-      expect(g.state.loop.resources.mana.eq(80)).toBe(true);
+      expect(g.state.loop.resources.mana.eq(manaBefore)).toBe(true);
       expect(g.state.persistent.aptitude.evocation.xp.toNumber()).toBe(before);
       expect(isSkillKnown(g.state, sense)).toBe(loop === 3);
       expect(g.state.persistent.journal.topics).toContain("knowledge_magic_recoil");

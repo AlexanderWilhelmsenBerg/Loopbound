@@ -46,10 +46,24 @@
           "topic": "evidence_candidate_screening"
         },
         {
+          "topic": "note_soulscape_inlet"
+        },
+        {
+          "topic": "note_soulscape_readings"
+        },
+        {
+          "topic": "note_soulscape_design"
+        },
+        {
           "topic": "evidence_unified_proof"
         }
       ],
       "sources": [
+        {
+          "resourceId": "mana",
+          "text": "With Mana Control I, mana trickles into a small reserve while in-world time advances.",
+          "when": [{ "type": "aptitudeAtLeast", "school": "manaControl", "level": 1 }]
+        },
         {
           "resourceId": "mana",
           "text": "Once you can use Evocation, a Mana Well produces mana while you act. The well costs 15 herbs to make.",

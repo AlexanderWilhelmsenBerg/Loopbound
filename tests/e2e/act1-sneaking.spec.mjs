@@ -488,12 +488,12 @@ test("an older save after pleading shows the way forward in the chamber at phone
   save.persistent.journal.topics.push("topic_ritual_anchor");
   await importSave(page, nav, save);
   const confront = page.locator("#world-action-act_confront_wizard");
-  await expect(confront).toContainText("Fuse proof from the glyph rings");
+  await expect(confront).toContainText("test the return at the study bench");
   await expect(confront).toContainText("Evocation III, Mana Fusion II and 60 mana");
   await expect(confront.getByRole("button", { name: /Just plead/ })).toHaveCount(0);
   await expect(confront).not.toContainText("done this loop");
   await nav.getByRole("button", { name: /Journal/ }).click();
-  await expect(page.getByText("Read the candidate screening record in Vane’s study.", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Read the candidate screening record in Vane['\u2019]s study\./)).toBeVisible();
   await expectFits(page);
 });
 

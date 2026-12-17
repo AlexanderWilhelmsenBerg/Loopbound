@@ -14,16 +14,17 @@ describe("location-focused Act 1 authoring packs", () => {
     expect(act1.npcs).toHaveLength(11);
     expect(act1.npcs?.find((npc) => npc.id === "sema")?.name).toBe("Old Sema");
     expect(act1.regions).toHaveLength(1);
-    expect(act1.actions).toHaveLength(98);
-    expect(act1.storyEvents).toHaveLength(121);
-    expect(act1.dialogues).toHaveLength(53);
+    expect(act1.actions).toHaveLength(105);
+    expect(act1.storyEvents).toHaveLength(128);
+    expect(act1.dialogues).toHaveLength(54);
     expect(act1.loreFragments).toHaveLength(5);
-    expect(act1.journalTopics).toHaveLength(57);
+    expect(act1.journalTopics).toHaveLength(60);
     expect(act1.journalTopics?.some(topic => topic.id === "topic_serah_watch_drill")).toBe(true);
     expect(act1.deposits).toHaveLength(2);
 
     expect(act1.actions?.[0]?.id).toBe("act_search_hedgerow");
     expect(act1.actions?.filter((action) => /act_read_candidate_screening|act_read_vane_authorization|act_calibrate_/.test(action.id)).map((action) => action.id)).toEqual([
+      "act_calibrate_soulscape_terminal",
       "act_read_candidate_screening",
       "act_read_vane_authorization",
       "act_calibrate_terminal_mark",
