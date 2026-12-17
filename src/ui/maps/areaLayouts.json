@@ -140,8 +140,7 @@
       {"art":"boat","x":29.5,"y":18.3,"size":1.15,"when":"tied"},
       {"art":"floodBell","x":9.75,"y":10.95,"size":0.72},
       {"art":"bell","x":21.6,"y":10.85,"size":0.60},
-      {"art":"hood","x":17.05,"y":16.8,"size":0.72,"when":"uncovered"},
-      {"art":"shut","x":17.05,"y":16.8,"size":0.72,"when":"shut"}
+      {"art":"shut","x":16.83,"y":16.8,"when":"shut"}
     ],
     "stops": [
       {"id":"landing","name":"Ferry landing","x":24.9,"y":15.7,"actions":["act_dress_ferryman_knuckles","act_scroll_magitek_trial","act_scroll_magitek_reward"],"note":"The jetty reaches past the reeds."},

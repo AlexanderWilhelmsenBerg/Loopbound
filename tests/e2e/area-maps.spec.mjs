@@ -56,10 +56,11 @@ test("the field sites follow their real appointment boundaries", async ({page}) 
   await expect(person("watchkeeper")).toHaveCount(0);
   await visit("ridge_beacon", 6);
   await expect(person("watchkeeper")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
   await visit("bell_relay", 6.99);
   await expect(page.locator('[data-terrain="bell_relay.webp"]')).toBeVisible();
   await expect(art("pier")).toHaveCount(0);
-  await expect(art("hood")).toBeVisible();
+  await expect(page.locator('[data-hood-cover="closed"]')).toHaveCount(0);
   await expect(art("boat")).toHaveCount(0);
   await visit("bell_relay", 7);
   await expect(art("boat")).toBeVisible();
@@ -68,8 +69,11 @@ test("the field sites follow their real appointment boundaries", async ({page}) 
   await expect(person("ferryman")).toBeVisible();
   await visit("bell_relay", 10);
   await expect(art("boat")).toHaveCount(0);
-  await expect(art("shut")).toBeVisible();
-  await expect(art("hood")).toHaveCount(0);
+  const cover = page.locator('[data-hood-cover="closed"]');
+  await expect(cover).toBeVisible();
+  const ground = await page.locator('[data-terrain="bell_relay.webp"]').boundingBox();
+  const shutter = await cover.boundingBox();
+  expect(shutter.width / ground.width).toBeGreaterThan(0.10);
   await visit("slate_quarry", 1);
   await expect(page.locator('[data-terrain="slate_quarry.webp"]')).toBeVisible();
   await expect(page.getByRole("button", { name: "Select Assay bench on map" })).toBeVisible();

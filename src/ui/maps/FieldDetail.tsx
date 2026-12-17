@@ -72,10 +72,17 @@ export function FieldDetail({ art }: { art: string }) {
     case "bell": return <g {...grain} data-hammer="down">
       <path d="M-4-20h6V0h-6zM-8-4H6v8H-8z" fill="#686766"/>
     </g>;
-    case "shut":
+    // Closed shutter follows the painted aperture, but leaves the roof,
+    // stone sill and both uprights visible. No second frame in the open state.
+    case "shut": return <g {...grain} data-hood-cover="closed">
+      <path d="M-37-36H37L36-1H-37Z" fill="#59402a"/>
+      <path d="M-35-33H35V-27H-35ZM-35-23H35V-17H-35ZM-35-13H35V-7H-35Z" fill="#785737" stroke="none"/>
+      <path d="M-36-28H36M-36-18H36M-36-8H36" fill="none" stroke="#34291e" strokeWidth="1.3"/>
+      <path d="M-29-33v31m58-31v31" opacity=".85" stroke="#92704a" fill="none" strokeWidth="4"/>
+      <path d="M-8-19H8v4H-8Z" fill="#9d8863" stroke="#322820" />
+    </g>;
     case "hood": return <g {...grain}>
-      {art === "hood" ? <path d="M-20-17H20v15H-20zM-13-5v-8H13v8" fill="#40392c" stroke={light}/> :
-        <path d="M-22-20H22v20h-44zM-21-13H21m-30 7H9M-3-5h6v4h-6z" />}
+      <path d="M-20-17H20v15H-20zM-13-5v-8H13v8" fill="#40392c" stroke={light}/>
     </g>;
     case "slab": return <g {...grain}>
       <path d="M-33-14l12-13h47l8 7v17l-9 4h-51l-7-6Z" fill="#676565"/>
