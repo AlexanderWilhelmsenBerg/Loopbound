@@ -11,6 +11,7 @@ import type { ActiveTask, SchoolId } from "../model/types";
 import {
   actionMasteryBreakdown,
   clampExactPracticeGain,
+  creditFieldFamiliarity,
   generatorLearned,
   travelPracticeRepId,
   TRAVEL_GROUP_REP,
@@ -326,6 +327,7 @@ export class LoopboundGame extends Game {
               title: action.displayName,
               text: `Completed. ${now.taskSpeed.toFixed(2)}× task familiarity${now.groupId ? ` · ${now.groupSpeed.toFixed(2)}× ${this.content.balance.mastery.groups[now.groupId]?.displayName ?? now.groupId}` : ""}.`,
             });
+            this.continueQueue();
           }
         }
         if (
@@ -363,6 +365,7 @@ export class LoopboundGame extends Game {
           // block cannot silently become a safe action.
           abandonSkillPracticeEpisode(this.state, this.content, action, method);
           this.state.loop.activeTask = null;
+          this.state.loop.actionQueue = [];
           appendActivityLog(this.state, {
             kind: "system",
             title: "Action stopped",
@@ -426,6 +429,7 @@ export class LoopboundGame extends Game {
         // Credit only execution genuinely lived before the Health boundary.
         const livedSkillStep = Math.min(step, Math.max(0, task.remainingLoopSec));
         if (livedSkillStep > 0) {
+          creditFieldFamiliarity(this.state, this.content, action, method, livedSkillStep / task.totalLoopSec);
           if (danger) {
             // An explicitly authored fatal observation is learned once.
             // Methods without one retain normal lived practice on later attempts.
@@ -497,11 +501,10 @@ export class LoopboundGame extends Game {
           return;
         }
 
-        const actionId = task.id;
         super.advanceLoop(step);
         remaining -= step;
 
-        if (!this.state.loop.ended && this.state.loop.activeTask?.id !== actionId) {
+        if (!this.state.loop.ended && this.state.loop.activeTask !== task) {
           const interrupted = this.consumeBoundaryInterruption(action.id, method.id);
           const skillEpisode = resolveSkillPracticeEpisode(
             this.state,
@@ -517,6 +520,7 @@ export class LoopboundGame extends Game {
               title: action.displayName,
               text: `Completed. ${now.taskSpeed.toFixed(2)}× task familiarity${now.groupId ? ` · ${now.groupSpeed.toFixed(2)}× ${this.content.balance.mastery.groups[now.groupId]?.displayName ?? now.groupId}` : ""}.`,
             });
+            this.continueQueue();
           }
         }
         if (this.state.loop.ended) return;
@@ -676,6 +680,7 @@ export class LoopboundGame extends Game {
       if (!Number.isFinite(step) || step <= 0) break;
 
       if (action && method) {
+        creditFieldFamiliarity(this.state, this.content, action, method, step / task.totalLoopSec);
         creditSkillPractice(this.state, this.content, action, method, step);
         const mastery = actionMasteryBreakdown(this.state, this.content, action, method);
         if (method.practice) {

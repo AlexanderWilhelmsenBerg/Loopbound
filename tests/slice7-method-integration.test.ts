@@ -37,7 +37,7 @@ describe("Slice 7 Method discovery and execution boundary", () => {
     expect(slip.requirements).toEqual([{ type: "flag", flag: QUIET, equals: true }]);
     expect(slip.lockedHint).toBe("a way of moving you have not been taught");
     expect(JSON.stringify(slip)).not.toContain(PATROLS);
-    expect(slip.skillRelationship).toBeUndefined();
+    expect(slip.skillRelationship).toEqual({ skillId: "sneaking", performance: "time" });
   });
 
   it("keeps the Method completely hidden until the exact observation, in either acquisition order", () => {
@@ -134,7 +134,7 @@ describe("Slice 7 Method discovery and execution boundary", () => {
     expect(swordMastery.groupRepId).toBe("rep_group_combat");
     expect(slipMastery.groupRepId).toBe("rep_group_stealth");
     expect(sword.skillRelationship?.skillId).toBe("swordsmanship");
-    expect(slip.skillRelationship).toBeUndefined();
+    expect(slip.skillRelationship).toEqual({ skillId: "sneaking", performance: "time" });
     expect(evocation.skillRelationship).toBeUndefined();
   });
 });

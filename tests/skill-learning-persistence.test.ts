@@ -117,7 +117,7 @@ describe("Slice 5 Skill persistence and runtime validation", () => {
       ...method,
       skillRelationship: { skillId: SKILL, performance: "time" as const },
     };
-    expect(actionProgressionBreakdown(g.state, g.content, action, performanceOnly).skillSpeed).toBeCloseTo(1.1, 8);
+    expect(actionProgressionBreakdown(g.state, g.content, action, performanceOnly).skillSpeed).toBeCloseTo(1.2, 8);
     expect(applySkillPractice(g.state, g.content, performanceOnly, 600, 1)).toBeNull();
 
     const practiceOnly = {
@@ -203,7 +203,7 @@ describe("Slice 5 Skill persistence and runtime validation", () => {
       (c) => { c.actions.act_train_swordplay.methods[0].skillRelationship!.skillId = "missing"; },
       (c) => { c.actions.act_train_swordplay.methods[0].skillRelationship!.performance = "speed" as never; },
       (c) => { c.actions.act_train_swordplay.methods[0].skillRelationship!.doubleSpeedEvery = 0; },
-      (c) => { c.actions.act_fight_bandit_sentry.methods[0].skillRelationship!.performance = "none"; },
+      (c) => { Object.assign(c.actions.act_fight_bandit_sentry.methods[0].skillRelationship!, { performance: "none", doubleSpeedEvery: 16 }); },
       (c) => { c.actions.act_train_swordplay.methods[0].skillRelationship!.practice!.quality = 0; },
       (c) => { c.actions.act_train_swordplay.methods[0].skillRelationship!.practice!.challengeProfileId = "missing"; },
       (c) => { c.balance.skillLearning.skills[SKILL].baseRatePerEffectiveHour = 0; },

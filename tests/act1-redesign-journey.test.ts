@@ -232,8 +232,9 @@ describe("Act-1 redesign integrated player journey", () => {
 
     // Learn different marks from the same stone as its edge is restored.
     goHollow(); finish("act_practice_first_shrine_glyph");
-    finish("act_study_glyph_margin");
+    expect(g.performAction("act_study_glyph_margin")).toBe(false);
     studyTo("glyphs", 1);
+    finish("act_study_glyph_margin");
     goBellhollow(); finish("act_ask_sema_about_first_working");
     reset(); winHollow();
     goHollow(); finish("act_watch_hollow_shrine_glyphs");
@@ -335,7 +336,14 @@ describe("Act-1 redesign integrated player journey", () => {
     studyTo("transmutation", 3);
 
     // A researched rescue is obtained through actual evidence and actual mana.
-    freshCabinetLoop(); goHollow(); finish("act_overchannel");
+    freshCabinetLoop();
+    // A practiced researcher can now make it in time. Spend twenty minutes
+    // on another errand to exercise the missed-rescue branch on Short Clock.
+    if (short) {
+      finish("act_practice_quiet_footwork");
+      finish("act_practice_quiet_footwork");
+    }
+    goHollow(); finish("act_overchannel");
     expect(g.state.loop.resources.mana.toNumber()).toBeGreaterThanOrEqual(30);
     goForest(); travel("wizard_tower_outer");
     for (let i = 0; i < 4; i++) finish("act_study_vane_ward");
@@ -349,8 +357,8 @@ describe("Act-1 redesign integrated player journey", () => {
     expect(g.state.flags.act1_complete).not.toBe(true);
     let researchedRescue = g.state.loop.inLoopClockSec;
     if (short) {
-      // Full ward-and-proof research crosses the rescue boundary. The proof
-      // and the actual apocalypse still teach a faster second trip.
+      // The detour plus ward-and-proof research crosses the rescue boundary.
+      // The proof and the actual apocalypse still teach a faster second trip.
       expect(researchedRescue).toBeGreaterThan(5 * 3600);
       expect(g.state.loop.worldState.terminal_coupling).toBe("coupled");
       expect(g.state.persistent.journal.topics).toContain("knowledge_terminal_coupling_observed");

@@ -1,0 +1,582 @@
+{
+  "quests": [
+    {
+      "id": "orchard",
+      "story": [
+        {
+          "text": "You and {friend} were going to walk the orchard together."
+        }
+      ]
+    },
+    {
+      "id": "rescue",
+      "story": [
+        {
+          "text": "Riders took {friend}. Their torchlight was the first thing you could follow."
+        },
+        {
+          "text": "You found the amulet in the Hollow and put it on.",
+          "when": [
+            {
+              "type": "flag",
+              "flag": "wore_amulet_once",
+              "equals": true
+            }
+          ]
+        },
+        {
+          "text": "The day ran again. You remember what you tried before the Hollow brought you back.",
+          "when": [
+            {
+              "type": "loopNumberAtLeast",
+              "loop": 2
+            }
+          ]
+        },
+        {
+          "topic": "topic_bandit_movements"
+        },
+        {
+          "topic": "topic_wizard_trail"
+        },
+        {
+          "topic": "topic_ritual_anchor"
+        },
+        {
+          "topic": "evidence_candidate_screening"
+        },
+        {
+          "topic": "evidence_unified_proof"
+        }
+      ],
+      "sources": [
+        {
+          "resourceId": "mana",
+          "text": "Once you can use Evocation, a Mana Well produces mana while you act. The well costs 15 herbs to make.",
+          "when": [
+            {
+              "type": "aptitudeAtLeast",
+              "school": "evocation",
+              "level": 1
+            }
+          ]
+        },
+        {
+          "resourceId": "water_portion",
+          "text": "Fill a portion of water at the Cold Spring.",
+          "action": "act_fill_water_at_hollow_spring",
+          "when": [
+            {
+              "type": "journalTopic",
+              "topicId": "poi_hollow_spring"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sema",
+      "story": [
+        {
+          "text": "Sema needs ink for a copy. She described the result she wants and asked you to bring a fresh specimen."
+        },
+        {
+          "topic": "topic_sema_commission"
+        },
+        {
+          "topic": "topic_sema_rejected_cap"
+        },
+        {
+          "topic": "topic_hollow_dark_ring"
+        },
+        {
+          "topic": "topic_silver_gill_inkcap"
+        },
+        {
+          "text": "The specimen earned you a look inside her cabinet. Understanding the scroll takes work of its own.",
+          "when": [
+            {
+              "type": "flag",
+              "flag": "magic_glyphs_foundation_known",
+              "equals": true
+            }
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "resourceId": "inkcap_sample",
+          "text": "Pick the cap on the sheltered side of the fallen birch.",
+          "action": "act_gather_sema_inkcap",
+          "when": [
+            {
+              "type": "flag",
+              "flag": "silver_gill_inkcap_identified",
+              "equals": true
+            }
+          ]
+        },
+        {
+          "resourceId": "hollow_lanterncap",
+          "text": "Check the dimpled caps on the dry side of the birch.",
+          "action": "act_gather_hollow_lanterncap",
+          "when": [
+            {
+              "type": "flag",
+              "flag": "hollow_lanterncap_known",
+              "equals": true
+            }
+          ]
+        },
+        {
+          "resourceId": "sema_archive_key",
+          "text": "Sema lends the cabinet key after you hand her a fresh inkcap.",
+          "action": "act_deliver_sema_materials",
+          "when": [
+            {
+              "type": "flag",
+              "flag": "silver_gill_inkcap_identified",
+              "equals": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hollow_glyph_words",
+      "story": [
+        {
+          "text": "The first mark from Sema’s scroll gave you something to compare against the strokes in the Hollow."
+        },
+        {
+          "topic": "topic_glyph_margin"
+        },
+        {
+          "topic": "topic_glyph_release"
+        }
+      ],
+      "sources": [
+        {
+          "resourceId": "water_portion",
+          "text": "Fill a portion of water at the Cold Spring.",
+          "action": "act_fill_water_at_hollow_spring",
+          "when": [
+            {
+              "type": "journalTopic",
+              "topicId": "poi_hollow_spring"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "charcoal",
+      "story": [
+        {
+          "topic": "topic_orm_charcoal_order"
+        },
+        {
+          "topic": "topic_orm_alder_shelf"
+        },
+        {
+          "topic": "topic_poll_mill_round"
+        },
+        {
+          "text": "You delivered the sack dry. Poll put a grooved offcut aside for Orren.",
+          "when": [
+            {
+              "type": "loopFlag",
+              "flag": "orm_sack_delivered_this_loop",
+              "equals": true
+            }
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "resourceId": "orm_charcoal_sack",
+          "text": "Collect Bess’s dry sack from the alder shelf before she leaves at 16:00.",
+          "action": "act_fetch_orm_charcoal",
+          "when": [
+            {
+              "type": "flag",
+              "flag": "orm_alder_shelf_known",
+              "equals": true
+            }
+          ]
+        },
+        {
+          "resourceId": "orm_charcoal_sack",
+          "text": "Look for charcoal dust and a single cart track at the bend before Bess leaves.",
+          "action": "act_follow_orm_cart",
+          "when": [
+            {
+              "type": "flag",
+              "flag": "orm_alder_shelf_known",
+              "equals": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bell",
+      "story": [
+        {
+          "text": "Orren showed you where the rope rubs against the old guide. A working bell carries far enough to warn people on the road."
+        },
+        {
+          "topic": "topic_pike_rope_guide"
+        },
+        {
+          "topic": "topic_pike_storm_bell"
+        }
+      ],
+      "sources": [
+        {
+          "resourceId": "wood",
+          "text": "Search the deadfall for wood in the Hollow.",
+          "action": "act_search_hollow_wood",
+          "when": [
+            {
+              "type": "flag",
+              "flag": "found_hollow_wood",
+              "equals": true
+            }
+          ]
+        },
+        {
+          "resourceId": "wood",
+          "action": "act_search_hollow_wood",
+          "text": "Look for loose wood as you search the Hollow.",
+          "when": [
+            {
+              "type": "flag",
+              "flag": "found_hollow_wood",
+              "equals": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "traveler",
+      "story": [
+        {
+          "topic": "topic_bram_shelter"
+        },
+        {
+          "topic": "topic_bram_aftermath"
+        },
+        {
+          "topic": "topic_bram_wound"
+        },
+        {
+          "topic": "topic_bram_courier"
+        },
+        {
+          "topic": "topic_bram_nella_intro"
+        }
+      ],
+      "sources": [
+        {
+          "resourceId": "trail_dressing",
+          "text": "Prepare a fresh trail dressing at Maren’s bench. She uses glassleaf and silverstitch.",
+          "action": "act_maren_lay_out_wild_herbs",
+          "when": [
+            {
+              "type": "flag",
+              "flag": "trail_dressing_recipe_known",
+              "equals": true
+            }
+          ],
+          "region": "village_bellhollow"
+        }
+      ]
+    },
+    {
+      "id": "maren",
+      "story": [
+        {
+          "text": "The ferryman’s wet bandage stuck and tore his knuckles open. Maren asked you to help make something he can row in."
+        },
+        {
+          "topic": "topic_maren_wild_herb_commission"
+        },
+        {
+          "topic": "topic_wild_glassleaf"
+        },
+        {
+          "topic": "topic_wild_silverstitch"
+        },
+        {
+          "topic": "topic_maren_leaf_cuts"
+        }
+      ],
+      "sources": [
+        {
+          "resourceId": "glassleaf",
+          "text": "Look for glassleaf by the Hollow seep.",
+          "action": "act_identify_glassleaf",
+          "when": [
+            {
+              "type": "flag",
+              "flag": "wild_glassleaf_known",
+              "equals": false
+            }
+          ],
+          "region": "amulet_hollow"
+        },
+        {
+          "resourceId": "glassleaf",
+          "text": "Gather a fresh leaf from the patch by the seep.",
+          "action": "act_gather_glassleaf",
+          "when": [
+            {
+              "type": "flag",
+              "flag": "wild_glassleaf_known",
+              "equals": true
+            }
+          ],
+          "region": "amulet_hollow"
+        },
+        {
+          "resourceId": "silverstitch",
+          "text": "Look for silverstitch under the old roots on Forest Path.",
+          "action": "act_identify_silverstitch",
+          "when": [
+            {
+              "type": "flag",
+              "flag": "wild_silverstitch_known",
+              "equals": false
+            }
+          ],
+          "region": "forest_path"
+        },
+        {
+          "resourceId": "silverstitch",
+          "text": "Gather a fresh leaf beneath the old roots.",
+          "action": "act_gather_silverstitch",
+          "when": [
+            {
+              "type": "flag",
+              "flag": "wild_silverstitch_known",
+              "equals": true
+            }
+          ],
+          "region": "forest_path"
+        }
+      ]
+    },
+    {
+      "id": "serah_sword_course",
+      "story": [
+        {
+          "text": "Serah agreed to judge your form. The watch can train with you once you show her what your hands remember."
+        },
+        {
+          "text": "When your form was ready, Serah showed you Power Slash.",
+          "when": [
+            {
+              "type": "flag",
+              "flag": "technique_swordsmanship",
+              "equals": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scroll_life",
+      "story": [
+        {
+          "text": "Maren called the witch’s work Life. Follow green thread where Forest Path forks. The witch keeps a hut in the clearing beyond it."
+        },
+        {
+          "text": "You tested the first working in the field. You can build on what it taught you.",
+          "when": [
+            {
+              "type": "flag",
+              "flag": "scroll_life_tried",
+              "equals": true
+            }
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "resourceId": "scroll_life_supply",
+          "text": "Lift a fresh pulse-root at the spring",
+          "action": "act_scroll_life_gather",
+          "when": [
+            {
+              "type": "flag",
+              "flag": "scroll_life_observed",
+              "equals": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scroll_evocation",
+      "story": [
+        {
+          "text": "Take the ridge track off Forest Path. The lamp stands on the wall overlooking the cart road. Its service slate hangs below it."
+        },
+        {
+          "text": "You tested the first working in the field. You can build on what it taught you.",
+          "when": [
+            {
+              "type": "flag",
+              "flag": "scroll_evocation_tried",
+              "equals": true
+            }
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "resourceId": "scroll_evocation_supply",
+          "text": "Collect the watchkeeper's spare fireglass",
+          "action": "act_scroll_evocation_gather",
+          "when": [
+            {
+              "type": "flag",
+              "flag": "scroll_evocation_observed",
+              "equals": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scroll_manaControl",
+      "story": [
+        {
+          "text": "Take the path from Bellhollow to the old mill and compare the tail channel with the wheel itself."
+        },
+        {
+          "text": "You tested the first working in the field. You can build on what it taught you.",
+          "when": [
+            {
+              "type": "flag",
+              "flag": "scroll_manaControl_tried",
+              "equals": true
+            }
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "resourceId": "scroll_manaControl_supply",
+          "text": "Shape a willow wedge at the fallen birch",
+          "action": "act_scroll_manaControl_gather",
+          "when": [
+            {
+              "type": "flag",
+              "flag": "scroll_manaControl_observed",
+              "equals": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scroll_magitek",
+      "story": [
+        {
+          "text": "Poll marked the birch relay beyond Bellhollow. Look under the hood and ask the ferryman what rang when he signalled for the boat."
+        },
+        {
+          "text": "You tested the first working in the field. You can build on what it taught you.",
+          "when": [
+            {
+              "type": "flag",
+              "flag": "scroll_magitek_tried",
+              "equals": true
+            }
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "resourceId": "scroll_magitek_supply",
+          "text": "Fetch Poll’s three-notch contact",
+          "action": "act_scroll_magitek_gather",
+          "when": [
+            {
+              "type": "flag",
+              "flag": "scroll_magitek_observed",
+              "equals": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scroll_transmutation",
+      "story": [
+        {
+          "text": "The spoiled marker came from the cut above Forest Path. The assayer keeps the old pieces in a tray at his bench. Compare the broken edge with an untouched flake."
+        },
+        {
+          "text": "You tested the first working in the field. You can build on what it taught you.",
+          "when": [
+            {
+              "type": "flag",
+              "flag": "scroll_transmutation_tried",
+              "equals": true
+            }
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "resourceId": "scroll_transmutation_supply",
+          "text": "Pick a pale-veined flake at the spring",
+          "action": "act_scroll_transmutation_gather",
+          "when": [
+            {
+              "type": "flag",
+              "flag": "scroll_transmutation_observed",
+              "equals": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scroll_manaFusion",
+      "story": [
+        {
+          "text": "The bandits' margins disagree. Their map points to the Charcoal Ring, where you can compare the two grooves with the drawings."
+        },
+        {
+          "text": "You tested the first working in the field. You can build on what it taught you.",
+          "when": [
+            {
+              "type": "flag",
+              "flag": "scroll_manaFusion_tried",
+              "equals": true
+            }
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "resourceId": "scroll_manaFusion_supply",
+          "text": "Take fresh witness slips from the rack",
+          "action": "act_scroll_manaFusion_gather",
+          "when": [
+            {
+              "type": "flag",
+              "flag": "scroll_manaFusion_observed",
+              "equals": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

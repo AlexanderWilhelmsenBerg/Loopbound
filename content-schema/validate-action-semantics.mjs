@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const candidate = process.env.LOOPBOUND_CANDIDATE_JSON === "1"
+  ? JSON.parse(readFileSync(0, "utf8")) : null;
 const files = [
   "src/content/core.json",
   "src/content/prologue-expansion.json",
@@ -58,7 +60,7 @@ function check(file, where, value, required) {
 }
 
 for (const file of files) {
-  const pack = JSON.parse(readFileSync(join(root, file), "utf8"));
+  const pack = candidate?.path === file ? candidate.value : JSON.parse(readFileSync(join(root, file), "utf8"));
   for (const action of pack.actions ?? []) {
     check(file, `action ${action.id}`, action, true);
     for (const method of action.methods ?? []) {

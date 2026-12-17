@@ -212,7 +212,7 @@ export function readTiledMap(json: string, assets: Record<string, string>) {
   const width = map.width * map.tilewidth;
   const height = map.height * map.tileheight;
   const layers = map.layers.flatMap((layer) => {
-    if (layer.visible === false || ["player", "points-of-interest", "lights", "effects", "residents"].includes(layer.name)) return [];
+    if (["player", "points-of-interest", "lights", "effects", "residents"].includes(layer.name)) return [];
     let images: MapImage[];
     switch (layer.type) {
       case "tilelayer":
@@ -228,6 +228,8 @@ export function readTiledMap(json: string, assets: Record<string, string>) {
       default:
         throw new Error("Unsupported Tiled layer " + layer.name);
     }
+    // Hidden terrain guides are still editable and must pass the same checks.
+    if (layer.visible === false) return [];
     return [{
       name: layer.name, images, poi: property(layer, "poi"), opacity: layer.opacity ?? 1,
       x: layer.offsetx ?? 0, y: layer.offsety ?? 0,

@@ -59,12 +59,12 @@ describe("learned Skill ranks and execution speed", () => {
     expect(duration()).toEqual(untrained);
     setSkillKnown(g.state, "tracking");
     duration().forEach((seconds, index) => {
-      expect(seconds).toBeCloseTo(untrained[index] / 1.15);
+      expect(seconds).toBeCloseTo(untrained[index] / 1.3);
       expect(g.state.persistent.progress[surveys[index].persistentWork!.key]).toBeUndefined();
     });
   });
 
-  it("doubles sentry sword speed per sixteen competence under the combined cap", () => {
+  it("scales sword speed linearly from Beginner to Intermediate", () => {
     const g = veteranTestGame();
     const fight = g.content.actions.act_fight_bandit_sentry;
     const sword = fight.methods.find(method => method.id === "method_sword")!;
@@ -73,7 +73,7 @@ describe("learned Skill ranks and execution speed", () => {
     const first = time();
     const spellTime = effectiveActionTimeSec(g.state, g.content, fight, spell);
     setSkillKnown(g.state, "swordsmanship");
-    for (const [points, speed] of [[16, 2], [32, 4], [48, 8], [50, 8]]) {
+    for (const [points, speed] of [[0, 1], [16, 1.32], [25, 1.5], [48, 1.96], [50, 2]]) {
       setSkillCompetence(g.state, "swordsmanship", points);
       expect(time()).toBeCloseTo(first / speed);
     }
@@ -89,7 +89,7 @@ describe("learned Skill ranks and execution speed", () => {
     const timeLeft = () => magicPracticeTimeLeft(g.state, g.content, "glyphs");
     expect(timeLeft()).toBe(PRACTICE_EXERCISE_SEC);
     setSkillKnown(g.state, "magic_sense");
-    const duration = PRACTICE_EXERCISE_SEC / 1.1;
+    const duration = PRACTICE_EXERCISE_SEC / 1.2;
     expect(timeLeft()).toBeCloseTo(duration);
     expect(g.startStudy("glyphs")).toBe(true);
     g.advanceLoop(duration / 2);

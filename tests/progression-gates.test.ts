@@ -19,12 +19,12 @@ function finish(g: ReturnType<typeof veteranTestGame>, action: string) {
 }
 
 describe("automatic mastery, combat wall and knowledge-gated magic progression", () => {
-  it("makes the sentry a 3h45m wall where two fatal attempts teach enough for the third to complete", () => {
+  it("keeps the shorter sentry fight lethal to a novice and learnable from a fatal attempt", () => {
     const g = veteranTestGame();
     const action = g.content.actions.act_fight_bandit_sentry;
     const method = action.methods.find((m) => m.id === "method_sword")!;
 
-    expect(method.baseTimeCostSec).toBe(13_500);
+    expect(method.baseTimeCostSec).toBe(6300);
     expect(method.primaryStat).toBe("combatAptitude:swordplay");
     expect(method.practice?.repId).toBe("rep_swordplay");
     expect(method.committed).toBe(true);
@@ -33,7 +33,7 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
     const groupRepId = actionMasteryBreakdown(g.state, g.content, action, method).groupRepId!;
     let deaths = 0;
     let previousStartTime = effectiveActionTimeSec(g.state, g.content, action, method);
-    expect(previousStartTime).toBe(13_500);
+    expect(previousStartTime).toBe(6300);
 
     while (deaths < 12) {
       g.state.loop.worldState.has_sword = true;
@@ -75,8 +75,7 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
       break;
     }
 
-    // Slice-8's accepted progression seed is fatal / fatal / narrow completion.
-    expect(deaths).toBe(2);
+    expect(deaths).toBe(1);
     expect(g.state.loop.worldState.sentry_down).toBe(true);
     expect(actionMasteryBreakdown(g.state, g.content, action, method).totalSpeed).toBeGreaterThan(3);
   });
@@ -241,6 +240,8 @@ describe("automatic mastery, combat wall and knowledge-gated magic progression",
     const g = veteranTestGame();
     g.state.flags.school_evocation_known = true;
     for (let tier = 2; tier <= 5; tier += 1) {
+      g.grantAptitudeXp("evocation", 10_000_000, "instruction");
+      expect(g.state.persistent.aptitude.evocation.level).toBe(tier - 1);
       g.state.flags[`magic_evocation_tier_${tier}_known`] = true;
     }
 

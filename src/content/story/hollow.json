@@ -176,12 +176,11 @@
           ],
           "primaryStat": "combatAptitude:swordplay",
           "animationCategory": "combat_melee",
-          "baseTimeCostSec": 13500,
+          "baseTimeCostSec": 6300,
           "grants": [],
           "skillRelationship": {
             "skillId": "swordsmanship",
             "performance": "time",
-            "doubleSpeedEvery": 16,
             "practice": {
               "quality": 0.75,
               "challengeProfileId": "fixed_west_sentry"
@@ -239,6 +238,7 @@
         },
         {
           "id": "method_slip_past",
+          "skillRelationship": { "skillId": "sneaking", "performance": "time" },
           "label": "Slip past him",
           "requirements": [
             {
@@ -840,6 +840,7 @@
       "methods": [
         {
           "id": "m_gather_sema_inkcap",
+          "skillRelationship": { "skillId": "mycology", "performance": "time" },
           "label": "Gather the identified specimen",
           "baseTimeCostSec": 600,
           "primaryStat": "instruction:fieldwork",
@@ -1176,6 +1177,7 @@
       "methods": [
         {
           "id": "m_gather_hollow_lanterncap",
+          "skillRelationship": { "skillId": "mycology", "performance": "time" },
           "label": "Pick from the known patch",
           "primaryStat": "instruction:fieldwork",
           "animationCategory": "gather",

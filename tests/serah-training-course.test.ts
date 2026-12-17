@@ -47,7 +47,7 @@ const work = (g: Game) => g.state.persistent.progress[key] ?? 0;
 const rank = (g: Game) => getSkillLearningSnapshot(g.state, g.content, skill)?.rank;
 
 describe("Serah's focused Swordsmanship course", () => {
-  it("graduates at exactly 35 lived hours over five loops and replaces training with permanent Power Slash", () => {
+  it("graduates with 35 credited hours in 17.5 lived hours over five loops and replaces training with permanent Power Slash", () => {
     const g = fixture();
     expect(g.performAction(watch)).toBe(false);
     expect(g.performAction("act_learn_technique_swordsmanship")).toBe(false);
@@ -65,7 +65,7 @@ describe("Serah's focused Swordsmanship course", () => {
       }
       const before = g.state.loop.inLoopClockSec;
       expect(g.performAction(course)).toBe(true);
-      const duration = shift === 4 ? 3 * hour : 8 * hour;
+      const duration = shift === 4 ? 1.5 * hour : 4 * hour;
       expect(g.state.loop.activeTask?.totalLoopSec).toBe(duration);
       const cue = journalQuestEntries(g).side.find(quest => quest.id === "serah_sword_course");
       expect(cue?.status).toBe("active");
@@ -99,10 +99,10 @@ describe("Serah's focused Swordsmanship course", () => {
     const task = g.state.loop.activeTask!;
     expect(focusedTrainingSpeed(g.content, task)).toBeCloseTo(3);
     expect(g.importSave(g.exportSave())).toBe(true);
-    expect(work(g)).toBe(hour);
+    expect(work(g)).toBe(2 * hour);
     g.state.meta.lastSeenAt = Date.now() - 30_000;
     g.applyOfflineProgress();
-    expect(work(g)).toBeCloseTo(hour + 1800, 0);
+    expect(work(g)).toBeCloseTo(2 * (hour + 1800), 0);
     g.cancelTask();
     const retained = work(g);
     expect(g.performAction(course)).toBe(false);
@@ -118,10 +118,29 @@ describe("Serah's focused Swordsmanship course", () => {
     expect(g.performAction(course)).toBe(true);
     g.advanceLoop(8 * hour);
     expect(g.state.loop.ended?.cause).toBe("doom_clock_expired");
-    expect(work(g)).toBeCloseTo(retained + 3 * hour);
+    expect(work(g)).toBeCloseTo(retained + 6 * hour);
     expect(rank(g)).toBe("Beginner");
     expect(g.importSave(g.exportSave())).toBe(true);
-    expect(work(g)).toBeCloseTo(retained + 3 * hour);
+    expect(work(g)).toBeCloseTo(retained + 6 * hour);
+  });
+
+  it("keeps a saved shift's earned work and gives later shifts the new coaching rate", () => {
+    const g = fixture();
+    expect(g.performAction(course)).toBe(true);
+    const task = g.state.loop.activeTask!;
+    task.totalLoopSec = 8 * hour;
+    task.remainingLoopSec = 7 * hour;
+    g.state.persistent.progress[key] = hour;
+    expect(g.importSave(g.exportSave())).toBe(true);
+    g.advanceLoop(hour);
+    expect(work(g)).toBe(2 * hour);
+    g.cancelTask();
+    nextLoop(g);
+    g.state.loop.currentRegionId = village;
+    finish(g, demonstration);
+    expect(g.performAction(course)).toBe(true);
+    g.advanceLoop(hour);
+    expect(work(g)).toBe(4 * hour);
   });
 
   it("holds graduation at a final-second catastrophe tie until the finishing drill settles", () => {
@@ -153,13 +172,13 @@ describe("Serah's focused Swordsmanship course", () => {
       g.start();
       vi.advanceTimersByTime(1000);
       expect(g.state.loop.inLoopClockSec - before).toBeGreaterThan(3 * 60);
-      expect(work(g)).toBeCloseTo(g.state.loop.inLoopClockSec - (before - hour));
+      expect(work(g)).toBeCloseTo(2 * (g.state.loop.inLoopClockSec - (before - hour)));
       g.cancelTask();
       expect(focusedTrainingSpeed(g.content, g.state.loop.activeTask)).toBe(1);
       nextLoop(g);
       g.state.loop.currentRegionId = village;
       finish(g, demonstration);
-      g.state.persistent.progress[key] = 33 * hour;
+      g.state.persistent.progress[key] = 31 * hour;
       const action = g.content.actions[course];
       expect(effectiveActionTimeSec(g.state, g.content, action, action.methods[0])).toBe(2 * hour);
       expect(g.performAction(course)).toBe(true);

@@ -16,10 +16,10 @@ export function taskRemembered(state: GameState, content: ContentIndex, action: 
   if (action.persistentWork && validActionPersistentWork(action)) {
     return persistentWorkRemaining(state, action.persistentWork) === 0;
   }
-  if (recordCompletedAction.has(action.id)) {
-    return state.persistent.progress[`completedTask:${action.id}`] === 1;
-  }
+  const recorded = recordCompletedAction.has(action.id);
+  if (recorded && state.persistent.progress[`completedTask:${action.id}`] !== 1) return false;
   const evidence = rememberedTaskEvidence[action.id];
+  if (!evidence) return recorded;
   return Array.isArray(evidence) && evidence.every((fact) => fact.type === "skillCeilingAtLeast"
     ? getSkillCeiling(state, content, fact.skillId) >= fact.value
     : conditionMet(state, content, fact));

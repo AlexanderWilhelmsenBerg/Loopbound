@@ -1,6 +1,6 @@
 import { Decimal, D } from "./num";
-import type { GameState, SchoolId } from "../model/types";
-import { ALL_SCHOOLS, BLADE_STYLES, emptyPersistent } from "../model/types";
+import type { GameState, SchoolId, QueuedAction } from "../model/types";
+import { ALL_SCHOOLS, BLADE_STYLES, MAX_QUEUED_ACTIONS, emptyPersistent } from "../model/types";
 import { repairSkillCompetenceProgress } from "./skills";
 
 export const SAVE_VERSION = 1;
@@ -49,6 +49,21 @@ function migrate(state: GameState): GameState {
   state.version = v;
   repair(state);
   return state;
+}
+
+function repairActionQueue(value: unknown): QueuedAction[] {
+  if (!Array.isArray(value) || value.length > MAX_QUEUED_ACTIONS) return [];
+  let total = 0;
+  const queue: QueuedAction[] = [];
+  for (const entry of value) {
+    if (!entry || typeof entry.actionId !== "string" || !entry.actionId ||
+      typeof entry.methodId !== "string" || !entry.methodId ||
+      !Number.isSafeInteger(entry.count) || entry.count < 1) return [];
+    total += entry.count;
+    if (total > MAX_QUEUED_ACTIONS) return [];
+    queue.push({ actionId: entry.actionId, methodId: entry.methodId, count: entry.count });
+  }
+  return queue;
 }
 
 /** Defensive fill-in so a save from a slightly different content set never
@@ -193,6 +208,7 @@ function repair(state: GameState): void {
       }
     }
 
+    state.loop.actionQueue = repairActionQueue(state.loop.actionQueue);
     if (state.loop.interruptedAction === undefined) state.loop.interruptedAction = null;
     if (state.loop.activeTask?.workGainUnits !== undefined &&
       (!Number.isFinite(state.loop.activeTask.workGainUnits) || state.loop.activeTask.workGainUnits <= 0)) {
@@ -227,6 +243,8 @@ function repair(state: GameState): void {
     textScale: 1,
   };
   state.settings = { ...defaults, ...(state.settings ?? {}) };
+  // Retired display preferences must never turn into scheduled work.
+  if ("taskGroups" in state.settings) delete state.settings.taskGroups;
   if (!BLADE_STYLES.includes(state.settings.bladeStyle)) state.settings.bladeStyle = "steel";
   // textScale is written straight into a CSS custom property; an imported 999
   // or -1 would leave no in-app way back except wiping the save.

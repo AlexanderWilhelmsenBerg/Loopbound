@@ -53,7 +53,7 @@
           "skillRelationship": {
             "skillId": "swordsmanship",
             "performance": "time",
-            "practice": { "quality": 8, "challengeProfileId": "adaptive_self_practice" }
+            "practice": { "quality": 12, "challengeProfileId": "adaptive_self_practice" }
           }
         },
         {
@@ -67,7 +67,7 @@
           "skillRelationship": {
             "skillId": "swordsmanship",
             "performance": "time",
-            "practice": { "quality": 8, "challengeProfileId": "adaptive_self_practice" }
+            "practice": { "quality": 12, "challengeProfileId": "adaptive_self_practice" }
           }
         }
       ]
@@ -1346,12 +1346,18 @@
       "priority": 50
     },
     {
+      "id": "evt_serah_first_watch_drill",
+      "trigger": { "type": "actionPerformed", "actionId": "act_practice_watch_swordplay" },
+      "hideActivity": true,
+      "effects": [{ "type": "grantJournal", "topicId": "topic_serah_watch_drill" }]
+    },
+    {
       "id": "evt_serah_notices_watch_drill",
       "displayName": "Serah stops the drill",
       "trigger": { "type": "actionPerformed", "actionId": "act_practice_watch_swordplay" },
       "repeatable": true,
       "conditions": [
-        { "type": "skillKnown", "skillId": "swordsmanship" },
+        { "type": "skillAtLeast", "skillId": "swordsmanship", "competence": 25 },
         { "type": "skillAtCurrentCeiling", "skillId": "swordsmanship" },
         { "type": "skillCeilingBelow", "skillId": "swordsmanship", "value": 50 },
         { "type": "flag", "flag": "serah_swordsmanship_source_known", "equals": false }
@@ -1593,6 +1599,12 @@
     }
   ],
   "journalTopics": [
+    {
+      "id": "topic_serah_watch_drill",
+      "title": "A turn with the watch",
+      "category": "people",
+      "entryText": "Serah lent you a wooden sword in the watch yard by the market. The rhythm changed with each guard. You can go back for another turn."
+    },
     {
       "id": "topic_serah_measure",
       "title": "Serah’s chalk marks",

@@ -149,7 +149,8 @@ function creditSkillPracticeAtRelevance(
 ): SkillLearningResult | null {
   const relationship = qualifyingRelationship(content, method);
   if (!relationship) return null;
-  const result = applySkillPractice(state, content, method, livedLoopSec, relevance);
+  const result = applySkillPractice(state, content, method, livedLoopSec, relevance,
+    (method.category ?? action.category) === "Train");
   return result
     ? recordSkillPracticeResult(state, action, method, relationship.skillId, result)
     : null;
@@ -290,7 +291,11 @@ export function resolveSkillPracticeEpisode(
         : gain > 0
           ? "learned"
           : "notPractice";
-  const recognizedNow = gain > 0 && !isSkillKnown(state, skill.id)
+  // An abandoned first drill can leave a full bar with no recognition.
+  // Completing a real drill then demonstrates what the player already learnt.
+  const demonstrated = (method.category ?? action.category) === "Train" &&
+    ceiling > 0 && competence >= ceiling && state.loop.worldState[reasonKey] === "selfTaughtLimit";
+  const recognizedNow = (gain > 0 || demonstrated) && !isSkillKnown(state, skill.id)
     ? setSkillKnown(state, skill.id)
     : false;
 

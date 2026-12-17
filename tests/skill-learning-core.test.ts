@@ -72,11 +72,10 @@ describe("Slice 5 Skill learning sources and formula", () => {
     expect(sentry.methods.find((m) => m.id === "method_sword")!.skillRelationship).toEqual({
       skillId: SKILL,
       performance: "time",
-      doubleSpeedEvery: 16,
       practice: { quality: 0.75, challengeProfileId: "fixed_west_sentry" },
     });
     expect(sentry.methods.find((m) => m.id === "method_evocation")!.skillRelationship).toBeUndefined();
-    expect(sentry.methods.find((m) => m.id === "method_slip_past")!.skillRelationship).toBeUndefined();
+    expect(sentry.methods.find((m) => m.id === "method_slip_past")!.skillRelationship).toEqual({ skillId: "sneaking", performance: "time" });
     expect(content.actions.act_scavenge_sword.methods.every((m) => !m.skillRelationship)).toBe(true);
   });
 
@@ -94,7 +93,7 @@ describe("Slice 5 Skill learning sources and formula", () => {
 
   it("recognizes only a resolved positive episode and grants no completion bonus", () => {
     const { g, action, method } = drillFixture();
-    const expected = 25 - 25 * Math.exp(-(3.5 * (600 / 3600)) / 25);
+    const expected = 3.5 * (600 / 3600);
     expect(g.performAction(action.id, method.id)).toBe(true);
     g.advanceLoop(600);
     expect(getSkillCompetence(g.state, SKILL)).toBeCloseTo(expected, 8);
@@ -136,7 +135,7 @@ describe("Slice 5 Skill learning sources and formula", () => {
     drill.applyOfflineProgress();
 
     const afterOffline = getSkillCompetence(drill.state, SKILL);
-    const expected = 25 - (25 - beforeOffline) * Math.exp(-(3.5 * (fullDuration / 3600)) / 25);
+    const expected = beforeOffline + 3.5 * (fullDuration / 3600);
     expect(afterOffline).toBeCloseTo(expected, 10);
     expect(drill.state.loop.activeTask?.remainingLoopSec ?? 0).toBeLessThanOrEqual(0);
 
@@ -183,8 +182,9 @@ describe("Slice 5 Skill learning sources and formula", () => {
     expect(setSkillCeiling(g.state, g.content, SKILL, 30)).toBe(true);
     expect(getSkillCompetence(g.state, SKILL)).toBe(25);
     const renewed = applySkillPractice(g.state, g.content, method, 60, 1)!;
-    expect(renewed.gain).toBe(0);
-    expect(renewed.after).toBe(25);
+    expect(renewed.gain).toBeCloseTo(3.5 / 60);
+    expect(renewed.after).toBeGreaterThan(25);
+    expect(applySkillPractice(g.state, g.content, method, 36_000, 1)!.after).toBe(30);
   });
 
   it("preserves competence above the current ceiling and awards zero at S >= C", () => {

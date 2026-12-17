@@ -59,6 +59,15 @@ describe("save round-trip (spec §12.1)", () => {
     expect(g.state.meta.protagonistGender).toBeNull();
   });
 
+  it("retires old task groups without scheduling any work", () => {
+    const old = JSON.parse(serializeGameState(veteranTestGame().state));
+    old.settings.taskGroups = [{ name: "Forest errands", regionId: "forest_path", actionIds: ["act_scout_patrols"] }];
+    delete old.loop.actionQueue;
+    const restored = deserializeGameState(JSON.stringify(old));
+    expect(restored.settings).not.toHaveProperty("taskGroups");
+    expect(restored.loop.actionQueue).toEqual([]);
+  });
+
   it("serializes and restores a full GameState with Decimals intact", () => {
     const g = newTestGame();
     g.state.meta.protagonistGender = "girl";

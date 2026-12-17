@@ -11,13 +11,15 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const candidate = process.env.LOOPBOUND_CANDIDATE_JSON === "1"
+  ? JSON.parse(readFileSync(0, "utf8")) : null;
 const errors = [];
 const err = (file, msg) => errors.push(`${file}: ${msg}`);
 const hasOwn = (record, key) => Object.prototype.hasOwnProperty.call(record, key);
 
 function load(rel) {
   try {
-    return JSON.parse(readFileSync(join(root, rel), "utf8"));
+    return candidate?.path === rel ? candidate.value : JSON.parse(readFileSync(join(root, rel), "utf8"));
   } catch (e) {
     err(rel, `unreadable/invalid JSON — ${e.message}`);
     return null;

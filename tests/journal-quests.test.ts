@@ -29,6 +29,80 @@ function quest(g: Game, id: string) {
 }
 
 describe("Quest journal", () => {
+  it("gives every unfinished objective a directional hint and follows the witnessed step", () => {
+    for (const quest of [orchardQuest, rescueQuest, ...sideJournalQuests]) {
+      for (const step of quest.steps) {
+        if (step.status === "done" || step.status === "learned") continue;
+        expect(step.hint?.trim(), quest.id + " · " + step.text).toBeTruthy();
+      }
+    }
+    const g = liveGame("forest_path");
+    expect(quest(g, "charcoal")).toBeUndefined();
+    g.state.flags.orm_charcoal_order_known = true;
+    expect(quest(g, "charcoal")?.hint).toContain("dust");
+    g.state.flags.orm_alder_shelf_known = true;
+    expect(quest(g, "charcoal")?.hint).toContain("alders");
+    g.state.loop.resources.orm_charcoal_sack = D(1);
+    expect(quest(g, "charcoal")?.hint).toContain("slate");
+    expect(quest(g, "charcoal")?.detail).toBeUndefined();
+    g.state.persistent.journal.topics.push("topic_poll_mill_round");
+    expect(quest(g, "charcoal")?.detail).toContain("14:00");
+  });
+
+  it("uses the exact method costs and source after a specimen is found and handed over", () => {
+    const g = liveGame("village_bellhollow");
+    g.state.flags.sema_commission_known = true;
+    expect(quest(g, "sema")?.preparing).toEqual([]);
+    expect(quest(g, "sema")?.story.some(note => note.title === "Silver-gill inkcap")).toBe(false);
+    g.state.flags.silver_gill_inkcap_identified = true;
+    expect(quest(g, "sema")?.preparing).toMatchObject([{
+      id: "inkcap_sample", amount: 1, ready: false, sources: [{ destination: { id: "amulet_hollow" } }],
+    }]);
+    g.state.loop.resources.inkcap_sample = D(1);
+    expect(quest(g, "sema")?.methods[0]?.supplies).toMatchObject([{
+      id: "inkcap_sample", amount: 1, ready: true, consumed: true, paid: false,
+    }]);
+    expect(g.performAction("act_deliver_sema_materials")).toBe(true);
+    expect(g.state.loop.resources.inkcap_sample.eq(0)).toBe(true);
+    expect(quest(g, "sema")).toMatchObject({ text: "Bring the fresh specimen to Sema.",
+      methods: [{ supplies: [{ id: "inkcap_sample", paid: true }] }],
+    });
+  });
+
+  it("keeps free and paid approaches distinct and withholds a story clue until it is learned", () => {
+    const g = liveGame("village_bellhollow");
+    g.state.flags.pike_rope_guide_known = true;
+    expect(quest(g, "bell")?.methods).toMatchObject([
+      { id: "m_refit_old_guide", supplies: [] },
+      { id: "m_cut_new_guide", supplies: [{ id: "wood", amount: 1 }] },
+    ]);
+    expect(quest(g, "bell")?.story).toHaveLength(1);
+    g.state.persistent.journal.topics.push("topic_pike_rope_guide");
+    expect(quest(g, "bell")?.story).toHaveLength(2);
+    g.state.loop.loopNumber = 1;
+    expect(journalQuestEntries(g).main?.story.some(note => note.text.includes("The day ran again"))).toBe(false);
+    g.state.loop.loopNumber = 2;
+    expect(journalQuestEntries(g).main?.story.some(note => note.text.includes("The day ran again"))).toBe(true);
+  });
+
+  it("shows the chosen confrontation after its mana was paid", () => {
+    const g = liveGame("wizard_tower_inner");
+    g.state.loop.worldState.gate_open = true;
+    g.state.persistent.aptitude.evocation.level = 3;
+    g.state.persistent.aptitude.manaFusion.level = 2;
+    g.state.loop.resources.mana = D(60);
+    g.state.persistent.journal.topics.push(
+      "topic_ritual_anchor", "evidence_unified_proof", "evidence_candidate_screening",
+      "evidence_vane_authorization", "evidence_glyph_grammar", "evidence_living_anchor",
+    );
+    expect(journalQuestEntries(g).main?.methods.map(method => method.id)).toEqual(["m_present_proof"]);
+    expect(g.performAction("act_confront_wizard", "m_disrupt_by_force")).toBe(true);
+    expect(journalQuestEntries(g).main).toMatchObject({
+      text: "Disrupt the ritual before it locks.",
+      methods: [{ id: "m_disrupt_by_force", supplies: [{ id: "mana", amount: 60, paid: true }] }],
+    });
+  });
+
   it("keeps Maren’s next conversation among active leads after the first dressing", () => {
     const g = liveGame("village_bellhollow");
     g.state.flags.maren_wild_herbs_requested = true;
@@ -217,7 +291,8 @@ describe("Quest journal", () => {
     g.state.loop.worldState.gate_open = true;
     g.state.persistent.journal.topics.push("topic_ritual_anchor");
     finish(g, "act_confront_wizard", "m_plead");
-    expect(journalQuestEntries(g).main?.status).toBe("nextLoop");
+    expect(journalQuestEntries(g).main).toMatchObject({ status: "active", actionId: "act_read_candidate_screening" });
+    expect(g.performAction("act_confront_wizard", "m_plead")).toBe(false);
     expect(collectJournalChanges(g.state.loop).outcomeIds).toContain("friend_plea");
     expect(collectJournalChanges(g.state.loop).outcomeIds).not.toContain("friend_safe");
   });

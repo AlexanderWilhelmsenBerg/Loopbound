@@ -1,6 +1,7 @@
 import type { ContentIndex, Effect, StoryEvent, XpSourceType } from "../model/content";
 import type { GameState, LoopEndCause, SchoolId } from "../model/types";
 import { allConditionsMet } from "./conditions";
+import { canSetKnowledgeFlag } from "./magicTiers";
 import { explorationProgress } from "./modifiers";
 import { D } from "./num";
 import { appendActivityLog, humanizeId } from "./activityLog";
@@ -245,6 +246,7 @@ function applyEffect(
   const { state, content } = ctx;
   switch (eff.type) {
     case "setFlag":
+      if (eff.value && !canSetKnowledgeFlag(state, content, eff.flag)) break;
       state.flags[eff.flag] = eff.value;
       evaluateEvents(ctx, { kind: "flagSet", flag: eff.flag });
       break;
@@ -341,6 +343,7 @@ function applyEffect(
             `${task.id}|${task.methodId ?? ""}|${state.loop.inLoopClockSec}`;
         }
         state.loop.activeTask = null;
+        state.loop.actionQueue = [];
         if (eff.logText) {
           appendActivityLog(state, { kind: "story", text: eff.logText });
         }

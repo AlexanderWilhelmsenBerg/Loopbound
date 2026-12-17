@@ -9,8 +9,8 @@
   "height": 24,
   "tilewidth": 32,
   "tileheight": 32,
-  "nextlayerid": 18,
-  "nextobjectid": 93,
+  "nextlayerid": 19,
+  "nextobjectid": 96,
   "properties": [
     {
       "name": "region",
@@ -23,7 +23,7 @@
       "id": 1,
       "name": "ground",
       "type": "tilelayer",
-      "visible": true,
+      "visible": false,
       "opacity": 1,
       "x": 0,
       "y": 0,
@@ -67,7 +67,7 @@
       "id": 16,
       "name": "farm-track",
       "type": "objectgroup",
-      "visible": true,
+      "visible": false,
       "opacity": 1,
       "x": 0,
       "y": 0,
@@ -91,7 +91,7 @@
       "id": 2,
       "name": "paths",
       "type": "tilelayer",
-      "visible": true,
+      "visible": false,
       "opacity": 1,
       "x": 0,
       "y": 0,
@@ -135,7 +135,7 @@
       "id": 15,
       "name": "yard-paths",
       "type": "objectgroup",
-      "visible": true,
+      "visible": false,
       "opacity": 1,
       "x": 0,
       "y": 0,
@@ -166,6 +166,16 @@
           "gid": 3613
         }
       ]
+    },
+    {
+      "id": 18,
+      "name": "painted-terrain",
+      "type": "imagelayer",
+      "image": "../art/bellhollow-terrain.png",
+      "visible": true,
+      "opacity": 1,
+      "x": 0,
+      "y": 0
     },
     {
       "id": 3,
@@ -1581,6 +1591,47 @@
               "value": "bell-loft"
             }
           ]
+        },
+        {
+          "id": 93,
+          "name": "Carter’s ledger",
+          "x": 363,
+          "y": 548,
+          "visible": true,
+          "rotation": 0,
+          "width": 38,
+          "height": 26,
+          "gid": 3474,
+          "properties": [
+            {
+              "name": "landmark",
+              "type": "string",
+              "value": "carters-yard"
+            },
+            {
+              "name": "poi",
+              "type": "string",
+              "value": "poi_bellhollow_carters_yard"
+            }
+          ]
+        },
+        {
+          "id": 94,
+          "name": "Maren’s spare bed",
+          "x": 797,
+          "y": 526,
+          "visible": true,
+          "rotation": 270,
+          "width": 23,
+          "height": 46,
+          "gid": 3478,
+          "properties": [
+            {
+              "name": "landmark",
+              "type": "string",
+              "value": "maren-bed"
+            }
+          ]
         }
       ]
     },
@@ -1613,7 +1664,7 @@
             {
               "name": "actions",
               "type": "string",
-              "value": "act_listen_gossip, act_buy_travel_provisions, act_inspect_pike_storm_bell, act_practice_watch_swordplay, act_demonstrate_swordsmanship_to_serah, act_learn_measure_and_recovery_from_serah, act_learn_quiet_footwork_from_serah, act_practice_quiet_footwork, act_learn_listening_step_from_serah, act_learn_tracking_from_toren, act_learn_hunting_from_toren, act_learn_field_dressing_from_toren, act_trade_toren_boar_tusks, act_learn_technique_swordsmanship, act_learn_technique_tracking, act_learn_technique_hunting, act_practice_tracks_with_toren, act_show_serah_current_form, act_continue_sword_training_with_serah"
+              "value": "act_listen_gossip, act_explore_village_bellhollow, act_buy_travel_provisions, act_inspect_pike_storm_bell, act_practice_watch_swordplay, act_demonstrate_swordsmanship_to_serah, act_learn_measure_and_recovery_from_serah, act_learn_quiet_footwork_from_serah, act_practice_quiet_footwork, act_learn_listening_step_from_serah, act_learn_tracking_from_toren, act_learn_hunting_from_toren, act_learn_field_dressing_from_toren, act_trade_toren_boar_tusks, act_learn_technique_swordsmanship, act_learn_technique_tracking, act_learn_technique_hunting, act_practice_tracks_with_toren, act_show_serah_current_form, act_continue_sword_training_with_serah"
             }
           ]
         },
@@ -1636,7 +1687,7 @@
             {
               "name": "actions",
               "type": "string",
-              "value": "act_ask_sema_about_archive, act_show_sema_lanterncap, act_deliver_sema_materials, act_rare_magic_shelf, act_read_magic_foundation_glyphs, act_find_sema_reference_scrolls, act_sema_reference_scrolls, act_ask_sema_about_first_working, act_show_sema_shrine_words, act_decipher_tower_lock_with_sema"
+              "value": "act_ask_sema_about_archive, act_show_sema_lanterncap, act_deliver_sema_materials, act_rare_magic_shelf, act_read_magic_foundation_glyphs, act_read_magic_foundation_evocation, act_read_magic_foundation_magitek, act_read_magic_foundation_manaControl, act_read_magic_foundation_life, act_read_magic_foundation_manaFusion, act_read_magic_foundation_transmutation, act_find_sema_reference_scrolls, act_sema_reference_scrolls, act_ask_sema_about_first_working, act_show_sema_shrine_words, act_decipher_tower_lock_with_sema"
             }
           ]
         },
@@ -1659,7 +1710,7 @@
             {
               "name": "actions",
               "type": "string",
-              "value": "act_learn_mycology_from_maren, act_maren_treat_wounds, act_maren_request_wild_herbs, act_maren_lay_out_wild_herbs, act_brew_trail_dressing, act_brew_known_trail_dressing, act_compare_leaf_cuts_with_maren, act_scroll_life_intro, act_visit_bram_at_maren, act_speak_with_bram_after_rest, act_ask_bram_about_nella, act_learn_technique_mycology, act_learn_technique_herbology, act_learn_technique_alchemy, act_practice_dressing_fold, act_practice_sorting_leaf_cuts"
+              "value": "act_learn_mycology_from_maren, act_maren_treat_wounds, act_use_trail_dressing_bellhollow, act_maren_request_wild_herbs, act_maren_lay_out_wild_herbs, act_brew_trail_dressing, act_brew_known_trail_dressing, act_compare_leaf_cuts_with_maren, act_scroll_life_intro, act_visit_bram_at_maren, act_speak_with_bram_after_rest, act_ask_bram_about_nella, act_learn_technique_mycology, act_learn_technique_herbology, act_learn_technique_alchemy, act_practice_dressing_fold, act_practice_sorting_leaf_cuts"
             }
           ]
         },
@@ -1766,6 +1817,34 @@
             }
           ],
           "point": true
+        },
+        {
+          "id": 95,
+          "name": "Carter’s Yard",
+          "point": true,
+          "x": 402,
+          "y": 537,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "stopId",
+              "type": "string",
+              "value": "cartersYard"
+            },
+            {
+              "name": "poi",
+              "type": "string",
+              "value": "poi_bellhollow_carters_yard"
+            },
+            {
+              "name": "actions",
+              "type": "string",
+              "value": "act_explore_village_bellhollow"
+            }
+          ]
         }
       ]
     },
@@ -1988,7 +2067,7 @@
       "firstgid": 3457,
       "name": "Village furnishings and discovery markers",
       "columns": 0,
-      "tilecount": 9,
+      "tilecount": 11,
       "tilewidth": 294,
       "tileheight": 219,
       "objectalignment": "topleft",
@@ -2018,6 +2097,12 @@
           "imageheight": 32
         },
         {
+          "id": 17,
+          "image": "../art/village/carters-ledger.png",
+          "imagewidth": 96,
+          "imageheight": 64
+        },
+        {
           "id": 18,
           "image": "../art/village/wooden-bench.png",
           "imagewidth": 32,
@@ -2034,6 +2119,12 @@
           "image": "../art/village/back-lanes.png",
           "imagewidth": 26,
           "imageheight": 29
+        },
+        {
+          "id": 21,
+          "image": "../art/village/maren-bed.png",
+          "imagewidth": 48,
+          "imageheight": 96
         },
         {
           "id": 22,

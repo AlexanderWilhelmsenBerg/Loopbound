@@ -11,15 +11,19 @@ import type {
 import { resolveActionSemantics } from "../model/content";
 import type { ActiveTask, GameState, SchoolId } from "../model/types";
 import { allConditionsMet } from "./conditions";
-import { getSkillCompetence, intermediateCourseSkill, learnedSkillSpeed, methodSkillTechniques, skillPerformanceSpeed } from "./skills";
+import { creditIntermediateUse, getSkillCompetence, intermediateFamiliarity, intermediateCourseSkill, learnedSkillSpeed, methodSkillTechniques, skillPerformanceSpeed } from "./skills";
 
 const FOCUSED_TRAINING_MIN_SEC = 2 * 3600;
 const TRAINING_RAMP_SEC = 30 * 60;
 const MAX_TRAINING_PLAYBACK = 8;
 
-export function isFocusedTraining(content: ContentIndex, action: ActionDef, method: ActionMethod, seconds: number): boolean {
-  return seconds > FOCUSED_TRAINING_MIN_SEC && resolveActionSemantics(action, method).category === "Train" &&
+function isSkillTraining(content: ContentIndex, action: ActionDef, method: ActionMethod): boolean {
+  return resolveActionSemantics(action, method).category === "Train" &&
     (!!method.skillRelationship?.practice || !!intermediateCourseSkill(content, action.id));
+}
+
+export function isFocusedTraining(content: ContentIndex, action: ActionDef, method: ActionMethod, seconds: number): boolean {
+  return seconds > FOCUSED_TRAINING_MIN_SEC && isSkillTraining(content, action, method);
 }
 
 /** This multiplier applies to foreground playback only. The task still lives,
@@ -230,6 +234,8 @@ export function actionMasterySpeedMultiplier(
 
 export interface ActionProgressionBreakdown {
   mastery: ActionMasteryBreakdown;
+  training: boolean;
+  familiarity: { skillId: string; speed: number }[];
   skillSpeed: number;
   activitySkillId: string | null;
   activitySkillSpeed: number;
@@ -238,8 +244,21 @@ export interface ActionProgressionBreakdown {
   totalSpeed: number;
 }
 
-/** Mastery keeps its own cap. A relevant mundane Skill then combines with
- * that finished Mastery result under the separate progression cap. */
+function executionSkills(content: ContentIndex, action: ActionDef, method: ActionMethod) {
+  const category = method.category ?? action.category;
+  const training = isSkillTraining(content, action, method);
+  const primary = !training && method.skillRelationship?.performance === "time" ? method.skillRelationship.skillId : null;
+  const activity = category === "Explore" ? "tracking" : category === "Study" ? "magic_sense" : null;
+  const skillIds = [primary, activity].filter((id, i, ids): id is string => !!id && ids.indexOf(id) === i);
+  return { training, primary, activity, skillIds };
+}
+
+export function creditFieldFamiliarity(state: GameState, content: ContentIndex, action: ActionDef, method: ActionMethod, fraction: number) {
+  for (const id of executionSkills(content, action, method).skillIds) creditIntermediateUse(state, content, id, fraction);
+}
+
+/** Execution bonuses multiply outside the familiarity cap. A timed drill
+ * always lasts the authored interval, regardless of the learner's history. */
 export function actionProgressionBreakdown(
   state: GameState,
   content: ContentIndex,
@@ -247,25 +266,28 @@ export function actionProgressionBreakdown(
   method: ActionMethod
 ): ActionProgressionBreakdown {
   const mastery = actionMasteryBreakdown(state, content, action, method);
-  const skillSpeed = skillPerformanceSpeed(state, content, method);
-  const category = method.category ?? action.category;
-  const activitySkillId = category === "Explore" ? "tracking" : category === "Study" ? "magic_sense" : null;
-  const alreadyApplied = method.skillRelationship?.performance === "time" &&
-    method.skillRelationship.skillId === activitySkillId;
-  const activitySkillSpeed = activitySkillId && !alreadyApplied
-    ? learnedSkillSpeed(state, content, activitySkillId)
-    : 1;
+  const { training, primary, activity: activitySkillId, skillIds } = executionSkills(content, action, method);
+  const skillSpeed = primary ? skillPerformanceSpeed(state, content, method) : 1;
+  const activitySkillSpeed = activitySkillId && activitySkillId !== primary
+    ? learnedSkillSpeed(state, content, activitySkillId) : 1;
+  const familiarity = skillIds.flatMap(skillId => {
+    const record = intermediateFamiliarity(state, content, skillId);
+    return record ? [{ skillId, speed: record.speed }] : [];
+  });
+  const intermediateSpeed = familiarity.reduce((speed, record) => speed * record.speed, 1);
   const cap = Math.max(1, content.balance.skillLearning?.combinedProgressionMaxSpeed ?? 8);
-  const techniques = methodSkillTechniques(state, content, method);
+  const techniques = training ? [] : methodSkillTechniques(state, content, method, activitySkillId);
   const techniqueSpeed = techniques.reduce((speed, technique) => speed * technique.multiplier, 1);
   return {
     mastery,
+    training,
+    familiarity,
     skillSpeed,
     activitySkillId,
     activitySkillSpeed,
     techniqueSpeed,
     techniques,
-    totalSpeed: Math.min(cap, mastery.totalSpeed * skillSpeed * activitySkillSpeed) * techniqueSpeed,
+    totalSpeed: training ? 1 : Math.min(cap, mastery.totalSpeed) * skillSpeed * activitySkillSpeed * intermediateSpeed * techniqueSpeed,
   };
 }
 
@@ -503,7 +525,8 @@ export function effectiveActionTimeSec(
 ): number {
   const work = action.persistentWork;
   if (work && validActionPersistentWork(action) && intermediateCourseSkill(content, action.id)) {
-    return Math.max(1, Math.min(work.unitsPerAction, persistentWorkRemaining(state, work)));
+    const workInShift = Math.min(work.unitsPerAction, persistentWorkRemaining(state, work));
+    return Math.max(1, method.baseTimeCostSec * workInShift / work.unitsPerAction);
   }
   const pausedSurvey = pausedSurveyAttempt(state, action, method);
   if (pausedSurvey) return pausedSurvey.remainingLoopSec;

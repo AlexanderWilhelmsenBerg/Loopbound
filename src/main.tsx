@@ -10,8 +10,11 @@ import { setGame } from "./ui/gameInstance";
 import "./ui/styles.css";
 import "./ui/admin.css";
 import "./ui/slice5.css";
+import "./ui/menuTheme.css";
+import { applyMenuTheme } from "./ui/menuTheme";
 
 async function boot() {
+  applyMenuTheme(document.documentElement);
   const content = prepareEditableContent(loadContent());
   const game = new LoopboundGame(content);
   setGame(game);

@@ -12,6 +12,7 @@ import { resolveDeadlineProjection, safeDeadlineTimestampText } from "../../engi
 import { journalQuestEntries, type JournalQuestEntry } from "../journalQuestView";
 import { CastPortrait } from "../CastSprite";
 import { journalPeopleEntries } from "../journalPeopleView";
+import { journalSkillEntries } from "../journalSkillView";
 import "./journal.css";
 
 const CATEGORY_ORDER = ["intel", "people", "places", "lore"] as const;
@@ -22,7 +23,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   lore: "Lore",
 };
 
-const sections = ["Quests", "Notes", "People", "Loops"] as const;
+const sections = ["Quests", "Skills", "Notes", "People", "Loops"] as const;
 type Section = typeof sections[number];
 type JournalLinks = {
   onOpenRoute?: (id: string) => void;
@@ -48,9 +49,33 @@ export function JournalView({ onOpenRoute, onOpenAction, onReadNotes, focusInkca
         ))}
       </div>
       {section === "Quests" && <QuestPage onOpenRoute={onOpenRoute} onOpenAction={onOpenAction} />}
+      {section === "Skills" && <SkillsPage onOpenAction={onOpenAction} />}
       {section === "Notes" && <NotesPage onOpenRoute={onOpenRoute} focusInkcap={focusInkcap} />}
       {section === "People" && <PeoplePage onOpenRoute={onOpenRoute} />}
       {section === "Loops" && <LoopPage />}
+    </div>
+  );
+}
+
+function SkillsPage({ onOpenAction }: Pick<JournalLinks, "onOpenAction">) {
+  const skills = journalSkillEntries(game());
+  if (!skills.length) return <p className="dim">Finish a first attempt to record what you learned and where to practise.</p>;
+  return (
+    <div className="journal-page">
+      {skills.map(({ id, name, rank, learn, practice, teachers, technique, action }) => (
+        <section key={id} className="card journal-skill" aria-label={name}>
+          <h3>{name} <span className="dim">· {rank}</span></h3>
+          <dl>
+            <dt>How to learn</dt><dd>{learn}</dd>
+            <dt>Practice</dt><dd>{practice}</dd>
+            <dt>Who can help</dt>{teachers.map(teacher => <dd key={teacher}>{teacher}</dd>)}
+            {technique && <><dt>{technique.name}</dt><dd>{technique.description}</dd></>}
+          </dl>
+          {action && onOpenAction && (
+            <button type="button" onClick={() => onOpenAction(action.id)}>Show task · {game().template(action.displayName)}</button>
+          )}
+        </section>
+      ))}
     </div>
   );
 }
@@ -115,8 +140,7 @@ function QuestPage(links: JournalLinks) {
   return (
     <div className="journal-page">
       {main && <section className="card journal-main-quest" aria-label="Main quest">
-        <QuestEntry entry={main} main {...links} />
-        {deadline && <p className="hint">{deadline}</p>}
+        <QuestEntry key={main.id} entry={main} main deadline={deadline} {...links} />
       </section>}
       <FieldLeads />
       {(active.length > 0 || finished.length > 0) && (
@@ -150,33 +174,111 @@ function QuestPage(links: JournalLinks) {
   );
 }
 
-function QuestEntry({ entry, main, onOpenAction, onOpenRoute }: JournalLinks & { entry: JournalQuestEntry; main?: boolean }) {
+function QuestEntry({ entry, main, deadline, onOpenAction, onOpenRoute }: JournalLinks & {
+  entry: JournalQuestEntry;
+  main?: boolean;
+  deadline?: string | null;
+}) {
   const g = game();
-  const { destination, actionId } = entry;
-  const Heading = main ? "h3" : "h4";
+  const { destination, actionId, methods, story } = entry;
+  const showsSupplies = methods.some(method => method.supplies.length > 0);
+  const links = { onOpenAction, onOpenRoute };
   return (
-    <article className="journal-quest">
-      <div className="journal-quest-heading">
-        <Heading>{g.template(entry.title)}</Heading>
-        <span className={`journal-quest-status ${entry.status}`}>{questLabels[entry.status]}</span>
+    <details className="journal-quest" open={main || undefined}>
+      <summary className="journal-quest-summary">
+        <span className="journal-quest-heading">
+          <span className="journal-quest-title">{g.template(entry.title)}</span>
+          <span className={`journal-quest-status ${entry.status}`}>{questLabels[entry.status]}</span>
+        </span>
+        <span className="journal-objective">{g.template(entry.text)}</span>
+      </summary>
+      <div className="journal-quest-body">
+        {destination && (
+          <div className="journal-quest-route">
+            <p>
+              <strong>{destination.name}</strong>
+              {destination.here && " · Here"}
+              {destination.blocked ? " · Route blocked this loop" : destination.firstLeg && ` · Via ${destination.firstLeg}`}
+            </p>
+            <QuestJump actionId={actionId} destination={destination} {...links} />
+          </div>
+        )}
+        {entry.hint && <p className="journal-hint"><strong>Hint</strong> {g.template(entry.hint)}</p>}
+        {entry.preparing.length > 0 && (
+          <div className="journal-requirements">
+            <h4>Gather for this quest</h4>
+            <SupplyList supplies={entry.preparing} {...links} />
+          </div>
+        )}
+        {showsSupplies && (
+          <div className="journal-requirements">
+            <h4>Items for this step</h4>
+            {methods.map(method => (
+              <div key={method.id} className="journal-supply-method">
+                {methods.length > 1 && <strong>{g.template(method.name)}</strong>}
+                {method.supplies.length > 0
+                  ? <SupplyList supplies={method.supplies} {...links} />
+                  : <p className="dim">No items consumed.</p>}
+              </div>
+            ))}
+          </div>
+        )}
+        {entry.detail && <p className="journal-step-detail dim">{g.template(entry.detail)}</p>}
+        {deadline && <p className="hint">{deadline}</p>}
+        {story.length > 0 && (
+          <details className="journal-quest-story">
+            <summary>Quest story</summary>
+            <ol>
+              {story.map((note, index) => (
+                <li key={index}>
+                  {note.title && <strong>{g.template(note.title)}</strong>}
+                  <p>{g.template(note.text)}</p>
+                </li>
+              ))}
+            </ol>
+          </details>
+        )}
       </div>
-      <p>{g.template(entry.text)}</p>
-      {entry.detail && <p className="dim">{g.template(entry.detail)}</p>}
-      {destination && (
-        <div className="journal-quest-route">
-          <p>
-            <strong>{destination.name}</strong>
-            {destination.here && " · Here"}
-            {destination.blocked ? " · Route blocked this loop" : destination.firstLeg && ` · Via ${destination.firstLeg}`}
-          </p>
-          {actionId && onOpenAction ? (
-            <button type="button" onClick={() => onOpenAction(actionId)}>Show action</button>
-          ) : !destination.here && onOpenRoute && (
-            <button type="button" onClick={() => onOpenRoute(destination.id)}>Show route</button>
-          )}
-        </div>
-      )}
-    </article>
+    </details>
+  );
+}
+
+function QuestJump({ destination, actionId, onOpenAction, onOpenRoute, source = false }: JournalLinks & {
+  destination?: JournalQuestEntry["destination"];
+  actionId?: string;
+  source?: boolean;
+}) {
+  if (actionId && onOpenAction) {
+    return <button type="button" onClick={() => onOpenAction(actionId)}>{source ? "Show source action" : "Show action"}</button>;
+  }
+  if (destination && !destination.here && onOpenRoute) {
+    return <button type="button" onClick={() => onOpenRoute(destination.id)}>{source ? "Show source route" : "Show route"}</button>;
+  }
+  return null;
+}
+
+function SupplyList({ supplies, ...links }: JournalLinks & { supplies: JournalQuestEntry["preparing"] }) {
+  const g = game();
+  return (
+    <ul className="journal-supplies">
+      {supplies.map(supply => (
+        <li key={supply.id}>
+          <div className="journal-supply">
+            <strong>{supply.amount} × {g.template(supply.name)}</strong>
+            <span className={supply.ready || supply.paid ? "journal-packed" : "journal-missing"}>
+              {supply.paid ? "Spent at start" : `${supply.held} carried · ${supply.ready ? "Ready" : "Still needed"}`}
+            </span>
+          </div>
+          {supply.consumed && !supply.paid && <p className="dim">Used when you start</p>}
+          {supply.sources.map((source, index) => (
+            <div className="journal-supply-source" key={index}>
+              <p>{g.template(source.text)}{source.destination && <span className="journal-source-place"> · {g.template(source.destination.name)}</span>}</p>
+              <QuestJump source destination={source.destination} actionId={source.actionId} {...links} />
+            </div>
+          ))}
+        </li>
+      ))}
+    </ul>
   );
 }
 

@@ -30,38 +30,39 @@ const lessons: Lesson[] = [
     lines: ["You made the bag jump. Now find your guard before it swings back.", "Do I start closer?", "Start where you can stop. Put your weight behind one cut when he opens up, then get your sword back between you."],
   }, {
     skillId: "sneaking", teacher: "brandon", name: "Slow Breath",
-    description: "Cross the known bandit watch gap more quickly by pausing without giving yourself away.",
+    description: "Slip past the west sentry or cross the known camp watch gap twice as fast.",
     conditions: [note("topic_brandon_heard_you")],
-    speed: { multiplier: 1.35, methodIds: ["m_infiltrate_camp"] },
+    speed: { multiplier: 2, methodIds: ["m_infiltrate_camp", "method_slip_past"] },
     lines: ["You take one big breath every time you stop. I can hear when you're about to move.", "What do I do when I run out of air?", "Stay put and breathe low. Then choose the next sound to move under. You were almost doing it already."],
   }, {
     skillId: "tracking", teacher: "toren", name: "Cartography",
-    description: "Mark known places on the Routes map. Your marks stay across loops.",
+    description: "Survey twice as fast and mark known places on the Routes map. Your marks stay across loops.",
     conditions: [torenPresent],
     lines: ["A bend, a seep, a deer print. Which of those will still be there after rain?", "The bend. I could find it from the split in the roots you drew.", "Put the bend on your map. Draw the turn from where your feet will be. A line through a tree does a cart no good."],
   }, {
     skillId: "hunting", teacher: "toren", name: "Wind Direction",
+    speed: { multiplier: 2, methodIds: ["m_hunt_boar_downwind"] },
     description: "Approach the Hollow boar from downwind to keep your scent away and spend less time exposed.",
     conditions: [torenPresent],
     lines: ["See the rag on the rail? It's blowing right where you meant to walk.", "Could I use the birches to hold my scent?", "Check again at the first trunk. Circle downwind so the air comes from the boar toward you. Make sure you've left yourself a way out."],
   }, {
     skillId: "mycology", teacher: "maren", name: "Gill Check",
     description: "Compare silver-gill inkcaps and gather known inkcaps or lanterncaps more quickly.",
-    speed: { multiplier: 1.35, methodIds: ["m_compare_sema_inkcap", "m_gather_sema_inkcap", "m_gather_hollow_lanterncap"] },
+    speed: { multiplier: 2, methodIds: ["m_compare_sema_inkcap", "m_gather_sema_inkcap", "m_gather_hollow_lanterncap"] },
     lines: ["Turn both caps over. What stays different when the light goes bad?", "The gill ends. One stops short of the stalk.", "That's what you check first. If the cap's too broken to tell, put it back."],
   }, {
     skillId: "herbology", teacher: "maren", name: "Clean Cut",
     description: "Gather glassleaf and silverstitch faster at wild patches you already know.",
-    speed: { multiplier: 1.35, methodIds: ["m_gather_glassleaf", "m_gather_silverstitch"] },
+    speed: { multiplier: 2, methodIds: ["m_gather_glassleaf", "m_gather_silverstitch"] },
     lines: ["Hold the leaf up. See those pale loops where it meets the stem?", "I thought they were the veins I was meant to cut through.", "Cut above them. You'll keep the useful part and leave the plant enough to grow back."],
   }, {
     skillId: "alchemy", teacher: "maren", name: "Cold Fold",
     description: "Prepare a known trail dressing more quickly using the usual fresh ingredients.",
-    speed: { multiplier: 1.5, methodIds: ["m_brew_known_trail_dressing"] },
+    speed: { multiplier: 2, methodIds: ["m_brew_known_trail_dressing"] },
     lines: ["Fold it onto the cloth cold. Now bend a finger inside it.", "It stays shut at the knuckle this time.", "Good. The ferryman can row with that one. Leave the hot pot for the jobs that really need it."],
   }, {
     skillId: "magic_sense", teacher: "witch", region: clearing, name: "Detect Magic",
-    description: "Passively notice traces of magic at the Hollow stones and the tower threshold, opening new observations and questions.",
+    description: "Study twice as fast and notice traces of magic at the Hollow stones and the tower threshold.",
     conditions: [flag("magic_sense_witch_taught")],
     lines: ["Hear the drop? That's water. Wait till the ripples settle. What's still pulling?", "Along the rim where you took your hand away.", "Start where it pulls. Learn on a mark you already know, and leave it alone while you're listening."],
   },
@@ -115,7 +116,8 @@ export function installSkillTechniques(core: ContentPack, pack: ContentPack): vo
   const showedForm: Condition = { type: "loopFlag", flag: "serah_swordsmanship_demo_complete", equals: true };
   const needsDemonstration: Condition = { type: "loopFlag", flag: "serah_swordsmanship_demo_complete", equals: false };
   const shiftAvailable: Condition = { type: "loopFlag", flag: "serah_sword_shift_spent", equals: false };
-  const shiftSec = 8 * 3600;
+  const creditedPracticePerShift = 8 * 3600;
+  const supervisedShiftSec = 4 * 3600;
   flags.push("serah_sword_shift_spent", "serah_course_practice_acknowledged");
   actions.push({
     id: demonstration, displayName: "Show Serah where you left off", regionId: village,
@@ -127,15 +129,15 @@ export function installSkillTechniques(core: ContentPack, pack: ContentPack): vo
     }],
   }, {
     id: course, displayName: "Continue Swordsmanship with Serah", regionId: village,
-    description: "The course takes 35 hours of practice across loops. Serah gives you up to one eight-hour watch shift each loop. Bring water and food for the long drill. Time spent practicing stays with you if you stop or the loop ends.",
+    description: "Serah corrects each pass as you drill, so coached practice counts double. Train for up to four hours per loop. Bring food and water. The practice you put in stays with you if you stop or the loop ends.",
     category: "Train", exertion: "Light", persistence: ["persistentProgress", "persistentCompletion"], repeatable: true,
     visibleIf: [...knowsSerahCourse, ungraduated, shiftAvailable],
-    persistentWork: { key: "work_serah_sword_course", goal: 35 * 3600, unitsPerAction: shiftSec, completionEffects: [
+    persistentWork: { key: "work_serah_sword_course", goal: 35 * 3600, unitsPerAction: creditedPracticePerShift, completionEffects: [
       { type: "setFlag", flag: "technique_swordsmanship", value: true },
       { type: "grantJournal", topicId: "topic_technique_swordsmanship" },
       { type: "showDialogue", dialogueId: "dlg_learn_technique_swordsmanship" },
     ] },
-    methods: [{ ...fieldwork, id: "m_continue_serah_sword_training", label: "Take the watch's training shift", baseTimeCostSec: shiftSec,
+    methods: [{ ...fieldwork, id: "m_continue_serah_sword_training", label: "Take the watch's training shift", baseTimeCostSec: supervisedShiftSec,
       animationCategory: "train_swordsmanship", requirements: [{ ...showedForm, unmetHint: "Show Serah your form at the watch yard first this loop." }],
     }],
   });
@@ -223,7 +225,7 @@ export function installSkillTechniques(core: ContentPack, pack: ContentPack): vo
   const covered = boar?.methods.find(method => method.id === "m_hunt_boar_prepared");
   if (boar && covered) {
     const downwind = flag(known("hunting"));
-    boar.methods.push({ ...covered, id: "m_hunt_boar_downwind", label: "Circle downwind through the seep", baseTimeCostSec: 2700,
+    boar.methods.push({ ...covered, id: "m_hunt_boar_downwind", label: "Circle downwind through the seep",
       discoveredIf: [downwind], requirements: [...(covered.requirements ?? []), downwind],
       danger: covered.danger && { ...covered.danger, healthDamagePerHour: 32 },
     });

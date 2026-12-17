@@ -6,7 +6,8 @@ const glyphs = (level: number): Condition => ({ type: "aptitudeAtLeast", school:
 const note = (topicId: string): Condition => ({ type: "journalTopic", topicId });
 const hollow = "amulet_hollow";
 const village = "village_bellhollow";
-const shrine = [flag("magic_glyphs_foundation_known"), flag("school_glyphs_known"), local("sentry_hunt_active", false)];
+export const shrineMastery = glyphs(1);
+const shrine = [shrineMastery, flag("magic_glyphs_foundation_known"), flag("school_glyphs_known"), local("sentry_hunt_active", false)];
 
 export const shrineEdgeReady: NonNullable<ActionDef["methods"][number]["requirements"]> = [
   { ...local("glyph_shrine_edge_spent", false), unmetHint: "The working glazed the thin edge. Come back when the stone is whole in a later loop." },
@@ -45,7 +46,7 @@ export function installGlyphStudy(pack: ContentPack): void {
         { type: "grantJournal", topicId: "topic_glyph_margin" },
       ],
     },
-    methods: [{ ...fieldwork, id: "m_read_hollow_glyph_margin", label: "Compare the shallow copies", baseTimeCostSec: 2100 }],
+    methods: [{ ...fieldwork, discoveredIf: [shrineMastery], id: "m_read_hollow_glyph_margin", label: "Compare the shallow copies", baseTimeCostSec: 2100 }],
   }, {
     id: "act_test_glyph_release",
     displayName: "Follow the warning stroke through the stone",
@@ -57,7 +58,7 @@ export function installGlyphStudy(pack: ContentPack): void {
     repeatable: false,
     visibleIf: [...shrine, note("topic_glyph_margin"), flag("glyph_shrine_trace_known"), flag("glyph_shrine_release_confirmed", false)],
     methods: [{
-      ...fieldwork, id: "m_test_glyph_release", label: "Find where the short stroke turns the line back", baseTimeCostSec: 2100,
+      ...fieldwork, discoveredIf: [shrineMastery], id: "m_test_glyph_release", label: "Find where the short stroke turns the line back", baseTimeCostSec: 2100,
       requirements: shrineEdgeReady,
       grants: [
         { type: "magicInstability", delta: 45 },
@@ -79,7 +80,27 @@ export function installGlyphStudy(pack: ContentPack): void {
     methods: [{ ...fieldwork, id: "m_copy_tower_lock", label: "Copy the cuts and mark the hinge", baseTimeCostSec: 720 }],
   });
 
+  const soloGateReading = [
+    glyphs(3), flag("magic_glyphs_tier_3_known"), note("topic_tower_lock_copy"), flag("tower_counterstroke_known", false),
+  ];
+  actions.push({
+    id: "act_decipher_tower_lock_alone",
+    displayName: "Decipher the tower gate on your own",
+    description: "Read the return stroke against the hinge. The recurring cuts fit the grammar you mastered in Schools.",
+    regionId: "wizard_tower_outer",
+    category: "Study",
+    exertion: "None",
+    persistence: ["persistentCompletion"],
+    repeatable: false,
+    visibleIf: soloGateReading,
+    methods: [{ ...fieldwork, id: "m_decipher_tower_lock_alone", discoveredIf: [glyphs(3)], label: "Work out the counterstroke", baseTimeCostSec: 1080 }],
+  });
+
   topics.push(
+    {
+      id: "topic_tower_counterstroke_alone", category: "intel", title: "The counterstroke you read at the hinge",
+      entryText: "You recognized two Holds sharing a stem. The short Release stroke sends the pull back toward the hinge. You can open the working in the right order and remember how in later loops.",
+    },
     {
       id: "topic_glyph_margin", category: "intel", title: "The shrine's shallow copies",
       entryText: "One cut runs all the way across a break. That's Join, the repair Sema drew. Two shorter strokes share its stem. The pale copy points to the back face of the middle stone. Trace the forward branch first and watch which stroke carries power.",
@@ -117,6 +138,16 @@ export function installGlyphStudy(pack: ContentPack): void {
     });
   }
 
+  events.push({
+    id: "evt_decipher_tower_lock_alone",
+    trigger: { type: "actionPerformed", actionId: "act_decipher_tower_lock_alone" },
+    conditions: soloGateReading,
+    effects: [
+      { type: "setFlag", flag: "tower_counterstroke_known", value: true },
+      { type: "grantJournal", topicId: "topic_tower_counterstroke_alone" },
+    ],
+  });
+
   function talk(
     id: string,
     title: string,
@@ -141,6 +172,7 @@ export function installGlyphStudy(pack: ContentPack): void {
     events.push({
       id: `evt_${id.slice(4)}`,
       trigger: { type: "actionPerformed", actionId: id },
+      conditions,
       effects: [...effects, { type: "grantJournal", topicId }, { type: "showDialogue", dialogueId }],
     });
   }

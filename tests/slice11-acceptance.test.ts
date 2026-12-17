@@ -414,14 +414,18 @@ describe("Slice 11 deterministic acceptance proofs 1-79", () => {
     expect(g.methodAvailable(proof)).toBe(false);
   });
 
-  it("30. force remains hidden until anchor understanding is earned", () => {
+  it("30. explains the force approach before it can be attempted", () => {
     const g = towerGame();
     g.state.persistent.aptitude.evocation.level = 3;
     g.state.persistent.aptitude.manaFusion.level = 2;
     const force = g.content.actions.act_confront_wizard.methods.find((m) => m.id === "m_disrupt_by_force")!;
-    expect(g.methodDiscovered(force)).toBe(false);
-    addTopics(g, "evidence_glyph_grammar", "evidence_living_anchor");
     expect(g.methodDiscovered(force)).toBe(true);
+    expect(g.methodAvailable(force)).toBe(false);
+    expect(g.methodBlockedReason(force)).toContain("Study the glyph rings");
+    addTopics(g, "evidence_glyph_grammar");
+    expect(g.methodBlockedReason(force)).toContain("Life II");
+    addTopics(g, "evidence_living_anchor");
+    expect(g.methodAvailable(force)).toBe(true);
   });
 
   it("31. force pays 60 mana", () => {

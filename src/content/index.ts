@@ -17,7 +17,7 @@ import manifestJson from "./manifest.json";
 import coreJson from "./core.json";
 import { composeAct1SourcePack } from "./story";
 import { installMagicFieldwork } from "./magicFieldwork";
-import { installGlyphStudy, shrineEdgeReady } from "./glyphStudy";
+import { installGlyphStudy, shrineEdgeReady, shrineMastery } from "./glyphStudy";
 import { installSkillTechniques } from "./skillTechniques";
 import { installScrollQuests } from "./scrollQuests";
 import { validateRepositoryContentSemantics } from "./runtimeOverrides";
@@ -118,13 +118,16 @@ function lessonMethod(
   extraRequirements: Condition[] = []
 ): ActionMethod {
   const knowledgeFlag = tierKnowledgeFlag(school, tier);
+  const discovery: Condition[] = [
+    { type: "flag", flag: `magic_${school}_foundation_known`, equals: true },
+  ];
   const requirements: Condition[] = [
     { type: "flag", flag: knowledgeFlag, equals: false },
     ...(school === "life" ? [{ type: "flag" as const, flag: "trail_dressing_recipe_known", equals: true }] : []),
     ...extraRequirements,
   ];
   if (tier > 1) {
-    requirements.push(
+    discovery.push(
       { type: "flag", flag: SCHOOL_DISCOVERY_FLAGS[school], equals: true },
       { type: "aptitudeAtLeast", school, level: tier - 1 }
     );
@@ -133,11 +136,8 @@ function lessonMethod(
   return {
     id: `m_learn_${school}_tier_${tier}`,
     label: TIER_LESSONS[school][tier],
-    discoveredIf: [{ type: "flag", flag: `magic_${school}_foundation_known`, equals: true }],
-    requirements: [
-      { type: "flag", flag: `magic_${school}_foundation_known`, equals: true },
-      ...requirements,
-    ],
+    discoveredIf: discovery,
+    requirements: [...discovery, ...requirements],
     primaryStat: "muscleMemory:study",
     animationCategory: "study_solo",
     baseTimeCostSec,
@@ -377,7 +377,7 @@ function patchedAct1Pack(): ContentPack {
   });
 
   // The west-sentry Methods are authored in story/hollow.json. Health danger,
-  // continuous practice and the fixed 13,500-second Swordplay base belong to
+  // continuous practice and the authored Swordplay duration belong to
   // content rather than an implementation-time story patch.
 
   // Victory is no longer tied to a fixed attempt number. If the long action
@@ -806,11 +806,13 @@ function patchedAct1Pack(): ContentPack {
       { type: "journalTopic", topicId: "poi_hollow_shrine" },
       { type: "flag", flag: "magic_glyphs_foundation_known", equals: true },
       { type: "flag", flag: "school_glyphs_known", equals: true },
+      shrineMastery,
       { type: "flag", flag: "glyph_shrine_trace_known", equals: false },
       { type: "journalTopic", topicId: "topic_glyph_margin" },
       { type: "loopFlag", flag: "sentry_hunt_active", equals: false },
     ],
     methods: [{
+      discoveredIf: [shrineMastery],
       id: "m_watch_hollow_shrine_glyphs", label: "Trace both marks across the crack",
       primaryStat: "instruction:fieldwork", animationCategory: "study_solo",
       baseTimeCostSec: 1500, mastery: { taskRepGain: 0, groupRepGain: 0 },
@@ -871,6 +873,7 @@ function patchedAct1Pack(): ContentPack {
     visibleIf: [
       { type: "journalTopic", topicId: "poi_hollow_shrine" },
       { type: "flag", flag: "magic_glyphs_foundation_known", equals: true },
+      shrineMastery,
       { type: "flag", flag: "magic_glyphs_tier_2_known", equals: false },
       { type: "journalTopic", topicId: "topic_glyph_release" },
       { type: "loopFlag", flag: "sentry_hunt_active", equals: false },
@@ -889,7 +892,7 @@ function patchedAct1Pack(): ContentPack {
   });
   (pack.journalTopics ??= []).push({
     id: "topic_glyph_words_joined", title: "Three words in one working", category: "intel",
-    entryText: "When you released the pull, the stone stayed joined and the light went out. You know the full second form now. Practise it in Schools before asking Sema to compare another inscription.",
+    entryText: "When you released the pull, the stone stayed joined and the light went out. The three strokes can hold a repair together. Check Schools to see which form you can practise before taking another inscription to Sema.",
   });
   pack.storyEvents.push({
     id: "evt_join_hollow_glyph_words",
@@ -901,7 +904,7 @@ function patchedAct1Pack(): ContentPack {
     id: "act_stolen_grimoires",
     displayName: "Read the bandits' stolen grimoires",
     description:
-      "Most are account books and cheap charms. A few volumes were stolen from people who knew what they were writing.",
+      "Most are account books and cheap charms. The stolen volumes pick up where the second forms leave off. Master one in Schools to follow the writing.",
     regionId: "bandit_camp",
     category: "Study",
     exertion: "None",
@@ -915,7 +918,7 @@ function patchedAct1Pack(): ContentPack {
     id: "act_tower_field_library",
     displayName: "Study Vane's field library",
     description:
-      "Annotated workings, not beginner manuals. Bring a foundation from Bellhollow’s study hall; Vane’s margins assume you already know the earlier forms.",
+      "Vane’s notes begin halfway through a working. Master the earlier forms in Schools before trying to follow his hand.",
     regionId: "wizard_tower_outer",
     category: "Study",
     exertion: "None",
@@ -928,7 +931,7 @@ function patchedAct1Pack(): ContentPack {
     id: "act_vane_master_folios",
     displayName: "Read Vane's master folios",
     description:
-      "The sort of books kingdoms lock away: complete advanced forms, written by people who expected the reader to survive them.",
+      "The folios begin with exercises from the field library. Master one of those forms in Schools to follow the next steps.",
     regionId: "wizard_tower_inner",
     category: "Study",
     exertion: "None",

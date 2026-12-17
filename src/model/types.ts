@@ -176,6 +176,8 @@ export interface LoopState {
   /** Strict physical boundaries already resolved this loop, even when their conditions were false. */
   resolvedBoundaries: string[];
   activeTask: ActiveTask | null;
+  /** Unpaid local actions, rechecked individually when their turn comes. */
+  actionQueue: QueuedAction[];
   pendingDialogue: { id: string; lineIndex: number; queue: string[] } | null;
   notable: string[];
   log: LogEntry[];
@@ -186,6 +188,13 @@ export interface LoopState {
 
 export const BLADE_STYLES = ["steel", "shortSword", "knife", "bastardSword", "longKatana", "darkBastardSword"] as const;
 export type BladeStyle = (typeof BLADE_STYLES)[number];
+
+export const MAX_QUEUED_ACTIONS = 99;
+export interface QueuedAction {
+  actionId: string;
+  methodId: string;
+  count: number;
+}
 
 export interface GameSettings {
   /** Cosmetic only. Possession still comes from this loop's has_sword flag. */

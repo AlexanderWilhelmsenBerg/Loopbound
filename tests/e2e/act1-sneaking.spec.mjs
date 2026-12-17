@@ -61,7 +61,7 @@ test("an earned sword sequence uses the normal dangerous fight at phone width", 
   const proof = "compound:hollow_sword_and_sentry:finishes";
   save.persistent.progress[proof] = 2;
   await importSave(page, nav, save);
-  const start = page.getByRole("button", { name: /^Retrieve the sword and face the sentry/ });
+  const start = page.locator("#world-sequence-hollow_sword_and_sentry > .task-button");
   await expect(start).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Get sword/ })).toBeEnabled();
   expect(await page.locator(".action-row[id]").evaluateAll((rows) => rows.slice(0, 2).map((row) => row.id)))
@@ -69,18 +69,19 @@ test("an earned sword sequence uses the normal dangerous fight at phone width", 
 
   save.persistent.progress[proof] = 3;
   await importSave(page, nav, save);
-  const sequence = page.getByRole("region", { name: "Learned sequences" });
+  const sequence = page.getByRole("region", { name: "Fight sentry sequence" });
   const hide = page.locator("#world-action-act_hide_in_hollow");
   await expect(hide.getByRole("button", { name: /^Hide/ })).toBeEnabled();
-  const expand = sequence.getByRole("button", { name: "Choose a single task" });
-  await expect(expand).toHaveAttribute("aria-expanded", "false");
-  await expect(page.getByRole("button", { name: /^Get sword/ })).toHaveCount(0);
-  await expand.press("Enter");
+  await expect(sequence.getByRole("listitem")).toHaveCount(2);
+  await expect(sequence.getByRole("button", { name: /Get sword first/ })).toBeDisabled();
   const pickup = sequence.getByRole("button", { name: /^Get sword/ });
   await expect(pickup).toBeEnabled();
-  await expect(sequence).toContainText("Deal with the bandit sentry");
+  await expect(sequence).toContainText("Fight sentry");
   await expect(sequence).toContainText("The fight can still injure or kill you.");
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 10000)));
   await pickup.click();
+  await expect(pickup.getByRole("progressbar")).toBeVisible();
+  await expect(pickup).toContainText("left");
   await page.clock.runFor(1500);
   await expect(page.locator(".task-bar")).toHaveCount(0);
   await expect(page.locator("#world-action-act_fight_bandit_sentry")).toBeVisible();
@@ -367,10 +368,35 @@ test("completed foundations grant comprehension without Aptitude or future tier 
   await expect(school).toContainText("Further instruction is needed.");
   await expect(school.locator(".school-tiers")).not.toContainText("Torrent");
   await expect(school.locator(".school-tiers")).not.toContainText("Storm");
-  const practicalLife = page.locator(".school-card", { hasText: "Life — tier" });
+  const practicalLife = page.locator(".school-card", { hasText: "Life · First form learned" });
   await expect(practicalLife).toContainText("Mana in living systems.");
   await expect(practicalLife).not.toContainText("living anchor");
   await expectFits(page);
+});
+
+test("the Journal records a completed watch drill and links back to practice", async ({ page }) => {
+  await page.clock.install();
+  const { nav } = await bellhollowFixture(page);
+  const journal = page.locator(".journal-view");
+  const skills = async () => {
+    await nav.getByRole("button", { name: /Journal/ }).click();
+    await journal.getByRole("button", { name: "Skills", exact: true }).click();
+  };
+  await skills();
+  const card = journal.getByRole("region", { name: "Swordsmanship" });
+  await expect(card).toHaveCount(0);
+  await nav.getByRole("button", { name: /World/ }).click();
+  const drill = page.locator("#world-action-act_practice_watch_swordplay");
+  await drill.getByRole("button", { name: /Take a turn with the watch/ }).click();
+  await page.clock.runFor(16000);
+  await skills();
+  await expect(card).toContainText("How to learn");
+  await expect(card).toContainText("Practice");
+  await expect(card).toContainText("Serah");
+  await expect(card).not.toContainText("Power Slash");
+  await expectFits(page);
+  await card.getByRole("button", { name: /Show task/ }).click();
+  await expect(drill).toBeFocused();
 });
 
 test("Glyphs II study opens after the shrine's three separate workings", async ({ page }) => {
@@ -379,14 +405,22 @@ test("Glyphs II study opens after the shrine's three separate workings", async (
   const { nav, save } = await bellhollowFixture(page);
   save.flags.school_glyphs_known = true;
   save.flags.magic_glyphs_foundation_known = true;
-  save.persistent.aptitude.glyphs.level = 1;
   save.loop.currentRegionId = "amulet_hollow";
   save.persistent.journal.topics.push("poi_hollow_shrine");
+  await importSave(page, nav, save);
+  await expect(page.locator("#world-action-act_study_glyph_margin")).toHaveCount(0);
+  await nav.getByRole("button", { name: /Journal/ }).click();
+  const words = page.locator(".journal-quest").filter({ hasText: "Words in the Hollow stone" });
+  await words.locator("summary").first().click();
+  await expect(words.locator(".journal-hint")).toContainText("Choose Glyphs in Schools");
+  await expect(words).not.toContainText("Release");
+  save.persistent.aptitude.glyphs.level = 1;
   await importSave(page, nav, save);
   const schools = nav.getByRole("button", { name: /Schools/ });
   await schools.click();
   const card = page.locator(".school-card").filter({ has: page.getByRole("heading", { name: /Glyphs/ }) });
   await expect(card).toContainText("Learn the next form before studying tier 2.");
+  await expect(card.locator(".tier-row.reached")).toContainText("Mastered");
   await expect(card.getByRole("button")).toHaveCount(0);
   await expect(card.locator(".xp-bar")).toHaveCount(0);
   const world = nav.getByRole("button", { name: /World/ });
@@ -440,6 +474,29 @@ test("safe ward observation teaches the specific warning without forcing a death
   expect(observed.loop.health).toBe(100); await expectFits(page);
 });
 
+test("an older save after pleading shows the way forward in the chamber at phone width", async ({ page }) => {
+  const { nav, save } = await bellhollowFixture(page);
+  save.loop.currentRegionId = "wizard_tower_inner";
+  Object.assign(save.loop.worldState, {
+    gate_open: true,
+    done_act_confront_wizard: true,
+    confront_mode: "plead",
+    terminal_coupling: "unresolved",
+  });
+  save.flags.map_known_wizard_tower_inner = true;
+  save.loop.firedEvents.push("evt_ending_plead");
+  save.persistent.journal.topics.push("topic_ritual_anchor");
+  await importSave(page, nav, save);
+  const confront = page.locator("#world-action-act_confront_wizard");
+  await expect(confront).toContainText("Fuse proof from the glyph rings");
+  await expect(confront).toContainText("Evocation III, Mana Fusion II and 60 mana");
+  await expect(confront.getByRole("button", { name: /Just plead/ })).toHaveCount(0);
+  await expect(confront).not.toContainText("done this loop");
+  await nav.getByRole("button", { name: /Journal/ }).click();
+  await expect(page.getByText("Read the candidate screening record in Vane’s study.", { exact: true })).toBeVisible();
+  await expectFits(page);
+});
+
 test("releasing the ward preserves the distinct confrontation and baseline clock", async ({ page }) => {
   const { nav, save } = await bellhollowFixture(page);
   save.loop.currentRegionId = "wizard_tower_inner";
@@ -455,7 +512,7 @@ test("releasing the ward preserves the distinct confrontation and baseline clock
   await expect(release).toHaveCount(0, { timeout: 20_000 });
   await expect(page.locator(".action-row", { hasText: "Strike at Vane" })).toHaveCount(0);
   const confront = page.locator(".action-row", { hasText: "Confront Aldous Vane" });
-  await expect(confront.getByRole("button", { name: /Just plead/ })).toBeEnabled();
+  await expect(confront.getByRole("button", { name: /^Do it — Just plead/ })).toBeEnabled();
   const opened = await exportSave(page, nav);
   expect(opened.loop.worldState.ward_released).toBe(true);
   expect(opened.loop.worldState.done_act_confront_wizard).not.toBe(true);
@@ -489,13 +546,11 @@ test("Sneaking instruction, legacy access and plateau stay truthful at 400px / 1
   save.persistent.progress["skill:sneaking:known"] = 1;
   await importSave(page, nav, save);
   await expect(button).toBeEnabled();
-  const explanation = practice.locator("details.progression-detail summary");
-  await explanation.focus();
-  await explanation.press("Enter");
-  await expect(practice.locator("details.progression-detail")).toContainText("Sneaking 1.30×");
+  await expect(practice).toContainText("Fixed drill time");
   await nav.getByRole("button", { name: /Learning/ }).click();
   const skill = page.locator(".mastery-row", { hasText: "Sneaking" });
   await expect(skill.getByRole("progressbar", { name: "Sneaking: Beginner → Intermediate" })).toHaveAttribute("value", "60");
+  await expect(skill).toContainText("Skill speed 1.60×");
   await expect(skill).toContainText("Self-taught limit reached");
   await expect(skill).toContainText("Find an instructor to open Intermediate.");
   await expect(skill).not.toContainText("Expert");
@@ -797,7 +852,8 @@ test("the ferry's afternoon opening and fieldwork plan are clear at phone width"
   await expect(trial.getByRole("group", { name: /Unavailable/ }).first()).toContainText("taking market passengers across");
   await expect(page.getByRole("heading", { name: "Later this loop" })).toBeVisible();
   await nav.getByRole("button", { name: /Journal/ }).click();
-  const quest = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "The Birch Bell Relay" }) });
+  const quest = page.locator("details.journal-quest").filter({ hasText: "The Birch Bell Relay" });
+  await quest.locator(".journal-quest-summary").click();
   await expect(quest).toContainText("Waiting");
   await expect(quest).toContainText("19:00 this loop");
   await expect(quest).toContainText("Fetch Poll’s three-notch contact");
@@ -814,4 +870,56 @@ test("the ferry's afternoon opening and fieldwork plan are clear at phone width"
   const result = await exportSave(page, nav);
   expect(result.flags.magic_magitek_foundation_known).toBe(true);
   expect(result.loop.loopNumber).toBe(save.loop.loopNumber);
+});
+
+test("queue repeated gathering and a different drill at phone width", async ({ page }) => {
+  await page.clock.install();
+  const { nav, save } = await bellhollowFixture(page);
+  save.loop.currentRegionId = "amulet_hollow";
+  save.loop.worldState.has_sword = true;
+  save.persistent.journal.topics.push("poi_hollow_spring");
+  await importSave(page, nav, save);
+  const water = page.locator("#world-action-act_fill_water_at_hollow_spring");
+  const drill = page.locator("#world-action-act_train_swordplay");
+  await water.getByRole("button", { name: /^Fill water/ }).click();
+  await water.getByRole("button", { name: /^Queue 5/ }).click();
+  await drill.getByRole("button", { name: /^Queue Drill/ }).click();
+  const queue = page.getByRole("region", { name: "Task queue" });
+  await expect(queue).toContainText("Up next · 6");
+  await expect(queue.getByRole("listitem")).toHaveCount(2);
+  await expectFits(page);
+  await queue.getByRole("button", { name: /Remove Fill water/ }).click();
+  await expect(queue).toContainText("Up next · 1");
+  await page.clock.runFor(5500);
+  await expect(page.locator(".task-bar .label")).toContainText("Drill with the scavenged sword");
+  await expect(queue).toHaveCount(0);
+  await drill.getByRole("button", { name: /^Queue 5/ }).click();
+  await queue.getByRole("button", { name: "Clear queue" }).click();
+  await expect(queue).toHaveCount(0);
+  await expect(page.locator(".task-bar")).toBeVisible();
+});
+
+test("both nested sentry routes are usable and stealth keeps the blade", async ({ page }) => {
+  await page.clock.install();
+  const { nav, save } = await bellhollowFixture(page);
+  save.loop.currentRegionId = "amulet_hollow";
+  save.flags.known_old_campsite_sword = true;
+  save.flags.skill_shadowstep_known = true;
+  save.persistent.journal.topics.push("poi_hollow_west_watch");
+  save.persistent.muscleMemory.lifetimeReps.rep_task_act_fight_bandit_sentry = 12;
+  save.persistent.muscleMemory.lifetimeReps.rep_group_combat = 12;
+  save.persistent.progress["compound:hollow_sword_and_sentry:finishes"] = 3;
+  save.persistent.progress["compound:hollow_sword_and_slip:finishes"] = 3;
+  await importSave(page, nav, save);
+  for (const name of ["Fight sentry", "Slip past sentry"]) {
+    const region = page.getByRole("region", { name: name + " sequence" });
+    await expect(region.getByRole("listitem")).toHaveCount(2);
+    await expect(region.getByRole("button", { name: /^Get sword/ })).toBeEnabled();
+    await expect(region.getByRole("listitem").last()).toContainText(name);
+  }
+  await expectFits(page);
+  await page.locator("#world-sequence-hollow_sword_and_slip > .task-button").click();
+  await page.clock.runFor(15_000);
+  const done = await exportSave(page, nav);
+  expect(done.loop.worldState).toMatchObject({ has_sword: true, sentry_slipped: true, path_open: true });
 });

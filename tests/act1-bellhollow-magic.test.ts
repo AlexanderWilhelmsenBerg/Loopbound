@@ -171,7 +171,8 @@ describe("Bellhollow's hidden magic", () => {
     finish(g, repair, "m_try_shrine_repair");
     expect(g.state.flags.school_glyphs_known).toBe(true);
     expect(magicInstabilityCue(g.state)).toBe("lingering");
-
+    expect(g.performAction(margin)).toBe(false);
+    g.grantAptitudeXp("glyphs", 100, "appliedUse");
     finish(g, margin);
     finish(g, trace);
     expect(g.state.loop.ended?.cause).toBe("death");

@@ -615,7 +615,21 @@ button.task-button.running:disabled { opacity: 1; border-color: var(--task-fill)
   font-variant-numeric: tabular-nums;
 }
 .compound-row { display: grid; gap: 6px; padding-block: 8px; }
-.compound-disclosure { justify-self: start; }
+.task-queue {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.task-queue ol { max-height: 15rem; overflow-y: auto; margin-block: 6px; padding-inline-start: 24px; }
+.queue-line, .queue-buttons { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.queue-line { justify-content: space-between; padding-block: 2px; }
+.queue-line span { min-width: 0; flex: 1 1 8rem; overflow-wrap: anywhere; }
+.queue-line button, .queue-buttons button, .compound-steps button { min-height: 42px; }
+.queue-buttons button:first-child { flex: 1; }
+.compound-steps li { margin-inline-start: 20px; padding-block: 3px; }
+.compound-steps button { width: 100%; text-align: start; }
+
 .compound-steps { padding-inline-start: 12px; border-inline-start: 2px solid var(--border); }
 
 /* ---- progress bars --------------------------------------------------------- */

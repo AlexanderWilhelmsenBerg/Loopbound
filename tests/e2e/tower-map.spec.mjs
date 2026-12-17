@@ -31,6 +31,11 @@ test("tower art follows discovery and the normal route to the gate", async ({ pa
   await expect(base.locator('[data-map-character="protagonist"] [data-player-layer="head"]')).toHaveAttribute("href", /player\/kestrel/);
   await expect(page.getByRole("button", { name: "Ritual chamber" })).toHaveCount(0);
   await preview(base, "tower-base.png");
+  await page.getByRole("button", { name: "Grounds", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Select Lower slope on map" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Select Glyph seam on map" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Gate", exact: true }).click();
+  await expect(base.locator('[data-map-layer="outer-glyphs"]')).toHaveAttribute("data-glow", "active");
 
   save.loop.currentRegionId = "wizard_tower_outer";
   save.flags.map_known_wizard_tower_inner = true;

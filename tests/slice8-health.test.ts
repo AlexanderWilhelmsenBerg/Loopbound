@@ -248,7 +248,7 @@ describe("Slice 8 deterministic continuous danger", () => {
     const mastery = actionMasteryBreakdown(g.state, g.content, action, sword);
     const skillBefore = getSkillCompetence(g.state, "swordsmanship");
 
-    expect(effectiveActionTimeSec(g.state, g.content, action, sword)).toBeCloseTo(13_500, 8);
+    expect(effectiveActionTimeSec(g.state, g.content, action, sword)).toBeCloseTo(6300, 8);
     expect(g.performAction(SENTRY, SWORD)).toBe(true);
     g.advanceLoop(4_000);
 

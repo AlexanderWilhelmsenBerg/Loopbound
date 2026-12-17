@@ -9,3 +9,6 @@ ios/
 coverage/
 playwright-report/
 test-results/
+.godot/
+tools/godot/.bin/
+*.authoring-lock

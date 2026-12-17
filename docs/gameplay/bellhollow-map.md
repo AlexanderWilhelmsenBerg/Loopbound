@@ -13,8 +13,10 @@ builds. Save edits as a finite orthogonal JSON map on the 32 × 32 grid.
 
 | Layer | What to edit |
 | --- | --- |
-| `ground`, `paths`, `forest`, `palisade`, `cropland`, `field-fences` | Paint cells with the atlas named by the layer’s `atlas` property. |
-| `farm-track`, `yard-paths`, `yards`, `buildings`, `furnishings`, `landmarks` | Drag tile objects or stamp more copies from **Bellhollow house and harvest sprites** and the furnishing palettes. |
+| `painted-terrain` | The village uses [one 1152 × 768 painting](../../src/ui/art/bellhollow-terrain.png) for its cobbles, farm tracks, bridge and stream. |
+| `ground`, `farm-track`, `paths`, `yard-paths` | To revise the route plan, hide `painted-terrain` and show these four guides together. The first and third are tile layers. The others contain objects. Restore the painted layer after updating its image. |
+| `forest`, `palisade`, `cropland`, `field-fences` | Paint cells with the atlas named by the layer’s `atlas` property. |
+| `yards`, `buildings`, `furnishings`, `landmarks` | Drag tile objects or stamp more copies from **Bellhollow house and harvest sprites** and the furnishing palettes. |
 | `points-of-interest` | Move or rename pins. Give each point a unique stable `stopId`. The optional `actions` string holds comma-separated action IDs. |
 | `residents` | Set a unique point name, then give it an `actor` string matching a [cast recipe](../../src/ui/art/cast.json). The point sits at the feet. Optional properties are `facing` (left or right), `shift` (day, evening or always) and `poi` (discovery ID). |
 | `player` | Move the single entrance point to set where the standing character appears. |
@@ -58,9 +60,11 @@ and preview the map in World when changing its geometry or references.
   currently selected stop.
 - The Back Lanes and Bell Loft use separate art groups and controls. The lanes
   shorten the route to Bellhollow. The loft holds Orren's bell repair. The
-  existing discoveries survive a reset. The Carter's Yard remains a survey
-  note, with no place marker. Add an address when an authored action, route
-  or later quest uses it.
+  existing discoveries survive a reset. At 70% survey the Carter’s Yard
+  ledger marks the wagon route between the mill and forge.
+- Maren’s spare bed appears only while Bram is resting or awake in the
+  village. Its Tiled position anchors his figure. The bedside and yard notes
+  reflect Bess’s charcoal and Orren’s clear passage for the current loop.
 - Labels and touch/keyboard controls are outside the art. The numbered list
   duplicates map selection without relying on the graphic or on color.
 

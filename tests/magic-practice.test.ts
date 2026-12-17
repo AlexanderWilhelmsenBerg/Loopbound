@@ -55,6 +55,8 @@ describe("Act I practical magic exercises", () => {
 
   it("turns repeated recoil into practiced awareness and longer runs", () => {
     const g = novice();
+    // Use the long third tier so crossing a mastery boundary cannot end this exercise.
+    g.state.persistent.aptitude.glyphs.level = 2;
     g.state.flags.magic_glyphs_tier_2_known = true;
     g.state.flags.magic_glyphs_tier_3_known = true;
     for (let i = 0; i < 5; i++) {

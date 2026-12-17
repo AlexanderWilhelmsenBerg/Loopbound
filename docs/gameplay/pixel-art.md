@@ -1,8 +1,65 @@
 # Act I pixel art
 
-The World view has illustrated 1152 × 768 maps for the Hollow and Bellhollow.
+The World view has a local map for each of the 17 Act I regions.
 Zoom and drag to look around or use the list of known places. Browsing takes no
 loop time. Pins and landmark artwork follow the protagonist's discoveries.
+
+## Local map authoring
+
+Open **Maps → Act I · local maps** in the Godot workspace to inspect or edit
+[areaLayouts.json](../../src/ui/maps/areaLayouts.json). The 14 outdoor layouts
+share a 36 by 24 drawing grid. The Hollow, Bellhollow and the tower interior
+keep their own artwork and controls. The gate and the grounds share a region.
+
+- Use `columns` for the map width in 32-pixel tiles. Each coordinate pair is
+  measured from the top left of the drawing grid. A prop’s anchor is its feet.
+- Put the starting position in `hero`. Place a routine actor with `resident`.
+  Each grove in `trees` has a centre x and y, two radii and a count. Scatter
+  is deterministic. Allow space for the crowns above the grove.
+- Set `terrain` to the exact filename of a 3:2 image in
+  [terrain](../../src/ui/art/terrain). The outdoor sheets use 768 × 512 WebP
+  files. Paint the permanent ground, roads, banks and water together. Leave
+  clear sites for the buildings, trees, equipment and people.
+- Put movable scenery in `props`. Its y coordinate sets the draw order. For a
+  learned route, add an entry to `trails` with an SVG path in `d` and the
+  discovery in `when`. The marks appear only after discovery. Use the same
+  condition on related clues and stops. Keep these clues out of the background.
+- Give each stop a stable `id`, a short `name`, a position and optional `actions`
+  from the same region. Leave at least one stop visible on first arrival.
+  Only actions currently visible to the player become links. Selecting a link
+  focuses the existing task, including a task inside a group.
+- [Scene conditions](../../src/ui/maps/areaState.ts) read surveys, journal
+  topics, appointments and current-loop observations. When adding an art key
+  or condition, update the [editor checks](../../src/ui/maps/validateAreas.ts)
+  and the rendering code together. Use `npm run author -- check` before saving.
+
+### Export the art
+
+Run `npm run maps:export` with Playwright Chromium installed. Open
+`output/Act-I-maps/index.html` to compare each background with its dressed
+scene. The exporter starts Vite locally and uses a disposable browser profile.
+Each of the 18 views has a pair of 1536 × 1024 PNGs with matching filenames
+under `backgrounds` and `full`. Map controls, the player and the clock tint
+are hidden. The full views include staged discoveries and residents, so they
+contain spoilers. The ferry is docked, the hare is penned and the chamber
+ritual is underway. These are reference exports. The game still renders
+individual props and responds to the current loop.
+
+The study’s cleared variant lives in
+[map-sources](../../art-previews/map-sources/empty-study.png). The furnished
+study and chamber retain their painted architecture. The chamber’s glyphs,
+Vane and the captive are separate live layers.
+
+### What to check in play
+
+| Area | Check |
+| --- | --- |
+| Forest Path | The cloth is visible on arrival. The yew can be remembered. Bram’s condition requires a visit this loop. |
+| Bandit Camp | Observing relief gives the optional supply timing. Crossing the watch opens the inner tent stops. The return road goes to Forest Path. |
+| Witch’s Clearing and Ridge Beacon | At 15:00 the pen opens and the keeper takes his lantern downhill. The witch stays. The keeper returns at 18:00. |
+| Old Mill and Birch Bell Relay | Trace the working race and the dry run separately. Check the tied boat at 19:00 and the closed hood at 22:00. |
+| Slate Quarry and Charcoal Ring | Find the assay tray apart from the scales. The cold seal has two cuts and no resident teacher. |
+| Orchard Row through the Fallen Oak | Keep pursuit above the map. The print beyond the ford requires reading the bank. The glint follows the drop scene. |
 
 ## Layout
 
@@ -16,13 +73,14 @@ loop time. Pins and landmark artwork follow the protagonist's discoveries.
   The southwest cart track connects the grain barn, mill and fenced wheat
   field. The abandoned Old Mill remains a separate destination.
 
-Both maps have separate ground, path, forest and landmark layers. The paths
-include water and crossing surfaces. Bellhollow also has editable buildings,
-furnishings and named points of interest in its [Tiled map](bellhollow-map.md).
+Both maps keep forest and landmarks above the ground. Bellhollow’s
+[Tiled map](bellhollow-map.md) uses a painted terrain sheet beneath editable
+buildings, fields, furnishings and named points of interest. The four earlier
+ground and road layers remain switchable layout guides.
 The Hollow uses [locationMapLayout.json](../../src/ui/maps/locationMapLayout.json)
 for its pins.
 
-Both location maps follow the in-game clock. Daylight runs from 07:00 until
+The outdoor maps follow the in-game clock. Daylight runs from 07:00 until
 18:00, dusk deepens into night at 20:00, and dawn begins at 05:00. Bellhollow's
 lanterns use editable light points. The tint applies to artwork and the
 character, leaving the map controls and pins legible.
@@ -37,7 +95,8 @@ Journal knowledge determine the view across loops.
 ## Vane’s tower
 
 The Routes map places the tower silhouette once the approach is known. The
-World view uses a close-up of the gate on arrival. Inside, the room selector
+World view opens at the gate. Select **Grounds** to see the lower slope, field
+library and surveyed landmarks. Inside, the room selector
 shows the ritual chamber or Vane’s study. Browse them at any zoom without
 advancing the clock. Study links follow the existing visibility of their actions.
 
@@ -164,10 +223,15 @@ The west sentry faces into the Hollow once his watch route is known. His
 portrait also appears during the forced encounter. Defeating him or slipping
 by clears his position for that loop. The game keeps other unnamed bandits
 anonymous. The witch, Bess, apprentice, assayer, watchkeeper and ferryman
-appear alongside their local scenes. Bram stays off the walking map and
-gets his portrait when he can speak.
+appear alongside their local scenes. Bram lies still at the yew or in Maren’s
+bed when present. His standing sprite requires the awake state.
 
 ## Sources
+
+- The local scenes use selected sprites from the supplied medieval and siege
+  camp collections. Only the selected PNGs are staged in the game art folders.
+  The field equipment and changing clues use small SVG drawings. Check the
+  collections’ redistribution terms before distributing a build.
 
 - [Cainos, Pixel Art Top Down – Basic v1.2.3](https://cainos.itch.io/pixel-art-top-down-basic)
   supplies trees, grass and stone props. The Hollow uses the carved slab,

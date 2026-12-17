@@ -4,6 +4,10 @@ Loopbound is designed as a small time-loop game engine with game content stored 
 
 ## Where to edit
 
+Use the [Godot authoring workspace](docs/gameplay/godot-authoring.md) to edit
+repository data, maps and menu assets. It links to the browser Content Studio
+and cast workshop for playtesting and animation previews.
+
 The repository content lives under `src/content/`:
 
 - `core.json` — regions, routes, schools, resources, generators and core actions.
@@ -48,12 +52,31 @@ Content Studio does not change a campaign's selected preset.
 
 ## Journal quests and loop changes
 
-Define Journal guidance in `src/content/journalQuests.ts`. A quest can require
-prior discovery. Its steps are checked in order and the first matching step
-provides the objective, status and action or destination. Use the same flags,
+Use the Godot authoring workspace to edit Journal guidance. The generated
+definitions live in `src/content/journalQuests.ts`. The editor stores changed
+fields in `src/content/journal-authoring.json`. A quest can require prior
+discovery. The first matching step provides the objective, status and action
+or destination, with the matching method shown during a running task. Use the same flags,
 journal topics and resources as the underlying action. Place same-loop outcomes
 ahead of earlier stages so a quest can show completion now and be replayed
 after reset. Use retained knowledge for things the protagonist remembers.
+
+Give each unfinished step a short `hint` in the Godot quest editor. Name a
+landmark, first turn or person the character can reasonably look for at
+that point. Put exact directions discovered later on a later step.
+Keep appointment details in `detail` and longer accounts in `story`.
+
+The Skills page reads `journalSkills.ts` after a skill is recognized through
+practice. Include a real practice action, an instructor, evidence for naming
+them and a search clue for players who have yet to meet them. A lead alone
+must never create an entry. Use the existing skill record for the rank and
+earned technique.
+
+Use `supplies` for what to gather before a later task. The journal reads
+current method costs and possession requirements from the action. Give item
+sources readable directions and gate precise pickup locations behind their
+discovery. Add story entries as witnessed notes or learned topic references.
+The quest displays them below the objective, its item list, and directions.
 
 Only name places and discoveries the character has grounds to know about.
 Destination links use the existing known map, and they preview routes without
@@ -795,15 +818,17 @@ Define Skills in content packs. Act I uses `swordsmanship`, `sneaking`, `trackin
 
 Skill IDs are stable references. They must be unique across loaded packs and use a non-empty ID, non-blank name and description. Skill competence, the current ceiling and the persistent known marker are engine-owned state; content must not duplicate those facts as story flags or Mastery counters. Skills remain distinct from exact/broad **Mastery** and magical **Aptitude**.
 
-The Learning screen shows the rank earned through practice and the rank opened by instruction. Beginner covers each Skill’s self-taught range. Intermediate extends through 50 competence, Expert through 70, Master through 85, and Grandmaster through 100. Keep Act I teacher ceilings within the Intermediate band. Describe what the Skill helps the player do faster in its description.
+The Learning screen shows the current rank band. Beginner starts at zero competence. Reaching the self-taught ceiling can require instruction partway through that bar. Intermediate normally starts at 50, Expert at 70, Master at 85 and Grandmaster at 100. Act I teachers open the rest of the first bar only.
 
-Learned Tracking speeds activities categorized as Explore. Learned Magic Sense speeds Study activities and the Schools exercises. A method that already uses the same Skill for time receives its bonus once. For a method on which practiced technique compounds, a timed `skillRelationship` may set a positive `doubleSpeedEvery` interval in competence points. The west sentry’s sword method uses 16. The combined progression speed cap still applies.
+Use a timed `skillRelationship` for field execution. Tracking also speeds Explore activities and Magic Sense speeds Study activities and Schools exercises. A method that uses the same Skill in both roles gets each factor once. Existing overrides may still contain `doubleSpeedEvery`. That legacy interval no longer controls speed.
+
+A `Train` method with `skillRelationship.practice` keeps its authored drill time regardless of task or family familiarity. Use an adaptive challenge for deliberate practice. Reserve fixed challenges for field problems that can run out of things to teach. A teacher's demonstration must be reachable at the self-taught ceiling, even after a partial or cancelled drill.
 
 Use `skillRankAtLeast` to require a recognized Skill at an earned rank with sufficient instruction. A new `raiseSkillCeilingAtLeast` value must fit the active `skillLearning.instructionCap`. A Skill earns Intermediate by filling its first rank band. The default endpoint is 50 and a tuning may set a lower `intermediateThreshold`, such as Mycology's 40. An advanced teacher must open the next full band before the player can practise toward it. Technique lessons in `src/content/skillTechniques.ts` require Intermediate plus any local evidence. A Skill's `intermediateTechnique` points to its persistent flag and lesson action. An optional list of method IDs lets the learned technique multiply their speed after the normal progression cap. Keep the encounter's regular requirements on any technique-specific method.
 
 For a pursuit that ends once the follower is noticed, an untimed Skill relationship can set `pursuitSecPerCompetence`. This extends the encounter's lived duration from its starting competence. Use the normal `skillRelationship.practice` to credit that time. A loop-local attempt flag can keep walking away from reopening the same pursuit that day.
 
-A Skill can link an `intermediateCourseActionId` to a training action with `persistentWork`. Its goal and per-action work allotment are lived seconds. The course fills the instructed part of Beginner → Intermediate. Ordinary practice cannot bypass that part of the bar. Use loop flags for attendance and persistent work for time actually practiced. The final technique can be a work completion effect. Training planned for more than two hours uses a foreground playback ramp, while authored duration and offline progression stay in ordinary loop time.
+A Skill can link an `intermediateCourseActionId` to a training action with `persistentWork`. Use credited training seconds for its goal and per-action work allotment. The method’s authored duration controls lived time. Serah’s four-hour shift credits eight hours of course work. The course fills the instructed part of Beginner → Intermediate. Ordinary practice cannot bypass that part of the bar. Use loop flags for attendance and persistent work for time actually practiced. The final technique can be a work completion effect. Training planned for more than two hours uses a foreground playback ramp, while authored duration and offline progression stay in ordinary loop time.
 
 Act-1 redesign Slice 2a adds `act_practice_quiet_footwork` in Bellhollow after
 Serah's existing quiet-footwork capability is learned. The 600-second
@@ -945,7 +970,9 @@ Sentry evocation, slip-past, sword acquisition, wizard force/disruption, and unr
 }
 ```
 
-`selfTaughtCeiling` must be finite, greater than zero and no greater than the configured competence maximum (`100` in Slice 5). `baseRatePerEffectiveHour` must be finite and positive. `plateauSnap` must be finite, non-negative and no greater than the competence maximum. Shared Skill performance remains `+0.01×` per competence capped at `1.75×`, with Mastery×Skill combined progression capped at `8×`.
+`selfTaughtCeiling` must be finite, greater than zero and no greater than the configured competence maximum (`100` in Slice 5). `baseRatePerEffectiveHour` must be finite and positive. `plateauSnap` must be finite, non-negative and no greater than the competence maximum. The Skill factor grows from 1× to 2× with the fraction of the Beginner band completed. The default rate of 0.02 per point is normalized to a 50-point band, including shorter curricula. Only ordinary task and family Mastery share the 8× cap.
+
+At Intermediate, field execution starts a fresh familiarity factor at 1×, rising to 2× over `mastery.task.hardCapReps` equivalent uses (currently 12). It retains fractional work across loops in `skill:<id>:intermediateReps`. Earlier uses and time spent in drills give no credit. A learned technique adds a separate 2× on its eligible methods or activities. Keep the skill, both kinds of familiarity and the technique separate in time previews.
 
 An `adaptive` challenge profile supplies full relevance while the Skill is below its current ceiling. A `fixedCapability` profile names the broad Mastery group and the retained-capability thresholds/weights used to decide whether one fixed problem still teaches broader technique. Challenge profiles affect broad Skill learning only; they do not gate action availability or exact/broad Mastery.
 

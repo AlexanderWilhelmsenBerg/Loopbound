@@ -2,6 +2,7 @@ import { BANDIT_RAID_ACTION, campWatchForecast } from "../../engine/campWatch";
 import { MagicSensation } from "./MagicSensation";
 import { FieldLeads } from "./FieldLeads";
 import { LocationRoutine } from "./LocationRoutine";
+import { AreaMap } from "../maps/AreaMap";
 import { BellhollowMap } from "../maps/BellhollowMap";
 import { HollowMap } from "../maps/HollowMap";
 import { TowerMap } from "../maps/TowerMap";
@@ -44,8 +45,9 @@ import {
   type GeneratorDef,
 } from "../../model/content";
 import type { LogEntry, LogEntryKind } from "../../model/types";
+import { MAX_QUEUED_ACTIONS } from "../../model/types";
 
-export function WorldView({ focusAction }: { focusAction?: string }) {
+export function WorldView() {
   useGameRev();
 
   return (
@@ -53,6 +55,7 @@ export function WorldView({ focusAction }: { focusAction?: string }) {
       <ChaseContinuation />
       <StoryLog />
 
+      {game().state.loop.currentRegionId !== "wizard_tower_outer" && <AreaMap />}
       <BellhollowMap />
       <HollowMap />
       <TowerMap />
@@ -66,7 +69,8 @@ export function WorldView({ focusAction }: { focusAction?: string }) {
         </div>
         <MagicSensation />
         <DepositChips />
-        <ActionList focusAction={focusAction} />
+        <TaskQueue />
+        <ActionList />
       </div>
 
       <Generators />
@@ -313,70 +317,125 @@ function RegionKnowledge() {
   );
 }
 
-function ActionList({ focusAction }: { focusAction?: string }) {
+function TaskQueue() {
+  const g = game();
+  const { actionQueue, activeTask } = g.state.loop;
+  if (!actionQueue.length) return null;
+  return (
+    <section className="task-queue" aria-label="Task queue">
+      <div className="queue-line">
+        <strong aria-live="polite">Up next · {g.queuedCount()}</strong>
+        <button type="button" onClick={() => g.clearQueue()}>Clear queue</button>
+      </div>
+      {activeTask && <div className="dim">Now · {g.template(activeTask.label)}</div>}
+      <ol>
+        {actionQueue.map(({ actionId, methodId, count }, i) => {
+          const action = g.content.actions[actionId];
+          const method = action.methods.find(m => m.id === methodId);
+          const name = g.template(action.displayName);
+          return <li key={i}>
+            <div className="queue-line">
+              <span>{name}{action.methods.length > 1 && method && ` · ${method.label}`} <strong>×{count}</strong></span>
+              <button type="button" aria-label={`Remove ${name} from queue`} onClick={() => g.removeQueuedAction(i)}>Remove</button>
+            </div>
+          </li>;
+        })}
+      </ol>
+      <div className="hint">This loop only. Each task pays its cost when it starts. Cancelling or a blocked step clears the plan.</div>
+    </section>
+  );
+}
+
+function QueueButtons({ action, method }: { action: ActionDef; method: ActionMethod }) {
+  const g = game();
+  const { activeTask, actionQueue } = g.state.loop;
+  if (activeTask?.kind !== "action" || g.forcedAction() || !g.methodAvailable(method) ||
+      !g.actionReady(action) || (action.repeatable === false &&
+        (activeTask.id === action.id || actionQueue.some(e => e.actionId === action.id)))) return null;
+  const room = MAX_QUEUED_ACTIONS - g.queuedCount();
+  const label = g.template(action.displayName) + (action.methods.length > 1 ? " · " + method.label : "");
+  return <div className="queue-buttons">
+    <button type="button" aria-label={`Queue ${label}`} disabled={room < 1} onClick={() => g.queueAction(action.id, method.id)}>+ Queue</button>
+    {action.repeatable !== false && <button type="button" aria-label={`Queue 5 × ${label}`} disabled={room < 5}
+      onClick={() => g.queueAction(action.id, method.id, 5)}>+5</button>}
+    {room < 1 && <span className="hint">Queue full</span>}
+  </div>;
+}
+
+function ActionList() {
   const g = game();
   const actions = g.visibleActions();
   if (actions.length === 0) {
     return <div className="dim">Nothing to do here right now. Check Routes, or use what you have learned elsewhere.</div>;
   }
 
-  const grouped = new Map<string, ActionDef[]>();
   const compounds = g.compoundActionPlans(actions);
-  for (const a of actions) {
-    const sequence = compounds.find((candidate) => candidate.finishId === a.id);
-    if (sequence && actions.some((candidate) => candidate.id === sequence.preparationId)) continue;
-    const key = actionGroup(sequence ? g.content.actions[sequence.preparationId] : a);
-    if (!grouped.has(key)) grouped.set(key, []);
-    grouped.get(key)!.push(a);
+  const categorized = new Map<string, ReactNode[]>();
+  for (const action of actions) {
+    const category = actionGroup(action);
+    const entries = categorized.get(category) ?? [];
+    const plans = compounds.filter(plan => plan.preparationId === action.id ||
+      (plan.finishId === action.id && !actions.some(a => a.id === plan.preparationId)));
+    for (const sequence of plans) {
+      entries.push(<CompoundRow key={sequence.id} sequence={sequence} />);
+    }
+    if (!plans.some(plan => plan.preparationId === action.id)) {
+      // Leave any other discovered approaches (e.g. Evocation) independently selectable.
+      const otherMethods = action.methods.filter(m => !compounds.some(plan =>
+        plan.finishId === action.id && plan.finishMethodId === m.id));
+      const row = otherMethods.length === action.methods.length ? action : { ...action, methods: otherMethods };
+      if (row === action || otherMethods.some(m => g.methodAvailable(m)) || g.shownLockedMethods(row).length) {
+        entries.push(<ActionRow key={action.id} action={row} />);
+      }
+    }
+    if (entries.length) categorized.set(category, entries);
   }
-  const showHeadings = grouped.size > 1;
 
-  return (
-    <>
-      {GROUP_ORDER.filter((k) => grouped.has(k)).map((key) => (
-        <div key={key}>
-          {showHeadings && <div className="action-group">{key}</div>}
-          {grouped.get(key)!.map((a) => {
-            const sequence = compounds.find((candidate) => candidate.preparationId === a.id || candidate.finishId === a.id);
-            return sequence
-              ? <CompoundRow key={sequence.id} sequence={sequence} focusAction={focusAction} />
-              : <ActionRow key={a.id} action={a} />;
-          })}
-        </div>
-      ))}
-    </>
-  );
+  return <>
+    {GROUP_ORDER.filter(key => categorized.has(key)).map(key => (
+      <div key={key}>
+        {categorized.size > 1 && <div className="action-group">{key}</div>}
+        {categorized.get(key)}
+      </div>
+    ))}
+  </>;
 }
 
-function CompoundRow({ sequence, focusAction }: {
-  sequence: ReturnType<Game["compoundActionPlans"]>[number]; focusAction?: string;
-}) {
+function CompoundRow({ sequence }: { sequence: ReturnType<Game["compoundActionPlans"]>[number] }) {
   const g = game();
-  const [expanded, setExpanded] = useState(focusAction === sequence.preparationId || focusAction === sequence.finishId);
   const prep = g.content.actions[sequence.preparationId];
   const finish = g.content.actions[sequence.finishId];
+  const pickup = prep.methods.find(m => m.id === sequence.preparationMethodId)!;
+  const method = finish.methods.find(m => m.id === sequence.finishMethodId)!;
   const task = g.state.loop.activeTask;
   const running = task?.compoundActionId === sequence.id ? task : null;
   const finishing = running?.id === finish.id;
-  const controls = `steps-${sequence.id}`;
+  const busy = !!task || g.simPaused();
+  const needsSword = !g.methodAvailable(method);
   return (
-    <section id={"world-sequence-" + sequence.id} className="compound-row" aria-label="Learned sequences" tabIndex={-1}>
-      <strong>Learned sequence</strong>
-      <div className="action-desc">{sequence.description}</div>
+    <section id={"world-sequence-" + sequence.id} className="compound-row" aria-label={sequence.label + " sequence"} tabIndex={-1}>
       <TaskButton action={finishing ? finish : prep} methodId={running?.methodId}
-        disabled={!!task || g.simPaused()} onClick={() => g.performCompoundAction(sequence.id)}>
+        disabled={busy} onClick={() => g.performCompoundAction(sequence.id)}>
         {sequence.label} · {running ? `Step ${finishing ? "2" : "1"} of 2` : fmtLoopTime(sequence.preparationSec + sequence.finishSec)}
       </TaskButton>
-      <button type="button" className="compound-disclosure" aria-expanded={expanded} aria-controls={controls}
-        onClick={() => setExpanded(!expanded)}>
-        <span aria-hidden="true">{expanded ? "▾" : "▸"}</span> Choose a single task
-      </button>
-      <div id={controls} className="compound-steps" hidden={!expanded}>
-        {expanded && <>
-          {finishing ? <span className="done-tag">✓ {g.template(prep.displayName)}</span> : <ActionRow action={prep} />}
-          <ActionRow action={finish} />
-        </>}
-      </div>
+      <div className="action-desc">{sequence.description}</div>
+      <ol className="compound-steps" aria-label="Individual tasks">
+        <li>{finishing ? <span className="done-tag">✓ {g.template(prep.displayName)}</span> :
+          <TaskButton action={prep} methodId={running ? undefined : pickup.id}
+            disabled={busy} onClick={() => g.performAction(prep.id, pickup.id)}>
+            {g.template(prep.displayName)} · {fmtLoopTime(effectiveActionTimeSec(g.state, g.content, prep, pickup))}
+          </TaskButton>}
+          {!finishing && <QueueButtons action={prep} method={pickup} />}
+        </li>
+        <li>
+          <TaskButton action={finish} methodId={running ? undefined : method.id}
+            disabled={busy || needsSword} onClick={() => g.performAction(finish.id, method.id)}>
+            {sequence.finishLabel} · {needsSword && !finishing ? "Get sword first" : fmtLoopTime(sequence.finishSec)}
+          </TaskButton>
+          <QueueButtons action={finish} method={method} />
+          <MethodBreakdown action={finish} method={method} />
+        </li>
+      </ol>
     </section>
   );
 }
@@ -470,7 +529,7 @@ function ActionRow({ action }: { action: ActionDef }) {
               ))}
             </>
           )}
-          {methods.length === 0 && unnamedLocked.length > 0 && (
+          {methods.length === 0 && (unnamedLocked.length > 0 || namedLocked.length === 0) && (
             <span className="hint">No available approach yet — check what you have learned.</span>
           )}
         </div>
@@ -676,6 +735,7 @@ function MethodChooser({
           </TaskButton>
           {!selectedAffordable && <div className="hint">Can't afford the selected approach</div>}
           {blocked && <div className="hint">{blocked}</div>}
+          <QueueButtons action={action} method={selected} />
           <MethodBreakdown action={action} method={selected} />
         </div>
       )}
@@ -696,6 +756,8 @@ function MethodBreakdown({ action, method }: { action: ActionDef; method: Action
   const activitySkill = progression.activitySkillId && progression.activitySkillSpeed > 1
     ? g.content.skills[progression.activitySkillId] : null;
 
+  if (progression.training) return <div className="hint" id={`progression-${action.id}-${method.id}`}>Fixed drill time · familiarity does not shorten practice.</div>;
+
   if (skill && method.skillRelationship?.pursuitSecPerCompetence !== undefined) {
     return <details className="progression-detail" id={`progression-${action.id}-${method.id}`}>
       <summary>Why this time?</summary>
@@ -713,6 +775,7 @@ function MethodBreakdown({ action, method }: { action: ActionDef; method: Action
         {groupName ? ` · ${groupName} familiarity ${mastery.groupSpeed.toFixed(2)}×` : ""}
         {showSkill ? ` · ${skill.name} ${progression.skillSpeed.toFixed(2)}×` : ""}
         {activitySkill ? ` · ${activitySkill.name} ${progression.activitySkillSpeed.toFixed(2)}×` : ""}
+        {progression.familiarity.map(field => ` · Intermediate ${g.content.skills[field.skillId].name} familiarity ${field.speed.toFixed(2)}×`)}
         {progression.techniques.map(technique => ` · ${technique.name} ${technique.multiplier.toFixed(2)}×`).join("")}
         {showSkill || activitySkill || progression.techniques.length > 0 ? ` · progression ${progression.totalSpeed.toFixed(2)}×` : ""}
       </div>
@@ -750,6 +813,7 @@ function MethodButton({
         {!affordable && <div className="hint">Can't afford the cost</div>}
         {blocked && <div className="hint">{blocked}</div>}
       </TaskButton>
+      <QueueButtons action={action} method={method} />
       <MethodBreakdown action={action} method={method} />
     </div>
   );

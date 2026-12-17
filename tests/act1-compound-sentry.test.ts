@@ -131,3 +131,34 @@ describe("the learned Hollow sword sequence", () => {
     expect(g.performCompoundAction(compound.id)).toBe(false);
   });
 });
+
+describe("the learned Hollow stealth sequence", () => {
+  it("earns a separate three-pass route and keeps both plans available without inferring sword wins", () => {
+    const g = fixture();
+    const stealth = compoundActions[1];
+    g.state.flags.skill_shadowstep_known = true;
+    g.state.persistent.journal.topics.push("poi_hollow_west_watch");
+    for (let i = 0; i < 3; i++) {
+      expect(g.performCompoundAction(stealth.id)).toBe(false);
+      expect(g.performAction(finish.actionId, stealth.finish.methodId)).toBe(true);
+      complete(g);
+      expect(g.state.loop.worldState.sentry_slipped).toBe(true);
+      expect(g.state.loop.worldState.has_sword).not.toBe(true);
+      nextLoop(g);
+    }
+    expect(g.availableCompoundActions().map(p => p.id)).toEqual([stealth.id]);
+    for (let i = 0; i < 3; i++) win(g);
+    expect(g.availableCompoundActions().map(p => p.id)).toEqual([compound.id, stealth.id]);
+    expect(g.performCompoundAction(stealth.id)).toBe(true);
+    complete(g);
+    expect(g.state.loop.activeTask?.methodId).toBe(stealth.finish.methodId);
+    expect(g.state.loop.worldState.has_sword).toBe(true);
+    expect(g.importSave(g.exportSave())).toBe(true);
+    complete(g);
+    expect(g.state.loop.worldState).toMatchObject({ sentry_slipped: true, path_open: true, has_sword: true });
+    expect(g.state.loop.health).toBe(100);
+    nextLoop(g);
+    delete g.state.flags.skill_shadowstep_known;
+    expect(g.performCompoundAction(stealth.id)).toBe(false);
+  });
+});

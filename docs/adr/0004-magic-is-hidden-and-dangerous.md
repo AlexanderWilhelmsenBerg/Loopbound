@@ -17,6 +17,13 @@ teenager who remembers one can investigate what went wrong and try again.
   in-world sources. Sema's cabinet is the reference for discovery and
   access. An identified fresh inkcap earns access to a scroll; the scroll
   points toward a live working at the Hollow shrine.
+- Master each form before beginning the next one in the same school.
+  Mastery means a completed Aptitude level. Knowing the formula opens
+  practice for that level. For example, after the first repair, practise
+  Glyphs I in Schools before reading the shallow copies for Glyphs II.
+  Require this order for discovery, work in progress and formula grants.
+  When importing older saves, preserve earned XP and observations, remove
+  premature formulas and allow the player to earn them again.
 - Keep passive observation, reading and live practice distinct. Record
   what the protagonist actually saw or understood. Charge strain for
   authored live workings and exercises. Resolve a lethal release before
@@ -39,6 +46,12 @@ outcomes, practical exercises and authored field workings. Use the
 [magic rules](../gameplay/magic.md#act-i-rules) for current tuning and
 [field expeditions](../gameplay/scroll-expeditions.md) for source-specific
 contracts.
+
+Act I offers first forms through field discovery. The tower gate needs
+mastered Glyphs II and Sema’s help with the copied inscription. The bandits’
+stolen grimoires teach the third form after Glyphs II. It takes more practice,
+and mastered Glyphs III is enough to read the copied inscription alone.
+Either reading earns the same remembered gate shortcut.
 
 Act II's formal institutions require travel, discovery, admission and
 curriculum. Conventional study is careful and slow; the looper may

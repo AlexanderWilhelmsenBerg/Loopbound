@@ -18,7 +18,7 @@ import {
 
 interface Point { x: number; y: number }
 
-const atlas = { x: 150, y: 0, width: 940, height: 560 };
+import atlas from "../maps/routeAtlas.json";
 
 const ACTION_TYPE_ORDER = [
   "Explore", "Search", "Gather", "Hunt", "Combat", "Craft", "Study", "Train",

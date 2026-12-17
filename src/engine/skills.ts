@@ -176,8 +176,10 @@ export function getSkillPracticeCeiling(state: Pick<GameState, "persistent">, co
 export function getOrdinarySkillPracticeCeiling(state: GameState, content: ContentIndex, skillId: string): number {
   const ceiling = getSkillPracticeCeiling(state, content, skillId);
   const tuning = resolvedPerSkillLearningConfig(content, skillId);
+  // A legacy partial lesson (e.g. ceiling 30) still has a reachable
+  // demonstration. Only full course admission reserves the coached band.
   return tuning && content.skills[skillId]?.intermediateCourseActionId &&
-    getSkillCompetence(state, skillId) < rankMilestones(tuning)[1]
+    ceiling >= rankMilestones(tuning)[1] && getSkillCompetence(state, skillId) < rankMilestones(tuning)[1]
     ? Math.min(ceiling, tuning.selfTaughtCeiling) : ceiling;
 }
 
@@ -187,7 +189,7 @@ export function intermediateCourseSkill(content: ContentIndex, actionId: string)
 
 /** Project a completed fraction of the course onto the instructed portion of
  * the rank bar. A previous save's competence is never lowered. */
-export function creditIntermediateCourse(state: GameState, content: ContentIndex, action: ActionDef, worked: number): void {
+export function creditIntermediateCourse(state: GameState, content: ContentIndex, action: ActionDef, worked: number, previousWork: number): void {
   const skill = intermediateCourseSkill(content, action.id);
   const work = action.persistentWork;
   if (!skill || !work || !isSkillKnown(state, skill.id)) return;
@@ -196,8 +198,12 @@ export function creditIntermediateCourse(state: GameState, content: ContentIndex
   const threshold = rankMilestones(tuning)[1];
   if (getSkillCeiling(state, content, skill.id) < threshold) return;
   const before = getSkillCompetence(state, skill.id);
+  // Project from the learner's actual starting point over the time left.
+  // Partial instruction in an older build may already have taken them past
+  // the default course baseline. They should benefit from the first minute.
+  const start = Math.max(tuning.selfTaughtCeiling, before);
   const after = worked >= work.goal ? threshold
-    : tuning.selfTaughtCeiling + (threshold - tuning.selfTaughtCeiling) * (worked / work.goal);
+    : start + (threshold - start) * ((worked - previousWork) / (work.goal - previousWork));
   if (after <= before) return;
   setSkillCompetence(state, skill.id, after);
   const key = skillLoopGainKey(skill.id);
@@ -324,33 +330,46 @@ export function hasSkillTechnique(state: GameState, content: ContentIndex, skill
   return !!technique && state.flags[technique.flag] === true;
 }
 
-export function methodSkillTechniques(state: GameState, content: ContentIndex, method: ActionMethod) {
+/** Field experience earned after graduation. Previous task reps never seed it. */
+export function intermediateFamiliarity(state: GameState, content: ContentIndex, skillId: string) {
+  const tuning = resolvedPerSkillLearningConfig(content, skillId);
+  if (!tuning || !isSkillKnown(state, skillId) ||
+    getSkillCompetence(state, skillId) < rankMilestones(tuning)[1]) return null;
+  const key = `skill:${skillId}:intermediateReps`;
+  const limit = content.balance.mastery.task.hardCapReps;
+  const raw = state.persistent.progress[key];
+  const reps = Number.isFinite(raw) ? Math.min(limit, Math.max(0, raw)) : 0;
+  return { key, limit, reps, speed: 1 + reps / limit };
+}
+
+export function creditIntermediateUse(state: GameState, content: ContentIndex, skillId: string, fraction: number): void {
+  const record = intermediateFamiliarity(state, content, skillId);
+  if (!record || !Number.isFinite(fraction) || fraction <= 0) return;
+  state.persistent.progress[record.key] = Math.min(record.limit, record.reps + fraction);
+}
+
+export function methodSkillTechniques(state: GameState, content: ContentIndex, method: ActionMethod, activitySkillId: string | null) {
   return Object.values(content.skills).flatMap(skill => {
     const technique = skill.intermediateTechnique;
-    return technique?.speed?.methodIds.includes(method.id) && hasSkillTechnique(state, content, skill.id)
-      ? [{ name: technique.name, multiplier: technique.speed.multiplier }] : [];
+    if (!technique || !hasSkillTechnique(state, content, skill.id)) return [];
+    if (technique.speed?.methodIds.includes(method.id)) return [{ name: technique.name, multiplier: technique.speed.multiplier }];
+    return skill.id === activitySkillId ? [{ name: technique.name, multiplier: 2 }] : [];
   });
 }
 
 function competenceSpeed(
   state: Pick<GameState, "persistent">,
   content: ContentIndex,
-  skillId: string,
-  doubleSpeedEvery?: number
+  skillId: string
 ): number {
-  if (!resolvedPerSkillLearningConfig(content, skillId)) return 1;
+  const tuning = resolvedPerSkillLearningConfig(content, skillId);
+  if (!tuning) return 1;
   const cfg = content.balance.skillLearning;
-  if (!cfg || !Number.isFinite(cfg.performancePerCompetence) || cfg.performancePerCompetence < 0) return 1;
-  if (!Number.isFinite(cfg.performanceMaxSpeed) || cfg.performanceMaxSpeed < 1) return 1;
-  const competence = Math.min(
-    Math.max(0, Number.isFinite(cfg.competenceMax) ? cfg.competenceMax : 100),
-    getSkillCompetence(state, skillId)
-  );
-  if (doubleSpeedEvery !== undefined) {
-    if (!Number.isFinite(doubleSpeedEvery) || doubleSpeedEvery <= 0) return 1;
-    return Math.min(cfg.combinedProgressionMaxSpeed, 2 ** (competence / doubleSpeedEvery));
-  }
-  return Math.min(cfg.performanceMaxSpeed, 1 + cfg.performancePerCompetence * competence);
+  if (!Number.isFinite(cfg.performancePerCompetence) || cfg.performancePerCompetence < 0 ||
+      !Number.isFinite(cfg.performanceMaxSpeed) || cfg.performanceMaxSpeed < 1) return 1;
+  // Normalize shorter curricula (e.g. Mycology) to the same complete band.
+  const fraction = Math.min(1, getSkillCompetence(state, skillId) / rankMilestones(tuning)[1]);
+  return Math.min(cfg.performanceMaxSpeed, 1 + cfg.performancePerCompetence * 50 * fraction);
 }
 
 export function learnedSkillSpeed(state: GameState, content: ContentIndex, skillId: string): number {
@@ -364,7 +383,7 @@ export function skillPerformanceSpeed(
 ): number {
   const relationship = method.skillRelationship;
   return relationship?.performance === "time"
-    ? competenceSpeed(state, content, relationship.skillId, relationship.doubleSpeedEvery)
+    ? competenceSpeed(state, content, relationship.skillId)
     : 1;
 }
 
@@ -418,7 +437,8 @@ export function applySkillPractice(
   content: ContentIndex,
   method: ActionMethod,
   livedLoopSec: number,
-  relevance: number
+  relevance: number,
+  deliberateTraining = false
 ): SkillLearningResult | null {
   const relationship = method.skillRelationship;
   const practice = relationship?.practice;
@@ -451,7 +471,7 @@ export function applySkillPractice(
   const practiceGain = learning.baseRatePerEffectiveHour * safeRelevance * quality * livedLoopSec / 3600;
   // Instruction gives the learner a routine they can finish in finite time.
   // Unassisted practice still slows as it approaches its plateau.
-  const candidate = ceiling > learning.selfTaughtCeiling
+  const candidate = deliberateTraining || ceiling > learning.selfTaughtCeiling
     ? before + practiceGain
     : ceiling - (ceiling - before) * Math.exp(-practiceGain / ceiling);
   const clamped = Math.min(ceiling, Math.max(before, candidate));
@@ -480,6 +500,10 @@ export function repairSkillProgress(progress: Record<string, number>): void {
   for (const key of Object.keys(progress)) {
     if (!key.startsWith(SKILL_PREFIX)) continue;
     const value = progress[key] as unknown;
+    if (key.endsWith(":intermediateReps")) {
+      if (typeof value !== "number" || !Number.isFinite(value) || value < 0) delete progress[key];
+      continue;
+    }
     if (key.endsWith(SKILL_COMPETENCE_SUFFIX)) {
       if (typeof value !== "number" || !Number.isFinite(value) || value < 0) delete progress[key];
       continue;
