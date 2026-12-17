@@ -103,12 +103,22 @@ export const Landscape = memo(function Landscape({layout,conditions}: {layout: A
   const seen = new Set(conditions.split(" "));
   const visible = ({ when }: {when?: string}) => !when || seen.has(when);
   const items = [...layout.trees.flatMap(grove), ...layout.props.filter(prop => !prop.painted && visible(prop))].sort((a,b) => a.y-b.y);
+  const terrainHref = terrain["../art/terrain/" + layout.terrain];
+  const forestCartGone = layout.terrain === "forest_path.webp" && !seen.has("cart");
   return <>
     <defs>{[0,1,2].map(i => <symbol key={i} id={id+i} viewBox={`${i*96} 0 96 160`}>
       <image href={forest} width="288" height="160" className="pixel-art" />
     </symbol>)}</defs>
-    <image href={terrain["../art/terrain/" + layout.terrain]} width="36" height="24"
+    <image href={terrainHref} width="36" height="24"
       className="pixel-art" data-map-layer="ground" data-terrain={layout.terrain} />
+    {forestCartGone && <g data-map-overlay="cleared-cart-bank">
+      {/* Cover the initial cart painting with a nearby patch of the same bank,
+          not a duplicate prop. The transported or absent cart leaves bare ground. */}
+      <defs><clipPath id={id + "cleared-cart"}><path d="M5.4 15.45 L7.2 15.3 8.6 15.86 9.7 16.6 9.68 17.62 8.58 18.1 6.74 18.02 5.48 17.47Z" /></clipPath></defs>
+      <g clipPath={`url(#${id}cleared-cart)`}>
+        <image href={terrainHref} width="36" height="24" x="-6.9" y="-.64" className="pixel-art" />
+      </g>
+    </g>}
     <g data-map-layer="paths">{layout.trails.filter(visible).map(trail => <Trail key={trail.when} {...trail} />)}</g>
     <g data-map-layer="landmarks">{items.map((item,i) => <Sprite key={i} item={item} id={id} />)}</g>
   </>;

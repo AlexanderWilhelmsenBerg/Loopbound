@@ -1,7 +1,7 @@
 import { focusWorldTask } from "../focusWorldTask";
 import { useId, useState } from "react";
 import { loopStateValue } from "../../engine/deadlines";
-import towerExterior from "../art/tower/tower-exterior.png";
+import towerExterior from "../art/terrain/wizard_tower_outer.webp";
 import study from "../art/tower/vane-study.png";
 import chamber from "../art/tower/ritual-chamber.png";
 import vane from "../art/tower/vane-standing.png";
@@ -67,7 +67,6 @@ function TowerApproach() {
 function GateView() {
   const { loop } = game().state;
   const heading = useId();
-  const sky = useId();
   const light = mapLighting(loop.inLoopClockSec);
   const gateOpen = loop.worldState.gate_open === true;
   return (
@@ -79,25 +78,14 @@ function GateView() {
       <p className="dim" aria-live="polite">{gateOpen
         ? "The glyphs have dimmed. The gate is unsealed."
         : "Blue strokes are cut into the stone beside the gate."}</p>
-      <MapViewport label="Tower base map" width={1120} height={720} center={{ x: .5, y: .8 }}>
-        <svg viewBox="208 408 1120 720" aria-hidden="true">
-          <defs>
-            <linearGradient id={sky} x2="0" y2="1">
-              <stop stopColor="#273239" />
-              <stop offset=".69" stopColor="#4b5144" />
-              <stop offset="1" stopColor="#292c25" />
-            </linearGradient>
-          </defs>
-          <rect x="208" y="408" width="1120" height="720" fill={"url(#" + sky + ")"} />
-          <path d="M208 875l255-49 540 20 325-28v310H208z" fill="#343830" />
-          <path d="m600 928 315 6 138 194H468z" fill="#504b40" />
-          <path d="m584 1019 318-9 9 8-333 15zm-102 78 537-24 7 7-542 28z" fill="#595446" />
+      <MapViewport label="Tower base map" width={840} height={540} center={{ x: .5, y: .55 }}>
+        <svg viewBox="370 245 840 540" aria-hidden="true">
           <image href={towerExterior} width={artWidth} height={artHeight} className="pixel-art" data-map-art="tower-base" />
-          <MapProtagonist x={767} y={1100} scale={1.7} />
-          <MapLighting light={light} lights={[]} width={artWidth} height={1128} />
-          <g className="tower-glyphs" data-map-layer="outer-glyphs" data-glow={gateOpen ? "dim" : "active"} strokeWidth="4">
-            <GateMark x={533} y={776} />
-            <GateMark x={1004} y={776} reverse />
+          <MapProtagonist x={790} y={630} scale={1.25} />
+          <MapLighting light={light} lights={[]} width={artWidth} height={artHeight} />
+          <g className="tower-glyphs" data-map-layer="outer-glyphs" data-glow={gateOpen ? "dim" : "active"} strokeWidth="3">
+            <g transform="translate(688 468) scale(.62)"><GateMark x={0} y={0} /></g>
+            <g transform="translate(890 468) scale(.62)"><GateMark x={0} y={0} reverse /></g>
           </g>
         </svg>
       </MapViewport>

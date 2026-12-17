@@ -35,7 +35,7 @@ export function AreaMap() {
       {actor && layout.resident && <g transform={`translate(${layout.resident[0]*unit} ${layout.resident[1]*unit}) scale(${unit*.05})`}>
         <MapResident actor={actor} x={0} y={0} />
       </g>}
-      {seen.has("prone") && <RestingTraveler x={23.7 * unit} y={19.55 * unit} />}
+      {seen.has("prone") && <RestingTraveler x={26.3 * unit} y={16.85 * unit} />}
     </LocationMap>
   );
 }

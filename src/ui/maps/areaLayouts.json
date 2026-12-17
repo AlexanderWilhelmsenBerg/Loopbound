@@ -2,66 +2,30 @@
   "forest_path": {
     "title": "Forest Path",
     "columns": 48,
-    "hero": [9.6,21.6],
-    "trees": [
-      [3,5,6,6,33],
-      [3.5,11,4.5,3,15],
-      [4,22,4,4,17],
-      [17,25,4.9,3.2,13],
-      [21,10,3.5,1.5,8],
-      [32,23,5,3,11],
-      [34,1,2,2,5],
-      [33,17,2,1,4],
-      [13,1,5,2,12]
-    ],
+    "hero": [5, 20],
+    "trees": [],
     "props": [
-      {"art":"tree","x":14,"y":13,"size":1.3},
-      {"art":"yew","x":25.25,"y":19,"size":1.55},
-      {"art":"thicket","x":23,"y":17,"size":1},
-      {"art":"thicket","x":26,"y":18,"size":1.2},
-      {"art":"thicket","x":13,"y":7,"size":1.3},
-      {"art":"post","x":27,"y":8},
-      {"art":"birch","x":26.4,"y":16.6,"size":1.5},
-      {"art":"gravel","x":6,"y":17},
-      {"art":"cloth","x":17.25,"y":14,"size":0.62},
-      {"art":"cart","x":10.9,"y":14.2,"size":1,"when":"cart"},
-      {"art":"sack","x":15.5,"y":13.3,"size":1,"when":"sack"},
-      {"art":"stump","x":17.7,"y":14.8,"size":1.3},
-      {"art":"cloth","x":17.1,"y":14.5,"size":1.35},
-      {"art":"track","x":18.6,"y":15.2},
-      {"art":"track","x":21.4,"y":17.5,"size":1,"when":"descent"},
-      {"art":"shrub","x":11.6,"y":7.6,"size":1.7},
-      {"art":"shrub","x":12.5,"y":8.5,"size":1.4},
-      {"art":"shrub","x":27.7,"y":15.2,"size":1.4},
-      {"art":"shrub","x":28.7,"y":15.8},
-      {"art":"rock","x":23,"y":12.3},
-      {"art":"stone","x":20.6,"y":12.7},
-      {"art":"stone","x":19.2,"y":13.7},
-      {"art":"rock","x":33,"y":8},
-      {"art":"birch","x":7,"y":20,"size":1.55},
-      {"art":"birch","x":15,"y":20,"size":1.45},
-      {"art":"tree","x":15.6,"y":23.2,"size":1.25},
-      {"art":"tree","x":31,"y":13},
-      {"art":"tree","x":23.2,"y":4.5,"size":1.05},
-      {"art":"snare","x":18.4,"y":2.6,"size":1,"when":"poi_forest_path_snare_line"},
-      {"art":"stump","x":24,"y":18.7,"size":1.6},
-      {"art":"reed","x":24.7,"y":18.8}
+      {"art":"cart","x":7.65,"y":17.85,"size":1,"when":"cart","painted":true},
+      {"art":"sack","x":6.3,"y":17.25,"size":1,"when":"sack"},
+      {"art":"track","x":23.5,"y":15.75,"size":1,"when":"descent"},
+      {"art":"snare","x":20.4,"y":4.6,"size":1,"when":"poi_forest_path_snare_line"},
+      {"art":"cloth","x":5.75,"y":15.75,"size":1.1}
     ],
     "stops": [
-      {"id":"bend","name":"Cart bend","x":9,"y":14,"actions":["act_explore_forest_path","act_follow_orm_cart","act_fetch_orm_charcoal","act_use_trail_dressing_forest"],"note":"One rut stops short of the slope. A smear of black grit runs along the lip."},
-      {"id":"roots","name":"Torn cloth","x":17.4,"y":16.3,"actions":["act_identify_silverstitch","act_find_bram_shelter"],"note":"A scrap of coat cloth hangs between two roots. A heel has slipped in the dirt below it."},
-      {"id":"fork","name":"Ridge fork","x":28,"y":8,"actions":["act_scout_patrols","act_watch_camp_relief","act_track_check_forest_crossing","act_trace_camp_approach"],"note":"Two paths climb above the bend. The lower tracks run close together."},
-      {"id":"yew","name":"Split yew","x":24,"y":20.3,"actions":["act_find_bram_shelter","act_bind_bram_wound","act_help_bram_to_handcart"],"note":"I remember the way down from the cloth. The trunk splits just below the bank.","when":"descent"},
-      {"id":"blind","name":"Bracken Blind","x":11,"y":6.5,"actions":["act_scout_patrols","act_watch_camp_relief"],"when":"poi_forest_path_blind"},
-      {"id":"sidecut","name":"Sidecut","x":26,"y":2.5,"actions":["act_trace_camp_approach"],"when":"poi_forest_path_sidecut"},
-      {"id":"snares","name":"Old snare line","x":18.8,"y":2.6,"actions":["act_track_check_forest_crossing"],"when":"poi_forest_path_snare_line"},
-      {"id":"bank","name":"Silverstitch","x":29,"y":14.4,"actions":["act_identify_silverstitch","act_gather_silverstitch"],"when":"herb"}
+      {"id":"bend","name":"Cart bend","x":7.4,"y":17.1,"actions":["act_explore_forest_path","act_follow_orm_cart","act_fetch_orm_charcoal","act_use_trail_dressing_forest"],"note":"One rut stops short of the slope. A smear of black grit runs along the lip."},
+      {"id":"roots","name":"Torn cloth","x":5.65,"y":15.4,"actions":["act_identify_silverstitch","act_find_bram_shelter"],"note":"A scrap of coat cloth hangs between two roots. A heel has slipped in the dirt below it."},
+      {"id":"fork","name":"Ridge fork","x":24.85,"y":6.25,"actions":["act_scout_patrols","act_watch_camp_relief","act_track_check_forest_crossing","act_trace_camp_approach"],"note":"Two paths climb above the bend. The lower tracks run close together."},
+      {"id":"yew","name":"Split yew","x":27,"y":16.05,"actions":["act_find_bram_shelter","act_bind_bram_wound","act_help_bram_to_handcart"],"note":"I remember the way down from the cloth. The trunk splits just below the bank.","when":"descent"},
+      {"id":"blind","name":"Bracken Blind","x":9.1,"y":10.05,"actions":["act_scout_patrols","act_watch_camp_relief"],"when":"poi_forest_path_blind"},
+      {"id":"sidecut","name":"Sidecut","x":16.4,"y":6.0,"actions":["act_trace_camp_approach"],"when":"poi_forest_path_sidecut"},
+      {"id":"snares","name":"Old snare line","x":20.4,"y":4.6,"actions":["act_track_check_forest_crossing"],"when":"poi_forest_path_snare_line"},
+      {"id":"bank","name":"Silverstitch","x":28.6,"y":14.95,"actions":["act_identify_silverstitch","act_gather_silverstitch"],"when":"herb"}
     ],
-    "resident": [12.2,14.3],
+    "resident": [7.15, 16.9],
     "terrain": "forest_path.webp",
     "trails": [
-      {"d":"M14 14 Q18 15 21 18 L24 19","when":"descent"},
-      {"d":"M12 8 Q11 4 15 2 L23 3 L29 8.7","when":"poi_forest_path_sidecut"}
+      {"d":"M6 15 Q11 14 17.5 15 T27 16.1","when":"descent"},
+      {"d":"M9.1 10.05 Q12 7 16.4 6 Q20 5 24.85 6.25","when":"poi_forest_path_sidecut"}
     ]
   },
   "bandit_camp": {
@@ -88,46 +52,23 @@
   "wizard_tower_outer": {
     "title": "Tower Approach",
     "columns": 36,
-    "hero": [18.4,22],
-    "trees": [
-      [2,7,4,8,24],
-      [34,5,3,5,14],
-      [2,21,4,5,14],
-      [33,24,5,3,13],
-      [10,1,6,3,10]
-    ],
+    "hero": [18.4, 22],
+    "trees": [],
     "props": [
-      {"art":"table","x":10,"y":15},
-      {"art":"tent","x":8,"y":13,"size":0.8},
-      {"art":"stone","x":25,"y":6},
-      {"art":"rock","x":6,"y":21},
-      {"art":"rock","x":30,"y":20},
-      {"art":"stone","x":14,"y":19},
-      {"art":"stone","x":24,"y":17},
-      {"art":"tower","x":18,"y":13,"size":0.96},
-      {"art":"cistern","x":8.5,"y":6,"size":1,"when":"poi_tower_dry_cistern"},
-      {"art":"cart","x":28.5,"y":14,"size":1,"when":"poi_tower_supply_track"},
-      {"art":"rock","x":30.5,"y":7,"size":1.5},
-      {"art":"rock","x":5.5,"y":10,"size":1.3},
-      {"art":"rock","x":6,"y":17,"size":1.25},
-      {"art":"rock","x":31,"y":19,"size":2},
-      {"art":"stone","x":10,"y":7},
-      {"art":"lamp","x":8.5,"y":15},
-      {"art":"crate","x":6.9,"y":15},
-      {"art":"shrub","x":28,"y":21.5},
-      {"art":"shrub","x":4,"y":14.6}
+      {"art":"cart","x":6.5,"y":8.3,"size":1,"when":"poi_tower_supply_track"},
+      {"art":"lamp","x":5.25,"y":14.2,"painted":true}
     ],
     "stops": [
-      {"id":"gate","name":"Stone gate","x":18,"y":13.7,"actions":["act_copy_tower_lock","act_crack_tower_gate_lock","act_study_vane_ward","act_detect_tower_residue"],"note":"The cut strokes run across the join between the doors."},
-      {"id":"slope","name":"Lower slope","x":20,"y":20.1,"actions":["act_explore_wizard_tower_outer","act_ground_strain_at_tower","act_read_tower_spill"],"note":"Grass gives way to black stone where the road begins to climb."},
-      {"id":"library","name":"Field library","x":9,"y":15.8,"actions":["act_tower_field_library"],"note":"Pages under canvas, weighted at the corners against the wind."},
-      {"id":"track","name":"Supply track","x":29,"y":15,"actions":["act_explore_wizard_tower_outer"],"when":"poi_tower_supply_track"},
-      {"id":"cistern","name":"Dry cistern","x":8.3,"y":5.9,"actions":["act_ground_strain_at_tower"],"when":"poi_tower_dry_cistern"},
-      {"id":"seam","name":"Glyph seam","x":24,"y":10.6,"actions":["act_copy_tower_lock","act_read_tower_spill"],"when":"poi_tower_glyph_seam"}
+      {"id":"gate","name":"Stone gate","x":18.6,"y":12.35,"actions":["act_copy_tower_lock","act_crack_tower_gate_lock","act_study_vane_ward","act_detect_tower_residue"],"note":"The cut strokes run across the join between the doors."},
+      {"id":"slope","name":"Lower slope","x":18.4,"y":19.2,"actions":["act_explore_wizard_tower_outer","act_ground_strain_at_tower","act_read_tower_spill"],"note":"Grass gives way to black stone where the road begins to climb."},
+      {"id":"library","name":"Field library","x":5.85,"y":14.45,"actions":["act_tower_field_library"],"note":"Pages under canvas, weighted at the corners against the wind."},
+      {"id":"track","name":"Supply track","x":7.2,"y":7.2,"actions":["act_explore_wizard_tower_outer"],"when":"poi_tower_supply_track"},
+      {"id":"cistern","name":"Dry cistern","x":30.15,"y":10.2,"actions":["act_ground_strain_at_tower"],"when":"poi_tower_dry_cistern"},
+      {"id":"seam","name":"Glyph seam","x":20.8,"y":12.65,"actions":["act_copy_tower_lock","act_read_tower_spill"],"when":"poi_tower_glyph_seam"}
     ],
     "terrain": "wizard_tower_outer.webp",
     "trails": [
-      {"d":"M19 21 Q30 18 29 11 T26 4 Q23 2 8 4","when":"poi_tower_supply_track"}
+      {"d":"M11 16.5 Q6 14 6.9 9.7 T7.2 7.2 Q11 4 7 2","when":"poi_tower_supply_track"}
     ]
   },
   "witch_clearing": {
@@ -156,45 +97,20 @@
   "ridge_beacon": {
     "title": "Ridge Beacon",
     "columns": 30,
-    "hero": [6.5,21],
-    "trees": [
-      [2,4,3,4,10],
-      [36,25,3,2,7],
-      [16,25,4,3,8]
-    ],
+    "hero": [3.9, 20.5],
+    "trees": [],
     "props": [
-      {"art":"stone","x":29,"y":6,"size":1.3},
-      {"art":"cart","x":23,"y":18},
-      {"art":"stone","x":6,"y":7},
-      {"art":"stone","x":32,"y":4},
-      {"art":"stump","x":31,"y":21},
-      {"art":"table","x":10.6,"y":8.8},
-      {"art":"beacon","x":16,"y":6.9,"size":1.6},
-      {"art":"lamp","x":19,"y":7.6,"size":1,"when":"post"},
-      {"art":"lamp","x":20,"y":18.5,"size":1,"when":"road"},
-      {"art":"slab","x":29,"y":6.5,"size":0.75},
-      {"art":"rock","x":26,"y":3.8},
-      {"art":"rock","x":5,"y":11.3},
-      {"art":"rock","x":3,"y":12},
-      {"art":"shrub","x":27,"y":20},
-      {"art":"shrub","x":23,"y":11},
-      {"art":"rock","x":33.5,"y":9},
-      {"art":"rock","x":31,"y":10},
-      {"art":"gravel","x":12,"y":8.3},
-      {"art":"wall","x":4,"y":9},
-      {"art":"wall","x":6.6,"y":8.6},
-      {"art":"wall","x":12.5,"y":7.6},
-      {"art":"wall","x":20.3,"y":7},
-      {"art":"wall","x":22.8,"y":6.8},
-      {"art":"wall","x":25,"y":6.4}
+      {"art":"lamp","x":21.2,"y":5.75,"size":1,"when":"post"},
+      {"art":"lamp","x":9.9,"y":15.3,"size":1,"when":"road"},
+      {"art":"beacon","x":22.3,"y":5.55,"painted":true}
     ],
     "stops": [
-      {"id":"lamp","name":"Shuttered beacon","x":16.9,"y":8.3,"actions":["act_scroll_evocation_trial","act_scroll_evocation_reward"],"note":"A shutter hangs over the cart road. One vane is black with old smoke."},
-      {"id":"slate","name":"Service slate","x":10.3,"y":9.8,"actions":["act_scroll_evocation_observe"],"note":"Someone has left spent glass beside the slate."},
-      {"id":"road","name":"Cart road","x":23.4,"y":18.8,"note":"The road doubles back under the wall. A loaded wagon barely clears the bend."},
-      {"id":"saddle","name":"Eastern saddle","x":29.2,"y":6.8,"actions":["act_scroll_evocation_false_lead"],"note":"Something catches the sun across the saddle."}
+      {"id":"lamp","name":"Shuttered beacon","x":22.3,"y":5.75,"actions":["act_scroll_evocation_trial","act_scroll_evocation_reward"],"note":"A shutter hangs over the cart road. One vane is black with old smoke."},
+      {"id":"slate","name":"Service slate","x":27.3,"y":6.15,"actions":["act_scroll_evocation_observe"],"note":"Someone has left spent glass beside the slate."},
+      {"id":"road","name":"Cart road","x":9,"y":15.7,"note":"The road doubles back under the wall. A loaded wagon barely clears the bend."},
+      {"id":"saddle","name":"Eastern saddle","x":28.9,"y":7.8,"actions":["act_scroll_evocation_false_lead"],"note":"Something catches the sun across the saddle."}
     ],
-    "resident": [18,7.6],
+    "resident": [21.2, 5.8],
     "terrain": "ridge_beacon.webp",
     "trails": []
   },
