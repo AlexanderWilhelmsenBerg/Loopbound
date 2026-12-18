@@ -175,4 +175,3 @@ function structuredState(game: TestGame) {
   expect(clone.importSave(game.exportSave())).toBe(true);
   return clone.state;
 }
-

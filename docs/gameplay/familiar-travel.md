@@ -14,4 +14,3 @@ starts and arrives normally, spending time and supplies, practicing travel and
 triggering encounters. If a story encounter or closed road stops the trip,
 you stay where it stopped. Cancel stops the entire journey. A save made in
 transit preserves the remaining route; resetting abandons it.
-
