@@ -8,7 +8,7 @@ import {
   type ContentIndex,
   type MethodDangerDef,
 } from "../model/content";
-import type { ActiveTask, SchoolId } from "../model/types";
+import type { ActiveTask, GameState, SchoolId } from "../model/types";
 import {
   actionMasteryBreakdown,
   clampExactPracticeGain,
@@ -95,10 +95,10 @@ export class LoopboundGame extends Game {
     return ok;
   }
 
-  override travelTo(regionId: string): boolean {
+  protected override startTravelLeg(regionId: string, familiarTravel?: ActiveTask["familiarTravel"]): boolean {
     const from = this.content.regions[this.state.loop.currentRegionId];
     const to = this.content.regions[regionId];
-    const ok = super.travelTo(regionId);
+    const ok = super.startTravelLeg(regionId, familiarTravel);
     if (ok) {
       appendActivityLog(this.state, {
         kind: "travel",
@@ -107,6 +107,17 @@ export class LoopboundGame extends Game {
       });
     }
     return ok;
+  }
+
+  protected override recordTravelPractice(state: GameState, fromRegionId: string): void {
+    const config = this.content.balance.mastery;
+    const local = travelPracticeRepId(fromRegionId);
+    const localGain = clampExactPracticeGain(state, local, 1, config.task);
+    if (localGain > 0) state.loop.repsThisLoop[local] = (state.loop.repsThisLoop[local] ?? 0) + localGain;
+    const groupGain = config.groups.travel?.repGain ?? config.defaultGroupRepGain;
+    if (Number.isFinite(groupGain) && groupGain > 0) {
+      state.loop.repsThisLoop[TRAVEL_GROUP_REP] = (state.loop.repsThisLoop[TRAVEL_GROUP_REP] ?? 0) + groupGain;
+    }
   }
 
   override startStudy(school: SchoolId): boolean {
@@ -330,8 +341,6 @@ export class LoopboundGame extends Game {
         const method = action
           ? action.methods.find((candidate) => candidate.id === task.methodId) ?? action.methods[0]
           : undefined;
-        const travelOrigin = task.kind === "travel" ? this.state.loop.currentRegionId : null;
-        const travelDestination = task.kind === "travel" ? task.id : null;
 
         super.advanceLoop(0);
 
@@ -349,19 +358,6 @@ export class LoopboundGame extends Game {
             });
             this.continueQueue();
           }
-        }
-        if (
-          travelOrigin &&
-          travelDestination &&
-          !this.state.loop.ended &&
-          this.state.loop.currentRegionId === travelDestination
-        ) {
-          this.addPractice(travelPracticeRepId(travelOrigin), 1);
-          const travelCfg = this.content.balance.mastery.groups.travel;
-          this.addPractice(
-            TRAVEL_GROUP_REP,
-            travelCfg?.repGain ?? this.content.balance.mastery.defaultGroupRepGain
-          );
         }
         if (this.state.loop.ended) return;
         continue;
@@ -576,9 +572,6 @@ export class LoopboundGame extends Game {
       );
       if (!Number.isFinite(step) || step <= 0) return;
 
-      const travelOrigin = task.kind === "travel" ? this.state.loop.currentRegionId : null;
-      const travelDestination = task.kind === "travel" ? task.id : null;
-
       this.applyLivedSurvival(exertion, step, null, task);
 
       if (this.state.loop.health <= 0) {
@@ -590,20 +583,6 @@ export class LoopboundGame extends Game {
 
       super.advanceLoop(step);
       remaining -= step;
-
-      if (
-        travelOrigin &&
-        travelDestination &&
-        !this.state.loop.ended &&
-        this.state.loop.currentRegionId === travelDestination
-      ) {
-        this.addPractice(travelPracticeRepId(travelOrigin), 1);
-        const travelCfg = this.content.balance.mastery.groups.travel;
-        this.addPractice(
-          TRAVEL_GROUP_REP,
-          travelCfg?.repGain ?? this.content.balance.mastery.defaultGroupRepGain
-        );
-      }
 
       if (this.state.loop.ended) return;
     }

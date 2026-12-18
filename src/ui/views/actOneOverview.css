@@ -1,0 +1,51 @@
+.act-one-overview .map-region-label,
+.act-one-overview .overview-trail-label {
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: #1a1c17;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  fill: #fff4d3;
+}
+
+.act-one-overview .map-region-label { font-size: 19px; }
+.act-one-overview .map-region-node[aria-pressed="true"] .map-region-label { fill: #ffe39b; }
+.act-one-overview .map-region-marker {
+  pointer-events: none;
+  fill: #242b23;
+  stroke: #fae2a2;
+}
+.act-one-overview .map-region-node[aria-pressed="true"] .map-region-marker { stroke: #fff1bd; }
+.act-one-overview .map-region-node:focus-visible .map-hit-target { stroke: #fff1bd; }
+.act-one-overview .overview-current-mark { pointer-events: none; fill: #ffdb7e; }
+.act-one-overview .overview-routes { pointer-events: none; }
+.act-one-overview .overview-trail-base { stroke: #33261a; stroke-width: 4px; opacity: .56; }
+.act-one-overview .overview-trail-line {
+  stroke: #d4ae71;
+  stroke-width: 2.35px;
+  stroke-dasharray: 3 5;
+  stroke-linecap: round;
+  opacity: .8;
+}
+.act-one-overview [data-on-itinerary="true"] > .overview-trail-base { stroke-width: 7px; opacity: .94; }
+.act-one-overview [data-on-itinerary="true"] > .overview-trail-line {
+  stroke: #ffe2a0;
+  stroke-width: 4px;
+  stroke-dasharray: none;
+  opacity: 1;
+}
+
+.act-one-destination {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+}
+.act-one-destination select {
+  min-height: 48px;
+  width: 100%;
+  padding-inline: 0.7rem;
+}
+.act-one-itinerary {
+  margin-block: 0 0.45rem;
+  line-height: 1.55;
+}

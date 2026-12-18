@@ -13,12 +13,12 @@ test("tower art follows discovery and the normal route to the gate", async ({ pa
   save.loop.worldState.path_open = true;
   await load(/Routes/);
   const routes = page.getByRole("region", { name: "World route map" });
-  await expect(routes.locator('[data-map-art="tower"]')).toHaveCount(0);
+  await expect(routes.locator('[data-overview-cover="wizard_tower_outer"]')).toHaveCount(1);
 
   save.flags.map_known_wizard_tower_outer = true;
   save.persistent.journal.topics.push("topic_wizard_trail");
   await load(/Routes/);
-  await expect(routes.locator('[data-map-art="tower"]')).toBeVisible();
+  await expect(routes.locator('[data-overview-cover="wizard_tower_outer"]')).toHaveCount(0);
   await page.getByLabel("Known destinations").selectOption("wizard_tower_outer");
   await page.getByRole("button", { name: /^Travel ·/ }).click();
   await expect(page.locator(".sprite-dock canvas")).toHaveAttribute("data-pose", "walk");
