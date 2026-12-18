@@ -67,3 +67,37 @@ test("Act I pins are spaced, selectable and pinch zoom never chooses a stop", as
   await expect(page.getByRole("heading", { name: "The Birch Bell Relay" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test("travel from the witch to Bellhollow still walks through Forest Path", async ({ page }) => {
+  const { save, load } = await start(page);
+  save.loop.currentRegionId = "witch_clearing";
+  save.loop.worldState.path_open = true;
+  Object.assign(save.flags, {
+    scroll_life_lead: true,
+    map_known_forest_path: true,
+    map_known_village_bellhollow: true,
+    map_known_witch_clearing: true,
+  });
+  save.persistent.progress["travel:arrivals:witch_clearing"] = 3;
+  save.persistent.progress["travel:arrivals:village_bellhollow"] = 2;
+  await load(/Routes/);
+  const routes = page.getByRole("region", { name: "World route map" });
+  await expect(routes.locator('[data-overview-landmark="witch_clearing"]')).toBeVisible();
+  const picker = page.getByLabel("Known destinations");
+  await picker.selectOption("village_bellhollow");
+  await expect(page.getByRole("button", { name: "Show first leg to Forest Path" })).toBeVisible();
+  await expect(page.getByText(/Bellhollow: 2\/3\./)).toBeVisible();
+
+  save.persistent.progress["travel:arrivals:village_bellhollow"] = 3;
+  await load(/Routes/);
+  await picker.selectOption("village_bellhollow");
+  await expect(page.getByText(/Witch's Clearing → Forest Path → Bellhollow/)).toBeVisible();
+  await expect(routes.locator('[data-on-itinerary="true"]')).toHaveCount(2);
+  await page.getByRole("button", { name: /^Travel to Bellhollow/ }).click();
+  await expect(page.locator(".route-execute").getByRole("button", { name: /^Travel to Bellhollow/ })).toBeDisabled();
+  await expect(page.getByText("Traveling to Forest Path", { exact: true })).toBeVisible();
+  await page.clock.runFor(16_000);
+  await expect(page.getByText("Traveling to Bellhollow", { exact: true })).toBeVisible();
+  await page.clock.runFor(35_000);
+  await expect(routes.getByRole("button", { name: /^Bellhollow, current location/ })).toBeVisible();
+});
