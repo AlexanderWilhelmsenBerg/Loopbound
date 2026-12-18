@@ -93,6 +93,9 @@ test("travel from the witch to Bellhollow still walks through Forest Path", asyn
   await picker.selectOption("village_bellhollow");
   await expect(page.getByText(/Witch's Clearing → Forest Path → Bellhollow/)).toBeVisible();
   await expect(routes.locator('[data-on-itinerary="true"]')).toHaveCount(2);
+  const selectedTrails = routes.locator('[data-on-itinerary="true"] > .overview-trail-line');
+  await expect(selectedTrails.first()).toHaveCSS("stroke-width", "4px");
+  await expect(routes.locator('[data-on-itinerary="false"] > .overview-trail-line').first()).toHaveCSS("stroke-width", "2.35px");
   await page.getByRole("button", { name: /^Travel to Bellhollow/ }).click();
   await expect(page.locator(".route-execute").getByRole("button", { name: /^Travel to Bellhollow/ })).toBeDisabled();
   await expect(page.getByText("Traveling to Forest Path", { exact: true })).toBeVisible();

@@ -19,12 +19,19 @@
 .act-one-overview .map-region-node:focus-visible .map-hit-target { stroke: #fff1bd; }
 .act-one-overview .overview-current-mark { pointer-events: none; fill: #ffdb7e; }
 .act-one-overview .overview-routes { pointer-events: none; }
-.act-one-overview .overview-trail-base { stroke: #201c14; stroke-width: 7px; }
-.act-one-overview .overview-trail-line { stroke: #f5ddaa; stroke-width: 2.5px; }
-.act-one-overview .overview-trail[data-on-itinerary="true"] .overview-trail-line {
-  stroke: #ffe093;
-  stroke-width: 4px;
+.act-one-overview .overview-trail-base { stroke: #33261a; stroke-width: 5px; opacity: .76; }
+.act-one-overview .overview-trail-line {
+  stroke: #d4ae71;
+  stroke-width: 2.35px;
   stroke-dasharray: none;
+  stroke-linecap: round;
+  opacity: .82;
+}
+.act-one-overview [data-on-itinerary="true"] > .overview-trail-base { stroke-width: 7px; opacity: .94; }
+.act-one-overview [data-on-itinerary="true"] > .overview-trail-line {
+  stroke: #ffe2a0;
+  stroke-width: 4px;
+  opacity: 1;
 }
 
 .act-one-destination {
