@@ -48,3 +48,12 @@
   margin-block: 0 0.45rem;
   line-height: 1.55;
 }
+/* Authored terrain trails meet the tile edges under the atlas art.
+   Only a selected itinerary needs an extra line across the illustrations. */
+.act-one-overview [data-overview-drawn="true"][data-on-itinerary="false"] > path {
+  opacity: 0;
+}
+
+/* Full-resolution pixel art needs browser resampling at atlas thumbnail sizes;
+   nearest-neighbor is still used in the full local map. */
+.act-one-overview [data-overview-landmark] image { image-rendering: auto; }

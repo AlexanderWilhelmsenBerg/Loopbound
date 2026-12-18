@@ -1,98 +1,72 @@
-import { useId } from "react";
+import { explorationProgress } from "../../engine/modifiers";
+import type { ContentIndex } from "../../model/content";
+import type { GameState } from "../../model/types";
 import atlas from "./routeAtlas.json";
+import { areaLayouts, mapDiscoveries } from "./areaState";
+import { HollowLandscape } from "./HollowLandscape";
+import { CisternCover } from "./Landscape";
 import backdrop from "../art/act-i-overview.webp";
 import bellhollow from "../art/bellhollow-painted-village.webp";
-import hollow from "../art/hollow-imagegen.webp";
-import banditCamp from "../art/terrain/bandit_camp.webp";
-import bellRelay from "../art/terrain/bell_relay.webp";
-import briarLane from "../art/terrain/briar_lane.webp";
-import charcoalRing from "../art/terrain/charcoal_ring.webp";
-import creekFord from "../art/terrain/creek_ford.webp";
-import fallenOak from "../art/terrain/fallen_oak.webp";
-import forestPath from "../art/terrain/forest_path.webp";
-import oldMill from "../art/terrain/old_mill.webp";
-import orchardGate from "../art/terrain/orchard_gate.webp";
-import orchardRow from "../art/terrain/orchard_row.webp";
-import ridgeBeacon from "../art/terrain/ridge_beacon.webp";
-import slateQuarry from "../art/terrain/slate_quarry.webp";
-import witchClearing from "../art/terrain/witch_clearing.webp";
-import towerOuter from "../art/terrain/wizard_tower_outer.webp";
 
 type Point = { x: number; y: number };
-type Footprint = "clearing" | "fields" | "ridge" | "water";
-type Miniature = { href: string; crop: string; scale?: number; shape: Footprint; light?: number };
-
-// Different silhouettes let meadow, rock and stream edges break differently
-// into the master terrain. Keep a feather on the boundaries, not a badge rim.
-const footprints: Record<Footprint, string> = {
-  clearing: "M14 36 Q23 14 47 12 Q58 5 76 19 Q87 27 90 50 Q95 64 78 77 Q70 89 49 86 Q34 93 22 79 Q9 72 13 56 Q4 45 14 36Z",
-  fields: "M7 39 Q21 32 23 23 Q35 13 56 16 Q71 7 84 24 Q91 33 92 58 Q88 72 76 74 Q66 90 44 84 Q25 92 15 73 Q6 57 7 39Z",
-  ridge: "M13 48 Q25 35 36 22 Q46 16 52 9 Q62 8 72 24 Q83 20 87 41 Q98 51 82 61 Q81 78 63 86 Q45 86 30 79 Q16 80 11 65 Q5 59 13 48Z",
-  water: "M10 46 Q16 29 31 36 Q40 30 49 17 Q57 12 69 19 Q88 19 86 36 Q100 48 83 59 Q73 72 62 72 Q50 90 33 84 Q14 87 13 67 Q5 60 10 46Z",
+const terrain = import.meta.glob<string>("../art/terrain/*.webp", { eager: true, import: "default" });
+const widths: Readonly<Record<string, number>> = {
+  village_bellhollow: 108, wizard_tower_outer: 90, bandit_camp: 78,
+  witch_clearing: 78, slate_quarry: 76,
 };
 
-// All local art is 3:2. Crop in normalized 1536×1024 coordinates.
-// Keep the broad landmark, not undiscovered stops or their loop-local state.
-const miniatures: Record<string, Miniature> = {
-  orchard_row: { href: orchardRow, crop: "96 155 1270 780", shape: "fields" },
-  orchard_gate: { href: orchardGate, crop: "310 220 960 605", shape: "fields" },
-  briar_lane: { href: briarLane, crop: "140 105 1240 820", shape: "clearing" },
-  creek_ford: { href: creekFord, crop: "220 200 1060 660", shape: "water", light: .88 },
-  fallen_oak: { href: fallenOak, crop: "205 166 1140 750", shape: "clearing" },
-  amulet_hollow: { href: hollow, crop: "452 225 610 490", scale: 1.1, shape: "clearing" },
-  village_bellhollow: { href: bellhollow, crop: "90 105 1356 850", scale: 1.3, shape: "fields", light: .88 },
-  forest_path: { href: forestPath, crop: "323 0 990 675", shape: "clearing" },
-  bandit_camp: { href: banditCamp, crop: "160 115 1220 760", scale: 1.06, shape: "clearing", light: .84 },
-  wizard_tower_outer: { href: towerOuter, crop: "520 0 620 650", scale: 1.18, shape: "ridge" },
-  witch_clearing: { href: witchClearing, crop: "673 65 730 600", shape: "clearing", light: .89 },
-  ridge_beacon: { href: ridgeBeacon, crop: "650 22 686 570", shape: "ridge" },
-  old_mill: { href: oldMill, crop: "390 125 900 710", shape: "water" },
-  bell_relay: { href: bellRelay, crop: "205 125 750 655", shape: "water" },
-  slate_quarry: { href: slateQuarry, crop: "108 85 1320 780", shape: "ridge", light: .86 },
-  charcoal_ring: { href: charcoalRing, crop: "243 147 1080 718", shape: "clearing" },
-};
+// Atlas coordinates picked at the edges of the actual local illustrations.
+// No landmarks or discoverable paths are baked into the neutral valley floor.
+const waterways = [
+  "M401 -12 C382 41 427 84 408 125 C394 156 373 168 383 199 C382 235 364 267 403 281 C431 291 449 275 484 287 L554 295 C584 293 575 322 607 327 S633 352 632 376 C631 394 651 393 661 408 L660 456 C657 470 663 496 690 492 L701 445 C701 429 725 434 744 430 S783 440 784 468 C786 501 748 522 757 567",
+  "M607 327 C572 335 585 369 535 378 C492 383 455 382 452 415 L446 486 C441 507 464 521 428 566",
+  "M814 -8 C820 14 820 26 818 40 L814 88 C826 107 828 132 810 143 S817 194 809 220 C801 251 826 284 792 312 S779 349 766 375 C751 396 772 417 771 447",
+];
 
-export function ActOneOverviewArt({ knownRegionIds, positions }: {
+export function ActOneOverviewArt({ knownRegionIds, positions, paths, state, content }: {
   knownRegionIds: readonly string[];
   positions: Readonly<Record<string, Point>>;
+  paths: readonly string[];
+  state: GameState;
+  content: ContentIndex;
 }) {
-  const feather = useId();
-  const fade = useId();
   return (
     <g aria-hidden="true" pointerEvents="none">
-      <defs>
-        <filter id={feather} filterUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
-          <feGaussianBlur stdDeviation="5.4" />
-        </filter>
-        <radialGradient id={fade} gradientUnits="userSpaceOnUse" cx="50" cy="49" r="50">
-          <stop offset=".36" stopColor="white" />
-          <stop offset=".73" stopColor="white" stopOpacity=".77" />
-          <stop offset="1" stopColor="white" stopOpacity=".05" />
-        </radialGradient>
-      </defs>
       <image href={backdrop} x={atlas.x} y={atlas.y} width={atlas.width} height={atlas.height}
         preserveAspectRatio="none" data-overview-terrain="act-i" />
+      <g fill="none" strokeLinejoin="round" strokeLinecap="round" data-overview-waterways="">
+        {waterways.map((d) => <path key={d} d={d} stroke="#534e34" strokeWidth="12" opacity=".8" />)}
+        {waterways.map((d) => <path key={d} d={d} stroke="#71794f" strokeWidth="9.5" />)}
+        {waterways.map((d) => <path key={d} d={d} stroke="#245e53" strokeWidth="7" />)}
+        {waterways.map((d) => <path key={d} d={d} stroke="#428474" strokeWidth="3.5" />)}
+        {waterways.map((d) => <path key={d} d={d} stroke="#8bbaa6" strokeWidth=".65" strokeDasharray="2 15 7 19" opacity=".78" />)}
+      </g>
+      <g fill="none" strokeLinejoin="round" strokeLinecap="round" data-overview-ground-trails="">
+        {paths.map((d, index) => <path key={index} d={d} stroke="#604c2f" strokeWidth="5.6" opacity=".72" />)}
+        {paths.map((d, index) => <path key={index} d={d} stroke="#a5804d" strokeWidth="3.8" opacity=".83" />)}
+        {paths.map((d, index) => <path key={index} d={d} stroke="#ceaa73" strokeWidth="1.1" strokeDasharray="3 2 7 2" opacity=".68" />)}
+      </g>
       {knownRegionIds.map((id) => {
-        const art = miniatures[id];
         const point = positions[id];
-        if (!art || !point) return null;
-        const width = 96 * (art.scale ?? 1);
-        const height = 74 * (art.scale ?? 1);
-        const x = point.x - width / 2;
-        const y = point.y - height * .65;
-        const maskId = `${feather}-${id}`;
+        const isHollow = id === "amulet_hollow";
+        const href = id === "village_bellhollow" ? bellhollow : terrain["../art/terrain/" + areaLayouts[id]?.terrain];
+        if (!point || !isHollow && !href) return null;
+        const width = widths[id] ?? 72;
+        const height = width * 2 / 3;
+        const tower = id === "wizard_tower_outer";
+        const discoveries = isHollow || tower ? mapDiscoveries(state, content, id) : undefined;
+        if (isHollow && state.flags.hollow_campsite_known && !discoveries?.has("poi_hollow_campsite")) {
+          discoveries?.set("poi_hollow_campsite", "");
+        }
         return (
-          <g key={id} mask={`url(#${maskId})`} data-overview-landmark={id}
-            data-map-art={id === "wizard_tower_outer" ? "tower" : undefined}>
-            <mask id={maskId} x={x} y={y} width={width} height={height} maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" style={{ maskType: "alpha" }}>
-              <path d={footprints[art.shape]} transform={`translate(${x} ${y}) scale(${width / 100} ${height / 100})`}
-                filter={`url(#${feather})`} fill={`url(#${fade})`} />
-            </mask>
-            <svg x={x} y={y} width={width} height={height} viewBox={art.crop} preserveAspectRatio="xMidYMid slice">
-              <image href={art.href} width="1536" height="1024"
-                style={{ filter: `saturate(.9) brightness(${art.light ?? .94})` }} />
-            </svg>
-          </g>
+          <svg key={id} x={point.x - width / 2} y={point.y - height * 2 / 3}
+            width={width} height={height} viewBox={isHollow ? "0 0 1152 768" : "0 0 1536 1024"}
+            overflow="hidden" data-overview-landmark={id} data-map-art={tower ? "tower" : undefined}>
+            {isHollow && discoveries
+              ? <HollowLandscape discoveries={discoveries} fullySurveyed={explorationProgress(state, id) === 100} />
+              : <image href={href} width="1536" height="1024" data-overview-direct-tile="" />}
+            {tower && !discoveries?.has("poi_tower_dry_cistern") && <CisternCover href={href} />}
+          </svg>
         );
       })}
     </g>

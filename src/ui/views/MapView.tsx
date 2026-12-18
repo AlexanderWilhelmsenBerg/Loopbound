@@ -6,7 +6,7 @@ import { findKnownRoute } from "../knownRoute";
 import { MapViewport } from "../maps/MapViewport";
 import towerExterior from "../art/tower/tower-exterior.png";
 import { ActOneOverviewArt } from "../maps/ActOneOverviewArt";
-import { actOneOverviewHitRadius, actOneOverviewPins, actOneTrailBend } from "../maps/actOneOverviewLayout";
+import { actOneOverviewHitRadius, actOneOverviewPins, actOneTrailBend, actOneTrailPoints, atlasTrailPath, atlasTrailProgress } from "../maps/actOneOverviewLayout";
 import "./actOneOverview.css";
 import { fmtLoopTime } from "../../engine/num";
 import { allConditionsMet } from "../../engine/conditions";
@@ -202,9 +202,16 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
       travelPercent = Math.max(0, Math.min(1, 1 - loop.activeTask.remainingLoopSec / loop.activeTask.totalLoopSec));
       travelRemaining = Math.max(0, loop.activeTask.remainingLoopSec);
       const bend = illustrated ? actOneTrailBend(loop.currentRegionId, loop.activeTask.id) : undefined;
-      travelDot = pointOnQuadratic(from, bend ?? curveControl(from, to), to, travelPercent);
+      const points = illustrated ? actOneTrailPoints(loop.currentRegionId, loop.activeTask.id, from, to) : undefined;
+      travelDot = points ? atlasTrailProgress(points, travelPercent)
+        : pointOnQuadratic(from, bend ?? curveControl(from, to), to, travelPercent);
     }
   }
+
+  const overviewPaths = illustrated ? edges.flatMap(({ from, to }) => {
+    const points = actOneTrailPoints(from, to, positions[from], positions[to]);
+    return points ? [atlasTrailPath(points)] : [];
+  }) : [];
 
   return (
     <div className="view">
@@ -230,7 +237,7 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
           </defs>
           <rect x={atlas.x} y={atlas.y} width={atlas.width} height={atlas.height} fill="url(#map-grid)" />
 
-          {illustrated && <ActOneOverviewArt knownRegionIds={regions.map(region => region.id)} positions={positions} />}
+          {illustrated && <ActOneOverviewArt knownRegionIds={regions.map(region => region.id)} positions={positions} paths={overviewPaths} state={g.state} content={g.content} />}
           {towerPoint && !illustrated && (
             <image href={towerExterior} x={towerPoint.x + 54} y={towerPoint.y + 6}
               width="90" height="60" className="pixel-art" data-map-art="tower" aria-hidden="true" pointerEvents="none" />
@@ -242,7 +249,9 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
             const b = positions[edge.to];
             const bend = illustrated ? actOneTrailBend(edge.from, edge.to) : undefined;
             const c = bend ?? curveControl(a, b);
-            const mid = pointOnQuadratic(a, c, b, 0.5);
+            const points = illustrated ? actOneTrailPoints(edge.from, edge.to, a, b) : undefined;
+            const routePath = points ? atlasTrailPath(points) : `M ${a.x} ${a.y} Q ${c.x} ${c.y} ${b.x} ${b.y}`;
+            const mid = points ? atlasTrailProgress(points, .5) : pointOnQuadratic(a, c, b, .5);
             const edgeSpeed = travelSpeedMultiplier(g.state, g.content, edge.from);
             const routeTime = resolveTravelEdgeTime(g.state, g.content, edge.edge, edge.from);
             const effective = routeTime.effectiveTimeSec;
@@ -250,9 +259,9 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
               (edge.from === loop.currentRegionId || edge.to === loop.currentRegionId);
             const onItinerary = onSelectedLeg || itineraryEdges.has([edge.from, edge.to].sort().join("::"));
             return (
-              <g key={`${edge.from}-${edge.to}`} data-on-itinerary={Boolean(onItinerary)}>
-                <path className="overview-trail-base" d={`M ${a.x} ${a.y} Q ${c.x} ${c.y} ${b.x} ${b.y}`} fill="none" stroke="var(--border)" strokeWidth="5" strokeLinecap="round" />
-                <path className="overview-trail-line" d={`M ${a.x} ${a.y} Q ${c.x} ${c.y} ${b.x} ${b.y}`} fill="none" stroke="var(--accent-soft)" strokeWidth="1.5" strokeDasharray="7 8" opacity="0.75" />
+              <g key={`${edge.from}-${edge.to}`} data-on-itinerary={Boolean(onItinerary)} data-overview-drawn={Boolean(points)}>
+                <path className="overview-trail-base" d={routePath} fill="none" stroke="var(--border)" strokeWidth="5" strokeLinecap="round" />
+                <path className="overview-trail-line" d={routePath} fill="none" stroke="var(--accent-soft)" strokeWidth="1.5" strokeDasharray="7 8" opacity="0.75" />
                 {(!illustrated || onSelectedLeg) && <text className="overview-trail-label" x={mid.x} y={mid.y - 8} textAnchor="middle" fill="var(--text-dim)" fontSize="13">
                   {fmtLoopTime(effective)} · {edgeSpeed.toFixed(2)}×
                 </text>}

@@ -104,3 +104,28 @@ test("travel from the witch to Bellhollow still walks through Forest Path", asyn
   await page.clock.runFor(35_000);
   await expect(routes.getByRole("button", { name: /^Bellhollow, current location/ })).toBeVisible();
 });
+
+test("the atlas uses complete hard-edge area tiles without revealing unsurveyed stops", async ({ page }) => {
+  const { save, load } = await start(page);
+  save.loop.currentRegionId = "village_bellhollow";
+  Object.assign(save.flags, { map_known_amulet_hollow: true, map_known_wizard_tower_outer: true });
+  await load(/Routes/);
+  const routes = page.getByRole("region", { name: "World route map" });
+  const village = routes.locator('[data-overview-landmark="village_bellhollow"]');
+  const hollow = routes.locator('[data-overview-landmark="amulet_hollow"]');
+  const tower = routes.locator('[data-overview-landmark="wizard_tower_outer"]');
+  await expect(village).toHaveAttribute("viewBox", "0 0 1536 1024");
+  const tile = village.locator("[data-overview-direct-tile]");
+  await expect(tile).toHaveAttribute("href", /bellhollow-painted-village/);
+  await expect(tile).toHaveCSS("filter", "none");
+  await expect(village.locator("mask")).toHaveCount(0);
+  await expect(routes.locator("[data-overview-waterways] + [data-overview-ground-trails]")).toHaveCount(1);
+  await expect(hollow.locator('[data-map-layer="survey-fog"]')).toHaveCount(1);
+  await expect(hollow.locator('[data-survey-area="poi_hollow_spring"]')).toHaveCount(0);
+  await expect(tower.locator('[data-map-overlay="cistern-stone-cover"]')).toHaveCount(1);
+
+  save.persistent.journal.topics.push("poi_hollow_spring", "poi_tower_dry_cistern");
+  await load(/Routes/);
+  await expect(hollow.locator('[data-survey-area="poi_hollow_spring"]')).toHaveCount(1);
+  await expect(tower.locator('[data-map-overlay="cistern-stone-cover"]')).toHaveCount(0);
+});
