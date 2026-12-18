@@ -69,3 +69,9 @@
   border-radius: 6px;
   padding-inline: 0.4rem;
 }
+
+.map-viewport[data-pinch-zoom="true"] {
+  touch-action: none;
+  overscroll-behavior: contain;
+  user-select: none;
+}

@@ -5,6 +5,8 @@ import { campRouteAdvisory, orchardAfterTheRaid } from "../worldIntel";
 import { findKnownRoute } from "../knownRoute";
 import { MapViewport } from "../maps/MapViewport";
 import towerExterior from "../art/tower/tower-exterior.png";
+import { actOneOverviewHitRadius, actOneOverviewPins } from "../maps/actOneOverviewLayout";
+import "./actOneOverview.css";
 import { fmtLoopTime } from "../../engine/num";
 import { allConditionsMet } from "../../engine/conditions";
 import { regionKnown, regionUnlocked } from "../../engine/LoopManager";
@@ -19,6 +21,9 @@ import {
 interface Point { x: number; y: number }
 
 import atlas from "../maps/routeAtlas.json";
+
+const overviewBase = Object.values(import.meta.glob<string>("../art/act-i-overview.webp", { eager: true, query: "?url", import: "default" }))[0];
+const overviewPatches = import.meta.glob<string>("../art/overview-regions/*.webp", { eager: true, query: "?url", import: "default" });
 
 const ACTION_TYPE_ORDER = [
   "Explore", "Search", "Gather", "Hunt", "Combat", "Craft", "Study", "Train",
@@ -67,9 +72,10 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
     regionKnown(g.state, g.content, region.id)
   );
 
+  const illustrated = Object.prototype.hasOwnProperty.call(actOneOverviewPins, loop.currentRegionId);
   const positions: Record<string, Point> = {};
   regions.forEach((region, index) => {
-    positions[region.id] = region.mapPosition ?? fallbackPoint(index);
+    positions[region.id] = (illustrated ? actOneOverviewPins[region.id] : undefined) ?? region.mapPosition ?? fallbackPoint(index);
   });
 
   const towerPoint = positions.wizard_tower_outer;
@@ -203,11 +209,12 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
 
       <MapViewport
         label="World route map"
+        pinchZoom={illustrated}
         width={atlas.width}
         height={atlas.height}
         center={selectedPoint && { x: (selectedPoint.x - atlas.x) / atlas.width, y: (selectedPoint.y - atlas.y) / atlas.height }}
       >
-        <svg viewBox={`${atlas.x} ${atlas.y} ${atlas.width} ${atlas.height}`} aria-label="Known places and paths">
+        <svg className={illustrated ? "act-one-overview" : undefined} viewBox={`${atlas.x} ${atlas.y} ${atlas.width} ${atlas.height}`} aria-label="Known places and paths">
           <defs>
             <pattern id="map-grid" width="64" height="64" patternUnits="userSpaceOnUse">
               <path d="M 64 0 L 0 0 0 64" fill="none" stroke="currentColor" strokeWidth="1" opacity="0.055" />
@@ -216,11 +223,23 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
           </defs>
           <rect x={atlas.x} y={atlas.y} width={atlas.width} height={atlas.height} fill="url(#map-grid)" />
 
-          {towerPoint && (
+          {illustrated && overviewBase && (
+            <image href={overviewBase} x={atlas.x} y={atlas.y} width={atlas.width} height={atlas.height}
+              preserveAspectRatio="none" data-map-art="act-one-overview" aria-hidden="true" pointerEvents="none" />
+          )}
+          {illustrated && regions.map(({ id }) => {
+            const url = overviewPatches[`../art/overview-regions/${id}.webp`];
+            const p = positions[id];
+            return url ? <image key={id} href={url} x={p.x - 48} y={p.y - 35} width="96" height="70"
+              preserveAspectRatio="none" data-map-art={id === "wizard_tower_outer" ? "tower" : undefined}
+              data-overview-landmark={id} aria-hidden="true" pointerEvents="none" /> : null;
+          })}
+          {towerPoint && (!illustrated || !overviewPatches["../art/overview-regions/wizard_tower_outer.webp"]) && (
             <image href={towerExterior} x={towerPoint.x + 54} y={towerPoint.y + 6}
               width="90" height="60" className="pixel-art" data-map-art="tower" aria-hidden="true" pointerEvents="none" />
           )}
 
+          <g className={illustrated ? "overview-routes" : undefined}>
           {edges.map((edge) => {
             const a = positions[edge.from];
             const b = positions[edge.to];
@@ -229,14 +248,16 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
             const edgeSpeed = travelSpeedMultiplier(g.state, g.content, edge.from);
             const routeTime = resolveTravelEdgeTime(g.state, g.content, edge.edge, edge.from);
             const effective = routeTime.effectiveTimeSec;
+            const onSelectedLeg = selectedEdge && (edge.from === selected?.id || edge.to === selected?.id) &&
+              (edge.from === loop.currentRegionId || edge.to === loop.currentRegionId);
             return (
-              <g key={`${edge.from}-${edge.to}`}>
-                <path d={`M ${a.x} ${a.y} Q ${c.x} ${c.y} ${b.x} ${b.y}`} fill="none" stroke="var(--border)" strokeWidth="5" strokeLinecap="round" />
-                <path d={`M ${a.x} ${a.y} Q ${c.x} ${c.y} ${b.x} ${b.y}`} fill="none" stroke="var(--accent-soft)" strokeWidth="1.5" strokeDasharray="7 8" opacity="0.75" />
-                <text x={mid.x} y={mid.y - 8} textAnchor="middle" fill="var(--text-dim)" fontSize="13">
+              <g key={`${edge.from}-${edge.to}`} data-on-itinerary={Boolean(onSelectedLeg)}>
+                <path className="overview-trail-base" d={`M ${a.x} ${a.y} Q ${c.x} ${c.y} ${b.x} ${b.y}`} fill="none" stroke="var(--border)" strokeWidth="5" strokeLinecap="round" />
+                <path className="overview-trail-line" d={`M ${a.x} ${a.y} Q ${c.x} ${c.y} ${b.x} ${b.y}`} fill="none" stroke="var(--accent-soft)" strokeWidth="1.5" strokeDasharray="7 8" opacity="0.75" />
+                {(!illustrated || onSelectedLeg) && <text className="overview-trail-label" x={mid.x} y={mid.y - 8} textAnchor="middle" fill="var(--text-dim)" fontSize="13">
                   {fmtLoopTime(effective)} · {edgeSpeed.toFixed(2)}×
-                </text>
-                {routeTime.activeLabel && (
+                </text>}
+                {routeTime.activeLabel && (!illustrated || onSelectedLeg) && (
                   <text x={mid.x} y={mid.y + 10} textAnchor="middle" fill="var(--accent)" fontSize="12">
                     {routeTime.activeLabel}
                   </text>
@@ -244,6 +265,7 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
               </g>
             );
           })}
+          </g>
 
           {regions.map((region) => {
             const p = positions[region.id];
@@ -257,6 +279,11 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
                 className="map-region-node"
                 transform={`translate(${p.x} ${p.y})`}
                 onClick={() => setSelectedId(region.id)}
+                onPointerUp={(event) => {
+                  // In-map gestures capture their pointers on the viewport. A plain tap
+                  // stays on this SVG node, including WebViews which omit a synthesized click.
+                  if (illustrated && event.pointerType === "touch" && event.isPrimary) setSelectedId(region.id);
+                }}
                 onKeyDown={(event) => {
                   if (event.key !== "Enter" && event.key !== " ") return;
                   event.preventDefault();
@@ -268,21 +295,23 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
                 aria-label={`${region.displayName}${isCurrent ? ", current location" : ""}${!reachable && !isCurrent ? ", route unavailable" : ""}${isMarked ? ", marked on your map" : ""}`}
                 style={{ cursor: "pointer", opacity: reachable || isCurrent ? 1 : 0.7 }}
               >
-                <circle className="map-hit-target" r="56" />
+                {illustrated ? <circle className="map-hit-target" r={actOneOverviewHitRadius} /> : <circle className="map-hit-target" r="56" />}
                 <circle
                   className="map-region-marker"
-                  r={isSelected ? 18 : 14}
+                  r={isSelected ? 21 : 16}
                   fill="var(--bg-raise2)"
                   stroke={isCurrent ? "var(--accent)" : "var(--accent-soft)"}
                   strokeWidth={isCurrent ? 4 : 2}
                 />
-                {isCurrent && <text y="5" textAnchor="middle" fill="var(--accent)" fontSize="15">◆</text>}
+                {isCurrent && <text className={illustrated ? "overview-current-mark" : undefined} y="5" textAnchor="middle" fill="var(--accent)" fontSize="15">◆</text>}
                 {isMarked && <text x="21" y="-8" fill="var(--accent)" fontSize="21" fontWeight="700" aria-hidden="true">★</text>}
                 {!reachable && !isCurrent && <text y="5" textAnchor="middle" fill="var(--text-dim)" fontSize="14">×</text>}
                 <text
                   className="map-region-label"
-                  y={region.id === "wizard_tower_outer" ? 34 : -25}
-                  textAnchor="middle"
+                  x={illustrated && p.x > 965 ? -21 : undefined}
+                  y={illustrated ? (["wizard_tower_outer", "wizard_tower_inner", "ridge_beacon", "old_mill"].includes(region.id) ? 40 : -36)
+                    : region.id === "wizard_tower_outer" ? 34 : -25}
+                  textAnchor={illustrated && p.x > 965 ? "end" : "middle"}
                   fill="var(--text)"
                   fontSize="14"
                   fontWeight="700"
@@ -302,7 +331,7 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
       </MapViewport>
 
       {regions.length > 1 && (
-        <label className="known-destinations">
+        <label className={`known-destinations${illustrated ? " act-one-destination" : ""}`}>
           <span>Known destinations</span>
           <select value={selected?.id ?? ""} onChange={(event) => setSelectedId(event.target.value)}>
             {regions.map((region) => <option key={region.id} value={region.id}>{region.displayName}</option>)}
