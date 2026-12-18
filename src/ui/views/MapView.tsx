@@ -6,7 +6,7 @@ import { findKnownRoute } from "../knownRoute";
 import { MapViewport } from "../maps/MapViewport";
 import towerExterior from "../art/tower/tower-exterior.png";
 import { ActOneOverviewArt } from "../maps/ActOneOverviewArt";
-import { actOneOverviewHitRadius, actOneOverviewPins } from "../maps/actOneOverviewLayout";
+import { actOneOverviewHitRadius, actOneOverviewPins, actOneTrailBend } from "../maps/actOneOverviewLayout";
 import "./actOneOverview.css";
 import { fmtLoopTime } from "../../engine/num";
 import { allConditionsMet } from "../../engine/conditions";
@@ -201,7 +201,8 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
     if (from && to && loop.activeTask.totalLoopSec > 0) {
       travelPercent = Math.max(0, Math.min(1, 1 - loop.activeTask.remainingLoopSec / loop.activeTask.totalLoopSec));
       travelRemaining = Math.max(0, loop.activeTask.remainingLoopSec);
-      travelDot = pointOnQuadratic(from, curveControl(from, to), to, travelPercent);
+      const bend = illustrated ? actOneTrailBend(loop.currentRegionId, loop.activeTask.id) : undefined;
+      travelDot = pointOnQuadratic(from, bend ?? curveControl(from, to), to, travelPercent);
     }
   }
 
@@ -239,7 +240,8 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
           {edges.map((edge) => {
             const a = positions[edge.from];
             const b = positions[edge.to];
-            const c = curveControl(a, b);
+            const bend = illustrated ? actOneTrailBend(edge.from, edge.to) : undefined;
+            const c = bend ?? curveControl(a, b);
             const mid = pointOnQuadratic(a, c, b, 0.5);
             const edgeSpeed = travelSpeedMultiplier(g.state, g.content, edge.from);
             const routeTime = resolveTravelEdgeTime(g.state, g.content, edge.edge, edge.from);

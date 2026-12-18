@@ -47,7 +47,7 @@ const miniatures: Record<string, Miniature> = {
   witch_clearing: { href: witchClearing, crop: "673 65 730 600", shape: "clearing", light: .89 },
   ridge_beacon: { href: ridgeBeacon, crop: "650 22 686 570", shape: "ridge" },
   old_mill: { href: oldMill, crop: "390 125 900 710", shape: "water" },
-  bell_relay: { href: bellRelay, crop: "165 130 930 740", shape: "water" },
+  bell_relay: { href: bellRelay, crop: "205 125 750 655", shape: "water" },
   slate_quarry: { href: slateQuarry, crop: "108 85 1320 780", shape: "ridge", light: .86 },
   charcoal_ring: { href: charcoalRing, crop: "243 147 1080 718", shape: "clearing" },
 };
@@ -76,8 +76,8 @@ export function ActOneOverviewArt({ knownRegionIds, positions }: {
         const art = miniatures[id];
         const point = positions[id];
         if (!art || !point) return null;
-        const width = 120 * (art.scale ?? 1);
-        const height = 100 * (art.scale ?? 1);
+        const width = 96 * (art.scale ?? 1);
+        const height = 74 * (art.scale ?? 1);
         const x = point.x - width / 2;
         const y = point.y - height * .65;
         const maskId = `${feather}-${id}`;
