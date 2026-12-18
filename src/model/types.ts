@@ -91,6 +91,9 @@ export interface ActiveTask {
   totalLoopSec: number;
   remainingLoopSec: number;
   animationCategory: string;
+  /** Remaining waypoints of an explicitly chosen familiar journey, after
+   * this leg. Persisted with the task so cancellation cannot leave a queue. */
+  familiarTravel?: { originRegionId: string; remainingRegionIds: string[] };
   /** Identifies the running stage. Only a successful preparation can start
    * the finish; the finishing task keeps the id for its progress display. */
   compoundActionId?: string;

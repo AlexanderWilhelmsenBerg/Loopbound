@@ -34,6 +34,7 @@ import {
   type EffectPolicy,
 } from "./EventEngine";
 import { createLoopState, regionKnown, regionUnlocked, settleLoop, xpForNextLevel } from "./LoopManager";
+import { findKnownRoute } from "./knownRoute";
 import {
   canSearchAgain,
   clampExactPracticeGain,
@@ -93,6 +94,14 @@ import {
 import type { SaveAdapter } from "../platform/saveAdapter";
 
 const SAVE_KEY = "loopbound-save-v1";
+const FAMILIAR_TRAVEL_VISITS = 3;
+
+export interface FamiliarTravelPlan {
+  /** Stops between the current area and requested destination. */
+  viaRegionIds: string[];
+  /** Current route estimate with normal practice applied after each leg. */
+  effectiveTimeSec: number;
+}
 const TICK_MS = 100; // single authoritative game clock (spec §4)
 
 export interface ActiveDialogue {
@@ -214,6 +223,9 @@ export class Game {
     ensureResourceDefaults(this.state, this.content);
     const task = state.loop.activeTask;
     const retiredTask = !state.loop.ended && !!task && !this.supportsSavedTask(task, state.loop.currentRegionId);
+    if (task?.familiarTravel && !this.validFamiliarTravelRest(task, state.loop.currentRegionId)) {
+      delete task.familiarTravel;
+    }
     if (!retiredTask && !state.loop.ended && task?.kind === "action") {
       const action = this.content.actions[task.id];
       const method = action.methods.find(m => m.id === task.methodId) ?? action.methods[0];
@@ -522,9 +534,16 @@ export class Game {
       let task = loop.activeTask;
       if (onlyTask && task !== onlyTask) return;
       if (task && task.kind !== "study" && task.remainingLoopSec <= 1e-6) {
+        const completedTask = task;
+        const completedFrom = loop.currentRegionId;
         loop.activeTask = null;
-        this.completeTask(task);
+        this.completeTask(completedTask);
         if (loop.ended) return;
+        if (completedTask.kind === "travel") {
+          evaluateEvents(this.ctx(), { kind: "tick" });
+          this.finishTravelArrival(completedTask, completedFrom);
+          if (remaining <= 1e-6 || loop.ended) return;
+        }
         task = loop.activeTask;
         if (onlyTask && task !== onlyTask) return;
       }
@@ -583,12 +602,14 @@ export class Game {
         if (loop.ended) return;
       }
 
+      let completedFrom: string | undefined;
       if (
         task &&
         task.kind !== "study" &&
         loop.activeTask === task &&
         task.remainingLoopSec <= 1e-6
       ) {
+        if (task.kind === "travel") completedFrom = loop.currentRegionId;
         loop.activeTask = null;
         this.completeTask(task);
         if (loop.ended) return;
@@ -597,6 +618,7 @@ export class Game {
       this.tickGenerators(step);
       // Legacy threshold/tick events intentionally remain post-completion.
       evaluateEvents(this.ctx(), { kind: "tick" });
+      if (completedFrom !== undefined && task) this.finishTravelArrival(task, completedFrom);
     }
   }
 
@@ -1772,11 +1794,94 @@ export class Game {
 
   // ---- travel (route graph, spec §6.6) ----------------------------------------
 
+  /** Genuine completed arrivals, not standing here at reset, cancelled
+   * departures, survey percentages, or historic departure-based mastery. */
+  regionVisitCount(regionId: string): number {
+    const visits = this.state.persistent.progress[`travel:arrivals:${regionId}`];
+    return Number.isFinite(visits) ? Math.min(FAMILIAR_TRAVEL_VISITS, Math.max(0, Math.floor(visits))) : 0;
+  }
+
+  familiarTravelTo(regionId: string): FamiliarTravelPlan | null {
+    const { currentRegionId } = this.state.loop;
+    if (this.regionVisitCount(currentRegionId) < FAMILIAR_TRAVEL_VISITS ||
+      this.regionVisitCount(regionId) < FAMILIAR_TRAVEL_VISITS ||
+      this.content.regions[currentRegionId]?.travelEdges?.some(edge => edge.toRegionId === regionId)) return null;
+    const route = findKnownRoute(this.state, this.content, regionId);
+    if (route.length < 2) return null;
+    // Estimate without triggering world events. Once walking, re-resolve each
+    // leg after its real arrival; story changes can alter the itinerary/time.
+    const state: GameState = {
+      ...this.state,
+      loop: { ...this.state.loop, repsThisLoop: { ...this.state.loop.repsThisLoop } },
+    };
+    let effectiveTimeSec = 0;
+    for (const to of route) {
+      const from = state.loop.currentRegionId;
+      const edge = this.content.regions[from].travelEdges.find(candidate => candidate.toRegionId === to)!;
+      const duration = resolveTravelEdgeTime(state, this.content, edge, from).effectiveTimeSec;
+      effectiveTimeSec += duration;
+      state.loop.inLoopClockSec += duration;
+      state.loop.currentRegionId = to;
+      this.recordTravelPractice(state, from);
+    }
+    return { viaRegionIds: route.slice(0, -1), effectiveTimeSec };
+  }
+
   travelTo(regionId: string): boolean {
     const loop = this.state.loop;
     if (loop.ended || loop.activeTask || this.forcedActionId()) return false;
+    if (this.content.regions[loop.currentRegionId]?.travelEdges?.some(edge => edge.toRegionId === regionId)) {
+      return this.startTravelLeg(regionId);
+    }
+    if (this.simPaused() || this.activeDialogue) return false;
+    const plan = this.familiarTravelTo(regionId);
+    if (!plan) return false;
+    const [first, ...rest] = [...plan.viaRegionIds, regionId];
+    return this.startTravelLeg(first, { originRegionId: loop.currentRegionId, remainingRegionIds: rest });
+  }
+
+  protected recordTravelPractice(_state: GameState, _fromRegionId: string): void {
+    // Game-specific mastery is supplied by the Loopbound engine.
+  }
+
+  private validFamiliarTravelRest(task: ActiveTask, fromRegionId: string): boolean {
+    const route = task.familiarTravel;
+    if (!route || !Array.isArray(route.remainingRegionIds) || route.remainingRegionIds.length < 1 ||
+      route.remainingRegionIds.length > 64 || !Object.prototype.hasOwnProperty.call(this.content.regions, route.originRegionId)) return false;
+    const places = [task.id, ...route.remainingRegionIds];
+    if (new Set(places).size !== places.length ||
+      places.includes(route.originRegionId) ||
+      this.regionVisitCount(route.originRegionId) < FAMILIAR_TRAVEL_VISITS ||
+      this.regionVisitCount(places[places.length - 1]) < FAMILIAR_TRAVEL_VISITS) return false;
+    return route.remainingRegionIds.every((to, i) =>
+      to !== fromRegionId &&
+      this.content.regions[places[i]]?.travelEdges?.some(edge => edge.toRegionId === to) &&
+      regionKnown(this.state, this.content, to) && regionUnlocked(this.state, this.content, to));
+  }
+
+  private finishTravelArrival(task: ActiveTask, fromRegionId: string): void {
+    const loop = this.state.loop;
+    if (loop.ended || loop.currentRegionId !== task.id) return;
+    const visits = this.regionVisitCount(task.id);
+    if (visits < FAMILIAR_TRAVEL_VISITS) this.state.persistent.progress[`travel:arrivals:${task.id}`] = visits + 1;
+    this.recordTravelPractice(this.state, fromRegionId);
+
+    if (!task.familiarTravel) return;
+    const [next, ...rest] = task.familiarTravel.remainingRegionIds;
+    if (loop.activeTask || this.forcedActionId() || this.simPaused() || this.activeDialogue ||
+      !this.validFamiliarTravelRest(task, task.id)) {
+      this.log("Your familiar journey stops here. Choose your next leg when ready.");
+      return;
+    }
+    this.startTravelLeg(next, rest.length > 0
+      ? { originRegionId: task.familiarTravel.originRegionId, remainingRegionIds: rest }
+      : undefined);
+  }
+
+  protected startTravelLeg(regionId: string, familiarTravel?: ActiveTask["familiarTravel"]): boolean {
+    const loop = this.state.loop;
     const from = this.content.regions[loop.currentRegionId];
-    const edge = from?.travelEdges.find((e) => e.toRegionId === regionId);
+    const edge = from?.travelEdges?.find((e) => e.toRegionId === regionId);
     if (!edge || !regionUnlocked(this.state, this.content, regionId)) return false;
 
     this.reconcileRoutineSurvivalSupplies();
@@ -1796,6 +1901,7 @@ export class Game {
       totalLoopSec: durationSec,
       remainingLoopSec: durationSec,
       animationCategory: "travel_walk",
+      ...(familiarTravel ? { familiarTravel } : {}),
     };
     evaluateEvents(this.ctx(), { kind: "travelStarted", fromRegionId, toRegionId: regionId });
     this.notify();

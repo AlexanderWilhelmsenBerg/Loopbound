@@ -209,6 +209,16 @@ function repair(state: GameState): void {
     }
 
     state.loop.actionQueue = repairActionQueue(state.loop.actionQueue);
+    const travelTask = state.loop.activeTask;
+    if (travelTask?.familiarTravel !== undefined) {
+      const route = travelTask.familiarTravel;
+      if (travelTask.kind !== "travel" || !route ||
+        typeof route.originRegionId !== "string" || !Array.isArray(route.remainingRegionIds) ||
+        route.remainingRegionIds.length < 1 || route.remainingRegionIds.length > 64 ||
+        route.remainingRegionIds.some(id => typeof id !== "string" || !id)) {
+        delete travelTask.familiarTravel;
+      }
+    }
     if (state.loop.interruptedAction === undefined) state.loop.interruptedAction = null;
     if (state.loop.activeTask?.workGainUnits !== undefined &&
       (!Number.isFinite(state.loop.activeTask.workGainUnits) || state.loop.activeTask.workGainUnits <= 0)) {
