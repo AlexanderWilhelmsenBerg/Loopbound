@@ -5,6 +5,7 @@ import { campRouteAdvisory, orchardAfterTheRaid } from "../worldIntel";
 import { findKnownRoute } from "../knownRoute";
 import { MapViewport } from "../maps/MapViewport";
 import towerExterior from "../art/tower/tower-exterior.png";
+import { ActOneOverviewArt } from "../maps/ActOneOverviewArt";
 import { actOneOverviewHitRadius, actOneOverviewPins } from "../maps/actOneOverviewLayout";
 import "./actOneOverview.css";
 import { fmtLoopTime } from "../../engine/num";
@@ -22,8 +23,6 @@ interface Point { x: number; y: number }
 
 import atlas from "../maps/routeAtlas.json";
 
-const overviewBase = Object.values(import.meta.glob<string>("../art/act-i-overview.webp", { eager: true, query: "?url", import: "default" }))[0];
-const overviewPatches = import.meta.glob<string>("../art/overview-regions/*.webp", { eager: true, query: "?url", import: "default" });
 
 const ACTION_TYPE_ORDER = [
   "Explore", "Search", "Gather", "Hunt", "Combat", "Craft", "Study", "Train",
@@ -105,6 +104,13 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
     ? findKnownRoute(g.state, g.content, selected.id)
     : [];
   const nextLeg = mappedRoute[0] ? g.content.regions[mappedRoute[0]] : undefined;
+  const familiarRoute = illustrated && selected && !selectedEdge ? g.familiarTravelTo(selected.id) : null;
+  const itinerary = familiarRoute && selected ? [loop.currentRegionId, ...familiarRoute.viaRegionIds, selected.id] : [];
+  const itineraryEdges = new Set(itinerary.slice(1).map((id, i) => [itinerary[i], id].sort().join("::")));
+  const itineraryWarnings = itinerary.slice(1).flatMap((id) => {
+    const warning = g.arrivalWarning(id) ?? campRouteAdvisory(g, id);
+    return warning ? [`${g.content.regions[id].displayName}: ${warning}`] : [];
+  });
   const selectedExertion = selectedEdge ? resolveActionSemantics(selectedEdge).exertion : null;
   const selectedAdvisory =
     selectedEdge && selectedExertion
@@ -223,18 +229,8 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
           </defs>
           <rect x={atlas.x} y={atlas.y} width={atlas.width} height={atlas.height} fill="url(#map-grid)" />
 
-          {illustrated && overviewBase && (
-            <image href={overviewBase} x={atlas.x} y={atlas.y} width={atlas.width} height={atlas.height}
-              preserveAspectRatio="none" data-map-art="act-one-overview" aria-hidden="true" pointerEvents="none" />
-          )}
-          {illustrated && regions.map(({ id }) => {
-            const url = overviewPatches[`../art/overview-regions/${id}.webp`];
-            const p = positions[id];
-            return url ? <image key={id} href={url} x={p.x - 48} y={p.y - 35} width="96" height="70"
-              preserveAspectRatio="none" data-map-art={id === "wizard_tower_outer" ? "tower" : undefined}
-              data-overview-landmark={id} aria-hidden="true" pointerEvents="none" /> : null;
-          })}
-          {towerPoint && (!illustrated || !overviewPatches["../art/overview-regions/wizard_tower_outer.webp"]) && (
+          {illustrated && <ActOneOverviewArt knownRegionIds={regions.map(region => region.id)} positions={positions} />}
+          {towerPoint && !illustrated && (
             <image href={towerExterior} x={towerPoint.x + 54} y={towerPoint.y + 6}
               width="90" height="60" className="pixel-art" data-map-art="tower" aria-hidden="true" pointerEvents="none" />
           )}
@@ -250,8 +246,9 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
             const effective = routeTime.effectiveTimeSec;
             const onSelectedLeg = selectedEdge && (edge.from === selected?.id || edge.to === selected?.id) &&
               (edge.from === loop.currentRegionId || edge.to === loop.currentRegionId);
+            const onItinerary = onSelectedLeg || itineraryEdges.has([edge.from, edge.to].sort().join("::"));
             return (
-              <g key={`${edge.from}-${edge.to}`} data-on-itinerary={Boolean(onSelectedLeg)}>
+              <g key={`${edge.from}-${edge.to}`} data-on-itinerary={Boolean(onItinerary)}>
                 <path className="overview-trail-base" d={`M ${a.x} ${a.y} Q ${c.x} ${c.y} ${b.x} ${b.y}`} fill="none" stroke="var(--border)" strokeWidth="5" strokeLinecap="round" />
                 <path className="overview-trail-line" d={`M ${a.x} ${a.y} Q ${c.x} ${c.y} ${b.x} ${b.y}`} fill="none" stroke="var(--accent-soft)" strokeWidth="1.5" strokeDasharray="7 8" opacity="0.75" />
                 {(!illustrated || onSelectedLeg) && <text className="overview-trail-label" x={mid.x} y={mid.y - 8} textAnchor="middle" fill="var(--text-dim)" fontSize="13">
@@ -435,12 +432,33 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
           )}
           {selected.id !== loop.currentRegionId && selectedUnlocked && !selectedEdge && (
             <div className="route-execute" style={{ marginTop: 8 }}>
-              {nextLeg ? (
+              {familiarRoute ? (
+                <>
+                  <p className="act-one-itinerary" id="familiar-route-details">
+                    <strong>Familiar journey:</strong> {itinerary.map(id => g.content.regions[id].displayName).join(" → ")}.
+                    You walk each leg. A blocked path or encounter can stop you along the way.
+                  </p>
+                  {itineraryWarnings.length > 0 && <ul className="health-risk-tag" aria-label="Known journey warnings">
+                    {itineraryWarnings.map(warning => <li key={warning}>{warning}</li>)}
+                  </ul>}
+                  <button type="button" aria-describedby="familiar-route-details" disabled={busy || travelBlockedByForcedAction}
+                    onClick={() => g.travelTo(selected.id)}>
+                    Travel to {selected.displayName} · {fmtLoopTime(familiarRoute.effectiveTimeSec)}
+                  </button>
+                  {travelBlockedByForcedAction && <div className="hint">Resolve {g.template(forcedAction!.displayName)} before leaving.</div>}
+                </>
+              ) : nextLeg ? (
                 <>
                   <div className="hint">
                     Known route: {mappedRoute.map((id) => g.content.regions[id].displayName).join(" → ")}.
                     Take one leg at a time.
                   </div>
+                  {illustrated && (g.regionVisitCount(loop.currentRegionId) < 3 || g.regionVisitCount(selected.id) < 3) && (
+                    <p className="dim act-one-itinerary">After three arrivals at both ends, you can walk the whole route in one go.
+                      {" "}{current?.displayName}: {Math.min(g.regionVisitCount(loop.currentRegionId), 3)}/3.
+                      {" "}{selected.displayName}: {Math.min(g.regionVisitCount(selected.id), 3)}/3.
+                    </p>
+                  )}
                   <button className="small" type="button" onClick={() => {
                     focusRouteDetails.current = true;
                     setSelectedId(nextLeg.id);
