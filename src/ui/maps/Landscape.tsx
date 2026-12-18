@@ -120,22 +120,15 @@ export const Landscape = memo(function Landscape({layout,conditions}: {layout: A
       </g>
     </g>}
     {layout.terrain === "wizard_tower_outer.webp" && !seen.has("poi_tower_dry_cistern") &&
-      <g transform={`scale(${36 / 1536})`}><CisternCover href={terrainHref} /></g>}
-
+      <g transform={`scale(${36 / 1536})`} data-map-overlay="cistern-stone-cover">
+        <defs><clipPath id={id + "cistern-cover"}>
+          <path d="M1245 432 1251 413 1267 402 1293 398 1318 399 1336 405 1352 413 1356 426 1342 438 1318 446 1294 448 1265 441Z" />
+        </clipPath></defs>
+        <g clipPath={`url(#${id}cistern-cover)`}>
+          <image href={terrainHref} width="1536" height="1024" x="155" y="20" className="pixel-art" />
+        </g>
+      </g>}
     <g data-map-layer="paths">{layout.trails.filter(visible).map(trail => <Trail key={trail.when} {...trail} />)}</g>
     <g data-map-layer="landmarks">{items.map((item,i) => <Sprite key={i} item={item} id={id} />)}</g>
   </>;
 });
-
-// The same carved-stone patch conceals the uncharted cistern in both maps.
-export function CisternCover({ href }: { href: string }) {
-  const clip = useId();
-  return <g data-map-overlay="cistern-stone-cover">
-    <defs><clipPath id={clip}>
-      <path d="M1245 432 1251 413 1267 402 1293 398 1318 399 1336 405 1352 413 1356 426 1342 438 1318 446 1294 448 1265 441Z" />
-    </clipPath></defs>
-    <g clipPath={`url(#${clip})`}>
-      <image href={href} width="1536" height="1024" x="155" y="20" className="pixel-art" />
-    </g>
-  </g>;
-}

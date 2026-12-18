@@ -209,11 +209,6 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
     }
   }
 
-  const overviewPaths = illustrated ? edges.flatMap(({ from, to }) => {
-    const points = actOneTrailPoints(from, to, positions[from], positions[to]);
-    return points ? [atlasTrailPath(points)] : [];
-  }) : [];
-
   return (
     <div className="view">
       <h2 className="screen-title">Routes</h2>
@@ -238,7 +233,7 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
           </defs>
           <rect x={atlas.x} y={atlas.y} width={atlas.width} height={atlas.height} fill="url(#map-grid)" />
 
-          {illustrated && <ActOneOverviewArt knownRegionIds={regions.map(region => region.id)} positions={positions} paths={overviewPaths} state={g.state} content={g.content} />}
+          {illustrated && <ActOneOverviewArt knownRegionIds={regions.map(region => region.id)} />}
           {towerPoint && !illustrated && (
             <image href={towerExterior} x={towerPoint.x + 54} y={towerPoint.y + 6}
               width="90" height="60" className="pixel-art" data-map-art="tower" aria-hidden="true" pointerEvents="none" />
@@ -260,7 +255,7 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
               (edge.from === loop.currentRegionId || edge.to === loop.currentRegionId);
             const onItinerary = onSelectedLeg || itineraryEdges.has([edge.from, edge.to].sort().join("::"));
             return (
-              <g key={`${edge.from}-${edge.to}`} data-on-itinerary={Boolean(onItinerary)} data-overview-drawn={Boolean(points)}>
+              <g key={`${edge.from}-${edge.to}`} data-on-itinerary={Boolean(onItinerary)}>
                 <path className="overview-trail-base" d={routePath} fill="none" stroke="var(--border)" strokeWidth="5" strokeLinecap="round" />
                 <path className="overview-trail-line" d={routePath} fill="none" stroke="var(--accent-soft)" strokeWidth="1.5" strokeDasharray="7 8" opacity="0.75" />
                 {(!illustrated || onSelectedLeg) && <text className="overview-trail-label" x={mid.x} y={mid.y - 8} textAnchor="middle" fill="var(--text-dim)" fontSize="13">

@@ -54,25 +54,25 @@ export function actOneTrailBend(from: string, to: string): AtlasPoint | undefine
 }
 
 type AtlasPair = readonly [number, number];
-// Gates/trailheads from the original pictures, with junctions between them.
+// Trail waypoints trace the painted atlas paths, where geography permits.
 // Ordered by alphabetic region ID, the same as the route-edge key.
 const areaTrailWaypoints: Readonly<Record<string, readonly AtlasPair[]>> = {
-  "orchard_gate::orchard_row": [[348,383],[313,408],[277,443],[253,450],[234,448],[234,437]],
-  "briar_lane::orchard_gate": [[415,232],[435,255],[409,301],[386,335]],
-  "briar_lane::creek_ford": [[456,205],[468,211],[465,247],[502,270]],
-  "creek_ford::fallen_oak": [[551,268],[559,233],[578,203],[601,194]],
-  "amulet_hollow::fallen_oak": [[689,329],[667,308],[670,265],[649,229],[671,201]],
-  "amulet_hollow::village_bellhollow": [[689,329],[659,349],[629,387],[587,413],[550,449]],
-  "forest_path::village_bellhollow": [[755,215],[731,249],[690,276],[632,285],[587,335],[551,372],[496,414]],
-  "amulet_hollow::forest_path": [[755,327],[769,298],[765,256],[755,215]],
-  "bell_relay::village_bellhollow": [[601,432],[580,441],[549,449]],
-  "old_mill::village_bellhollow": [[760,473],[776,483],[766,511],[704,518],[655,519],[576,525],[496,486]],
-  "forest_path::ridge_beacon": [[812,173],[822,158],[817,131],[783,103],[751,84]],
-  "bandit_camp::forest_path": [[973,238],[949,237],[919,211],[871,205],[827,190]],
-  "forest_path::witch_clearing": [[827,196],[857,224],[860,249],[868,301],[919,326],[956,366],[979,409],[1005,413]],
-  "forest_path::wizard_tower_outer": [[812,173],[848,153],[876,150],[914,158],[942,136]],
-  "forest_path::slate_quarry": [[785,219],[801,252],[805,294],[794,330],[807,373],[830,440]],
-  "charcoal_ring::forest_path": [[864,307],[854,293],[842,264],[825,233],[809,216]],
+  "orchard_gate::orchard_row": [[364,358],[349,376],[328,390],[302,405],[285,427],[266,440],[242,445]],
+  "briar_lane::orchard_gate": [[428,227],[427,249],[417,274],[403,299],[391,326],[376,349]],
+  "briar_lane::creek_ford": [[438,218],[455,204],[465,213],[464,246],[477,264],[494,277],[511,286]],
+  "creek_ford::fallen_oak": [[520,285],[543,275],[558,259],[566,231],[576,210],[597,199],[618,190]],
+  "amulet_hollow::fallen_oak": [[701,327],[678,324],[672,304],[669,288],[675,268],[665,251],[656,233],[649,207]],
+  "amulet_hollow::village_bellhollow": [[705,333],[684,326],[669,337],[652,358],[636,379],[604,410],[576,429],[549,450]],
+  "forest_path::village_bellhollow": [[797,207],[770,219],[742,246],[713,260],[676,276],[638,287],[611,304],[590,327],[562,355],[535,385],[509,402],[493,426]],
+  "amulet_hollow::forest_path": [[698,329],[674,318],[671,301],[669,282],[698,270],[731,252],[757,227],[782,212],[797,205]],
+  "bell_relay::village_bellhollow": [[617,426],[598,431],[569,446],[544,453]],
+  "old_mill::village_bellhollow": [[753,478],[761,495],[748,511],[718,520],[680,525],[645,524],[604,517],[563,507],[528,489],[502,481]],
+  "forest_path::ridge_beacon": [[809,190],[815,161],[815,132],[798,115],[769,97],[757,81],[770,67],[792,60]],
+  "bandit_camp::forest_path": [[995,235],[966,240],[942,230],[918,216],[892,206],[858,200],[837,190],[814,189]],
+  "forest_path::witch_clearing": [[812,193],[838,205],[852,225],[865,256],[868,283],[885,303],[916,319],[946,343],[961,365],[971,393],[989,403],[1011,395]],
+  "forest_path::wizard_tower_outer": [[808,190],[823,169],[846,157],[881,153],[910,149],[932,134],[945,119],[943,103]],
+  "forest_path::slate_quarry": [[792,223],[786,241],[797,261],[800,283],[805,312],[811,345],[819,377],[829,406],[841,427],[864,424]],
+  "charcoal_ring::forest_path": [[882,286],[872,274],[865,246],[851,221],[843,208],[826,198],[807,193]],
 };
 
 export function actOneTrailPoints(from: string, to: string, a: AtlasPoint, b: AtlasPoint): AtlasPoint[] | undefined {

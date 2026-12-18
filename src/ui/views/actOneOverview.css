@@ -19,18 +19,19 @@
 .act-one-overview .map-region-node:focus-visible .map-hit-target { stroke: #fff1bd; }
 .act-one-overview .overview-current-mark { pointer-events: none; fill: #ffdb7e; }
 .act-one-overview .overview-routes { pointer-events: none; }
-.act-one-overview .overview-trail-base { stroke: #33261a; stroke-width: 5px; opacity: .76; }
+.act-one-overview .overview-trail-base { stroke: #33261a; stroke-width: 4px; opacity: .56; }
 .act-one-overview .overview-trail-line {
   stroke: #d4ae71;
   stroke-width: 2.35px;
-  stroke-dasharray: none;
+  stroke-dasharray: 3 5;
   stroke-linecap: round;
-  opacity: .82;
+  opacity: .8;
 }
 .act-one-overview [data-on-itinerary="true"] > .overview-trail-base { stroke-width: 7px; opacity: .94; }
 .act-one-overview [data-on-itinerary="true"] > .overview-trail-line {
   stroke: #ffe2a0;
   stroke-width: 4px;
+  stroke-dasharray: none;
   opacity: 1;
 }
 
@@ -48,12 +49,3 @@
   margin-block: 0 0.45rem;
   line-height: 1.55;
 }
-/* Authored terrain trails meet the tile edges under the atlas art.
-   Only a selected itinerary needs an extra line across the illustrations. */
-.act-one-overview [data-overview-drawn="true"][data-on-itinerary="false"] > path {
-  opacity: 0;
-}
-
-/* Full-resolution pixel art needs browser resampling at atlas thumbnail sizes;
-   nearest-neighbor is still used in the full local map. */
-.act-one-overview [data-overview-landmark] image { image-rendering: auto; }
