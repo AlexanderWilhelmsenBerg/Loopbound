@@ -21,7 +21,12 @@ export const actOneOverviewPins: Readonly<Record<string, AtlasPoint>> = {
   charcoal_ring: { x: 898, y: 283 },
 };
 
-export const actOneOverviewHitRadius = 41;
+// Bigger tap targets in open space without borrowing a neighbor's hit area.
+export function actOneOverviewHitRadius(point: AtlasPoint, others: readonly AtlasPoint[]): number {
+  const nearest = Math.min(...others.filter((other) => other !== point)
+    .map((other) => Math.hypot(other.x - point.x, other.y - point.y)));
+  return Math.min(70, (nearest - 2) / 2);
+}
 
 // These bend across the drawn valley instead of cutting straight over ridges
 // and creek banks. Each key is a sorted pair of actual travel-edge endpoints.

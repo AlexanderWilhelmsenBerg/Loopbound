@@ -77,6 +77,7 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
     positions[region.id] = (illustrated ? actOneOverviewPins[region.id] : undefined) ?? region.mapPosition ?? fallbackPoint(index);
   });
 
+  const overviewPoints = illustrated ? Object.values(positions) : [];
   const towerPoint = positions.wizard_tower_outer;
   const [selectedId, setSelectedId] = useState(initialRegionId ?? loop.currentRegionId);
   const focusRouteDetails = useRef(initialRegionId !== undefined);
@@ -303,7 +304,7 @@ export function MapView({ initialRegionId, onOpenJournal }: { initialRegionId?: 
                 aria-label={`${region.displayName}${isCurrent ? ", current location" : ""}${!reachable && !isCurrent ? ", route unavailable" : ""}${isMarked ? ", marked on your map" : ""}`}
                 style={{ cursor: "pointer", opacity: reachable || isCurrent ? 1 : 0.7 }}
               >
-                {illustrated ? <circle className="map-hit-target" r={actOneOverviewHitRadius} /> : <circle className="map-hit-target" r="56" />}
+                {illustrated ? <circle className="map-hit-target" r={actOneOverviewHitRadius(p, overviewPoints)} /> : <circle className="map-hit-target" r="56" />}
                 <circle
                   className="map-region-marker"
                   r={isSelected ? 21 : 16}
