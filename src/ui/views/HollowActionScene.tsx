@@ -55,6 +55,7 @@ export function HollowActionScene({ scene, onBack }: {
   const headingId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const dialogueOpen = g.activeDialogue !== null;
+  const activeActionId = task?.id;
   const reducedMotion = useReducedMotion();
   const atSpring = location === "spring";
   const cue = task?.animationCategory ?? "ready";
@@ -68,7 +69,7 @@ export function HollowActionScene({ scene, onBack }: {
     if (dialogueOpen || !heading.current) return;
     heading.current.focus({ preventScroll: true });
     heading.current.scrollIntoView({ block: "start" });
-  }, [location, dialogueOpen]);
+  }, [location, dialogueOpen, activeActionId]);
 
   return (
     <section className="hollow-action-scene" aria-labelledby={headingId}

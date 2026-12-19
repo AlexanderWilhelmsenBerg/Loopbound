@@ -44,6 +44,7 @@ for (const [method, cue, status] of [
 ]) {
   test(`the forced sentry scene stages ${method} through the existing encounter`, async ({ page }) => {
     const { save, load } = await start(page, "girl");
+    if (method === "Evocation") await page.setViewportSize({ width: 844, height: 390 });
     stageHollow(save);
     save.flags.skill_shadowstep_known = true;
     save.flags.school_evocation_known = true;
@@ -68,6 +69,7 @@ for (const [method, cue, status] of [
     if (method === "Evocation") await expect(row.getByText("6 Mana").first()).toBeVisible();
     await row.getByRole("button", { name: "Do it — " + method, exact: true }).click();
     await expect(watch).toHaveAttribute("data-scene-cue", cue);
+    await expect(watch.getByRole("heading", { name: "The Western Watch" })).toBeFocused();
     await expect(watch.getByRole("status")).toHaveText(status);
     await expect(watch.locator('[data-character-variant="girl"]')).toBeVisible();
     await expect(watch.locator('[data-scene-sprite="wren"]')).toBeVisible();
