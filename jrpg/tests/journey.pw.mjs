@@ -307,3 +307,24 @@ test("a WebView without worker canvases still animates the camp", async ({ page 
   const first = await patches(field, fire);
   await expect.poll(() => patches(field, fire)).not.toEqual(first);
 });
+
+test("the Lost Court cascade flows beside fixed masonry", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await start(page);
+  await loadAt(page, {
+    zone: "ruins",
+    position: { x: 1365, y: 490 },
+    memory: { pack: true, print: true, quiet: false, passage: true, flame: false },
+  });
+  const field = page.locator('canvas[data-field="ruins"]');
+  await expect(field).toHaveAttribute("data-scenery", "worker");
+  // The lower falls and the bare stone between the two hanging vines.
+  const areas = [
+    [490, 83, 25, 24],
+    [672, 118, 19, 17],
+  ];
+  const first = await patches(field, areas);
+  await expect
+    .poll(async () => (await patches(field, areas)).map((v, i) => v !== first[i]))
+    .toEqual([true, false]);
+});

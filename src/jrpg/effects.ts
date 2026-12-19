@@ -1,3 +1,4 @@
+import { braziers, campfire, courtFalls, springFall } from "./maps/landmarks";
 import type { Point } from "./content";
 import { surface, scenery, WIDTH, HEIGHT, LEAVES, POOL, FALL, type Landscape } from "./scenery";
 
@@ -195,11 +196,9 @@ function render(art: Art, out: Uint32Array, box: Screen, scene: Landscape, t: nu
       }
     }
   }
-  if (scene === "hollow") hearth(out, source, box, 779, 660, t);
-  if (scene === "watch") {
-    hearth(out, source, box, 115, 167, t, true);
-    hearth(out, source, box, 338, 167, t + 0.65, true);
-  }
+  if (scene === "hollow") hearth(out, source, box, campfire.x, campfire.y, t);
+  if (scene === "watch")
+    braziers.forEach(({ x, y }, i) => hearth(out, source, box, x, y, t + i * 0.65, true));
 }
 
 // Keep the previous map ready for the return from a cut-in. Bound the
@@ -240,17 +239,18 @@ export function paint({ scene, box, time: t }: Request, image?: CanvasImageSourc
   ctx.save();
   ctx.scale(1 / step, 1 / step);
   ctx.translate(-box.x, -box.y);
-  if (scene === "hollow" && box.x + width > 1310 && box.y < 310) splash(ctx, art, 1399, 264, 72, t);
-  if (scene === "ruins" && box.x + width > 1170 && box.y < 440) {
-    splash(ctx, art, 1329, 320, 36, t);
-    splash(ctx, art, 1240, 406, 28, t + 0.21);
+  if (scene === "hollow") {
+    const { x, y, spray } = springFall;
+    if (box.x + width > x - spray && box.y < y + spray) splash(ctx, art, x, y, spray, t);
+    sparks(ctx, campfire.x, campfire.y, t);
+  }
+  if (scene === "ruins") {
+    for (const { x, y, spray } of courtFalls)
+      if (spray && box.x + width > x - spray && box.y < y + spray)
+        splash(ctx, art, x, y, spray, t + y * 0.013);
   }
   if (scene === "spring") splash(ctx, art, 1174, 539, 138, t);
-  if (scene === "hollow") sparks(ctx, 779, 660, t);
-  if (scene === "watch") {
-    sparks(ctx, 115, 167, t);
-    sparks(ctx, 338, 167, t + 0.65);
-  }
+  if (scene === "watch") braziers.forEach(({ x, y }, i) => sparks(ctx, x, y, t + i * 0.65));
   ctx.restore();
   return ctx.canvas;
 }

@@ -1,10 +1,10 @@
 import type { Point, Zone } from "./content";
 
 type Outline = [number, number][];
-// Trace the ground at foot level, clockwise around the edge of each 1536×1024
-// plate. Interior rings cut out solid props. High foliage is not a floor.
+// World coordinates at foot level. Both the artist and navigation use these
+// boundaries. Interior rings cut out the footprints of solid props.
 // prettier-ignore
-const outlines: Record<Zone, Outline[]> = {
+export const outlines: Record<Zone, Outline[]> = {
  hollow: [
   [
    [10,486],[72,490],[156,520],[208,526],[272,524],[306,510],[325,490],

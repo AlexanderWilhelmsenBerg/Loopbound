@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { drawMap } from "../src/jrpg/maps/draw";
+import { CURRENT, FALL, HEIGHT, LEAVES, POOL, WIDTH } from "../src/jrpg/scenery";
 import { places, type Place } from "../src/jrpg/content";
 import {
   approach,
@@ -232,4 +234,37 @@ describe("The Hollow standalone chapter", () => {
     expect(readSave(JSON.stringify({ ...s, zone: "ruins", position: { x: 774, y: 255 } }))).toBeNull();
     expect(readSave(JSON.stringify({ ...s, position: { x: 0, y: 0 } }))).toBeNull();
   });
+});
+
+describe("Code-drawn exploration fields", () => {
+  for (const zone of ["hollow", "watch", "ruins"] as const) {
+    it(`${zone} keeps the trail dry and assigns motion to the visible objects`, () => {
+      const { material, color } = drawMap(zone);
+      expect(color.length).toBe(WIDTH * HEIGHT);
+      expect(color.includes(0)).toBe(false);
+      expect(material.includes(LEAVES)).toBe(true);
+      expect(material.includes(FALL)).toBe(true);
+      for (let i = 0; i < material.length; i++) {
+        if (material[i] < POOL) continue;
+        const point = { x: i % WIDTH, y: Math.floor(i / WIDTH) };
+        if (walkable(zone, point)) throw new Error(`Water on walkable ${zone} at ${point.x}, ${point.y}`);
+      }
+      const at = (x: number, y: number) => material[y * WIDTH + x];
+      if (zone === "hollow") {
+        expect(at(1275, 278)).toBe(0);
+        expect(at(1300, 346)).toBe(POOL);
+        expect(at(1400, 228)).toBe(FALL);
+        expect(at(916, 654)).toBe(0);
+        expect(at(929, 773)).toBe(0);
+      } else if (zone === "watch") {
+        expect(at(755, 460)).toBe(CURRENT);
+        expect(at(775, 580)).toBe(0);
+        expect(at(459, 579)).toBe(0);
+      } else {
+        expect(at(1245, 385)).toBe(FALL);
+        expect(at(1367, 454)).toBe(0);
+        expect(at(767, 565)).toBe(0);
+      }
+    }, 20000);
+  }
 });

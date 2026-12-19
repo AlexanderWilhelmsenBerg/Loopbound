@@ -51,22 +51,40 @@ after confirmation.
 
 ## Field layout
 
-Three 1536 × 1024 illustrations use a following camera. Author exits, clues and dialogue
-in `src/jrpg/content.ts`. Trace traversable ground in `src/jrpg/ground.ts` with an outer
-outline and interior cutouts for solid props. Stick, keyboard and tap paths must fit
-the character’s footprint along the entire step. Keep the Lost Court on its own plate. No part should be visible from the Hollow.
-Use `tests/hollow-jrpg.test.ts` to verify a changed path reaches the intended entrances.
+The Hollow, Western Watch and Lost Court are separate 1536 × 1024 fields with a
+following camera. The Lost Court stays hidden until the player finds the passage.
+Author exits, clues and dialogue in `src/jrpg/content.ts`. The outer outlines in
+`src/jrpg/ground.ts` guide both the terrain drawing and the walkable footprint.
+Interior cutouts keep the hero off solid props. When moving a prop, move its cutout
+and any interaction point with it. Stick, keyboard and tap paths must fit the
+character’s footprint along the entire step.
+
+### Editing the maps
+
+- Start in `src/jrpg/maps/draw.ts`. It paints the ground, forest and water, keeps
+  the trail clear and then adds landmarks from `hollow.ts`, `watch.ts` or
+  `ruins.ts`. Each pass uses seeded variation, so a reload preserves the layout.
+- Change the palettes, strokes and shapes in `woods.ts`, `stone.ts`, `land.ts`
+  and `water.ts`. Each brush stroke records its visible colour and material.
+  Use `LEAVES` for wind, `POOL` for ripples, `CURRENT` for flowing water and
+  `FALL` for falling water. Use zero for fixed surfaces. The last stroke wins,
+  including when a stone or bridge covers water. `landmarks.ts` shares positions
+  with the spark and splash effects.
+- `npm run jrpg:dev` and `npm run jrpg:build` run `jrpg/generate.ts` automatically.
+  The ignored PNGs in `jrpg/generated/` store the art above the material data.
+  The phone loads the finished fields offline. The title, portraits, actors,
+  sentry scene and spring close-up retain their existing artwork.
 
 Field heroes are 73 map units tall. `walking.ts` assembles twelve distance-driven
-poses per facing from the original character art. The field and the two action scenes use the
-same painted backgrounds at rest and in motion. `scenery.ts` marks the shorelines,
-falls, fixed objects and foliage on each plate. `effects.ts` moves the original
-leaves with a passing gust, carries foam downstream and lifts the painted flames
-above their logs. `environment.ts` schedules a single frame at a time. The worker
-decodes bundled art on demand and retains two plates for the trip back from a cut-in.
-On WebViews without worker canvas support the same effects run at a lower rate.
+poses per facing. `scenery.ts` reads each field's materials and selects areas of
+the painted close-ups. `effects.ts` bends leaves, carries foam downstream and
+lifts flames above their logs. `environment.ts` schedules one frame at a time.
+The worker retains the last two scenes for quick returns from a cut-in. WebViews
+without worker canvases use the same effects at a lower rate.
 
-When changing a plate, check the waterline, bridge and camp props
+Run `npm test -- tests/hollow-jrpg.test.ts` to check route access, material
+placement and dry paths. Run `npm run jrpg:test` to exercise the production
+renderer. Check the waterline, bridge and camp props
 at several points in the animation. Keep actors and action markers outside this pass.
 Changing the reduced motion preference immediately switches to or from the still art.
 Reading the journal pauses the field. Scenery never advances the clock or writes a save.
