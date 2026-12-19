@@ -1,5 +1,10 @@
 import { WIDTH, HEIGHT, type Landscape } from "./scenery";
-import { paint, type Screen, type Frame } from "./effects";
+import { paint, prepared, type Screen, type Frame } from "./effects";
+import hollow from "./art/behind-hollow.webp";
+import watch from "./art/behind-watch.webp";
+import ruins from "./art/behind-ruins.webp";
+
+const backgrounds = { hollow, watch, ruins };
 
 export const fps = 24;
 const images = new Map<string, HTMLImageElement>();
@@ -84,10 +89,18 @@ export function environment(
       height,
     };
     const job = { scene, box, time: seconds };
+    const url = scene === "spring" || scene === "gate" ? undefined : backgrounds[scene];
     if (worker) {
       busy = true;
-      worker.postMessage({ ...job, src: image.src });
-    } else fallback = { scene, box, bitmap: paint(job, image) };
+      worker.postMessage({ ...job, src: image.src, backingSrc: url && new URL(url, document.baseURI).href });
+    } else {
+      const backing = url && !prepared(scene) ? bitmap(url) : undefined;
+      // Hold the original still while the extra image loads. A missing
+      // backing may degrade the edge effect but never hides the map.
+      if (!backing || backing.complete) {
+        fallback = { scene, box, bitmap: paint(job, image, backing?.naturalWidth ? backing : undefined) };
+      }
+    }
   }
   const current = worker ? frame : fallback;
   if (current?.scene === scene && covers(current.box, screen)) {

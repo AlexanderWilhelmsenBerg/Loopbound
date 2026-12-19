@@ -26,20 +26,42 @@ function sample(src: Uint32Array, x: number, y: number) {
   return mix(mix(src[i], src[i + 1], fx), mix(src[i + WIDTH], src[i + WIDTH + 1], fx), fy);
 }
 
-// Keep moving water inside its own cutout. A long vertical sample at the
-// crest of a fall must never drag pixels from the cliff or bridge into it.
-function waterSample(art: Art, i: number, x: number, y: number) {
-  const j = floor(y) * WIDTH + floor(x);
-  const { layer, source } = art;
+// Sample the moving cutout over its stationary backing. Resolve the four
+// pixels independently so a fractional step reveals a fractional edge.
+// The empty part always shows the destination's own background, even if
+// the displaced sample falls several pixels away behind a solid object.
+export function displaced(art: Art, i: number, x: number, y: number, reveal = 256) {
+  const { layer, source, behind } = art;
   const kind = layer[i];
-  if (
-    layer[j] !== kind ||
-    layer[j + 1] !== kind ||
-    layer[j + WIDTH] !== kind ||
-    layer[j + WIDTH + 1] !== kind
-  )
-    return source[i];
-  return sample(source, x, y);
+  if (!behind && kind === LEAVES) return sample(source, x, y);
+  x = Math.max(0, Math.min(WIDTH - 1, x));
+  y = Math.max(0, Math.min(HEIGHT - 1, y));
+  const left = floor(x),
+    top = floor(y),
+    a = top * WIDTH + left;
+  const b = left < WIDTH - 1 ? a + 1 : a;
+  const next = top < HEIGHT - 1 ? WIDTH : 0;
+  const c = a + next,
+    d = b + next;
+  const fx = ((x - left) * 256) | 0,
+    fy = ((y - top) * 256) | 0;
+  // The lip of a waterfall touches flowing water. It must not open a
+  // seam to the riverbed simply because the two currents run at different speeds.
+  const wet = behind && kind >= POOL;
+  const sa = wet ? layer[a] >= POOL : layer[a] === kind;
+  const sb = wet ? layer[b] >= POOL : layer[b] === kind;
+  const sc = wet ? layer[c] >= POOL : layer[c] === kind;
+  const sd = wet ? layer[d] >= POOL : layer[d] === kind;
+  if (sa && sb && sc && sd) {
+    return mix(mix(source[a], source[b], fx), mix(source[c], source[d], fx), fy);
+  }
+  if (!behind) return source[i];
+  const base = mix(source[i], behind[i], reveal);
+  return mix(
+    mix(sa ? source[a] : base, sb ? source[b] : base, fx),
+    mix(sc ? source[c] : base, sd ? source[d] : base, fx),
+    fy,
+  );
 }
 
 // A tongue may stretch into the meadow, but it should never pull green
@@ -61,6 +83,7 @@ function hearth(
   cy: number,
   t: number,
   torch = false,
+  behind?: Uint32Array,
 ) {
   if (cx + 68 < box.x || cx - 68 > box.x + box.width || cy + 64 < box.y || cy - 72 > box.y + box.height)
     return;
@@ -84,7 +107,7 @@ function hearth(
         const lean = tip * (curl * 1.65 + plume + 2 * sin(t * 2.2));
         const hot = sample(src, x + lean * strength, y + lift * strength);
         const original = flame(color);
-        const under = sample(src, cx + (dx < 0 ? -1 : 1) * (radius + 2), y);
+        const under = behind?.[y * WIDTH + x] ?? sample(src, cx + (dx < 0 ? -1 : 1) * (radius + 2), y);
         const base = mix(color, under, Math.floor(220 * original * tip));
         color = mix(base, hot, Math.floor(256 * Math.max(flame(hot), 1 - tip)));
       }
@@ -181,8 +204,9 @@ function render(art: Art, out: Uint32Array, box: Screen, scene: Landscape, t: nu
       if (kind === LEAVES) {
         const wind = columns[k] * b + columns[k + 1] * a;
         const twist = columns[k + 2] * flutter;
-        out[dest] = sample(
-          source,
+        out[dest] = displaced(
+          art,
+          i,
           x + w * (2.25 * wind + 0.82 * twist),
           y + w * (0.62 * columns[k + 1] + 0.39 * twist),
         );
@@ -190,7 +214,7 @@ function render(art: Art, out: Uint32Array, box: Screen, scene: Landscape, t: nu
         const ripple = wave * columns[k + 3] + 0.53 * crest * columns[k + 4];
         const dx = (1.3 * swell + 0.85 * ripple) * w;
         const dy = (close ? 2.25 : 1.2) * (ripple + 0.38 * swell) * w;
-        const color = waterSample(art, i, x + dx, y + dy);
+        const color = displaced(art, i, x + dx, y + dy);
         // Small moving highlights catch on the crests, including the painted
         // reflection of the sun in the spring cut-in.
         out[dest] = ripple > 1.02 ? mix(color, 0xffe4fff3, Math.floor((ripple - 1.02) * 132 * w)) : color;
@@ -206,28 +230,32 @@ function render(art: Art, out: Uint32Array, box: Screen, scene: Landscape, t: nu
         const shift = vertical ? 0 : columns[k + 4] * 0.23;
         const p = (f - 0.5) * speed,
           q = (g - 0.5) * speed;
-        const first = waterSample(art, i, x + dx + shift * p, y - p);
-        const second = waterSample(art, i, x + dx + shift * q, y - q);
+        // Pale spray hangs over the darker bed even between moving crests.
+        // Let the bed show through progressively as the water clears.
+        const mist = clamp(((source[i] & 255) - 60) / 110);
+        const reveal = floor(256 * (1 - 0.86 * mist) * w);
+        const first = displaced(art, i, x + dx + shift * p, y - p, reveal);
+        const second = displaced(art, i, x + dx + shift * q, y - q, reveal);
         out[dest] = mix(first, second, Math.floor(Math.abs(f - 0.5) * 512));
       }
     }
   }
-  if (scene === "hollow") hearth(out, source, box, campfire.x, campfire.y, t);
+  if (scene === "hollow") hearth(out, source, box, campfire.x, campfire.y, t, false, art.behind);
   if (scene === "watch")
-    braziers.forEach(({ x, y }, i) => hearth(out, source, box, x, y, t + i * 0.65, true));
+    braziers.forEach(({ x, y }, i) => hearth(out, source, box, x, y, t + i * 0.65, true, art.behind));
 }
 
 // Keep the previous map ready for the return from a cut-in. Bound the
 // decoded source and masks to two landscapes, even after visiting every area.
 const plates = new Map<Landscape, Art>();
 export const prepared = (scene: Landscape) => plates.has(scene);
-function plate(scene: Landscape, image?: CanvasImageSource) {
+function plate(scene: Landscape, image?: CanvasImageSource, backing?: CanvasImageSource) {
   let art = plates.get(scene);
   if (art) plates.delete(scene);
   else {
     if (!image) throw new Error("Missing scenery source");
     if (plates.size === 2) plates.delete(plates.keys().next().value!);
-    art = scenery(image, scene);
+    art = scenery(image, scene, backing);
   }
   plates.set(scene, art);
   return art;
@@ -242,8 +270,12 @@ function target(width: number, height: number) {
   return { ctx, pixels, out: new Uint32Array(pixels.data.buffer) };
 }
 let output: ReturnType<typeof target> | undefined;
-export function paint({ scene, box, time: t }: Request, image?: CanvasImageSource) {
-  const art = plate(scene, image);
+export function paint(
+  { scene, box, time: t }: Request,
+  image?: CanvasImageSource,
+  backing?: CanvasImageSource,
+) {
+  const art = plate(scene, image, backing);
   // Cut-ins are framed at 384 × 216. Sample them at twice that resolution.
   const step = scene === "spring" || scene === "gate" ? 2 : 1;
   const { width, height } = box;

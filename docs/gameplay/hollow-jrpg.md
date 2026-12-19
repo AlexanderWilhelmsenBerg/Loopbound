@@ -59,7 +59,7 @@ Check the hero’s footprint along every stick, keyboard and tap route.
 
 ### Editing the map layers
 
-The original field illustrations in `src/jrpg/art/` supply every visible pixel.
+The original field illustrations in `src/jrpg/art/` supply every pixel at rest.
 Use the same 1536 × 1024 dimensions when revising them. Keep the walkable
 outlines, effects and interactions aligned with their landmarks.
 
@@ -72,9 +72,15 @@ outlines, effects and interactions aligned with their landmarks.
   amplitude to tune that layer. Use `LEAVES` for wind, `POOL` for ripples,
   `CURRENT` for river flow, `FALL` for cascades and zero for fixed surfaces.
   `landmarks.ts` records fire and spray origins in full-size coordinates.
-- Compose once on load. Only the assembled pixels and motion data stay in
-  the animation cache. Initial loading and reduced motion draw the original
-  image directly. The game needs no network connection or separate art build.
+- Each `behind-<zone>.webp` is a full-size painting of the scenery beneath
+  the moving layers. Keep the camera, lighting, cliffs and landmarks aligned
+  with the original. Paint the branches under the canopy, ground under the
+  grass, riverbed behind the current, wet rock under waterfalls and dark
+  wood beneath flames. Never bake the moving feature into its own backing.
+- When a cutout moves, `effects.ts` samples the exposed background at the
+  screen pixel's original world coordinates. The backing stays still. The
+  animation cache holds two scenes. Loading and reduced motion draw the
+  original directly without requesting extra artwork.
 
 Field heroes are 73 map units tall. `walking.ts` assembles twelve distance-driven
 poses per facing. `scenery.ts` reads each field's materials and selects areas of

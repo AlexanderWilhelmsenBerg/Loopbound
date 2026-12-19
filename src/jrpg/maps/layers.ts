@@ -182,7 +182,8 @@ function select(zone: Zone, marks: Uint8ClampedArray, rgba: Uint8ClampedArray, j
     return area === spring || water || foam ? area : terrain;
   }
   if (area !== terrain && area !== grass && area !== undergrowth && area !== autumn) return area;
-  if (area === autumn && r > 105 && r > g * 1.25 && g > b * 1.25) return autumn;
+  // Include the gold tips in a copper crown so the whole tuft moves together.
+  if (area === autumn && r > 105 && r > g * 1.03 && g > b * 1.25) return autumn;
   if (zone === "ruins" && b > r + 25 && r > g * 1.22) return blossoms;
   if (g > r * 0.92 && g > b * 0.94 && (g - b > 14 || g - r > 21))
     return area === grass || area === undergrowth ? area : canopy;
@@ -225,8 +226,11 @@ export function separate(zone: Zone, rgba: Uint8ClampedArray, marks: Uint8Clampe
   return layers.filter((l) => l.pixels.length);
 }
 
-export function compose(layers: Cutout[], size = WIDTH * HEIGHT) {
-  const source = new Uint32Array(size),
+// The backing plate is stationary. A complete stack replaces it pixel for
+// pixel, while an omitted cutout exposes the scenery directly below it.
+export function compose(layers: Cutout[], size = WIDTH * HEIGHT, behind?: Uint32Array) {
+  if (behind && behind.length !== size) throw new Error("Mismatched field dimensions");
+  const source = behind ? behind.slice() : new Uint32Array(size),
     layer = new Uint8Array(size),
     weight = new Uint8Array(size);
   for (const { positions, pixels, motion, amplitude } of layers) {
@@ -238,5 +242,5 @@ export function compose(layers: Cutout[], size = WIDTH * HEIGHT) {
       weight[i] = amount;
     }
   }
-  return { source, layer, weight };
+  return { source, layer, weight, behind };
 }

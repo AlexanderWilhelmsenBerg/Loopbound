@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { compose, separate, LEAVES } from "../src/jrpg/maps/layers";
+import { compose, separate, LEAVES, POOL, CURRENT, FALL, WIDTH } from "../src/jrpg/maps/layers";
+import { displaced } from "../src/jrpg/effects";
 import { places, type Place } from "../src/jrpg/content";
 import {
   approach,
@@ -236,6 +237,29 @@ describe("The Hollow standalone chapter", () => {
 });
 
 describe("Exploration layer assembly", () => {
+  it.each([LEAVES, POOL, CURRENT, FALL])(
+    "reveals the stationary background at a moving edge (%i)",
+    (motion) => {
+      const source = new Uint32Array(2 * WIDTH).fill(0xff0000ff);
+      const behind = new Uint32Array(source.length).fill(0xffabcdef);
+      const layer = new Uint8Array(source.length);
+      const art = { source, layer, behind, weight: new Uint8Array(source.length).fill(255) };
+      // A white moving pixel borders a red fixed object. The exposed ground
+      // is dark grey here and a different colour under the neighbouring rock.
+      layer[0] = motion;
+      source[0] = 0xffeeeeee;
+      behind[0] = 0xff222222;
+      // Compare packed colours as written into the unsigned frame buffer.
+      const pixel = (x: number, y: number) => displaced(art, 0, x, y) >>> 0;
+      expect(pixel(0, 0)).toBe(source[0]);
+      expect(pixel(0.5, 0)).toBe(0xff888888);
+      expect(pixel(1, 0)).toBe(behind[0]);
+      expect(pixel(0, 1)).toBe(behind[0]);
+      layer[1] = motion === FALL ? CURRENT : FALL;
+      expect(pixel(1, 0)).toBe(motion === LEAVES ? behind[0] : source[1]);
+    },
+  );
+
   it("keeps source pixels intact when changing a single layer's motion", () => {
     const rgba = new Uint8ClampedArray([86, 33, 14, 255, 22, 127, 57, 255, 213, 146, 41, 255]);
     const layers = separate("hollow", rgba, new Uint8ClampedArray(rgba.length));

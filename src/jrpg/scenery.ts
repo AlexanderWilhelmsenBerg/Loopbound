@@ -58,14 +58,18 @@ export function surface(width: number, height: number) {
   return canvas.getContext("2d", { willReadFrequently: true })!;
 }
 
-export function scenery(image: CanvasImageSource, scene: Landscape) {
+export function scenery(image: CanvasImageSource, scene: Landscape, backing?: CanvasImageSource) {
   const c = surface(WIDTH, HEIGHT);
   c.drawImage(image, 0, 0, WIDTH, HEIGHT);
   const original = c.getImageData(0, 0, WIDTH, HEIGHT).data;
   if (scene !== "gate" && scene !== "spring") {
-    // Assemble once at native resolution. Only the compact composite and
-    // motion data stay cached between frames. The cutouts are temporary.
-    const art = compose(separate(scene, original, traceLayers(c, scene)));
+    const layers = separate(scene, original, traceLayers(c, scene));
+    let behind: Uint32Array | undefined;
+    if (backing) {
+      c.drawImage(backing, 0, 0, WIDTH, HEIGHT);
+      behind = new Uint32Array(c.getImageData(0, 0, WIDTH, HEIGHT).data.buffer);
+    }
+    const art = compose(layers, WIDTH * HEIGHT, behind);
     const coverage = new Uint8Array(art.layer.length);
     for (let i = 0; i < coverage.length; i++) if (art.layer[i]) coverage[i] = 255;
     const scratch = new Uint8Array(coverage.length);
@@ -122,5 +126,5 @@ export function scenery(image: CanvasImageSource, scene: Landscape) {
       Math.max(0, weight[i] - (layer[i] === LEAVES ? 56 : 118)) * (layer[i] === LEAVES ? 1.32 : 1.9),
     );
   }
-  return { source: new Uint32Array(original.buffer), layer, weight };
+  return { source: new Uint32Array(original.buffer), layer, weight, behind: undefined };
 }

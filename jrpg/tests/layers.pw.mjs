@@ -21,17 +21,20 @@ test("each field recomposes pixel for pixel from independently removable layers"
   await page.addScriptTag({ content: bundle.output[0].code });
   const assets = new URL("../dist/assets/", import.meta.url);
   const files = await readdir(assets);
+  async function packaged(name) {
+    const bytes = await readFile(new URL("../../src/jrpg/art/" + name + ".webp", import.meta.url));
+    const file = files.find((file) => file.startsWith(name + "-") && file.endsWith(".webp"));
+    expect(file).toBeTruthy();
+    expect(bytes.equals(await readFile(new URL(file, assets)))).toBe(true);
+    return "data:image/webp;base64," + bytes.toString("base64");
+  }
   for (const [zone, part, px, py] of [
     ["hollow", "pack", 918, 658],
     ["watch", "bridge", 775, 580],
-    ["ruins", "altar", 774, 213],
+    ["ruins", "chest", 1367, 454],
   ]) {
-    const original = await readFile(new URL("../../src/jrpg/art/" + zone + ".webp", import.meta.url));
-    const file = files.find((name) => name.startsWith(zone + "-") && name.endsWith(".webp"));
-    expect(file).toBeTruthy();
-    expect(original.equals(await readFile(new URL(file, assets)))).toBe(true);
     const result = await page.evaluate(
-      async ({ zone, part, px, py, url }) => {
+      async ({ zone, part, px, py, url, backing }) => {
         const { WIDTH, HEIGHT, traceLayers, separate, compose } = window.FieldLayers;
         const image = new Image();
         image.src = url;
@@ -44,34 +47,47 @@ test("each field recomposes pixel for pixel from independently removable layers"
         const rgba = ctx.getImageData(0, 0, WIDTH, HEIGHT).data;
         const before = new Uint32Array(rgba.buffer);
         const layers = separate(zone, rgba, traceLayers(ctx, zone));
-        const without = compose(layers.filter((l) => l.part !== part));
-        const restored = compose(layers);
+        const hidden = new Image();
+        hidden.src = backing;
+        await hidden.decode();
+        ctx.drawImage(hidden, 0, 0);
+        const behind = new Uint32Array(ctx.getImageData(0, 0, WIDTH, HEIGHT).data.buffer);
+        const without = compose(
+          layers.filter((l) => l.part !== part),
+          before.length,
+          behind,
+        );
+        const restored = compose(layers, before.length, behind);
+        const expected = before.slice();
+        const removedLayer = layers.find((l) => l.part === part);
+        for (const i of removedLayer.positions) expected[i] = behind[i];
         const anchor = py * WIDTH + px;
         let mismatches = 0,
-          removed = 0;
+          exposedErrors = 0;
         for (let i = 0; i < before.length; i++) {
           if (before[i] !== restored.source[i]) mismatches++;
-          if (before[i] !== without.source[i]) removed++;
+          if (expected[i] !== without.source[i] || without.source[i] >>> 24 !== 255) exposedErrors++;
         }
         return {
           dimensions: [image.naturalWidth, image.naturalHeight],
           parts: layers.map((l) => l.part),
           pixels: layers.reduce((n, l) => n + l.pixels.length, 0),
-          missing: without.source[anchor] === 0,
-          selected: layers.find((l) => l.part === part)?.pixels.length,
-          removed,
+          hiddenSize: [hidden.naturalWidth, hidden.naturalHeight],
+          exposed: without.source[anchor] === behind[anchor] && behind[anchor] !== before[anchor],
+          exposedErrors,
           mismatches,
         };
       },
-      { zone, part, px, py, url: "data:image/webp;base64," + original.toString("base64") },
+      { zone, part, px, py, url: await packaged(zone), backing: await packaged("behind-" + zone) },
     );
     expect(result.dimensions).toEqual([1536, 1024]);
     expect(result.parts).toEqual(
       expect.arrayContaining(["terrain", "grass", "canopy", "undergrowth", "waterfalls", part]),
     );
     expect(result.pixels).toBe(1536 * 1024);
-    expect(result.missing).toBe(true);
-    expect(result.removed).toBe(result.selected);
+    expect(result.hiddenSize).toEqual(result.dimensions);
+    expect(result.exposed).toBe(true);
+    expect(result.exposedErrors, zone).toBe(0);
     expect(result.mismatches, zone).toBe(0);
   }
 });

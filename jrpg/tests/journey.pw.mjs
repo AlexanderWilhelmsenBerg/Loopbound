@@ -328,3 +328,19 @@ test("the Lost Court cascade flows beside fixed masonry", async ({ page }) => {
     .poll(async () => (await patches(field, areas)).map((v, i) => v !== first[i]))
     .toEqual([true, false]);
 });
+
+test("a missing backing keeps the map and worker available", async ({ page }) => {
+  let attempted = false;
+  await page.route("**/behind-hollow-*.webp", (route) => {
+    attempted = true;
+    return route.abort();
+  });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await start(page);
+  const field = page.locator('canvas[data-field="hollow"]');
+  await expect(field).toHaveAttribute("data-scenery", "worker");
+  expect(attempted).toBe(true);
+  const fire = [[475, 132, 44, 42]];
+  const first = await patches(field, fire);
+  await expect.poll(() => patches(field, fire)).not.toEqual(first);
+});
