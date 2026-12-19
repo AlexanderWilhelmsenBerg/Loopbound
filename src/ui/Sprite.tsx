@@ -142,12 +142,8 @@ function usePlayer() {
 }
 
 /** Map coordinates anchor the feet, even when a lunge extends past the shadow. */
-export function MapProtagonist({ x, y, scale, motion }: {
-  x: number; y: number; scale: number; motion?: { pose: Pose; frame: number };
-}) {
-  const actor = usePlayer();
-  const { layers, gender } = actor;
-  const { pose, frame } = motion ?? actor;
+export function MapProtagonist({ x, y, scale }: { x: number; y: number; scale: number }) {
+  const { pose, layers, frame, gender } = usePlayer();
   return (
     <g
       transform={`translate(${x} ${y}) scale(${scale})`}

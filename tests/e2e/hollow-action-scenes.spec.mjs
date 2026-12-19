@@ -26,6 +26,7 @@ test("the optional sentry scene previews known choices before spending loop time
   const watch = page.getByRole("region", { name: "The Western Watch" });
   await expect(watch).toContainText("Choose an approach");
   await expect(watch.locator('[data-scene-actor="sentry"]')).toBeVisible();
+  await expect(watch.locator('[data-scene-sprite="kestrel"]')).toBeVisible();
   await expect(page.locator(".hollow-scene-featured").locator(row)).toBeVisible();
   await expect(row.getByRole("button", { name: /Swordplay/ })).toBeEnabled();
   await expect(row.getByText(/Slip past him|Evocation/)).toHaveCount(0);
@@ -49,6 +50,7 @@ for (const [method, cue, status] of [
     save.persistent.aptitude.evocation.level = 1;
     save.persistent.journal.topics.push(watchTopic);
     save.loop.resources.mana = 20;
+    if (method === "Swordplay") save.settings.bladeStyle = "longKatana";
     Object.assign(save.loop.worldState, {
       sentry_hunt_active: true,
       sentry_engaged: true,
@@ -68,7 +70,11 @@ for (const [method, cue, status] of [
     await expect(watch).toHaveAttribute("data-scene-cue", cue);
     await expect(watch.getByRole("status")).toHaveText(status);
     await expect(watch.locator('[data-character-variant="girl"]')).toBeVisible();
+    await expect(watch.locator('[data-scene-sprite="wren"]')).toBeVisible();
     await expect(page.getByRole("button", { name: "Stop", exact: true })).toHaveCount(0);
+    if (method === "Swordplay") {
+      await expect(watch.locator('[data-player-layer="weapon"]')).toHaveAttribute("data-variant", "5");
+    }
     if (method === "Slip past him") {
       const hero = watch.locator('[data-map-character="protagonist"]');
       await expect(hero).toHaveAttribute("data-pose", "walk");
@@ -103,6 +109,7 @@ test("Cold Spring stages the live water action and returns to the map on complet
   await expect(row).toBeFocused();
   await row.getByRole("button", { name: /^Fill water/ }).press("Enter");
   await expect(spring.getByRole("status")).toHaveText("Filling water");
+  await expect(spring.locator('[data-scene-pose="gather"]')).toBeVisible();
   await expect(spring).toHaveAttribute("data-reduced-motion", "true");
   await expect(hollow).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);

@@ -70,17 +70,20 @@
   background: var(--scene-stage);
 }
 
-[data-scene-cue="combat_melee"] .hollow-scene-hero {
-  animation: hollow-sword-lunge 1.85s infinite steps(5);
+@media (orientation: landscape) and (max-height: 540px) {
+  .hollow-scene-stage {
+    width: min(100%, 110dvh);
+    max-height: none;
+    margin-inline: auto;
+  }
 }
 
-[data-scene-cue="combat_melee"] .hollow-scene-sentry {
-  animation: hollow-sentry-recoil 1.85s infinite steps(3);
+.hollow-scene-stage [data-scene-actor="sentry"] image {
+  filter: brightness(1.1);
 }
 
 .hollow-scene-impact {
   color: var(--scene-spark);
-  animation: hollow-sword-impact 1.85s infinite steps(2);
 }
 
 .hollow-scene-evocation {
@@ -102,24 +105,9 @@
   to { opacity: 1; }
 }
 
-@keyframes hollow-sword-lunge {
-  0%, 72%, 100% { transform: translateX(0); }
-  36%, 48% { transform: translateX(43px); }
-}
-
-@keyframes hollow-sentry-recoil {
-  0%, 36%, 72%, 100% { transform: translateX(0); }
-  50% { transform: translateX(-11px); }
-}
-
-@keyframes hollow-sword-impact {
-  0%, 31%, 57%, 100% { opacity: 0; }
-  44% { opacity: 1; }
-}
-
 @keyframes hollow-spell-pulse {
-  0%, 100% { opacity: .22; transform: translateX(-10px); }
-  57% { opacity: .88; transform: translateX(9px); }
+  0%, 100% { opacity: .32; transform: translateX(-2px); }
+  57% { opacity: .95; transform: translateX(3px); }
 }
 
 @keyframes hollow-spring-ripple {

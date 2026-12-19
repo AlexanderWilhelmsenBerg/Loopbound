@@ -54,7 +54,7 @@ export function WorldView() {
   const g = game();
   const { loop } = g.state;
   const [sentryPreview, setSentryPreview] = useState<typeof loop>();
-  useHollowSceneArt(loop.currentRegionId === "amulet_hollow");
+  useHollowSceneArt(loop.currentRegionId === "amulet_hollow", g.state.meta.protagonistGender ?? "boy");
   const forcedAction = g.forcedAction();
   const forcedSentry = forcedAction?.id === WEST_SENTRY;
   const previewing = sentryPreview === loop && !loop.activeTask && !forcedAction &&
