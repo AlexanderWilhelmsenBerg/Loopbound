@@ -36,22 +36,32 @@ The application ID is `com.loopbound.hollow`. No server is needed to play.
 
 Tap the path, drag the stick in one of eight directions, or move with WASD or the
 arrow keys. A glint can be tapped to walk closer. Use A or E within reach. Open the
-book or press M for the current clue, sound, rewind and title controls. The clock
+book or press J or M to open the journal. Quests shows the next lead. Skills, Notes
+and People reflect discoveries, and Loops lists current supplies and the last twelve
+completed loops. Sound, rewind, title and resume are always available in the footer. The clock
 advances with actual distance and actions. Standing still and reading cost no time.
 
 The native game uses Capacitor Preferences. Browser previews use the platform adapter’s
-browser storage. The only campaign key is `loopbound.hollow.jrpg.v1`. The first release
-has no earlier JRPG format to migrate. Starting a new hero replaces this game's local
-journey after confirmation. Keep memory across rewinds, rebuild the rest with `begin`,
-and validate future format changes in `readSave`.
+browser storage. The only campaign key is `loopbound.hollow.jrpg.v1`. When reading an
+older v1 save, `readSave` restores entries from existing knowledge without guessing the
+discovery date. A save on newly blocked terrain resumes on nearby ground in the same
+area. Rewinding keeps memory, first encounters and recent loop summaries. It resets
+supplies, gear and injuries. Starting a new hero replaces this game's local journey
+after confirmation.
 
 ## Field layout
 
-Three 1536 × 1024 illustrations use a following camera. Author paths, exits, clues and
-dialogue in `src/jrpg/content.ts`. The movement collision tests and tap routes share
-one definition of traversable ground. Positions and trigger radii use the character’s
-feet. Keep the Lost Court on its own plate. No part should be visible from the Hollow.
+Three 1536 × 1024 illustrations use a following camera. Author exits, clues and dialogue
+in `src/jrpg/content.ts`. Trace traversable ground in `src/jrpg/ground.ts` with an outer
+outline and interior cutouts for solid props. Stick, keyboard and tap paths must fit
+the character’s footprint along the entire step. Keep the Lost Court on its own plate. No part should be visible from the Hollow.
 Use `tests/hollow-jrpg.test.ts` to verify a changed path reaches the intended entrances.
+
+Field heroes are 73 map units tall. `walking.ts` assembles twelve distance-driven
+poses per facing from the original character art. `environment.ts` anchors wind-blown
+plants, campfire and gate flames to the same coordinates as the ground. These visual
+effects pause with the journal and respect reduced motion. They never advance the
+clock or trigger a save.
 
 ## Playtest contract
 

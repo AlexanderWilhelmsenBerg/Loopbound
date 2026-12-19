@@ -1,5 +1,5 @@
 import { names, notes, places, siteIds, type Hero, type Place, type Point, type Zone } from "./content";
-import { direction, directions, distance, step, walkable, type Facing } from "./movement";
+import { direction, directions, distance, step, canCross, safePosition, type Facing } from "./movement";
 
 export const MAX_HP = 6,
   ENEMY_HP = 8,
@@ -10,7 +10,11 @@ export type Approach = "fight" | "sneak" | "evocation";
 export type Command = "strike" | "guard" | "drink";
 export type Scene = "spring" | "watch";
 export type Cue = "ready" | "gather" | "combat_melee" | "stealth" | "spellcast_evocation" | "guard" | "drink";
+type Ending = Approach | "lost" | "dusk" | null;
+type LoopRecord = { loop: number; zone: Zone; minutes: number; ending: Ending };
+type JournalData = { seen: Partial<Record<Place, number>>; history: LoopRecord[] };
 export type Journey = {
+  journal: JournalData;
   version: 1;
   hero: Hero;
   loop: number;
@@ -23,13 +27,14 @@ export type Journey = {
   elapsed: number;
   bracer: boolean;
   battle: null | { turn: number; enemy: number };
-  ending: Approach | "lost" | "dusk" | null;
+  ending: Ending;
 };
 export type Result = { state: Journey; text?: string; reward?: string; scene?: Scene; cue?: Cue };
 
 export function begin(hero: Hero): Journey {
   return {
     version: 1,
+    journal: { seen: {}, history: [] },
     hero,
     loop: 1,
     memory: { pack: false, print: false, passage: false, quiet: false, flame: false },
@@ -45,7 +50,9 @@ export function begin(hero: Hero): Journey {
   };
 }
 export function rewind(s: Journey): Journey {
-  return { ...begin(s.hero), memory: s.memory, loop: s.loop + 1 };
+  const record = { loop: s.loop, zone: s.zone, minutes: Math.ceil(s.elapsed), ending: s.ending };
+  const journal = { seen: s.journal.seen, history: [record, ...s.journal.history].slice(0, 12) };
+  return { ...begin(s.hero), memory: s.memory, loop: s.loop + 1, journal };
 }
 export function friend(s: Journey): Hero {
   return s.hero === "Kestrel" ? "Wren" : "Kestrel";
@@ -55,6 +62,44 @@ export const heavy = (s: Journey) => (s.battle?.turn ?? 0) % 2 === 1;
 export const timeLeft = (s: Journey) => Math.max(0, Math.ceil(LIMIT - s.elapsed));
 export const hasWon = (s: Journey) =>
   s.ending === "fight" || s.ending === "sneak" || s.ending === "evocation";
+
+const endings = [null, "fight", "sneak", "evocation", "lost", "dusk"];
+function restoreJournal(s: Journey): JournalData {
+  // A zero means the fact predates the journal. Don't invent a discovery date.
+  const seen: JournalData["seen"] = {};
+  const learned: Partial<Record<Place, boolean>> = {
+    camp: s.memory.pack,
+    spring: s.memory.print,
+    bridge: s.memory.quiet,
+    vines: s.memory.passage,
+    altar: s.memory.flame,
+    chest: s.bracer,
+    sentry: !!s.battle || hasWon(s) || s.ending === "lost",
+  };
+  for (const id of siteIds) {
+    const loop = s.journal?.seen?.[id];
+    if (loop !== undefined && Number.isInteger(loop) && loop >= 0 && loop <= s.loop) seen[id] = loop;
+    else if (learned[id]) seen[id] = 0;
+  }
+  const history: LoopRecord[] = [];
+  if (Array.isArray(s.journal?.history))
+    for (const r of s.journal.history.slice(0, 12)) {
+      if (
+        r &&
+        Number.isInteger(r.loop) &&
+        r.loop > 0 &&
+        r.loop < (history[history.length - 1]?.loop ?? s.loop) &&
+        Number.isInteger(r.minutes) &&
+        r.minutes >= 0 &&
+        r.minutes <= LIMIT &&
+        Object.keys(names).includes(r.zone) &&
+        endings.includes(r.ending)
+      ) {
+        history.push({ loop: r.loop, minutes: r.minutes, zone: r.zone, ending: r.ending });
+      }
+    }
+  return { seen, history };
+}
 
 export function readSave(raw: string | null): Journey | null {
   if (!raw) return null;
@@ -68,7 +113,8 @@ export function readSave(raw: string | null): Journey | null {
       !s.loop ||
       !Object.keys(names).includes(s.zone) ||
       !directions.includes(s.facing) ||
-      !walkable(s.zone, s.position) ||
+      !Number.isFinite(s.position.x) ||
+      !Number.isFinite(s.position.y) ||
       !integer(s.hp, MAX_HP) ||
       !integer(s.water, 2) ||
       typeof s.bracer !== "boolean" ||
@@ -82,15 +128,20 @@ export function readSave(raw: string | null): Journey | null {
       (s.zone === "ruins" && !s.memory.passage) ||
       (s.zone === "watch" && !s.memory.pack) ||
       (s.memory.flame && !s.memory.passage) ||
-      ![null, "fight", "sneak", "evocation", "lost", "dusk"].includes(s.ending) ||
+      !endings.includes(s.ending) ||
       (s.battle !== null &&
         (s.ending ||
-          nearby(s) !== "sentry" ||
+          s.zone !== "watch" ||
+          distance(s.position, places.sentry) > 90 ||
           !integer(s.battle.turn, LIMIT) ||
           !integer(s.battle.enemy, ENEMY_HP) ||
           !s.battle.enemy))
     )
       return null;
+    const position = safePosition(s.zone, s.position);
+    if (!position) return null;
+    s.position = s.battle && distance(position, places.sentry) > 72 ? { x: 232, y: 260 } : position;
+    s.journal = restoreJournal(s);
     return s;
   } catch {
     return null;
@@ -98,7 +149,7 @@ export function readSave(raw: string | null): Journey | null {
 }
 
 export function nearby(s: Journey): Place | undefined {
-  return siteIds.find((id) => places[id].zone === s.zone && distance(s.position, places[id]) <= 90);
+  return siteIds.find((id) => places[id].zone === s.zone && distance(s.position, places[id]) <= 72);
 }
 export function known(s: Journey, id: Place) {
   switch (id) {
@@ -149,7 +200,7 @@ export function walk(s: Journey, input: Facing | Point, amount: number): Journey
   else {
     const f = Math.min(1, stride / (distance(input, position) || 1));
     next = { x: position.x + f * (input.x - position.x), y: position.y + f * (input.y - position.y) };
-    if (!walkable(zone, next)) return s;
+    if (!canCross(zone, position, next)) return s;
   }
   if (position === next && facing === s.facing) return s;
   return limit({ ...s, position: next, facing, elapsed: s.elapsed + distance(next, position) / 225 });
@@ -171,6 +222,8 @@ export function inspect(s: Journey): Result {
   if (!id || s.ending || s.battle) return { state: s };
   const state = limit({ ...s, elapsed: s.elapsed + cost(s, id), memory: { ...s.memory } });
   if (state.ending) return { state };
+  if (s.journal.seen[id] === undefined)
+    state.journal = { ...s.journal, seen: { ...s.journal.seen, [id]: s.loop } };
   const m = state.memory;
   function enter(zone: Zone, x: number, y: number, facing: Facing): Journey {
     return { ...state, zone, position: { x, y }, facing };
@@ -244,6 +297,8 @@ export function approach(s: Journey, choice: Approach): Result {
     (choice === "evocation" && !s.memory.flame)
   )
     return { state: s };
+  if (s.journal.seen.sentry === undefined)
+    s = { ...s, journal: { ...s.journal, seen: { ...s.journal.seen, sentry: s.loop } } };
   if (choice === "fight")
     return { state: { ...s, battle: { turn: 0, enemy: ENEMY_HP } }, scene: "watch", cue: "ready" };
   return {

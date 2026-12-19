@@ -14,7 +14,8 @@ import {
   walk,
   type Journey,
 } from "../src/jrpg/game";
-import { directions, distance, fromKeys, route, walkable } from "../src/jrpg/movement";
+import { entries, sections } from "../src/jrpg/journalEntries";
+import { canCross, directions, distance, fromKeys, route, walkable } from "../src/jrpg/movement";
 
 function reach(s: Journey, id: Place) {
   const target = places[id];
@@ -22,7 +23,8 @@ function reach(s: Journey, id: Place) {
   const path = route(s.zone, s.position, target);
   expect(path.length).toBeGreaterThan(0);
   for (const p of path) {
-    for (let n = 0; n < 4 && distance(s.position, p) > 0.1; n++) s = walk(s, p, 8);
+    const steps = Math.ceil(distance(s.position, p) / 8);
+    for (let n = 0; n < steps && distance(s.position, p) > 0.1; n++) s = walk(s, p, 8);
     expect(distance(s.position, p)).toBeLessThan(0.1);
   }
   expect(nearby(s)).toBe(id);
@@ -49,6 +51,120 @@ describe("The Hollow standalone chapter", () => {
     expect(walkable("watch", { x: 780, y: 500 })).toBe(false);
     const wall: Journey = { ...s, position: { x: 17, y: 505 } };
     expect(walk(wall, "west", 8).elapsed).toBe(0);
+  });
+  it("keeps feet on the ground at the camp ledge, river, watch and courtyard", () => {
+    const rock = { x: 929, y: 772 };
+    for (const [x, y] of [
+      [929, 772],
+      [939, 750],
+      [606, 808],
+      [779, 665],
+      [872, 665],
+      [914, 659],
+      [752, 408],
+      [1380, 397],
+    ]) {
+      expect(walkable("hollow", { x, y })).toBe(false);
+    }
+    for (const [x, y] of [
+      [232, 231],
+      [529, 575],
+      [780, 608],
+      [420, 510],
+    ])
+      expect(walkable("watch", { x, y })).toBe(false);
+    for (const [x, y] of [
+      [513, 570],
+      [1050, 560],
+      [1370, 458],
+      [774, 216],
+    ])
+      expect(walkable("ruins", { x, y })).toBe(false);
+    let s = { ...begin("Kestrel"), position: { x: 929, y: 712 } };
+    expect(walkable("hollow", s.position)).toBe(true);
+    for (let i = 0; i < 18; i++) s = walk(s, "south", 8);
+    expect(s.position.y).toBeLessThan(744);
+    expect(walk(s, rock, 9).position).toEqual(s.position);
+    const lower = { x: 934, y: 815 };
+    const start = { x: 929, y: 712 };
+    expect(canCross("hollow", start, lower)).toBe(false);
+    const path = route("hollow", start, lower);
+    expect(path.length).toBeGreaterThan(1);
+    for (let i = 0; i < path.length; i++)
+      expect(canCross("hollow", path[i - 1] ?? start, path[i])).toBe(true);
+    expect(distance(path[path.length - 1], lower)).toBeLessThan(10);
+  });
+  it("starts tap routes even when the nearest grid square is across a corner", () => {
+    for (const p of [
+      { x: 1361, y: 397 },
+      { x: 1335, y: 409 },
+    ]) {
+      const path = route("watch", p, places.bridge);
+      expect(path.length).toBeGreaterThan(0);
+      expect(canCross("watch", p, path[0])).toBe(true);
+    }
+    for (const p of [
+      { x: 745, y: 889 },
+      { x: 753, y: 901 },
+    ])
+      expect(route("ruins", p, places.altar).length).toBeGreaterThan(0);
+  });
+  it("rescues old saves on a rock and reconstructs notes without inventing loops", () => {
+    const prior = {
+      ...visit(begin("Kestrel"), "camp"),
+      loop: 4,
+      journal: undefined,
+      position: { x: 929, y: 772 },
+    };
+    const repaired = readSave(JSON.stringify(prior))!;
+    expect(repaired).toMatchObject({
+      hero: "Kestrel",
+      memory: prior.memory,
+      loop: 4,
+      elapsed: prior.elapsed,
+      journal: { seen: { camp: 0 }, history: [] },
+    });
+    expect(walkable("hollow", repaired.position)).toBe(true);
+    expect(distance(prior.position, repaired.position)).toBeLessThan(55);
+    expect(entries(repaired, "Notes")[0].text).toContain("Wren");
+    expect(
+      readSave(
+        JSON.stringify({
+          ...repaired,
+          journal: {
+            seen: { oak: 9 },
+            history: [null, {}, { loop: 1, minutes: 1, zone: "bad", ending: "lost" }],
+          },
+        }),
+      )?.journal,
+    ).toEqual(repaired.journal);
+    const oldBattle = approach(reach(watch(), "sentry"), "fight").state;
+    const loaded = readSave(
+      JSON.stringify({ ...oldBattle, position: { x: 316, y: 242 }, journal: undefined }),
+    )!;
+    expect(nearby(loaded)).toBe("sentry");
+    expect(loaded.battle).toEqual(oldBattle.battle);
+  });
+  it("records only discovered characters and clues, and keeps a bounded loop history", () => {
+    const start = begin("Wren");
+    const pages = sections.flatMap((tab) => entries(start, tab));
+    expect(JSON.stringify(pages)).not.toMatch(/sentry|Lost Court|Evocation|thorn wall|Sneak past/i);
+    const blocked = visit(start, "vines");
+    expect(JSON.stringify(entries(blocked, "Notes"))).not.toContain("clearing");
+    const learned = visit(visit(visit(start, "oak"), "camp"), "spring");
+    const next = rewind(learned);
+    expect(entries(next, "Notes")).toEqual(entries(learned, "Notes"));
+    expect(entries(next, "Loops")[0].text).toContain("Water 0 / 2");
+    expect(entries(next, "Loops")[1].title).toContain("Rewound");
+    const guard = visit(visit(visit(next, "west"), "bridge"), "sentry");
+    expect(entries(guard, "People").map((e) => e.title)).toContain("West sentry");
+    const won = approach(guard, "sneak").state;
+    let replay = rewind(won);
+    expect(entries(replay, "Skills").map((e) => e.title)).toContain("Sneak past");
+    expect(entries(replay, "Loops")[1].title).toContain("Slipped past");
+    for (let i = 0; i < 15; i++) replay = rewind(replay);
+    expect(replay.journal.history).toHaveLength(12);
+    expect(readSave(JSON.stringify(replay))).toEqual(replay);
   });
   it("keeps the west trail and the hidden clearing closed until their own discoveries", () => {
     const start = begin("Wren");

@@ -125,7 +125,7 @@ for (const choice of ["Fight", "Sneak past", "Evocation"]) {
     await expect(page.locator(".status")).toContainText("Tracking 2");
   });
 }
-test("small screens keep the hero picker and notes controls reachable", async ({ page }) => {
+test("small screens keep the hero picker and journal controls reachable", async ({ page }) => {
   for (const width of [320, 375, 414, 768]) {
     await page.setViewportSize({ width, height: width === 768 ? 432 : 700 });
     await page.goto("/");
@@ -136,8 +136,78 @@ test("small screens keep the hero picker and notes controls reachable", async ({
   await start(page);
   for (const width of [320, 375, 414, 768]) {
     await page.setViewportSize({ width, height: width === 768 ? 370 : 635 });
-    await click(page, "Field notes");
+    await click(page, "Journal");
     await expect(page.getByText("Resume")).toBeInViewport();
     await click(page, "Resume");
   }
+});
+
+test("the book records clues across a rewind and reload without leaking other routes", async ({ page }) => {
+  await start(page, "Kestrel");
+  await page.keyboard.press("j");
+  const journal = page.getByRole("region", { name: "Journal", exact: true });
+  await expect(journal).toContainText("Find Wren");
+  await click(page, "People");
+  await expect(journal).not.toContainText("sentry");
+  await click(page, "Skills");
+  await expect(journal).not.toContainText("Evocation");
+  await page.keyboard.press("Escape");
+  await click(page, "Walk to · Abandoned pack");
+  await expect(page.locator(".place")).toHaveText("Abandoned pack");
+  await click(page, "Search");
+  await click(page, "Continue");
+  await click(page, "Journal");
+  await click(page, "Notes");
+  await expect(journal).toContainText("Wren’s sleeve");
+  await click(page, "Rewind");
+  await click(page, "Rewind");
+  await click(page, "Continue");
+  await expect.poll(async () => (await save(page)).loop).toBe(2);
+  await page.reload();
+  await click(page, "Continue");
+  await page.keyboard.press("m");
+  await click(page, "Loops");
+  await expect(journal).toContainText("Loop 1 · Rewound");
+  await click(page, "Notes");
+  await expect(journal).toContainText("Wren’s sleeve");
+  await expect(journal).not.toContainText("Lost Court");
+  await click(page, "Resume");
+  await expect.poll(async () => (await save(page)).elapsed).toBe(0);
+});
+test("idle fire and greenery move independently of time, and walking uses in-between poses", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await start(page);
+  const field = page.locator('canvas[data-field="hollow"]');
+  // Project world anchors using the initial camera on the landscape fixture.
+  const pixels = () =>
+    field.evaluate((canvas) => {
+      const ctx = canvas.getContext("2d");
+      const sample = (x, y) => {
+        const { data } = ctx.getImageData(
+          Math.round(canvas.width / 2 + ((x - 716) * canvas.height) / 332),
+          Math.round(0.55 * canvas.height + ((y - 693) * canvas.height) / 332),
+          36,
+          32,
+        );
+        return data.reduce((sum, n) => sum + n, 0);
+      };
+      return [sample(764, 633), sample(950, 708), sample(638, 685)];
+    });
+  const first = await pixels();
+  await expect.poll(async () => (await pixels()).every((value, i) => value !== first[i])).toBe(true);
+  expect((await save(page)).elapsed).toBe(0);
+  await field.evaluate((canvas) => {
+    const seen = new Set();
+    const observer = new MutationObserver(() => {
+      if (Number(canvas.dataset.stride) >= 0) seen.add(canvas.dataset.stride);
+      canvas.dataset.poses = String(seen.size);
+    });
+    observer.observe(canvas, { attributes: true, attributeFilter: ["data-stride"] });
+  });
+  await click(page, "Walk to · Abandoned pack");
+  await expect(page.locator(".place")).toHaveText("Abandoned pack");
+  await expect.poll(async () => Number(await field.getAttribute("data-poses"))).toBeGreaterThan(4);
+  await expect(field).toHaveAttribute("data-stride", "-1");
 });

@@ -1,4 +1,6 @@
-import { terrain, type Point, type Zone } from "./content";
+import type { Point, Zone } from "./content";
+import { walkable, canCross } from "./ground";
+export { walkable, canCross };
 
 export const directions = [
   "east",
@@ -23,33 +25,13 @@ export function fromKeys(held: ReadonlySet<string>) {
 }
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
-export function walkable(zone: Zone, { x, y }: Point) {
-  // The fire and bedroll are inside the broad grass patch.
-  if (
-    zone === "hollow" &&
-    ((x - 779) ** 2 + (y - 665) ** 2 < 28 ** 2 || (x > 845 && x < 942 && y > 645 && y < 673))
-  )
-    return false;
-  return terrain[zone].some(({ points, radius }) => {
-    for (let i = 1; i < points.length; i++) {
-      const [ax, ay] = points[i - 1],
-        [bx, by] = points[i];
-      const dx = bx - ax,
-        dy = by - ay;
-      const f = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
-      if ((x - ax - f * dx) ** 2 + (y - ay - f * dy) ** 2 <= radius * radius) return true;
-    }
-    return false;
-  });
-}
-
 // Slides around gentle bends while a direction is held. Never jump across a bank.
 export function step(zone: Zone, from: Point, facing: Facing, amount: number) {
   const angle = (directions.indexOf(facing) * Math.PI) / 4;
   for (const offset of [0, 1, -1, 2, -2, 3, -3]) {
     const a = angle + (offset * Math.PI) / 8;
     const next = { x: from.x + amount * Math.cos(a), y: from.y + amount * Math.sin(a) };
-    if (walkable(zone, next)) return next;
+    if (canCross(zone, from, next)) return next;
   }
   return from;
 }
@@ -68,23 +50,31 @@ function gridFor(zone: Zone) {
   grids.set(zone, grid);
   return grid;
 }
-function nearest(grid: Map<number, Point>, target: Point) {
-  let best = Infinity,
+function nearest(grid: Map<number, Point>, target: Point, connected?: Zone) {
+  let best = connected ? 36 : Infinity,
     key = -1;
   for (const [i, point] of grid) {
     const d = distance(target, point);
-    if (d < best) {
+    if (d < best && (!connected || canCross(connected, target, point))) {
       best = d;
       key = i;
     }
   }
   return key;
 }
+// Earlier saves may stand on a ledge that the old corridor model crossed.
+export function safePosition(zone: Zone, p: Point) {
+  if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return null;
+  if (walkable(zone, p)) return p;
+  const grid = gridFor(zone);
+  const point = grid.get(nearest(grid, p));
+  return point && distance(point, p) <= 96 ? point : null;
+}
 export function route(zone: Zone, from: Point, target: Point): Point[] {
   const grid = gridFor(zone);
-  const start = nearest(grid, from),
-    end = nearest(grid, target);
-  if (distance(grid.get(end)!, target) > 112) return [];
+  const start = nearest(grid, from, zone),
+    end = nearest(grid, target, walkable(zone, target) ? zone : undefined);
+  if (start === -1 || end === -1 || distance(grid.get(end)!, target) > 36) return [];
   const queue = [start],
     parent = new Map([[start, -1]]);
   for (let i = 0; i < queue.length && !parent.has(end); i++) {
@@ -94,7 +84,7 @@ export function route(zone: Zone, from: Point, target: Point): Point[] {
       if (parent.has(next) || !grid.has(next)) continue;
       const a = grid.get(here)!,
         b = grid.get(next)!;
-      if (!walkable(zone, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })) continue;
+      if (!canCross(zone, a, b)) continue;
       queue.push(next);
       parent.set(next, here);
     }
@@ -102,5 +92,15 @@ export function route(zone: Zone, from: Point, target: Point): Point[] {
   if (!parent.has(end)) return [];
   const path = [];
   for (let k = end; k !== -1; k = parent.get(k)!) path.push(grid.get(k)!);
-  return path.reverse();
+  // Straighten the grid staircase so a tap doesn't flip facing every few pixels.
+  path.reverse();
+  if (walkable(zone, target) && canCross(zone, path[path.length - 1], target)) path.push(target);
+  const turns: Point[] = [];
+  let last = from;
+  for (let i = 0; i < path.length; i++) {
+    while (i + 1 < path.length && canCross(zone, last, path[i + 1])) i++;
+    last = path[i];
+    turns.push(last);
+  }
+  return turns;
 }

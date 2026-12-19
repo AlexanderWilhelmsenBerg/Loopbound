@@ -580,14 +580,12 @@ canvas {
   right: -5px;
 }
 .box h2,
-.learned,
 .speech strong {
   font: 600 1.04em/1.2 var(--pixel);
   color: var(--sun);
 }
 .box h2 span,
-.speech strong,
-.learned {
+.speech strong {
   color: var(--sea);
 }
 .speech,
@@ -677,14 +675,6 @@ canvas {
   max-height: 100%;
   overflow: auto;
   touch-action: pan-y;
-}
-.notes .hint {
-  font-size: 0.82em;
-  color: var(--mist);
-}
-.learned {
-  font-size: 0.8em;
-  margin: 0.7em 0;
 }
 [role="alert"] {
   position: fixed;

@@ -24,6 +24,7 @@ import {
   type Journey,
   type Result,
 } from "./game";
+import { Journal } from "./FieldJournal";
 import { Field } from "./Field";
 import { duration, Scene } from "./Scene";
 import { preloadHollowActors } from "./HollowSceneActors";
@@ -212,6 +213,8 @@ function App({ adapter, saved }: { adapter: SaveAdapter | null; saved: Journey |
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (e.altKey || e.ctrlKey || e.metaKey || anim) return;
+      if (document.activeElement?.matches(".leaves") && ["ArrowUp", "ArrowDown", "Space"].includes(e.code))
+        return;
       const buttons = [...document.querySelectorAll<HTMLButtonElement>("main button:not(:disabled)")];
       if (!isField && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.code)) {
         e.preventDefault();
@@ -220,7 +223,7 @@ function App({ adapter, saved }: { adapter: SaveAdapter | null; saved: Journey |
         buttons[index === -1 ? 0 : (index + delta + buttons.length) % buttons.length]?.focus();
       }
       if (e.repeat) return;
-      if (e.code === "Escape" || e.code === "KeyM") {
+      if (e.code === "Escape" || e.code === "KeyM" || e.code === "KeyJ") {
         if (isField) menu();
         else if (!title && !s?.ending && !s?.battle) dismiss();
       }
@@ -292,7 +295,7 @@ function App({ adapter, saved }: { adapter: SaveAdapter | null; saved: Journey |
           <strong>{timeLeft(s)} min</strong>
         </div>
         {isField && (
-          <button onClick={menu} aria-label="Field notes">
+          <button onClick={menu} aria-label="Journal">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
               <path d="M3 5Q8 3 12 6Q16 3 21 5V19Q16 17 12 20Q8 17 3 19ZM12 6V20M6 9H9M6 12H9M15 9H18M15 12H18" />
             </svg>
@@ -340,48 +343,27 @@ function App({ adapter, saved }: { adapter: SaveAdapter | null; saved: Journey |
             ▶
           </button>
         </section>
-      ) : panel === "notes" || panel === "rewind" ? (
+      ) : panel === "notes" ? (
+        <Journal
+          state={s}
+          resume={dismiss}
+          rewind={() => show("rewind")}
+          title={() => showTitle(true)}
+          sound={sound}
+          onSound={() => {
+            toggleMute();
+            setSound(!isMuted());
+          }}
+        />
+      ) : panel === "rewind" ? (
         <div className="veil">
           <section className="box notes">
-            {panel === "rewind" ? (
-              <>
-                <h2>Return to the fire?</h2>
-                <p>Keep skills and clues. Lose water, gear and this loop’s progress.</p>
-                <div className="choices">
-                  <button onClick={menu}>Stay here</button>
-                  <button onClick={startLoop}>Rewind</button>
-                </div>
-              </>
-            ) : (
-              <>
-                <h2>
-                  {names[s.zone]} <span>· Field notes</span>
-                </h2>
-                <p>{objective(s)}</p>
-                <div className="learned">
-                  Tracking {tracking(s)} {s.memory.quiet && " · Sneak past"}{" "}
-                  {s.memory.flame && " · Evocation"} {s.bracer && " · Wrist guard"}
-                </div>
-                <p className="hint">
-                  Tap a trail or drag the stick to walk. Use A near a glint. On a keyboard, move with arrows
-                  or WASD, press E to act and M for notes. Walking and actions spend time. At dusk, skills and
-                  clues carry over.
-                </p>
-                <div className="choices">
-                  <button onClick={dismiss}>Resume</button>
-                  <button
-                    onClick={() => {
-                      toggleMute();
-                      setSound(!isMuted());
-                    }}
-                  >
-                    Sound {sound ? "on" : "off"}
-                  </button>
-                  <button onClick={() => show("rewind")}>Rewind</button>
-                  <button onClick={() => showTitle(true)}>Title</button>
-                </div>
-              </>
-            )}
+            <h2>Return to the fire?</h2>
+            <p>Keep skills and clues. Lose water, gear and this loop’s progress.</p>
+            <div className="choices">
+              <button onClick={menu}>Stay here</button>
+              <button onClick={startLoop}>Rewind</button>
+            </div>
           </section>
         </div>
       ) : (

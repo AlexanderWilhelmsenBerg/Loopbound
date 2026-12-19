@@ -3,6 +3,8 @@ import { places, siteIds, type Point } from "./content";
 import { cost, hasWon, known, nearby, tracking, VINE_LEVEL, verb, walk, type Journey } from "./game";
 import { direction, directions, distance, fromKeys, route, type Facing } from "./movement";
 import { heroes, sentry, sentryFrames, views } from "./actors";
+import { environment } from "./environment";
+import { walkingSprite, walkFrame } from "./walking";
 import hollow from "./art/hollow.webp";
 import watch from "./art/watch.webp";
 import ruins from "./art/ruins.webp";
@@ -37,6 +39,7 @@ function drawActor(
   point: Point,
   height: number,
   mirror = false,
+  gait?: HTMLCanvasElement,
 ) {
   const [x, y, right, bottom] = frame;
   const w = ((right - x) * height) / (bottom - y);
@@ -48,7 +51,8 @@ function drawActor(
   ctx.ellipse(0, -1, height * 0.21, 3, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(img, x, y, right - x, bottom - y, -w / 2, -height, w, height);
+  if (gait) ctx.drawImage(gait, -height * 0.36, -height * 1.06, height * 0.72, height * 1.08);
+  else ctx.drawImage(img, x, y, right - x, bottom - y, -w / 2, -height, w, height);
   ctx.restore();
 }
 
@@ -119,7 +123,7 @@ export function Field({
   const pad = useRef<Facing | undefined>(undefined);
   const routeRef = useRef<Point[]>([]);
   const [target, setTarget] = useState<Point>();
-  const [stride, setStride] = useState(false);
+  const [stride, setStride] = useState(-1);
   const [stick, setStick] = useState<Point>();
   const { w, h } = useScreen();
   const view = camera(position, w, h);
@@ -144,18 +148,29 @@ export function Field({
       ctx.translate(-view.x, -view.y);
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(bg, 0, 0, 1536, 1024);
+      environment(ctx, zone, view, reduce ? 0 : Math.floor(performance.now() * 0.016) / 16);
       if (seeTracks) drawTracks(ctx);
-      if (guard) drawActor(ctx, guard, sentryFrames[1], places.sentry, 60);
+      if (guard) drawActor(ctx, guard, sentryFrames[1], places.sentry, 87);
       const { index, mirror } = views[facing];
-      drawActor(ctx, body, hero[stride && !reduce ? "step" : "stand"][index], position, 50, mirror);
+      const gait = stride >= 0 && !reduce ? walkingSprite(hero, body, index, stride) : undefined;
+      drawActor(ctx, body, hero.stand[index], position, 73, mirror, gait);
     };
     const all = [bg, body, ...(guard ? [guard] : [])];
     for (const img of all) if (!img.complete) img.addEventListener("load", paint);
     paint();
+    // Movement already repaints every frame. Idle scenery never updates a save.
+    const interval =
+      enabled && !reduce && stride < 0
+        ? window.setInterval(() => {
+            if (!document.hidden) paint();
+          }, 1000 / 16)
+        : undefined;
     return () => {
+      window.clearInterval(interval);
       for (const img of all) img.removeEventListener("load", paint);
     };
   }, [
+    enabled,
     showGuard,
     seeTracks,
     hero,
@@ -181,7 +196,7 @@ export function Field({
       routeRef.current = [];
       setStick(undefined);
       setTarget(undefined);
-      setStride(false);
+      setStride(-1);
     };
     reset();
     if (!enabled) return;
@@ -219,13 +234,13 @@ export function Field({
         }
         const moved = distance(next.position, s.position);
         travel += moved;
-        setStride(moved > 0 && travel % 41 > 20);
+        setStride(moved > 0 ? walkFrame(travel) : -1);
         if (next !== s) {
           latest.current = next;
           update(next);
         }
       } else if (travel) {
-        setStride(false);
+        setStride(-1);
         travel = 0;
       }
       raf = requestAnimationFrame(tick);
@@ -245,7 +260,14 @@ export function Field({
     const path = route(zone, position, to);
     if (approach) {
       const stop = path.findIndex((p) => distance(p, to) < 56);
-      if (stop >= 0) path.length = stop + 1;
+      if (stop >= 0) {
+        path.length = stop + 1;
+        const a = path[stop - 1] ?? position,
+          b = path[stop];
+        const remaining = Math.min(distance(a, b), Math.max(0, 48 - distance(b, to)));
+        const f = remaining / (distance(a, b) || 1);
+        path[stop] = { x: b.x + (a.x - b.x) * f, y: b.y + (a.y - b.y) * f };
+      }
     }
     routeRef.current = path;
     setTarget(path[path.length - 1]);
@@ -288,6 +310,7 @@ export function Field({
         height={Math.round(h * scale)}
         data-field={zone}
         data-facing={facing}
+        data-stride={stride}
         aria-label="Walk by tapping the trail, using the stick, or pressing WASD or arrow keys"
         onPointerDown={(e) =>
           go({ x: view.x + (e.clientX / w) * view.width, y: view.y + (e.clientY / h) * view.height })
@@ -301,7 +324,7 @@ export function Field({
             const p = places[id];
             if (p.zone !== zone || distance(position, p) > 420) return null;
             const xy = project(p);
-            const lift = ((id === "sentry" || distance(position, p) < 42 ? 70 : 38) * h) / view.height;
+            const lift = ((id === "sentry" || distance(position, p) < 42 ? 100 : 38) * h) / view.height;
             if (xy.left < 0 || xy.left > w || xy.top < 0 || xy.top > h + lift) return null;
             const active = id === current;
             return (
