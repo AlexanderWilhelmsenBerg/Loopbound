@@ -318,7 +318,7 @@ test("the Lost Court cascade flows beside fixed masonry", async ({ page }) => {
   });
   const field = page.locator('canvas[data-field="ruins"]');
   await expect(field).toHaveAttribute("data-scenery", "worker");
-  // The lower falls and the bare stone between the two hanging vines.
+  // The lower falls and the stone wall above the cedar chest.
   const areas = [
     [490, 83, 25, 24],
     [672, 118, 19, 17],

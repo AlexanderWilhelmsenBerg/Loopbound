@@ -1,4 +1,4 @@
-import { WIDTH, HEIGHT, drawStill, type Landscape } from "./scenery";
+import { WIDTH, HEIGHT, type Landscape } from "./scenery";
 import { paint, type Screen, type Frame } from "./effects";
 
 export const fps = 24;
@@ -64,7 +64,7 @@ export function environment(
 ) {
   if (seconds === null) {
     c.canvas.dataset.scenery = "still";
-    drawStill(c, image, scene);
+    c.drawImage(image, 0, 0, WIDTH, HEIGHT);
     return;
   }
   if (worker === undefined) worker = prepare();
@@ -95,5 +95,5 @@ export function environment(
     const mode = worker ? "worker" : "local";
     if (c.canvas.dataset.scenery !== mode) c.canvas.dataset.scenery = mode;
     c.drawImage(current.bitmap, x, y, width, height);
-  } else drawStill(c, image, scene);
+  } else c.drawImage(image, 0, 0, WIDTH, HEIGHT);
 }

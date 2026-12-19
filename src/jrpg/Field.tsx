@@ -5,9 +5,9 @@ import { direction, directions, distance, fromKeys, route, type Facing } from ".
 import { heroes, sentry, sentryFrames, views } from "./actors";
 import { environment, bitmap, fps } from "./environment";
 import { walkingSprite, walkFrame } from "./walking";
-import hollow from "../../jrpg/generated/hollow.png";
-import watch from "../../jrpg/generated/watch.png";
-import ruins from "../../jrpg/generated/ruins.png";
+import hollow from "./art/hollow.webp";
+import watch from "./art/watch.webp";
+import ruins from "./art/ruins.webp";
 
 const plates = { hollow, watch, ruins };
 const clamp = (n: number, max: number) => Math.max(0, Math.min(max, n));

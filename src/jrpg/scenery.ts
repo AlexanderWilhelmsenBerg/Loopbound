@@ -1,26 +1,9 @@
 import type { Zone } from "./content";
 
+import { compose, separate, traceLayers, WIDTH, HEIGHT, LEAVES, POOL, FALL } from "./maps/layers";
+export { WIDTH, HEIGHT, LEAVES, POOL, CURRENT, FALL } from "./maps/layers";
 export type Landscape = Zone | "spring" | "gate";
-export const WIDTH = 1536,
-  HEIGHT = 1024;
-export const LEAVES = 1,
-  POOL = 2,
-  CURRENT = 3,
-  FALL = 4;
 const STILL = 6;
-
-function field(scene: Landscape): scene is Zone {
-  return scene !== "spring" && scene !== "gate";
-}
-
-export function drawStill(
-  c: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
-  image: CanvasImageSource,
-  scene: Landscape,
-) {
-  if (field(scene)) c.drawImage(image, 0, 0, WIDTH, HEIGHT, 0, 0, WIDTH, HEIGHT);
-  else c.drawImage(image, 0, 0, WIDTH, HEIGHT);
-}
 
 // The painted spring cut-in uses a traced waterline at 960 px across.
 function waterlines(c: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, scene: Landscape) {
@@ -77,13 +60,28 @@ export function surface(width: number, height: number) {
 
 export function scenery(image: CanvasImageSource, scene: Landscape) {
   const c = surface(WIDTH, HEIGHT);
-  drawStill(c, image, scene);
+  c.drawImage(image, 0, 0, WIDTH, HEIGHT);
   const original = c.getImageData(0, 0, WIDTH, HEIGHT).data;
+  if (scene !== "gate" && scene !== "spring") {
+    // Assemble once at native resolution. Only the compact composite and
+    // motion data stay cached between frames. The cutouts are temporary.
+    const art = compose(separate(scene, original, traceLayers(c, scene)));
+    const coverage = new Uint8Array(art.layer.length);
+    for (let i = 0; i < coverage.length; i++) if (art.layer[i]) coverage[i] = 255;
+    const scratch = new Uint8Array(coverage.length);
+    soften(coverage, scratch, HEIGHT, WIDTH, 1, WIDTH);
+    soften(scratch, coverage, WIDTH, HEIGHT, WIDTH, 1);
+    for (let i = 0; i < coverage.length; i++) {
+      if (!art.layer[i]) continue;
+      const leaf = art.layer[i] === LEAVES;
+      const fade = Math.max(0, coverage[i] - (leaf ? 56 : 118)) * (leaf ? 1.32 : 1.9);
+      art.weight[i] = Math.round(art.weight[i] * Math.min(1, fade / 255));
+    }
+    return art;
+  }
   c.fillStyle = "#000";
   c.fillRect(0, 0, WIDTH, HEIGHT);
-  const generated = field(scene);
-  if (generated) c.drawImage(image, 0, HEIGHT, WIDTH, HEIGHT, 0, 0, WIDTH, HEIGHT);
-  else waterlines(c, scene);
+  waterlines(c, scene);
   const painted = c.getImageData(0, 0, WIDTH, HEIGHT).data;
   const layer = new Uint8Array(WIDTH * HEIGHT),
     weight = new Uint8Array(layer.length),
@@ -94,11 +92,6 @@ export function scenery(image: CanvasImageSource, scene: Landscape) {
       g = original[j + 1],
       b = original[j + 2],
       kind = painted[j];
-    if (generated) {
-      layer[i] = kind;
-      weight[i] = kind ? 255 : 0;
-      continue;
-    }
     if (kind === STILL) continue;
     if (kind >= POOL && kind <= FALL) {
       // Aerated water is pale blue or white. Select only the current
@@ -122,13 +115,7 @@ export function scenery(image: CanvasImageSource, scene: Landscape) {
   // Include flower tips and leaf veins enclosed by greenery. Leave masonry,
   // trunks and paths still. Fade into the banks on the water side only.
   for (let i = 0; i < layer.length; i++) {
-    if (
-      !generated &&
-      !layer[i] &&
-      painted[i * 4] === 0 &&
-      weight[i] > 142 &&
-      original[i * 4 + 1] > original[i * 4 + 2]
-    )
+    if (!layer[i] && painted[i * 4] === 0 && weight[i] > 142 && original[i * 4 + 1] > original[i * 4 + 2])
       layer[i] = LEAVES;
     weight[i] = Math.min(
       255,

@@ -26,6 +26,22 @@ function sample(src: Uint32Array, x: number, y: number) {
   return mix(mix(src[i], src[i + 1], fx), mix(src[i + WIDTH], src[i + WIDTH + 1], fx), fy);
 }
 
+// Keep moving water inside its own cutout. A long vertical sample at the
+// crest of a fall must never drag pixels from the cliff or bridge into it.
+function waterSample(art: Art, i: number, x: number, y: number) {
+  const j = floor(y) * WIDTH + floor(x);
+  const { layer, source } = art;
+  const kind = layer[i];
+  if (
+    layer[j] !== kind ||
+    layer[j + 1] !== kind ||
+    layer[j + WIDTH] !== kind ||
+    layer[j + WIDTH + 1] !== kind
+  )
+    return source[i];
+  return sample(source, x, y);
+}
+
 // A tongue may stretch into the meadow, but it should never pull green
 // pixels out of the meadow as it sinks back into the fire.
 function flame(color: number) {
@@ -174,7 +190,7 @@ function render(art: Art, out: Uint32Array, box: Screen, scene: Landscape, t: nu
         const ripple = wave * columns[k + 3] + 0.53 * crest * columns[k + 4];
         const dx = (1.3 * swell + 0.85 * ripple) * w;
         const dy = (close ? 2.25 : 1.2) * (ripple + 0.38 * swell) * w;
-        const color = sample(source, x + dx, y + dy);
+        const color = waterSample(art, i, x + dx, y + dy);
         // Small moving highlights catch on the crests, including the painted
         // reflection of the sun in the spring cut-in.
         out[dest] = ripple > 1.02 ? mix(color, 0xffe4fff3, Math.floor((ripple - 1.02) * 132 * w)) : color;
@@ -190,8 +206,8 @@ function render(art: Art, out: Uint32Array, box: Screen, scene: Landscape, t: nu
         const shift = vertical ? 0 : columns[k + 4] * 0.23;
         const p = (f - 0.5) * speed,
           q = (g - 0.5) * speed;
-        const first = sample(source, x + dx + shift * p, y - p);
-        const second = sample(source, x + dx + shift * q, y - q);
+        const first = waterSample(art, i, x + dx + shift * p, y - p);
+        const second = waterSample(art, i, x + dx + shift * q, y - q);
         out[dest] = mix(first, second, Math.floor(Math.abs(f - 0.5) * 512));
       }
     }
