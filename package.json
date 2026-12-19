@@ -28,11 +28,18 @@
     "mobile:add:ios": "cap add ios",
     "mobile:sync": "npm run build && cap sync",
     "mobile:open:android": "cap open android",
-    "mobile:open:ios": "cap open ios"
+    "mobile:open:ios": "cap open ios",
+    "jrpg:dev": "vite --config jrpg/vite.config.ts",
+    "jrpg:build": "vite build --config jrpg/vite.config.ts",
+    "jrpg:apk": "npm run jrpg:build && node jrpg/android-build.mjs",
+    "jrpg:test": "playwright test --config jrpg/playwright.config.mjs"
   },
   "dependencies": {
+    "@capacitor/android": "8.5.3",
     "@capacitor/core": "^8.5.3",
     "@capacitor/preferences": "^8.0.1",
+    "@fontsource/alegreya": "5.3.1",
+    "@fontsource/pixelify-sans": "5.3.1",
     "break_infinity.js": "^2.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

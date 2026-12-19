@@ -24,7 +24,8 @@ The core workflow has four independent jobs:
   - `npm run test:content`
   - `npm test`
 - **Browser / Playwright smoke**
-  - `npm run test:e2e`
+  - `npm run test:e2e` for the incremental game
+  - `npm run jrpg:test` for the standalone Hollow production bundle
 - **Security / production npm audit**
   - `npm audit --omit=dev --audit-level=high`
 
@@ -45,6 +46,7 @@ npm run format:check
 npm run test:content
 npm test
 npm run test:e2e
+npm run jrpg:test
 npm run build:web
 npm audit --omit=dev --audit-level=high
 ```
