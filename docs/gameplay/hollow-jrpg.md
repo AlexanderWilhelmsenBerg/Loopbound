@@ -4,6 +4,19 @@ This standalone Android chapter starts just after the kidnapping. Its developmen
 in a browser for playtesting. The repository's default Vite entry, save slots, web releases
 and BookWave archives remain the incremental game.
 
+## Download a playtest on Android
+
+Sign in to GitHub, open [Build Hollow Android APK](https://github.com/AlexanderWilhelmsenBerg/Loopbound/actions/workflows/hollow-apk.yml)
+and select a successful run for the branch you want. Tap the download link in
+the summary or select `Loopbound-The-Hollow-debug.apk` under **Artifacts**.
+The file is an APK you can open directly. The download expires after 30 days.
+
+The workflow runs on changes to the game or its build inputs on `codex/hollow-android`
+and `main`. Once the workflow reaches the default branch, **Run workflow** also lets
+you choose a branch and build on demand. Each clean runner generates a debug key.
+Android can reject an in-place update signed with a different key. Uninstalling
+deletes that installation’s local save.
+
 ## Run and build
 
 From the repository root, install the locked dependencies with Node 22.23.2 or newer

@@ -53,6 +53,15 @@ npm audit --omit=dev --audit-level=high
 
 A local pass is useful development evidence, but it does not replace the exact-head GitHub Actions result on the pull request.
 
+## Hollow Android playtests
+
+The separate `.github/workflows/hollow-apk.yml` workflow builds the [standalone
+Android playtest](docs/gameplay/hollow-jrpg.md) with read-only repository access.
+It type-checks, runs the Hollow gameplay tests, builds with `npm run jrpg:apk`,
+checks the APK signature, application ID, launcher and embedded game entry point,
+then uploads the APK for 30 days. It uses the runner’s debug key and publishes
+no release. The four core checks remain the pull request gate.
+
 ## BookWave game bundles
 
 Once these workflows are on the default branch, a verified current main commit
