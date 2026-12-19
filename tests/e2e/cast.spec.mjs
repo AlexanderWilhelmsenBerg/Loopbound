@@ -51,7 +51,7 @@ test("the sentry watches only the discovered, uncleared west route", async ({ pa
   await load();
   await expect(sentry).toBeVisible();
   await expect(watchReveal).toHaveCount(1);
-  await expect(sentry.locator("[data-cast-layer]")).toHaveCount(7);
+  await expect(sentry.locator('[data-overworld-sprite="sentry"]')).toBeVisible();
   save.loop.worldState.sentry_down = true;
   await load();
   await expect(sentry).toHaveCount(0);

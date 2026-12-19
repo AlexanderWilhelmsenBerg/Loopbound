@@ -2,8 +2,9 @@ import { preload } from "react-dom";
 import kestrel from "../art/hollow-scenes/kestrel.webp";
 import sentry from "../art/hollow-scenes/sentry.webp";
 import wren from "../art/hollow-scenes/wren.webp";
+import { EquippedBlade } from "../EquippedBlade";
 import { game } from "../gameInstance";
-import { bladeLayer, clips, columns, rows, size, sourceCell, type Gender } from "../playerAnimation";
+import { clips, type Gender } from "../playerAnimation";
 import { useFrame } from "../Sprite";
 
 type Point = readonly [x: number, y: number];
@@ -77,21 +78,6 @@ function Frame({ sheet, frame, actor }: { sheet: SpriteSheet; frame: SpriteFrame
   );
 }
 
-function HeldBlade({ hand, striking }: { hand: Point; striking: boolean }) {
-  const blade = bladeLayer(game().state.settings.bladeStyle);
-  const cell = sourceCell(clips.armed.start, blade.variant);
-  // The existing armed frame draws the hilt at (30, 35) inside its cell.
-  return (
-    <g transform={`translate(${hand.join(" ")}) rotate(${striking ? 34 : 0})`}
-      data-player-layer="weapon" data-variant={blade.variant}>
-      <svg x={-30} y={-35} width={size} height={size}
-        viewBox={`${cell.x} ${cell.y} ${size} ${size}`} overflow="hidden">
-        <image href={blade.url} width={columns * size} height={rows * size * blade.count} className="pixel-art" />
-      </svg>
-    </g>
-  );
-}
-
 export function HollowSceneActors({ atSpring, cue, progress, reducedMotion, swing }: {
   atSpring: boolean;
   cue: string;
@@ -99,7 +85,7 @@ export function HollowSceneActors({ atSpring, cue, progress, reducedMotion, swin
   reducedMotion: boolean;
   swing: number;
 }) {
-  const { flags, loop, meta } = game().state;
+  const { flags, loop, meta, settings } = game().state;
   const gender = meta.protagonistGender ?? "boy";
   const fighting = cue === "combat_melee";
   const sneaking = cue === "stealth";
@@ -141,7 +127,7 @@ export function HollowSceneActors({ atSpring, cue, progress, reducedMotion, swin
             </g>
           )}
           {hand && loop.worldState.has_sword && (fighting || cue === "ready") && (
-            <HeldBlade hand={hand} striking={striking} />
+            <EquippedBlade hand={hand} style={settings.bladeStyle} angle={striking ? 34 : 0} />
           )}
           {atSpring && hand && (
             <g transform={`translate(${hand.join(" ")}) rotate(28)`}>
