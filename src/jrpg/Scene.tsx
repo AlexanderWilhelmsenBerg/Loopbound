@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { environment, bitmap, fps } from "./environment";
+import { illuminate } from "./lighting";
 import { HollowSceneActors } from "./HollowSceneActors";
 import type { Cue, Scene as Location } from "./game";
 import type { Hero } from "./content";
@@ -15,14 +16,12 @@ function Scenery({ atSpring, reduce }: { atSpring: boolean; reduce: boolean }) {
     ctx.setTransform(0.5, 0, 0, 0.5, 0, -stageView.y / 2);
     const bg = bitmap(atSpring ? spring : watch);
     const paint = () => {
-      if (bg.naturalWidth && (reduce || !document.hidden))
-        environment(
-          ctx,
-          bg,
-          atSpring ? "spring" : "gate",
-          stageView,
-          reduce ? null : performance.now() / 1000,
-        );
+      if (bg.naturalWidth && (reduce || !document.hidden)) {
+        const t = performance.now() / 1000;
+        const name = atSpring ? "spring" : "gate";
+        environment(ctx, bg, name, stageView, reduce ? null : t);
+        if (!reduce) illuminate(ctx, name, stageView, t);
+      }
     };
     if (!bg.complete) bg.addEventListener("load", paint);
     paint();

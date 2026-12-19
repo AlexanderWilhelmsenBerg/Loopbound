@@ -344,3 +344,35 @@ test("a missing backing keeps the map and worker available", async ({ page }) =>
   const first = await patches(field, fire);
   await expect.poll(() => patches(field, fire)).not.toEqual(first);
 });
+
+test("title shows the living Hollow, honours reduced motion and keeps the menu interactive", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const title = page.locator("canvas.title-landscape");
+  await expect(title).toHaveAttribute("data-scenery", "still");
+  // 844 × 390 title cover crop starts 151 map pixels below the north edge.
+  // Flame, pool, shaded clearing and the stationary moss on the west rock.
+  const points = [
+    [765, 466, 28, 44],
+    [1300, 160, 56, 43],
+    [623, 459, 45, 22],
+    [420, 543, 10, 6],
+  ];
+  const still = await patches(title, points);
+  await page.waitForTimeout(200);
+  expect(await patches(title, points)).toEqual(still);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(title).toHaveAttribute("data-scenery", "worker");
+  const active = await patches(title, points);
+  await expect
+    .poll(async () => (await patches(title, points)).map((v, i) => v !== active[i]))
+    .toEqual([true, true, true, false]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(title).toHaveAttribute("data-scenery", "still");
+  expect(await patches(title, points)).toEqual(still);
+  await click(page, "Wren");
+  await expect(page.locator(".speech")).toBeVisible();
+  await expect(title).toHaveCount(0);
+});

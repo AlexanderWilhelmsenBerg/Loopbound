@@ -1,22 +1,12 @@
-import { braziers, campfire, courtFalls, springFall } from "./maps/landmarks";
-import type { Point } from "./content";
-import { surface, scenery, WIDTH, HEIGHT, LEAVES, POOL, FALL, type Landscape } from "./scenery";
-
-export type Screen = Point & { width: number; height: number };
-type Art = ReturnType<typeof scenery>;
+import { cascades, currentSlopes } from "./maps/landmarks";
+import { surface, scenery, WIDTH, HEIGHT, LEAVES, POOL, FALL, CURRENT, type Landscape } from "./scenery";
+import { mix, visible, type Screen, type Art } from "./pixels";
+import { fallingLeaves, wind } from "./wind";
+import { flames, uncover } from "./fire";
+export type { Screen } from "./pixels";
 const { sin, cos, floor } = Math;
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 
-// Interpolate in source pixels, before the game scales the field. This keeps
-// even a fraction of a pixel of wind visible without blurring the whole map.
-function mix(a: number, b: number, f: number) {
-  const u = 256 - f;
-  return (
-    0xff000000 |
-    ((((a & 0xff00ff) * u + (b & 0xff00ff) * f) >>> 8) & 0xff00ff) |
-    ((((a & 0xff00) * u + (b & 0xff00) * f) >>> 8) & 0xff00)
-  );
-}
 function sample(src: Uint32Array, x: number, y: number) {
   x = Math.max(0, Math.min(WIDTH - 2, x));
   y = Math.max(0, Math.min(HEIGHT - 2, y));
@@ -64,78 +54,6 @@ export function displaced(art: Art, i: number, x: number, y: number, reveal = 25
   );
 }
 
-// A tongue may stretch into the meadow, but it should never pull green
-// pixels out of the meadow as it sinks back into the fire.
-function flame(color: number) {
-  const r = color & 255,
-    g = (color >>> 8) & 255,
-    b = (color >>> 16) & 255;
-  return clamp((r - 199) / 46) * clamp((r - g + 6) / 40 + (r - 135 - b) / 110);
-}
-
-// Keep the hearth, charred wood and rim intact. The painted hot core feeds
-// faster rising, curling tips. Eddies travel upwards and loosen at the top.
-function hearth(
-  out: Uint32Array,
-  src: Uint32Array,
-  box: Screen,
-  cx: number,
-  cy: number,
-  t: number,
-  torch = false,
-  behind?: Uint32Array,
-) {
-  if (cx + 68 < box.x || cx - 68 > box.x + box.width || cy + 64 < box.y || cy - 72 > box.y + box.height)
-    return;
-  const pulse = sin(7.1 * t) + 0.55 * sin(12.7 * t + 0.9) + 0.31 * sin(19.2 * t);
-  const radius = torch ? 18 : 12;
-  const light = 0.09 + 0.042 * pulse;
-  for (let y = Math.max(box.y, cy - 70); y < Math.min(box.y + box.height, cy + 58); y++) {
-    const h = cy - y;
-    const curl = sin(0.24 * h - t * 9.6 + sin(t * 4.1)) * 0.85 + sin(0.12 * h - t * 5.3) * 1.4;
-    for (let x = Math.max(box.x, cx - 64); x < Math.min(box.x + box.width, cx + 64); x++) {
-      const dx = x - cx;
-      const falloff = 1 - (dx * dx + (h - 8) ** 2) / 3600;
-      if (falloff <= 0) continue;
-      const idx = (y - box.y) * box.width + x - box.x;
-      let color = out[idx];
-      if (h > 0 && h < 52 && Math.abs(dx) < radius + 4) {
-        const tip = clamp(h / 29);
-        const strength = clamp(h / 5) * clamp((52 - h) / 14) * clamp((radius + 4 - Math.abs(dx)) / 5);
-        const plume = sin(0.46 * dx + 0.26 * h - t * 11 + curl * 0.5);
-        const lift = (0.17 * pulse + 0.16 * plume + 0.1 * sin(dx * 0.78 + t * 6.7)) * h;
-        const lean = tip * (curl * 1.65 + plume + 2 * sin(t * 2.2));
-        const hot = sample(src, x + lean * strength, y + lift * strength);
-        const original = flame(color);
-        const under = behind?.[y * WIDTH + x] ?? sample(src, cx + (dx < 0 ? -1 : 1) * (radius + 2), y);
-        const base = mix(color, under, Math.floor(220 * original * tip));
-        color = mix(base, hot, Math.floor(256 * Math.max(flame(hot), 1 - tip)));
-      }
-      const heat = light * falloff * falloff;
-      out[idx] = mix(color, 0xff318bff, Math.floor(heat * 180));
-    }
-  }
-}
-
-function sparks(
-  c: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
-  x: number,
-  y: number,
-  t: number,
-) {
-  for (let i = 0; i < 8; i++) {
-    const life = (t * (0.61 + 0.051 * i) + i * 0.311) % 1;
-    const a = life * life;
-    const height = (23 + 5 * i) * (life * (1.3 - 0.3 * life));
-    const px = x + sin(14 * i) * 6 + sin(height * 0.19 + i) * life * 3 + 7 * a;
-    const py = y - 6 - height;
-    c.globalAlpha = 1 - a;
-    c.fillStyle = life < 0.38 ? "#fff99c" : "#ffad36";
-    c.fillRect(Math.round(px), Math.round(py), i % 4 === 0 && life < 0.45 ? 2 : 1, life < 0.54 ? 2 : 1);
-  }
-  c.globalAlpha = 1;
-}
-
 // The foot of each cascade throws up spray. Ripples widen and fade as they
 // cross the pool. Clip each glint to water so the shallows stay behind rocks.
 function splash(
@@ -156,7 +74,7 @@ function splash(
       if (sin(angle * 13 + t * 3.1 + ring) < -0.24) continue;
       const px = Math.round(x + cos(angle) * r),
         py = Math.round(y + sin(angle) * r * 0.28);
-      if (art.layer[py * WIDTH + px] === POOL) ctx.fillRect(px, py, radius > 80 ? 5 : 2, radius > 80 ? 2 : 1);
+      if (art.layer[py * WIDTH + px] >= POOL) ctx.fillRect(px, py, radius > 80 ? 5 : 2, radius > 80 ? 2 : 1);
     }
   }
   for (let i = 0; i < 13; i++) {
@@ -169,80 +87,126 @@ function splash(
   ctx.globalAlpha = 1;
 }
 
-// The gust is a travelling wave plus shorter, faster ripples on the leaves.
-// Evaluate the trigonometry per column and per row, not per source pixel.
+function slope(scene: Landscape, y: number) {
+  if (scene !== "ruins" && scene !== "watch") return 0;
+  const bends = currentSlopes[scene];
+  for (let i = 1; i < bends.length; i++) {
+    const [end, b] = bends[i];
+    if (y > end) continue;
+    const [start, a] = bends[i - 1];
+    return a + (b - a) * clamp((y - start) / (end - start));
+  }
+  return 0;
+}
+
+// Low arcs following the sandy lip of the spring. Fade each broken line
+// before it reaches land, so the rocks and the bank keep their silhouette.
+function shallows(ctx: ReturnType<typeof surface>, art: Art, t: number) {
+  ctx.fillStyle = "#fff6cc";
+  for (let i = 0; i < 3; i++) {
+    const age = (t * 0.31 + i / 3) % 1;
+    ctx.globalAlpha = 0.39 * Math.sin(age * Math.PI);
+    for (let x = 1286; x < 1466; x += 2) {
+      const y = Math.round(393 + age * 31 - (x - 1370) ** 2 * 0.0032 + 2 * sin(x * 0.12 - t));
+      if (art.layer[y * WIDTH + x] === POOL && sin(x * 0.19 + i + t * 1.65) > 0.05) ctx.fillRect(x, y, 2, 1);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+// Keep the bed fixed. Short, broken glints skim the surface, then
+// disappear. River streaks follow the channel instead of crossing land.
+function waterDetails(
+  ctx: ReturnType<typeof surface>,
+  art: Art,
+  box: Screen,
+  scene: Landscape,
+  t: number,
+  step: number,
+) {
+  ctx.fillStyle = "#e3ffff";
+  const left = Math.floor(box.x / 32) * 32 - 64,
+    top = Math.floor(box.y / 19) * 19 - 57;
+  for (let y = top; y < box.y + box.height + 19; y += 19) {
+    for (let x = left; x < box.x + box.width + 32; x += 32) {
+      const seed = (Math.imul(x + 2347, 733) ^ Math.imul(y + 173, 967)) >>> 0;
+      const sx = x + (seed % 31),
+        sy = y + ((seed >>> 7) % 19);
+      if (sx < 0 || sx >= WIDTH || sy < 0 || sy >= HEIGHT) continue;
+      const kind = art.layer[sy * WIDTH + sx];
+      if (kind < POOL) continue;
+      const calm = kind === POOL;
+      const life = (t * (calm ? 0.46 : kind === CURRENT ? 1.13 : 1.93) + (seed % 193) * 0.013) % 1;
+      const drift = kind === CURRENT ? slope(scene, sy) : 0;
+      const dx = calm ? 5 : drift * 20 + Math.sin(sy * 0.032) * 4;
+      const dy = calm ? 1 : kind === CURRENT ? 20 : 32;
+      const length = Math.round((3 + (seed % 8)) * Math.sin(Math.PI * life));
+      ctx.globalAlpha = (calm ? 0.52 : 0.43) * Math.sin(Math.PI * life);
+      for (let j = 0; j < length; j++) {
+        const px = Math.round(sx + life * dx + (calm ? j : drift * j + Math.sin(j * 0.45) * 1.4));
+        const py = Math.round(sy + life * dy + (calm ? 0 : j));
+        if (px >= 0 && px < WIDTH && py < HEIGHT && art.layer[py * WIDTH + px] === kind)
+          ctx.fillRect(px, py, step, step);
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
 function render(art: Art, out: Uint32Array, box: Screen, scene: Landscape, t: number, step: number) {
   const { layer, source, weight } = art;
   const right = box.x + box.width,
     bottom = box.y + box.height;
-  const columns = new Float32Array(box.width * 6);
-  for (let x = box.x, k = 0; x < right; x++, k += 6) {
-    const phase = x * 0.028 - t * 2.48 + 0.36 * sin(t * 1.3);
-    columns[k] = sin(phase);
-    columns[k + 1] = cos(phase);
-    columns[k + 2] = sin(x * 0.112 - t * 4.2);
-    columns[k + 3] = sin(x * 0.058 + t * 2.3);
-    columns[k + 4] = cos(x * 0.13 - t * 1.44);
-    columns[k + 5] = sin(x * 0.38 + 2.1 * sin(x * 0.24));
+  // Most of the image is still. Copy it directly and compute only the
+  // water pass here. Individual plants are stamped on top afterwards.
+  const columns = new Float32Array(box.width * 3);
+  for (let x = box.x, k = 0; x < right; x++, k += 3) {
+    columns[k] = sin(x * 0.058 + t * 2.3);
+    columns[k + 1] = cos(x * 0.13 - t * 1.44);
+    columns[k + 2] = sin(x * 0.38 + 2.1 * sin(x * 0.24));
   }
   let dest = 0;
   const close = scene === "spring";
   for (let y = box.y; y < bottom; y += step) {
-    const a = sin(y * 0.016),
-      b = cos(y * 0.016),
-      flutter = sin(y * 0.149 + t * 1.37);
+    const flow = slope(scene, y);
     const wave = sin(y * (close ? 0.23 : 0.39) - t * 3.6);
     const swell = cos(y * 0.13 - t * 2.2);
     const crest = sin(y * 0.32 - t * 6.2);
-    for (let x = box.x, i = y * WIDTH + x, k = 0; x < right; x += step, i += step, dest++, k += 6 * step) {
-      const kind = layer[i],
-        w = weight[i] / 255;
-      if (!kind || !w) {
+    for (let x = box.x, i = y * WIDTH + x, k = 0; x < right; x += step, i += step, dest++, k += 3 * step) {
+      const kind = layer[i];
+      if (kind < POOL || !weight[i]) {
         out[dest] = source[i];
         continue;
       }
-      if (kind === LEAVES) {
-        const wind = columns[k] * b + columns[k + 1] * a;
-        const twist = columns[k + 2] * flutter;
-        out[dest] = displaced(
-          art,
-          i,
-          x + w * (2.25 * wind + 0.82 * twist),
-          y + w * (0.62 * columns[k + 1] + 0.39 * twist),
-        );
-      } else if (kind === POOL) {
-        const ripple = wave * columns[k + 3] + 0.53 * crest * columns[k + 4];
-        const dx = (1.3 * swell + 0.85 * ripple) * w;
-        const dy = (close ? 2.25 : 1.2) * (ripple + 0.38 * swell) * w;
-        const color = displaced(art, i, x + dx, y + dy);
-        // Small moving highlights catch on the crests, including the painted
-        // reflection of the sun in the spring cut-in.
-        out[dest] = ripple > 1.02 ? mix(color, 0xffe4fff3, Math.floor((ripple - 1.02) * 132 * w)) : color;
+      const w = weight[i] / 255;
+      if (kind === POOL) {
+        const ripple = wave * columns[k] + 0.53 * crest * columns[k + 1];
+        const dx = (0.86 * swell + 0.57 * ripple) * w;
+        const dy = (close ? 1.4 : 0.62) * (ripple + 0.38 * swell) * w;
+        const reflected = displaced(art, i, x + dx, y + dy, 64);
+        const color = mix(source[i], reflected, close ? 164 : 119);
+        out[dest] = ripple > 1.02 ? mix(color, 0xffe4fff3, floor((ripple - 1.02) * 112 * w)) : color;
       } else {
         const vertical = kind === FALL;
-        // Two offset streams of the original foam crossfade. Each moves
-        // downstream continuously instead of reversing at the end of a cycle.
-        const phase = t * (vertical ? 2.6 : 1.25) + columns[k + 5] * 0.13;
+        const phase = t * (vertical ? 2.6 : 1.25) + columns[k + 2] * 0.13;
         const f = phase - floor(phase),
           g = f < 0.5 ? f + 0.5 : f - 0.5;
         const speed = (vertical ? 22 : 14) * w;
-        const dx = (vertical ? 0.46 : 1.18) * (crest + columns[k + 3]) * w;
-        const shift = vertical ? 0 : columns[k + 4] * 0.23;
+        const dx = (vertical ? 0.46 : 1.18) * (crest + columns[k]) * w;
+        const shift = vertical ? 0 : flow + columns[k + 1] * 0.12;
         const p = (f - 0.5) * speed,
           q = (g - 0.5) * speed;
-        // Pale spray hangs over the darker bed even between moving crests.
-        // Let the bed show through progressively as the water clears.
         const mist = clamp(((source[i] & 255) - 60) / 110);
         const reveal = floor(256 * (1 - 0.86 * mist) * w);
-        const first = displaced(art, i, x + dx + shift * p, y - p, reveal);
-        const second = displaced(art, i, x + dx + shift * q, y - q, reveal);
-        out[dest] = mix(first, second, Math.floor(Math.abs(f - 0.5) * 512));
+        const first = displaced(art, i, x + dx - shift * p, y - p, reveal);
+        const second = displaced(art, i, x + dx - shift * q, y - q, reveal);
+        const foam = mix(first, second, floor(Math.abs(f - 0.5) * 512));
+        out[dest] = mix(source[i], foam, vertical ? 232 : floor(110 + 124 * mist));
       }
     }
   }
-  if (scene === "hollow") hearth(out, source, box, campfire.x, campfire.y, t, false, art.behind);
-  if (scene === "watch")
-    braziers.forEach(({ x, y }, i) => hearth(out, source, box, x, y, t + i * 0.65, true, art.behind));
+  wind(art, out, box, scene, t, step);
+  uncover(art, out, box, scene);
 }
 
 // Keep the previous map ready for the return from a cut-in. Bound the
@@ -287,18 +251,12 @@ export function paint(
   ctx.save();
   ctx.scale(1 / step, 1 / step);
   ctx.translate(-box.x, -box.y);
-  if (scene === "hollow") {
-    const { x, y, spray } = springFall;
-    if (box.x + width > x - spray && box.y < y + spray) splash(ctx, art, x, y, spray, t);
-    sparks(ctx, campfire.x, campfire.y, t);
-  }
-  if (scene === "ruins") {
-    for (const { x, y, spray } of courtFalls)
-      if (spray && box.x + width > x - spray && box.y < y + spray)
-        splash(ctx, art, x, y, spray, t + y * 0.013);
-  }
-  if (scene === "spring") splash(ctx, art, 1174, 539, 138, t);
-  if (scene === "watch") braziers.forEach(({ x, y }, i) => sparks(ctx, x, y, t + i * 0.65));
+  waterDetails(ctx, art, box, scene, t, step);
+  if (scene === "hollow" && visible(box, 1370, 400, 100)) shallows(ctx, art, t);
+  for (const { x, y, spray } of cascades[scene])
+    if (visible(box, x, y, spray + 12)) splash(ctx, art, x, y, spray, t + y * 0.013);
+  flames(ctx, scene, box, t, !!art.behind);
+  fallingLeaves(ctx, scene, box, t);
   ctx.restore();
   return ctx.canvas;
 }

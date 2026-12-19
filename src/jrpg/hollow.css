@@ -77,11 +77,23 @@ main {
   isolation: isolate;
   overflow: clip;
 }
-.title {
+.title-landscape {
+  pointer-events: none;
+  z-index: -2;
+  animation: none;
+}
+.title::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background:
     linear-gradient(90deg, var(--ink) -12%, var(--glass) 15%, var(--shade) 36%, var(--none) 69%),
-    linear-gradient(0deg, var(--shade), var(--none) 30%),
-    url("./art/hollow.webp") center 48% / cover;
+    linear-gradient(0deg, var(--shade), var(--none) 30%);
+}
+.title {
+  background: url("./art/hollow.webp") center 48% / cover;
   display: grid;
   align-items: center;
   padding: var(--y) 0;
@@ -780,10 +792,10 @@ canvas {
   }
 }
 @media (max-aspect-ratio: 1/1) {
+  .title::before {
+    background: linear-gradient(0deg, var(--ink), var(--shade) 38%, var(--none) 75%);
+  }
   .title {
-    background:
-      linear-gradient(0deg, var(--ink), var(--shade) 38%, var(--none) 75%),
-      url("./art/hollow.webp") center 42% / cover;
     align-items: end;
   }
   .identity {

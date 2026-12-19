@@ -25,7 +25,7 @@ import {
   type Result,
 } from "./game";
 import { Journal } from "./FieldJournal";
-import { Field } from "./Field";
+import { Field, TitleLandscape } from "./Field";
 import { duration, Scene } from "./Scene";
 import { preloadHollowActors } from "./HollowSceneActors";
 import { isMuted, play, toggleMute } from "./sound";
@@ -85,10 +85,12 @@ function Status({ s }: { s: Journey }) {
   );
 }
 function Title({
+  reduce,
   saved,
   choose,
   resume,
 }: {
+  reduce: boolean;
   saved: Journey | null;
   choose: (who: Hero) => void;
   resume: () => void;
@@ -96,6 +98,7 @@ function Title({
   const [starting, set] = useState(!saved);
   return (
     <main className="title">
+      <TitleLandscape reduce={reduce} />
       <Motes />
       <div className="identity">
         <Crest />
@@ -260,6 +263,7 @@ function App({ adapter, saved }: { adapter: SaveAdapter | null; saved: Journey |
     return (
       <>
         <Title
+          reduce={reduce}
           saved={s}
           choose={(who) => {
             const state = begin(who);
@@ -280,7 +284,11 @@ function App({ adapter, saved }: { adapter: SaveAdapter | null; saved: Journey |
   const won = hasWon(s);
   const startLoop = () => {
     const next = rewind(s);
-    go({ state: next, text: objective(next), reward: `Loop ${next.loop}  ·  Memories kept` });
+    go({
+      state: next,
+      text: objective(next),
+      reward: `Loop ${next.loop}  ·  Memories kept`,
+    });
   };
   return (
     <main className="game" data-zone={s.zone}>

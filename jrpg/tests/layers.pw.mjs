@@ -91,3 +91,98 @@ test("each field recomposes pixel for pixel from independently removable layers"
     expect(result.mismatches, zone).toBe(0);
   }
 });
+
+test("gusts touch isolated plants and each hearth has twelve distinct poses over fixed ground", async ({
+  page,
+}) => {
+  for (const [name, entry] of [
+    ["Scenery", "scenery"],
+    ["Effects", "effects"],
+    ["Light", "lighting"],
+  ]) {
+    const [bundle] = await build({
+      configFile: false,
+      logLevel: "error",
+      build: {
+        write: false,
+        lib: {
+          entry: fileURLToPath(new URL("../../src/jrpg/" + entry + ".ts", import.meta.url)),
+          formats: ["iife"],
+          name,
+        },
+      },
+    });
+    await page.addScriptTag({ content: bundle.output[0].code });
+  }
+  for (const [zone, x, y] of [
+    ["hollow", 779, 660],
+    ["watch", 115, 167],
+    ["ruins", 773, 192],
+  ]) {
+    const urls = await Promise.all(
+      [zone, "behind-" + zone].map(async (name) => {
+        const file = await readFile(new URL("../../src/jrpg/art/" + name + ".webp", import.meta.url));
+        return "data:image/webp;base64," + file.toString("base64");
+      }),
+    );
+    const result = await page.evaluate(
+      async ({ zone, x, y, urls }) => {
+        const [image, backing] = await Promise.all(
+          urls.map(async (src) => {
+            const img = new Image();
+            img.src = src;
+            await img.decode();
+            return img;
+          }),
+        );
+        const { layer, source } = window.Scenery.scenery(image, zone, backing);
+        const box =
+          zone === "hollow"
+            ? { x: 356, y: 510, width: 719, height: 332 }
+            : { x: 0, y: 0, width: 1024, height: 512 };
+        const { width, height } = box;
+        let moss = 0,
+          animated = 0;
+        const flames = new Set(),
+          reflected = new Set();
+        for (let frame = 0; frame < 12; frame++) {
+          const time = frame / 12;
+          const canvas = window.Effects.paint({ scene: zone, box, time }, image, backing);
+          const ctx = canvas.getContext("2d");
+          const sample = (x, y, w, h) => ctx.getImageData(x - box.x, y - box.y, w, h).data;
+          // The core stays below the first ember and above the stationary rim.
+          flames.add(sample(x - 8, y - 23, 16, 21).join());
+          const data = new Uint32Array(sample(box.x, box.y, width, height).buffer);
+          for (let dy = 0; dy < height; dy++)
+            for (let dx = 0; dx < width; dx++) {
+              const i = (box.y + dy) * 1536 + box.x + dx;
+              if (data[dy * width + dx] === source[i]) continue;
+              if (layer[i] === window.Scenery.LEAVES) animated++;
+              if (zone === "hollow" && Math.abs(box.x + dx - 425) < 6 && Math.abs(box.y + dy - 697) < 4)
+                moss++;
+            }
+          // On a constant grey plate this measures the light itself, independent of the flames.
+          ctx.fillStyle = "#555";
+          ctx.fillRect(0, 0, width, height);
+          ctx.save();
+          ctx.translate(-box.x, -box.y);
+          window.Light.illuminate(ctx, zone, box, time);
+          ctx.restore();
+          reflected.add(sample(x + 26, y + 6, 20, 12).join());
+        }
+        return {
+          moss,
+          coverage: animated / (width * height * 12),
+          flames: flames.size,
+          light: reflected.size,
+        };
+      },
+      { zone, x, y, urls },
+    );
+    expect(result.flames, zone).toBe(12);
+    expect(result.light, zone).toBeGreaterThan(6);
+    expect(result.coverage, zone).toBeGreaterThan(0.005);
+    expect(result.coverage, zone).toBeLessThan(0.24);
+    expect(result.moss, zone).toBe(0);
+  }
+});

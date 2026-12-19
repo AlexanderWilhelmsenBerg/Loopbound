@@ -4,6 +4,7 @@ import { cost, hasWon, known, nearby, tracking, VINE_LEVEL, verb, walk, type Jou
 import { direction, directions, distance, fromKeys, route, type Facing } from "./movement";
 import { heroes, sentry, sentryFrames, views } from "./actors";
 import { environment, bitmap, fps } from "./environment";
+import { illuminate } from "./lighting";
 import { walkingSprite, walkFrame } from "./walking";
 import hollow from "./art/hollow.webp";
 import watch from "./art/watch.webp";
@@ -92,6 +93,42 @@ function useScreen() {
   return size;
 }
 
+// Preserve the title painting's cover crop. Only render its visible
+// portion and let the field reuse the same decoded Hollow and worker.
+export function TitleLandscape({ reduce }: { reduce: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const { w, h } = useScreen();
+  const scale = Math.max(w / 1536, h / 1024);
+  const width = Math.round(w / scale),
+    height = Math.round(h / scale);
+  useLayoutEffect(() => {
+    const canvas = ref.current!,
+      ctx = canvas.getContext("2d")!;
+    const view = {
+      x: Math.round((1536 - width) * 0.5),
+      y: Math.round((1024 - height) * 0.48),
+      width,
+      height,
+    };
+    const bg = bitmap(hollow);
+    const paint = () => {
+      if (!bg.naturalWidth || (!reduce && document.hidden)) return;
+      const t = performance.now() / 1000;
+      ctx.setTransform(1, 0, 0, 1, -view.x, -view.y);
+      environment(ctx, bg, "hollow", view, reduce ? null : t);
+      if (!reduce) illuminate(ctx, "hollow", view, t);
+    };
+    if (!bg.complete) bg.addEventListener("load", paint);
+    paint();
+    const timer = reduce ? undefined : window.setInterval(paint, 1000 / fps);
+    return () => {
+      window.clearInterval(timer);
+      bg.removeEventListener("load", paint);
+    };
+  }, [width, height, reduce]);
+  return <canvas ref={ref} width={width} height={height} className="title-landscape" aria-hidden="true" />;
+}
+
 const walkKeys = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyW", "KeyS", "KeyA", "KeyD"]);
 export function Field({
   state,
@@ -137,12 +174,14 @@ export function Field({
       ctx.setTransform(node.width / view.width, 0, 0, node.height / view.height, 0, 0);
       ctx.translate(-view.x, -view.y);
       ctx.imageSmoothingEnabled = false;
-      environment(ctx, bg, zone, view, reduce ? null : performance.now() / 1000);
+      const t = performance.now() / 1000;
+      environment(ctx, bg, zone, view, reduce ? null : t);
       if (seeTracks) drawTracks(ctx);
       if (guard) drawActor(ctx, guard, sentryFrames[1], places.sentry, 87);
       const { index, mirror } = views[facing];
       const gait = stride >= 0 && !reduce ? walkingSprite(hero, body, index, stride) : undefined;
       drawActor(ctx, body, hero.stand[index], position, 73, mirror, gait);
+      if (!reduce) illuminate(ctx, zone, view, t);
     };
     const all = [bg, body, ...(guard ? [guard] : [])];
     for (const img of all) if (!img.complete) img.addEventListener("load", paint);
@@ -302,7 +341,10 @@ export function Field({
         data-stride={stride}
         aria-label="Walk by tapping the trail, using the stick, or pressing WASD or arrow keys"
         onPointerDown={(e) =>
-          go({ x: view.x + (e.clientX / w) * view.width, y: view.y + (e.clientY / h) * view.height })
+          go({
+            x: view.x + (e.clientX / w) * view.width,
+            y: view.y + (e.clientY / h) * view.height,
+          })
         }
       />
       <div className="shade" />
@@ -341,7 +383,11 @@ export function Field({
             {directions.map((d, i) => (
               <i key={d} data-lit={pad.current === d} style={{ transform: `rotate(${i * 45}deg)` }} />
             ))}
-            <span style={{ transform: `translate(${stick?.x ?? 0}px,${stick?.y ?? 0}px)` }} />
+            <span
+              style={{
+                transform: `translate(${stick?.x ?? 0}px,${stick?.y ?? 0}px)`,
+              }}
+            />
           </div>
           <button
             className="act"

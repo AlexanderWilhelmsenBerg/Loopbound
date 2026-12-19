@@ -69,7 +69,7 @@ outlines, effects and interactions aligned with their landmarks.
   water regions preserve bark, stone and foam.
 - The decoder separates each selection into an independent cutout. Each one
   stores its original pixel colours and positions. Change its motion or
-  amplitude to tune that layer. Use `LEAVES` for wind, `POOL` for ripples,
+  amplitude to tune that layer. Use `LEAVES` for potential wind targets, `POOL` for ripples,
   `CURRENT` for river flow, `FALL` for cascades and zero for fixed surfaces.
   `landmarks.ts` records fire and spray origins in full-size coordinates.
 - Each `behind-<zone>.webp` is a full-size painting of the scenery beneath
@@ -82,10 +82,29 @@ outlines, effects and interactions aligned with their landmarks.
   animation cache holds two scenes. Loading and reduced motion draw the
   original directly without requesting extra artwork.
 
+### Animating the title and fields
+
+The title and field share the same Hollow painting and animation cache.
+Keep the title's cover crop and the menu separate from the scenery. Use
+the following controls to tune a scene without editing the original WebPs.
+
+- Mark plants in `maps/groves.ts` with centre and radii measured at 768 × 512.
+  In `wind.ts`, each bed splits into small sprays with fixed roots, individual
+  timing and a common passing gust. Set the reach and flexibility by plant.
+  Leave turf, moss and trunks outside the moving beds.
+- Keep hearth positions and water anchors in full-resolution coordinates.
+  The 12 poses in `fire.ts` form a pixel sprite above the unlit painting.
+  The core, sparks and smoke have independent timing. With missing backing
+  art the original flame stays in place and receives sparks and light.
+- Trace river bends in `maps/landmarks.ts` as horizontal travel per unit
+  downstream. `effects.ts` keeps a still bed under glints, flow and foam.
+- In `lighting.ts` set each opening in the canopy and each reflective bank
+  in world coordinates. Light and shade fall across the ground and field
+  actors before the interface draws. Reduced motion skips this pass.
+
 Field heroes are 73 map units tall. `walking.ts` assembles twelve distance-driven
 poses per facing. `scenery.ts` reads each field's materials and selects areas of
-the painted close-ups. `effects.ts` bends leaves, carries foam downstream and
-lifts flames above their logs. `environment.ts` schedules one frame at a time.
+the painted close-ups. `effects.ts` combines the wind, water and fire passes. `environment.ts` schedules one frame at a time.
 The worker retains the last two scenes for quick returns from a cut-in. WebViews
 without worker canvases use the same effects at a lower rate.
 
