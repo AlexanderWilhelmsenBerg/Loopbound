@@ -6,6 +6,8 @@ import { AreaMap } from "../maps/AreaMap";
 import { BellhollowMap } from "../maps/BellhollowMap";
 import { HollowMap } from "../maps/HollowMap";
 import { TowerMap } from "../maps/TowerMap";
+import { FILL_WATER, HollowActionScene, hollowSceneFor, useHollowSceneArt, WEST_SENTRY } from "./HollowActionScene";
+import { focusWorldTask } from "../focusWorldTask";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { Game } from "../../engine/Game";
 import { isRetainedTask } from "../../engine/taskMemory";
@@ -49,28 +51,51 @@ import { MAX_QUEUED_ACTIONS } from "../../model/types";
 
 export function WorldView() {
   useGameRev();
+  const g = game();
+  const { loop } = g.state;
+  const [sentryPreview, setSentryPreview] = useState<typeof loop>();
+  useHollowSceneArt(loop.currentRegionId === "amulet_hollow");
+  const forcedAction = g.forcedAction();
+  const forcedSentry = forcedAction?.id === WEST_SENTRY;
+  const previewing = sentryPreview === loop && !loop.activeTask && !forcedAction &&
+    g.visibleActions().some(action => action.id === WEST_SENTRY);
+  const scene = hollowSceneFor(loop, forcedSentry || previewing);
 
   return (
-    <div className="view">
+    <div className={scene ? "view hollow-scene-view" : "view"}>
       <ChaseContinuation />
       <StoryLog />
 
-      {game().state.loop.currentRegionId !== "wizard_tower_outer" && <AreaMap />}
+      {scene && (
+        <HollowActionScene
+          scene={scene}
+          onBack={previewing ? () => {
+            setSentryPreview(undefined);
+            focusWorldTask(document.getElementById(`world-action-${WEST_SENTRY}`));
+          } : undefined}
+        />
+      )}
+      {loop.currentRegionId !== "wizard_tower_outer" && <AreaMap />}
       <BellhollowMap />
-      <HollowMap />
+      <HollowMap hidden={scene !== null} />
       <TowerMap />
       <RegionKnowledge />
       <FieldLeads hereOnly />
 
-      <div className="card">
-        <div className="world-action-heading">
-          <h3>Actions</h3>
-          <LocationRoutine />
-        </div>
+      <div className={scene ? "card hollow-action-commands" : "card"}>
+        {!scene && (
+          <div className="world-action-heading">
+            <h3>Actions</h3>
+            <LocationRoutine />
+          </div>
+        )}
         <MagicSensation />
         <DepositChips />
         <TaskQueue />
-        <ActionList />
+        <ActionList
+          featuredActionId={scene?.location === "watch" ? WEST_SENTRY : scene ? FILL_WATER : undefined}
+          onPreviewSentry={!scene && !loop.activeTask ? () => setSentryPreview(loop) : undefined}
+        />
       </div>
 
       <Generators />
@@ -362,7 +387,10 @@ function QueueButtons({ action, method }: { action: ActionDef; method: ActionMet
   </div>;
 }
 
-function ActionList() {
+function ActionList({ featuredActionId, onPreviewSentry }: {
+  featuredActionId?: string;
+  onPreviewSentry?: () => void;
+}) {
   const g = game();
   const actions = g.visibleActions();
   if (actions.length === 0) {
@@ -370,6 +398,7 @@ function ActionList() {
   }
 
   const compounds = g.compoundActionPlans(actions);
+  const featured: ReactNode[] = [];
   const categorized = new Map<string, ReactNode[]>();
   for (const action of actions) {
     const category = actionGroup(action);
@@ -377,7 +406,8 @@ function ActionList() {
     const plans = compounds.filter(plan => plan.preparationId === action.id ||
       (plan.finishId === action.id && !actions.some(a => a.id === plan.preparationId)));
     for (const sequence of plans) {
-      entries.push(<CompoundRow key={sequence.id} sequence={sequence} />);
+      const target = sequence.finishId === featuredActionId ? featured : entries;
+      target.push(<CompoundRow key={sequence.id} sequence={sequence} />);
     }
     if (!plans.some(plan => plan.preparationId === action.id)) {
       // Leave any other discovered approaches (e.g. Evocation) independently selectable.
@@ -385,16 +415,19 @@ function ActionList() {
         plan.finishId === action.id && plan.finishMethodId === m.id));
       const row = otherMethods.length === action.methods.length ? action : { ...action, methods: otherMethods };
       if (row === action || otherMethods.some(m => g.methodAvailable(m)) || g.shownLockedMethods(row).length) {
-        entries.push(<ActionRow key={action.id} action={row} />);
+        const target = action.id === featuredActionId ? featured : entries;
+        target.push(<ActionRow key={action.id} action={row}
+          onPreview={action.id === WEST_SENTRY ? onPreviewSentry : undefined} />);
       }
     }
     if (entries.length) categorized.set(category, entries);
   }
 
   return <>
+    {featured.length > 0 && <div className="hollow-scene-featured">{featured}</div>}
     {GROUP_ORDER.filter(key => categorized.has(key)).map(key => (
       <div key={key}>
-        {categorized.size > 1 && <div className="action-group">{key}</div>}
+        {(categorized.size > 1 || featured.length > 0) && <div className="action-group">{key}</div>}
         {categorized.get(key)}
       </div>
     ))}
@@ -467,7 +500,7 @@ function DepositChips() {
   );
 }
 
-function ActionRow({ action }: { action: ActionDef }) {
+function ActionRow({ action, onPreview }: { action: ActionDef; onPreview?: () => void }) {
   const g = game();
   const done = action.repeatable === false && g.actionDoneThisLoop(action.id);
   const task = g.state.loop.activeTask;
@@ -506,6 +539,9 @@ function ActionRow({ action }: { action: ActionDef }) {
       <div>
         <span className="action-name">{g.template(action.displayName)}</span>{" "}
         {done && <span className="done-tag">✓ done this loop</span>}
+        {!done && onPreview && (
+          <button type="button" className="small" onClick={onPreview}>View encounter</button>
+        )}
       </div>
       {action.description && <div className="action-desc">{g.template(action.description)}</div>}
       {action.id === BANDIT_RAID_ACTION && !done && !busy && <div className="hint">{campWatchForecast(g.state)}</div>}
@@ -683,13 +719,13 @@ function MethodChooser({
   blocked: string | null;
 }) {
   const g = game();
-  const [selectedId, setSelectedId] = useState(availableMethods[0]?.id ?? "");
-  const selected =
-    availableMethods.find((m) => m.id === selectedId) ?? availableMethods[0] ?? null;
   const task = g.state.loop.activeTask;
   const running = task?.kind === "action" && task.id === action.id
     ? shownMethods.find((method) => method.id === task.methodId)
     : undefined;
+  const [selectedId, setSelectedId] = useState(running?.id ?? availableMethods[0]?.id ?? "");
+  const selected =
+    availableMethods.find((m) => m.id === selectedId) ?? availableMethods[0] ?? null;
   const selectedAffordable = selected ? selected.id === running?.id || g.canAffordMethod(selected) : false;
   const availableIds = new Set(availableMethods.map((m) => m.id));
 

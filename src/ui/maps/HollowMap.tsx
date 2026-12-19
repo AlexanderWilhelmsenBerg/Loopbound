@@ -28,7 +28,7 @@ const stops: readonly MapStop[] = [
     actions: ["act_fight_bandit_sentry"] },
 ];
 
-export function HollowMap() {
+export function HollowMap({ hidden }: { hidden?: boolean }) {
   const g = game();
   const { loop, persistent, flags } = g.state;
   if (loop.currentRegionId !== REGION_ID || loop.ended || g.forcedAction()) return null;
@@ -44,6 +44,7 @@ export function HollowMap() {
   return (
     <LocationMap
       key={loop.loopNumber} title="The Hollow map" viewportLabel="Hollow map"
+      hidden={hidden}
       description="Walking the Hollow uncovers more of the map. Known ground stays visible across loops."
       stopGroup="Known Hollow places" stops={stops} discoveries={discoveries}
       hero={layout.hero}

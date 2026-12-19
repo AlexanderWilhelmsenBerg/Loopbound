@@ -10,14 +10,20 @@ function Idle({ actor }: { actor: CastId }) {
   return <CastFrame look={recipes[actor]} frame={frame} />;
 }
 
+export function CastFigure({ actor }: { actor: CastId }) {
+  return <>
+    <ellipse cy="-1" rx="13" ry="3" fill="#251b19" opacity=".44" />
+    <Idle actor={actor} />
+  </>;
+}
+
 export function MapResident({ actor, x, y, left, name }: {
   actor: CastId; x: number; y: number; left?: boolean; name?: string;
 }) {
   return (
     <g data-map-character={actor} data-map-art={name} pointerEvents="none"
       transform={`translate(${x} ${y}) scale(${left ? -0.58 : 0.58} 0.58)`}>
-      <ellipse cy="-1" rx="13" ry="3" fill="#251b19" opacity=".44" />
-      <Idle actor={actor} />
+      <CastFigure actor={actor} />
     </g>
   );
 }

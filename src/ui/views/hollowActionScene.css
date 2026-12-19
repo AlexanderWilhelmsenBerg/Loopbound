@@ -1,0 +1,138 @@
+/* Hallmark · macrostructure: illustrated action scene · tone: woodland dusk · anchor hue: amber */
+.hollow-scene-view {
+  --scene-ink: #faf1d9;
+  --scene-panel: #1c2322;
+  --scene-stage: #111e1f;
+  --scene-edge: #8c764b;
+  --scene-detail: #d7c6a5;
+  --scene-spark: #ffe5a0;
+  --scene-magic: #ffbc77;
+  --scene-water: #bff7ec;
+}
+
+.hollow-action-scene {
+  order: -2;
+  overflow: clip;
+  border: 2px solid var(--scene-edge);
+  background: var(--scene-panel);
+  color: var(--scene-ink);
+  animation: hollow-cut-in 170ms ease-out both;
+}
+
+.hollow-action-commands {
+  order: -1;
+  margin-top: -14px;
+  border-color: var(--scene-edge);
+  border-top: 0;
+  border-radius: 0;
+}
+
+.hollow-scene-featured > :first-child { border-top: 0; }
+
+.hollow-scene-header,
+.hollow-scene-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 10px clamp(12px, 2vw, 20px);
+}
+
+.hollow-scene-header h2 {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 1.24em;
+  overflow-wrap: anywhere;
+}
+
+.hollow-scene-header h2:focus-visible {
+  outline: 2px solid var(--scene-spark);
+  outline-offset: 2px;
+}
+.hollow-scene-header button { min-height: 40px; }
+
+.hollow-scene-status {
+  border-top: 1px solid var(--scene-edge);
+  font-size: .92em;
+}
+
+.hollow-scene-status > span {
+  color: var(--scene-detail);
+  font-variant-numeric: tabular-nums;
+}
+
+.hollow-scene-stage {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: min(48dvh, 390px);
+  background: var(--scene-stage);
+}
+
+[data-scene-cue="combat_melee"] .hollow-scene-hero {
+  animation: hollow-sword-lunge 1.85s infinite steps(5);
+}
+
+[data-scene-cue="combat_melee"] .hollow-scene-sentry {
+  animation: hollow-sentry-recoil 1.85s infinite steps(3);
+}
+
+.hollow-scene-impact {
+  color: var(--scene-spark);
+  animation: hollow-sword-impact 1.85s infinite steps(2);
+}
+
+.hollow-scene-evocation {
+  color: var(--scene-magic);
+  animation: hollow-spell-pulse 2s infinite steps(4);
+}
+
+.hollow-scene-ripples {
+  color: var(--scene-water);
+  animation: hollow-spring-ripple 1.4s infinite steps(4);
+}
+
+[data-hollow-scene="spring"] .hollow-scene-hero {
+  animation: hollow-fill-flask 1.4s infinite steps(4);
+}
+
+@keyframes hollow-cut-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes hollow-sword-lunge {
+  0%, 72%, 100% { transform: translateX(0); }
+  36%, 48% { transform: translateX(43px); }
+}
+
+@keyframes hollow-sentry-recoil {
+  0%, 36%, 72%, 100% { transform: translateX(0); }
+  50% { transform: translateX(-11px); }
+}
+
+@keyframes hollow-sword-impact {
+  0%, 31%, 57%, 100% { opacity: 0; }
+  44% { opacity: 1; }
+}
+
+@keyframes hollow-spell-pulse {
+  0%, 100% { opacity: .22; transform: translateX(-10px); }
+  57% { opacity: .88; transform: translateX(9px); }
+}
+
+@keyframes hollow-spring-ripple {
+  0%, 100% { opacity: .32; transform: translateY(0); }
+  50% { opacity: .84; transform: translateY(3px); }
+}
+
+@keyframes hollow-fill-flask {
+  0%, 100% { transform: translate(0); }
+  50% { transform: translate(6px, 7px); }
+}
+
+.hollow-action-scene[data-reduced-motion="true"],
+.hollow-action-scene[data-reduced-motion="true"] * {
+  animation: none;
+}
