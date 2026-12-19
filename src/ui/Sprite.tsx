@@ -135,7 +135,7 @@ export function PlayerAnimationProvider({ children }: { children: ReactNode }) {
   const actor = useActor();
   return <Actor.Provider value={actor}>{children}</Actor.Provider>;
 }
-function usePlayer() {
+export function usePlayer() {
   const actor = useContext(Actor);
   if (!actor) throw new Error("Missing PlayerAnimationProvider");
   return actor;

@@ -1,11 +1,14 @@
 import { game } from "../gameInstance";
 import { explorationProgress, revealedMilestones } from "../../engine/modifiers";
 import { LocationMap, type MapStop } from "./LocationMap";
-import { MapResident } from "../CastSprite";
 import { HollowLandscape } from "./HollowLandscape";
+import { HollowMapHero, HollowMapSentry } from "./HollowMapActors";
+import { useHollowWalking } from "./HollowWalking";
 import layout from "./hollowMapLayout.json";
 
 const REGION_ID = "amulet_hollow";
+const heroEntrance = { x: layout.hero.x + 16, y: layout.hero.y + 31 };
+const sentryPosition = { x: layout.watch.x + 27, y: layout.watch.y - 10 };
 
 const stops: readonly MapStop[] = [
   { id: "roots", name: "Root Hollow", ...layout.roots,
@@ -30,8 +33,14 @@ const stops: readonly MapStop[] = [
 
 export function HollowMap({ hidden }: { hidden?: boolean }) {
   const g = game();
+  const { loop } = g.state;
+  if (loop.currentRegionId !== REGION_ID || loop.ended || (!hidden && g.forcedAction())) return null;
+  return <HollowWorldMap key={loop.loopNumber} hidden={hidden} />;
+}
+
+function HollowWorldMap({ hidden }: { hidden?: boolean }) {
+  const g = game();
   const { loop, persistent, flags } = g.state;
-  if (loop.currentRegionId !== REGION_ID || loop.ended || g.forcedAction()) return null;
 
   const discoveries = new Map(revealedMilestones(g.state, g.content, REGION_ID).map((place) => [place.id, place.hint]));
   for (const place of g.content.regions[REGION_ID]?.exploration?.milestones ?? []) {
@@ -40,18 +49,38 @@ export function HollowMap({ hidden }: { hidden?: boolean }) {
   if (flags.hollow_campsite_known && !discoveries.has("poi_hollow_campsite")) {
     discoveries.set("poi_hollow_campsite", "An old fire-ring and a weathered pack beyond the roots.");
   }
+  const canWalk = !hidden && !loop.activeTask && !g.activeDialogue && !g.simPaused();
+  const walk = useHollowWalking(heroEntrance, Array.from(discoveries.keys()).join(","), canWalk);
+  let nearbyId: string | undefined;
+  let closest = 57;
+  if (canWalk) for (const stop of stops) {
+    if (stop.poi && !discoveries.has(stop.poi)) continue;
+    // The roots are behind the walkable clearing. Approach from the south.
+    const approachY = stop.id === "roots" ? 441 : stop.y;
+    const distance = Math.hypot(walk.position.x - stop.x, walk.position.y - approachY);
+    if (distance >= closest) continue;
+    nearbyId = stop.id;
+    closest = distance;
+  }
 
   return (
     <LocationMap
-      key={loop.loopNumber} title="The Hollow map" viewportLabel="Hollow map"
+      title="The Hollow map" viewportLabel="Hollow map"
       hidden={hidden}
-      description="Walking the Hollow uncovers more of the map. Known ground stays visible across loops."
+      description="Move around known ground. To reveal more of the Hollow, use the survey action."
       stopGroup="Known Hollow places" stops={stops} discoveries={discoveries}
       hero={layout.hero}
+      walking={{
+        actor: <HollowMapHero position={walk.position} direction={walk.facing} moving={walk.moving} />,
+        follow: walk.following ? walk.position : undefined,
+        nearbyId,
+        controls: walk.controls,
+        keys: walk.keys,
+      }}
     >
       <HollowLandscape discoveries={discoveries} fullySurveyed={explorationProgress(g.state, REGION_ID) === 100} />
-      {discoveries.has("poi_hollow_west_watch") && !loop.worldState.sentry_down && !loop.worldState.sentry_slipped && (
-        <MapResident actor="sentry" x={layout.watch.x + 27} y={layout.watch.y - 10} />
+      {!hidden && discoveries.has("poi_hollow_west_watch") && !loop.worldState.sentry_down && !loop.worldState.sentry_slipped && (
+        <HollowMapSentry position={sentryPosition} direction="east" />
       )}
     </LocationMap>
   );

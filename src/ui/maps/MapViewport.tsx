@@ -1,7 +1,8 @@
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type PointerEvent, type ReactNode } from "react";
 import "./mapViewport.css";
 
 const zoomLevels = [1, 1.5, 2, 3, 4];
+export type MapKeyControls = Pick<HTMLAttributes<HTMLDivElement>, "onKeyDown" | "onKeyUp" | "onBlur">;
 
 function centerMap(view: HTMLDivElement, art: HTMLDivElement, x: number, y: number) {
   view.scrollTo(art.offsetWidth * x - view.clientWidth / 2, art.offsetHeight * y - view.clientHeight / 2);
@@ -12,12 +13,14 @@ interface MapViewportProps {
   width: number;
   height: number;
   center?: { x: number; y: number };
+  follow?: { x: number; y: number };
+  keys?: MapKeyControls;
   children: ReactNode;
 }
 
 /** A map is a scrollable surface. Mobile browsers handle touch panning
  * natively. Mouse panning takes over only after the pointer actually moves. */
-export function MapViewport({ label, width, height, center, children }: MapViewportProps) {
+export function MapViewport({ label, width, height, center, follow, keys, children }: MapViewportProps) {
   const id = useId();
   const viewport = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
@@ -37,6 +40,16 @@ export function MapViewport({ label, width, height, center, children }: MapViewp
     zoomAnchor.current = null;
     centerMap(view, art, anchor.x, anchor.y);
   }, [level, x, y]);
+
+  useLayoutEffect(() => {
+    if (!follow || !viewport.current || !canvas.current) return;
+    if (level === 0) {
+      zoomAnchor.current = follow;
+      setLevel(2);
+      return;
+    }
+    centerMap(viewport.current, canvas.current, follow.x, follow.y);
+  }, [follow, level]);
 
   function changeZoom(next: number) {
     const view = viewport.current;
@@ -89,7 +102,10 @@ export function MapViewport({ label, width, height, center, children }: MapViewp
         )}
         <output aria-live="polite">{zoomLevels[level] * 100}%</output>
       </div>
-      <p className="dim map-pan-help" id={`${id}-hint`}>Zoom in to read details. Drag to move around the map.</p>
+      <p className="dim map-pan-help" id={`${id}-hint`}>
+        {keys ? "Move with arrows, WASD, or the direction pad. Press E to inspect."
+          : "Zoom in to read details. Drag to move around the map."}
+      </p>
       <div
         id={id}
         className="map-viewport"
@@ -100,6 +116,7 @@ export function MapViewport({ label, width, height, center, children }: MapViewp
         aria-describedby={`${id}-hint`}
         tabIndex={0}
         ref={viewport}
+        {...keys}
         onPointerDown={startDrag}
         onPointerMove={drag}
         onPointerUp={stopDrag}

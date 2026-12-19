@@ -3,7 +3,7 @@ import { start } from "./player-fixture.mjs";
 
 test("returning to the map does not replay a previous meal", async ({ page }) => {
   const { save, nav, load } = await start(page);
-  save.loop.currentRegionId = "amulet_hollow";
+  save.loop.currentRegionId = "village_bellhollow";
   save.loop.satiety = 50;
   save.loop.satietyDisclosed = true;
   save.loop.resources.food_ration = 1;
@@ -87,7 +87,7 @@ for (const [gender, personal] of [
 ]) {
   test(gender + " idles in sync, then gestures and stops as soon as an action starts", async ({ page }) => {
     const { save, nav, load } = await start(page, gender);
-    save.loop.currentRegionId = "amulet_hollow";
+    save.loop.currentRegionId = "village_bellhollow";
     save.loop.worldState.has_sword = gender === "girl";
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await load();
@@ -117,7 +117,7 @@ for (const [gender, personal] of [
     await expect(actor).toHaveAttribute("data-pose", "frustrated");
     await expect(clock).toHaveText(initialTime);
     await page
-      .locator("#world-action-act_explore_amulet_hollow")
+      .locator("#world-action-act_explore_village_bellhollow")
       .getByRole("button", { name: /Explore/ })
       .click();
     await expect(actor).toHaveAttribute("data-pose", "walk");

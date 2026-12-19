@@ -1,5 +1,20 @@
 # Act I pixel art
 
+## Hollow walking prototype
+
+The Hollow uses front, profile, diagonal and back sprite views for Wren,
+Kestrel and the west sentry. The player atlas reuses the right-facing views
+mirrored for the three left-facing directions. Its second row supplies a
+walking pose. The art lives in `src/ui/art/hollow-map-actors/`.
+
+Map-focused arrow keys or WASD and the directional touch pad move the player.
+Press E or **Inspect** near a discovered place to select its existing action
+links. Walking is local presentation state. Survey, travel and actions
+continue through the game simulation. To adjust where the player can walk,
+edit the path centre lines and clearance radii in
+[`hollowMovement.ts`](../../src/ui/maps/hollowMovement.ts). Each path can
+use the same discovery ID as its survey artwork.
+
 The World view has a local map for each of the 17 Act I regions.
 Zoom and drag to look around or use the list of known places. Browsing takes no
 loop time. Pins and landmark artwork follow the protagonist's discoveries.
