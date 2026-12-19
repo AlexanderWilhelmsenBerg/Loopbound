@@ -66,7 +66,10 @@ test("the sentry watches only the discovered, uncleared west route", async ({ pa
   });
   await load();
   await expect(sentry).toHaveCount(0);
-  await expect(page.locator('[data-portrait="sentry"]')).toBeVisible();
+  const encounterSentry = page.getByRole("region", { name: "The Western Watch" })
+    .locator('[data-scene-actor="sentry"]');
+  await expect(encounterSentry).toBeVisible();
+  await expect(encounterSentry.locator('[data-scene-sprite="sentry"]')).toBeVisible();
 });
 
 test("workshop scrubs shared idle keys and exports a reusable appearance", async ({ page }) => {

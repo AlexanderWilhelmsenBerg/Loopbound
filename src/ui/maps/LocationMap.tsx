@@ -24,6 +24,7 @@ export interface MapStop {
 
 interface Props {
   title: string;
+  hidden?: boolean;
   viewportLabel: string;
   description?: string;
   stopGroup: string;
@@ -38,7 +39,7 @@ interface Props {
   children: ReactNode;
 }
 
-export function LocationMap({ title, viewportLabel, description, stopGroup, stops, discoveries, stopNotes, hero, heroScale = .55, width = LOCATION_MAP_WIDTH, height = LOCATION_MAP_HEIGHT, lights = [], children }: Props) {
+export function LocationMap({ title, hidden, viewportLabel, description, stopGroup, stops, discoveries, stopNotes, hero, heroScale = .55, width = LOCATION_MAP_WIDTH, height = LOCATION_MAP_HEIGHT, lights = [], children }: Props) {
   const g = game();
   const heading = useId();
   const { loop } = g.state;
@@ -56,7 +57,7 @@ export function LocationMap({ title, viewportLabel, description, stopGroup, stop
   });
 
   return (
-    <section className="card bellhollow-map" aria-labelledby={heading}>
+    <section className="card bellhollow-map" aria-labelledby={heading} hidden={hidden}>
       <div className="location-map-heading">
         <h3 id={heading}>{title}</h3>
         <span className="res-chip" data-map-phase={light.phase.toLowerCase()}>{light.phase}</span>
@@ -67,7 +68,7 @@ export function LocationMap({ title, viewportLabel, description, stopGroup, stop
           <MapViewport label={viewportLabel} width={width} height={height} center={{ x: selected.x / width, y: selected.y / height }}>
             <svg viewBox={`0 0 ${width} ${height}`} aria-hidden="true" shapeRendering="crispEdges">
               {children}
-              <MapProtagonist x={hero.x + 16} y={hero.y + 31} scale={heroScale} />
+              {!hidden && <MapProtagonist x={hero.x + 16} y={hero.y + 31} scale={heroScale} />}
               <MapLighting light={light} lights={lights.filter(({ poi }) => !poi || discoveries.has(poi))} width={width} height={height} />
             </svg>
             {known.map((stop, index) => (
