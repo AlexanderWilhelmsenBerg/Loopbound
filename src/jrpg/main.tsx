@@ -172,7 +172,15 @@ function App({ adapter, saved }: { adapter: SaveAdapter | null; saved: Journey |
   const [sound, setSound] = useState(!isMuted());
   const [message, say] = useState<Result>();
   const [anim, animate] = useState<Cue>();
-  const [reduce] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [motion] = useState(() => matchMedia("(prefers-reduced-motion: reduce)"));
+  const [reduce, setReduce] = useState(motion.matches);
+  useEffect(() => {
+    function changed() {
+      setReduce(motion.matches);
+    }
+    motion.addEventListener("change", changed);
+    return () => motion.removeEventListener("change", changed);
+  }, [motion]);
   const failed = useSave(adapter, s === saved ? null : s);
   const isField = !!s && !title && !s.ending && !s.battle && panel === "field" && !anim;
   const advance = useCallback((state: Journey) => update(state), []);

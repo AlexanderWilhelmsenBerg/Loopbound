@@ -58,10 +58,18 @@ the character’s footprint along the entire step. Keep the Lost Court on its ow
 Use `tests/hollow-jrpg.test.ts` to verify a changed path reaches the intended entrances.
 
 Field heroes are 73 map units tall. `walking.ts` assembles twelve distance-driven
-poses per facing from the original character art. `environment.ts` anchors wind-blown
-plants, campfire and gate flames to the same coordinates as the ground. These visual
-effects pause with the journal and respect reduced motion. They never advance the
-clock or trigger a save.
+poses per facing from the original character art. The field and the two action scenes use the
+same painted backgrounds at rest and in motion. `scenery.ts` marks the shorelines,
+falls, fixed objects and foliage on each plate. `effects.ts` moves the original
+leaves with a passing gust, carries foam downstream and lifts the painted flames
+above their logs. `environment.ts` schedules a single frame at a time. The worker
+decodes bundled art on demand and retains two plates for the trip back from a cut-in.
+On WebViews without worker canvas support the same effects run at a lower rate.
+
+When changing a plate, check the waterline, bridge and camp props
+at several points in the animation. Keep actors and action markers outside this pass.
+Changing the reduced motion preference immediately switches to or from the still art.
+Reading the journal pauses the field. Scenery never advances the clock or writes a save.
 
 ## Playtest contract
 

@@ -1,9 +1,47 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { environment, bitmap, fps } from "./environment";
 import { HollowSceneActors } from "./HollowSceneActors";
 import type { Cue, Scene as Location } from "./game";
 import type { Hero } from "./content";
 import watch from "../ui/art/hollow-scenes/western-watch.webp";
 import spring from "../ui/art/hollow-scenes/cold-spring.webp";
+
+// Match the actor SVG's 384 × 216 crop and preserveAspectRatio="xMidYMid slice".
+const stageView = { x: 0, y: 128, width: 1536, height: 864 };
+function Scenery({ atSpring, reduce }: { atSpring: boolean; reduce: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    const ctx = ref.current!.getContext("2d")!;
+    ctx.setTransform(0.5, 0, 0, 0.5, 0, -stageView.y / 2);
+    const bg = bitmap(atSpring ? spring : watch);
+    const paint = () => {
+      if (bg.naturalWidth && (reduce || !document.hidden))
+        environment(
+          ctx,
+          bg,
+          atSpring ? "spring" : "gate",
+          stageView,
+          reduce ? null : performance.now() / 1000,
+        );
+    };
+    if (!bg.complete) bg.addEventListener("load", paint);
+    paint();
+    const timer = reduce ? undefined : window.setInterval(paint, 1000 / fps);
+    return () => {
+      window.clearInterval(timer);
+      bg.removeEventListener("load", paint);
+    };
+  }, [atSpring, reduce]);
+  return (
+    <canvas
+      ref={ref}
+      className="scenery"
+      width={stageView.width / 2}
+      height={stageView.height / 2}
+      aria-hidden="true"
+    />
+  );
+}
 
 export const duration = (cue: Cue) => (cue === "stealth" ? 1850 : cue === "gather" ? 1400 : 1020);
 export function Scene({
@@ -34,13 +72,13 @@ export function Scene({
   const swing = reduce ? 4 : Math.floor(progress * 10);
   return (
     <div className="stage" data-scene={scene} data-cue={cue}>
+      <Scenery atSpring={atSpring} reduce={reduce} />
       <svg
         viewBox="0 32 384 216"
         preserveAspectRatio="xMidYMid slice"
         shapeRendering="crispEdges"
         aria-hidden="true"
       >
-        <image href={atSpring ? spring : watch} width="384" height="256" />
         <HollowSceneActors
           atSpring={atSpring}
           gender={hero === "Wren" ? "girl" : "boy"}
@@ -71,12 +109,14 @@ export function Scene({
             ))}
           </g>
         )}
-        {atSpring && (
-          <path
-            className="ripples"
-            fill="#cbfffe"
-            d="M205 163h2v3h-2z M208 169h2v2h-2z M201 174h14v2h-14z M215 176h7v2h-7z M194 176h7v2h-7z M198 181h20v2h-20z"
-          />
+        {atSpring && !reduce && (
+          <>
+            <path className="flask-drop" d="M209 160h1v2h1v1h-3v-1h1Z" fill="#cbffff" />
+            <g className="flask-wake" fill="none" stroke="#d1ffff" strokeWidth=".8">
+              <ellipse cx="211" cy="176" rx="10" ry="2.5" strokeDasharray="17 5 4 3" />
+              <ellipse cx="211" cy="176" rx="6" ry="1.5" strokeDasharray="6 2 11 5" />
+            </g>
+          </>
         )}
       </svg>
       <div className="shade" />

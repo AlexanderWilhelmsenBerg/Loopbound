@@ -3,23 +3,13 @@ import { places, siteIds, type Point } from "./content";
 import { cost, hasWon, known, nearby, tracking, VINE_LEVEL, verb, walk, type Journey } from "./game";
 import { direction, directions, distance, fromKeys, route, type Facing } from "./movement";
 import { heroes, sentry, sentryFrames, views } from "./actors";
-import { environment } from "./environment";
+import { environment, bitmap, fps } from "./environment";
 import { walkingSprite, walkFrame } from "./walking";
 import hollow from "./art/hollow.webp";
 import watch from "./art/watch.webp";
 import ruins from "./art/ruins.webp";
 
 const plates = { hollow, watch, ruins };
-const images = new Map<string, HTMLImageElement>();
-function bitmap(src: string) {
-  let img = images.get(src);
-  if (!img) {
-    img = new Image();
-    img.src = src;
-    images.set(src, img);
-  }
-  return img;
-}
 const clamp = (n: number, max: number) => Math.max(0, Math.min(max, n));
 function camera(p: Point, w: number, h: number) {
   const height = Math.min(610, Math.max(332, (635 * h) / w));
@@ -147,8 +137,7 @@ export function Field({
       ctx.setTransform(node.width / view.width, 0, 0, node.height / view.height, 0, 0);
       ctx.translate(-view.x, -view.y);
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(bg, 0, 0, 1536, 1024);
-      environment(ctx, zone, view, reduce ? 0 : Math.floor(performance.now() * 0.016) / 16);
+      environment(ctx, bg, zone, view, reduce ? null : performance.now() / 1000);
       if (seeTracks) drawTracks(ctx);
       if (guard) drawActor(ctx, guard, sentryFrames[1], places.sentry, 87);
       const { index, mirror } = views[facing];
@@ -163,7 +152,7 @@ export function Field({
       enabled && !reduce && stride < 0
         ? window.setInterval(() => {
             if (!document.hidden) paint();
-          }, 1000 / 16)
+          }, 1000 / fps)
         : undefined;
     return () => {
       window.clearInterval(interval);

@@ -513,10 +513,16 @@ canvas {
 .stage [data-player-layer="weapon"] image {
   image-rendering: pixelated;
 }
+.stage .scenery {
+  object-fit: cover;
+  animation: none;
+  pointer-events: none;
+}
 .stage {
   overflow: hidden;
   background: var(--night);
 }
+.stage .scenery,
 .stage svg {
   height: 90%;
   width: 100%;
@@ -528,8 +534,49 @@ canvas {
 .stage[data-cue="gather"] .hollow-scene-hero {
   animation: scoop 1.4s steps(4) infinite;
 }
-.spell,
-.ripples {
+.flask-drop {
+  animation: drip 1.4s infinite;
+}
+@keyframes drip {
+  0%,
+  16% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(0);
+    animation-timing-function: ease-in;
+  }
+  36% {
+    opacity: 1;
+    transform: translateY(13px);
+  }
+  37%,
+  100% {
+    opacity: 0;
+    transform: translateY(13px);
+  }
+}
+.flask-wake {
+  transform-origin: 211px 176px;
+  animation: spread 1.4s linear infinite;
+}
+@keyframes spread {
+  0%,
+  34% {
+    opacity: 0;
+    transform: scale(0.25);
+  }
+  50% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+.spell {
   animation: pulse 0.6s steps(4) infinite alternate;
 }
 @keyframes scoop {
@@ -708,6 +755,7 @@ canvas {
   .commands button {
     padding: 3px;
   }
+  .stage .scenery,
   .stage svg {
     height: 78%;
     top: -5%;
@@ -748,6 +796,7 @@ canvas {
   .area {
     top: calc(var(--y) + 60px);
   }
+  .stage .scenery,
   .stage svg {
     height: min(62%, 84vw);
     top: max(6%, calc(36% - 42vw));

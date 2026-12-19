@@ -211,3 +211,99 @@ test("idle fire and greenery move independently of time, and walking uses in-bet
   await expect.poll(async () => Number(await field.getAttribute("data-poses"))).toBeGreaterThan(4);
   await expect(field).toHaveAttribute("data-stride", "-1");
 });
+
+// Read the background itself, outside the animated actors, HUD and motes.
+const patches = (canvas, boxes) =>
+  canvas.evaluate((node, boxes) => {
+    const c = node.getContext("2d");
+    return boxes.map(([x, y, w, h]) => {
+      const pixels = c.getImageData(x, y, w, h).data;
+      return pixels.reduce((sum, n, i) => sum + n * (i % 17), 0);
+    });
+  }, boxes);
+
+test("spring reflections and falls move but the shore, bridge and journal stay still", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await start(page);
+  const field = page.locator("canvas[data-field]");
+  const memory = { pack: true, print: false, quiet: false, passage: false, flame: false };
+  await loadAt(page, { position: { x: 1350, y: 439 }, memory });
+  // On this landscape camera, these patches cover the surface, foam, a
+  // canopy at the edge of the trail, and the centre of a rock in the pool.
+  const pond = [
+    [540, 88, 38, 32],
+    [660, 4, 34, 14],
+    [300, 240, 36, 30],
+    [531, 22, 9, 5],
+  ];
+  await expect.poll(async () => (await patches(field, pond))[0]).toBeGreaterThan(0);
+  await expect(field).toHaveAttribute("data-scenery", "worker");
+  const a = await patches(field, pond);
+  await expect
+    .poll(async () => {
+      const b = await patches(field, pond);
+      return b.map((n, i) => n !== a[i]);
+    })
+    .toEqual([true, true, true, false]);
+  await click(page, "Fill water");
+  const close = page.locator(".stage canvas.scenery");
+  await expect(page.locator(".speech")).toContainText("Water × 2");
+  await expect(close).toHaveAttribute("data-scenery", "worker");
+  const reflection = [[480, 256, 115, 68]];
+  const before = await patches(close, reflection);
+  await expect.poll(() => patches(close, reflection)).not.toEqual(before);
+  await click(page, "Continue");
+  await loadAt(page, { zone: "watch", position: { x: 775, y: 580 }, memory });
+  const river = [
+    [364, 60, 62, 42],
+    [290, 201, 65, 19],
+  ];
+  await expect.poll(async () => (await patches(field, river))[0]).toBeGreaterThan(0);
+  await expect(field).toHaveAttribute("data-scenery", "worker");
+  const first = await patches(field, river);
+  await expect
+    .poll(async () => {
+      const values = await patches(field, river);
+      return values.map((n, i) => n !== first[i]);
+    })
+    .toEqual([true, false]);
+  await click(page, "Journal");
+  const frozen = await patches(field, river);
+  await page.waitForTimeout(240);
+  expect(await patches(field, river)).toEqual(frozen);
+  await click(page, "Resume");
+  await expect.poll(() => patches(field, river)).not.toEqual(frozen);
+});
+test("reduced motion uses a still field and spring close-up", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await start(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.waitForTimeout(150);
+  async function still(canvas, points) {
+    await expect(canvas).toHaveAttribute("data-scenery", "still");
+    await expect.poll(async () => (await patches(canvas, points))[0]).toBeGreaterThan(0);
+    const initial = await patches(canvas, points);
+    await page.waitForTimeout(300);
+    expect(await patches(canvas, points)).toEqual(initial);
+  }
+  await still(page.locator("canvas[data-field]"), [
+    [452, 112, 90, 112],
+    [200, 200, 90, 90],
+  ]);
+  await loadAt(page, { position: { x: 1350, y: 439 } });
+  await click(page, "Fill water");
+  await expect(page.locator(".speech")).toContainText("Water × 2");
+  await still(page.locator(".stage canvas.scenery"), [[470, 165, 180, 165]]);
+});
+
+test("a WebView without worker canvases still animates the camp", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "OffscreenCanvas", { value: undefined });
+  });
+  await start(page);
+  const field = page.locator("canvas[data-field]");
+  await expect(field).toHaveAttribute("data-scenery", "local");
+  const fire = [[475, 132, 44, 42]];
+  const first = await patches(field, fire);
+  await expect.poll(() => patches(field, fire)).not.toEqual(first);
+});
