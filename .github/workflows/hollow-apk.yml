@@ -1,0 +1,101 @@
+name: Build Hollow Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, codex/hollow-android]
+    paths:
+      - ".github/workflows/hollow-apk.yml"
+      - "jrpg/**"
+      - "src/jrpg/**"
+      - "src/platform/saveAdapter.ts"
+      - "src/ui/art/hollow-map-actors/**"
+      - "src/ui/art/hollow-scenes/**"
+      - "src/ui/art/player/clips.json"
+      - "src/ui/art/player/sword.png"
+      - "tests/hollow-jrpg.test.ts"
+      - "package.json"
+      - "package-lock.json"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hollow-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Build and verify the playtest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      APK: jrpg/Loopbound-The-Hollow-debug.apk
+      CI: "true"
+    steps:
+      - name: Check out the selected revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22.23.2"
+          package-manager-cache: false
+
+      - name: Select the runner's JDK 21 and Android SDK 36
+        run: |
+          set -euo pipefail
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          if [[ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" || ! -x "$ANDROID_HOME/build-tools/36.0.0/apksigner" ]]; then
+            sdkmanager "platforms;android-36" "build-tools;36.0.0"
+          fi
+
+      - name: Test and build the standalone game
+        run: |
+          set -euo pipefail
+          unset GITHUB_TOKEN FORGEJO_TOKEN
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npm test -- tests/hollow-jrpg.test.ts
+          npm run jrpg:apk
+
+      - name: Verify the signed package and bundled game
+        id: verify
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/apksigner" verify --verbose "$APK"
+          "$tools/aapt" dump badging "$APK" > "$RUNNER_TEMP/badging.txt"
+          grep -F "package: name='com.loopbound.hollow'" "$RUNNER_TEMP/badging.txt"
+          grep -F "launchable-activity: name='com.loopbound.hollow.MainActivity'" "$RUNNER_TEMP/badging.txt"
+          unzip -p "$APK" assets/public/index.html | cmp - jrpg/dist/index.html
+          echo "sha256=$(sha256sum "$APK" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the APK without a ZIP wrapper
+        id: download
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ env.APK }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Add the download link to the run summary
+        env:
+          APK_URL: ${{ steps.download.outputs.artifact-url }}
+          SHA256: ${{ steps.verify.outputs.sha256 }}
+        run: |
+          {
+            echo "## [Download Loopbound — The Hollow for Android]($APK_URL)"
+            echo
+            echo "Sign in to GitHub to download the APK. This playtest runs in landscape."
+            echo
+            echo "Each fresh runner uses its own debug key. Android may reject an update from a different build. Uninstalling erases local progress."
+            echo
+            printf 'Commit `%s`\n' "$GITHUB_SHA"
+            echo
+            printf 'APK SHA-256 `%s`\n' "$SHA256"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -144,6 +144,9 @@ jobs:
       - name: Browser / Playwright smoke
         run: env -u FORGEJO_TOKEN -u GITHUB_TOKEN npm run test:e2e
 
+      - name: Standalone Hollow JRPG playtest
+        run: env -u FORGEJO_TOKEN -u GITHUB_TOKEN npm run jrpg:test
+
       - name: Upload Playwright diagnostics on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -151,6 +154,7 @@ jobs:
           name: playwright-test-results
           path: |
             test-results/
+            jrpg/test-results/
             playwright-report/
           if-no-files-found: ignore
           retention-days: 7
