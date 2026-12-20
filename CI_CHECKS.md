@@ -24,7 +24,8 @@ The core workflow has four independent jobs:
   - `npm run test:content`
   - `npm test`
 - **Browser / Playwright smoke**
-  - `npm run test:e2e`
+  - `npm run test:e2e` for the incremental game
+  - `npm run jrpg:test` for the standalone Hollow production bundle
 - **Security / production npm audit**
   - `npm audit --omit=dev --audit-level=high`
 
@@ -45,11 +46,21 @@ npm run format:check
 npm run test:content
 npm test
 npm run test:e2e
+npm run jrpg:test
 npm run build:web
 npm audit --omit=dev --audit-level=high
 ```
 
 A local pass is useful development evidence, but it does not replace the exact-head GitHub Actions result on the pull request.
+
+## Hollow Android playtests
+
+The separate `.github/workflows/hollow-apk.yml` workflow builds the [standalone
+Android playtest](docs/gameplay/hollow-jrpg.md) with read-only repository access.
+It type-checks, runs the Hollow gameplay tests, builds with `npm run jrpg:apk`,
+checks the APK signature, application ID, launcher and embedded game entry point,
+then uploads the APK for 30 days. It uses the runner’s debug key and publishes
+no release. The four core checks remain the pull request gate.
 
 ## BookWave game bundles
 

@@ -1,0 +1,8 @@
+{
+  "appId": "com.loopbound.hollow",
+  "appName": "Loopbound: The Hollow",
+  "webDir": "dist",
+  "backgroundColor": "#091820",
+  "plugins": { "SystemBars": { "hidden": true, "insetsHandling": "disable" } },
+  "includePlugins": ["@capacitor/preferences"]
+}

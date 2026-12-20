@@ -4,7 +4,14 @@ A time-loop incremental/idle game (Terraformental / Increlution lineage) wrapped
 narrative: your best friend is kidnapped, you find an amulet in the woods, the bandits kill you —
 and you wake at the exact moment you first put it on. Every death is data.
 
-**One TypeScript/React codebase, three platforms:**
+## Two games
+
+The browser build in `dist/` and the BookWave feed serve the incremental campaign.
+[Loopbound: The Hollow](docs/gameplay/hollow-jrpg.md) is a standalone JRPG with its
+own Android app, save slot and story progression. Run `npm run jrpg:dev` to play it
+locally or `npm run jrpg:apk` to build the Android playtest.
+
+**Incremental game platforms**
 
 | Platform | Shell | Command |
 |---|---|---|
