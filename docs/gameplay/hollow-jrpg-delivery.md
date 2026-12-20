@@ -2,7 +2,7 @@
 
 **Proposal 0.1 · No runtime changes**
 
-[Design brief](hollow-jrpg-design.md) · [Skill and encounter rules](hollow-jrpg-skills.md)
+[Architecture decision](hollow-jrpg-architecture.md) · [Design brief](hollow-jrpg-design.md) · [Skill and encounter rules](hollow-jrpg-skills.md)
 
 ## Starting point
 
@@ -33,17 +33,22 @@ On a learned route after rewind, west → sentry → bypass measured 11.78 minut
 
 ## Build order and stop conditions
 
+Begin with the [engine and rendering trial](hollow-jrpg-architecture.md#how-to-accept-or-reject-the-choice). Use the existing game as the behavioural reference. The measured timings and narrative gates remain useful in either engine.
+
 | Stage | Deliverable and responsible roles | Exit gate |
 | --- | --- | --- |
-| 0 · Agree on the game | Planner with Story, Gameplay and Design. Walk the two Tracking routes on paper, agree the reveal order, and capture the reference build at the pack, spring, wall and sentry. | Everyone can explain what a clue, a skill rank and a remembered passage do. Record disputed values as playtest questions. |
-| 1 · Prove Tracking | Gameplay defines the small data table. Coder, cross-lane, implements only Tracking end to end, including the drill, field uses, wall, save upgrade, journal, cues and tests. Keep the other three systems at their prototype behaviour. | Both clue orders, optional training, a death and an old save all work. A player recognises the gap from the field. Stop here for a phone playtest. |
+| 0a · Agree on the game | Planner with Story, Gameplay and Design. Walk the two Tracking routes on paper, agree the reveal order, and capture the reference build at the pack, spring, wall and sentry. | Everyone can explain what a clue, a skill rank and a remembered passage do. Record disputed values as playtest questions. |
+| 0b · Test the architecture | Coder, cross-lane, and Design. Use one placeholder room, headless rules, a save round trip and an Android build. | Choose the runtime after testing collision, camera scale, touch, suspend and frame pacing. No full conversion or asset production yet. |
+| 1 · Prove Tracking | Gameplay defines the small data table. Coder, cross-lane, implements only Tracking end to end, including the drill, field uses, wall, save upgrade, journal, cues and tests. Keep the other three skills outside this first implementation. | Both clue orders, optional training, a death and an old save all work. A player recognises the gap from the field. Stop here for a phone playtest. |
 | 2 · Prove transfer | Gameplay and Coder apply the same resolver to the duel, bridge and altar. Add command previews, rank effects and encounter results. Story checks what each character can know. | Every route works from a fresh save without drills. A failed duel teaches Swordsmanship. Returning players can exploit the learned options. |
 | 3 · Approve the look | Designer and Coder, Lane B, compare the reference shots, tune the weakest crop, then check all fields, title and cut-ins. | Pass the [art sample](hollow-jrpg-design.md#art-direction-for-a-32-bit-pixel-jrpg), touch checks and reduced-motion review. Keep existing assets that pass. |
 | 4 · Validate the chapter | Independent Agent 50 review, repository checks and a new Android playtest from the reviewed game branch. Record results and revise the numbers. | Ship a test APK only after save, route and rendering checks. Decide whether to extend beyond the sentry using observed play. |
 
-No new engine, service, editor, global levelling system, additional region, full magic curriculum, incremental rebalance or campaign-wide mastery formula is required to run this experiment.
+Defer extra regions, a full magic curriculum, campaign-wide mastery formulas and new authoring tools. Keep the incremental game independent.
 
-## Engineering contract for the game branch
+## Reference implementation in the TypeScript prototype
+
+The file paths and commands below apply to the existing prototype if development continues there. In a Godot project use the [new boundaries](hollow-jrpg-architecture.md#one-owner-of-game-state). Port the behaviours and test cases. The React components and Capacitor storage calls remain specific to the prototype.
 
 1. **Data.** Keep stable skill IDs `tracking`, `swordsmanship`, `sneaking` and `evocation`. Define thresholds, benefits, awards, costs and repeat limits once in standalone balance data beside `src/jrpg/content.ts`. Give each use its own ID. Keep prose and site associations in content. Validate unique IDs, positive durations, valid skills, reachable prerequisites and defined feedback.
 2. **Simulation.** Extend `Journey` and the pure transitions in `game.ts`, extracting a small skill module as needed. One query returns hidden, blocked with a reason, or available with a cost, effect and actual gain. The transition rechecks against live state. Both the preview and resolution use the same query. The field, menu, journal and touch handlers must never calculate different gates.
@@ -53,7 +58,7 @@ No new engine, service, editor, global levelling system, additional region, full
 
 ### Save upgrade
 
-Use a new versioned standalone slot `loopbound.hollow.jrpg.v2`. Store bounded integer XP per skill and derive rank. Store per-loop field exercise IDs, gains and any combat state separately from permanent memory. Rewind clears exercise use and restores supplies, HP, gear, enemies, position and time to their initial values. Keep XP, discoveries, dates, hero, learned methods, last practice and loop records.
+For an in-place update of the prototype, use a new versioned standalone slot `loopbound.hollow.jrpg.v2`. Store bounded integer XP per skill and derive rank. Store per-loop field exercise IDs, gains and any combat state separately from permanent memory. Rewind clears exercise use and restores supplies, HP, gear, enemies, position and time to their initial values. Keep XP, discoveries, dates, hero, learned methods, last practice and loop records.
 
 - Prefer a validated v2. If absent, validate the original `loopbound.hollow.jrpg.v1` using the **old** checks, upgrade in memory, then write and read back v2. Retain the original during migration. A failed write cannot destroy the only good copy. A damaged v2 requires explicit recovery before reverting to an older journey.
 - Preserve the original hero, loop, elapsed time, physical state, safe location, valid mid-battle turn, ending and journal. Preserve unknown dates as unknown. Never infer previous kills, drills or precise XP from playtime.
@@ -70,7 +75,9 @@ Use a new versioned standalone slot `loopbound.hollow.jrpg.v2`. Store bounded in
 | Time and combat | Complete just before dusk and interrupt exactly at dusk. Test loss on the second strike, a finishing hit, heavy counter, full-HP drink, gear, rank on a lethal turn, bridge bypass and 30-second cast. |
 | Persistence | Test untouched v1, one clue, both clues before crossing, ruins, both bypasses, mid-duel, ended loop, corrupt data and repeated imports. Interrupt New Journey before and after v2 verification. Fail read-back after a successful write. Check absent and damaged v2 after retirement. Reload during a cut-in and after rewind. Simulate a failed write and double-tap. |
 | Field and interface | Walk, tap and use the stick at each blocked edge. Exercise both heroes, every facing, full flasks, journal focus, font fit, still scenery and a route without audio. No unknown title, command, map marker or destination leaks. |
-| Regression | Extend `tests/hollow-jrpg.test.ts`, `jrpg/tests/journey.pw.mjs` and `jrpg/tests/layers.pw.mjs`. Run the [core CI checks](../../CI_CHECKS.md), `npm run jrpg:test` and `npm run jrpg:build`. Build with `npm run jrpg:apk` and test on Android, including suspend and resume. Verify the default web and BookWave entries and saves are untouched. |
+| TypeScript regression | Extend `tests/hollow-jrpg.test.ts`, `jrpg/tests/journey.pw.mjs` and `jrpg/tests/layers.pw.mjs`. Run the [core CI checks](../../CI_CHECKS.md), `npm run jrpg:test` and `npm run jrpg:build`. Build with `npm run jrpg:apk` and test on Android, including suspend and resume. Verify the default web and BookWave entries and saves are untouched. |
+
+For the Godot trial, use headless rules and physics tests, separate project export checks and the [phone acceptance steps](hollow-jrpg-architecture.md#how-to-accept-or-reject-the-choice). The web checks alone cannot verify a native Android build.
 
 ### First phone playtest
 

@@ -6,7 +6,7 @@
 
 That is the standard for a level-up in The Hollow. The player should be able to point to something in the world they can now see or do.
 
-**First decision** — Pause expansion at the three existing maps. Prove that a player can learn a skill in the field, choose to practise it deliberately, die and use that competence to take a different route. Start with Tracking. Keep the current art and playable build available for comparison.
+**First decision** — [Test the engine, movement and pixel grid](hollow-jrpg-architecture.md) in one room built from plain shapes. Keep the playable prototype for comparison. Once the architecture works on a phone, prove that a player can learn Tracking in the field, practise deliberately, die and use that competence to take a different route.
 
 [Skill rules and examples](hollow-jrpg-skills.md) · [Implementation plan, route timings and acceptance](hollow-jrpg-delivery.md) · [Act I story brief](../story/acts/act-01-the-hollow.md)
 
@@ -77,8 +77,8 @@ Use “32-bit” as art direction for richly coloured, deliberately placed pixel
 | --- | --- |
 | Composition | Frame one landmark and at least one walkable exit at ordinary camera scale. Cool, quieter distant foliage frames warm paths and faces. A solid rock reads as solid before the player walks into it. |
 | Cast | Preserve Wren, Kestrel and the sentry. Use the same hair masses, fabric colours, equipment side and proportions from portrait to field to stage. Make the face and weapon readable at phone size. Use local shadow colours on edges, broken highlights on lit edges and a grounded foot shadow. Avoid a continuous black rim. |
-| Pixel grid | Begin with the prototype’s 1536 × 1024 fields, two world units per terrain pixel, 73-unit heroes and 87-unit sentry. Test one crop at actual device size before redrawing anything. Author clusters and silhouettes at their intended resolution. Snap camera and actors consistently and use nearest-neighbour display. Keep text at display resolution. |
-| Motion | Preserve eight facings and twelve distance-driven walking poses. Plant the supporting foot, vary the shoulders and let cloth follow. Compare idle, turn, diagonal walk, guard and strike against the same character sheet. |
+| Pixel grid | Test a 640 × 360 reference view with 32-pixel ground cells and a 52-pixel hero. Use [one pixel grid](hollow-jrpg-architecture.md#pixel-presentation-on-a-phone) for world art. Judge the silhouette in motion on a phone before designing a full set. |
+| Motion | Plan eight facings. Test a distance-driven walk before committing to a full set of poses. Plant the supporting foot, vary the shoulders and let cloth follow. Compare idle, turn, diagonal walk, guard and strike against the same character sheet. |
 | World | Separate fixed ground, hidden backing art, moving foliage, water, actors, foreground occluders, light and HUD. Roots, trunks, moss and rocks stay still. A gust reaches blades, shrubs and crowns at different times. Move the current over the streambed. Animate the hearth with flame poses, embers and local light. |
 | Continuity | Carry palette, landmark direction, time of day and light source into the close-up. Keep the title scene in the same visual language. Still-scenery mode preserves every clue and attack tell through static shapes and text. |
 
