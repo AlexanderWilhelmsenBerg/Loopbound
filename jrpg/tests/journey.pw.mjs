@@ -137,7 +137,9 @@ test("small screens keep the hero picker and journal controls reachable", async 
   for (const width of [320, 375, 414, 768]) {
     await page.setViewportSize({ width, height: width === 768 ? 370 : 635 });
     await click(page, "Journal");
-    await expect(page.getByText("Resume")).toBeInViewport();
+    for (const button of await page.locator(".journal footer button").all()) {
+      await expect(button).toBeInViewport({ ratio: 0.99 });
+    }
     await click(page, "Resume");
   }
 });
@@ -348,6 +350,16 @@ test("a missing backing keeps the map and worker available", async ({ page }) =>
 test("title shows the living Hollow, honours reduced motion and keeps the menu interactive", async ({
   page,
 }) => {
+  // Preparing either the animated plate or its still should never force
+  // a synchronous readback of the whole map on the touch input thread.
+  await page.addInitScript(() => {
+    window.mapReads = 0;
+    const read = CanvasRenderingContext2D.prototype.getImageData;
+    CanvasRenderingContext2D.prototype.getImageData = function (...args) {
+      if (args[2] >= 1536 && args[3] >= 1024) window.mapReads++;
+      return read.apply(this, args);
+    };
+  });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const title = page.locator("canvas.title-landscape");
@@ -375,4 +387,65 @@ test("title shows the living Hollow, honours reduced motion and keeps the menu i
   await click(page, "Wren");
   await expect(page.locator(".speech")).toBeVisible();
   await expect(title).toHaveCount(0);
+  expect(await page.evaluate(() => window.mapReads)).toBe(0);
+});
+
+test("scenery can be switched on during reduced motion and off again from the journal", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const title = page.locator(".title-landscape");
+  const field = page.locator("canvas[data-field]");
+  await expect(title).toHaveAttribute("data-scenery", "still");
+  await click(page, "Scenery off");
+  await expect(title).toHaveAttribute("data-scenery", "worker");
+  await click(page, "Wren");
+  await expect(page.locator(".speech")).toBeVisible();
+  await expect(field).toHaveAttribute("data-scenery", "worker");
+  const camp = [[475, 132, 44, 42]];
+  const first = await patches(field, camp);
+  await expect.poll(() => patches(field, camp)).not.toEqual(first);
+  await click(page, "Continue");
+  await click(page, "Journal");
+  await click(page, "Scenery on");
+  await click(page, "Resume");
+  await expect(field).toHaveAttribute("data-scenery", "still");
+  const frozen = await patches(field, camp);
+  await page.waitForTimeout(250);
+  expect(await patches(field, camp)).toEqual(frozen);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(field).toHaveAttribute("data-scenery", "worker");
+});
+
+test("a warm reload keeps the pixel portraits and a sharply scaled field", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await start(page, "Kestrel");
+  await page.reload();
+  await click(page, "Continue");
+  await expect
+    .poll(() =>
+      page.locator(".status .portrait").evaluate(async (el) => {
+        const url = getComputedStyle(el).backgroundImage;
+        if (!url.startsWith('url("data:image/png')) return false;
+        const img = new Image();
+        img.src = url.slice(5, -2);
+        await img.decode();
+        const ctx = document.createElement("canvas").getContext("2d");
+        ctx.drawImage(img, 0, 0);
+        const px = new Uint32Array(ctx.getImageData(40, 0, 40, 40).data.buffer);
+        return img.width === 120 && new Set(px).size > 20;
+      }),
+    )
+    .toBe(true);
+  const field = page.locator("canvas[data-field]");
+  await expect(field).toHaveAttribute("data-scenery", "still");
+  const stats = await field.evaluate((canvas) => {
+    const ctx = canvas.getContext("2d");
+    const pixels = new Uint32Array(ctx.getImageData(0, 0, canvas.width, canvas.height).data.buffer);
+    return { smooth: ctx.imageSmoothingEnabled, colours: new Set(pixels).size };
+  });
+  expect(stats.smooth).toBe(false);
+  expect(stats.colours).toBeGreaterThan(50);
+  // The base palette has 126 entries. The contact shadow introduces a
+  // handful of extra colours but filtered scaling would introduce thousands.
+  expect(stats.colours).toBeLessThan(300);
 });

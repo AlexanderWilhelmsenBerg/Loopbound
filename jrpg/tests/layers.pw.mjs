@@ -92,9 +92,7 @@ test("each field recomposes pixel for pixel from independently removable layers"
   }
 });
 
-test("gusts touch isolated plants and each hearth has twelve distinct poses over fixed ground", async ({
-  page,
-}) => {
+async function loadEffects(page) {
   for (const [name, entry] of [
     ["Scenery", "scenery"],
     ["Effects", "effects"],
@@ -114,17 +112,27 @@ test("gusts touch isolated plants and each hearth has twelve distinct poses over
     });
     await page.addScriptTag({ content: bundle.output[0].code });
   }
+}
+
+async function fieldArt(zone) {
+  return Promise.all(
+    [zone, "behind-" + zone].map(async (name) => {
+      const file = await readFile(new URL("../../src/jrpg/art/" + name + ".webp", import.meta.url));
+      return "data:image/webp;base64," + file.toString("base64");
+    }),
+  );
+}
+
+test("gusts touch isolated plants and each hearth has twelve distinct poses over fixed ground", async ({
+  page,
+}) => {
+  await loadEffects(page);
   for (const [zone, x, y] of [
     ["hollow", 779, 660],
     ["watch", 115, 167],
     ["ruins", 773, 192],
   ]) {
-    const urls = await Promise.all(
-      [zone, "behind-" + zone].map(async (name) => {
-        const file = await readFile(new URL("../../src/jrpg/art/" + name + ".webp", import.meta.url));
-        return "data:image/webp;base64," + file.toString("base64");
-      }),
-    );
+    const urls = await fieldArt(zone);
     const result = await page.evaluate(
       async ({ zone, x, y, urls }) => {
         const [image, backing] = await Promise.all(
@@ -184,5 +192,87 @@ test("gusts touch isolated plants and each hearth has twelve distinct poses over
     expect(result.coverage, zone).toBeGreaterThan(0.005);
     expect(result.coverage, zone).toBeLessThan(0.24);
     expect(result.moss, zone).toBe(0);
+  }
+});
+
+// Only count movement that survives reduction to the field grid. Measure
+// the unlit plate so a light pulse or actor cannot hide a frozen canopy.
+test("wind and current move visible clusters on every map at phone scale", async ({ page }) => {
+  await loadEffects(page);
+  for (const [scene, samples] of [
+    [
+      "hollow",
+      [
+        ["tree", 1080, 420, 110, 84, 0.04],
+        ["fern", 622, 774, 88, 50, 0.04],
+        ["grass", 586, 652, 114, 74, 0.065],
+        ["spring", 1294, 292, 134, 80, 0.22],
+        ["falls", 1390, 150, 26, 88, 0.4],
+        ["moss", 418, 690, 14, 10, 0],
+      ],
+    ],
+    [
+      "watch",
+      [
+        ["tree", 474, 130, 114, 90, 0.04],
+        ["river", 690, 384, 100, 116, 0.3],
+        ["planks", 722, 560, 76, 42, 0],
+      ],
+    ],
+    [
+      "ruins",
+      [
+        ["tree", 1210, 694, 102, 70, 0.04],
+        ["falls", 1312, 248, 40, 66, 0.4],
+        ["river", 176, 360, 38, 60, 0.3],
+      ],
+    ],
+  ]) {
+    const scores = await page.evaluate(
+      async ({ scene, samples, urls }) => {
+        const [image, backing] = await Promise.all(
+          urls.map(async (src) => {
+            const img = new Image();
+            img.src = src;
+            await img.decode();
+            return img;
+          }),
+        );
+        const box = { x: 0, y: 0, width: 1536, height: 1024 };
+        const ctx = new OffscreenCanvas(768, 512).getContext("2d", { willReadFrequently: true });
+        ctx.imageSmoothingEnabled = false;
+        const previous = [],
+          scores = samples.map(() => 0);
+        const frames = 16;
+        for (let n = 0; n <= frames; n++) {
+          const canvas = window.Effects.paint({ scene, box, time: n / 4 }, image, backing);
+          ctx.drawImage(canvas, 0, 0, 768, 512);
+          samples.forEach(([, x, y, w, h], i) => {
+            const pixels = ctx.getImageData(x / 2, y / 2, w / 2, h / 2).data;
+            if (n) {
+              let moved = 0;
+              const before = previous[i];
+              for (let j = 0; j < pixels.length; j += 4) {
+                const delta = Math.max(
+                  Math.abs(pixels[j] - before[j]),
+                  Math.abs(pixels[j + 1] - before[j + 1]),
+                  Math.abs(pixels[j + 2] - before[j + 2]),
+                );
+                if (delta >= 24) moved++;
+              }
+              scores[i] += (moved * 4) / pixels.length / frames;
+            }
+            previous[i] = pixels;
+          });
+        }
+        return scores;
+      },
+      { scene, samples, urls: await fieldArt(scene) },
+    );
+    samples.forEach(([part, , , , , minimum], i) => {
+      const measured = expect(scores[i], scene + " " + part);
+      if (minimum) measured.toBeGreaterThan(minimum);
+      else measured.toBe(0);
+    });
   }
 });

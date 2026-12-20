@@ -3,7 +3,8 @@ import { places, siteIds, type Point } from "./content";
 import { cost, hasWon, known, nearby, tracking, VINE_LEVEL, verb, walk, type Journey } from "./game";
 import { direction, directions, distance, fromKeys, route, type Facing } from "./movement";
 import { heroes, sentry, sentryFrames, views } from "./actors";
-import { environment, bitmap, fps } from "./environment";
+import { sprite } from "./palette";
+import { drawPixels, environment, bitmap, watchScenery, whenReady, type Texture } from "./environment";
 import { illuminate } from "./lighting";
 import { walkingSprite, walkFrame } from "./walking";
 import hollow from "./art/hollow.webp";
@@ -25,25 +26,32 @@ function camera(p: Point, w: number, h: number) {
 type Frame = readonly [number, number, number, number];
 function drawActor(
   ctx: CanvasRenderingContext2D,
-  img: HTMLImageElement,
+  img: Texture,
   frame: Frame,
   point: Point,
   height: number,
   mirror = false,
   gait?: HTMLCanvasElement,
 ) {
-  const [x, y, right, bottom] = frame;
-  const w = ((right - x) * height) / (bottom - y);
+  const body = gait
+    ? sprite(gait, [0, 0, gait.width, gait.height], Math.round(height * 0.54))
+    : sprite(img, frame, Math.round(height / 2));
   ctx.save();
-  ctx.translate(point.x, point.y);
+  ctx.translate(Math.round(point.x / 2) * 2, Math.round(point.y / 2) * 2);
   if (mirror) ctx.scale(-1, 1);
   ctx.fillStyle = "#1b122288";
   ctx.beginPath();
   ctx.ellipse(0, -1, height * 0.21, 3, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.imageSmoothingEnabled = true;
-  if (gait) ctx.drawImage(gait, -height * 0.36, -height * 1.06, height * 0.72, height * 1.08);
-  else ctx.drawImage(img, x, y, right - x, bottom - y, -w / 2, -height, w, height);
+  ctx.imageSmoothingEnabled = false;
+  const wide = Math.round(body.width * 1.11);
+  ctx.drawImage(
+    body,
+    -Math.round(wide / 2) * 2,
+    -body.height * 2 + (gait ? 2 : 0),
+    wide * 2,
+    body.height * 2,
+  );
   ctx.restore();
 }
 
@@ -102,8 +110,7 @@ export function TitleLandscape({ reduce }: { reduce: boolean }) {
   const width = Math.round(w / scale),
     height = Math.round(h / scale);
   useLayoutEffect(() => {
-    const canvas = ref.current!,
-      ctx = canvas.getContext("2d")!;
+    const canvas = ref.current!;
     const view = {
       x: Math.round((1536 - width) * 0.5),
       y: Math.round((1024 - height) * 0.48),
@@ -112,18 +119,18 @@ export function TitleLandscape({ reduce }: { reduce: boolean }) {
     };
     const bg = bitmap(hollow);
     const paint = () => {
-      if (!bg.naturalWidth || (!reduce && document.hidden)) return;
+      if (!bg.source || (!reduce && document.hidden)) return;
       const t = performance.now() / 1000;
-      ctx.setTransform(1, 0, 0, 1, -view.x, -view.y);
-      environment(ctx, bg, "hollow", view, reduce ? null : t);
-      if (!reduce) illuminate(ctx, "hollow", view, t);
+      drawPixels(canvas, view, 3, (ctx) => {
+        environment(ctx, bg, "hollow", view, reduce ? null : t);
+        if (!reduce) illuminate(ctx, "hollow", view, t);
+      });
     };
-    if (!bg.complete) bg.addEventListener("load", paint);
-    paint();
-    const timer = reduce ? undefined : window.setInterval(paint, 1000 / fps);
+    const cancel = whenReady([bg], paint);
+    const stop = watchScenery(paint, !reduce);
     return () => {
-      window.clearInterval(timer);
-      bg.removeEventListener("load", paint);
+      stop();
+      cancel();
     };
   }, [width, height, reduce]);
   return <canvas ref={ref} width={width} height={height} className="title-landscape" aria-hidden="true" />;
@@ -133,12 +140,16 @@ const walkKeys = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Ke
 export function Field({
   state,
   enabled,
+  moving,
+  paused,
   update,
   action,
   reduce,
 }: {
   state: Journey;
   enabled: boolean;
+  moving: boolean;
+  paused: boolean;
   update: (s: Journey) => void;
   action: () => void;
   reduce: boolean;
@@ -164,41 +175,36 @@ export function Field({
     latest.current = state;
   }, [state]);
   useLayoutEffect(() => {
-    const node = canvas.current!,
-      ctx = node.getContext("2d")!;
+    const node = canvas.current!;
     const bg = bitmap(plates[zone]),
       body = bitmap(hero.url),
       guard = showGuard ? bitmap(sentry) : null;
     const paint = () => {
-      if (!bg.naturalWidth || !body.naturalWidth || (guard && !guard.naturalWidth)) return;
-      ctx.setTransform(node.width / view.width, 0, 0, node.height / view.height, 0, 0);
-      ctx.translate(-view.x, -view.y);
-      ctx.imageSmoothingEnabled = false;
-      const t = performance.now() / 1000;
-      environment(ctx, bg, zone, view, reduce ? null : t);
-      if (seeTracks) drawTracks(ctx);
-      if (guard) drawActor(ctx, guard, sentryFrames[1], places.sentry, 87);
-      const { index, mirror } = views[facing];
-      const gait = stride >= 0 && !reduce ? walkingSprite(hero, body, index, stride) : undefined;
-      drawActor(ctx, body, hero.stand[index], position, 73, mirror, gait);
-      if (!reduce) illuminate(ctx, zone, view, t);
+      const actor = body.source,
+        enemy = guard?.source;
+      if (!bg.source || !actor || (guard && !enemy)) return;
+      drawPixels(node, view, 2, (ctx) => {
+        const t = performance.now() / 1000;
+        environment(ctx, bg, zone, view, moving ? t : null);
+        if (seeTracks) drawTracks(ctx);
+        if (enemy) drawActor(ctx, enemy, sentryFrames[1], places.sentry, 87);
+        const { index, mirror } = views[facing];
+        const gait = stride >= 0 && !reduce ? walkingSprite(hero, actor, index, stride) : undefined;
+        drawActor(ctx, actor, hero.stand[index], position, 73, mirror, gait);
+        if (moving) illuminate(ctx, zone, view, t);
+      });
     };
     const all = [bg, body, ...(guard ? [guard] : [])];
-    for (const img of all) if (!img.complete) img.addEventListener("load", paint);
-    paint();
+    const cancel = whenReady(all, paint);
     // Movement already repaints every frame. Idle scenery never updates a save.
-    const interval =
-      enabled && !reduce && stride < 0
-        ? window.setInterval(() => {
-            if (!document.hidden) paint();
-          }, 1000 / fps)
-        : undefined;
+    const stop = !moving || (!paused && stride < 0) ? watchScenery(paint, moving) : undefined;
     return () => {
-      window.clearInterval(interval);
-      for (const img of all) img.removeEventListener("load", paint);
+      stop?.();
+      cancel();
     };
   }, [
-    enabled,
+    moving,
+    paused,
     showGuard,
     seeTracks,
     hero,

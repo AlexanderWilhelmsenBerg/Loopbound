@@ -1,3 +1,4 @@
+import { paintCells } from "./palette";
 import type { Zone } from "./content";
 
 import { compose, separate, traceLayers, WIDTH, HEIGHT, LEAVES, POOL, FALL } from "./maps/layers";
@@ -81,6 +82,10 @@ export function scenery(image: CanvasImageSource, scene: Landscape, backing?: Ca
       const fade = Math.max(0, coverage[i] - (leaf ? 56 : 118)) * (leaf ? 1.32 : 1.9);
       art.weight[i] = Math.round(art.weight[i] * Math.min(1, fade / 255));
     }
+    // Trace before applying the display palette so the colour masks still
+    // describe the exact same leaves, rocks and waterways.
+    paintCells(art.source, WIDTH);
+    if (behind) paintCells(behind, WIDTH);
     return art;
   }
   c.fillStyle = "#000";
@@ -126,5 +131,7 @@ export function scenery(image: CanvasImageSource, scene: Landscape, backing?: Ca
       Math.max(0, weight[i] - (layer[i] === LEAVES ? 56 : 118)) * (layer[i] === LEAVES ? 1.32 : 1.9),
     );
   }
-  return { source: new Uint32Array(original.buffer), layer, weight, behind: undefined };
+  const source = new Uint32Array(original.buffer);
+  paintCells(source, WIDTH);
+  return { source, layer, weight, behind: undefined };
 }

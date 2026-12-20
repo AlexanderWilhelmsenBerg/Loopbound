@@ -1,3 +1,4 @@
+import { paintCells } from "./palette";
 import { cascades, currentSlopes } from "./maps/landmarks";
 import { surface, scenery, WIDTH, HEIGHT, LEAVES, POOL, FALL, CURRENT, type Landscape } from "./scenery";
 import { mix, visible, type Screen, type Art } from "./pixels";
@@ -67,14 +68,14 @@ function splash(
   ctx.fillStyle = "#edffff";
   for (let ring = 0; ring < 3; ring++) {
     const life = (t * 0.54 + ring / 3) % 1;
-    const r = radius * (0.2 + 0.8 * life);
-    ctx.globalAlpha = (1 - life) * 0.6;
+    const r = radius * (0.16 + 1.04 * life);
+    ctx.globalAlpha = (1 - life) * 0.94;
     for (let i = 0; i < 96; i++) {
       const angle = (i * Math.PI) / 96;
       if (sin(angle * 13 + t * 3.1 + ring) < -0.24) continue;
       const px = Math.round(x + cos(angle) * r),
         py = Math.round(y + sin(angle) * r * 0.28);
-      if (art.layer[py * WIDTH + px] >= POOL) ctx.fillRect(px, py, radius > 80 ? 5 : 2, radius > 80 ? 2 : 1);
+      if (art.layer[py * WIDTH + px] >= POOL) ctx.fillRect(px, py, radius > 80 ? 10 : 5, radius > 80 ? 4 : 2);
     }
   }
   for (let i = 0; i < 13; i++) {
@@ -82,7 +83,7 @@ function splash(
     const dx = sin(i * 9.3) * radius * 0.27;
     const dy = life * (1 - life) * (21 + i * 1.5);
     ctx.globalAlpha = (1 - life) * 0.85;
-    ctx.fillRect(Math.round(x + dx * (0.6 + life)), Math.round(y - dy), 2, 2);
+    ctx.fillRect(Math.round(x + dx * (0.6 + life)), Math.round(y - dy), 3, 3);
   }
   ctx.globalAlpha = 1;
 }
@@ -105,10 +106,10 @@ function shallows(ctx: ReturnType<typeof surface>, art: Art, t: number) {
   ctx.fillStyle = "#fff6cc";
   for (let i = 0; i < 3; i++) {
     const age = (t * 0.31 + i / 3) % 1;
-    ctx.globalAlpha = 0.39 * Math.sin(age * Math.PI);
+    ctx.globalAlpha = 0.76 * Math.sin(age * Math.PI);
     for (let x = 1286; x < 1466; x += 2) {
       const y = Math.round(393 + age * 31 - (x - 1370) ** 2 * 0.0032 + 2 * sin(x * 0.12 - t));
-      if (art.layer[y * WIDTH + x] === POOL && sin(x * 0.19 + i + t * 1.65) > 0.05) ctx.fillRect(x, y, 2, 1);
+      if (art.layer[y * WIDTH + x] === POOL && sin(x * 0.19 + i + t * 1.65) > 0.05) ctx.fillRect(x, y, 3, 2);
     }
   }
   ctx.globalAlpha = 1;
@@ -125,8 +126,8 @@ function waterDetails(
   step: number,
 ) {
   ctx.fillStyle = "#e3ffff";
-  const left = Math.floor(box.x / 32) * 32 - 64,
-    top = Math.floor(box.y / 19) * 19 - 57;
+  const left = Math.floor(box.x / 32) * 32 - 96,
+    top = Math.floor(box.y / 19) * 19 - 95;
   for (let y = top; y < box.y + box.height + 19; y += 19) {
     for (let x = left; x < box.x + box.width + 32; x += 32) {
       const seed = (Math.imul(x + 2347, 733) ^ Math.imul(y + 173, 967)) >>> 0;
@@ -138,15 +139,15 @@ function waterDetails(
       const calm = kind === POOL;
       const life = (t * (calm ? 0.46 : kind === CURRENT ? 1.13 : 1.93) + (seed % 193) * 0.013) % 1;
       const drift = kind === CURRENT ? slope(scene, sy) : 0;
-      const dx = calm ? 5 : drift * 20 + Math.sin(sy * 0.032) * 4;
-      const dy = calm ? 1 : kind === CURRENT ? 20 : 32;
-      const length = Math.round((3 + (seed % 8)) * Math.sin(Math.PI * life));
-      ctx.globalAlpha = (calm ? 0.52 : 0.43) * Math.sin(Math.PI * life);
+      const dx = calm ? 18 : drift * 37 + Math.sin(sy * 0.032) * 5;
+      const dy = calm ? 5 : kind === CURRENT ? 37 : 66;
+      const length = Math.round((7 + (seed % 15)) * Math.sin(Math.PI * life));
+      ctx.globalAlpha = (calm ? 0.87 : 0.68) * Math.sin(Math.PI * life);
       for (let j = 0; j < length; j++) {
         const px = Math.round(sx + life * dx + (calm ? j : drift * j + Math.sin(j * 0.45) * 1.4));
         const py = Math.round(sy + life * dy + (calm ? 0 : j));
         if (px >= 0 && px < WIDTH && py < HEIGHT && art.layer[py * WIDTH + px] === kind)
-          ctx.fillRect(px, py, step, step);
+          ctx.fillRect(px, py, step * 2, step * 2);
       }
     }
   }
@@ -181,18 +182,26 @@ function render(art: Art, out: Uint32Array, box: Screen, scene: Landscape, t: nu
       const w = weight[i] / 255;
       if (kind === POOL) {
         const ripple = wave * columns[k] + 0.53 * crest * columns[k + 1];
-        const dx = (0.86 * swell + 0.57 * ripple) * w;
-        const dy = (close ? 1.4 : 0.62) * (ripple + 0.38 * swell) * w;
-        const reflected = displaced(art, i, x + dx, y + dy, 64);
-        const color = mix(source[i], reflected, close ? 164 : 119);
-        out[dest] = ripple > 1.02 ? mix(color, 0xffe4fff3, floor((ripple - 1.02) * 112 * w)) : color;
+        // Replace the baked reflection at the destination. Broad waves
+        // transport colour sideways. Short moving crests and dark troughs
+        // describe the surface independently of the painted highlights.
+        const dx = (5.1 * swell + 3.2 * ripple) * w;
+        const dy = (close ? 4.8 : 2.8) * (ripple + 0.45 * swell) * w;
+        const reflected = displaced(art, i, x + dx, y + dy, 78);
+        const band = (0.84 * wave + 0.52 * crest) * (0.72 + 0.28 * columns[k]) + columns[k + 1] * 0.21;
+        out[dest] =
+          band > 0.66
+            ? mix(reflected, 0xffedfff0, Math.min(142, floor((band - 0.66) * 207 * w)))
+            : band < -0.61
+              ? mix(reflected, 0xff63451b, Math.min(91, floor((-0.61 - band) * 120 * w)))
+              : reflected;
       } else {
         const vertical = kind === FALL;
-        const phase = t * (vertical ? 2.6 : 1.25) + columns[k + 2] * 0.13;
+        const phase = t * (vertical ? 2.55 : 1.52) + columns[k + 2] * 0.055;
         const f = phase - floor(phase),
           g = f < 0.5 ? f + 0.5 : f - 0.5;
-        const speed = (vertical ? 22 : 14) * w;
-        const dx = (vertical ? 0.46 : 1.18) * (crest + columns[k]) * w;
+        const speed = (vertical ? 43 : 28) * w;
+        const dx = (vertical ? 0.9 : 1.57) * (crest + columns[k]) * w;
         const shift = vertical ? 0 : flow + columns[k + 1] * 0.12;
         const p = (f - 0.5) * speed,
           q = (g - 0.5) * speed;
@@ -201,7 +210,17 @@ function render(art: Art, out: Uint32Array, box: Screen, scene: Landscape, t: nu
         const first = displaced(art, i, x + dx - shift * p, y - p, reveal);
         const second = displaced(art, i, x + dx - shift * q, y - q, reveal);
         const foam = mix(first, second, floor(Math.abs(f - 0.5) * 512));
-        out[dest] = mix(source[i], foam, vertical ? 232 : floor(110 + 124 * mist));
+        const streak = sin(
+          (y - t * (vertical ? 110 : 43)) * (vertical ? 0.12 : 0.18) +
+            columns[k] * 1.6 +
+            columns[k + 2] * 0.5,
+        );
+        out[dest] =
+          streak > 0.57
+            ? mix(foam, 0xfffcfff1, floor((streak - 0.57) * 236 * w))
+            : streak < -0.48
+              ? mix(foam, 0xff6c4721, floor((-streak - 0.48) * 150 * w))
+              : foam;
       }
     }
   }
@@ -226,7 +245,26 @@ function plate(scene: Landscape, image?: CanvasImageSource, backing?: CanvasImag
 }
 
 export type Request = { scene: Landscape; box: Screen; time: number };
-export type Frame = { scene: Landscape; box: Screen; bitmap: ImageBitmap };
+export type Frame = { scene: Landscape; box: Screen; bitmap: ImageBitmap; still?: boolean };
+
+// Reduced motion needs one whole map that can follow the camera. Reuse
+// an existing plate when possible, without requesting a backing or masks.
+export function stillMap(scene: Landscape, image?: CanvasImageSource) {
+  const ctx = surface(WIDTH, HEIGHT);
+  const art = plates.get(scene);
+  if (art) {
+    const pixels = ctx.createImageData(WIDTH, HEIGHT);
+    new Uint32Array(pixels.data.buffer).set(art.source);
+    ctx.putImageData(pixels, 0, 0);
+  } else {
+    if (!image) throw new Error("Missing scenery source");
+    ctx.drawImage(image, 0, 0, WIDTH, HEIGHT);
+    const pixels = ctx.getImageData(0, 0, WIDTH, HEIGHT);
+    paintCells(new Uint32Array(pixels.data.buffer), WIDTH);
+    ctx.putImageData(pixels, 0, 0);
+  }
+  return ctx.canvas;
+}
 
 function target(width: number, height: number) {
   const ctx = surface(width, height);

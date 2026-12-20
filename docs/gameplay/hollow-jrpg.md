@@ -38,7 +38,7 @@ Tap the path, drag the stick in one of eight directions, or move with WASD or th
 arrow keys. A glint can be tapped to walk closer. Use A or E within reach. Open the
 book or press J or M to open the journal. Quests shows the next lead. Skills, Notes
 and People reflect discoveries, and Loops lists current supplies and the last twelve
-completed loops. Sound, rewind, title and resume are always available in the footer. The clock
+completed loops. Sound, scenery, rewind, title and resume are always available in the footer. The clock
 advances with actual distance and actions. Standing still and reading cost no time.
 
 The native game uses Capacitor Preferences. Browser previews use the platform adapter’s
@@ -59,7 +59,7 @@ Check the hero’s footprint along every stick, keyboard and tap route.
 
 ### Editing the map layers
 
-The original field illustrations in `src/jrpg/art/` supply every pixel at rest.
+The original field illustrations in `src/jrpg/art/` supply the ungraded map.
 Use the same 1536 × 1024 dimensions when revising them. Keep the walkable
 outlines, effects and interactions aligned with their landmarks.
 
@@ -79,8 +79,9 @@ outlines, effects and interactions aligned with their landmarks.
   wood beneath flames. Never bake the moving feature into its own backing.
 - When a cutout moves, `effects.ts` samples the exposed background at the
   screen pixel's original world coordinates. The backing stays still. The
-  animation cache holds two scenes. Loading and reduced motion draw the
-  original directly without requesting extra artwork.
+  animation cache holds two scenes. The first frame shows the original on
+  the pixel grid while the worker prepares the palette. Reduced motion
+  requests one still from the worker and needs no backing artwork.
 
 ### Animating the title and fields
 
@@ -88,19 +89,29 @@ The title and field share the same Hollow painting and animation cache.
 Keep the title's cover crop and the menu separate from the scenery. Use
 the following controls to tune a scene without editing the original WebPs.
 
+- Trace materials before calling `paintCells` in `palette.ts`. It groups
+  similar colours into 2 × 2 map cells and picks from 14 ramps of nine colours.
+  The hero, sentry, portraits and cut-ins use the same ramps. Wait for the
+  image to finish loading before caching any frames, even on a warm restart.
+  `drawPixels` in `environment.ts` aligns the display grid to the world
+  (two map units per field pixel, three on the title, four in action scenes).
+  Keep nearest-neighbour scaling on the final pass and the UI at native size.
 - Mark plants in `maps/groves.ts` with centre and radii measured at 768 × 512.
   In `wind.ts`, each bed splits into small sprays with fixed roots, individual
   timing and a common passing gust. Set the reach and flexibility by plant.
-  Leave turf, moss and trunks outside the moving beds.
+  Bend the cluster and its highlighted blades or leaf tips together. Leave
+  turf, moss and trunks outside the moving beds.
 - Keep hearth positions and water anchors in full-resolution coordinates.
   The 12 poses in `fire.ts` form a pixel sprite above the unlit painting.
   The core, sparks and smoke have independent timing. With missing backing
   art the original flame stays in place and receives sparks and light.
 - Trace river bends in `maps/landmarks.ts` as horizontal travel per unit
-  downstream. `effects.ts` keeps a still bed under glints, flow and foam.
+  downstream. `effects.ts` moves the full surface over the streambed and
+  adds downstream foam, bands of reflected light and ripples. Mixing the
+  unmoved painting back over the surface can hide the current.
 - In `lighting.ts` set each opening in the canopy and each reflective bank
   in world coordinates. Light and shade fall across the ground and field
-  actors before the interface draws. Reduced motion skips this pass.
+  actors before the interface draws. Still scenery skips this pass.
 
 Field heroes are 73 map units tall. `walking.ts` assembles twelve distance-driven
 poses per facing. `scenery.ts` reads each field's materials and selects areas of
@@ -112,7 +123,12 @@ Run `npm test -- tests/hollow-jrpg.test.ts` for route and layer tests.
 Run `npm run jrpg:test` to check the production renderer and compare every
 recomposed pixel with its original illustration. Check the waterline, bridge and camp props
 at several points in the animation. Keep actors and action markers outside this pass.
-Changing the reduced motion preference immediately switches to or from the still art.
+The renderer tests also compare frames 250 ms apart at field resolution before
+lighting. A channel must change by at least 24 out of 255 to count as visible.
+
+Scenery follows the system motion preference. The title and journal buttons
+can override scenery for the session without changing character timing. A new
+system preference or restart clears the override.
 Reading the journal pauses the field. Scenery never advances the clock or writes a save.
 
 ## Playtest contract

@@ -167,7 +167,7 @@ h1 {
   width: clamp(42px, 8.7vmin, 88px);
   aspect-ratio: 1;
   flex-shrink: 0;
-  background: url("./art/faces.webp") left center / 300% 100% no-repeat;
+  background: var(--portraits, url("./art/faces.webp")) left center / 300% 100% no-repeat;
   border-radius: 2px;
 }
 .portrait[data-who="Kestrel"] {
@@ -187,6 +187,27 @@ h1 {
   padding: 10px;
   min-height: 44px;
   text-shadow: 0 2px 1px var(--ink);
+}
+.motion-control {
+  position: absolute;
+  top: var(--y);
+  right: var(--x);
+  min-height: 44px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--bronze);
+  border-radius: 5px;
+  background: var(--glass);
+  box-shadow: 0 0 0 2px var(--ink);
+  font-size: clamp(14px, 2.7vmin, 19px);
+}
+.motion-control svg {
+  color: var(--sea);
+}
+.motion-control[aria-pressed="false"] svg {
+  color: var(--sun);
 }
 .title .link {
   margin-top: 10px;
@@ -220,6 +241,11 @@ canvas,
   inset: 0;
   height: 100%;
   width: 100%;
+}
+canvas,
+.portrait,
+.stage .pixel-art {
+  image-rendering: pixelated;
 }
 canvas {
   touch-action: none;

@@ -1,3 +1,6 @@
+import faces from "./art/faces.webp";
+import { bitmap, whenReady } from "./environment";
+import { sprite } from "./palette";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { detectSaveAdapter, type SaveAdapter } from "../platform/saveAdapter";
@@ -85,12 +88,14 @@ function Status({ s }: { s: Journey }) {
   );
 }
 function Title({
+  toggle,
   reduce,
   saved,
   choose,
   resume,
 }: {
   reduce: boolean;
+  toggle: () => void;
   saved: Journey | null;
   choose: (who: Hero) => void;
   resume: () => void;
@@ -99,7 +104,7 @@ function Title({
   return (
     <main className="title">
       <TitleLandscape reduce={reduce} />
-      <Motes />
+      {!reduce && <Motes />}
       <div className="identity">
         <Crest />
         <div className="brand">LOOPBOUND</div>
@@ -135,6 +140,20 @@ function Title({
           )
         )}
       </div>
+      <button type="button" className="motion-control" aria-pressed={!reduce} onClick={toggle}>
+        <svg
+          viewBox="0 0 24 20"
+          width="22"
+          height="20"
+          stroke="currentColor"
+          strokeWidth="2"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path d="M2 6h10V2H8v2M0 10h21V5h-4v2M4 14h12v4h-4v-2" />
+        </svg>
+        Scenery {reduce ? "off" : "on"}
+      </button>
     </main>
   );
 }
@@ -177,9 +196,26 @@ function App({ adapter, saved }: { adapter: SaveAdapter | null; saved: Journey |
   const [anim, animate] = useState<Cue>();
   const [motion] = useState(() => matchMedia("(prefers-reduced-motion: reduce)"));
   const [reduce, setReduce] = useState(motion.matches);
+  // Some Android WebViews report reduced motion for the whole session.
+  // Let the player opt into scenery without changing the system preference,
+  // character animations, gameplay timing or saved journey.
+  const [override, setOverride] = useState<boolean>();
+  const moving = override ?? !reduce;
+  const toggle = () => setOverride((value) => (value === undefined ? reduce : undefined));
+  useEffect(() => {
+    const sheet = bitmap(faces);
+    const load = () => {
+      const atlas = sheet.source;
+      if (!atlas) return;
+      const icons = sprite(atlas, [0, 0, atlas.width, atlas.height], 40, false);
+      document.documentElement.style.setProperty("--portraits", "url(" + icons.toDataURL() + ")");
+    };
+    return whenReady([sheet], load);
+  }, []);
   useEffect(() => {
     function changed() {
       setReduce(motion.matches);
+      setOverride(undefined);
     }
     motion.addEventListener("change", changed);
     return () => motion.removeEventListener("change", changed);
@@ -263,7 +299,8 @@ function App({ adapter, saved }: { adapter: SaveAdapter | null; saved: Journey |
     return (
       <>
         <Title
-          reduce={reduce}
+          toggle={toggle}
+          reduce={!moving}
           saved={s}
           choose={(who) => {
             const state = begin(who);
@@ -297,13 +334,23 @@ function App({ adapter, saved }: { adapter: SaveAdapter | null; saved: Journey |
           key={anim ?? "idle"}
           hero={s.hero}
           scene={scene}
+          moving={moving}
           reduce={reduce}
           cue={anim ?? (scene === "spring" ? "gather" : "ready")}
         />
       ) : (
-        <Field key={s.zone} state={s} enabled={isField} update={advance} action={action} reduce={reduce} />
+        <Field
+          key={s.zone}
+          state={s}
+          enabled={isField}
+          moving={moving}
+          paused={panel === "notes" || panel === "rewind" || !!s.ending}
+          update={advance}
+          action={action}
+          reduce={reduce}
+        />
       )}
-      {!scene && <Motes />}
+      {!scene && moving && isField && <Motes />}
       <Status s={s} />
       <div className="clock">
         <div>
@@ -365,6 +412,8 @@ function App({ adapter, saved }: { adapter: SaveAdapter | null; saved: Journey |
           resume={dismiss}
           rewind={() => show("rewind")}
           title={() => showTitle(true)}
+          moving={moving}
+          onMotion={toggle}
           sound={sound}
           onSound={() => {
             toggleMute();

@@ -1,3 +1,6 @@
+import { useLayoutEffect, useState } from "react";
+import { sprite } from "./palette";
+import { bitmap, whenReady } from "./environment";
 import { preload } from "react-dom";
 import kestrel from "../ui/art/hollow-scenes/kestrel.webp";
 import sentry from "../ui/art/hollow-scenes/sentry.webp";
@@ -77,7 +80,20 @@ function locate(frame: SpriteFrame, [x, y]: Point): [number, number] {
   return [(x - frame.center) * scale, (y - frame.bounds[3]) * scale];
 }
 
+const cels = new WeakMap<SpriteFrame, string>();
 function Frame({ sheet, frame, actor }: { sheet: SpriteSheet; frame: SpriteFrame; actor: string }) {
+  const [, refresh] = useState(0);
+  const url = cels.get(frame);
+  useLayoutEffect(() => {
+    if (url) return;
+    const image = bitmap(sheet.url);
+    const draw = () => {
+      if (!image.source) return;
+      cels.set(frame, sprite(image.source, frame.bounds, frame.height).toDataURL());
+      refresh((n) => n + 1);
+    };
+    return whenReady([image], draw);
+  }, [sheet, frame, url]);
   const [left, top, right, bottom] = frame.bounds;
   const [x, y] = locate(frame, [left, top]);
   const [farEdge] = locate(frame, [right, bottom]);
@@ -91,9 +107,12 @@ function Frame({ sheet, frame, actor }: { sheet: SpriteSheet; frame: SpriteFrame
       overflow="hidden"
     >
       <image
-        href={sheet.url}
-        width={sheet.width}
-        height={sheet.height}
+        href={url ?? sheet.url}
+        x={url ? left : 0}
+        y={url ? top : 0}
+        width={url ? right - left : sheet.width}
+        height={url ? bottom - top : sheet.height}
+        preserveAspectRatio="none"
         className="pixel-art"
         data-scene-sprite={actor}
       />

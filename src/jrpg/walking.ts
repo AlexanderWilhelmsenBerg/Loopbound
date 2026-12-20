@@ -23,7 +23,12 @@ const frames = new Map<string, HTMLCanvasElement>();
 
 // Cut the original boots and sleeves at their seams. Both halves of a stride
 // use the same head and costume, so changing support foot never flips the face.
-export function walkingSprite(actor: Actor, image: HTMLImageElement, view: number, frame: number) {
+export function walkingSprite(
+  actor: Actor,
+  image: HTMLImageElement | ImageBitmap,
+  view: number,
+  frame: number,
+) {
   const key = actor.id + "-" + view + "-" + frame;
   const cached = frames.get(key);
   if (cached) return cached;

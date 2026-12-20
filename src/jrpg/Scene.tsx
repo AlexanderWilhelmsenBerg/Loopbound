@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { environment, bitmap, fps } from "./environment";
+import { drawPixels, environment, bitmap, watchScenery, whenReady } from "./environment";
 import { illuminate } from "./lighting";
 import { HollowSceneActors } from "./HollowSceneActors";
 import type { Cue, Scene as Location } from "./game";
@@ -12,23 +12,23 @@ const stageView = { x: 0, y: 128, width: 1536, height: 864 };
 function Scenery({ atSpring, reduce }: { atSpring: boolean; reduce: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
-    const ctx = ref.current!.getContext("2d")!;
-    ctx.setTransform(0.5, 0, 0, 0.5, 0, -stageView.y / 2);
+    const canvas = ref.current!;
     const bg = bitmap(atSpring ? spring : watch);
     const paint = () => {
-      if (bg.naturalWidth && (reduce || !document.hidden)) {
+      if (bg.source && (reduce || !document.hidden)) {
         const t = performance.now() / 1000;
         const name = atSpring ? "spring" : "gate";
-        environment(ctx, bg, name, stageView, reduce ? null : t);
-        if (!reduce) illuminate(ctx, name, stageView, t);
+        drawPixels(canvas, stageView, 4, (ctx) => {
+          environment(ctx, bg, name, stageView, reduce ? null : t);
+          if (!reduce) illuminate(ctx, name, stageView, t);
+        });
       }
     };
-    if (!bg.complete) bg.addEventListener("load", paint);
-    paint();
-    const timer = reduce ? undefined : window.setInterval(paint, 1000 / fps);
+    const cancel = whenReady([bg], paint);
+    const stop = watchScenery(paint, !reduce);
     return () => {
-      window.clearInterval(timer);
-      bg.removeEventListener("load", paint);
+      stop();
+      cancel();
     };
   }, [atSpring, reduce]);
   return (
@@ -47,11 +47,13 @@ export function Scene({
   hero,
   scene,
   cue,
+  moving,
   reduce,
 }: {
   hero: Hero;
   scene: Location;
   cue: Cue;
+  moving: boolean;
   reduce: boolean;
 }) {
   const [progress, set] = useState(0);
@@ -71,7 +73,7 @@ export function Scene({
   const swing = reduce ? 4 : Math.floor(progress * 10);
   return (
     <div className="stage" data-scene={scene} data-cue={cue}>
-      <Scenery atSpring={atSpring} reduce={reduce} />
+      <Scenery atSpring={atSpring} reduce={!moving} />
       <svg
         viewBox="0 32 384 216"
         preserveAspectRatio="xMidYMid slice"

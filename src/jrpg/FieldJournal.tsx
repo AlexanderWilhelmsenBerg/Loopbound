@@ -6,13 +6,15 @@ import "./journal.css";
 
 type Props = {
   state: Journey;
+  moving: boolean;
+  onMotion: () => void;
   sound: boolean;
   onSound: () => void;
   resume: () => void;
   rewind: () => void;
   title: () => void;
 };
-export function Journal({ state: s, sound, onSound, resume, rewind, title }: Props) {
+export function Journal({ state: s, moving, onMotion, sound, onSound, resume, rewind, title }: Props) {
   const [section, select] = useState<Section>("Quests");
   return (
     <div className="veil journal-veil">
@@ -54,6 +56,9 @@ export function Journal({ state: s, sound, onSound, resume, rewind, title }: Pro
         <footer>
           <button onClick={resume}>Resume</button>
           <button onClick={onSound}>Sound {sound ? "on" : "off"}</button>
+          <button aria-pressed={moving} onClick={onMotion}>
+            Scenery {moving ? "on" : "off"}
+          </button>
           <button onClick={rewind}>Rewind</button>
           <button onClick={title}>Title</button>
         </footer>
