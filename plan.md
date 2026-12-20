@@ -31,6 +31,8 @@ Detailed gameplay contracts now live under `docs/gameplay/`:
 
 These documents expand the mechanics summarized in this plan. They are design contracts, not claims that the systems are already implemented.
 
+The standalone Android game has a separate [Hollow JRPG design proposal](docs/gameplay/hollow-jrpg-design.md) covering skill progression, art direction and the first playtest. The incremental game retains the rules in this plan.
+
 Loopbound is currently expected to span roughly **5–8 acts**, but Acts 4–8 are deliberately not filled with invented canon yet. `docs/story/acts/ACT_TEMPLATE.md` defines the structure future approved acts should use.
 
 ---
