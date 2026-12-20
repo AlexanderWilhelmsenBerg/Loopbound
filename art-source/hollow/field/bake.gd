@@ -18,7 +18,7 @@ func _initialize() -> void:
         printerr(output)
         quit(1)
         return
-    for piece in [["ground", 3840, 2304], ["surfaces", 3840, 2304], ["crown", 624, 224]]:
+    for piece in [["ground", 3840, 2304], ["surfaces", 3840, 2304]]:
         var data := FileAccess.get_file_as_bytes(cache.path_join(piece[0]))
         var image := Image.create_from_data(piece[1], piece[2], false, Image.FORMAT_RGBA8, data)
         if image.save_png(dest.path_join(piece[0] + ".png")) != OK:

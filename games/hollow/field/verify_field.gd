@@ -47,6 +47,12 @@ func controls() -> void:
     root.add_child(field)
     field.set_process(false)
     var r: Route = field.route
+    check(field.branches.size()==Route.TREES.size(),"One sprite per tree")
+    for i in field.branches.size():
+        var tree: Sprite2D = field.branches[i]
+        check(tree.position==Route.TREES[i],"Art and collision anchor agree")
+        check(tree.offset==-Vector2(Route.Forest.PIVOT),"No camera shift at the roots")
+        check(tree.is_pixel_opaque(Vector2(0,-13)),"Trunk covers its collision base")
     check(r.near()=="pack" and r.tracking()==0, "Spawn by the pack")
     var key := InputEventKey.new()
     key.pressed = true
@@ -126,9 +132,16 @@ func run() -> void:
     var r := Route.new()
     check(r.mask.get_size()==Vector2i(Route.SIZE), "Collision mask matches world")
     check(r.can_stand(Route.SPAWN,false),"Spawn on grass")
-    for p in [Vector2(1712,1785),Vector2(1987,1774),Vector2(1849,1714),Vector2(1950,1716),
+    for root_pos in Route.TREES:
+        check(not r.can_stand(root_pos,false),"Solid tree base at %s" % root_pos)
+    for p in [Vector2(1987,1774),Vector2(1849,1714),Vector2(1950,1716),
             Vector2(2200,1450),Vector2(2360,1510),Vector2(1568,744),Vector2(-1,5)]:
         check(not r.can_stand(p,false), "Solid scenery at %s" % p)
+    check(r.can_stand(Vector2(3045,1342),false),"No ghost trunk on the eastern trail")
+    check(r.can_stand(Vector2(1712,1785),false),"Old camp root is clear")
+    r.arrive(Vector2(1429,1420),4)
+    r.move(Vector2.DOWN*66)
+    check(r.point.y>1485,"The path beside the switchback stays open")
     r.arrive(Vector2(1160,1133),6)
     r.move(Vector2.LEFT*400)
     check(r.point.x>=1128 and r.near()=="watch","West closed until pack")
@@ -159,6 +172,11 @@ func run() -> void:
     reachable(r, Route.SPAWN, ["pack","oak","spring","watch","sentry","thorns","lookout"])
     r.arrive(Vector2(1576,829),0)
     check(r.interact().contains("1 / 2") and not r.discoveries.has("thorns"), "One clue is insufficient")
+    r.arrive(Vector2(2940,1213),1)
+    r.move(Vector2(76,-76))
+    check(r.point.distance_to(Vector2(3016,1137))<1,"Repainted spring bend stays clear")
+    r.move(Vector2.RIGHT*75)
+    check(r.near()=="spring","Approach the spring from the high road")
     r.arrive(Vector2(3105,1257),0)
     r.move(Vector2.UP*124)
     check(r.near()=="spring","Walk up the middle of the southern spring path")

@@ -25,18 +25,30 @@ The 2.5D effect combines projected heights, grade-adjusted steps, a sagging brid
 
 The original Loopbound Hollow, Western Watch and ruins illustrations in [the terrain source folder](../../art-source/hollow/field) and the sentry came from the earlier JRPG prototype. The terrain brush composes the field from these illustrations, seeded foliage, stone and dirt. The matching surface mask stores passable ground in red, water in green and moving leaves in blue. The runtime adds heel clearance, tree roots, story gates and the upper deck. Edit [terrain.mjs](../../art-source/hollow/field/terrain.mjs) and [route.gd](field/route.gd) together when moving a landmark.
 
-### Rebuild and check the field
+### Finish the forest in Aseprite
 
-The generated textures are checked in. Rebuilding them requires Godot and Node.js 22 or later. Supply three absolute paths to [bake.gd](../../art-source/hollow/field/bake.gd) for source art, an existing scratch directory and the output field directory. The command replaces the generated ground, surface mask and tree atlas.
+Open [Hollow.aseprite](../../art-source/hollow/field/Hollow.aseprite) at 100%. The locked **Forest floor** holds the terrain. Two path layers repair the spring bend and western fork. A separate fern layer dresses the verges. Each foreground tree has its own cel in **Trees**, including the root shadow and plants. Move the whole cel to reposition a tree. Its layer's User Data holds the root offset in pixels from the cel's upper left corner. Update that pair if repainting changes the cropped bounds.
+
+[Export the forest](../../art-source/hollow/field/export-forest.lua) with Aseprite 1.3. The exporter bakes the ground without foreground trees and writes the atlas and matching root positions together. Godot anchors collision and depth sorting at the same points. Upper leaves shift slightly with the camera while the trunk stays fixed.
 
 ```sh
-godot --headless --path games/hollow --script /repo/art-source/hollow/field/bake.gd -- /repo/art-source/hollow/field /scratch /repo/games/hollow/field
+aseprite -b --script-param source=/repo/art-source/hollow/field/Hollow.aseprite --script-param out=/repo/games/hollow/field --script /repo/art-source/hollow/field/export-forest.lua
 godot --headless --path games/hollow --import
 godot --headless --path games/hollow --script res://field/verify_field.gd
 godot --path games/hollow --resolution 640x360 --script res://field/capture.gd -- /absolute/path/to/empty-folder
 ```
 
-The headless check walks the collision grid from camp and inside the court, exercises both heights of the crossing, tests the gates and simulates keyboard and touch movement. The last command needs a display driver. It captures 12 camera views and a map overview.
+### Rebuild the terrain beneath the paint
+
+The game includes the exported files. Only rebuild the underpainting after editing [terrain.mjs](../../art-source/hollow/field/terrain.mjs). Use Godot, Node.js 22 or later and Aseprite. Supply absolute paths and an existing scratch directory. The first command creates a new floor and surface mask there. The second updates the locked background in the Aseprite source and exports the composite, keeping the painted layers. Copy the matching mask into the game, then rerun the import and checks above.
+
+```sh
+godot --headless --path games/hollow --script /repo/art-source/hollow/field/bake.gd -- /repo/art-source/hollow/field /scratch /scratch
+aseprite -b --script-param source=/repo/art-source/hollow/field/Hollow.aseprite --script-param out=/repo/games/hollow/field --script-param refresh=/scratch --script /repo/art-source/hollow/field/export-forest.lua
+cp /scratch/surfaces.png /repo/games/hollow/field/surfaces.png
+```
+
+The headless check walks the collision grid from camp and inside the court, exercises both heights of the crossing, tests the gates and simulates keyboard and touch movement. The capture command needs a display driver. It captures 12 camera views and a map overview.
 
 ---
 

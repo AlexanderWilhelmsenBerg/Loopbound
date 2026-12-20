@@ -10,6 +10,7 @@ const KESTREL := preload("res://kestrel-walk.png")
 const SENTRY := preload("res://field/sentry.webp")
 const CROWN := preload("res://field/crown.png")
 const GROUND := preload("res://field/ground.png")
+const TREE_SHADER := preload("res://field/tree.gdshader")
 const LIGHT := preload("res://field/canopy.gdshader")
 var route := Route.new()
 var brush := ShaderMaterial.new()
@@ -42,15 +43,18 @@ func _ready() -> void:
     add_child(avatar)
     avatar.draw.connect(draw_actor)
     add_child(rail)
-    for anchor in Route.TREES:
+    for i in Route.TREES.size():
         var tree := Sprite2D.new()
         tree.texture = CROWN
         tree.region_enabled = true
-        var variant := 2 if anchor.y < 610 else branches.size() % 2
-        tree.region_rect = Rect2(variant*206,0,202,171)
-        tree.offset = Vector2(0,-76)
-        tree.position = anchor
-        tree.flip_h = branches.size()%3 == 0
+        var cell := Vector2i(i % Route.Forest.COLUMNS, floori(float(i) / Route.Forest.COLUMNS))
+        tree.region_rect = Rect2i(cell * Route.Forest.CELL, Route.Forest.CELL)
+        tree.centered = false
+        tree.offset = -Vector2(Route.Forest.PIVOT)
+        tree.position = Route.TREES[i]
+        var leaves := ShaderMaterial.new()
+        leaves.shader = TREE_SHADER
+        tree.material = leaves
         add_child(tree)
         branches.append(tree)
     add_child(camera)
@@ -82,9 +86,11 @@ func refresh() -> void:
     for tree in branches:
         var root := tree.position
         tree.z_index = 6 if root.y > p.y else 2
-        tree.modulate.a = 0.43 if tree.z_index == 6 and absf(root.x-p.x)<85 and root.y-p.y<173 else 1.0
-        # Slight displacement of high crowns against the fixed roots.
-        tree.offset.x = clampf(roundf((root.x-focus.x)*.018),-7,7)
+        var leaves := tree.material as ShaderMaterial
+        var behind := root.y > p.y and not overview
+        leaves.set_shader_parameter("actor",p-root if behind else Vector2(800,800))
+        var shift := clampf((root.x-focus.x)*.011,-3,3)
+        leaves.set_shader_parameter("parallax",0.0 if overview else shift)
     avatar.queue_redraw()
     hud.queue_redraw()
     queue_redraw()
@@ -176,13 +182,6 @@ func glint(p: Vector2) -> void:
 
 func _draw() -> void:
     var p := route.point
-    for tree in branches:
-        if overview or p.distance_to(tree.position)<520:
-            for i in range(3):
-                var center := tree.position + Vector2(7+i*3,-i*3)
-                draw_set_transform(center,0,Vector2(1,.29))
-                draw_circle(Vector2.ZERO,55.0-i*7,Color("12253932"))
-            draw_set_transform(Vector2.ZERO)
     if overview or p.distance_to(Vector2(1850,1710))<490:
         flame(Vector2(1850,1711),1.12)
     if overview or (p.x<895 and p.y>726):

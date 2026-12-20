@@ -6,10 +6,8 @@ const Motion := preload("res://motion.gd")
 const MASK := preload("res://field/surfaces.png")
 const SIZE := Vector2(3840, 2304)
 const SPAWN := Vector2(1910, 1755)
-const TREES := [Vector2(1712,1785), Vector2(2164,1756), Vector2(1455,1467),
-    Vector2(1674,1524), Vector2(1752,1169), Vector2(2014,1429), Vector2(2113,1580),
-    Vector2(2229,2024), Vector2(2593,1612), Vector2(2822,1463), Vector2(2903,1123),
-    Vector2(3045,1342), Vector2(1549,1005), Vector2(1283,1284), Vector2(1394,484)]
+const Forest := preload("res://field/forest.gd")
+const TREES := Forest.ROOTS
 const DECK := Rect2(2250, 1338, 462, 44)
 const HEIGHT := 68.0
 const SITES := {

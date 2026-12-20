@@ -55,9 +55,6 @@ func take() -> void:
     scene.refresh()
     scene.camera.position = scene.Route.SIZE * 0.5
     scene.brush.set_shader_parameter("overview",true)
-    for tree in scene.branches:
-        tree.modulate = Color.WHITE
-        tree.offset.x = 0
     for tick in 5:
         await RenderingServer.frame_post_draw
     var map := root.get_texture().get_image()

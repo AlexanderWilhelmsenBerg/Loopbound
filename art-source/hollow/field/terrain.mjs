@@ -164,8 +164,8 @@ for(let i=0;i<120000;i++){
   if(radius[n]<-12)continue;
   if(road[n]+noise(x,y,93)*11>-3){
     const r=int(1,4);
-    oval(x,y,r,1,soil[int(0,2)],.72);
-    oval(x,y-1,r-1,1,soil[int(3,6)],.82);
+    oval(x,y,r,1,soil[int(0,2)],.52);
+    oval(x+1,y-1,r-1,1,soil[int(3,6)],.48);
   }else {
     const r=int(1,5);
     oval(x,y,r,int(1,2),grass[int(2,5)],.6);
@@ -176,7 +176,7 @@ for(let i=0;i<120000;i++){
       for(let k=0;k<int(2,8);k++){
         const u=x+int(-12,12),v=y+int(-7,7);
         oval(u,v+2,3,2,shade,.39);
-        oval(u,v,3,1,f);oval(u,v,1,2,f);oval(u,v,1,0,soil[2]);
+        oval(u,v,2,1,f,.9);oval(u+1,v-1,1,1,f,.75);oval(u,v,1,0,soil[3]);
       }
     }
   }
@@ -213,8 +213,7 @@ for(const [x,y,w,h] of [[2238,1444,70,89],[2748,1444,75,89],[1321,1462,72,85]]){
     solid(u,y,38,69);
   }
 }
-// Close the green gaps under the canopy with full-sized tree trunks and
-// mossy rock faces. Keep each stem clear of the narrow earth track.
+// Low ground cover only. Foreground trees are placed individually in Aseprite.
 for(let i=0;i<1800;i++){
   const x=int(270,3470),y=int(197,2160),n=y*W+x;
   if(radius[n]<-55||radius[n]>4||road[n]>-52)continue;
@@ -225,8 +224,10 @@ for(let i=0;i<1800;i++){
     solid(x,y,31,24);
   }else{
     const s=rand()*.21+.3;
-    oval(x,y,round(116*s),round(42*s),shade,.36);
-    stamp(wood,x,y-round(141*s),1142,539,149,107,s,rand()>.5?-1:1,.87,.34);
+    const side=rand()>.5?-1:1;
+    const [tex,cx,cy,rx,ry]=crowns[(x+y)%6];
+    oval(x,y,round(96*s),round(35*s),shade,.32);
+    stamp(tex,x,y-14,cx,cy,rx,ry,s,side,.87,.21);
     solid(x,y-10,31,21);
   }
 }
@@ -302,11 +303,9 @@ floorLine([[2500,1192],[2500,1486]],54);
 floorLine([[2065,1457],[2155,1361],[2270,1360]],28);
 floorLine([[2702,1360],[2800,1341],[2850,1326]],29);
 floorLine([[1782,1828],[1751,1751],[1686,1734]],28);
-solid(1712,1773,37,15);
 solid(1988,1572,56,36);
 solid(1770,1570,49,25);
 
-solid(1684,1791,62,32);
 solid(1308,1460,86,98);
 // Low crossing on the return leg. Its causeway is drawn at water level.
 close(2361,1890,93,83);
@@ -320,8 +319,6 @@ solid(1987,1774,45,17);
 solid(1754,1627,36,11);
 solid(1938,1604,65,16);
 solid(1690,1669,42,18);
-solid(1693,1797,55,31);
-
 
 // Leave a boot-width margin on both sides of the south approach to the pool.
 solid(3166,1186,44,36);
@@ -334,6 +331,10 @@ solid(720,1151,12,11);
 solid(1098,1151,12,11);
 solid(3078,1093,76,17);
 
+// Match the two painted verge corrections in Hollow.aseprite. These
+// connections remain open even where the old ground cover crossed a path.
+floorLine([[2922,1216],[2958,1197],[2989,1165],[3027,1135],[3063,1129]],25);
+floorLine([[1417,1360],[1427,1405],[1434,1451],[1439,1491],[1440,1526]],17);
 
 for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const i=y*W+x,a=terrain[i],red=a&255,g=a>>8&255,b=a>>16&255;
@@ -356,31 +357,3 @@ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
 }
 writeFileSync(path("ground"),terrain);
 writeFileSync(path("surfaces"),material);
-
-// Three depth-sorted trees. Silhouettes follow their foliage
-// while collision remains at the trunk or the base of the stone.
-const props=new Uint32Array(624*224);
-function cut(tex,ox,oy,w,h,sx,sy,s,outline){
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-    let inside=false;
-    for(let k=0,p=outline.length-1;k<outline.length;p=k++){
-      const [u,v]=outline[k],[a,b]=outline[p];
-      if((v>y)!=(b>y)&&x<(a-u)*(y-v)/(b-v)+u)inside=!inside;
-    }
-    if(!inside)continue;
-    const c=sample(tex,sx+x/s,sy+y/s);
-    const g=c>>8&255;
-    const edge=noise(x,y,6)*.1+noise(x,y,3)*.053+(g-107)*.0016;
-    const leaves=1-hypot((x-101)/82,(y-68)/55);
-    const root=1-hypot((x-106)/45,(y-132)/34);
-    const trunk=1-hypot((x-106)/31,(y-114)/57);
-    const depth=max(leaves,root,trunk)+edge;
-    if(depth<0)continue;
-    const alpha=clamp(depth*8+.2);
-    props[(oy+y)*624+ox+x]=light(c,.84+.11*noise(x,y,39))&0xffffff|(alpha*255)<<24;
-  }
-}
-cut(wood,0,0,202,212,965,384,.61,[[5,86],[20,67],[32,56],[42,35],[58,28],[76,24],[89,15],[100,10],[119,16],[131,35],[158,38],[174,54],[184,68],[173,85],[180,104],[153,111],[152,133],[140,140],[144,155],[134,158],[129,157],[121,164],[92,161],[82,168],[68,157],[44,155],[37,149],[27,143],[18,115],[21,101]]);
-cut(wood,206,0,202,171,121,548,.67,[[1,1],[201,1],[201,170],[1,170]]);
-cut(court,412,0,202,171,1044,0,.65,[[1,1],[201,1],[201,170],[1,170]]);
-writeFileSync(path("crown"),props);
