@@ -24,6 +24,22 @@ func check_study() -> void:
         var forward := Vector3(sin(a), 0, -cos(a))
         check(actor.basis.z.is_equal_approx(forward), "Incorrect facing " + actor.name)
         check(stage.players[i].get_animation("Walk") == clip, "Walk should be shared")
+    # Replaying or stepping to an arbitrary pose should reproduce the
+    # authored head turn without accumulating rotations between seeks.
+    stage.set_pose(7)
+    var head_poses: Array[Transform3D] = []
+    for rig in stage.armatures:
+        head_poses.append(rig.get_bone_global_pose(stage.head_index))
+    for frame in [15, 5, 0, 7, 7]:
+        stage.set_pose(frame)
+    for i in stage.armatures.size():
+        var rig := stage.armatures[i]
+        var head := rig.get_bone_global_pose(stage.head_index)
+        check(head.is_equal_approx(head_poses[i]), "Head turn drift on " + Stage.DIRECTIONS[i])
+        var projected := stage.camera.to_local(rig.to_global(head.origin))
+        var shift: Vector2 = stage.heads[i].get_shader_parameter("snap_offset")
+        var pixel := (Vector2(projected.x, projected.y) + shift) * (Stage.CELL / 2.0)
+        check(pixel.is_equal_approx(pixel.round()), "Subpixel head on " + Stage.DIRECTIONS[i])
     var skeleton: Skeleton3D = stage.get_node("S/Humanoid/Skeleton3D")
     for socket in ["Grip.L", "Grip.R", "BackSlot"]:
         check(skeleton.find_bone(socket) >= 0, "Missing attachment " + socket)

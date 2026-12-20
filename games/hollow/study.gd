@@ -104,6 +104,12 @@ func capture(folder: String) -> void:
             return
         for i in 8:
             var region := Rect2i(Stage.region(i))
+            var bounds := pixels.get_region(region).get_used_rect()
+            var safe := Rect2i(1, 1, Stage.CELL - 2, Stage.CELL - 2)
+            if not bounds.has_area() or not safe.encloses(bounds):
+                push_error("Empty or clipped sprite on %s pose %d" % [Stage.DIRECTIONS[i], frame])
+                get_tree().quit(1)
+                return
             atlas.blit_rect(pixels,region,Vector2i(frame,i)*Stage.CELL)
     var result := atlas.save_png(folder.path_join("kestrel.png"))
     get_tree().quit(0 if result == OK else 1)

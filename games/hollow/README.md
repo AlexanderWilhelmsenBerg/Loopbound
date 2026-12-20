@@ -30,7 +30,9 @@ godot --path games/hollow
 
 ## Rendering and movement
 
-The study rotates eight instances in front of one fixed orthographic camera. They share a mesh resource and a clip. The shader uses stepped lighting, then a 3 × 3 coverage test and nearest-neighbour display. The resulting artwork has hard alpha edges. The stage shadows are contact marks for review. The model has no baked outdoor shadow.
+All eight views share the same model, clip and fixed orthographic camera. For readability the East and West profiles turn the head 31.5° toward the camera. The southern diagonals turn it 16°. Godot aligns the head to the pixel grid as one piece to keep the eyes and jaw steady as the body moves. The Blender walk itself faces forward.
+
+Preserve the two-digit mesh prefixes when re-exporting. The face and hair (00 and 01) share a material. The scarf (02), tunic (03), legs (04) and arms (05) use separate surface IDs. The Compatibility renderer packs the ID into the high bits of blue in an intermediate viewport. The final shader restores the blue ramp, shades overlapping edges and selects one pigment per pixel using a 3 × 3 coverage test. The transparent sheet has hard edges and nearest-neighbour display. The stage shadows are contact marks for review. The model has no baked outdoor shadow.
 
 The stride is in place. At 32 world pixels per unit, advance a future controller 26 world pixels per cycle. Drive the animation from actual distance travelled. A blocked step should advance neither the character nor the cycle. This project displays all headings for comparison and does not implement map travel.
 
@@ -41,7 +43,7 @@ godot --headless --path games/hollow --script res://verify.gd
 godot --path games/hollow --resolution 1024x640 -- --capture /absolute/path/to/empty-folder
 ```
 
-The first command checks headings, shared clip, attachment points, loop closure and foot contact. The second needs a display driver. It writes `walk00.png` through `walk23.png` and the transparent `kestrel.png` sheet. From that output directory, make the review GIF and a **new** Aseprite working file with FFmpeg and Aseprite. Supply the path to the Lua script in [art-source/hollow](../../art-source/hollow/sheet-to-aseprite.lua).
+The first command checks headings, shared clip, attachment points, loop closure, repeatable head poses, pixel alignment and foot contact. The second needs a display driver. It writes `walk00.png` through `walk23.png` and the transparent `kestrel.png` sheet. Capture fails if any sprite is missing or touches its cell boundary. From that output directory, make the review GIF and a **new** Aseprite working file with FFmpeg and Aseprite. Supply the path to the Lua script in [art-source/hollow](../../art-source/hollow/sheet-to-aseprite.lua).
 
 ```sh
 ffmpeg -framerate 30 -i walk%02d.png -filter_complex "[0:v]split[a][b];[a]palettegen=reserve_transparent=0[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" -loop 0 kestrel-walk.gif
