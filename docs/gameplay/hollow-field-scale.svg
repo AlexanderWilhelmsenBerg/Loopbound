@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 458" role="img" aria-labelledby="title desc">
+  <title id="title">A fixed pixel grid on two landscape phones</title>
+  <desc id="desc">The central frame has 640 by 360 world pixels. A 20 to 9 display adds 80 pixels on each side. The hero remains 52 pixels tall. Each grid square measures 32 pixels.</desc>
+  <defs>
+    <pattern id="grid" x="20" y="44" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M0 32V0H32" fill="none" stroke="#d4fcec" opacity=".26"/>
+    </pattern>
+    <g id="tree" shape-rendering="crispEdges">
+      <path fill="#745c48" d="M-6-36H6V-3H10V0H-9V-4H-6Z"/>
+      <path fill="#123a3a" d="M-5-90H5V-77H12V-64H20V-52H15V-46H23V-37H28V-31H21V-26H29V-20H35V-12H15V-9H-14V-13H-33V-21H-27V-27H-20V-33H-27V-41H-20V-48H-14V-54H-19V-63H-12V-74H-6Z"/>
+      <path fill="#387c64" d="M-4-94H3V-81H7V-72H12V-62H16V-58H3V-62H-3V-57H-12V-52H-18V-59H-13V-68H-8V-80H-4Z M-13-48H-5V-53H6V-47H12V-42H19V-35H3V-39H-4V-35H-14V-31H-24V-38H-18V-43H-13Z M-21-26H-10V-30H-4V-25H4V-20H-7V-17H-28V-22H-21Z"/>
+      <path fill="#79af80" d="M-7-77H-2V-68H-7V-64H-11V-70H-7Z M-16-43H-7V-40H-16Z"/>
+    </g>
+    <clipPath id="field"><path d="M20 44H820V404H20Z"/></clipPath>
+  </defs>
+  <path fill="#0e232c" d="M0 0H840V458H0Z"/>
+  <g clip-path="url(#field)">
+    <rect x="20" y="44" width="800" height="360" fill="#234a42"/>
+    <path d="M0 206L162 223L258 200L418 254L552 216L710 228L840 184M418 254L346 334L321 449" fill="none" stroke="#5e6952" stroke-width="82" stroke-linejoin="round"/>
+    <g>
+      <use href="#tree" x="62" y="154"/><use href="#tree" x="124" y="133"/><use href="#tree" x="181" y="148"/>
+      <use href="#tree" x="224" y="118"/><use href="#tree" x="276" y="130"/><use href="#tree" x="323" y="116"/>
+      <use href="#tree" x="601" y="139"/><use href="#tree" x="655" y="164"/><use href="#tree" x="704" y="128"/>
+      <use href="#tree" x="753" y="146"/><use href="#tree" x="804" y="137"/>
+      <use href="#tree" x="36" y="369"/><use href="#tree" x="86" y="390"/><use href="#tree" x="160" y="364"/>
+      <use href="#tree" x="203" y="392"/><use href="#tree" x="242" y="371"/><use href="#tree" x="286" y="413"/>
+      <use href="#tree" x="606" y="362"/><use href="#tree" x="662" y="387"/><use href="#tree" x="722" y="363"/>
+      <use href="#tree" x="775" y="350"/><use href="#tree" x="813" y="399"/>
+    </g>
+    <rect x="20" y="44" width="800" height="360" fill="url(#grid)"/>
+    <path fill="#3185aa" opacity=".50" d="M20 44H100V404H20Z M740 44H820V404H740Z"/>
+    <g transform="translate(420 255)" shape-rendering="crispEdges">
+      <path fill="#172536" d="M-8-20H8V-4H11V0H2V-9H-2V0H-11V-4H-8Z"/>
+      <path fill="#f1ac50" d="M-10-29H10V-26H13V-18H9V-14H-9V-19H-12V-26H-10Z"/>
+      <path fill="#5c322c" d="M-11-47H-8V-50H-3V-52H5V-50H10V-46H13V-40H10V-34H6V-31H-6V-33H-10V-40H-13V-44H-11Z"/>
+      <path fill="#ffe0a5" d="M-6-39H-2V-43H2V-40H8V-34H4V-32H-3V-34H-6Z"/>
+      <path fill="#342835" d="M-4-38H-2V-35H-4Z M4-38H6V-35H4Z M-9-20H9V-17H-9Z"/>
+      <path fill="#ff754b" d="M-9-33H8V-28H-7V-26H-11V-29H-23V-32H-9Z"/>
+    </g>
+    <path d="M438 203H448M443 203V255M438 255H448" stroke="#ffdd8b" stroke-width="2" fill="none"/>
+    <path d="M340 140H372V172H340Z" fill="#ffdd8b" fill-opacity=".2" stroke="#ffdd8b" stroke-width="2"/>
+    <path d="M100 44V404M740 44V404" stroke="#cde5ef" stroke-width="2" stroke-dasharray="7 5"/>
+  </g>
+  <g font-family="Arial, sans-serif" font-size="18" text-anchor="middle" fill="#e5f2fa">
+    <text x="420" y="29" font-weight="bold">640 × 360 · Standard field</text>
+    <text x="60" y="29" fill="#94d9ff">+80</text><text x="780" y="29" fill="#94d9ff">+80</text>
+    <text x="420" y="437" fill="#94d9ff" font-weight="bold">800 × 360 · Wide field</text>
+    <g fill="#ffe6a0" text-anchor="start" font-weight="bold">
+      <text x="384" y="162">32 px tile</text><text x="456" y="234">52 px hero</text>
+    </g>
+  </g>
+</svg>
