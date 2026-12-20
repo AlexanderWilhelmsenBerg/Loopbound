@@ -1,13 +1,13 @@
 extends SubViewport
-## One shared model and clip, rendered in a 4 × 2 orthographic contact sheet.
+## One shared model and motion library, rendered in a 4 × 2 orthographic contact sheet.
 
 const MODEL := preload("res://kestrel.glb")
 const INK := preload("res://cloth.gdshader")
 const DIRECTIONS := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 const CELL := 64
-const POSES := 24
+const Motion := preload("res://motion.gd")
+const POSES := Motion.POSES
 var players: Array[AnimationPlayer] = []
-var duration: float
 var heads: Array[ShaderMaterial] = []
 var armatures: Array[Skeleton3D] = []
 var camera := Camera3D.new()
@@ -61,12 +61,16 @@ func _ready() -> void:
         player.play("Walk")
         players.append(player)
     head_index = armatures[0].find_bone("Head")
-    duration = players[0].get_animation("Walk").length
     set_pose(0)
 
 func set_pose(index: int) -> void:
+    var clip := Motion.clip_at(index)
+    var time := float(index - Motion.offset(clip)) / Motion.FPS
     for i in players.size():
-        players[i].seek(duration * posmod(index, POSES) / POSES, true)
+        var player := players[i]
+        if player.current_animation != clip:
+            player.play(clip)
+        player.seek(time, true)
         # Snap the head as a whole. A fractional translation can otherwise
         # change the expression when a two-pixel iris crosses a sample point.
         var rig := armatures[i]

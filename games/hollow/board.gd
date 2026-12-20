@@ -1,5 +1,5 @@
 extends Node2D
-## Backdrop for the walk review. All dimensions are in design pixels.
+## Backdrop for the motion study. All dimensions are in design pixels.
 
 const GOLD := Color("ffda86")
 const MINT := Color("a3d9cc")
@@ -16,7 +16,14 @@ const LETTERS := {
     "U": [63, 64, 64, 64, 63], "W": [63, 64, 56, 64, 63], "Y": [7, 8, 112, 8, 7]
 }
 
-const SWITCH := Rect2(228, 1, 108, 28)
+const SWITCH := Rect2(400, 0, 110, 30)
+const COMMANDS := ["Auto", "Walk", "Run", "Idle"]
+var phase := "IDLE"
+var command := "Auto"
+
+static func control(i: int) -> Rect2:
+    return Rect2(210 + i * 47, 0, 47, 30)
+
 var painted := true
 var detail := -1
 var random := RandomNumberGenerator.new()
@@ -101,11 +108,17 @@ func _draw() -> void:
         block(13+i,23-i,2,1,GOLD)
     lettering(40,9,"KESTREL",Color("985535"),2)
     lettering(40,8,"KESTREL",GOLD,2)
-    lettering(138,12,"WALK CYCLE",MINT)
-    block(232, 6, 96, 18, Color("223c4b"))
-    block(235, 9, 12, 12, GOLD)
-    lettering(239, 11, "R", NAVY)
-    lettering(254, 12, "ASEPRITE" if painted else "BLENDER RIG", MINT)
+    lettering(133,12,phase,MINT)
+    for i in COMMANDS.size():
+        var x := int(control(i).position.x)
+        var active: bool = command == COMMANDS[i]
+        var caption: String = "STOP" if i == 3 else COMMANDS[i].to_upper()
+        block(x + 1,6,45,18,GOLD if active else Color("203849"))
+        lettering(x + 24 - caption.length() * 3,12,caption,NAVY if active else MINT)
+    block(404,6,98,18,Color("223c4b"))
+    block(407,9,12,12,GOLD)
+    lettering(411,11,"R",NAVY)
+    lettering(425,12,"ASEPRITE" if painted else "BLENDER RIG",MINT)
     if detail < 0:
         for i in 8:
             var p := foot(i)
