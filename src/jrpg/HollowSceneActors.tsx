@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState } from "react";
-import { sprite } from "./palette";
+import { sprite, type Character } from "./palette";
 import { bitmap, whenReady } from "./environment";
 import { preload } from "react-dom";
 import kestrel from "../ui/art/hollow-scenes/kestrel.webp";
@@ -81,7 +81,7 @@ function locate(frame: SpriteFrame, [x, y]: Point): [number, number] {
 }
 
 const cels = new WeakMap<SpriteFrame, string>();
-function Frame({ sheet, frame, actor }: { sheet: SpriteSheet; frame: SpriteFrame; actor: string }) {
+function Frame({ sheet, frame, actor }: { sheet: SpriteSheet; frame: SpriteFrame; actor: Character }) {
   const [, refresh] = useState(0);
   const url = cels.get(frame);
   useLayoutEffect(() => {
@@ -89,11 +89,11 @@ function Frame({ sheet, frame, actor }: { sheet: SpriteSheet; frame: SpriteFrame
     const image = bitmap(sheet.url);
     const draw = () => {
       if (!image.source) return;
-      cels.set(frame, sprite(image.source, frame.bounds, frame.height).toDataURL());
+      cels.set(frame, sprite(image.source, frame.bounds, Math.round(frame.height * 1.5), actor).toDataURL());
       refresh((n) => n + 1);
     };
     return whenReady([image], draw);
-  }, [sheet, frame, url]);
+  }, [sheet, frame, actor, url]);
   const [left, top, right, bottom] = frame.bounds;
   const [x, y] = locate(frame, [left, top]);
   const [farEdge] = locate(frame, [right, bottom]);

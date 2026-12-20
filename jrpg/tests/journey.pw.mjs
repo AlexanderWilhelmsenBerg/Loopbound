@@ -445,7 +445,66 @@ test("a warm reload keeps the pixel portraits and a sharply scaled field", async
   });
   expect(stats.smooth).toBe(false);
   expect(stats.colours).toBeGreaterThan(50);
-  // The base palette has 126 entries. The contact shadow introduces a
-  // handful of extra colours but filtered scaling would introduce thousands.
+  // Allow the 126 scenery colours, costume ramps and contact shadow.
+  // A filtered final scale would introduce thousands of colours.
   expect(stats.colours).toBeLessThan(300);
+});
+
+test("field and battle silhouettes keep fine detail and coloured edges", async ({ page }) => {
+  // Capture the actual poses composited on the phone canvas. A high-detail
+  // sprite routed through the coarse terrain pass would fail this check.
+  await page.addInitScript(() => {
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    window.figures = new Map();
+    CanvasRenderingContext2D.prototype.drawImage = function (src, ...args) {
+      if (this.canvas.dataset.field && src instanceof HTMLCanvasElement && src.width < src.height) {
+        window.figures.set(src.height, src);
+      }
+      return draw.call(this, src, ...args);
+    };
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await start(page, "Wren");
+  await expect.poll(() => page.evaluate(() => window.figures.has(73))).toBe(true);
+  await loadAt(page, {
+    hero: "Kestrel",
+    zone: "watch",
+    position: { x: 250, y: 267 },
+    memory: { pack: true, print: true, quiet: false, passage: false, flame: false },
+  });
+  await expect(page.locator("canvas[data-field]")).toHaveAttribute("data-scenery", "still");
+  await click(page, "Approach");
+  await expect(page.locator('[data-scene-sprite][href^="data:image/png"]')).toHaveCount(2);
+  const figures = await page.evaluate(async () => {
+    const shapes = [...window.figures.values()];
+    for (const image of document.querySelectorAll("[data-scene-sprite]")) {
+      const img = new Image();
+      img.src = image.href.baseVal;
+      await img.decode();
+      const c = document.createElement("canvas");
+      c.width = img.width;
+      c.height = img.height;
+      c.getContext("2d").drawImage(img, 0, 0);
+      shapes.push(c);
+    }
+    return shapes.map((c) => {
+      const { width: w, height: h } = c;
+      const pixels = new Uint32Array(c.getContext("2d").getImageData(0, 0, w, h).data.buffer);
+      const edge = new Map();
+      let total = 0;
+      for (let i = 0; i < pixels.length; i++) {
+        if (!pixels[i]) continue;
+        if (i % w && (i + 1) % w && pixels[i - w] && pixels[i + w] && pixels[i - 1] && pixels[i + 1])
+          continue;
+        edge.set(pixels[i], (edge.get(pixels[i]) ?? 0) + 1);
+        total++;
+      }
+      return { height: h, colours: edge.size, uniform: Math.max(...edge.values()) / total };
+    });
+  });
+  expect(figures.map((f) => f.height).sort((a, b) => a - b)).toEqual([73, 87, 108, 120]);
+  for (const pose of figures) {
+    expect(pose.colours).toBeGreaterThan(6);
+    expect(pose.uniform).toBeLessThan(0.65);
+  }
 });

@@ -207,7 +207,7 @@ function App({ adapter, saved }: { adapter: SaveAdapter | null; saved: Journey |
     const load = () => {
       const atlas = sheet.source;
       if (!atlas) return;
-      const icons = sprite(atlas, [0, 0, atlas.width, atlas.height], 40, false);
+      const icons = sprite(atlas, [0, 0, atlas.width, atlas.height], 40, "portrait");
       document.documentElement.style.setProperty("--portraits", "url(" + icons.toDataURL() + ")");
     };
     return whenReady([sheet], load);

@@ -4,7 +4,8 @@ import { cost, hasWon, known, nearby, tracking, VINE_LEVEL, verb, walk, type Jou
 import { direction, directions, distance, fromKeys, route, type Facing } from "./movement";
 import { heroes, sentry, sentryFrames, views } from "./actors";
 import { sprite } from "./palette";
-import { drawPixels, environment, bitmap, watchScenery, whenReady, type Texture } from "./environment";
+import { drawPixels, environment, bitmap, watchScenery, whenReady } from "./environment";
+import { visible, type Screen } from "./pixels";
 import { illuminate } from "./lighting";
 import { walkingSprite, walkFrame } from "./walking";
 import hollow from "./art/hollow.webp";
@@ -23,35 +24,74 @@ function camera(p: Point, w: number, h: number) {
     height,
   };
 }
-type Frame = readonly [number, number, number, number];
-function drawActor(
-  ctx: CanvasRenderingContext2D,
-  img: Texture,
-  frame: Frame,
-  point: Point,
-  height: number,
-  mirror = false,
-  gait?: HTMLCanvasElement,
+type FieldFrame = { canvas: HTMLCanvasElement; view: Screen; zone: Journey["zone"]; time: number | null };
+
+// Apply the field lighting in world coordinates on the finer character
+// grid. Reuse the same small surface across all poses of the same size.
+const lightLayers = new Map<string, CanvasRenderingContext2D>();
+function lightSprite(
+  body: HTMLCanvasElement,
+  bounds: Screen,
+  mirror: boolean,
+  zone: Journey["zone"],
+  time: number,
 ) {
-  const body = gait
-    ? sprite(gait, [0, 0, gait.width, gait.height], Math.round(height * 0.54))
-    : sprite(img, frame, Math.round(height / 2));
+  const key = body.width + "x" + body.height;
+  let lit = lightLayers.get(key);
+  if (!lit) {
+    const surface = document.createElement("canvas");
+    surface.width = body.width;
+    surface.height = body.height;
+    lit = surface.getContext("2d")!;
+    lightLayers.set(key, lit);
+  }
+  lit.save();
+  lit.globalCompositeOperation = "copy";
+  lit.drawImage(body, 0, 0);
+  const scale = ((mirror ? -1 : 1) * body.width) / bounds.width;
+  const origin = mirror ? bounds.x + bounds.width : bounds.x;
+  lit.setTransform(scale, 0, 0, 1, -origin * scale, -bounds.y);
+  illuminate(lit, zone, bounds, time);
+  lit.resetTransform();
+  lit.globalCompositeOperation = "destination-in";
+  lit.drawImage(body, 0, 0);
+  lit.restore();
+  return lit.canvas;
+}
+
+// Scale the cached character directly to the display, bypassing the
+// two-unit scenery grid. Round screen coordinates only at the final blit.
+function drawActor(
+  { canvas, view, zone, time }: FieldFrame,
+  body: HTMLCanvasElement,
+  point: Point,
+  mirror = false,
+  footPadding = 0,
+) {
+  const width = Math.round(body.width * 1.11);
+  const bounds = {
+    x: point.x - width / 2,
+    y: point.y - body.height + footPadding,
+    width,
+    height: body.height,
+  };
+  const art = time === null ? body : lightSprite(body, bounds, mirror, zone, time);
+  const ctx = canvas.getContext("2d")!;
+  const sx = canvas.width / view.width,
+    sy = canvas.height / view.height;
+  const x = Math.round((point.x - view.x) * sx);
+  const feet = Math.round((point.y - view.y) * sy);
+  const w = Math.round(width * sx),
+    h = Math.round(body.height * sy);
   ctx.save();
-  ctx.translate(Math.round(point.x / 2) * 2, Math.round(point.y / 2) * 2);
-  if (mirror) ctx.scale(-1, 1);
+  ctx.translate(x, feet);
   ctx.fillStyle = "#1b122288";
   ctx.beginPath();
-  ctx.ellipse(0, -1, height * 0.21, 3, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, -sy, (body.height - footPadding) * 0.21 * sx, 3 * sy, 0, 0, Math.PI * 2);
   ctx.fill();
+  if (mirror) ctx.scale(-1, 1);
   ctx.imageSmoothingEnabled = false;
-  const wide = Math.round(body.width * 1.11);
-  ctx.drawImage(
-    body,
-    -Math.round(wide / 2) * 2,
-    -body.height * 2 + (gait ? 2 : 0),
-    wide * 2,
-    body.height * 2,
-  );
+  ctx.drawImage(art, -Math.round(w / 2), Math.round(footPadding * sy) - h, w, h);
   ctx.restore();
 }
 
@@ -183,16 +223,23 @@ export function Field({
       const actor = body.source,
         enemy = guard?.source;
       if (!bg.source || !actor || (guard && !enemy)) return;
+      const time = moving ? performance.now() / 1000 : null;
       drawPixels(node, view, 2, (ctx) => {
-        const t = performance.now() / 1000;
-        environment(ctx, bg, zone, view, moving ? t : null);
+        environment(ctx, bg, zone, view, time);
         if (seeTracks) drawTracks(ctx);
-        if (enemy) drawActor(ctx, enemy, sentryFrames[1], places.sentry, 87);
-        const { index, mirror } = views[facing];
-        const gait = stride >= 0 && !reduce ? walkingSprite(hero, actor, index, stride) : undefined;
-        drawActor(ctx, actor, hero.stand[index], position, 73, mirror, gait);
-        if (moving) illuminate(ctx, zone, view, t);
+        if (time !== null) illuminate(ctx, zone, view, time);
       });
+      const field = { canvas: node, view, zone, time };
+      if (enemy && visible(view, places.sentry.x, places.sentry.y, 87)) {
+        drawActor(field, sprite(enemy, sentryFrames[1], 87, "sentry"), places.sentry);
+      }
+      const { index, mirror } = views[facing];
+      const gait = stride >= 0 && !reduce ? walkingSprite(hero, actor, index, stride) : undefined;
+      // The 108-unit walking rig adds margins around the same 73-unit body.
+      const pose = gait
+        ? sprite(gait, [0, 0, gait.width, gait.height], 79, hero.id)
+        : sprite(actor, hero.stand[index], 73, hero.id);
+      drawActor(field, pose, position, mirror, gait ? 2 : 0);
     };
     const all = [bg, body, ...(guard ? [guard] : [])];
     const cancel = whenReady(all, paint);

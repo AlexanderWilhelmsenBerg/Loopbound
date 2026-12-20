@@ -1,3 +1,4 @@
+import type { Hero } from "./content";
 import type { Facing as WalkDirection } from "./movement";
 import kestrel from "../ui/art/hollow-map-actors/kestrel.webp";
 import wren from "../ui/art/hollow-map-actors/wren.webp";
@@ -54,7 +55,7 @@ export const heroes = {
       [1645, 424, 1803, 765],
     ],
   },
-} satisfies Record<"boy" | "girl", { id: string; url: string; stand: Crop[]; step: Crop[] }>;
+} satisfies Record<"boy" | "girl", { id: Lowercase<Hero>; url: string; stand: Crop[]; step: Crop[] }>;
 
 export const sentryFrames: readonly Crop[] = [
   [146, 52, 414, 678],

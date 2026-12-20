@@ -91,8 +91,9 @@ the following controls to tune a scene without editing the original WebPs.
 
 - Trace materials before calling `paintCells` in `palette.ts`. It groups
   similar colours into 2 × 2 map cells and picks from 14 ramps of nine colours.
-  The hero, sentry, portraits and cut-ins use the same ramps. Wait for the
-  image to finish loading before caching any frames, even on a warm restart.
+  Portraits retain these colours. Full figures have their own fabric, skin
+  and hair colours. Wait for the image to finish loading before caching
+  any frames, even on a warm restart.
   `drawPixels` in `environment.ts` aligns the display grid to the world
   (two map units per field pixel, three on the title, four in action scenes).
   Keep nearest-neighbour scaling on the final pass and the UI at native size.
@@ -113,8 +114,16 @@ the following controls to tune a scene without editing the original WebPs.
   in world coordinates. Light and shade fall across the ground and field
   actors before the interface draws. Still scenery skips this pass.
 
-Field heroes are 73 map units tall. `walking.ts` assembles twelve distance-driven
-poses per facing. `scenery.ts` reads each field's materials and selects areas of
+Field heroes are 73 map units tall. The sentry is 87. `Field.tsx` draws them
+at one pixel per map unit after the terrain, with a separate lighting pass
+clipped to the figure. `walking.ts` assembles twelve distance-driven poses
+per facing. The 79-pixel walking canvas includes padding for the stride.
+Use the character's identity when sampling each pose in `palette.ts`. The
+silhouette keeps the source colours and catches light on the top and left.
+In action scenes the sprite samples 1.5 pixels per stage unit. Keep the
+original frame bounds and sockets so the blade and flask stay in hand.
+
+`scenery.ts` reads each field's materials and selects areas of
 the painted close-ups. `effects.ts` combines the wind, water and fire passes. `environment.ts` schedules one frame at a time.
 The worker retains the last two scenes for quick returns from a cut-in. WebViews
 without worker canvases use the same effects at a lower rate.

@@ -1,4 +1,6 @@
-// Shared hand-picked ramps for the world, portraits and character sprites.
+import type { Hero } from "./content";
+
+// Hand-picked ramps for the world and portraits.
 // Cool shadows keep silhouettes distinct from the warm trails and foliage.
 const ramps = [
   "111128 201b34 302849 474064 61587c 80799a a39db2 cbc4d1 eee6df",
@@ -94,6 +96,65 @@ export function paintCells(pixels: Uint32Array, width: number) {
   }
 }
 
+// The character sheets already contain linework. Keep the artist's internal
+// shadows and break the outer contour where light catches the silhouette.
+// Small ramps give each fabric a readable midtone even at walking scale.
+export type Character = Lowercase<Hero> | "sentry";
+function ramp(hex: string) {
+  return hex.split(" ").map((value) => {
+    const rgb = parseInt(value, 16);
+    return 0xff000000 | ((rgb & 255) << 16) | (rgb & 0xff00) | (rgb >> 16);
+  });
+}
+
+const chestnut = ramp("2c203d 49243b 663045 8c4143 b4593e d87847 f8a657 ffd187");
+const ochre = ramp("40253e 60334b 8e4943 b7653c e48b39 ffb93f ffdf6c fff0af");
+const leather = ramp("281d38 43283d 5e3740 81453d a35b40 c47949 e8a262 ffd396");
+const crimson = ramp("4b2243 7d2543 a92b43 d93639 f34c32 ff7544 ff9e55 ffdd86");
+const indigo = ramp("252340 32365a 414e78 58699a 788cba 9badcf c1d0e0 f5efe7");
+const sea = ramp("202644 253c59 225575 256e86 378b99 55a9ac 84c4b8 d9efd2");
+const sage = ramp("38263c 4d3a45 63513e 82703e 9d8d3f beae56 e3cf76 ffe99a");
+const face = ramp("9b4446 c45c48 df7951 f3945a ffa96f ffc389 ffda9e ffebc8");
+const plum = ramp("241e36 392844 4c334c 684353 835565 aa736e cf946f f1bd89");
+
+// Select a fabric by the hue of its original paint rather than position.
+// That keeps the scarf and sleeves consistent during turns and attacks.
+function dye(who: Character, r: number, g: number, b: number, level: number, minimum: number) {
+  const value = (r * 2 + g * 3 + b) / 6;
+  let tones = leather,
+    rank = who === "sentry" ? (value - 14) / 16 : (value - 20) / 19;
+  if (r > 180 && g > 121 && b > 82 && r - g < 108) {
+    tones = face;
+    rank = (g - 92) / 19;
+  } else if (who === "kestrel" && r < g * 1.23 && b > g * 0.7 && g > 39 && b < g * 1.22) {
+    tones = sea;
+    rank = (value - 26) / 17;
+  } else if (g + 5 >= r && b + 6 >= g) {
+    tones = indigo;
+    rank = (value - 24) / 18;
+  } else if (b >= g * 1.02 || (value < 65 && r - g < 19)) {
+    tones = plum;
+    rank = (value - 18) / 18;
+  } else if (who === "sentry" && r > g * 1.72 && b > g * 0.66 && r > 75) {
+    tones = chestnut;
+    rank = (value - 18) / 16;
+  } else if (who === "kestrel" && r > g * 2.13 && g - b < r * 0.14 && r > 77) {
+    tones = crimson;
+    rank = (r - 75) / 23;
+  } else if (g > b * 2.05 && r > g * 1.2) {
+    tones = ochre;
+    rank = (value - 42) / 21;
+  } else if (who === "wren" && g > b * 1.25 && r < g * 1.46) {
+    tones = sage;
+    rank = (value - 35) / 18;
+  } else if (who !== "sentry" && r > 1.45 * g && g < 120) {
+    tones = chestnut;
+    rank = (value - 20) / 18;
+  }
+  const step = Math.round(rank + level);
+  return tones[Math.max(minimum, Math.min(tones.length - 1, step))];
+}
+
 export type Crop = readonly [number, number, number, number];
 const sprites = new WeakMap<CanvasImageSource, Map<string, HTMLCanvasElement>>();
 
@@ -103,10 +164,10 @@ export function sprite(
   input: HTMLCanvasElement | HTMLImageElement | ImageBitmap,
   bounds: Crop,
   height: number,
-  outline = true,
+  style: Character | "portrait",
 ) {
   const [x, y, right, bottom] = bounds;
-  const key = [...bounds, height, outline].join(",");
+  const key = [...bounds, height, style].join(",");
   let sheet = sprites.get(input);
   if (!sheet) {
     sheet = new Map();
@@ -121,37 +182,45 @@ export function sprite(
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(input, x, y, right - x, bottom - y, 0, 0, cell.width, height);
   const data = ctx.getImageData(0, 0, cell.width, height);
-  const rgba = data.data;
-  const pixels = new Uint32Array(rgba.buffer);
-  const raw = rgba.slice();
-  const alpha = Uint8Array.from(pixels, (c) => c >>> 24);
+  const pixels = new Uint32Array(data.data.buffer);
+  const raw = data.data.slice();
+  const opaque = (i: number) => raw[i * 4 + 3] >= 100;
   for (let i = 0; i < pixels.length; i++) {
-    if (alpha[i] < 100) {
+    if (!opaque(i)) {
       pixels[i] = 0;
       continue;
     }
-    const edge =
-      outline &&
-      (alpha[i] < 195 ||
-        alpha[i - 1] < 100 ||
-        alpha[i + 1] < 100 ||
-        alpha[i - cell.width] < 100 ||
-        alpha[i + cell.width] < 100);
-    // Pull the lit side of the face, hair and clothing out of shadow.
-    // Keep the outline dark and keep transparent texels out of the average.
-    const lift = (channel: number) => {
-      const v = raw[i * 4 + channel];
-      let total = 0,
-        count = 0;
-      for (const j of [i - 1, i + 1, i - cell.width, i + cell.width])
-        if (alpha[j] > 100) {
-          total += raw[j * 4 + channel];
-          count++;
-        }
-      const contrast = count ? (v - total / count) * 0.48 : 0;
-      return Math.min(255, Math.max(0, v * 1.16 + contrast + 3));
-    };
-    pixels[i] = edge ? 0xff271222 : ink(lift(0), lift(1), lift(2));
+    const left = i % cell.width ? i - 1 : -1;
+    const right = (i + 1) % cell.width ? i + 1 : -1;
+    const up = i - cell.width,
+      down = i + cell.width;
+    const r = raw[4 * i],
+      g = raw[4 * i + 1],
+      b = raw[4 * i + 2];
+    // Sharpen local folds without averaging across a transparent edge.
+    let red = 0,
+      green = 0,
+      blue = 0,
+      count = 0;
+    for (const j of [left, right, up, down]) {
+      if (!opaque(j)) continue;
+      red += raw[4 * j];
+      green += raw[4 * j + 1];
+      blue += raw[4 * j + 2];
+      count++;
+    }
+    if (style === "portrait") {
+      const lift = (v: number, sum: number) =>
+        Math.min(255, Math.max(0, v * 1.16 + (count ? (v - sum / count) * 0.48 : 0) + 3));
+      pixels[i] = ink(lift(r, red), lift(g, green), lift(b, blue));
+      continue;
+    }
+    const contrast = count ? (r + 2 * g + b - (red + 2 * green + blue) / count) / 4 : 0;
+    const accent = Math.min(0.85, Math.max(-0.85, contrast / 54));
+    // The top and left edges pick up the key light. Reserve the darkest
+    // swatch for details inside the pose, such as eyes and seams.
+    const minimum = !opaque(up) || !opaque(left) ? 2 : count < 4 ? 1 : 0;
+    pixels[i] = dye(style, r, g, b, accent, minimum);
   }
   ctx.putImageData(data, 0, 0);
   sheet.set(key, cell);
