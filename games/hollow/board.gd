@@ -16,6 +16,8 @@ const LETTERS := {
     "U": [63, 64, 64, 64, 63], "W": [63, 64, 56, 64, 63], "Y": [7, 8, 112, 8, 7]
 }
 
+const SWITCH := Rect2(228, 1, 108, 28)
+var painted := true
 var detail := -1
 var random := RandomNumberGenerator.new()
 
@@ -100,6 +102,10 @@ func _draw() -> void:
     lettering(40,9,"KESTREL",Color("985535"),2)
     lettering(40,8,"KESTREL",GOLD,2)
     lettering(138,12,"WALK CYCLE",MINT)
+    block(232, 6, 96, 18, Color("223c4b"))
+    block(235, 9, 12, 12, GOLD)
+    lettering(239, 11, "R", NAVY)
+    lettering(254, 12, "ASEPRITE" if painted else "BLENDER RIG", MINT)
     if detail < 0:
         for i in 8:
             var p := foot(i)

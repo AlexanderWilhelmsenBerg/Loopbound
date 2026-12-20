@@ -14,11 +14,44 @@ func check(condition: bool, message: String) -> void:
         failures += 1
 
 func check_study() -> void:
+    var demo := preload("res://study.tscn").instantiate()
+    root.add_child(demo)
+    demo.playing = false
+    check(demo.sheet == null and demo.board.painted, "Start on the finished Aseprite art")
+    var pixels: Image = demo.PAINT.get_image()
+    check(pixels.get_size() == Vector2i(Stage.POSES, Stage.DIRECTIONS.size()) * Stage.CELL, "Unexpected walk sheet dimensions")
+    for row in Stage.DIRECTIONS.size():
+        var distinct := {}
+        for frame in Stage.POSES:
+            demo.set_pose(frame)
+            var area := Rect2i(demo.sprite_rect(row))
+            check(area.position == Vector2i(frame, row) * Stage.CELL, "Incorrect paint cell")
+            var cell := pixels.get_region(area)
+            var bounds := cell.get_used_rect()
+            check(bounds.has_area() and Rect2i(1, 1, Stage.CELL - 2, Stage.CELL - 2).encloses(bounds),
+                "Missing or clipped paint on %d/%d" % [row, frame])
+            distinct[hash(cell.get_data())] = true
+        check(distinct.size() == Stage.POSES, "Repeated painted poses on " + Stage.DIRECTIONS[row])
+    demo.select(5)
+    demo.set_pose(12)
+    var key := InputEventKey.new()
+    key.pressed = true
+    key.keycode = KEY_R
+    demo._unhandled_input(key)
+    check(demo.sheet != null and demo.sprite_rect(5) == Stage.region(5), "R should show the live rig")
+    var tap := InputEventMouseButton.new()
+    tap.button_index = MOUSE_BUTTON_LEFT
+    tap.pressed = true
+    tap.position = demo.to_global(demo.board.SWITCH.get_center())
+    demo._unhandled_input(tap)
+    check(demo.sheet == null and demo.pose == 12 and demo.board.detail == 5 and not demo.playing,
+        "Compare should preserve the heading and paused pose")
+    demo.queue_free()
     var sheet := Sheet.new()
     root.add_child(sheet)
     var stage := sheet.stage
     check(stage.players.size() == 8, "Expected eight views")
-    check(is_equal_approx(stage.duration, 0.8), "Expected a 0.8 s walk")
+    check(is_equal_approx(stage.duration, demo.CYCLE), "Expected a 0.8 s walk")
     var clip := stage.players[0].get_animation("Walk")
     for i in Stage.DIRECTIONS.size():
         var actor: Node3D = stage.get_node(Stage.DIRECTIONS[i])
