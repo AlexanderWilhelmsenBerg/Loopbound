@@ -29,7 +29,7 @@ func pointer(event: InputEvent) -> void:
         return
     if event is InputEventMouseButton and event.button_index != MOUSE_BUTTON_LEFT:
         return
-    if event is InputEventMouseButton and touch:
+    if event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION:
         return
     var id: int = 99 if event is InputEventMouseButton else event.index
     if not event.pressed:
@@ -122,7 +122,14 @@ func _draw() -> void:
         return
     if touch or finger>=0:
         var pad := origin if finger>=0 else Vector2(59,bottom-58)
-        circle(pad,35,Color("15233778"))
+        draw_circle(pad,36,Color("10213591"))
+        draw_arc(pad,35,0,TAU,64,Color("ffebbaaf"),1.5)
+        for i in 8:
+            var axis := Vector2.UP.rotated(i*PI/4)
+            var side := axis.orthogonal()*3
+            var tip := pad+axis*31
+            var base := pad+axis*26
+            draw_colored_polygon(PackedVector2Array([base-side,tip,base+side]),Color("fff1c2bf"))
         draw_circle(pad+stick*22,14,Color("ffecb2bb"))
         circle(size-Vector2(48,50),25,INK)
         centered(size-Vector2(48,43),"A",PAPER if not site.is_empty() else MINT,19)

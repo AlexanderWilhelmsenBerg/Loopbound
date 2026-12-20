@@ -323,8 +323,9 @@ solid(1690,1669,42,18);
 solid(1693,1797,55,31);
 
 
-solid(3156,1192,61,35);
-solid(3047,1210,37,18);
+// Leave a boot-width margin on both sides of the south approach to the pool.
+solid(3166,1186,44,36);
+solid(3044,1210,32,18);
 close(1510,695,245,52);
 solid(1849,1714,27,14);
 solid(1950,1716,49,16);
@@ -356,7 +357,7 @@ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
 writeFileSync(path("ground"),terrain);
 writeFileSync(path("surfaces"),material);
 
-// A depth-sorted tree, fern and boulder. Silhouettes follow their foliage
+// Three depth-sorted trees. Silhouettes follow their foliage
 // while collision remains at the trunk or the base of the stone.
 const props=new Uint32Array(624*224);
 function cut(tex,ox,oy,w,h,sx,sy,s,outline){

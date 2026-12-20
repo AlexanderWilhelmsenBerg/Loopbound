@@ -17,7 +17,7 @@ This is a single-session exploration prototype. The two Tracking clues, water an
 
 ## Scale and depth
 
-The [full designer view](../../art-previews/hollow/field/overview.png) reveals hidden terrain. The Hollow spans 3,840 × 2,304 native pixels, or 120 × 72 design tiles at 32 pixels. The base camera shows 640 × 360 pixels at 16:9 and expands for other aspect ratios. The forest, cliffs and rivers frame walkable paths. [Sabotage Studio’s traversal shots](https://sabotagestudio.com/presskits/sea-of-stars/#screenshots) guided the camera framing and silhouette scale. The layout and dimensions are Loopbound’s.
+The [full designer view](../../art-previews/hollow/field/overview.png) reveals hidden terrain. The Hollow spans 3,840 × 2,304 native pixels, or 120 × 72 design tiles at 32 pixels. The desktop window opens at 1,280 × 720 for a clean 2× scale. The base camera shows 640 × 360 pixels at 16:9 and expands for other aspect ratios. The forest, cliffs and rivers frame walkable paths. [Sabotage Studio’s traversal shots](https://sabotagestudio.com/presskits/sea-of-stars/#screenshots) guided the camera framing and silhouette scale. The layout and dimensions are Loopbound’s.
 
 ![The two-level crossing](../../art-previews/hollow/field/high.png)
 

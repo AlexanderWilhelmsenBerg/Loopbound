@@ -83,6 +83,18 @@ func controls() -> void:
     for i in 28:
         field._process(1.0/30)
     check(field.hud.stick==Vector2.ZERO and r.motion.clip=="Idle","Touch release stops")
+    field.hud.touch = true
+    var button := InputEventMouseButton.new()
+    button.pressed = true
+    button.button_index = MOUSE_BUTTON_LEFT
+    button.position = field.get_viewport_rect().size - Vector2(31,0)
+    button.position.y = 31
+    field._unhandled_input(button)
+    check(field.hud.journal,"Touch layout still accepts a physical mouse")
+    button.device = InputEvent.DEVICE_ID_EMULATION
+    field._unhandled_input(button)
+    check(field.hud.journal,"Ignore mouse events duplicated from touch")
+    field.hud.toggle_journal()
     r.arrive(Vector2(2500,1465),0)
     for i in 116:
         r.tick(1.0/30, Vector2.UP, true)
@@ -92,6 +104,22 @@ func controls() -> void:
     for i in 50:
         r.tick(1.0/30, Vector2(1,-1).normalized(), true)
     check(r.point.y>1732 and r.blocked,"Run into the pack")
+    r.arrive(Vector2(2210,1360),2)
+    var pad := InputEventJoypadButton.new()
+    pad.device = 1
+    pad.button_index = JOY_BUTTON_X
+    pad.pressed = true
+    Input.parse_input_event(pad)
+    Input.flush_buffered_events()
+    Input.action_press("ui_right")
+    for i in 32:
+        field._process(1.0/30)
+    check(r.motion.clip=="Run" and r.upper,"A second controller can run onto the deck")
+    Input.action_release("ui_right")
+    pad = pad.duplicate()
+    pad.pressed = false
+    Input.parse_input_event(pad)
+    Input.flush_buffered_events()
     field.free()
 
 func run() -> void:
@@ -131,7 +159,9 @@ func run() -> void:
     reachable(r, Route.SPAWN, ["pack","oak","spring","watch","sentry","thorns","lookout"])
     r.arrive(Vector2(1576,829),0)
     check(r.interact().contains("1 / 2") and not r.discoveries.has("thorns"), "One clue is insufficient")
-    r.arrive(Vector2(3105,1133),7)
+    r.arrive(Vector2(3105,1257),0)
+    r.move(Vector2.UP*124)
+    check(r.near()=="spring","Walk up the middle of the southern spring path")
     r.interact()
     check(r.tracking()==2 and not r.can_stand(Vector2(1445,554),false),"Find second print before entering")
     r.arrive(Vector2(1576,829),0)

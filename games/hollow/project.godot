@@ -10,8 +10,18 @@ config/features=PackedStringArray("4.5", "GL Compatibility")
 
 window/size/viewport_width=1024
 window/size/viewport_height=640
+window/size/window_width_override=1280
+window/size/window_height_override=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="keep"
+
+[input]
+
+field_run={
+"deadzone": 0.5,
+"events": [Object(InputEventJoypadButton,"device":-1,"button_index":2,"pressed":false,"pressure":0.0,"script":null)
+]
+}
 
 [rendering]
 

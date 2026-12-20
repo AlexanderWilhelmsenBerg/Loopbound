@@ -100,7 +100,7 @@ func _process(dt: float) -> void:
             float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
         if hud.stick.length()>.18:
             direction = hud.stick
-        var running := Input.is_key_pressed(KEY_SHIFT) or hud.stick.length()>.75 or Input.is_joy_button_pressed(0,JOY_BUTTON_X)
+        var running := Input.is_key_pressed(KEY_SHIFT) or hud.stick.length()>.75 or Input.is_action_pressed("field_run")
         route.tick(dt,direction.limit_length(),running)
     hud.timeout = maxf(0,hud.timeout-dt)
     refresh()
