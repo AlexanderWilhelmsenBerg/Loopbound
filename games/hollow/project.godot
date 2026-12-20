@@ -2,8 +2,8 @@ config_version=5
 
 [application]
 
-config/name="Loopbound · Kestrel"
-run/main_scene="res://study.tscn"
+config/name="Loopbound · The Hollow"
+run/main_scene="res://field/hollow.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
 
 [display]

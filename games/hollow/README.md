@@ -1,3 +1,45 @@
+# The Hollow
+
+![Kestrel at Ember Camp](../../art-previews/hollow/field/camp.png)
+
+Open `games/hollow/project.godot` in Godot 4.8 and press F5. To play from a fresh checkout, run the following from the repository root.
+
+```sh
+godot --headless --path games/hollow --import
+godot --path games/hollow
+```
+
+Walk with **WASD** or the **arrows**, hold **Shift** to run and press **E** to examine. **J** opens the field journal. **Esc** closes it or dismisses a message. **F** freezes the moving scenery. On a touchscreen, drag on the left, push farther to run, tap **A** to examine and tap the book for the journal. Append `-- --touch` to show the touch layout on desktop.
+
+Start with the abandoned pack. Cross the high bridge east of the oak to find Cold Spring, then follow the riverbank under the bridge to circle back to camp. The pack opens the western trail. Learn both prints to read the passage through the thorns northwest of the oak. Search the far side for a way back.
+
+This is a single-session exploration prototype. The two Tracking clues, water and journal belong to this visit. The sentry can be observed. Combat, campaign saves and the full skill system remain outside this scene. The incremental game, Android prototype and map editor are separate.
+
+## Scale and depth
+
+The [full designer view](../../art-previews/hollow/field/overview.png) reveals hidden terrain. The Hollow spans 3,840 × 2,304 native pixels, or 120 × 72 design tiles at 32 pixels. The base camera shows 640 × 360 pixels at 16:9 and expands for other aspect ratios. The forest, cliffs and rivers frame walkable paths. [Sabotage Studio’s traversal shots](https://sabotagestudio.com/presskits/sea-of-stars/#screenshots) guided the camera framing and silhouette scale. The layout and dimensions are Loopbound’s.
+
+![The two-level crossing](../../art-previews/hollow/field/high.png)
+
+The 2.5D effect combines projected heights, grade-adjusted steps, a sagging bridge, foreground rails, depth-sorted trees, parallax, contact shadows and local lighting. The high crossing and the path below have separate walking surfaces. Only the two ends of the bridge connect to its deck. Kestrel moves in eight directions using the same finished poses as the study below. Fractional motion is snapped at the camera and sprite.
+
+The original Loopbound Hollow, Western Watch and ruins illustrations in [the terrain source folder](../../art-source/hollow/field) and the sentry came from the earlier JRPG prototype. The terrain brush composes the field from these illustrations, seeded foliage, stone and dirt. The matching surface mask stores passable ground in red, water in green and moving leaves in blue. The runtime adds heel clearance, tree roots, story gates and the upper deck. Edit [terrain.mjs](../../art-source/hollow/field/terrain.mjs) and [route.gd](field/route.gd) together when moving a landmark.
+
+### Rebuild and check the field
+
+The generated textures are checked in. Rebuilding them requires Godot and Node.js 22 or later. Supply three absolute paths to [bake.gd](../../art-source/hollow/field/bake.gd) for source art, an existing scratch directory and the output field directory. The command replaces the generated ground, surface mask and tree atlas.
+
+```sh
+godot --headless --path games/hollow --script /repo/art-source/hollow/field/bake.gd -- /repo/art-source/hollow/field /scratch /repo/games/hollow/field
+godot --headless --path games/hollow --import
+godot --headless --path games/hollow --script res://field/verify_field.gd
+godot --path games/hollow --resolution 640x360 --script res://field/capture.gd -- /absolute/path/to/empty-folder
+```
+
+The headless check walks the collision grid from camp and inside the court, exercises both heights of the crossing, tests the gates and simulates keyboard and touch movement. The last command needs a display driver. It captures 12 camera views and a map overview.
+
+---
+
 # Kestrel · Eight-way walk and run
 
 ![Kestrel starting, walking, running and braking in eight directions](../../art-previews/hollow/kestrel-walk.gif)
@@ -6,11 +48,11 @@ This standalone Godot 4.8 study alternates between walking and running in eight 
 
 ## Run the study
 
-Import `games/hollow/project.godot` into Godot and press F5. A fresh command-line checkout can import and run from the repository root with the following commands. Replace `godot` with the path to the Godot executable if needed.
+Open `study.tscn` in the editor and press F6. A fresh command-line checkout can import and run from the repository root with the following commands. Replace `godot` with the path to the Godot executable if needed.
 
 ```sh
 godot --headless --path games/hollow --import
-godot --path games/hollow
+godot --path games/hollow res://study.tscn
 ```
 
 | Input | Result |
@@ -51,7 +93,7 @@ The six Scarf bones and four Fold bones bend independently from the nape. The wa
 | WalkStopL, WalkStopR | 15 each | Plant the named foot and close with the other. |
 | RunStopL, RunStopR | 18 each | Brace on the named foot, sit back, recover and let the fabric settle. |
 
-The study plays in place. At 32 pixels per world unit, a future movement controller can compensate for the planted foot using the curves checked in [verify.gd](verify.gd). For the first 12 frames of a start, advance by a cumulative `d * (frame / 12)^p` pixels. For a stop use `d * (1 - (1 - frame / 12)^p)` and hold after frame 12. Walking uses d = 6.5 and p = 2. Running uses d = 7.5 and p = 4. Collision and travel belong to the map controller.
+The study plays in place. At 32 pixels per world unit, [the field controller](field/route.gd) compensates for the planted foot using the curves checked in [verify.gd](verify.gd). For the first 12 frames of a start, advance by a cumulative `d * (frame / 12)^p` pixels. For a stop use `d * (1 - (1 - frame / 12)^p)` and hold after frame 12. Walking uses d = 6.5 and p = 2. Running uses d = 7.5 and p = 4. Collision and travel belong to the map controller.
 
 ## Edit the painted clips
 
@@ -74,7 +116,7 @@ aseprite -b --script-param dir=/absolute/path/to/capture --script-param out=rebu
 
 ```sh
 godot --headless --path games/hollow --script res://verify.gd
-godot --path games/hollow --resolution 1024x640 -- --capture /absolute/path/to/empty-folder
+godot --path games/hollow --resolution 1024x640 res://study.tscn -- --capture /absolute/path/to/empty-folder
 ```
 
 The first command checks poses, seam continuity, foot contact, release timing, secondary motion, atlas bounds and controls. The second requires a display driver. It writes the full `kestrel.png` atlas and 191 frames of automatic playback. Use `--capture-rig` to export the live model. From the capture directory, build the preview GIF with the following command.

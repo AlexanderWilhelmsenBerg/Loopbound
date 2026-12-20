@@ -1,0 +1,148 @@
+extends SceneTree
+## Run with godot --headless --path games/hollow --script res://field/verify_field.gd
+const Route := preload("res://field/route.gd")
+const Field := preload("res://field/hollow.tscn")
+const VIEWS := preload("res://field/capture.gd").VIEWS
+var errors := 0
+
+func _initialize() -> void:
+    run.call_deferred()
+
+func check(ok: bool, label: String) -> void:
+    if not ok:
+        errors += 1
+        push_error(label)
+
+# Offline flood of the ground floor. Probe at shoe scale and check the
+# intervening steps along every new edge with the runtime movement code.
+func reachable(r: Route, start: Vector2, targets: Array) -> void:
+    var remaining := targets.duplicate()
+    var queue: Array[Vector2] = [start]
+    var seen := {start: true}
+    var at := 0
+    while at < queue.size() and not remaining.is_empty():
+        var p := queue[at]
+        at += 1
+        r.point = p
+        var site := r.near()
+        if not site.is_empty():
+            remaining.erase(site)
+        for step in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
+            var q: Vector2 = p + step * 8
+            if seen.has(q):
+                continue
+            if not r.can_stand(q,false):
+                seen[q] = true
+                continue
+            r.point = p
+            r.upper = false
+            if r.move(q-p) and not r.upper and r.point.distance_to(q)<0.1:
+                queue.append(q)
+                seen[q] = true
+    check(remaining.is_empty(),"Unreachable from %s: %s" % [start,remaining])
+    print("Flooded ",at," shoe positions from ",start," to ",targets)
+
+func controls() -> void:
+    var field := Field.instantiate()
+    root.add_child(field)
+    field.set_process(false)
+    var r: Route = field.route
+    check(r.near()=="pack" and r.tracking()==0, "Spawn by the pack")
+    var key := InputEventKey.new()
+    key.pressed = true
+    key.keycode = KEY_E
+    field._unhandled_input(key)
+    check(r.tracking()==1 and field.hud.timeout>0,"Pack prompt and keyboard interaction")
+    key.keycode = KEY_J
+    field._unhandled_input(key)
+    Input.action_press("ui_left")
+    for i in 20:
+        field._process(1.0/30)
+    check(field.hud.journal and r.point==Route.SPAWN,"Journal pauses movement")
+    field._unhandled_input(key)
+    for i in 36:
+        field._process(1.0/30)
+    Input.action_release("ui_left")
+    for i in 28:
+        field._process(1.0/30)
+    check(absf(Route.SPAWN.x-r.point.x-39)<0.2 and r.motion.clip=="Idle","Walk, plant and settle")
+    var tap := InputEventScreenTouch.new()
+    tap.pressed = true
+    tap.index = 3
+    tap.position = Vector2(64,220)
+    field._unhandled_input(tap)
+    var drag := InputEventScreenDrag.new()
+    drag.index = 3
+    drag.position = Vector2(106,220)
+    field._unhandled_input(drag)
+    for i in 21:
+        field._process(1.0/30)
+    check(r.motion.clip=="Run" and r.heading==2,"Touch starts eastward run")
+    tap.pressed = false
+    field._unhandled_input(tap)
+    for i in 28:
+        field._process(1.0/30)
+    check(field.hud.stick==Vector2.ZERO and r.motion.clip=="Idle","Touch release stops")
+    r.arrive(Vector2(2500,1465),0)
+    for i in 116:
+        r.tick(1.0/30, Vector2.UP, true)
+        check(not r.upper, "Bank cannot mount the middle of the deck")
+    check(r.point.y<1210,"Run under the bridge")
+    r.arrive(Vector2(1910,1755),0)
+    for i in 50:
+        r.tick(1.0/30, Vector2(1,-1).normalized(), true)
+    check(r.point.y>1732 and r.blocked,"Run into the pack")
+    field.free()
+
+func run() -> void:
+    var r := Route.new()
+    check(r.mask.get_size()==Vector2i(Route.SIZE), "Collision mask matches world")
+    check(r.can_stand(Route.SPAWN,false),"Spawn on grass")
+    for p in [Vector2(1712,1785),Vector2(1987,1774),Vector2(1849,1714),Vector2(1950,1716),
+            Vector2(2200,1450),Vector2(2360,1510),Vector2(1568,744),Vector2(-1,5)]:
+        check(not r.can_stand(p,false), "Solid scenery at %s" % p)
+    r.arrive(Vector2(1160,1133),6)
+    r.move(Vector2.LEFT*400)
+    check(r.point.x>=1128 and r.near()=="watch","West closed until pack")
+    r.arrive(Vector2(1576,829),0)
+    check(r.interact().contains("0 / 2") and not r.can_stand(Vector2(1445,554),false),"Thorns locked")
+    r.arrive(Route.SPAWN,3)
+    r.interact()
+    r.interact()
+    check(r.tracking()==1,"No duplicate credit")
+    r.arrive(Vector2(1160,1133),6)
+    r.move(Vector2.LEFT*512)
+    check(r.point.x<661,"Rope bridge opens")
+    r.arrive(Vector2(2210,1360),2)
+    r.move(Vector2.RIGHT*290)
+    check(r.upper and r.elevation()>55 and absf(r.point.x-2500)<1,"Upper deck west ramp")
+    r.move(Vector2.UP*100)
+    check(r.upper and r.point.y>=1338,"Far rail")
+    r.move(Vector2.DOWN*130)
+    check(r.upper and r.point.y<1382,"Near rail")
+    r.move(Vector2.UP*21)
+    r.move(Vector2.RIGHT*260)
+    check(not r.upper and r.point.x>2744,"Exit east ramp")
+    r.move(Vector2.LEFT*549)
+    check(not r.upper and r.point.x<2230,"Return west")
+    r.arrive(Vector2(2206,1896),2)
+    r.move(Vector2.RIGHT*278)
+    check(not r.upper and r.point.x>2470,"Low crossing")
+    reachable(r, Route.SPAWN, ["pack","oak","spring","watch","sentry","thorns","lookout"])
+    r.arrive(Vector2(1576,829),0)
+    check(r.interact().contains("1 / 2") and not r.discoveries.has("thorns"), "One clue is insufficient")
+    r.arrive(Vector2(3105,1133),7)
+    r.interact()
+    check(r.tracking()==2 and not r.can_stand(Vector2(1445,554),false),"Find second print before entering")
+    r.arrive(Vector2(1576,829),0)
+    r.interact()
+    check(r.near()=="return" and r.can_stand(r.point,false),"Enter hidden path")
+    var entry := r.point
+    r.interact()
+    check(r.near()=="thorns" and r.can_stand(r.point,false),"Exit to trail")
+    reachable(r,entry,["return","altar","chest"])
+    for v in VIEWS:
+        check(r.can_stand(Vector2(v[1],v[2]),v[0]=="high"),"Invalid camera stop: "+str(v[0]))
+    controls()
+    print("Hollow checks complete. Failures: ",errors)
+    quit(1 if errors else 0)
