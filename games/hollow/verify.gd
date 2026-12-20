@@ -2,6 +2,7 @@ extends SceneTree
 ## Run from the project folder with godot --headless --script verify.gd.
 
 const Stage := preload("res://rig_stage.gd")
+const Sheet := preload("res://pixel_sheet.gd")
 var failures := 0
 
 func _initialize() -> void:
@@ -13,8 +14,9 @@ func check(condition: bool, message: String) -> void:
         failures += 1
 
 func check_study() -> void:
-    var stage := Stage.new()
-    root.add_child(stage)
+    var sheet := Sheet.new()
+    root.add_child(sheet)
+    var stage := sheet.stage
     check(stage.players.size() == 8, "Expected eight views")
     check(is_equal_approx(stage.duration, 0.8), "Expected a 0.8 s walk")
     var clip := stage.players[0].get_animation("Walk")
