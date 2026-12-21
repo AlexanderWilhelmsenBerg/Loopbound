@@ -113,8 +113,12 @@ func offers() -> Dictionary:
             continue
         # First meetings have to be discovered in person. A prerequisite
         # can bring a second speaker to the same desk as a later objective.
-        if not result.has(step.site) or (not has_all(result[step.site].get("needs",[])) and has_all(step.get("needs",[]))):
-            result[step.site] = step
+        if result.has(step.site):
+            var ready := has_all(step.get("needs",[]))
+            var previous_ready := has_all(result[step.site].get("needs",[]))
+            if (previous_ready and not ready) or (previous_ready==ready and id!=following()):
+                continue
+        result[step.site] = step
     return result
 
 func witness(id: String, heading: String, note: String) -> void:

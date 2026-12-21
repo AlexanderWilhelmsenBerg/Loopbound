@@ -267,6 +267,13 @@ func sprite_pose() -> int:
         return Motion.offset("Run")+int(distance_run/2.5)%Motion.CLIPS.Run
     return Motion.offset("WalkStart") if blocked else motion.pose()
 
+# The standalone camp fixture has no journey. In the adventure these two
+# props also belong to the chase and must wait for their story beats.
+func site_available(id: String) -> bool:
+    if journey.visited.is_empty() or id not in ["pack","sentry"] or id in discoveries:
+        return true
+    return journey.available("rescue") and journey.current("rescue").get("site")==id
+
 func near() -> String:
     var closest := ""
     var reach := 49.0
@@ -280,7 +287,7 @@ func near() -> String:
     if not closest.is_empty() or not in_hollow():
         return closest
     for id in SITES:
-        if point.distance_to(SITES[id][0]) <= SITES[id][1]:
+        if point.distance_to(SITES[id][0]) <= SITES[id][1] and site_available(id):
             return id
     return ""
 

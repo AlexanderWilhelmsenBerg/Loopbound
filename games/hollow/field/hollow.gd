@@ -373,6 +373,7 @@ func _draw() -> void:
     if overview:
         return
     for site in Route.SITES:
+        if not route.site_available(site): continue
         if (site=="oak" and "moss" in route.journey.offers()) or (site=="altar" and "rune" in route.journey.offers()):
             continue
         if site==route.action or (site in route.discoveries and site not in ["return","thorns"]):

@@ -155,11 +155,33 @@ func controls() -> void:
     check(not field.hud.journal and "scroll_life_trial" in r.discoveries,"Retry by touch")
     field.free()
 
+func shared_speakers() -> void:
+    var r := Route.new()
+    r.travel("village_bellhollow")
+    r.discoveries = {"quiet_steps":true,"show_form":true,"scroll_evocation_lead":true,
+        "scroll_evocation_visit":true,"scroll_evocation_study":true}
+    visit(r,"watchkeeper")
+    r.journey.tracked = "serah_sword_course"
+    check(r.verb(r.near())=="Take a watch shift","Follow Serah’s training")
+    r.journey.tracked = "scroll_evocation"
+    check(r.verb(r.near())=="Collect spare fireglass","Follow the beacon at the same speaker")
+    r.interact()
+    check("scroll_evocation_material" in r.discoveries and "shift" not in r.discoveries,"Followed objective goes first")
+
 func play() -> void:
     var r := Route.new()
     r.travel("orchard_row")
     check(not r.revisit("amulet_hollow") and not r.revisit("wizard_tower_inner"),"No skips")
-    if not finish(r,"orchard") or not finish(r,"rescue","counterstroke"): return
+    if not finish(r,"orchard") or not finish(r,"rescue","search_hollow"): return
+    for beat in ["search_hollow","wear_amulet","hide"]:
+        r.arrive(Route.SPAWN,0)
+        check(not r.site_available("pack") and r.near()=="" and r.interact()=="" and r.action=="","No pack before "+beat)
+        check(not r.site_available("sentry") and not r.can_stand(Vector2(479,1003),false),"No sentry shortcut")
+        var step := r.journey.current("rescue")
+        visit(r,step.site)
+        check(step.id==beat and r.interact()==step.note,"Chase order at "+beat)
+        count += 1
+    if not finish(r,"rescue","counterstroke"): return
     check(r.journey.visited.slice(0,6)==["orchard_row","orchard_gate","briar_lane","creek_ford","fallen_oak","amulet_hollow"],"Chase order")
     check(not r.journey.known("hollow_glyph_words") and not r.journey.known("traveler"),"No leaked leads")
     for id in ["sema","hollow_glyph_words","charcoal","bell","maren","traveler","serah_sword_course","scroll_life"]:
@@ -176,6 +198,7 @@ func play() -> void:
 func run() -> void:
     maps()
     controls()
+    shared_speakers()
     if not errors: play()
     print("Adventure checks: ",count," steps, ",errors," failures")
     quit(1 if errors else 0)
