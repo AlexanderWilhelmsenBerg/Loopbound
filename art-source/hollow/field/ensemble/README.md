@@ -19,6 +19,8 @@ Visual design owns the costume and portrait work. Implementation is in the Godot
 | Rue | Hood, red scarf and a bolt of cloth | Gold bird motif and sewing tools |
 | Garran | Brimmed helmet, ledger and key | Grey moustache and the town blue |
 
+[Trace Kestrel and Wren in the field camera](tracing/README.md) to compare the two editable rigs with their synchronised overworld sprites.
+
 ## Edit a character
 
 Open [Kestrel](Kestrel.aseprite) or [Wren](Wren.aseprite) in Aseprite 1.3. The 64 tags cover eight directions and eight clips. A 64 × 64 cell has the feet centred at (32, 56). The `WalkStart` contact is also the rest pose. If it changes, keep [Interactions](Interactions.aseprite) frames 1 and 36 equal to north and 55 and 63 equal to northeast. [Neighbours](Neighbours.aseprite) has one six-frame idle per resident, starting with Nell. [Dialogue](Dialogue.aseprite) has eight 148 × 148 portraits, starting with Kestrel and Wren. The [HUD](../../../../games/hollow/field/field_hud.gd) draws them at 74 × 74.
