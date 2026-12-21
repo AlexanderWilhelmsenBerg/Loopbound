@@ -1,7 +1,8 @@
 """Build the eight Bellhollow skins on the original Humanoid rig in Blender 4.5.
-Run in background with Kestrel.blend open and an absolute output folder after --.
+Run in background with Humanoid.blend open and an absolute output folder after --.
 """
 import math
+import runpy
 import sys
 from functools import lru_cache
 from pathlib import Path
@@ -20,8 +21,7 @@ INK, SHOE, STRAP, TAN = "281630", "542532", "85402a", "bc6231"
 RED, PLUM, VIOLET = "e83535", "752952", "553964"
 # Hair shadow, main colour, sunlit locks, skin, coat, sleeve, trousers, build.
 LOOKS = [
-    ("452137","8b362a","c05c32","ee945e",TEAL,TEAL,"e6b678",1.0),
-    ("702335","b84626","ea7030","ffad79","185366",CREAM,"43263c",.93),
+    None, None,  # Kestrel and Wren come exclusively from profiles.py.
     ("9a4f20","e49228","ffd463","db8551","805934","5e7733","573d34",1.04),
     ("502034","853333","c55130","bb6944","245185",CREAM,"644038",.91),
     ("311a31","4f2b41","764357","f3a370",PLUM,WHITE,PLUM,1.22),
@@ -175,20 +175,20 @@ def clothes(arm,i):
     m.loft(hip,SHOE,[(.655,w*1.04,.171,0,0),(.718,w,.165,0,0,STRAP)])
     m.block(hip,GOLD,(0,-.168,.69),(.096,.03,.075))
     m.block(hip,SHOE,(0,-.188,.69),(.055,.018,.04))
-    if i in [0,1,7]:
+    if i==7:
         m.tube(chest,STRAP,[(-w*.75,-.096,.69,.033),(-.07,-.167,.78,.034),
             (.074,-.171,.928,.034),(.17,-.082,1.02,.036)])
         m.block(chest,GOLD,(.079,-.206,.933),(.056,.018,.05))
-    if i in [0,1,2,7]:
+    if i in [2,7]:
         a = -w
         m.block(hip,STRAP,(a,-.145,.602),(.163,.102,.166))
         m.block(hip,TAN,(a,-.201,.637),(.177,.03,.084))
         m.oval(hip,GOLD,(a,-.224,.615),(.021,.012,.021),8)
-    if i in [1,2,4,6,7]:
+    if i in [2,4,6,7]:
         end = [.4,.42,.29,.4,.245,.4,.33,.43][i]
-        broad = .278 if i in [1,7] else .372
-        skirt = {1:TEAL,2:"a56032",4:PLUM,6:VIOLET,7:"34498c"}[i]
-        trim = {1:GOLD,2:SHOE,4:"562143",6:"925385",7:GOLD}[i]
+        broad = .278 if i==7 else .372
+        skirt = {2:"a56032",4:PLUM,6:VIOLET,7:"34498c"}[i]
+        trim = {2:SHOE,4:"562143",6:"925385",7:GOLD}[i]
         m.loft(drape,skirt,[(end,broad,.265,0,0,trim),(end+.031,broad,.265,0,0,trim),
             (end+.038,broad,.264,0,0),(.61,w*1.15,.179,0,0),(.675,w,.158,0,0)])
         if i in [2,4]:
@@ -198,14 +198,14 @@ def clothes(arm,i):
             for j,c in enumerate(["804565","a87178","485785","72567d"]):
                 x=(j-1.5)*.127
                 m.block(drape,c,(x,-.253+x*x,.414),(.117,.026,.086))
-    if i in [1,2,7]:
-        color = {1:MINT,2:"b67730",7:"3958a8"}[i]
+    if i in [2,7]:
+        color = {2:"b67730",7:"3958a8"}[i]
         m.loft(chest,color,[(.852,.335,.229,0,0,GOLD),(.88,.335,.23,0,0,GOLD),
             (.885,.332,.23,0,0),(.992,.27,.19,0,0),(1.057,.115,.124,0,0)])
         m.oval(chest,GOLD,(0,-.203,.96),(.048,.027,.048))
     neck = [RED,WHITE,"c18440",CREAM,CREAM,CREAM,RED,"394484"][i]
     m.oval(chest,neck,(0,0,1.031),(.24,.19,.092))
-    if i in [0,6]:
+    if i==6:
         # Thin twin ribbons, including the shared ring where two bones meet.
         for part,number,step,side in (("Scarf",6,.103,-1),("Fold",4,.097,1)):
             sections=[]
@@ -222,13 +222,7 @@ def clothes(arm,i):
                 sections.append(m.ring([(x+(.015*cos(TAU*j/8)),y,z-half*sin(TAU*j/8))
                     for j in range(8)],RED if k<number else "bc273d",weights))
             m.close(sections,8)
-    if i==0:
-        for side in [-1,1]:
-            m.tube(chest,GOLD,[(side*.038,-.173,.722,.008),(side*.056,-.175,.805,.009),
-                (side*.055,-.175,.932,.01),(side*.12,-.149,.996,.012)])
-        m.loft(hip,BLUE,[(.506,.241,.166,0,0,GOLD),(.521,.242,.166,0,0,GOLD),
-            (.529,.24,.166,0,0,TEAL),(.551,.237,.164,0,0,TEAL)])
-    if i in [1,7]:
+    if i==7:
         for s in [-1,1]:
             for j in range(3):
                 x=s*(.12+j*.059)
@@ -256,9 +250,9 @@ def clothes(arm,i):
         a,b,c = "UpperArm"+side,"LowerArm"+side,"Hand"+side
         r=.091*size
         m.tube(a,sleeve,[(.20*s,0,.993,r*.74),(.246*s,0,.94,r*1.12),(.29*s,0,.835,r)])
-        m.oval(a,GOLD if i==0 else CREAM,(.299*s,0,.83),(r*1.1,r*1.08,.067))
+        m.oval(a,CREAM,(.299*s,0,.83),(r*1.1,r*1.08,.067))
         m.tube(b,skin,[(.307*s,0,.81,r*.87),(.334*s,-.006,.75,r*.83),(.382*s,-.017,.61,r*.6)])
-        if i in [0,7]:
+        if i==7:
             m.tube(b,STRAP,[(.34*s,-.007,.761,.082),(.366*s,-.012,.70,.08),(.39*s,-.018,.616,.069,SHOE)])
         m.oval(c,skin,(.394*s,-.025,.559),(.074,.071,.087))
         m.oval(c,skin,(.363*s,-.077,.58),(.038,.031,.037),8)
@@ -276,7 +270,7 @@ def portrait(arm,i):
         x=.114*side
         m.oval(bone,skin,(side*.266,0,1.218),(.058,.045,.078))
         m.oval(bone,"c16c4b",(side*.271,-.038,1.22),(.03,.014,.039),8)
-        if i in [1,4,6]:
+        if i in [4,6]:
             m.oval(bone,GOLD,(side*.28,-.025,1.151),(.021,.02,.034),8)
         if i==2 and side==-1:
             m.tube(bone,dark,[(x-.05,-.221,1.229,.009),(x,-.251,1.252,.014),(x+.049,-.253,1.231,.009)])
@@ -285,14 +279,10 @@ def portrait(arm,i):
         else:
             m.oval(bone,INK,(x,-.243,1.241),(.032,.023,.059))
             m.oval(bone,WHITE,(x-.007,-.265,1.269),(.011,.008,.013),8)
-            if i in [1,4,6]:
+            if i in [4,6]:
                 m.tube(bone,INK,[(x,-.258,1.282,.012),(x+side*.049,-.226,1.299,.005)])
             m.tube(bone,dark,[(side*.063,-.266,1.322-(.022 if i==7 else 0),.013),
                 (side*.124,-.249,1.34,.017),(side*.177,-.211,1.33,.008)])
-        if i in [0,1,2]:
-            for k in range(3 if i==0 else 0):
-                m.oval(bone,"ca6843",(side*(.137+k*.018),-.231+k*.012,1.19+(k%2)*.013),
-                       (.007,.008,.007),6)
     m.oval(bone,skin,(0,-.251,1.191),(.034,.034,.027))
     mouth="873634"
     m.tube(bone,mouth,[(-.06,-.235,1.15,.007),(0,-.242,1.14,.009),
@@ -323,10 +313,10 @@ def hair_and_hats(arm,i):
     for s in [-1,1]:
         m.tube(h,dark,[(.19*s,-.067,1.382,.053),(.24*s,-.119,1.331,.049),
             (.238*s,-.123,1.232,.014)])
-    if i in [0,1,2,4,6]:
+    if i in [2,4,6]:
         # Locks fan across the brow in layered ribbons, with a crest that uses
         # the bounce channel rather than following the rigid skull.
-        for j in range(4 if i in [0,1] else 3):
+        for j in range(3):
             x=.18-j*.079
             z=1.58-j*.024
             a=-.145-j*.037
@@ -339,10 +329,6 @@ def hair_and_hats(arm,i):
             for k in range(3):
                 m.tube(h,hair if k==2 else dark,[(.211*s,.082,1.376+k*.061,.106),
                     (.294*s,.091,1.333+k*.082,.068),(.379*s,.119,1.39+k*.083,.003)])
-    if i==0:
-        for s in [-1,1]:
-            m.tube("Crest",hair,[(0,0,1.567,.11),(.094*s,-.014,1.671,.067),
-                (.182*s,-.005,1.738,.032,lit),(.227*s,-.023,1.709,.004)])
     if i==3:
         # A vertical cowlick, flared sides and loose fringe for the stable hand.
         for j in range(6):
@@ -355,27 +341,13 @@ def hair_and_hats(arm,i):
         for s in [-1,1]:
             m.tube(h,hair,[(s*.234,.071,1.459,.102),(s*.321,.114,1.425,.065),
                 (s*.421,.115,1.51,.003)])
-    if i==1:
-        m.oval(h,hair,(.233,.144,1.594),(.207,.21,.188))
-        for j in range(7):
-            m.oval(h if j<2 else "Crest",lit if j%2 else hair,
-                (.35+.023*j+.038*sin(j*2.56),.182+.029*j,1.5-j*.103),
-                (.106-.005*j,.103-.004*j,.105-.003*j))
-        m.oval("Crest",WHITE,(.493,.382,.886),(.077,.077,.033))
-        m.tube("Crest",hair,[(.493,.382,.88,.063),(.507,.407,.798,.072),(.461,.46,.71,.005)])
-        for a in range(5):
-            m.oval(h,WHITE,(.264+.076*cos(TAU*a/5),-.24,1.521+.074*sin(TAU*a/5)),(.061,.037,.062),10)
-        m.oval(h,GOLD,(.264,-.28,1.521),(.043,.025,.043))
-        for j in range(2):
-            m.tube(h,CREAM,[(.296,-.218,1.505,.037),(.376,-.052,1.47,.035),
-                (.386+j*.05,.075,1.31+j*.082,.025)])
     if i==2:
         for s in [-1,1]:
             for j in range(6):
                 m.oval(h,hair if j%2 else lit,(s*(.265+.024*cos(j*3)),-.144-j*.018,1.284-j*.077),
                     (.069,.068,.073),10)
             m.oval(h,STRAP,(s*.254,-.23,.87),(.048,.043,.031))
-    if i in [1,2,4,6]:
+    if i in [2,4,6]:
         for s in [-1,1]:
             m.tube(h,hair,[(s*.207,-.116,1.487,.076),(s*.295,-.147,1.414,.043,lit),
                 (s*.335,-.123,1.312,.031),(s*.39,-.107,1.334,.003)])
@@ -470,7 +442,7 @@ def idle(arm,i):
             poses["LowerArm.L"]=(-.83,0,-.48)
         if i==6:
             poses["LowerArm.L"]=(-1.06+.07*phase,.08,.16)
-        if i in [0,6]:
+        if i in [0,1,6]:
             for stem,n in (("Scarf",6),("Fold",4)):
                 for k in range(n):
                     poses[stem+str(k)]=(-.69 if k==0 else .048*sin(t-.53*k),0,
@@ -502,6 +474,7 @@ def build():
         if obj!=BASE:
             bpy.data.objects.remove(obj,do_unlink=True)
     # Export in isolation so other people's idle clips cannot leak into a skin.
+    leads=runpy.run_path(str(Path(__file__).with_name("profiles.py")))
     actors=[]
     for i,name in enumerate(NAMES):
         arm=BASE.copy()
@@ -512,7 +485,10 @@ def build():
         bpy.context.scene.collection.objects.link(arm)
         for b in arm.pose.bones:
             b.matrix_basis=Matrix.Identity(4)
-        parts=[boots(arm,i),clothes(arm,i),portrait(arm,i),hair_and_hats(arm,i),tools(arm,i)]
+        if i<2:
+            parts=leads['build'](arm,i)
+        else:
+            parts=[boots(arm,i),clothes(arm,i),portrait(arm,i),hair_and_hats(arm,i),tools(arm,i)]
         if i==4:
             carry_bowl(arm)
         act=idle(arm,i)
@@ -522,6 +498,7 @@ def build():
             if ob: ob.select_set(True)
         bpy.context.view_layer.objects.active=arm
         bpy.ops.export_scene.gltf(filepath=str(OUT/(name.lower()+".glb")),export_format="GLB",
+            export_vertex_color="NONE" if i<2 else "MATERIAL",
             use_selection=True,export_animation_mode="ACTIONS",export_animations=True,
             export_skins=True,export_force_sampling=True,export_yup=True,export_apply=False)
         actors.append(arm)
@@ -555,6 +532,7 @@ def build():
                 view.view_location=(0,0,.83)
                 view.view_distance=10
                 view.view_perspective='ORTHO'
+    bpy.data.orphans_purge(do_recursive=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(OUT/"Bellhollow.blend"),compress=True)
 
 

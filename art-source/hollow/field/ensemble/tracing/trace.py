@@ -50,6 +50,56 @@ def drive(target, prop, expression, variables="", index=-1):
     return drv
 
 
+def paint_group(row):
+    # One authored skin per heading. Project the *contact* coordinates,
+    # never animated positions or screen coordinates. The same paint follows
+    # elbows, knees and hair in all 132 poses. Disabling this modifier
+    # restores the fixed multi-view unwrap for free orbiting.
+    tree=bpy.data.node_groups.new("Field paint • "+("clothes" if row else "portrait"),"GeometryNodeTree")
+    for io in ("INPUT","OUTPUT"):
+        tree.interface.new_socket(name="Geometry",in_out=io,socket_type="NodeSocketGeometry")
+    wire=tree.links.new
+    def node(kind,x,y):
+        n=tree.nodes.new(kind)
+        n.location=(x,y)
+        return n
+    src=node("NodeGroupInput",-250,280)
+    pos=node("GeometryNodeInputNamedAttribute",-850,-60)
+    pos.data_type='FLOAT_VECTOR'
+    pos.inputs['Name'].default_value="Guide position"
+    pair=node("ShaderNodeCombineXYZ",-20,-60)
+    for axis in (0,1):
+        y=-260*axis
+        dot=node("ShaderNodeVectorMath",-610,y)
+        dot.operation="DOT_PRODUCT"
+        wire(pos.outputs["Attribute"],dot.inputs[0])
+        tilt=sin(TILT)
+        basis=[("cos(pi-h*pi/4)","-sin(pi-h*pi/4)","0"),
+               (f"{tilt}*sin(pi-h*pi/4)",f"{tilt}*cos(pi-h*pi/4)",str(cos(TILT)))]
+        for j,expression in enumerate(basis[axis]):
+            drive(dot.inputs[1],"default_value",expression,"h",j)
+        add=node("ShaderNodeMath",-400,y)
+        add.operation="ADD"
+        wire(dot.outputs['Value'],add.inputs[0])
+        if axis==0:
+            drive(add.inputs[1],"default_value","32+64*h","h")
+        else:
+            add.inputs[1].default_value=256-56-64*row
+        scale=node("ShaderNodeMath",-210,y)
+        scale.operation="DIVIDE"
+        scale.inputs[1].default_value=256 if axis else 512
+        wire(add.outputs[0],scale.inputs[0])
+        wire(scale.outputs[0],pair.inputs[axis])
+    uv=node("GeometryNodeStoreNamedAttribute",190,210)
+    uv.data_type='FLOAT2'
+    uv.domain='CORNER'
+    uv.inputs["Name"].default_value="Field paint"
+    wire(src.outputs[0],uv.inputs["Geometry"])
+    wire(pair.outputs[0],uv.inputs['Value'])
+    wire(uv.outputs["Geometry"],node("NodeGroupOutput",450,210).inputs["Geometry"])
+    return tree
+
+
 def isolate():
     global DIAL
     keep=set(ARMS)
@@ -78,8 +128,8 @@ def isolate():
     DIAL.location=(0,0,-.48)
     DIAL["Heading"]=3
     DIAL.id_properties_ui("Heading").update(min=0,max=7,description="0 N · 1 NE · 2 E · 3 SE · 4 S · 5 SW · 6 W · 7 NW")
-    DIAL["Overlay"]=.48
-    DIAL.id_properties_ui("Overlay").update(min=0.,max=1.,description="0 = skinned models, 0.48 = trace, 1 = painted colours in front")
+    DIAL["Overlay"]=0.
+    DIAL.id_properties_ui("Overlay").update(min=0.,max=1.,description="0 = skinned models, 0.5 = trace, 1 = painted colours in front")
     S.frame_start=1
     S.frame_end=132
     S.render.fps=30
@@ -87,7 +137,11 @@ def isolate():
     S.timeline_markers.clear()
     for name,start in zip(CLIPS,STARTS):
         S.timeline_markers.new(name,frame=int(start))
+    paint=[paint_group(row) for row in (0,1)]
     for i,arm in enumerate(ARMS):
+        for part in arm.children:
+            if "Profile row" in part:
+                part.modifiers.new("Directional paint","NODES").node_group=paint[part["Profile row"]]
         arm.location=(2*i-1,0,0)
         arm.rotation_mode="XYZ"
         drive(arm,'rotation_euler','pi-h*pi/4','h',2)
@@ -106,18 +160,6 @@ def isolate():
             strip.use_auto_blend=False
             strip.blend_type='REPLACE'
             strip.select=False
-        turn=link(NAMES[i]+" • Portrait angle")
-        turn.empty_display_size=.035
-        turn.location=(2*i-1,0,-.52)
-        # Match the head cheats in Godot's rig_stage.gd without altering
-        # the neck or changing the underlying body action.
-        drive(turn,'rotation_euler','(-12 if h==2 else 12 if h==6 else -4 if h==3 else 4 if h==5 else 0)*pi/180','h',2)
-        lock=arm.pose.bones["Head"].constraints.new("COPY_ROTATION")
-        lock.name="Field profile • yaw"
-        lock.target=turn
-        lock.mix_mode="BEFORE"
-        lock.owner_space='WORLD'
-        lock.target_space='WORLD'
     S.render.engine="BLENDER_EEVEE_NEXT"
     S.eevee.taa_render_samples=8
     S.eevee.taa_samples=8
@@ -151,46 +193,6 @@ def look(h,p):
     DIAL.update_tag()
     S.frame_set(p)
     bpy.context.view_layer.update()
-
-
-def cloth():
-    # Graphic three-value lighting on the actual vertex-painted surfaces.
-    mat=bpy.data.materials.new("Field pigment • key and cool shadow")
-    mat.use_nodes=True
-    nodes=mat.node_tree.nodes
-    wires=mat.node_tree.links
-    nodes.clear()
-    def node(typ,x,y):
-        n=nodes.new(typ)
-        n.location=(x,y)
-        return n
-    rgb=node('ShaderNodeVertexColor',-220,100)
-    rgb.layer_name="Palette"
-    geo=node("ShaderNodeNewGeometry",-600,-160)
-    dot=node("ShaderNodeVectorMath",-392,-136)
-    dot.operation='DOT_PRODUCT'
-    dot.inputs[1].default_value=(-.5,-.48,.72)
-    wires.new(geo.outputs["Normal"],dot.inputs[0])
-    ramp=node("ShaderNodeValToRGB",-176,-160)
-    ramp.color_ramp.interpolation='CONSTANT'
-    a,b=ramp.color_ramp.elements
-    a.position=0
-    a.color=(.56,.46,.65,1)
-    b.position=.61
-    b.color=(1.2,1.1,1.,1)
-    ramp.color_ramp.elements.new(.14).color=(.94,.88,.93,1)
-    wires.new(dot.outputs['Value'],ramp.inputs[0])
-    mix=node("ShaderNodeMixRGB",142,98)
-    mix.blend_type="MULTIPLY"
-    mix.inputs[0].default_value=1
-    wires.new(rgb.outputs[0],mix.inputs[1])
-    wires.new(ramp.outputs[0],mix.inputs[2])
-    em=node('ShaderNodeEmission',354,94)
-    wires.new(mix.outputs[0],em.inputs[0])
-    wires.new(em.outputs[0],node('ShaderNodeOutputMaterial',555,94).inputs[0])
-    for arm in ARMS:
-        for ob in arm.children:
-            ob.data.materials[0]=mat
 
 
 def reference(index):
@@ -248,198 +250,9 @@ def reference(index):
     ob.hide_viewport=True
     return image
 
-def tools():
-    # Import the original builder's mesh utilities, without running build()
-    # or rebuilding any member of the supporting cast.
-    import runpy
-    original=ARMS[0].name
-    ARMS[0].name="Humanoid"
-    try:
-        return runpy.run_path(str(ROOT/"art-source/hollow/field/ensemble/sculpt.py"))
-    finally:
-        ARMS[0].name=original
-
-
-def sections(mesh):
-    # Transform each connected island as a coherent garment detail.
-    parents=list(range(len(mesh.vertices)))
-    def root(i):
-        while i!=parents[i]:
-            parents[i]=parents[parents[i]]
-            i=parents[i]
-        return i
-    for e in mesh.edges:
-        i,j=e.vertices
-        parents[root(i)]=root(j)
-    islands={}
-    for v in mesh.vertices:
-        islands.setdefault(root(v.index),[]).append(v)
-    for vs in islands.values():
-        yield vs,sum((v.co for v in vs),Vector())/len(vs)
-
-
-def sculpt_lead(lib,i,arm):
-    # The front and rear traces set the volume of the head and boots.
-    # Profile traces set cheek depth, hair pitch and how far the toes project.
-    pigment=lib["pigment"]
-    colors={"8b362a":"873533","c05c32":"c05332","452137":"481c32",
-            "b84626":"a33b2b","ea7030":"d86132","702335":"672135",
-            "19616b":"155367","ee945e":"f8a269","ffad79":"ffad77",
-            "e6b678":"ffe1b2","e83535":"ec3845","85402a":"713637"}
-    replacements={tuple(round(f,4) for f in pigment(k)):pigment(v) for k,v in colors.items()}
-    for ob in list(arm.children):
-        mesh=ob.data
-        attr=mesh.color_attributes["Palette"]
-        for c in attr.data:
-            match=replacements.get(tuple(round(f,4) for f in c.color))
-            if match: c.color=match
-        if ob.name.endswith("Hair and headwear"):
-            remove=[]
-            for vs,center in sections(mesh):
-                x,y,z=center
-                is_braid=(i==1 and (x>.28 or (y<-.215 and x>.17 and z>1.4) or (x>.14 and y>.12 and z>1.53)))
-                if is_braid or (i==0 and z>1.647):
-                    remove.extend(v.index for v in vs)
-                    continue
-                for v in vs:
-                    x,y,z=v.co
-                    v.co=(1.025*x,y*1.11-.084,1.19+(z-1.19)*.90)
-            if remove:
-                import bmesh
-                bm=bmesh.new()
-                bm.from_mesh(mesh)
-                bm.verts.ensure_lookup_table()
-                bmesh.ops.delete(bm,geom=[bm.verts[j] for j in remove],context='VERTS')
-                bm.to_mesh(mesh)
-                bm.free()
-        elif ob.name.endswith("Face"):
-            for vs,c in sections(mesh):
-                for v in vs:
-                    x,y,z=v.co
-                    if abs(c.x)>.095 and c.y<-.20 and 1.215<c.z<1.287:
-                        z=1.252+(z-1.241)*1.09
-                    if c.z>1.29 and c.y<-.15:
-                        z+=.02*(1.-min(1.,abs(x)/.16))
-                    v.co=(x*1.05,y*1.055-.076,z)
-        elif ob.name.endswith("Boots and gaiters"):
-            for vs,c in sections(mesh):
-                for v in vs:
-                    x,y,z=v.co
-                    sx=.106 if x>0 else -.106
-                    v.co.x=sx+(x-sx)*(1.175 if z<.32 else 1.09)
-                    v.co.y=y*1.08
-        elif ob.name.endswith("Tailoring"):
-            for vs,c in sections(mesh):
-                for v in vs:
-                    x,y,z=v.co
-                    if i and z<.675 and abs(x)<.29 and c.z<.61 and c.y>-.05:
-                        v.co.z=z+max(0,.67-z)*.265
-                    if abs(c.x)>.24 and c.z<.96 and c.y<.1:
-                        v.co.x=c.x+(x-c.x)*1.14
-                        v.co.y=c.y+(y-c.y)*1.25
-                    if c.z>1.01 and abs(c.x)<.02:
-                        v.co.x=x*1.11
-            if not i:
-                # Bring the two tails into the same asymmetric wind fan.
-                for v in mesh.vertices:
-                    if any(ob.vertex_groups[g.group].name.startswith(("Scarf","Fold")) for g in v.groups):
-                        v.co.x=-.094+(v.co.x+.094)*.39
-                        v.co.y=.181+(v.co.y-.181)*.93
-    mesh=lib["Skin"](arm)
-    gold,leather,dark="f0ad51","9c4930","402037"
-    emerald="156275"
-    for sign,side in [(1,".L"),(-1,".R")]:
-        shin="LowerLeg"+side
-        x=.106*sign
-        mesh.loft(shin,leather,[(.115,.106,.107,x,0,dark),(.141,.109,.107,x,0),
-            (.166,.108,.107,x,0),(.173,.105,.105,x,0,dark)],12)
-        mesh.block(shin,gold,(x,-.105,.15),(.064,.019,.041))
-        mesh.loft(shin,dark,[(.223,.116,.111,x,0),(.245,.116,.111,x,0),
-            (.253,.117,.112,x,0,gold),(.271,.116,.111,x,0,gold)],12)
-        # Keep cuffs visibly separate from the wrist and elbow.
-        fore="LowerArm"+side
-        mesh.tube(fore,"482336",[(sign*.36,-.014,.699,.091),
-            (sign*.384,-.018,.628,.09),(sign*.395,-.021,.597,.085,leather)])
-        mesh.tube(fore,gold,[(sign*.361,-.014,.71,.092),(sign*.368,-.018,.681,.093)])
-        if i==1:
-            mesh.tube("UpperArm"+side,emerald,[(.194*sign,0,.972,.078),
-                (.243*sign,0,.935,.117),(.298*sign,0,.843,.119)])
-    mesh.finish(NAMES[i]+" • Boot bands and bracers")
-    hair=lib["Skin"](arm)
-    base,shine,shade=("8c352c","c46237","562033") if not i else ("ac402b","eb7535","6c2535")
-    if not i:
-        # The swept crown peaks to one side. The separate clumps stay
-        # attached to the original crest bounce channel.
-        hair.tube("Crest",base,[(-.133,-.102,1.498,.106),(-.064,-.127,1.594,.079),
-            (.09,-.12,1.629,.065,shine),(.198,-.089,1.597,.041),(.228,-.102,1.691,.004)])
-        hair.tube("Head",base,[(.198,-.108,1.458,.09),(.308,-.123,1.488,.066,shine),
-            (.398,-.114,1.556,.006)])
-        for j in range(3):
-            hair.tube("Head",shade if j==0 else base,[(0,.14,1.245+j*.09,.118),
-                (-.183,.204,1.186+j*.10,.097),(-.306,.207,1.232+j*.10,.055,base),
-                (-.378,.221,1.299+j*.10,.004)])
-    else:
-        for x in [-.175,.175]:
-            hair.tube("Head",base,[(x,-.197,1.509,.097),(x*.64,-.302,1.464,.066,shine),
-                (x*.51,-.298,1.371,.04),(x*.72,-.288,1.297,.002)])
-    hair.finish(NAMES[i]+" • Traced locks")
-    if not i: return
-    # In the horizontal and three-quarter drawings the visible flower
-    # trades sides. A keyed fold keeps this detail on the near temple.
-    braid=lib["Skin"](arm)
-    h="Head"
-    braid.oval(h,base,(.153,.102,1.491),(.172,.194,.166))
-    for j in range(7):
-        x=.224+.026*sin(j*2.74)+.009*j
-        y=.204+.018*j
-        z=1.448-j*.083
-        braid.oval(h if j<2 else "Crest",shade if j%2 else base,
-            (x,y,z),(.103-.003*j,.097,.099-.003*j))
-        braid.tube(h if j<2 else "Crest",base,[(x-.06,y+.04,z+.072,.026),
-            (x,y+.085,z+.029,.042,shine),(x+.061,y+.038,z,.024)])
-    braid.oval("Crest","ffdfa3",(.279,.32,.948),(.083,.078,.039))
-    braid.tube("Crest",base,[(.279,.32,.94,.06),(.312,.344,.852,.077),(.268,.35,.781,.004)])
-    for k in range(5):
-        a=2*pi*k/5
-        braid.oval(h,"fff1c7",(.251+.071*cos(a),-.264,1.483+.068*sin(a)),(.054,.047,.053),10)
-    braid.oval(h,gold,(.251,-.307,1.483),(.042,.026,.043))
-    for j in range(2):
-        braid.tube(h,"ffebc0",[(.276,-.253,1.462,.031),(.336,-.062,1.438,.036),
-            (.386+j*.041,.069,1.278+j*.085,.023)])
-    plait=braid.finish("Wren • Braid, flower and ribbon")
-    plait.shape_key_add(name="Basis")
-    key=plait.shape_key_add(name="Near temple")
-    # Flip the placement of each lock without flipping its normals.
-    for vs,c in sections(plait.data):
-        for v in vs:
-            key.data[v.index].co.x-=2*c.x
-    drive(key,"value","1 if h==2 or h==3 or h==7 else 0","h")
-    # Her windblown travelling cape shares the rig's scarf chain.
-    cape=lib["Skin"](arm)
-    rings=[]
-    for j in range(7):
-        w=.104-.007*j
-        y=.146+.099*j
-        x=-.078-.011*j
-        z=.976-.011*j
-        rings.append(cape.ring([(x+.018*cos(n*pi/4),y,z-w*sin(n*pi/4)) for n in range(8)],
-            "216577" if j<6 else "123953","Scarf"+str(min(5,j))))
-    cape.close(rings,8)
-    cape.finish("Wren • Travelling cape")
-
-
-def model_pass():
-    lib=tools()
-    for i,arm in enumerate(ARMS):
-        sculpt_lead(lib,i,arm)
-
-
-
-def prepare():
+def prepare(guides=True):
     isolate()
-    model_pass()
-    cloth()
-    return [reference(i) for i in range(2)]
+    return [reference(i) for i in range(2)] if guides else []
 
 
 def field_pixels(image):
@@ -489,7 +302,7 @@ def settings():
             if area.type!='VIEW_3D': continue
             space=area.spaces.active
             space.shading.type='SOLID'
-            space.shading.color_type='VERTEX'
+            space.shading.color_type='TEXTURE'
             space.shading.light='FLAT'
             space.shading.show_object_outline=False
             space.overlay.show_overlays=True

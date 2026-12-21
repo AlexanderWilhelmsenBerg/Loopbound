@@ -9,6 +9,44 @@ var folder: String
 func _initialize():
     record.call_deferred()
 
+# Reconstruct the registered xyz from a surface's local profile UV and
+# optical depth. This is constant during animation. Only the heading
+# selects paint, exactly as in the Blender direction modifier.
+func lead_paint() -> Shader:
+    var paint:=Shader.new()
+    paint.code="""
+shader_type spatial;
+render_mode unshaded, cull_disabled;
+uniform sampler2D field : source_color, filter_nearest, repeat_disable;
+uniform float gain = 1.0;
+
+mat3 profile(float h) {
+    float yaw=PI-h*PI*.25;
+    float c=cos(yaw),s=sin(yaw);
+    float lift=sin(radians(22.));
+    vec3 across=vec3(c,-s,0.);
+    vec3 down=vec3(-lift*s,-lift*c,-cos(radians(22.)));
+    return mat3(across,down,cross(down,across));
+}
+
+void vertex() {
+    // Only the crown, tunic and boots have a second UV channel.
+    if (UV2.y>.25) {
+        vec2 cell=UV*vec2(8.,4.);
+        vec2 pixel=fract(cell)*64.-vec2(32.,56.);
+        vec3 rest=profile(floor(cell.x))*vec3(pixel,(UV2.x-.5)*128.);
+        float heading=mod(round(4.+atan(MODEL_MATRIX[0].z,MODEL_MATRIX[0].x)*4./PI),8.);
+        vec2 xy=(transpose(profile(heading))*rest).xy;
+        UV=(xy+vec2(32.,56.)+64.*vec2(heading,floor(cell.y)))/vec2(512.,256.);
+    }
+}
+
+void fragment() {
+    ALBEDO=texture(field,UV).rgb*gain;
+}
+"""
+    return paint
+
 func setup():
     root.content_scale_mode=Window.CONTENT_SCALE_MODE_DISABLED
     root.size=Vector2i(1280,720)
@@ -49,12 +87,21 @@ void fragment() {
     ROUGHNESS=.96;
 }
 """
+    var paint:=lead_paint()
     for i in NAMES.size():
         var tag:String=NAMES[i]
         var actor:Node3D=load("res://field/residents/"+tag.to_lower()+".glb").instantiate()
         root.add_child(actor)
         for mesh:MeshInstance3D in actor.find_children("*","MeshInstance3D",true,false):
-            mesh.material_override=linen
+            if i<2:
+                var surface:=mesh.get_active_material(0) as StandardMaterial3D
+                var skin:=ShaderMaterial.new()
+                skin.shader=paint
+                assert(surface.emission_texture!=null)
+                skin.set_shader_parameter("field",surface.emission_texture)
+                mesh.material_override=skin
+            else:
+                mesh.material_override=linen
         actor.position=Vector3(((i%4)-1.5)*2.1,.50 if i<4 else -1.86,0)
         var player:AnimationPlayer=actor.find_children("*","AnimationPlayer",true,false)[0]
         player.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -86,7 +133,14 @@ func pose(track:String,t:float,spin:float):
         var clip:String=NAMES[i]+"_Idle" if track.is_empty() else track
         if player.current_animation!=clip: player.play(clip)
         player.seek(fposmod(t+i*.06,player.current_animation_length),true)
-        cast[i].rotation.y=spin+(.29 if i%4<2 else -.29)
+        if i<2:
+            # These two have eight field views. Leave the other six on
+            # the continuous turntable and retain the shared floor line.
+            var pitch:=deg_to_rad(22.)-atan(1.11/9.)
+            var yaw:=snappedf(spin,PI/4.)+(PI/4. if i==0 else -PI/4.)
+            cast[i].basis=Basis(Vector3.RIGHT,pitch)*Basis(Vector3.UP,yaw)
+        else:
+            cast[i].rotation.y=spin+(.29 if i%4<2 else -.29)
 
 func record():
     var args:=OS.get_cmdline_user_args()
@@ -142,6 +196,8 @@ class Joints extends Node2D:
 func joint_study():
     var camera:=root.get_camera_3d()
     camera.size=2.83
+    camera.position=Vector3(0,9.*tan(deg_to_rad(22.)),9)
+    camera.look_at(Vector3.ZERO)
     for node in root.get_children():
         if node is Label or node is MeshInstance3D: node.hide()
     for actor in cast: actor.hide()
@@ -152,7 +208,7 @@ func joint_study():
         root.add_child(actor)
         actor.show()
         actor.position=Vector3((index-1.5)*1.09,-.782,0)
-        actor.rotation.y=.69 if lead==0 else -.69
+        actor.rotation=Vector3(0,PI/4. if lead==0 else -PI/4.,0)
         var player:AnimationPlayer=actor.find_children("*","AnimationPlayer",true,false)[0]
         player.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
         player.play("Walk")
@@ -164,7 +220,7 @@ func joint_study():
                 part.material_override=mat
             var layer:=Joints.new()
             layer.lens=camera
-            layer.has_scarf=lead==0
+            layer.has_scarf=true
             layer.skeleton=actor.find_children("*","Skeleton3D",true,false)[0]
             root.add_child(layer)
             await RenderingServer.frame_post_draw
