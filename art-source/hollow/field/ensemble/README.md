@@ -8,6 +8,8 @@ Visual design owns the costume and portrait work. Implementation is in the Godot
 
 Open [Four-Views.blend](Four-Views.blend) for the new Kestrel and Wren models. Each has four registered drawings and editable tracing curves. [Inspect the original and modeled views](tracing/README.md) or [watch a full turn](../../../../art-previews/hollow/field/ensemble/tracing/lead-trace.mp4).
 
+[Compare the original sprites and the 3D renders on the Hollow bridge](pixel-walk/README.md) in all eight directions. Each pair shares one walk cycle.
+
 ## Review the cast
 
 [Watch the group walk](../../../../art-previews/hollow/field/ensemble/green.mp4) or compare the [garden](../../../../art-previews/hollow/field/ensemble/green.png), [market](../../../../art-previews/hollow/field/ensemble/market.png) and [inn](../../../../art-previews/hollow/field/ensemble/inn.png). These views use the game renderer with a temporary formation. The [portrait lineup](../../../../art-previews/hollow/field/ensemble/portraits.png) shows the eight conversation paintings. The [Blender lineup](Bellhollow.blend) and [Godot turntable](../../../../art-previews/hollow/field/ensemble/rigs.mp4) show the skinned meshes. [The two leads in stride](../../../../art-previews/hollow/field/ensemble/bones.png) shows the imported joint positions over the same poses. The scarf controls are gold. Wren’s braid uses the crest channel.
