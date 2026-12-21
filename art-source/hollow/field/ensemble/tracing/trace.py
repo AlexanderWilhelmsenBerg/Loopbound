@@ -50,56 +50,6 @@ def drive(target, prop, expression, variables="", index=-1):
     return drv
 
 
-def paint_group(row):
-    # One authored skin per heading. Project the *contact* coordinates,
-    # never animated positions or screen coordinates. The same paint follows
-    # elbows, knees and hair in all 132 poses. Disabling this modifier
-    # restores the fixed multi-view unwrap for free orbiting.
-    tree=bpy.data.node_groups.new("Field paint • "+("clothes" if row else "portrait"),"GeometryNodeTree")
-    for io in ("INPUT","OUTPUT"):
-        tree.interface.new_socket(name="Geometry",in_out=io,socket_type="NodeSocketGeometry")
-    wire=tree.links.new
-    def node(kind,x,y):
-        n=tree.nodes.new(kind)
-        n.location=(x,y)
-        return n
-    src=node("NodeGroupInput",-250,280)
-    pos=node("GeometryNodeInputNamedAttribute",-850,-60)
-    pos.data_type='FLOAT_VECTOR'
-    pos.inputs['Name'].default_value="Guide position"
-    pair=node("ShaderNodeCombineXYZ",-20,-60)
-    for axis in (0,1):
-        y=-260*axis
-        dot=node("ShaderNodeVectorMath",-610,y)
-        dot.operation="DOT_PRODUCT"
-        wire(pos.outputs["Attribute"],dot.inputs[0])
-        tilt=sin(TILT)
-        basis=[("cos(pi-h*pi/4)","-sin(pi-h*pi/4)","0"),
-               (f"{tilt}*sin(pi-h*pi/4)",f"{tilt}*cos(pi-h*pi/4)",str(cos(TILT)))]
-        for j,expression in enumerate(basis[axis]):
-            drive(dot.inputs[1],"default_value",expression,"h",j)
-        add=node("ShaderNodeMath",-400,y)
-        add.operation="ADD"
-        wire(dot.outputs['Value'],add.inputs[0])
-        if axis==0:
-            drive(add.inputs[1],"default_value","32+64*h","h")
-        else:
-            add.inputs[1].default_value=256-56-64*row
-        scale=node("ShaderNodeMath",-210,y)
-        scale.operation="DIVIDE"
-        scale.inputs[1].default_value=256 if axis else 512
-        wire(add.outputs[0],scale.inputs[0])
-        wire(scale.outputs[0],pair.inputs[axis])
-    uv=node("GeometryNodeStoreNamedAttribute",190,210)
-    uv.data_type='FLOAT2'
-    uv.domain='CORNER'
-    uv.inputs["Name"].default_value="Field paint"
-    wire(src.outputs[0],uv.inputs["Geometry"])
-    wire(pair.outputs[0],uv.inputs['Value'])
-    wire(uv.outputs["Geometry"],node("NodeGroupOutput",450,210).inputs["Geometry"])
-    return tree
-
-
 def isolate():
     global DIAL
     keep=set(ARMS)
@@ -137,11 +87,7 @@ def isolate():
     S.timeline_markers.clear()
     for name,start in zip(CLIPS,STARTS):
         S.timeline_markers.new(name,frame=int(start))
-    paint=[paint_group(row) for row in (0,1)]
     for i,arm in enumerate(ARMS):
-        for part in arm.children:
-            if "Profile row" in part:
-                part.modifiers.new("Directional paint","NODES").node_group=paint[part["Profile row"]]
         arm.location=(2*i-1,0,0)
         arm.rotation_mode="XYZ"
         drive(arm,'rotation_euler','pi-h*pi/4','h',2)
@@ -184,6 +130,18 @@ def isolate():
     background=S.world.node_tree.nodes.get('Background')
     background.inputs['Color'].default_value=(.016,.029,.046,1)
     background.inputs['Strength'].default_value=1.
+    # Physical, stationary lighting for any intermediate rotation.
+    for loc,energy,tint,size in [((-3,-4,5),460,(1,.84,.71),4),
+                                  ((3,-2,3),235,(.72,.82,1),4),
+                                  ((1,2,4),440,(1,.76,.57),3)]:
+        lamp=bpy.data.lights.new("Softbox","AREA")
+        lamp.energy=energy*.50
+        lamp.color=tint
+        lamp.shape="DISK"
+        lamp.size=size
+        obj=link("Softbox",lamp)
+        obj.location=loc
+        obj.rotation_euler=(Vector((0,0,1))-obj.location).to_track_quat('-Z','Y').to_euler()
     S.frame_set(43)
     bpy.context.view_layer.update()
 
@@ -302,8 +260,9 @@ def settings():
             if area.type!='VIEW_3D': continue
             space=area.spaces.active
             space.shading.type='SOLID'
-            space.shading.color_type='TEXTURE'
-            space.shading.light='FLAT'
+            space.shading.color_type='VERTEX'
+            space.shading.light='STUDIO'
+            space.shading.show_specular_highlight=False
             space.shading.show_object_outline=False
             space.overlay.show_overlays=True
             space.overlay.show_floor=False

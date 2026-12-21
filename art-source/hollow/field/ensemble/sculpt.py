@@ -498,7 +498,7 @@ def build():
             if ob: ob.select_set(True)
         bpy.context.view_layer.objects.active=arm
         bpy.ops.export_scene.gltf(filepath=str(OUT/(name.lower()+".glb")),export_format="GLB",
-            export_vertex_color="NONE" if i<2 else "MATERIAL",
+            export_vertex_color="MATERIAL",
             use_selection=True,export_animation_mode="ACTIONS",export_animations=True,
             export_skins=True,export_force_sampling=True,export_yup=True,export_apply=False)
         actors.append(arm)

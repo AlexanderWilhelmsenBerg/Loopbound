@@ -4,6 +4,10 @@ The player should recognise the same eight people by silhouette and colour on th
 
 Visual design owns the costume and portrait work. Implementation is in the Godot presentation lane. Keep existing character locations, knowledge, conversation text, quest conditions and saves intact. The group gathering is an isolated review scene. Check the exported layers, all eight directions, animation continuity, actual imported skins and clips, dialogue, and the live Bellhollow camera before independent acceptance.
 
+## Review the two leads
+
+Open [Four-Views.blend](Four-Views.blend) for the new Kestrel and Wren models. Each has four registered drawings and editable tracing curves. [Inspect the original and modeled views](tracing/README.md) or [watch a full turn](../../../../art-previews/hollow/field/ensemble/tracing/lead-trace.mp4).
+
 ## Review the cast
 
 [Watch the group walk](../../../../art-previews/hollow/field/ensemble/green.mp4) or compare the [garden](../../../../art-previews/hollow/field/ensemble/green.png), [market](../../../../art-previews/hollow/field/ensemble/market.png) and [inn](../../../../art-previews/hollow/field/ensemble/inn.png). These views use the game renderer with a temporary formation. The [portrait lineup](../../../../art-previews/hollow/field/ensemble/portraits.png) shows the eight conversation paintings. The [Blender lineup](Bellhollow.blend) and [Godot turntable](../../../../art-previews/hollow/field/ensemble/rigs.mp4) show the skinned meshes. [The two leads in stride](../../../../art-previews/hollow/field/ensemble/bones.png) shows the imported joint positions over the same poses. The scarf controls are gold. Wren’s braid uses the crest channel.
@@ -25,7 +29,7 @@ Visual design owns the costume and portrait work. Implementation is in the Godot
 
 Open [Kestrel](Kestrel.aseprite) or [Wren](Wren.aseprite) in Aseprite 1.3. The 64 tags cover eight directions and eight clips. A 64 × 64 cell has the feet centred at (32, 56). The `WalkStart` contact is also the rest pose. If it changes, keep [Interactions](Interactions.aseprite) frames 1 and 36 equal to north and 55 and 63 equal to northeast. [Neighbours](Neighbours.aseprite) has one six-frame idle per resident, starting with Nell. [Dialogue](Dialogue.aseprite) has eight 148 × 148 portraits, starting with Kestrel and Wren. The [HUD](../../../../games/hollow/field/field_hud.gd) draws them at 74 × 74.
 
-Open [Bellhollow.blend](Bellhollow.blend) in Blender 4.5 LTS. Toggle overlays to see the bones. Select a character’s armature in the Outliner and use the Action Editor to choose Walk, Run, a start or either foot’s stop. Each rig also has an individual idle. The shared action slot is Humanoid. Ada’s arm constraints stabilise her serving hand. The aprons and skirts blend hip and thigh weights. The leads’ wind tails use the Scarf chain. The six villagers retain their vertex colours. The leads have a fixed unwrap in this lineup. Use [Lead-Trace.blend](tracing/Lead-Trace.blend) for the eight field views.
+Open [Bellhollow.blend](Bellhollow.blend) in Blender 4.5 LTS. Toggle overlays to see the bones. Select a character’s armature in the Outliner and use the Action Editor to choose Walk, Run, a start or either foot’s stop. Each rig also has an individual idle. The shared action slot is Humanoid. Ada’s arm constraints stabilise her serving hand. The aprons and skirts blend hip and thigh weights. Kestrel’s two scarf tails use the Scarf and Fold chains. All eight models have fixed vertex colours. Use [Lead-Trace.blend](tracing/Lead-Trace.blend) for the eight field views.
 
 The game draws the finished Aseprite cels for exploration. The Blender models are reusable motion sources and can be inspected directly in Godot. The new field masters use the existing baked movement, clothing and contact points with the new [art studies](prompts.md). Editing a mesh will not automatically repaint a cel. The parent [motion study](../../Kestrel.blend) and the top-level Godot rig lab retain their original render groups to support rebaking.
 
@@ -37,9 +41,7 @@ Run from the repository root. The commands use Bash and expect Blender, Aseprite
 art="$PWD/art-source/hollow/field/ensemble"
 lib="$PWD/art-source/hollow"
 scratch="$(mktemp -d)"
-aseprite -b --script-param root="$art" --script-param out="$scratch" --script "$art/extract.lua"
-cp "$art/profiles.py" "$art/sculpt.py" "$scratch/"
-blender --background "$lib/Humanoid.blend" --python-exit-code 1 --python "$scratch/sculpt.py" -- "$scratch"
+blender --background "$lib/Humanoid.blend" --python-exit-code 1 --python "$art/sculpt.py" -- "$scratch"
 aseprite -b --script-param dir="$scratch" --script-param refs="$art" --script-param lib="$lib" --script "$art/paint.lua"
 for name in Kestrel Wren
 do
@@ -53,7 +55,7 @@ Inspect the native files before copying them here. Install the eight GLBs, `dial
 
 ## Capture in Godot
 
-Use a display driver for both reviews. The Godot turntable advances the leads in 45° steps at the field angle. Its shader reads the contact depth from the second UV channel and uses the same eight sets of painted colours as the tracing file. A standard GLB viewer shows the static unwrap. Omit `--movie` for stills only. The gathering script uses the live route controller and a six-frame offset for Wren in the staged walk. Both review scripts run outside the exported project.
+Use a display driver for both reviews. The Godot turntable rotates all eight rigs continuously under the same studio lights. Omit `--movie` for stills only. The gathering script uses the live route controller and a six-frame offset for Wren in the staged walk. Both review scripts run outside the exported project.
 
 ```sh
 godot --headless --path games/hollow --import

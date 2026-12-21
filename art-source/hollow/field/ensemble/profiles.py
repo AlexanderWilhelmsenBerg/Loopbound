@@ -1,511 +1,537 @@
-"""Reconstruct weighted, closed meshes from eight registered Aseprite silhouettes.
+"""Kestrel and Wren. Hand-plotted cross sections from the turns.png drawings.
 
-All fits are in field pixels in the WalkStart contact pose. The inverse of
-the actual weighted deformation returns each surface to armature rest space.
-No earlier character geometry or external Python modules are needed.
+Coordinates are source pixels measured from the foot origins in stands.py.
+X is right in the front view, Y goes towards the back, Z rises from the sole.
+No previous meshes, image materials, projection shaders or camera drivers.
 """
 from pathlib import Path
+from math import pi, sin, cos, copysign
+from functools import lru_cache
+import runpy
+
 import bpy
-import bmesh
-from mathutils import Matrix
+from mathutils import Vector, Matrix
 import numpy as np
 
-HERE=Path(__file__).resolve().parent
-TILT=np.radians(22)
-YAWS=np.arange(8)*(-np.pi/4)+np.pi
-C,S=np.cos(YAWS),np.sin(YAWS)
-ORIGIN=np.array([32.,56.])
-UP=np.cos(TILT)
-DEPTH=np.sin(TILT)
-CAM=np.stack([np.stack((C,-S,C*0),1),
-              np.stack((-DEPTH*S,-DEPTH*C,-UP+C*0),1)],1)
-NAMES=("Kestrel","Wren")
+REFERENCE=runpy.run_path(str(Path(__file__).with_name("stands.py")))["REGISTRATION"]
+INK="2a1429"
+SKIN="ffb27b"
+GOLD="f5ae41"
+SUN="ffdc7b"
+MILK="ffe8ba"
+SEA="16747c"
+DARK="17364a"
+BOOT="683032"
+LEATHER="a64d2a"
+BUCKLE="733126"
+LIGHT="d47839"
 
 
-def load(i):
-    im=bpy.data.images.load(str(HERE/(NAMES[i]+"-profiles.png")),check_existing=False)
-    rgba=np.empty(256*512*4,'f')
-    im.pixels.foreach_get(rgba)
-    bpy.data.images.remove(im)
-    # Top-down, then layer, heading, scanline and column.
-    a=np.rint(rgba.reshape(256,512,4)[::-1]*255).astype(np.uint8)
-    a=a.reshape(4,64,8,64,4).swapaxes(1,2).copy()
-    a[1]=np.where(a[2,:,:,:,3:4]>0,a[2],a[1])
-    return a
+def mix(x,a,b):
+    return min(1.,max(0.,(x-a)/(b-a)))
 
 
-def distance(mask):
-    # Signed chamfer distance. All sheets have a substantial clear border.
-    v=np.where(mask,99.,0.)
-    for _ in range(16):
-        prev=v
-        v=np.minimum(prev,np.minimum.reduce([np.roll(prev,j,k) for k in (1,2) for j in (-1,1)])+1.)
-        v=np.minimum(v,np.minimum.reduce([np.roll(prev,(a,b),(1,2)) for a in (-1,1) for b in (-1,1)])+1.4142)
-    return v
+def spow(x,e):
+    return copysign(abs(x)**e,x)
 
 
-def signed(mask):
-    return distance(mask)-distance(~mask)-np.where(mask,.5,-.5)
+@lru_cache(None)
+def rgb(paint):
+    return tuple(v/255 for v in bytes.fromhex(paint))+(1.,)
 
 
-def trace(field,p):
-    # Eight orthographic projections, with bilinear subpixel distances.
-    x,y,z=p
-    values=[]
-    for h in range(8):
-        u=np.clip(31.5+C[h]*x-S[h]*y,0,62.999)
-        v=np.clip(55.5-DEPTH*(S[h]*x+C[h]*y)-UP*z,0,62.999)
-        a,b=u.astype(int),v.astype(int)
-        fx,fy=u-a,v-b
-        m=field[h]
-        values.append((1-fy)*((1-fx)*m[b,a]+fx*m[b,a+1])+
-                      fy*((1-fx)*m[b+1,a]+fx*m[b+1,a+1]))
-    # One painted direction may exaggerate a spike or tuck a shoulder in.
-    # Let the next two tightest profiles share the silhouette decision.
-    v=np.partition(np.stack(values,0),2,axis=0)
-    return .53*np.minimum(v[0],v[1])+.29*np.maximum(v[0],v[1])+.18*v[2]
+def sample(points,steps):
+    # Catmull-Rom interpolates the plotted points and widths exactly.
+    p=np.asarray(points,float)
+    for j in range(len(p)-1):
+        a,b,c,d=p[[max(0,j-1),j,j+1,min(j+2,len(p)-1)]]
+        for k in range(steps):
+            t=k/steps
+            yield b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)))
+    yield p[-1]
 
 
-def largest(f):
-    inside=f>0.
-    pos=np.unravel_index(np.argmax(f),f.shape)
-    keep=np.zeros_like(inside)
-    keep[pos]=True
-    for _ in range(sum(inside.shape)):
-        expanded=keep.copy()
-        for axis in range(3):
-            expanded|=np.roll(keep,1,axis)|np.roll(keep,-1,axis)
-        expanded&=inside
-        if np.array_equal(keep,expanded): break
-        keep=expanded
-    f[inside&~keep]=-.12
-    return f
+def contact(arm):
+    # Evaluate the contact in parent order from the shared action. New
+    # inactive scenes may retain a stale dependency-graph pose on append.
+    act=bpy.data.actions["WalkStart"]
+    curves=act.layers[0].strips[0].channelbags[0].fcurves
+    for bone in arm.pose.bones:
+        bone.matrix_basis=Matrix.Identity(4)
+    for curve in curves:
+        arm.path_resolve(curve.data_path)[curve.array_index]=curve.evaluate(0)
+    pose={}
+    transforms={}
+    for b in arm.pose.bones:
+        rest=b.bone.matrix_local
+        p=b.parent
+        world=(pose[p.name]@p.bone.matrix_local.inverted()@rest if p else rest)@b.matrix_basis
+        pose[b.name]=world
+        transforms[b.name]=np.array(world@rest.inverted())[:3]
+    return transforms
 
 
-def resolve_saddles(f):
-    # A quad whose two diagonal corners are the only solid corners gives
-    # four faces sharing a single dual edge. Join those tiny gaps before
-    # extracting the surface. The operation only adds occupied samples.
-    for _ in range(12):
-        changed=False
-        for a in range(3):
-            v=np.moveaxis(f,a,0)
-            s=v>0
-            nw,ne,sw,se=s[:,:-1,:-1],s[:,:-1,1:],s[:,1:,:-1],s[:,1:,1:]
-            conflict=(nw==se)&(ne==sw)&(nw!=ne)
-            if not conflict.any(): continue
-            changed=True
-            for row in (0,1):
-                for col in (0,1):
-                    block=v[:,row:row+conflict.shape[1],col:col+conflict.shape[2]]
-                    block[conflict]=np.maximum(.08,block[conflict])
-        # Two components may also touch at a single dual vertex when the
-        # only interior (or exterior) samples are opposite cube corners.
-        solid=f>0
-        octants=[solid[x:x+f.shape[0]-1,y:y+f.shape[1]-1,z:z+f.shape[2]-1]
-                 for x in (0,1) for y in (0,1) for z in (0,1)]
-        count=sum(a.astype(np.int8) for a in octants)
-        for k in range(4):
-            a,b=octants[k],octants[7-k]
-            bad=((count==2)&a&b)|((count==6)&~a&~b)
-            if bad.any():
-                changed=True
-                for x,y,z in np.transpose(np.where(bad)):
-                    cube=f[x:x+2,y:y+2,z:z+2]
-                    cube[:]=np.maximum(.08,cube)
-        if not changed: return
-    raise ValueError("Could not close profile surface")
+class Study:
+    def __init__(self,arm,i):
+        self.arm=arm
+        self.info=REFERENCE[i]
+        self.wren=bool(i)
+        self.unit=self.info["scale"]
+        self.objects=[]
+        self.material=bpy.data.materials.new(self.info["name"]+" | dyed cloth and enamel")
+        self.material.use_nodes=True
+        nodes=self.material.node_tree.nodes
+        bsdf=nodes["Principled BSDF"]
+        bsdf.inputs["Roughness"].default_value=.8
+        bsdf.inputs["Specular IOR Level"].default_value=.15
+        color=nodes.new("ShaderNodeVertexColor")
+        color.layer_name="Palette"
+        self.material.node_tree.links.new(color.outputs[0],bsdf.inputs[0])
+        self.transforms=contact(arm)
+
+    def start(self,label):
+        self.label=self.info["name"]+" | "+label
+        self.verts,self.faces,self.dyes,self.weights=[],[],[],[]
+
+    def solid(self,rings,bone,paint):
+        n=len(rings[0])
+        first=len(self.verts)
+        for k,ring in enumerate(rings):
+            start=len(self.verts)
+            for j,p in enumerate(ring):
+                self.verts.append(tuple(p))
+                self.weights.append({bone:1.} if isinstance(bone,str) else bone(*p))
+                dye=paint(j/n,k/(len(rings)-1)) if callable(paint) else paint
+                self.dyes.append(rgb(dye))
+            if k:
+                for j in range(n):
+                    a,b=start+j,start+(j+1)%n
+                    self.faces.append((a-n,b-n,b,a))
+        self.faces.extend([tuple(range(first+n-1,first-1,-1)),tuple(range(start,start+n))])
+
+    def loft(self,bone,paint,rows,e=.91,n=24,pleats=0):
+        # Each row fixes both limits in the front and side elevations.
+        rings=[]
+        for x,y,z,w,d in rows:
+            ring=[]
+            for j in range(n):
+                ang=2*pi*j/n
+                r=1+pleats*cos(ang*12)
+                ring.append((x+w*spow(cos(ang),e)*r,y+d*spow(sin(ang),e)*r,z))
+            rings.append(ring)
+        self.solid(rings,bone,paint)
+
+    def oval(self,bone,paint,p,size,e=.93,n=16,steps=10):
+        x,y,z=p
+        w,d,h=size
+        angles=np.linspace(-1.5,1.5,steps)
+        self.loft(bone,paint,[(x,y,z+h*spow(sin(t),e),w*cos(t)**e,d*cos(t)**e)
+                              for t in angles],e,n)
+
+    def sweep(self,bone,paint,path,normal=(0,-1,0),steps=4,n=12,e=.95):
+        pts=list(sample(path,steps))
+        rings=[]
+        last=None
+        for k,row in enumerate(pts):
+            direction=Vector(pts[min(k+1,len(pts)-1)][:3]-pts[max(0,k-1)][:3]).normalized()
+            if normal is None:  # diagonal sash follows the shoulder over the back
+                across=Vector((.74,0,-.67))
+                a=across-direction*direction.dot(across)
+            else:
+                a=Vector(normal).cross(direction)
+            if a.length<.08:
+                a=last if last is not None else direction.orthogonal()
+            a=a.normalized()
+            if last is not None and a.dot(last)<0: a=-a
+            last=a
+            b=direction.cross(a).normalized()
+            p=Vector(row[:3])
+            w,d=max(.16,row[3]),max(.16,row[-1])
+            rings.append([p+a*(w*spow(cos(2*pi*j/n),e))+b*(d*spow(sin(2*pi*j/n),e))
+                          for j in range(n)])
+        self.solid(rings,bone,paint)
+
+    def finish(self):
+        # Sculpt in the gathered stance, solve each weighted vertex back
+        # into the untouched Humanoid bind pose. Blender and GLB share it.
+        pos=np.array(self.verts)/self.unit
+        weights={}
+        for j,links in enumerate(self.weights):
+            assert abs(sum(links.values())-1)<.00001
+            for name,value in links.items():
+                if name not in weights: weights[name]=np.zeros(len(pos))
+                weights[name][j]=value
+        deform=sum(w[:,None,None]*self.transforms[b] for b,w in weights.items())
+        rest=np.linalg.solve(deform[:,:,:3],(pos-deform[:,:,3])[...,None])[...,0]
+        mesh=bpy.data.meshes.new(self.label)
+        mesh.from_pydata(rest.tolist(),[],self.faces)
+        assert not mesh.validate(),self.label
+        mesh.update()
+        mesh.polygons.foreach_set("use_smooth",np.ones(len(mesh.polygons),bool))
+        palette=mesh.color_attributes.new(name="Palette",type="BYTE_COLOR",domain="POINT")
+        palette.data.foreach_set("color_srgb",np.array(self.dyes,"f").ravel())
+        mesh.materials.append(self.material)
+        ob=bpy.data.objects.new(self.label,mesh)
+        bpy.context.scene.collection.objects.link(ob)
+        ob.parent=self.arm
+        ob.modifiers.new("Humanoid","ARMATURE").object=self.arm
+        for key,values in weights.items():
+            group=ob.vertex_groups.new(name=key)
+            for j in np.flatnonzero(values>0):
+                group.add([int(j)],float(values[j]),"REPLACE")
+        self.objects.append(ob)
 
 
-def surface(p,f,step):
-    # Surface nets. Put one vertex at the mean of all edge intersections
-    # in a boundary cube. A crossing grid edge then gives one oriented quad.
-    for a in range(3):
-        for end in (0,-1):
-            plane=[slice(None)]*3
-            plane[a]=end
-            f[tuple(plane)]=-2.
-    f=largest(f)
-    resolve_saddles(f)
-    shape=tuple(np.array(f.shape)-1)
-    accum=np.zeros(shape+(4,))
-    edges=[]
-    for a in range(3):
-        side=(a+1)%3
-        top=(a+2)%3
-        begin=[slice(None)]*3
-        begin[a]=slice(None,-1)
-        v0=f[tuple(begin)]
-        begin[a]=slice(1,None)
-        v1=f[tuple(begin)]
-        loc=np.array(np.where((v0>0)!=(v1>0))).T
-        r=tuple(loc.T)
-        t=v0[r]/(v0[r]-v1[r])
-        xyz=loc.astype(float)
-        xyz[:,a]+=t
-        corners=np.eye(3,dtype=int)[[side,top]]
-        around=np.array([[0,0,0],-corners[0],-corners.sum(0),-corners[1]])
-        cells=loc[:,None,:]+around
-        cells[v0[r]<0]=cells[v0[r]<0,::-1]
-        edges.append(cells)
-        for delta in around:
-            accum[tuple((loc+delta).T)]+=np.column_stack((xyz,np.ones(len(xyz))))
-    active=accum[:,:,:,3]>0
-    ids=np.zeros(shape,int)
-    ids[active]=np.arange(active.sum())
-    coords=accum[active]
-    verts=coords[:,:3]/coords[:,3:]*step+np.asarray([a.min() for a in p])
-    faces=ids[tuple(np.concatenate(edges,0).transpose(2,0,1))]
-    for _ in range(2):
-        ids=faces.ravel()
-        neighbours=np.roll(faces,1,axis=1).ravel()
-        total=np.bincount(ids)
-        mean=np.stack([np.bincount(ids,weights=dim[neighbours])/total for dim in verts.T],axis=1)
-        verts=.44*verts+.56*mean
-    return verts,faces
+# Z, left edge, right edge, nose-side edge, rear edge. These are the
+# interior face contours under the bangs. Jaw width is independent of depth.
+CHIN=(
+    [(264,-9,9,-49,-20),(268,-24,24,-57,-8),(277,-37,37,-62,8),
+     (292,-46,46,-65,26),(309,-50,50,-65,39),(328,-51,51,-61,46),
+     (343,-48,48,-54,46),(359,-39,39,-44,40),(371,-20,20,-26,27)],
+    [(298,-8,8,-48,-26),(302,-24,24,-58,-11),(311,-36,36,-64,5),
+     (326,-44,44,-67,24),(343,-49,49,-67,40),(361,-49,49,-63,43),
+     (378,-44,44,-56,44),(397,-31,31,-43,32),(405,-10,10,-19,18)]
+)
 
 
-def grid(box,step):
-    return np.meshgrid(*(np.arange(a,b+.1,step) for a,b in box),indexing='ij',sparse=True)
+def face(m):
+    w=m.wren
+    h="Head"
+    skin="ffb988" if w else SKIN
+    m.start("Cheeks and jaw")
+    rows=[((l+r)/2,(a+b)/2,z,(r-l)/2,(b-a)/2) for z,l,r,a,b in CHIN[w]]
+    m.loft(h,skin,rows,.80,36)
+    m.oval("Neck",skin,(0,0,286 if w else 261),(21,21,39))
+    z=339 if w else 301
+    for s in (-1,1):
+        m.oval(h,skin,(s*49,-15,z-6),(10,12,12))
+        m.oval(h,"cf6954",(s*53,-21,z-6),(5,6,7))
+    m.finish()
+    m.start("Eyes, brows and expression")
+    # Eyelids and inlaid irises stand proud of the curved face.
+    for s in (-1,1):
+        x=s*20
+        y=-64.4 if w else -62.2
+        m.oval(h,"fff1d4",(x+s*2,y+.65,z),(8.8,3,11.3),.62)
+        m.oval(h,INK,(x,y-1.5,z+.4),(6.7,3.2,12.7),.61)
+        m.oval(h,"994326" if w else "753628",(x,y-4.45,z-5.5),(4,.8,4),.82)
+        m.oval(h,"fff7da",(x-1.9,y-4.8,z+5),(2.2,1.1,2.55))
+        m.sweep(h,INK,[(s*13,y-2,z+10,.9),(s*20,y-1.5,z+13,2.6),
+                       (s*27,y+.3,z+12,2.1),(s*33,y+3,z+(15 if w else 9),.35)])
+        m.sweep(h,"522333",[(s*12,y+3,z+21,.8),(s*21,y+4,z+24,2.5),
+                            (s*31,y+8,z+22,.55)])
+        if w:
+            for a,b,r in [(21,16,1.35),(27,13,1.7),(32,16,1.15)]:
+                m.oval(h,"da7253",(s*a,-66+(a/30)**2*5.6,z-b),(r,1.45,r),n=10,steps=6)
+    m.oval(h,skin,(0,-66.1 if w else -64.1,z-10),(3.0,3.2,3.0))
+    y=-65.1 if w else -62.3
+    m.sweep(h,"9c463f",[(-7,y,z-21,.52),(0,y-1,z-23,1.15),(7,y,z-20,.48)])
+    m.finish()
 
+def hair(m):
+    w=m.wren
+    shadow,low,mid,bright=(("4b2031","87302a","b94927","e87536") if w else
+                           ("36182b","602538","8d3829","c2582e"))
+    def lift(x,y,z):
+        t=mix(z,367 if w else 327,447 if w else 409)*.67
+        return {"Head":1-t,"Crest":t}
+    # A thin dark base follows the nape. Separate overlapping tufts
+    # cover it, each with a tapered root, crest and point in both views.
+    m.start("Nape and crown")
+    dz=39 if w else 0
+    m.loft(lift,shadow,[(0,y,z+dz,r,d) for y,z,r,d in [
+        (27,270,20,18),(24,278,45,36),(20,299,60,53),
+        (17,330,66,60),(12,355,68,64),(7,371,59,58),
+        (7,386,43,46),(4,397,20,24),(4,399,6,8)]],.94,32)
 
-def ramp(v,a,b):
-    return np.clip((v-a)/(b-a),0.,1.)
+    def lock(path,tone=mid,light=bright,normal=(0,-1,0),strength=.52):
+        def pigment(u,t):
+            if .13<u<.40 and .18<t<.61 and abs(u-.295)<strength*.17: return light
+            if .02<u<.49: return tone
+            return low if tone!=low else shadow
+        m.sweep(lift,pigment,path,normal,steps=5,n=16,e=.87)
 
-
-def torso_weights(pts):
-    x,y,z=pts.T
-    neck=ramp(z,32,35)
-    chest=ramp(z,23,29)
-    spine=ramp(z,19,24)
-    return {"Neck":neck,"Chest":chest-neck,"Spine":spine-chest,"Hips":1-spine}
-
-
-def normalise(v):
-    return v/np.maximum(np.linalg.norm(v,axis=1)[:,None],1e-7)
-
-
-def sample_uv(p,heading):
-    return np.einsum('nab,nb->na',CAM[heading],p)+ORIGIN
-
-
-def hair_volume(p,f,head,i):
-    # Frontal skin pixels mark the recessed brow below the fringe. Limit
-    # the cut to the front hemisphere so it cannot echo on the back.
-    x,y,z=p
-    r,g,b,a=head[4].transpose(2,0,1)
-    cheek=(r>190)&(g>108)&(a>0)
-    # Fill small holes (eyes) before easing the boundary at the temples.
-    mask=distance(~cheek[None])[0]<1.5
-    skin=signed(mask[None])[0]
-    u=np.clip((32+x).astype(int),0,63)
-    v=np.clip((56-UP*z-DEPTH*y).astype(int),0,63)
-    f-=ramp(-y,4,8)*ramp(skin[v,u],-.8,2)*1.15*ramp(z,34,39)
-    # The painted profiles have several thin tips outside the intersection
-    # of the views. Loft these ridges from the crown to the traced endpoints.
-    def tuft(start,end,radius):
-        delta=np.subtract(end,start)
-        local=[axis-c for axis,c in zip(p,start)]
-        t=np.clip(sum(a*d for a,d in zip(local,delta))/np.dot(delta,delta),0,1)
-        r=np.sqrt(sum((a-d*t)**2 for a,d in zip(local,delta)))
-        return radius*(1-t)+.32-r
-    if not i:
+    # Inclined, overlapping sweeps. Hide the narrow roots in the crown.
+    for s in (-1,1):
+        for j in range(3):
+            z=dz+302+25*j+3*s
+            lock([(s*28,-13,z+31,3,3),(s*(56+3*j),-1,z+14,19,13),
+                  (s*58,30,z-7,21,15),(s*(48-3*j),58,z-12+j*4,14,12),
+                  (s*(37-2*j),82+j*5,z-6+j*6,6,6),(s*35,88+j*4,z+3+j*8,.55,.6)],
+                 low if j==0 else mid,mid if j==0 else bright,(s,0,0))
+    for j in range(4):
+        z=dz+292+24*j
+        lock([(37,27,z+25,4,4),(31,52,z+16,18,16),
+              (7,69,z-5,20,15),(-30+j*4,69,z-12+j*4,17,13),
+              (-56-j*3,53,z-6+j*6,9,8),(-72-j*3,38,z+9+j*6,1,1)],
+             low if j<1 else mid,mid if j<1 else bright,(0,1,0))
+    for j in range(3):
+        z=dz+310+24*j
+        lock([(-6,24,z+28,2,2),(32,55,z+4,19,17),
+              (54,38,z-10,16,12),(70+4*j,23,z-5,9,9),
+              (75+4*j,12,z+11,1,1)],mid,bright,(0,1,0))
+    lock([(-37,17,dz+351,3,3),(-34,32,dz+387,21,18),(6,41,dz+387,27,22),
+          (38,55,dz+373,24,19),(74,55,dz+390,1,1)],mid,bright,(0,.66,.75))
+    m.finish()
+    m.start("Swept fringe")
+    if not w:
+        lock([(28,-15,363,9,9),(14,-32,390,26,22),(-21,-21,396,22,17),
+              (-54,-6,385,17,13),(-78,0,397,1,1)])
+        lock([(26,-33,365,9,8),(42,-10,389,16,13),(39,4,410,10,10),(28,3,419,1,1)])
+        lock([(25,3,385,15,10),(6,14,400,22,16),(-10,38,412,12,12),(-30,46,414,1,1)],mid,bright,(0,0,1))
+        lock([(18,-35,372,11,8),(42,-38,359,21,16),(69,-27,356,16,13),
+              (82,-18,363,10,9),(85,-10,383,1,1)])
+        lock([(20,-36,350,10,12),(43,-45,337,21,15),(60,-33,322,14,11),(79,-22,324,1,1)],low,mid)
+        lock([(5,-37,371,8,7),(-25,-41,366,25,18),(-59,-26,349,20,14),
+              (-83,-10,351,12,9),(-96,0,363,1,1)])
+        lock([(13,-33,370,7,7),(-10,-53,355,21,15),(-35,-55,328,18,13),
+              (-59,-42,315,12,10),(-88,-24,321,1,1)],low,mid)
+        lock([(33,-34,352,13,8),(20,-52,367,17,16),(1,-61,360,17,14),
+              (-20,-66,334,14,11),(-48,-63,315,8,7),(-61,-51,311,1,1)])
+        lock([(32,-25,363,8,5),(10,-46,384,16,13),(-14,-58,377,18,15),
+              (-38,-62,357,14,12),(-65,-48,355,1,1)],mid,bright,strength=.88)
         for s in (-1,1):
-            for k in (0,1):
-                f=np.maximum(f,tuft((s*6,2,43+k*4),(s*(13.6-k*2.8),6,44+k*4.4),3.2))
-                f=np.maximum(f,tuft((s*4,6,42+k*4),(s*5,13.5-k*1.75,43.5+k*4),3.0))
-        f=np.maximum(f,tuft((6,-6,47),(9,-11.5,49.7),3.1))
-        f=np.maximum(f,tuft((1,0,50),(-4,0,54.5),2.8))
+            lock([(s*41,-25,346,6,5),(s*48,-40,321,12,13),
+                  (s*42,-43,302,8,7),(s*44,-37,287,1,1)],low,mid)
     else:
+        lock([(-8,-12,387,3,4),(-14,-16,430,17,14),(-36,7,447,13,11),(-59,8,443,1,1)])
+        lock([(-11,-30,387,8,7),(-39,-33,398,18,14),(-66,-22,389,15,11),(-88,-3,404,1,1)])
+        lock([(0,-39,387,12,11),(-26,-44,404,21,17),(-48,-57,379,20,16),
+              (-74,-54,355,16,12),(-89,-42,341,9,7),(-92,-37,322,1,1)],mid,bright,strength=.84)
+        lock([(3,-44,386,12,10),(15,-56,396,20,14),(33,-64,375,19,16),
+              (54,-63,360,14,13),(74,-47,367,1,1)])
+        lock([(-6,-24,405,7,7),(12,-35,425,23,18),(40,-24,421,24,14),(62,1,403,1,1)])
         for s in (-1,1):
-            f=np.maximum(f,tuft((s*8,-3,45),(s*14,-5,38),3.3))
-            f=np.maximum(f,tuft((s*3,2,50),(s*7,0,54),3.5))
-    return f
+            lock([(s*45,-32,383,11,10),(s*55,-40,359,15,14),
+                  (s*50,-46,338,11,10),(s*55,-48,320,7,7),
+                  (s*(61 if s>0 else 70),-38,301,1,1)],low,mid)
+            lock([(s*44,-41,389,11,11),(s*39,-57,368,10,8),
+                  (s*43,-59,350,6,6),(s*43,-56,331,1,1)])
+    m.finish()
+    if w: braid(m)
 
 
-def fit(body,head,i):
-    # Dense head and body volumes are carved separately because the arms
-    # and scarf hide part of the tunic when the reference is composited.
-    inc=.67
-    p=grid([(-18,18),(-19,18),(25,60)],inc)
-    x,y,z=p
-    f=hair_volume(p,trace(signed(head[...,3]>0),p)+.52,head,i)
-    v,q=surface(p,f,inc)
-    yield "Crown and face",v,q,{"Head":1-ramp(v[:,2],46,53)*.76,
-                               "Crest":ramp(v[:,2],46,53)*.76},"head"
-    p=grid([(-16,16),(-12,10),(-4,41)],inc)
-    x,y,z=p
-    f=trace(signed(body[...,3]>0),p)+.22
-    # Cut away the free scarf tail. It has its own longitudinal chain.
-    f=np.minimum(f,5.65-y)
-    f=np.minimum(f,z-.06)
-    division=6.26+.14*np.clip(z-23,0,7)
-    # Preserve a shallow overlap at each socket for animation.
-    torso=np.minimum(np.minimum(f,division+.72-np.abs(x)),z-16.9)
-    v,q=surface(p,torso,inc)
-    yield "Tunic",v,q,torso_weights(v),"body"
-    for s,suffix in ((1,".L"),(-1,".R")):
-        ax=s*x
-        arm=np.minimum(np.minimum(f,ax-division+.73),z-15.75)
-        radius=3.66-.80*np.exp(-((z-20)/2.1)**2)-.61*ramp(18-z,0,2)
-        arm=np.minimum(arm,radius-np.sqrt((ax-9.)**2+.73*(y+.45)**2))
-        v,q=surface(p,arm,inc)
-        upper=ramp(v[:,2],22.8,26.4)
-        hand=1-ramp(v[:,2],17,20)
-        yield "Sleeve"+suffix,v,q,{"UpperArm"+suffix:upper,"LowerArm"+suffix:1-upper-hand,
-                                 "Hand"+suffix:hand},"arm"
-        leg=np.minimum(np.minimum(f,ax-.02),20.4-z)
-        leg=np.minimum(leg,3.61-np.sqrt((ax-3.1)**2+.38*(y+1.55)**2))
-        v,q=surface(p,leg,inc)
-        upper=ramp(v[:,2],10.,13.8)
-        foot=1-ramp(v[:,2],2.6,5.1)
-        yield "Boot"+suffix,v,q,{"UpperLeg"+suffix:upper,"LowerLeg"+suffix:1-upper-foot,
-                                 "Foot"+suffix:foot},"leg"
+def braid(m):
+    # Same side for every camera. The bun, flower and ribbons wrap from
+    # the temple onto the back, and the plait descends behind her cape.
+    h="Head"
+    m.start("Bun and plait")
+    m.oval(h,"812a28",(53,41,416),(41,41,40))
+    for j in range(5):
+        a=2*pi*j/5
+        x,y=cos(a),sin(a)
+        m.sweep(h,"ae4027" if j%2 else "9a3229",
+                [(53,41,449,6,5),(53+24*x,41+24*y,444,15,13),
+                 (53+35*x,41+35*y,420,16,12),(53+26*x,41+26*y,392,11,10),
+                 (56,46,378,4,4)],(x,y,0))
+    def sway(x,y,z):
+        t=mix(z,368,181)*.63
+        return {"Head":1-t,"Crest":t}
+    for j in range(7):
+        sign=(-1)**j
+        x=62+5*j
+        y=64+3*j
+        z=370-j*26
+        m.sweep(sway,"873128",[(x-3,y+6,z+24,13-j,14-j),
+                (x+7*sign,y+10,z+7,18-j,17-j),(x-10*sign,y+6,z-7,15-j,14-j),
+                (x-6*sign,y+2,z-22,8,7)],(0,1,0))
+        m.sweep(sway,"ac4126" if j%2 else "88302a",
+                [(x-14*sign,y,z+24,9,9),(x-10*sign,y,z+9,20-j,19-j),
+                 (x+6*sign,y,z-6,19-j,18-j),(x+14*sign,y,z-16,9,10)],(0,-1,0))
+    m.oval(sway,"df8c2e",(91,89,198),(13,14,7))
+    m.sweep(sway,"a34227",[(91,89,196,11,11),(96,92,181,12,12),(85,96,166,1,1)])
+    m.finish()
+    m.start("Daisy and silk")
+    for j in (-1,1):
+        m.sweep(h,MILK,[(64,-15,398,6,4),(82,-3,385,10,5),
+                 (95+9*j,13,365,12,5),(98+16*j,20,331+17*j,10,4)],(.4,-1,0),e=.56)
+    for j in range(6):
+        a=2*pi*j/6
+        m.oval(h,"fff2cb",(61+15*cos(a),-40+7*cos(a),399+16*sin(a)),(10,9,11))
+    m.oval(h,"e89023",(65,-49,399),(10,9,10))
+    m.oval(h,SUN,(66,-56,402),(5,3,4))
+    m.finish()
 
-def dye(a):
-    # Extend border colours into the seam margin, never cut holes into
-    # geometry with texture alpha. Fully opaque geometry from every side.
-    art=a.copy()
-    for _ in range(13):
-        prev=art.copy()
-        for k in (1,2):
-            for shift in (1,-1):
-                neighbour=np.roll(prev,shift,k)
-                clear=(art[...,3]==0)&(neighbour[...,3]>0)
-                art[clear]=neighbour[clear]
-    art[...,3]=255
-    return art
-
-
-def sleeve(art,i):
-    # In the gathered pose the diagonal drawings occlude the wrists.
-    # Continue the sleeve and gauntlet motifs under the satchel and belt.
-    palette=["211429","172535","195064","207784","49a1a1","ffe2a0",
-             "efad4e","b76530","874129","542538","351c31","ec995f"]
-    pixels=["aa11111a","a111212a","a122321a","a1234321","12234321",
-            "12333321","12333321","12222211","01111110","76555567",
-            "88766778","987bb789","9877b789","98777889","aa99999a",
-            "a999889a","a976667a","a988889a","0a9999a0","00aaaa00"]
-    if i:
-        pixels[9:11]=["77655677","98877889"]
-        pixels[13:16]=["a9877789","a988889a","aa99889a"]
-    colors=np.array([list(bytes.fromhex(h)) for h in palette],np.uint8)
-    art[2,1,16:36,8:16,:3]=colors[[[int(c,16) for c in r] for r in pixels]]
-
-
-def material(name,art):
-    pic=bpy.data.images.new(name+" • woven colours",512,256,alpha=False)
-    image=art.swapaxes(1,2).reshape(256,512,4)[::-1]
-    pic.pixels.foreach_set((image.astype('f')/255.).ravel())
-    pic.pack()
-    mat=bpy.data.materials.new(name+" • field palette")
-    mat.use_nodes=True
-    nodes=mat.node_tree.nodes
-    nodes.clear()
-    tex=nodes.new("ShaderNodeTexImage")
-    tex.image=pic
-    tex.interpolation='Closest'
-    tex.location=(-390,0)
-    em=nodes.new("ShaderNodeEmission")
-    out=nodes.new("ShaderNodeOutputMaterial")
-    out.location=(248,0)
-    mat.node_tree.links.new(tex.outputs['Color'],em.inputs[0])
-    mat.node_tree.links.new(em.outputs[0],out.inputs[0])
-    return mat
-
-
-def sector(p,kind):
-    x,y,z=p.T
-    if kind=='arm':
-        x=x-9*np.sign(x)
-        y=y+.7
-    elif kind=='leg':
-        x=x-3.04*np.sign(x)
-        y=y+1.2
-    elif kind=='head':
-        y=y+1.3
-    angle=np.arctan2(x,-y)
-    direction=np.mod(np.rint(angle*4/np.pi).astype(int)+4,8)
-    if kind=='head':
-        direction=np.where((np.abs(x)<10.0)&(y<0),4,direction)
-        direction=np.where((np.abs(x)<6)&(y>=0),0,direction)
-    return direction
-
-
-def unpose(arm,positions,weights):
-    # Invert the weighted transforms, preserving each contact instead of
-    # treating the bent reference arms as if they were in bind position.
-    matrices=np.zeros((len(positions),3,4))
-    for key,values in weights.items():
-        bone=arm.pose.bones[key]
-        m=bone.matrix@bone.bone.matrix_local.inverted()
-        matrices+=values[:,None,None]*np.array(m)[:3]
-    return np.linalg.solve(matrices[:,:,:3],(positions/32-matrices[:,:,3])[...,None])[...,0]
-
-
-def attach(arm,mat,art,name,v,q,weights,kind,uv_override=None):
-    mesh=bpy.data.meshes.new(name)
-    verts=unpose(arm,v,weights)
-    mesh.from_pydata(verts.tolist(),[],q.tolist())
-    mesh.update()
-    assert not mesh.validate(),name
-    test=bmesh.new()
-    test.from_mesh(mesh)
-    assert all(e.is_manifold for e in test.edges),name
-    assert all(v.is_manifold for v in test.verts),name
-    test.free()
-    mesh.polygons.foreach_set("use_smooth",np.ones(len(q),bool))
-    ob=bpy.data.objects.new(name,mesh)
-    bpy.context.scene.collection.objects.link(ob)
-    ob.parent=arm
-    ob.modifiers.new("Motion","ARMATURE").object=arm
-    for key,values in weights.items():
-        g=ob.vertex_groups.new(name=key)
-        for j in np.nonzero(values>0)[0]:
-            g.add([int(j)],float(values[j]),'REPLACE')
-    n=q.shape[1]
-    if uv_override is None:
-        region=0 if kind=="head" else 1
-        face_centres=v[q].mean(axis=1)
-        # A permanent patch per surface, independent of the camera.
-        h=sector(face_centres,kind)
-        direction=np.repeat(h,n)
-        uv=sample_uv(v[q.ravel()],direction)
-        if kind=="arm":
-            # Wrap the uncovered sleeve motif around both gauntlets.
-            x,y,z=v[q.ravel()].T
-            uv[:,0]=64+12+np.clip((abs(x)-10.1)*.96-.14*(y+.5),-3.8,3.8)
-            uv[:,1]=128+16+np.clip(34.5-z-.2*y,.2,19.8)
+def limbs(m):
+    w=m.wren
+    for s,side in ((-1,".R"),(1,".L")):
+        m.start("Breeches and boot"+side)
+        hi,lo,shoe="UpperLeg"+side,"LowerLeg"+side,"Foot"+side
+        def pants(x,y,z):
+            t=mix(z,84,121)
+            tuck=mix(z,110,163)*.74 if w else mix(z,104,148)*.90
+            return {hi:t-tuck,lo:1-t,"Hips":tuck}
+        x=s*(37 if w else 36)
+        def rings(key,ink,rows,e=.86):
+            m.loft(key,ink,[(s*cx,y,z,a,b) for z,cx,y,a,b in rows],e)
+        if w:
+            rings(pants,"482339",[(48,38,0,17,18),(80,37,0,19,21),
+                 (102,34,-4,19,20),(119,30,-2,17,18),(139,26,0,12,13),(159,22,0,7,8)])
         else:
-            uv+=np.column_stack((direction*64,np.full(len(direction),64*region)))
+            rings(pants,"f4cd93",[(70,36,0,19,21),(83,36,0,22,25),
+                 (90,37,-2,24,26),(96,37,-4,22,23),(107,33,-6,26,27),
+                 (121,30,-3,24,26),(135,26,0,19,22),(145,23,0,12,15)])
+            rings(pants,"d49761",[(76,36,0,19,20),(79,36,0,22,24),(88,36,-2,22,24)])
+        # Heel, instep, toe box and welt have different side depths.
+        rings(lo,BOOT,[(18,39,1,22,22),(34,39,1,21,22),(52,38,1,23,24),
+                       (67,37,0,24,27),(74,37,0,24,26)])
+        rings(lo,LEATHER,[(49,38,0,25,26),(52,38,0,28,30),(69,37,0,29,30),
+                          (78,37,0,29,29),(80,37,0,25,26)],.69)
+        rings(lo,"cf6b30",[(71,37,0,29.4,30.4),(76,37,0,29.4,30.4),(78,37,0,29,30)],.7)
+        rings(shoe,"351a2b",[(0,42,-10,25,32),(2,42,-10,28,35),
+                             (8,42,-10,28,36),(10,42,-10,27,35)],.68)
+        rings(shoe,"883633",[(8,42,-10,27,34),(13,42,-10,28,35),(23,42,-9,27,34),
+                            (31,41,-4,24,28),(38,39,0,21,22)],.71)
+        m.oval(shoe,"a8452a",(43*s,-28,18),(25,18,13),.72)
+        m.oval(lo,LEATHER,(39*s,-21,41),(21,4,5),.71)
+        m.oval(lo,GOLD,(57*s,-15,41),(5,4,5),.68)
+        m.finish()
+
+        m.start("Sleeve and hand"+side)
+        upper,fore,hand="UpperArm"+side,"LowerArm"+side,"Hand"+side
+        def elbow(x,y,z):
+            t=mix(z,180 if w else 173,215 if w else 200)
+            return {upper:t,fore:1-t}
+        skin="ffb988" if w else SKIN
+        dz=19 if w else 0
+        def sleeve(key,col,rows):
+            m.loft(key,col,[(s*cx,y,z+dz,a,b) for z,cx,y,a,b in rows],.91,16)
+        sleeve(upper,SEA if w else "155b6f",[(195,56,0,18,22),(200,56,0,23,26),
+             (218,52,0,22,26),(230,48,0,22,23),(239,42,0,17,17),(242,39,0,8,10)])
+        sleeve(upper,GOLD,[(192,57,0,21,23),(194,57,0,23,24),(204,56,0,24,27),(206,56,0,22,26)])
+        sleeve(elbow,skin,[(134,69,-6,12,12),(155,67,-3,14,15),
+                            (182,62,0,15,16),(203,56,0,16,16)])
+        if not w:
+            sleeve(fore,BOOT,[(132,69,-8,16,18),(150,68,-4,18,19),(171,65,0,19,19)])
+            sleeve(fore,LEATHER,[(157,67,-2,21,21),(160,67,-2,22,22),(172,65,0,20,22),(175,65,0,18,19)])
+            sleeve(fore,"aa4a2d",[(140,69,-6,19,20),(147,69,-5,20,21)])
+            m.oval(fore,GOLD,(s*81,-18,144),(4,4,4))
+        else:
+            sleeve(fore,BUCKLE,[(157,67,-2,16,18),(169,66,0,18,18)])
+            sleeve(fore,GOLD,[(160,67,-2,17,18.5),(164,67,-2,17,18.5)])
+        # Fingers sit within the open cuff, with a separate raised thumb.
+        m.oval(hand,skin,(s*70,-10,129+dz),(14,17,14),.75)
+        if not w:
+            m.oval(hand,BOOT,(s*71,-8,136),(16,18,14),.7)
+        m.oval(hand,skin,(s*62,-22,133+dz),(7,9,9),.83)
+        for j in range(3):
+            m.oval(hand,skin,(s*(65+5*j),-22,125+dz),(4,5,6),.82,n=10,steps=6)
+        m.finish()
+
+
+def cloth(x,y,z):
+    if z<147:
+        t=mix(147-z,0,27)*.72
+        share=mix(x,-12,12)
+        return {"Hips":1-t,"UpperLeg.L":t*share,"UpperLeg.R":t*(1-share)}
+    c=mix(z,172,231)
+    s=mix(z,147,185)
+    return {"Chest":c,"Spine":s-c,"Hips":1-s}
+
+
+def uniform(m):
+    w=m.wren
+    chest="Chest"
+    hip="Hips"
+    m.start("Pleated dress" if w else "Tunic and turnbacks")
+    if w:
+        m.loft(cloth,"146472",[(0,0,185,44,35),(0,0,208,42,32),
+            (0,0,241,48,33),(0,0,264,49,32),(0,0,282,29,24)])
+        def drape(x,y,z):
+            t=mix(186-z,0,70)*.89
+            l=mix(x,-11,11)
+            return {hip:1-t,"UpperLeg.L":t*l,"UpperLeg.R":t*(1-l)}
+        m.loft(drape,SEA,[(0,0,z,a,b) for z,a,b in [(118,63,53),(130,64,53),(156,55,44),
+                     (188,43,35),(204,40,33)]],.94,60,.062)
+        m.loft(drape,GOLD,[(0,0,116,63,52),(0,0,118,65,54),(0,0,129,65,54),
+                  (0,0,131,64,53)],.94,60,.062)
+        for a in (-.62,0,.62):
+            m.sweep(drape,"154754",[(sin(a)*r,-cos(a)*d,z,b,1.7)
+                for z,r,d,b in [(130,67,56,2.4),(155,59,47,3.1),(193,43,36,1.2)]])
     else:
-        uv=uv_override[q.ravel()]
-    uv=uv/np.array([512,256])
-    uv[:,1]=1-uv[:,1]
-    layer=mesh.uv_layers.new(name='Field paint')
-    layer.data.foreach_set('uv',uv.astype('f').ravel())
-    # Coordinates in the actual sculpted contact, before inverse skinning.
-    if uv_override is None and kind!="arm":
-        pos=mesh.attributes.new('Guide position','FLOAT_VECTOR','POINT')
-        pos.data.foreach_set('vector',v.astype('f').ravel())
-        ob["Profile row"]=region
-        # Preserve the third coordinate for Godot. The UV0 cell identifies
-        # the orthographic basis. UV1.x is depth along its optical axis.
-        p=v[q.ravel()]
-        depth=np.einsum('ij,ij->i',p,np.cross(CAM[direction,1],CAM[direction,0]))
-        spare=mesh.uv_layers.new(name="Field depth")
-        spare.data.foreach_set('uv',np.column_stack((.5+depth/128,np.ones(len(p))*.5)).astype('f').ravel())
-        mesh.uv_layers.active_index=0
-        mesh.uv_layers[0].active_render=True
-    # Vertex colours for the ensemble's solid viewport alongside its NPCs.
-    image=art.swapaxes(1,2).reshape(256,512,4)
-    px=image[np.clip(((1-uv[:,1])*256).astype(int),0,255),
-             np.clip((uv[:,0]*512).astype(int),0,511)]
-    col=mesh.color_attributes.new(name="Palette",type="BYTE_COLOR",domain="CORNER")
-    col.data.foreach_set("color_srgb",(px.astype('f')/255).ravel())
-    mesh.materials.append(mat)
-    return ob
+        m.loft(cloth,"135369",[(0,0,128,54,41),(0,0,138,51,40),(0,0,164,38,32),
+                   (0,0,198,42,35),(0,0,227,48,35),(0,0,240,42,30),(0,0,252,24,24)])
+        m.loft(cloth,"df8b33",[(0,0,124,53,40),(0,0,127,55,42),(0,0,135,53,41)])
+        m.sweep(cloth,MILK,[(0,-41,139,9,3),(0,-33,168,10,4),
+                               (0,-35,212,13,4),(0,-29,242,14,5)])
+        for s in (-1,1):
+            m.sweep(cloth,"1a6876",[(s*25,-35,126,14,7),(s*21,-30,155,11,6),
+                    (s*21,-30,211,12,7),(s*25,-23,237,13,7)])
+            m.sweep(cloth,GOLD,[(s*14,-41,126,4,2),(s*26,-39,129,4,2),(s*38,-33,136,4,2)])
+        for z in (199,222):
+            m.oval(chest,GOLD,(-22,-38,z),(5.6,4,6))
+    waist=202 if w else 165
+    m.loft(hip,BOOT,[(0,0,waist+h,a,b) for h,a,b in [(-12,42,36),(-10,45,40),(9,45,40),(11,42,36)]],.84)
+    m.loft(hip,"8a3925",[(0,0,waist-5,45.4,40.6),(0,0,waist+6,45.4,40.6)],.84)
+    m.oval(hip,GOLD,(6,-41,waist),(16,6,13),.35)
+    m.oval(hip,BOOT,(6,-46,waist),(10,3,7),.33)
+    m.oval(hip,SUN,(13,-48,waist),(6,2,1.9))
+    # A continuous diagonal baldric passes over the left shoulder.
+    m.sweep(cloth,"863922",[(x,y,z+(32 if w else 0),width,4) for x,y,z,width in [
+        (-41,-20,161,8),(-28,-39,179,8),(0,-43,196,8),(23,-38,216,8),
+        (34,-25,235,8),(35,0,244,8),(29,28,236,8),(8,37,214,8),
+        (-17,37,188,8),(-40,22,161,7)]],normal=None,e=.52)
+    if w:
+        m.sweep(hip,LEATHER,[(-9,-46,224,7,3),(-33,-44,199,7,4),(-50,-47,166,7,4)])
+        m.oval(hip,BUCKLE,(-54,-41,152),(28,18,25),.51)
+        m.oval(hip,LEATHER,(-54,-54,153),(27,9,23),.6)
+        m.oval(hip,"c46932",(-54,-60,165),(26,9,12),.54)
+        m.oval(hip,GOLD,(-54,-69,159),(6,3,7),.46)
+    else:
+        m.oval(chest,GOLD,(23,-42,218),(6,3,6))
+    m.finish()
 
-
-# Sweep the traced contours of the two freely hanging parts in 3D.
-# Each closed ring has both a profile and a rear radius.
-def sweep(centres,widths,depths,direction):
-    n=12
-    t=np.linspace(0,np.pi*2,n,endpoint=False)[:,None]
-    e=normalise(np.gradient(centres,axis=0))
-    a=normalise(np.cross(e,[0.,1.,0.] if direction=='braid' else [1.,0.,0.]))
-    b=normalise(np.cross(e,a))
-    pts=centres[:,None,:]+(np.cos(t)*a[:,None,:]*widths[:,None,None]+
-                           np.sin(t)*b[:,None,:]*depths[:,None,None])
-    pts=pts.reshape(-1,3)
-    faces=[]
-    for row in range(len(centres)-1):
-        base=row*n
-        for col in range(n):
-            nxt=(col+1)%n
-            faces.append((base+col,base+nxt,base+n+nxt,base+n+col))
-    last=(len(centres)-1)*n
-    for j in range(1,n//2):
-        faces.append((0,2*j+1,2*j,2*j-1))
-        faces.append((last,last+2*j-1,last+2*j,last+2*j+1))
-    return pts,np.array(faces),n
-
-
-def scarf(arm,i):
-    chain=[arm.pose.bones["Scarf"+str(j)] for j in range(6)]
-    t=np.linspace(0,6,25)
-    pts=[]
-    for j in t:
-        seg=chain[min(5,int(j))]
-        pts.append(np.array(seg.head.lerp(seg.tail,float(j-min(5,int(j)))))*32.)
-    pts=np.array(pts)
-    thickness=np.interp(t,[0,1,3,5.6,6],[2.1,2.3,2.,1.6,.25])
-    verts,faces,n=sweep(pts,thickness,thickness*.56,"scarf")
-    index=np.repeat(np.clip(t-.5,0,5),n)
-    weights={"Scarf"+str(j):np.maximum(0,1-np.abs(index-j)) for j in range(6)}
-    angle=np.tile(np.linspace(0,np.pi*2,n,endpoint=False),len(pts))
-    uv=np.column_stack((10+np.repeat(t,n)*6,150+3.42*np.cos(angle)))
-    return verts,faces,weights,uv
-
-
-def plait(row):
-    # Walk along the painted plait in the rear and side views. Its dark
-    # outline, changing widths, centreline and tie are authored per cell.
-    def span(d):
-        y,x=np.nonzero(row[d,:,:,3])
-        return [(k,min(x[y==k]),max(x[y==k])+1) for k in range(min(y),max(y)+1) if (y==k).any()]
-    rear=span(0)
-    side=span(2)
-    pts=[]
-    widths=[]
-    uv=[]
-    for j,(v,l,r) in enumerate(rear):
-        _,a,b=side[round((len(side)-1)*j/(len(rear)-1))]
-        x=32-(l+r)/2.
-        y=32-(a+b)/2.
-        z=(56-v-.5+DEPTH*y)/UP
-        pts.append([x,y,z])
-        widths.append((r-l)*.475)
-    pts=np.asarray(pts)
-    pts[:,1]+=2.6
-    pts[0]=[6.,5.,47.]
-    pts[1]=(pts[0]+pts[2])/2
-    widths=np.asarray(widths)
-    widths[0]=.65
-    widths[-1]=.25
-    v,q,n=sweep(pts,widths,widths*.86,'braid')
-    uv=sample_uv(v,np.zeros(len(v),int))
-    uv[:,1]+=192
-    mix=np.repeat(np.linspace(0,1,len(rear)),n)
-    return v,q,{"Head":1-mix,"Crest":mix},uv
-
+def mantle(m):
+    h="Chest"
+    if m.wren:
+        m.start("Shoulder mantle and brooch")
+        m.loft(h,SEA,[(0,0,230,87,48),(0,0,240,86,47),(0,0,254,76,44),
+            (0,0,271,56,39),(0,0,286,27,29)],.94,40)
+        m.loft(h,GOLD,[(0,0,224,87,47),(0,0,227,90,49),(0,0,237,89,49),
+            (0,0,239,87,48)],.92,40)
+        m.loft(h,MILK,[(0,0,266,37,38),(0,0,278,48,42),(0,0,289,43,39),
+                      (0,0,295,36,32)],.89)
+        for s in (-1,1):
+            m.sweep(h,MILK,[(s*2,-41,266,7,6),(s*18,-38,272,11,8),
+                            (s*33,-25,281,11,9),(s*38,2,289,7,7)])
+            m.sweep(h,GOLD,[(s*6,-44,265,4,3),(s*26,-47,246,6,4),
+                             (s*51,-41,233,6,4),(s*74,-28,230,5,4)])
+        m.sweep(h,"81422c",[(13,-45,257,8,4),(4,-51,239,8,4),(-11,-51,221,7,4)],e=.61)
+        m.sweep(h,"854025",[(34,13,279,6,4),(24,34,271,8,4),(0,49,241,8,4),(-14,48,224,8,4),(-28,37,209,8,4),(-42,18,193,8,4)])
+        m.oval(h,BUCKLE,(0,-46,264),(16,8,16))
+        m.oval(h,GOLD,(0,-52,264),(13,7,13))
+        m.oval(h,SUN,(-2,-58,267),(7,3,7))
+        m.finish()
+    else:
+        m.start("Scarf and knot")
+        m.loft(h,"ae1e2b",[(0,0,234,41,35),(0,0,240,55,42),(0,0,251,59,47),
+               (0,0,266,57,44),(0,0,274,40,34)])
+        m.sweep(h,"ea352e",[(-51,18,255,11,7),(-46,-18,263,13,8),
+                (-23,-42,252,14,9),(8,-47,248,12,8),
+                (39,-35,255,12,9),(55,-7,264,10,7)],(0,0,1))
+        m.oval(h,"c82431",(-42,29,250),(23,21,20),.85)
+        m.finish()
+        m.start("Two scarf tails")
+        for key,n,path,color in [
+            ("Scarf",6,[(-37,27,247,8,5),(-62,46,246,13,6),
+                (-88,73,258,17,6),(-119,107,259,17,5),(-140,128,243,15,4),
+                (-143,142,222,4,2)],"dc2927"),
+            ("Fold",4,[(-38,23,244,7,6),(-60,40,224,12,5),
+                (-88,76,219,14,6),(-108,103,205,15,5),(-104,114,181,5,1)],"b52132")]:
+            def scarf(x,y,z):
+                q=mix((y-x)*.5,34,(path[-1][1]-path[-1][0])*.5-2)*(n-1)
+                return {key+str(k):max(0.,1-abs(q-k)) for k in range(n)}
+            m.sweep(scarf,color,path,(1,1,0),steps=6,e=.69)
+        m.finish()
 
 def build(arm,i):
-    name=NAMES[i]
-    sheets=load(i)
-    art=np.stack([dye(row) for row in sheets])
-    # Reserve a strip for the wind tail, isolated from the tunic behind it.
-    stripe=(["481931","9b2531","d82d35","f14936","fc7446","f14936","a92931","621932"],
-            ["211530","153245","195160","1d7884","52afa2","27929b","195160","163147"])[i]
-    for j,c in enumerate(stripe):
-        art[2,0,18+j,:,:3]=list(bytes.fromhex(c))
-    art[2,0,18:26,42:44,:3]=[248,179,72]
-    sleeve(art,i)
-    mat=material(name,art)
-    act=bpy.data.actions["WalkStart"]
-    arm.animation_data_create()
-    arm.animation_data.action=act
-    arm.animation_data.action_slot=act.slots[0]
-    bpy.context.scene.frame_set(0)
-    bpy.context.view_layer.update()
-    pieces=[]
-    for key,v,q,w,kind in fit(sheets[1],sheets[0],i):
-        pieces.append(attach(arm,mat,art,name+" • "+key,v,q,w,kind))
-    v,q,w,uv=scarf(arm,i)
-    pieces.append(attach(arm,mat,art,name+" • Wind tail",v,q,w,"scarf",uv))
-    if i:
-        v,q,w,uv=plait(sheets[3])
-        pieces.append(attach(arm,mat,art,name+" • Plait",v,q,w,"braid",uv))
+    arm.animation_data_clear()
+    study=Study(arm,i)
+    face(study)
+    hair(study)
+    limbs(study)
+    uniform(study)
+    mantle(study)
     arm.animation_data_clear()
     for b in arm.pose.bones: b.matrix_basis=Matrix.Identity(4)
-    return pieces
+    return study.objects
