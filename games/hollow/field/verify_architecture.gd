@@ -13,6 +13,30 @@ func check(ok: bool, message: String) -> void:
     errors += 1
     push_error(message)
 
+# Compare a normal render against the bare model. The old woodland covered
+# an entire outbuilding even though its collider and route both existed.
+func check_sightlines(field: FieldController) -> void:
+    var town := field.village
+    for house in town.houses.get_children(): house.hide()
+    for house: MeshInstance3D in town.houses.get_children():
+        house.show()
+        field.route.arrive(Vector2(house.position.x,house.position.z+37),0)
+        field.refresh()
+        var samples := []
+        for bare in [false,true]:
+            town.paint.set_shader_parameter("study",bare)
+            for frame in 2: await RenderingServer.frame_post_draw
+            var image := town.view.get_texture().get_image()
+            var count := 0
+            for y in range(0,image.get_height(),4):
+                for x in range(0,image.get_width(),4):
+                    if image.get_pixel(x,y).a>.5: count+=1
+            samples.append(count)
+        check(samples[1]>100 and samples[0]>=.70*samples[1],"Clear view from the lane at "+house.name)
+        house.hide()
+    town.paint.set_shader_parameter("study",false)
+    for house in town.houses.get_children(): house.show()
+
 func run() -> void:
     if DisplayServer.get_name()=="headless":
         push_error("This check requires a display driver.")
@@ -60,6 +84,11 @@ func run() -> void:
     r.arrive(Vector2(1768,881),0)
     field.refresh()
     check(town.behind(r.point) and field.cover.material.get_shader_parameter("behind_roof"),"Roof covers Kestrel from the rear")
+    await check_sightlines(field)
+    var guide := r.journey.guide
+    for yard in [Vector2(795,1498),Vector2(1941,1456)]:
+        var entry := guide.nearest(Vector2(1188,1357))
+        check(r.can_stand(yard,false) and not guide.grid.get_id_path(entry,guide.nearest(yard)).is_empty(),"Reach yard at "+str(yard))
     var window: WeakRef = weakref(town.view)
     r.travel("orchard_row")
     field.refresh()

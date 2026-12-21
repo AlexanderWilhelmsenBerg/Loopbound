@@ -93,6 +93,7 @@ function bake(key,area,journal=false){
     clearing(1210,815,1015,641,1);clearing(1140,910,327,229);
     clearing(1276,343,260,111);clearing(1785,991,208,134);
     clearing(563,756,195,147,1);
+    clearing(824,1490,206,109,1);clearing(1934,1390,165,156,1);
   }else{
     // Keep the inner lanes traversable up to the palisade. Leave the
     // surrounding woodland dense, including the stepped corners.
@@ -446,8 +447,8 @@ function bake(key,area,journal=false){
     prop("wooden-bench",1547,475,1.85);
     prop("market-handcart",720,1285,1.69);
     prop("mill-cart-mended",429,1135,1.72);
-    // The cart shed belongs to the same kit as the village houses.
-    prop("cart-empty",970,1485,1.13);pile(1081,1470);
+    // Keep the empty cart beside the shed, clear of the new path.
+    prop("cart-empty",974,1464,.91);pile(1081,1470);
     pile(727,1063);pile(1843,1196);box(1406,861,"produce-crate");
     box(954,1066,"produce-crate");box(982,1071,"produce-crate");
     for(const [x,y] of [[1052,1308],[1306,1315],[1087,576],[1233,589],[1899,949],[1661,623],[729,649],[629,966],[1942,676]])lantern(x,y);
