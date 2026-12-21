@@ -239,6 +239,46 @@ func copse(umber: bool) -> void:
         block(x-2,h+3,z+1,2,1,2,0xffebb5)
         block(x+2,h+1,z+h*.4,1.5,1.5,1,0xffedba)
 
+# Exposed shelves with a broken crown and lichens. Model at 64 by 48,
+# then vary their proportions at the heel instead of scaling the texture.
+func outcrop() -> void:
+    const BASALT := [0x293443,0x354352,0x48536a,0x5f6876,0x777e83,0x939795,0xadaf9b]
+    const MOSS := [0x315236,0x4b7438,0x70963c,0x9fbb47,0xc1cf52]
+    for chunk in 3:
+        var anchor: Vector3 = [Vector3(-4,0,-15),Vector3(17,0,-8),Vector3(-19,0,-4)][chunk]
+        var radius: float = [25,15,12][chunk]
+        var height: float = [46,30,21][chunk]
+        var ring: Array[Vector3] = []
+        for i in 8:
+            var angle := i*TAU/8.+.29
+            ring.append(Vector3(cos(angle),0,sin(angle)*.75)*radius*rng.randf_range(.89,1.09))
+        var base := ring.duplicate()
+        for course in 5:
+            var crown: Array[Vector3] = []
+            for i in 8:
+                var v: Vector3 = ring[i]*[.94,.84,.88,.71,.62][course]
+                v.x -= course*.9
+                v.y = height*[.35,.42,.48,.89,1.][course]+ring[i].x*.13+rng.randf_range(-1.4,1.4)
+                crown.append(v)
+            for i in 8:
+                var j := (i+1)%8
+                var tint: int = BASALT[clampi([2,4,1,3,5][course]+rng.randi_range(-1,1),0,6)]
+                if course==4 and i%3: tint=MOSS[1+i%2]
+                face(anchor+base[i],anchor+base[j],anchor+crown[j],anchor+crown[i],tint)
+                if course==4:
+                    var tip := anchor+Vector3(0,height+1,0)
+                    face(anchor+crown[i],anchor+crown[j],tip,tip,MOSS[2+i%3] if i%4 else BASALT[6])
+            base = crown
+        for i in 15:
+            var x := rng.randf_range(-.53,.26)*radius
+            var z := rng.randf_range(-.25,.42)*radius
+            var sprig := anchor+Vector3(x,height+1+x*.13,z)
+            cuboid(sprig,Vector3(4,3,4),MOSS[rng.randi_range(1,4)])
+            if i%4==1:
+                for side in [-1,1]:
+                    var leaf := sprig+Vector3(4*side,rng.randf_range(4,9),0)
+                    face(sprig,leaf+Vector3.LEFT,leaf+Vector3.UP,leaf+Vector3.RIGHT,MOSS[3+i%2])
+
 func build(kind: String,span := 0.,step := 0.) -> ArrayMesh:
     rng.seed = 419+kind.hash()
     st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -247,6 +287,13 @@ func build(kind: String,span := 0.,step := 0.) -> ArrayMesh:
         "sign","inn","shield","lantern-post": waymark(kind)
         "oak-barrel","bollard": roundwood(kind)
         "wheat": grain()
+        "outcrop": outcrop()
+        "banister":
+            post(0,34,7)
+            for h in [11,26]:
+                block(0,h,span/.64*.5,5,5,span/.64+1,WOOD[3])
+                block(0,h+3,span/.64*.5,5,1,span/.64+1,WOOD[4])
+            block(0,30,0,10,4,10,WOOD[2])
         "chanterelle","flycap": copse(kind=="chanterelle")
         "grey","bay": horse(kind=="grey")
         "shipping-crate":

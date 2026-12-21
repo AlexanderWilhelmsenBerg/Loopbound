@@ -1,4 +1,4 @@
-# Build six rigged Bellhollow residents and render their six-frame field sheet.
+# Build six rigged residents. Render an optional rig study away from the finished field art.
 import bpy, math, sys, mathutils, tempfile
 from pathlib import Path
 
@@ -737,7 +737,7 @@ def setup_render():
     return s
 
 
-def render_sheet():
+def render_sheet(path):
     s = setup_render()
     pixels = [0.0] * (384 * 384 * 4)
     with tempfile.TemporaryDirectory(prefix="resident-render-", dir=str(OUT)) as temp:
@@ -763,7 +763,7 @@ def render_sheet():
     assert len(pixels) == 384 * 384 * 4
     img = bpy.data.images.new("Bellhollow residents", width=384, height=384, alpha=True, float_buffer=False)
     img.pixels.foreach_set(pixels)
-    img.filepath_raw = str(OUT / "villagers.png")
+    img.filepath_raw = str(path)
     img.file_format = "PNG"
     img.save()
     bpy.data.images.remove(img)
@@ -783,8 +783,10 @@ def main():
             o.hide_render = True
     if "--render-only" not in sys.argv:
         export_all()
-    render_sheet()
-    print("SHEET", OUT / "villagers.png")
+    if "--render-only" in sys.argv or "--render-study" in sys.argv:
+        path = Path(tempfile.gettempdir()) / "bellhollow-rig-study.png"
+        render_sheet(path)
+        print("SHEET", path)
 
 
 if __name__ == "__main__":

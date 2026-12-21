@@ -9,6 +9,8 @@ static var quests: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
 var guide := preload("res://field/guide.gd").new()
 var terrain_mask: Texture2D
 var ground: Image
+var heights: Image
+var height_texture: Texture2D
 var extent := MAP_SIZE
 var area := HOLLOW
 var visited: Array[String] = []
@@ -37,6 +39,11 @@ func enter(key: String) -> Vector2:
     radii.clear()
     terrain_mask = null
     ground = null
+    heights = null
+    height_texture = null
+    if key=="village_bellhollow":
+        height_texture = load("res://field/places/village_bellhollow-height.png")
+        heights = height_texture.get_image()
     guide.build(null)
     extent = MAP_SIZE
     if areas[key].has("size"):
@@ -51,6 +58,16 @@ func enter(key: String) -> Vector2:
             radii.append(road[0]*3.0)
     return location(key,areas[key].spawn)
 
+func elevation_at(heel: Vector2) -> float:
+    if not heights: return 0.
+    # Match the linear sampler and the half-texel offset in terrain.gdshaderinc.
+    var p := (heel/4.-Vector2(.5,.5)).clamp(Vector2.ZERO,Vector2(heights.get_size())-Vector2.ONE)
+    var a := Vector2i(p)
+    var b := (a+Vector2i.ONE).min(heights.get_size()-Vector2i.ONE)
+    var top := lerpf(heights.get_pixelv(a).r,heights.get_pixel(b.x,a.y).r,p.x-a.x)
+    var bottom := lerpf(heights.get_pixel(a.x,b.y).r,heights.get_pixelv(b).r,p.x-a.x)
+    return 255.*lerpf(top,bottom,p.y-a.y)
+
 func district(p: Vector2) -> String:
     if area=="orchard_row":
         if p.y>1000 and p.x<1440: return "Orchard Row"
@@ -59,20 +76,23 @@ func district(p: Vector2) -> String:
         if p.x<2820: return "Creek Ford"
         return "Fallen Oak"
     if area=="village_bellhollow":
-        if p.y>1550:
-            if p.x<690: return "Mill Quay"
-            if p.x>1510 and p.x<2040 and p.y<1780: return "The Stables"
-            return "Southfields"
+        if p.y<1510:
+            if p.x<1510: return "Granary Rise" if p.y<650 else "Northfields"
+            return "High Lane" if p.x<2640 else "Eastwood"
+        if p.x<700 and p.y>2858: return "Mill Quay"
+        if p.y>2894:
+            if p.x>1510 and p.x<2040 and p.y<3124: return "The Stables"
+            return "South Common"
         if p.x>2320:
-            if p.x>2860 and absf(p.y-846)<120: return "East Gate"
-            if p.y>978 and p.y<1115: return "Swallow Lane"
+            if p.x>2860 and absf(p.y-2190)<120: return "East Gate"
+            if p.y>2322 and p.y<2459: return "Swallow Lane"
             return "Rag Row"
-        if p.y<413: return "Barracks" if p.x>1720 else "Watch Yard"
-        if p.x>1920 and p.y<749: return "The Copper Bell"
+        if p.y<1757: return "Barracks" if p.x>1720 else "Watch Yard"
+        if p.x>1920 and p.y<2093: return "The Copper Bell"
         if p.x<688: return "Millbank"
-        if p.x>1515: return "Smiths’ Row" if p.y>821 else "Archive Lane"
-        if p.y<690: return "Bell Loft"
-        if p.y>1183: return "South Gate"
+        if p.x>1515: return "Smiths’ Row" if p.y>2165 else "Archive Lane"
+        if p.y<2034: return "Bell Loft"
+        if p.y>2527: return "South Gate"
         return "Bellhollow"
     if area=="bandit_camp":
         if p.y<611 and p.x>1326 and p.x<1916: return "Captain’s Court"

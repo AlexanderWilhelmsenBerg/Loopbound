@@ -207,7 +207,17 @@ func hollow_center() -> Vector2:
     var padding := Vector2(309,186)
     return route.point.clamp(padding,Route.SIZE-padding)
 
+func map_frame(area: String) -> Rect2:
+    var rect := Rect2(345,98,206,124)
+    if area=="village_bellhollow":
+        var dims: Array = route.journey.areas[area].size
+        var width := roundf(rect.size.y*dims[0]/dims[1])
+        rect.position.x += floorf((rect.size.x-width)*.5)
+        rect.size.x = width
+    return rect
+
 func draw_map_marks(area: String, here: bool) -> void:
+    var frame := map_frame(area)
     var j := route.journey
     var hollow := area==Route.Journey.HOLLOW
     var world := Rect2(hollow_center()-Vector2(309,186),Vector2(618,372)) if hollow else Rect2(0,35,1080,650)
@@ -223,7 +233,7 @@ func draw_map_marks(area: String, here: bool) -> void:
             for i in range(0,j.guide.leg.size(),4):
                 var waypoint := j.guide.leg[i]
                 if not world.has_point(waypoint) or not j.open_trail(waypoint): continue
-                var dot := (Vector2(345,98)+(waypoint-world.position)/world.size*Vector2(206,124)).round()
+                var dot := (frame.position+(waypoint-world.position)/world.size*frame.size).round()
                 draw_circle(dot,1.2,INK)
                 draw_circle(dot,.75,GOLD)
     if here:
@@ -233,7 +243,7 @@ func draw_map_marks(area: String, here: bool) -> void:
     for key in marks:
         var p: Vector2 = marks[key]
         if not world.has_point(p): continue
-        var pos := (Vector2(345,98)+(p-world.position)/world.size*Vector2(206,124)).round()
+        var pos := (frame.position+(p-world.position)/world.size*frame.size).round()
         if key=="hero":
             draw_circle(pos,5,INK)
             draw_circle(pos,4,Color("fff6d2"))
@@ -323,7 +333,7 @@ func _draw() -> void:
         var crop := Vector2(206,124)
         var center := texture_size*.5 if item!=Route.Journey.HOLLOW else hollow_center()
         var zoom := 3.0 if item==Route.Journey.HOLLOW else texture_size.x/crop.x
-        draw_texture_rect_region(thumbnail,Rect2(345,98,206,124),Rect2(center-crop*zoom*.5,crop*zoom))
+        draw_texture_rect_region(thumbnail,map_frame(item),Rect2(center-crop*zoom*.5,crop*zoom))
         if item=="orchard_row":
             # Keep the unvisited end of the chase out of the ledger.
             var reveal := 0.38

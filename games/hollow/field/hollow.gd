@@ -159,7 +159,7 @@ func show_area() -> void:
         tree.visible = home
     var ext := ".png" if key=="wizard_tower_inner" else ".webp"
     var art: Texture2D = GROUND if home else load("res://field/places/"+key+ext)
-    land.enter(key,art,Route.MASK if home else route.journey.terrain_mask,Route.SIZE if home else route.journey.extent)
+    land.enter(key,art,Route.MASK if home else route.journey.terrain_mask,Route.SIZE if home else route.journey.extent,route.journey.height_texture)
     if cover.visible:
         cover.texture = art
         for site in route.journey.areas[key].sites.keys()+workers.keys():

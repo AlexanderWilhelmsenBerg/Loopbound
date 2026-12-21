@@ -29,7 +29,7 @@ func difference(a: Image,b: Image,rect: Rect2i) -> float:
     return delta/rect.get_area()
 
 func sky_and_water() -> void:
-    var p := Vector2(304,1753)
+    var p := Vector2(304,3097)
     var sky := field.lighting.sky
     for t in [2.,182.]:
         var lit := await sample(p,t)
@@ -61,9 +61,9 @@ func town() -> void:
     var r := field.route
     r.travel("village_bellhollow")
     field.refresh()
-    for v in [Vector2(1188,1542),Vector2(2894,900),Vector2(2630,1050),Vector2(304,1753)]:
+    for v in [Vector2(1188,2886),Vector2(2894,2244),Vector2(2630,2394),Vector2(304,3097)]:
         check(r.can_stand(v,false),"Open gate, alley or pier at "+str(v))
-    for v in [Vector2(1080,1542),Vector2(3002,900),Vector2(1450,1805),Vector2(1675,1683),Vector2(330,1630)]:
+    for v in [Vector2(1080,2886),Vector2(3002,2244),Vector2(970,788),Vector2(1675,3027),Vector2(330,2974)]:
         check(not r.can_stand(v,false),"Solid pillar, field, horse or river at "+str(v))
     for site in field.RESIDENTS:
         var p: Vector2 = r.journey.sites[site]
@@ -91,12 +91,17 @@ func town() -> void:
             var next := sheet.get_region(Rect2i(col*64,y*64,64,64))
             check(next.get_data()!=frame.get_data(),"Idle motion, row "+str(y))
             frame = next
-    await sample(Vector2(2100,705),4.)
-    await sample(Vector2(1799,1751),4.)
+    await sample(Vector2(2100,2049),4.)
+    await sample(Vector2(1799,3095),4.)
+    await sample(Vector2(602,2950),4.)
+    var plants := await sample(Vector2(975,692),2.)
     var kit := field.village.scenery.meshes
-    for name in ["wooden-bench","sign","wheat","grey","bay","gate"]:
+    for name in ["wooden-bench","sign","wheat","grey","bay","gate","outcrop"]:
         check(kit.has(name) and kit[name].get_aabb().size.z>=3,"Solid geometry for "+name)
-    var plants := await sample(Vector2(1420,1712),2.)
+    var has_rail := false
+    for mesh_name: String in kit:
+        if mesh_name.begins_with("banister") and kit[mesh_name].get_aabb().size.z>55: has_rail = true
+    check(has_rail,"Timber rails follow the long stair")
     var stage := field.stage
     var a := stage.view.get_texture().get_image()
     for mat in stage.scenery.materials: mat.set_shader_parameter("clock",3.)

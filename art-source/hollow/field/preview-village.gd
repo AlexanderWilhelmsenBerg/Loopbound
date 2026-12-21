@@ -5,16 +5,19 @@ const Controller := preload("res://field/hollow.gd")
 const TOWN := "village_bellhollow"
 # Map, name, heels, heading, seconds on sky clock, frame count, held input ticks.
 const SHOTS := [
-    [TOWN,"inn",Vector2(2058,719),2,2.,80,43],
-    [TOWN,"watch",Vector2(1995,360),2,23.,52,16],
-    [TOWN,"alley",Vector2(2416,1054),2,46.,80,46],
-    [TOWN,"east",Vector2(2895,973),0,58.,62,32],
-    [TOWN,"stable",Vector2(1660,1743),2,65.,104,74],
-    [TOWN,"grain",Vector2(1205,1934),0,87.,91,52],
+    [TOWN,"inn",Vector2(2058,2063),2,2.,80,43],
+    [TOWN,"watch",Vector2(1995,1704),2,23.,52,16],
+    [TOWN,"alley",Vector2(2416,2398),2,46.,80,46],
+    [TOWN,"east",Vector2(2895,2317),0,58.,62,32],
+    [TOWN,"stable",Vector2(1660,3087),2,65.,104,74],
+    [TOWN,"grain",Vector2(702,925),2,36.,74,33],
+    [TOWN,"granary",Vector2(732,722),0,24.,94,69],
+    [TOWN,"harvest",Vector2(429,492),2,22.,73,54],
+    [TOWN,"steps",Vector2(602,3066),0,50.,112,91],
     ["orchard_row","orchard",Vector2(746,1495),2,3.4,84,33],
     ["amulet_hollow","grove",Vector2(1910,1755),7,3.1,94,0],
-    [TOWN,"quay",Vector2(303,1754),7,53.,156,0],
-    [TOWN,"lanterns",Vector2(2103,733),1,195.,68,0]
+    [TOWN,"quay",Vector2(303,3098),7,53.,156,0],
+    [TOWN,"lanterns",Vector2(2103,2077),1,195.,68,0]
 ]
 
 func _initialize() -> void:

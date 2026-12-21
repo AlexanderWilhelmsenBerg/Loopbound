@@ -25,13 +25,17 @@ Follow the amulet clue, take cover and search the abandoned pack at Ember Camp. 
 
 ## Beyond the watch
 
-Read the [area plan](field-design.md) for the history, residents, landmarks and paths through each district. [Bellhollow](village-design.md) now covers 3,168 × 2,256 world pixels. The bandit camp covers 2,400 × 1,620 at the same zoom.
+Read the [area plan](field-design.md) for the history, residents, landmarks and paths through each district. [Bellhollow](village-design.md) now covers 3,456 × 3,600 world pixels, or 54 screens at the base zoom. The bandit camp covers 2,400 × 1,620 at the same zoom.
 
 [Watch a walk across the village and sunset at the quay](../../art-previews/hollow/field/village-day.mp4). The recording speeds up the sky at the quay. During play, a full day takes six minutes. The journal and the scenery freeze key **F** hold the sky. The clock only affects presentation.
 
-![The Southfields and the horse yard](../../art-previews/hollow/field/southfields.png)
+[See the Bellhollow overview](../../art-previews/hollow/field/bellhollow-overview.png) or compare the [two background studies](../../art-source/hollow/field/background-study.md) with the playable landscape.
 
-**From the Copper Bell**, walk east to the gate and follow the lane south to Rue’s washing line. Go north from the inn for the barracks. Cross the market south through the other gate for the wheat fields. Turn east past the farm cart for the stables, or follow the river west of the farmhouse to meet Ivo on the pier.
+![Nell at the northwest wheat terraces](../../art-previews/hollow/field/northfields.png)
+
+**From the Copper Bell**, walk east to the gate and follow the lane south to Rue’s washing line. Go north from the inn for the barracks. From Watch Yard, follow the northwestern lane up two flights of steps to Nell’s fields and the harvest barn. A longer loop through High Lane brings you back to the barracks. South Gate opens onto the stables and common. Follow the mill road south and descend the stone stair between the mossy rock shelves to find Ivo at the landing.
+
+![The stone stair down to Mill Quay](../../art-previews/hollow/field/quay-stairs.png)
 
 ![Moonlight at Mill Quay](../../art-previews/hollow/field/mill-quay.png)
 
@@ -97,7 +101,7 @@ godot --path games/hollow --resolution 1280x720 --script res://field/verify_arch
 
 ### Bellhollow exteriors
 
-[The Blender-compatible village](field/places/bellhollow.glb) has 39 placements sharing 16 meshes. The brush rebuilds it from [the building list](../../art-source/hollow/field/bellhollow.json) and [joinery.mjs](../../art-source/hollow/field/joinery.mjs). Each placement is `[type, sill x, sill y, scale]`. The model origin is at the street edge. Keep scale and depth in sync with the mask. The brush exports the [upright atlas and placements](../../art-source/hollow/field/scenery.mjs) with the terrain. Buildings and lifted props stay out of the ground painting. The journal uses a separate illustrated pass at the same coordinates.
+[The Blender-compatible village](field/places/bellhollow.glb) has 48 placements sharing 16 meshes. The brush rebuilds it from [the building list](../../art-source/hollow/field/bellhollow.json) and [joinery.mjs](../../art-source/hollow/field/joinery.mjs). Each placement is `[type, sill x, sill y, scale]`. The model origin is at the street edge. Keep scale and depth in sync with the mask. The brush exports the [upright atlas and placements](../../art-source/hollow/field/scenery.mjs) with the terrain. Buildings and lifted props stay out of the ground painting. The journal uses a separate illustrated pass at the same coordinates.
 
 The elevations use the existing village art for doors and shopfronts. Window glass, tile courses, lime plaster, masonry and timber share a nearest-filtered atlas. The pack step regenerates the GLB, so keep independent Blender edits in a separate file. Import the GLB in Blender to inspect the assembled town or select one building and enter local view.
 
@@ -105,9 +109,9 @@ The elevations use the existing village art for doors and shopfronts. Window gla
 
 [Prop recipes](field/prop_kit.gd) construct shared meshes for benches, railings, gates, waymarks, horses, grain, boats and smaller details. Tree crowns, hedges and stockades stand on upright planes. Edit their placements in [the district brush](../../art-source/hollow/field/districts.mjs) or [the woodland list](field/woodland.gd). Check the walking mask after moving a root. Place woodland trunks on existing solid ground.
 
-[Landform](field/landform.gd) projects the original art onto a subdivided ground mesh. Its [height function](field/terrain.gdshaderinc) follows the Hollow terraces and riverbanks. The [sky](field/sky.gd) moves opposing solar and lunar lights around the camera. Their direction controls slope shading, cast shadows and reflections. Water uses the mask on the large maps and the colour of the stream on the small paintings. Lanterns brighten at dusk. The ritual chamber stays sheltered.
+[Landform](field/landform.gd) projects the original art onto a subdivided ground mesh. Its [height function](field/terrain.gdshaderinc) follows the Hollow terraces and riverbanks. Bellhollow uses the [terrace brush](../../art-source/hollow/field/terraces.mjs) to bake one elevation sample every four pixels. The shader and the walking controller interpolate the same data. The quay is four units above the water, the market is on the middle slope and Granary Rise is over 200 units high. Each tier defines its stone face, clear stairs, handrails and collision limits together. The [sky](field/sky.gd) moves opposing solar and lunar lights around the camera. Their direction controls slope shading, cast shadows and reflections. Water uses the mask on the large maps and the colour of the stream on the small paintings. Lanterns brighten at dusk. The ritual chamber stays sheltered.
 
-The [six resident rigs](field/residents) share Kestrel’s 36 bones and his eight locomotion clips. Their [source](../../art-source/hollow/field/residents/build_residents.py) builds costumes and idle poses. Field rendering uses six 64 × 64 frames per resident. Keep the row order in `RESIDENTS` and heels at (32, 56). To rebuild, run from the repository root.
+The [six resident rigs](field/residents) share Kestrel’s 36 bones and his eight locomotion clips. Their [source](../../art-source/hollow/field/residents/build_residents.py) builds costumes and idle poses. [The Aseprite pass](../../art-source/hollow/field/residents) gives each actor six 64 × 64 field frames with painted costumes, faces and tools. Rebuilding the GLBs leaves these sprites untouched. Keep the row order in `RESIDENTS` and heels at (32, 56). To rebuild, run from the repository root.
 
 ```sh
 blender --background art-source/hollow/Kestrel.blend --python art-source/hollow/field/residents/build_residents.py
@@ -128,6 +132,9 @@ To regenerate the earlier exterior previews, append `-- "/absolute/path/to/an/em
 ```sh
 aseprite -b --script-param dir="$scratch" --script-param hero="$PWD/art-source/hollow/Kestrel.aseprite" --script "$PWD/art-source/hollow/field/field-cast.lua"
 cp "$scratch"/Wren.aseprite "$scratch"/Cast.aseprite art-source/hollow/field/
+cp "$scratch"/Neighbors.aseprite art-source/hollow/field/residents/
+cp "$scratch"/villagers.png games/hollow/field/residents/
+cp "$scratch"/line.png art-previews/hollow/field/cast.png
 cp "$scratch"/wren.png "$scratch"/wren-prone.png "$scratch"/people.png games/hollow/field/places/
 godot --headless --path games/hollow --import
 node art-source/hollow/field/check-quests.mjs

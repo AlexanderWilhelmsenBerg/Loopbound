@@ -30,7 +30,7 @@ void fragment() {
     float side=dot(n,normalize(vec3(-cast.x,cast.y,.7)));
     vec3 paint=ink.rgb*COLOR.rgb*(.94+.15*side);
     // Reclaimed tile patches and sooty plaster on Swallow Lane.
-    if(east>2310. && sill>720. && sill<1220.) {
+    if(east>2310. && sill>2064. && sill<2564.) {
         vec2 course=floor(UV*vec2(111.,148.));
         float patch=fract(sin(dot(course,vec2(45.2,9.13)))*745.1);
         vec3 old=mix(vec3(dot(paint,vec3(.3,.52,.18))),paint,.65);

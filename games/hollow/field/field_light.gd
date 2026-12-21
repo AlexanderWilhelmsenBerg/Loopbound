@@ -20,10 +20,10 @@ var sky := preload("res://field/sky.gd").new()
 var lanterns: Array[Vector2] = []
 var in_hollow := true
 var district := ""
-var hearth := Vector2(1770,931)
+var hearth := Vector2(1770,2275)
 const LAMPS := {
     "bandit_camp":[Vector4(1200,854,209,1.5),Vector4(1531,404,121,1.10),Vector4(1712,404,121,1.10)],
-    "village_bellhollow":[Vector4(1770,906,131,1.23),Vector4(1087,546,110,.85),Vector4(1233,559,110,.85)]
+    "village_bellhollow":[Vector4(1770,2250,131,1.23),Vector4(1087,1890,110,.85),Vector4(1233,1903,110,.85)]
 }
 
 func _ready() -> void:

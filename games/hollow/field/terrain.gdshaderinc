@@ -1,5 +1,7 @@
 uniform sampler2D terrain : source_color, filter_nearest, repeat_disable;
 uniform vec2 size_px;
+uniform bool bellhollow;
+uniform sampler2D relief : filter_linear, repeat_disable;
 uniform float rise;
 uniform bool hollow;
 uniform float clock;
@@ -8,6 +10,7 @@ uniform vec4 shine; // reflection x, y, moon fraction, visibility
 varying vec3 ground;
 
 float hill(vec2 p) {
+    if(bellhollow) return 255.*textureLod(relief,p/size_px,0.).r;
     float a=sin(p.x*.009+p.y*.005)*12.+cos(p.y*.012-p.x*.004)*11.;
     float ledge=smoothstep(-.25,.75,sin(p.y*.018+sin(p.x*.019)*.52));
     if(hollow) {
@@ -28,9 +31,10 @@ void vertex() {
     float h=hill(p);
     #ifdef NATIVE_MASK
     // Hold the basin flat, then feather the bank over the next grid row.
-    if(textureLod(surfaces,p/size_px,0.).g>.87) h=-14.*rise;
+    if(textureLod(surfaces,p/size_px,0.).g>.87) h=bellhollow ? 0. : -14.*rise;
     #endif
-    VERTEX.y=h-hill(CAMERA_POSITION_WORLD.xz);
+    // Use the full grade for light and a shallow perspective for heel registration.
+    VERTEX.y=(h-hill(CAMERA_POSITION_WORLD.xz))*(bellhollow ? .32 : 1.);
     ground=vec3(p.x,h,p.y);
     UV=p/size_px;
 }

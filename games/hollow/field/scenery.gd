@@ -54,9 +54,11 @@ func spawn(i: int) -> MeshInstance3D:
     var a: Array = props[i]
     var kind: String = a[0]
     var name := kind+str(a[3])+":"+str(a[4]) if kind=="rail" else kind
+    if kind=="banister": name+=str(a[3])
     var upright: bool = plan.atlas.has(kind)
     if not meshes.has(name):
         if upright: meshes[name] = card(kind)
+        elif kind=="banister": meshes[name] = kit.build(kind,a[3])
         elif kind=="rail": meshes[name] = kit.build(kind,a[3],a[4])
         else: meshes[name] = kit.build(kind)
     var node := MeshInstance3D.new()
@@ -68,6 +70,9 @@ func spawn(i: int) -> MeshInstance3D:
         node.scale = Vector3(-a[3] if a[6] else a[3],a[4],1.)
     else:
         node.rotation.x = -acos(.64)
+        if kind=="outcrop":
+            node.scale = Vector3(a[3]/64.,a[4]/48.,1.)
+            if int(a[2])%2: node.scale.x *= -1
         if kind=="grey": node.scale.x = -1
         if kind=="wooden-bench": node.rotate_object_local(Vector3.UP,.20 if a[1]<1800 else -.23)
     root.add_child(node)
@@ -117,6 +122,7 @@ func shadows(canvas: Node2D,bounds: Rect2,sun: Vector2,opacity: float) -> void:
             canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
         elif kind!="wheat" and kind!="skiff":
             var box: AABB = live[i].get_aabb()
+            if kind=="outcrop": box.size *= live[i].scale.abs()
             var u := Vector2(box.size.x*.49,0)
             var v := sun*box.size.y
             if kind=="gate":

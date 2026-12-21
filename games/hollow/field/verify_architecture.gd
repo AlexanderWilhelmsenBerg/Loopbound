@@ -49,7 +49,7 @@ func run() -> void:
     field.demo = true
     var r := field.route
     r.travel("village_bellhollow")
-    r.arrive(Vector2(534,435),2)
+    r.arrive(Vector2(534,1779),2)
     field.refresh()
     var town := field.village
     var models := {}
@@ -59,8 +59,8 @@ func run() -> void:
         var box := house.get_aabb()
         check(box.size.y>45 and box.size.z>40 and box.position.z < -32,"Depth on "+house.name)
         check(not r.can_stand(Vector2(base.x,base.z-14),false),"Solid sill at "+house.name)
-    check(models.size()==16 and town.footprints.size()==39,"All models and instances present")
-    for p in [Vector2(1547,471),Vector2(2144,658)]:
+    check(models.size()==16 and town.footprints.size()==48,"All models and instances present")
+    for p in [Vector2(1547,1815),Vector2(2144,2002)]:
         check(not r.can_stand(p,false),"Bench footprint "+str(p))
     var cottage := town.houses.get_node("west-cottage_712") as MeshInstance3D
     for x in [534,712,890]:
@@ -72,24 +72,24 @@ func run() -> void:
         for frame in 3: await RenderingServer.frame_post_draw
         var sill := town.lens.unproject_position(cottage.global_position)
         var rear := town.lens.unproject_position(cottage.to_global(Vector3(0,0,-58)))
-        check((town.bounds.position+sill).distance_to(Vector2(712,380))<.2,"Sill stays anchored")
+        check((town.bounds.position+sill).distance_to(Vector2(712,1724))<.2,"Sill stays anchored")
         var offset := rear.x-sill.x
         var side := signi(x-712)
         check(absf(offset)<1 if side==0 else side*offset>18,"Left, front and right in turn")
         var image := town.view.get_texture().get_image()
         check(image.get_pixelv(Vector2i(sill)-Vector2i(0,20)).a>.9,"Facade visible in the building pass")
         check(image.get_pixelv(Vector2i(sill)+Vector2i(0,19)).a<.1,"Street stays transparent")
-    r.arrive(Vector2(1770,1018),0)
+    r.arrive(Vector2(1770,2362),0)
     field.refresh()
     check(not town.behind(r.point) and not town.behind(field.person_position("poll")),"Unobstructed forge conversation")
-    check(town.hearth.distance_to(Vector2(1766,930))<6,"Forge lamp follows the firebox")
-    r.arrive(Vector2(1768,881),0)
+    check(town.hearth.distance_to(Vector2(1766,2274))<6,"Forge lamp follows the firebox")
+    r.arrive(Vector2(1768,2225),0)
     field.refresh()
     check(town.behind(r.point) and field.cover.material.get_shader_parameter("behind_roof"),"Roof covers Kestrel from the rear")
     await check_sightlines(field)
     var guide := r.journey.guide
-    for yard in [Vector2(795,1498),Vector2(1941,1456)]:
-        var entry := guide.nearest(Vector2(1188,1357))
+    for yard in [Vector2(795,2842),Vector2(1941,2800)]:
+        var entry := guide.nearest(Vector2(1188,2701))
         check(r.can_stand(yard,false) and not guide.grid.get_id_path(entry,guide.nearest(yard)).is_empty(),"Reach yard at "+str(yard))
     var window: WeakRef = weakref(town.view)
     r.travel("orchard_row")
@@ -103,6 +103,6 @@ func run() -> void:
     check(not r.can_stand(Vector2(1101,869),false),"Cookfire bench remains solid")
     r.travel("village_bellhollow")
     field.refresh()
-    check(field.village!=null and field.village.houses.get_child_count()==39,"Re-enter Bellhollow")
+    check(field.village!=null and field.village.houses.get_child_count()==48,"Re-enter Bellhollow")
     print("Bellhollow perspective checks, failures: ",errors)
     quit(1 if errors else 0)

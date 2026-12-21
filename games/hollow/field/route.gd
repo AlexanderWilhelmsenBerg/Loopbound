@@ -121,7 +121,7 @@ func projected() -> Vector2:
     return point + Vector2.DOWN * sag(point.x) if upper else point
 
 func elevation() -> float:
-    if not in_hollow(): return 0.0
+    if not in_hollow(): return journey.elevation_at(point)
     if upper:
         return HEIGHT - sag(point.x)
     if point.y < 640:

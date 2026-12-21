@@ -6,7 +6,7 @@ This is the design brief for the Godot field, building on [Act I](../../docs/sto
 
 The existing field camera shows 640 × 360 world pixels. Keep Kestrel at his current size. The [Sea of Stars traversal references](https://sabotagestudio.com/presskits/sea-of-stars/#screenshots) suggest framing a destination past a foreground silhouette, making height readable and letting paths bend around a landmark before meeting again. Use Loopbound's art pieces and original geography.
 
-Bellhollow now covers 3,168 × 2,256 world pixels, about 31 camera views. The camp covers 2,400 × 1,620, about 17 views. Connect the five approach scenes in a single 3,840 × 1,872 landscape. Roads, solid objects and the playable verges must agree. Leave walking space in front of entrances. Draw nearer branches and roofs over the party, letting the player see through obstructions.
+Bellhollow now covers 3,456 × 3,600 world pixels, equal to 54 camera views. The camp covers 2,400 × 1,620, about 17 views. Connect the five approach scenes in a single 3,840 × 1,872 landscape. Roads, solid objects and the playable verges must agree. Leave walking space in front of entrances. Draw nearer branches and roofs over the party, letting the player see through obstructions.
 
 ## The orchard road
 

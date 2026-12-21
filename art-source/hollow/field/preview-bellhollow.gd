@@ -19,7 +19,7 @@ func start() -> void:
             journey.complete(step)
             if step.has("to"): route.travel(step.to)
     assert(journey.area=="village_bellhollow" and journey.target().site=="serah")
-    route.arrive(Vector2(2050,687),0)
+    route.arrive(Vector2(2050,2031),0)
     field.refresh()
     var args := OS.get_cmdline_user_args()
     if not args.is_empty() and args[0].is_absolute_path():
@@ -36,14 +36,14 @@ func record(field: Field, folder: String) -> void:
     for i in 4: await RenderingServer.frame_post_draw
     var shot := root.get_texture().get_image()
     shot.save_png(folder.path_join("tavern.png"))
-    field.route.arrive(Vector2(1770,1018),0)
+    field.route.arrive(Vector2(1770,2362),0)
     field.refresh()
     for i in 3: await RenderingServer.frame_post_draw
     root.get_texture().get_image().save_png(folder.path_join("bellhollow.png"))
     await elevations(field.village.houses,folder)
     field.hud.hide()
     var frame := 0
-    for lane: Vector3i in [Vector3i(529,435,916),Vector3i(1520,1035,2005),Vector3i(1660,865,2130)]:
+    for lane: Vector3i in [Vector3i(529,1779,916),Vector3i(1520,2379,2005),Vector3i(1660,2209,2130)]:
         field.route.arrive(Vector2(lane.x,lane.y),2)
         field.elapsed = 1.8
         for tick in 270:

@@ -23,11 +23,13 @@ func _ready() -> void:
     tile.material_override = paint
     texture = view.get_texture()
 
-func enter(key: String,art: Texture2D,mask: Texture2D,extent: Vector2) -> void:
+func enter(key: String,art: Texture2D,mask: Texture2D,extent: Vector2,heights: Texture2D = null) -> void:
     var native := mask!=null
     paint.shader = preload("res://field/canopy.gdshader") if native else preload("res://field/trail.gdshader")
     paint.set_shader_parameter("terrain",art)
     paint.set_shader_parameter("size_px",extent)
+    paint.set_shader_parameter("bellhollow",heights!=null)
+    paint.set_shader_parameter("relief",heights)
     var lift: float = {"amulet_hollow":1.4,"village_bellhollow":.34,"bandit_camp":.63,
         "slate_quarry":1.5,"ridge_beacon":1.6,"wizard_tower_inner":0.}.get(key,1.)
     paint.set_shader_parameter("rise",lift)

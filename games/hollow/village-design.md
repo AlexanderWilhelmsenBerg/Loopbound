@@ -15,8 +15,14 @@ Build them on the existing humanoid skeleton. Their personal details should read
 
 ## Walk
 
-Take cues from [Brisk’s branching port streets](https://www.digitaltq.com/port-town-of-brisk-sea-of-stars-walkthrough-part-4) and [Rippletide’s working docks](https://gamefaqs.gamespot.com/switch/204212-octopath-traveler/faqs/76066/coastlands-towns). Bells and market awnings orient the centre. The public route connects the inn, barracks, dock and gates. A tight back alley through the poor quarter rejoins the main route. Beyond the gate, stables and fenced wheat plots open out into farmland. Let players return to the market by another lane.
+Take cues from [Brisk’s branching port streets](https://www.digitaltq.com/port-town-of-brisk-sea-of-stars-walkthrough-part-4) and [Rippletide’s working docks](https://gamefaqs.gamespot.com/switch/204212-octopath-traveler/faqs/76066/coastlands-towns). Bells and market awnings orient the centre. The public route connects the inn, barracks, dock and gates. A tight back alley through the poor quarter rejoins the main route. The south gate opens onto the horse common. The wheat terraces lie northwest of the watch. The upper lane loops back to the barracks.
 
 ## Depth and time
 
 Lift field scenery without losing foot registration, including upright fences and stockade sections. Let trees and props stand in front of the party. Give wheat patches physical depth and wind. Forest detail includes moss, mushrooms and passing birds. The unseen sky clock is local to the JRPG session. It drives shadows, reflections, night colour and lamplight, with no deadline or quest consequences. Hold it during the journal and freeze. Check multiple times of day, solid objects, every new stop, both main gates, stockade access, earlier quest routes, and the existing camera, touch and lighting tests.
+
+## From the high fields to the river
+
+The visual design pass (30) and cross-lane implementation (40) keep the old town's routes, exterior doors, quest facts and time rules. From the new northwest granary a player can descend through two wheat terraces, cross the Watch Yard to the existing market, then follow the mill road down the long quay stair to Ivo. A second path loops through the upland cottages. South Gate leads to the horse common. Nell and the harvest carts move with the crop. The raised banks and walls must stop feet while the treads and the landing carry them.
+
+Use one authored height field for the ground mesh and movement. Keep the art studies separate from the shipping map. Judge each resident at field scale by their silhouette, gesture and value separation. Independent acceptance (50) should check the route network, stair collision and elevations, residents, mobile framing and existing quest flow.

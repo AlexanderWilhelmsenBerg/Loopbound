@@ -560,13 +560,381 @@ m....m..m....m
 .....##xxxxxx#.....
 .......######......]]
 }
+local folder=app.fs.filePath(app.params.hero).."/field"
+-- Final-size accents in the same ink ramps as Kestrel. Draw the two feet
+-- independently of the idle key so a breathing torso never slides the soles.
+local function outfits(draw, palette, faces, hats)
+    local function feet(body,wide,flip)
+        for y=45,63 do for x=15,49 do body:drawPixel(x,y,0) end end
+        local spread=wide and 3 or 1
+        for side=-1,1,2 do
+            local back=(side==1)==flip
+            local x=27+side*(4+spread)
+            draw(body,x,43-(back and 1 or 0),[[..#xkkkj#.
+..#xqqkj#.
+..#xkqkj#.
+..#xxkjj#.
+..#tumtj#.
+..#uyumj#.
+..#jtutj#.
+..#jtttj#.
+..#jkmum#.
+..#tttuum#
+.#tkttttt#
+.#xjjjxxx#
+..#######.]],flip)
+        end
+    end
+    local function wardrobe(i,body,item,lift)
+        if i>12 or i==8 then return end
+        feet(body,i==2 or i==4 or i==10 or i==12,i==1 or i==4 or i==6 or i==10)
+        -- Hem, apron or coat tails cover the waist. Keep a visible gap between boots.
+        if i==2 or i==9 or i==10 then
+            draw(item,19,28+lift,[[..####...........###...
+.#uvvq#.........#qvv#..
+#vssvvq#.......#vvvvq#.
+#svvqkk#uuuuuuk#vvqkk#.
+#vvqkk#ytummmtmy#qkkk#.
+.#kjj#utuyyyyyttu#jj#..
+.#tut#utuyyyymttu#tt#..
+.#utu#ttummmmtttu#tu#..
+.#jtt#ttutttttttu#tt#..
+.#UUT#ttuuuuutttu#UU#..
+.#TSL#ttttttttttu#ST#..
+..#T#jyymtttttmyyj##...
+...#tj###########jt#...
+...#tuuuuumymuuuutu#...
+...#tjtttttittttjjj#...
+...#jtuuuttttttttjj#...
+..#jtttttttttttttjkj#..
+..#jttttttjtttttjjkj#..
+..#jtttjtjjttjjjjjkj#..
+..#ktjjjjjjjjjjjjjkk#..
+...#################...]])
+            if i==2 then
+                draw(item,36,28+lift,[[......#####.
+..####svvq#.
+.#vvvvssvq#.
+.#qqvvqqkk#.
+..##kkjt##..
+....#ut#....
+...#ut#.....
+..#ut#......
+.#STL#......
+.#UT#.......
+..##........]])
+            end
+        elseif i==1 or i==3 or i==5 or i==6 or i==7 then
+            local inks={}
+            for key,value in pairs(palette) do inks[key]=value end
+            local colors=({[1]="Ggl",[3]="HJv",[5]="bde",[6]="ktu",[7]="HJD"})[i]
+            inks.A,inks.B,inks.C=palette[colors:sub(1,1)],palette[colors:sub(2,2)],palette[colors:sub(3,3)]
+            draw(item,20,38,[[...#AAAtmmmyyttAAA#...
+..#AAABtttyiyttBAAA#..
+..#ABBBCAAtttAABCBA#..
+..#ABBCBAAABBBAABBA#..
+..#ABBCBBAABCBBAABA#..
+.#ABBBCBBAABCBBAABAA#.
+.#ABABCBAAABBCBAABAA#.
+.#ABABCBAAABBCBAABAA#.
+#AABABBAAABABCBAABAAA#
+#AABABBAAABABBBAAABAA#
+#AABABAAAABAABBAAABAA#
+#AABAAAAAABAABBAAAAAA#
+.#yyymmmmmmmmmmmmmyy#.
+..#AAAAAAAAAAAAAAAA#..
+...################...]],false,inks)
+            if i==3 then
+                draw(item,29,32+lift,[[...#########..
+..#tssssssst#.
+.#tuivvvvvity#
+.#tuikkkksity#
+.#tuivvvvvity#
+.#tuikkkksity#
+.#tuivvvvvity#
+.#tuissssssmy#
+..#uuttttyum#.
+...#UUTS####..
+....####......]])
+            end
+        else
+            draw(item,20,38,[[...#kqvvqqkkkqqvk#....
+..#xttyytttmyytttj#...
+..#xxkqvqqkvqqvkkx#...
+..#vqkkqvvqkkvvqqv#...
+.#vsqqk#qvqk#qvqkvq#..
+.#vqkqk#qqqk#qqkkqq#..
+.#qqkkx#kkkk#kkxxkq#..
+.#kqkx#xjtxj#kxx#xk#..
+..###..####..##..##...]])
+        end
+        if i==3 then draw(item,27,18+lift,hats.spectacles) end
+        if i==6 or i==9 then draw(item,i==6 and 20 or 29,22+lift,hats.beard,i==6) end
+        if i==9 then
+            draw(item,16,3+lift,[[.........#########.........
+.......##ffiiiyyyu##.......
+......#iiyyyymmyymmu#......
+.....#yyyymmyyyyyymmu#.....
+.....#yyyymmmyymmmmmu#.....
+....#ttttttttttttttttt#....
+..##ymmmmmmmmmmmmmmmmmy##..
+.#iiiyyymmmmyyyyymmmmyyym#.
+#yymmmmmuuuuuuuuuuuuumyyyy#
+.##uttttttttttttttttttuu##.
+...#####################...]])
+        end
+    end
+
+    local function resident(i,n,cloth,head,item)
+        local lift=({0,0,-1,-1,0,0})[n+1]
+        local turn=i==2 or i==4 or i==5
+        local hair=({"ajtumf","abctue","axjkkq","axjkqt","axjkqP","xjkkqv"})[i]
+        local c={}
+        for key,value in pairs(palette) do c[key]=value end
+        for k=1,6 do c[("abcdef"):sub(k,k)]=palette[hair:sub(k,k)] end
+        if i==2 or i==4 then c.U,c.T,c.S,c.L,c.I=palette.b,palette.t,palette.U,palette.T,palette.S end
+        if n==4 then c.w,c.o,c.n=c.S,c.S,c.a end
+        draw(head,20,3+lift,faces[i==6 and 5 or 4],turn,c)
+        feet(cloth,i==4 or i==6,turn)
+        if i==1 or i==3 or i==5 then
+            local textile=({[1]="jtuym",[3]="abPVr",[5]="xjkqP"})[i]
+            local fabric={}
+            for key,value in pairs(palette) do fabric[key]=value end
+            for k=1,5 do fabric[tostring(k)]=palette[textile:sub(k,k)] end
+            draw(cloth,19,38,[[....#222233335555222#....
+...#22233311111113322#...
+...#22333134443333322#...
+...#23331134433313322#...
+..#2233213443332133322#..
+..#2333213433332123322#..
+..#2332113433232113322#..
+.#233321343332332133222#.
+.#233211333322332123322#.
+.#232211333322332212322#.
+#23322133332122322123222#
+#22211233321122322112222#
+#55555555555555555555555#
+.#222211122211222222222#.
+..#####################..]],false,fabric)
+        else
+            draw(cloth,22,39,[[.##################.
+#ttuuttuuttiyiuuttt#
+#ttttttttttmymttttt#
+.##################.
+.#xxjjjkkkxxkkkkxx#.
+.#xxjkkkx###xkjkkx#.
+..#xkkkx#...#xkkkx#.
+...#####.....#####..]])
+        end
+        -- These are separate drawings over the layered costume studies.
+        if i==1 then
+            draw(item,20,4+lift,[[.....#####.............
+....#yiyym#####........
+...#iiyyytmyyyy##......
+..#yiyymttttmyiiy#.....
+.#yiyymtyyiuutyiyu#....
+#yiyymtyiiiiyutmmyy#...
+#ymmmtyiyymmyyyutmym#..
+#mmttymmyyyumumyyttm#..
+#ttyymmtmtumtttutmmu#..
+.#ttttttttt....tttt#...
+..####.............#...]])
+            for _,x in ipairs({19,39}) do
+                draw(item,x,21+lift,[[.###..
+#uut#.
+#ymt#.
+#myyt#
+.#umt#
+#ymt#.
+#myyt#
+.#umt#
+#ymt#.
+#myyt#
+.#ut#.
+.#Gr#.
+.#rr#.
+.#ym#.
+.#mt#.
+..##..]],x==39)
+            end
+            draw(item,24,26+lift,[[.###..........###.
+#glg##......##ggl#
+#glllg######ggllg#
+#GglgllgiigllgggG#
+.#GggGGmyymGGggG#.
+..#GGGGGyyGGGGG#..
+...#####mm#####...]])
+            draw(item,32,35+lift,[[.....#tm#.
+....#uut#.
+...#uyyu#.
+..#uiiyyu#
+.#uyyymmu#
+.#ummmmut#
+.#utmttut#
+..#ttttt#.
+...#####..]])
+        elseif i==2 then
+            draw(item,21,4+lift,[[..#....###......#...
+.#t####ett##..##u#..
+#uumtuuuuutt##tut#..
+.#uyuuuutttuuttuu#..
+..#yuuuttttuuutttt#.
+.#uttuttccttcttctt#.
+#tcccttctccttcctt#..
+.#cccttcbctcbbcc#...
+..#bbb#..#b#..##....]])
+            draw(item,21,27+lift,[[..#qv#........#vv#..
+.#vssq#......#vssv#.
+#vvqk#u######u#kvvq#
+#qk##myHHHHHHym##kq#
+#HH#myHJDDDDJHym#HH#
+#HJ#myHJDDJJJHym#JH#
+#JD#yyHJJJJJJHyy#DH#
+#HH#yyHHHHHHHHyy#HH#
+#TS#tuuuuymuuuut#ST#
+.##.######i#####.##.]])
+            draw(item,36,32+lift,[[..######..
+.#tmyyym#.
+#ym#..#ym#
+#yt#..#ym#
+#yt#..#ym#
+#mu#..#ym#
+#my####my#
+.#ymmmmy#.
+..#tyyt#..
+...####...]])
+        elseif i==3 then
+            draw(item,17,0+lift,[[....######.....
+..##qvvqqk##...
+.#kvvqqkkkkk#..
+#jqqqkkjkkjjj#.
+#kqqkkjkjjjjj#.
+#kqkkkjjjjjjj#.
+#jkkkjjjjjjj#..
+.#jjjjjtttyymm#
+..#jttymyiiymy#
+...#yymmmmmm##.
+....########...]])
+            draw(item,22,19+lift,[[#...#
+y...y
+m...m
+y...y
+i...i
+m...m]])
+            draw(item,21,27+lift,[[...##...........##..
+..#PV##.......##VP#.
+.#PVVPP##...##PPVVP#
+#PPPPbPPP###PPPbPPP#
+#PPbb#bPPiyiPPb#bbP#
+#Pbb#..#myiym#..#bb#
+#bb#....#ymy#....#b#
+#UU#.....###.....#U#]])
+            draw(item,33,31+lift,[[.#########.
+#svvssvvsq#
+#swsvvssvq#
+#swsqvssvq#
+#swsvvssvq#
+#svsqvssvq#
+#svsvvssvq#
+#vvvvvvvqq#
+#vssssssvq#
+.#STLSSST#.
+..#######..]])
+        elseif i==4 then
+            draw(item,19,3+lift,[[.......###########......
+.....##JJDDDDDDDJJ##....
+...##JDJJJJJDDDJDJJJ#...
+..#JJJHJDJJJDJHJHHJJH#..
+.#JDJHHJJJJJJJJJJHHJH#..
+.#JJHJHJHHJHHJHHJHHHHH#.
+#HHHHHHHHHHHHHHHHHHHHH#.
+#JJJDDJDDJDDJDDJDDJDJJH#
+#DDJJDJDJDJDJDJDJJJJJJH#
+#JJHJJHJJHJJHJJHJJHJHHH#
+.######################.]])
+            draw(item,22,22+lift,[[.kj#......#j#.
+.jkj##..##kk#.
+.#jkqjttjkkj#.
+.#jkkjkkkjjk#.
+..#jjqjjjkj#..
+...#jjkkjj#...
+....##jj##....
+......##......]])
+            draw(item,21,30+lift,[[#qq#...#t#....#qq#..
+#svq#...#mu#.#qvsv#.
+#vvk#....#yu#.#qvv#.
+#qqk#.....#yu##kqq#.
+#kk#.......#yu##kk#.
+#TS#........#ym#ST#.
+.#U#.........#tm##..]])
+        elseif i==5 then
+            c.g,c.l,c.G,c.y,c.i,c.m=palette.P,palette.V,palette.j,palette.e,palette.y,palette.b
+            draw(item,20,1+lift,hats.hood,true,c)
+            draw(item,19,26+lift,[[####.............###...
+#er##..........##rre##.
+#derc###.....##rdeercc#
+.#ccderr#####rdeedccc#.
+..#ccderrreeeedccccc#..
+...#bcccddddccccbbb#...
+...#dbbbbccccbbb##.....
+..#er#...#######.......
+.#er#..................
+#er#...................
+###....................]])
+            draw(item,33,36+lift,[[.#######.
+#PPPPPPP#
+#PDPPPDP#
+#PDDPDDP#
+#PPDDDPP#
+#PPPJJPP#
+.#######.]])
+        else
+            draw(item,17,2+lift,[[.........##########..........
+.......##sssvvvqqqq##........
+.....##vssvvvqqqqqkkq##......
+....#qsvvsvqqqqqqqkkkqk#.....
+...#qsvvvsvvqqqqqqqkkkqk#....
+...#vsvvvsvqqqqqqqqkkkqk#....
+..#qsvvvvsvqqqqqqqqkkkqkk#...
+..#qvvvvvsvqqqqqqqkkkqqkk#...
+..#kkkkyyiyymmmmmmmyyykkk#...
+.#vsvvqqqqmmiyymmmqqqqvvvq#..
+#sssvvvvqqqqqqqqqqqqqvvvqqk#.
+#vvvqqqqqqqqqqqqqqqqqqqqkkk#.
+.##kkkkkkkkkkkkkkkkkkkkkk##..
+...######################....]])
+            draw(item,20,26+lift,[[..####...........####...
+.#svvq##.......##qvsv#..
+#svvvqkk#######kkqvvsq#.
+#vvqqkkHJDDDHHHHHkqvvq#.
+#qqkkkHHJDDJJJHHHkkqqk#.
+#kkkx#JHJyyyyyJJH#xkkk#.
+.#qq#HHHmmyiymmHHH#qq#..
+.#vq#HHHHHymyHHHHH#vq#..]])
+            draw(item,32,31+lift,[[.##########.
+#utttttttju#
+#usssssssju#
+#uskkksvsju#
+#usssssssju#
+#uskkkkssju#
+#ussssvssju#
+#uskkkkvsju#
+#usssssssju#
+#uyyyyyyyju#
+.#tttttttt#.
+..########..]])
+        end
+    end
+    return wardrobe,resident
+end
+local tailor,finish=outfits(draw,palette,faces,accessories)
 local cast=Sprite(64,64,ColorMode.RGB)
 local costume=cast.layers[1]
 costume.name="Field clothes"
 local head=makeLayer(cast,"Faces")
 local gear=makeLayer(cast,"Work clothes and tools")
 local actors=Image(6*64,#looks*64)
-local line=Image(8*64,3*64)
+local line=Image(8*64,4*64)
 -- Dramatic silhouettes for the six field portraits: Maren's coils,
 -- Serah's swept crest, the captain's pelt and the two hired hands.
 local function details(i,face,item,lift)
@@ -984,6 +1352,7 @@ local function person(i,n)
 .#############..]])
     end
     details(i,face,item,lift)
+    tailor(i,body,item,lift)
     camp_work(a[1],item,n,lift)
     if k>1 then cast:newEmptyFrame(k) end
     cast.frames[k].duration=.27
@@ -1005,6 +1374,67 @@ app.transaction(function()
 end)
 cast:saveAs(dir.."/Cast.aseprite")
 actors:saveAs(dir.."/people.png")
-line:saveAs(dir.."/line.png")
 cast:close()
+
+-- Work over the four-layer costume drawings at the same scale as the rig.
+-- Use the first cell as the body anchor, so the boots stay planted.
+local studies=app.open(app.fs.joinPath(folder,"residents","villagers-paint.aseprite"))
+local source=Image(studies.spec)
+source:drawSprite(studies,1)
+studies:close()
+local localCast=Sprite(64,64,ColorMode.RGB)
+local costumeBase=localCast.layers[1]
+costumeBase.name="Tailoring"
+local portraits=makeLayer(localCast,"Faces and hair")
+local objects=makeLayer(localCast,"Tools and headwear")
+local locals=Image(384,384)
+local names={"Nell","Tavi","Ada","Ivo","Rue","Garran"}
+app.transaction(function()
+    for i,name in ipairs(names) do
+        for n=0,5 do
+            local k=(i-1)*6+n+1
+            if k>1 then localCast:newEmptyFrame(k) end
+            local cloth,head,item=Image(64,64),Image(64,64),Image(64,64)
+            local lift=({0,0,-1,-1,0,0})[n+1]
+            -- A one-pixel cool contour separates dyed cloth from sunlit grass.
+            for y=25,44 do for x=20,44 do
+                local ink=source:getPixel(x,(i-1)*64+y)
+                if app.pixelColor.rgbaA(ink)>0 then
+                    local v=y+(y<37 and lift or 0)
+                    for _,q in ipairs({{-1,0},{0,1},{1,0},{0,-1}}) do
+                        local u,w=x+q[1],v+q[2]
+                        if cloth:getPixel(u,w)==0 then cloth:drawPixel(u,w,palette.x) end
+                    end
+                    local function channel(color) return math.min(255,math.max(0,math.floor(color*1.28-26))) end
+                    cloth:drawPixel(x,v,app.pixelColor.rgba(channel(app.pixelColor.rgbaR(ink)),
+                        channel(app.pixelColor.rgbaG(ink)),channel(app.pixelColor.rgbaB(ink)),255))
+                end
+            end end
+            finish(i,n,cloth,head,item)
+            -- A dropped shoulder and the return of a sleeve precede each breath.
+            local sleeve=({0,-1,-1,0,1,1})[n+1]
+            draw(item,21,33+sleeve,[[.###.
+#kqk#
+#yyu#
+#ttj#
+#USL#
+#UTS#
+.###.]])
+            localCast.frames[k].duration=n==4 and .14 or .29
+            add(localCast,costumeBase,k,cloth)
+            add(localCast,portraits,k,head)
+            add(localCast,objects,k,item)
+            cloth:drawImage(head,Point(0,0))
+            cloth:drawImage(item,Point(0,0))
+            append(locals,cloth,n,i-1)
+            if n==0 then append(line,cloth,i-1,3) end
+        end
+        localCast:newTag((i-1)*6+1,i*6).name=name
+    end
+end)
+localCast:saveAs(dir.."/Neighbors.aseprite")
+localCast:close()
+locals:saveAs(dir.."/villagers.png")
+line:resize(1536,768)
+line:saveAs(dir.."/line.png")
 hero:close()

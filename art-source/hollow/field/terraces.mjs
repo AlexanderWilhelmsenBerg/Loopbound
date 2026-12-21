@@ -1,0 +1,172 @@
+// Shared profiles for the stone courses, navigable stairs and the height texture.
+// x1, x2, stair centre, top, bottom, clear half-width, vertical drop.
+const terraces=[
+  [384,1430,732,610,695,49,39],
+  [411,1436,907,1045,1117,54,32],
+  [464,751,602,2871,3036,61,60]
+];
+const fields=terraces.slice(0,2);
+const {sin,cos,min,max,abs,round,floor}=Math;
+const clamp=v=>max(0,min(1,v));
+const smooth=v=>clamp(v)**2*(3-2*clamp(v));
+function profile(x,[left,right,mid,top,bottom,width]){
+  const offset=abs(x-mid)-width;
+  const bend=smooth(offset/100)*(12*sin(x*.024)+6*cos(x*.051));
+  const face=smooth(offset/30);
+  return [top+bend+face*(bottom-top)*.24,bottom+bend-face*(bottom-top)*.17];
+}
+
+export function relief(w,h,river,channel){
+  const raster=new Uint8Array((w/4)*(h/4));
+  let n=0;
+  // Store a sample at each texel centre. Ground and feet interpolate between them.
+  for(let y=2;y<h;y+=4){
+    const center=river(y),radius=channel(y);
+    for(let x=2;x<w;x+=4){
+      const roll=6*sin(x*.009+y*.004)+5*sin(.014*y-.004*x)+3*cos(.021*x+.009*y);
+      let z=52+84*smooth((3220-y)/2220)+roll;
+      for(const tier of fields){
+        const [t,b]=profile(x,tier);
+        const reach=smooth((x-tier[0]+174)/174)*smooth((tier[1]+310-x)/310);
+        z+=tier[6]*reach*(1-smooth((y-t)/(b-t)));
+      }
+      // Raised eastern spur and the damp trough running through Swallow Lane.
+      z+=42*smooth((x-1800)/640)*smooth((1840-y)/970);
+      z-=34*smooth((x-2210)/310)*smooth((2990-x)/320)*smooth(1-abs(y-2404)/260);
+      const quay=terraces[2], [top,bottom]=profile(x,quay);
+      const landing=smooth((x-345)/114)*smooth((873-x)/158)*smooth((3530-y)/206);
+      // Both banks have a dry shelf above the pier. The west approach
+      // would otherwise sit underwater all the way to the witch road.
+      const shore=abs(x-center)-radius;
+      z=shore<0?0:15+(z-15)*smooth(shore/109);
+      // The footbridge deck spans both banks.
+      if(x>=225&&x<=412&&y>=2181&&y<=2273)z=15;
+      const pier=4+quay[6]*(1-clamp((y-top)/(bottom-top)));
+      z+=(pier-z)*landing*smooth((y-2710)/132);
+      if(y>=3036&&y<=3302&&x>=445&&x<=660 ||
+        y>=3064&&y<=3146&&x>=234&&x<460 || y>=3206&&y<=3263&&x>=312&&x<460)z=4;
+      raster[n++]=round(max(0,z));
+    }
+  }
+  return raster;
+}
+
+export function highCountry(ctx){
+  const {W,H,stage,journal,mark,pixels,mask,noise,region,light,mix,hex,rgb,rock,stone,
+    summer,trunk,shade,dot,oval,river,channel,fence,tree,scrub,prop,pile,box,lantern,sign}=ctx;
+  const cap=hex("efdaac"),joint=hex("554750");
+  const poppy=hex("d3352b"),flame=hex("ff8341");
+  function flowers(x,y,size){
+    for(let j=0;j<size;j++){
+      const u=round(x+sin(x*j*11)*size*2),v=round(y+cos(y*j*39)*size*.65);
+      if(terraces.some(([, ,mid,top,bottom,width])=>abs(u-mid)<width+10&&v>top-10&&v<bottom+11))continue;
+      oval(u,v,4,2,summer[2]);oval(u-1,v-2,3,2,summer[5]);
+      if(j%3===0)continue;
+      oval(u,v-4,2,2,poppy);oval(u-1,v-5,1,1,flame);dot(u+1,v-4,joint);
+    }
+  }
+  function wall(tier){
+    const [left,right,mid,top,bottom,width]=tier;
+    for(let x=left;x<=right;x++){
+      const span=abs(x-mid);
+      if(span<=width)continue;
+      const [a,b]=profile(x,tier), high=round(a),low=round(b);
+      const moss=round(6+noise(x,high,11)*6+noise(x,high,4)*4);
+      for(let y=high-4;y<=low+9;y++){
+        const n=y*W+x,k=y-high;
+        if(y>low){
+          pixels[n]=mix(pixels[n],shade,.68*(1-(y-low)/10));continue;
+        }
+        const row=floor(k/10),v=k%10,u=(x+row*13)%25;
+        const grit=noise(x,y,2),face=noise(x-u,y-v,7);
+        let c=rock[round(3+face)];
+        if(k<0)c=rock[k===-4?5:4];
+        else if(u<2||v===9||(u===24&&v===0))c=rock[0];
+        else if(v<2||u===2)c=rock[4];
+        else if(u===24||v===8)c=rock[1];
+        if(k<moss&&noise(x,y,4)>.12*k-.69)c=summer[k<0?6:k<3?4:2];
+        pixels[n]=light(c,.97+grit*.18+.08*face);
+        mask[n]=rgb(0,0,0);
+      }
+      if(x%63===0)flowers(x,high-3,8);
+      if(x%83===0)scrub(x,low+10,42);
+    }
+    // A bright worn tread, narrow lip, shaded riser and irregular stone joints.
+    const count=round((bottom-top)/11);
+    region(mid,(top+bottom)/2,width,(bottom-top)/2,(x,y,n,dx)=>{
+      const k=(y-top)*count/(bottom-top),row=floor(k),v=k-row;
+      const u=(x+row*37)%53,wear=noise(x,y,4),d=width-abs(dx);
+      let color=stone[5];
+      if(v>.88||u===0)color=joint;
+      else if(v>.65)color=stone[2];
+      else if(v>.50||u===1)color=cap;
+      else if(v<.13)color=stone[3];
+      if(d<9)color=d<2||d>7?rock[1]:v>.78?stone[2]:stone[4];
+      pixels[n]=light(color,.95+wear*.09+noise(x-u,row,4)*.08-.25*clamp((16-d)/15));
+      mask[n]=rgb(d>7?255:0,0,0);
+    });
+    for(const side of [-1,1]){
+      const x=mid+(width-4)*side;
+      mark(x,(bottom+top)/2,7,(bottom-top)/2+3);
+      for(let y=top;y<bottom;y+=41){
+        stage.push(["banister",x,y,min(41,bottom-y)]);
+      }
+      if(journal)for(let y=top;y<=bottom;y++)for(let i=-3;i<4;i++)dot(x+i,y-18,trunk[3-i%2]);
+    }
+  }
+  for(const tier of terraces)wall(tier);
+
+  // Basalt ledges follow the actual bank. Leave the ford, waterwheel,
+  // landing, and the old road to the clearing free of outcrops.
+  function rockPile(x,y,width,height){
+    stage.push(["outcrop",x,y,width,height]);
+    mark(x,y-5,width*.45,10);
+    if(journal){
+      // A small faceted ink study for the ledger. Connect the crown to
+      // the heel so it reads as a ledge even when the page is reduced.
+      for(let j=0;j<height*.74;j++){
+        const k=j/height,dx=round(k*9),w=round(width*(.48-k*.22+noise(x,y+j,9)*.08));
+        for(let i=-w;i<w;i++){
+          const seam=noise(x+i,y-j,6),edge=i/w;
+          let color=rock[edge<-.72?3:edge>.57?1:k<.19?1:2];
+          if(abs(k-.32)<.04)color=rock[4];
+          if(k>.52+seam*.1)color=seam<-.2?rock[4]:summer[k>.65?5:3];
+          dot(x+i-dx,y-j+round(abs(edge)*4),light(color,1+seam*.26));
+        }
+      }
+    }
+  }
+  for(let y=132;y<H-40;y+=29+round(11*sin(y))){
+    if(y>2120&&y<2430 || y>2910&&y<3390)continue;
+    for(const side of [-1,1]){
+      if(sin(y*.024+side)<-.43)continue;
+      const w=round(52+18*sin(y*.113+side));
+      const x=round(river(y)+side*(channel(y)+9+sin(y)*7));
+      rockPile(x,y,w,round(32+19*cos(y*.078)));
+    }
+  }
+  for(const a of [[456,2913,73,46],[511,2949,60,62],[475,2975,81,59],[505,3017,64,45],
+      [447,3020,54,29],[700,2964,66,68],[704,3003,83,48],[686,3037,43,26],
+      [208,3091,40,21],[401,3442,69,32]])rockPile(...a);
+  for(const [x,y] of [[494,439],[588,444],[1157,443],[1222,968],[1691,1243],[2220,697],[2394,951],
+      [1872,1218],[2111,1098],[2955,1014],[2961,999],[493,1344]])pile(x,y);
+  for(const [x,y] of [[632,455],[816,605],[807,1036],[821,1129],[531,2860],[682,2854],
+      [1272,498],[1418,1268],[1813,1234],[2264,704],[2637,947],[3022,1014]])lantern(x,y);
+  for(const [x,y] of [[702,1488],[1632,1330],[1410,553],[855,981],[2783,1064]])sign(x,y);
+  for(const [x,y] of [[531,445],[1202,950],[600,1286],[2086,408],[2253,683]])box(x,y,"produce-crate");
+  prop("market-handcart",464,463,1.67);prop("cart-empty",608,1327,1.53);
+  prop("wooden-bench",976,1023,1.7);prop("wooden-bench",2019,782,1.7);
+  prop("herb-drying-rack",1033,430,1.4);prop("market-windlass",1414,902,1.6);
+  fence(427,628,543);fence(1721,1893,1098);fence(2001,2160,606);
+  fence(1330,1605,3130);fence(1724,1947,3124);fence(1364,1651,3278);
+  for(const [i,[x,y]] of [[437,584],[920,525],[1381,811],[432,983],[1299,1015],[658,1301],
+      [988,1381],[1484,1363],[1945,1203],[2310,701],[2345,1008],[1970,351],[1684,939],
+      [892,3222],[1103,3136],[1456,3249],[1583,3193],[1877,3262],[1764,3230],[1381,3185],
+      [2041,3324],[1537,1402]].entries()){
+    tree(x,y,i%9,null,.82);
+    scrub(x+33,y+9,52);flowers(x-32,y+11,14);
+  }
+  for(const [x,y] of [[414,717],[613,950],[878,949],[1102,942],[1060,1259],[1274,1258],
+      [592,1240],[744,1237],[964,1080],[1149,593],[643,739],[679,2988],[520,3009],
+      [748,1448],[1406,1325],[981,437],[874,3105],[1475,3142]])flowers(x,y,19);
+}

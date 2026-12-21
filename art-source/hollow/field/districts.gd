@@ -30,8 +30,15 @@ func _initialize() -> void:
             var depth := Image.create_from_data(dims[0],dims[1],false,Image.FORMAT_RGBA8,FileAccess.get_file_as_bytes(dir+"/"+key+".mask"))
             depth.convert(Image.FORMAT_RGB8)
             assert(depth.save_png(out+key+"-mask.png")==OK)
+            if key=="village_bellhollow":
+                var heights := Image.create_from_data(int(dims[0]/4),int(dims[1]/4),false,Image.FORMAT_L8,FileAccess.get_file_as_bytes(dir+"/"+key+".height"))
+                assert(heights.save_png(out+key+"-height.png")==OK)
             full = Image.create_from_data(dims[0],dims[1],false,Image.FORMAT_RGBA8,FileAccess.get_file_as_bytes(dir+"/"+key+".journal"))
             full.convert(Image.FORMAT_RGB8)
+            if key=="village_bellhollow":
+                var overview := full.duplicate() as Image
+                overview.resize(1152,1200,Image.INTERPOLATE_LANCZOS)
+                assert(overview.save_png(dir+"/bellhollow-overview.png")==OK)
             full.resize(618,372,Image.INTERPOLATE_LANCZOS)
             assert(full.save_webp(out+key+"-map.webp",false)==OK)
         var cards := Image.create_from_data(2048,2048,false,Image.FORMAT_RGBA8,FileAccess.get_file_as_bytes(dir+"/uprights.rgba"))

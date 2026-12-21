@@ -55,9 +55,27 @@ func chase() -> void:
 func districts() -> void:
     var j := r.journey
     r.travel("village_bellhollow")
-    check(j.extent==Vector2(3168,2256),"Bellhollow includes dock, farms and lanes")
-    for spot in [Vector2(1770,930),Vector2(1215,927),Vector2(1172,566),Vector2(324,732)]:
+    check(j.extent==Vector2(3456,3600),"Bellhollow includes dock, farms and lanes")
+    for spot in [Vector2(1770,2274),Vector2(1215,2271),Vector2(1172,1910),Vector2(324,2076)]:
         check(not r.can_stand(spot,false),"Forge, well, bell and river are solid at %s"%spot)
+    var quay := j.elevation_at(Vector2(535,3100))
+    var market := j.elevation_at(j.sites.market)
+    check(j.elevation_at(j.sites.witch_road)>quay+8 and j.elevation_at(Vector2(310,2228))>quay+8,
+        "West bank and mill bridge stay above the landing")
+    check(j.heights.get_size()*4==Vector2i(j.extent),"Every ground texel has a matching elevation sample")
+    check(quay>0 and quay<7 and market>quay+50 and j.elevation_at(j.sites.nell)>market+40,
+        "Mill Quay is just above water, northwest fields above the square")
+    check(j.sites.nell.x<j.sites.market.x and j.sites.nell.y<j.sites.market.y,"Farm is northwest")
+    check(j.district(j.sites.nell)=="Northfields" and j.district(j.sites.ivo)=="Mill Quay","Directions match the wards")
+    for stair in [Vector3i(732,610,695),Vector3i(907,1045,1117),Vector3i(602,2871,3036)]:
+        var last := j.elevation_at(Vector2(stair.x,stair.y))
+        for y in range(stair.y,stair.z+1,4):
+            var p := Vector2(stair.x,y)
+            check(r.can_stand(p,false) and j.elevation_at(p)<=last+1.01,"Passable downhill tread at "+str(p))
+            last = j.elevation_at(p)
+        check(j.elevation_at(Vector2(stair.x,stair.y))-last>25,"Full drop at "+str(stair))
+    for edge in [Vector2(474,2970),Vector2(703,2999),Vector2(838,650),Vector2(1125,1084)]:
+        check(not r.can_stand(edge,false),"Solid ledge at "+str(edge))
     for site in ["market","serah","maren","mill_road","witch_road","orren","sema","bell_road",
             "poll","quarry_road","harvest","tavern","ada","garran","rue","tavi","nell","ivo"]:
         walk(site)
