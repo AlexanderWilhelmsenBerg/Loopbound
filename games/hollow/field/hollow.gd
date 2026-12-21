@@ -11,7 +11,9 @@ const SENTRY := preload("res://field/sentry.webp")
 const CROWN := preload("res://field/crown.png")
 const GROUND := preload("res://field/ground.png")
 const TREE_SHADER := preload("res://field/tree.gdshader")
-const LIGHT := preload("res://field/canopy.gdshader")
+const CANOPY := preload("res://field/canopy.gdshader")
+const FieldLight := preload("res://field/field_light.gd")
+var lighting := FieldLight.new()
 var route := Route.new()
 var brush := ShaderMaterial.new()
 var deck := Crossing.new()
@@ -33,11 +35,12 @@ func _ready() -> void:
     var land := Sprite2D.new()
     land.texture = GROUND
     land.centered = false
-    brush.shader = LIGHT
+    brush.shader = CANOPY
     brush.set_shader_parameter("surfaces",Route.MASK)
     land.material = brush
     land.show_behind_parent = true
     add_child(land)
+    add_child(lighting)
     rail.front = true
     add_child(deck)
     add_child(avatar)
@@ -59,6 +62,7 @@ func _ready() -> void:
         branches.append(tree)
     add_child(camera)
     var layer := CanvasLayer.new()
+    layer.layer = 2
     add_child(layer)
     layer.add_child(hud)
     hud.action.connect(interact)
@@ -71,9 +75,8 @@ func refresh() -> void:
     var extent := get_viewport_rect().size * 0.5
     var focus := (p-Vector2(0,30)).clamp(extent, Route.SIZE-extent).round()
     camera.position = focus
-    brush.set_shader_parameter("focus",focus)
+    lighting.update_light(elapsed,Rect2((focus-extent).floor(),extent*2),overview)
     brush.set_shader_parameter("clock",elapsed)
-    brush.set_shader_parameter("still",still)
     avatar.position = p
     # A second traversable plane runs behind the bridge. Only the deck,
     # not the upper rails, falls behind the actor on the high route.
@@ -146,13 +149,8 @@ func draw_actor() -> void:
     for j in range(-5,6):
         var wide := roundi(size*sqrt(1-j*j/30.0))
         avatar.draw_rect(Rect2(-wide,j+1,wide*2,1),shade)
-    # Project a short, cool cast shadow away from the canopy opening.
-    avatar.draw_set_transform_matrix(Transform2D(Vector2(1,0),Vector2(-.41,-.29),Vector2.ZERO))
-    avatar.draw_texture_rect_region(KESTREL,Rect2(-32,-56,64,64),region,Color("17182d55"))
-    avatar.draw_set_transform_matrix(Transform2D.IDENTITY)
-    var heat := clampf(1.0-route.point.distance_to(Vector2(1850,1710))/120,0,1)
-    var tint := Color.WHITE.lerp(Color(1.21,1.04,.83),heat)
-    avatar.draw_texture_rect_region(KESTREL,Rect2(-32,-56,64,64),region,tint)
+    lighting.cast_shadows(avatar,Vector2.ZERO,avatar.position,KESTREL,region,Vector2(32,56))
+    avatar.draw_texture_rect_region(KESTREL,Rect2(-32,-56,64,64),region)
 
 func flame(p: Vector2, scale_px: float) -> void:
     var frame := floorf(elapsed*14)
@@ -182,23 +180,26 @@ func glint(p: Vector2) -> void:
 
 func _draw() -> void:
     var p := route.point
-    if overview or p.distance_to(Vector2(1850,1710))<490:
-        flame(Vector2(1850,1711),1.12)
+    if overview or p.distance_to(FieldLight.CAMP)<490:
+        flame(FieldLight.CAMP,1.12)
     if overview or (p.x<895 and p.y>726):
-        flame(Vector2(359,915),.77)
-        flame(Vector2(542,915),.77)
+        flame(FieldLight.WEST,.77)
+        flame(FieldLight.EAST,.77)
         draw_set_transform(Vector2(450,951),0,Vector2(1,.28))
         draw_circle(Vector2.ZERO,15.,Color("10112499"))
         draw_set_transform(Vector2.ZERO)
-        draw_texture_rect_region(SENTRY,Rect2(436,889,27,62),Rect2(146,52,268,626))
+        var sentry := Vector2(450,951)
+        var crop := Rect2(146,52,268,626)
+        lighting.cast_shadows(self,sentry,sentry,SENTRY,crop,Vector2(14,62),Vector2(27,62))
+        draw_texture_rect_region(SENTRY,Rect2(436,889,27,62),crop)
     if overview:
         return
     for site in Route.SITES:
         if site in route.discoveries and site not in ["return","thorns"]:
             continue
-        if site in ["return","altar","chest"] and p.y>=740:
+        if site in ["return","altar","chest"] and p.y>=Route.COURT_EDGE:
             continue
-        if site=="thorns" and (p.y<740 or route.tracking()<2):
+        if site=="thorns" and (p.y<Route.COURT_EDGE or route.tracking()<2):
             continue
         var spot: Vector2 = Route.SITES[site][0]
         if p.distance_to(spot)<255:

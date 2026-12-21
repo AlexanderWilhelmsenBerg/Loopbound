@@ -128,7 +128,99 @@ func controls() -> void:
     Input.flush_buffered_events()
     field.free()
 
+# A flood can pass even when a painted lane is broken, by using the other
+# side of a loop. Walk every authored segment in both directions with the
+# same footprint and step subdivision as player motion.
+func roads() -> void:
+    var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://field/roads.json"))
+    var r := Route.new()
+    r.discoveries = {"pack":true, "thorns":true}
+    var walked := 0
+    for label in data:
+        var points: Array = data[label].slice(1)
+        for reverse in [false,true]:
+            if reverse:
+                points.reverse()
+            r.arrive(Vector2(points[0][0],points[0][1]),0)
+            check(r.can_stand(r.point,false),"%s starts on solid ground" % label)
+            for j in range(1,points.size()):
+                var to := Vector2(points[j][0],points[j][1])
+                var start := r.point
+                var count := ceili(start.distance_to(to)/2)
+                for k in range(1,count+1):
+                    var expected := start.lerp(to,float(k)/count)
+                    r.move(expected-r.point)
+                    if r.point.distance_to(expected)>0.1 or r.upper:
+                        check(false,"%s blocked near %s from %s" % [label,expected,start])
+                        break
+                walked += 1
+    print("Followed ",data.size()," roads, ",walked," segments including return travel")
+
+# Use actual eight-way run input through each junction, including over
+# and under the same crossing. Only the thorn interaction changes maps.
+func follow(r: Route, path: Array, label: String, backwards := false) -> bool:
+    var points := path.slice(1)
+    if backwards:
+        points.reverse()
+    var bridge := false
+    for pair in points:
+        var target := Vector2(pair[0],pair[1])
+        for frame in 400:
+            if r.point.distance_to(target)<3.0:
+                break
+            r.tick(1.0/30,(target-r.point).normalized(),true)
+            bridge = bridge or r.upper
+        if r.point.distance_to(target)>=3.0:
+            check(false,"Run stalled on %s at %s going to %s" % [label,r.point,target])
+            return false
+    check(bridge==(label=="High road east"), "Correct floor during "+label)
+    return true
+
+func circuit() -> void:
+    var routes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://field/roads.json"))
+    var r := Route.new()
+    r.interact()
+    if not follow(r,routes["Camp green"],"Camp green"):
+        return
+    for label in ["Camp north","High road west","High road east"]:
+        if not follow(r,routes[label],label):
+            return
+    check(r.near()=="spring","Run up to the spring")
+    r.interact()
+    for label in ["Spring north","South crossing","Camp east"]:
+        if not follow(r,routes[label],label,true):
+            return
+    if not follow(r,routes["Camp north"],"Camp north"):
+        return
+    var fork: Array = routes["Western fork"].slice(0,5)
+    if not follow(r,fork,"Western fork") or not follow(r,routes["Thorn trail"],"Thorn trail"):
+        return
+    r.interact()
+    check(r.near()=="return","Take the hidden passage")
+    if not follow(r,routes["Court entrance"],"Court entrance",true):
+        return
+    for label in ["Court stairs","Court chest"]:
+        if not follow(r,routes[label],label):
+            return
+        check(r.near()==("altar" if label=="Court stairs" else "chest"),label+" ends at its landmark")
+        if not follow(r,routes[label],label,true):
+            return
+    if not follow(r,routes["Court entrance"],"Court entrance"):
+        return
+    r.interact()
+    if not follow(r,routes["Thorn trail"],"Thorn trail",true):
+        return
+    if not follow(r,routes["Western fork"].slice(3),"Western fork"):
+        return
+    for label in ["Rope bridge","Watch steps"]:
+        if not follow(r,routes[label],label):
+            return
+    check(r.near()=="sentry","Finish at the sentry")
+    print("Ran camp, bridge, spring, riverbank, court and watch in one session")
+
 func run() -> void:
+    roads()
+    circuit()
     var r := Route.new()
     check(r.mask.get_size()==Vector2i(Route.SIZE), "Collision mask matches world")
     check(r.can_stand(Route.SPAWN,false),"Spawn on grass")
@@ -146,7 +238,7 @@ func run() -> void:
     r.move(Vector2.LEFT*400)
     check(r.point.x>=1128 and r.near()=="watch","West closed until pack")
     r.arrive(Vector2(1576,829),0)
-    check(r.interact().contains("0 / 2") and not r.can_stand(Vector2(1445,554),false),"Thorns locked")
+    check(r.interact().contains("0 / 2") and not r.can_stand(Vector2(1116,692),false),"Thorns locked")
     r.arrive(Route.SPAWN,3)
     r.interact()
     r.interact()
@@ -181,7 +273,7 @@ func run() -> void:
     r.move(Vector2.UP*124)
     check(r.near()=="spring","Walk up the middle of the southern spring path")
     r.interact()
-    check(r.tracking()==2 and not r.can_stand(Vector2(1445,554),false),"Find second print before entering")
+    check(r.tracking()==2 and not r.can_stand(Vector2(1116,692),false),"Find second print before entering")
     r.arrive(Vector2(1576,829),0)
     r.interact()
     check(r.near()=="return" and r.can_stand(r.point,false),"Enter hidden path")

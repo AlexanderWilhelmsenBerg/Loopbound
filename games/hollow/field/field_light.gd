@@ -1,0 +1,89 @@
+extends Node2D
+## Ground shadows and a world-only light pass share one field clock.
+const LIGHT := preload("res://field/field_light.gdshader")
+const Route := preload("res://field/route.gd")
+const TREES := preload("res://field/crown.png")
+const CAMP := Vector2(1850,1711)
+const WEST := Vector2(359,915)
+const EAST := Vector2(542,915)
+const ALTAR := Vector2(1144,290)
+const SOURCES := [CAMP,WEST,EAST,ALTAR]
+const RADII := [161.0,114.0,112.0,158.0]
+const POWER := [1.34,1.1,1.08,1.22]
+
+var material_pass := ShaderMaterial.new()
+var lights := PackedVector4Array()
+var cast := Vector2.ZERO
+var bounds := Rect2()
+var sun_strength := 0.0
+
+func _ready() -> void:
+    var layer := CanvasLayer.new()
+    layer.layer = 1
+    add_child(layer)
+    var overlay := ColorRect.new()
+    overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    material_pass.shader = LIGHT
+    overlay.material = material_pass
+    layer.add_child(overlay)
+    lights.resize(SOURCES.size())
+
+func update_light(t: float, view: Rect2, overview: bool) -> void:
+    bounds = view
+    cast = Vector2(-.51+.26*sin(t*.19), .36+.071*cos(t*.19))
+    sun_strength = .29+.063*cos(t*.53)
+    for i in SOURCES.size():
+        var source: Vector2 = SOURCES[i]
+        var f := t + i*3.67
+        var pulse := 1.0+.14*sin(f*6.2)+.083*sin(f*11.4)+.105*cos(f*3.9)
+        if i == 3:
+            pulse = .95+.24*sin(t*2.25)
+        lights[i] = Vector4(source.x,source.y-12,RADII[i],POWER[i]*pulse)
+    material_pass.set_shader_parameter("clock",t)
+    material_pass.set_shader_parameter("origin",view.position)
+    material_pass.set_shader_parameter("sources",lights)
+    material_pass.set_shader_parameter("overview",overview)
+    queue_redraw()
+
+func silhouette(target: Node2D, at: Vector2, texture: Texture2D, region: Rect2,
+        pivot: Vector2, size: Vector2, direction: Vector2, opacity: float) -> void:
+    target.draw_set_transform_matrix(Transform2D(Vector2(1,0),-direction,at))
+    target.draw_texture_rect_region(texture,Rect2(-pivot,size),region,Color(.045,.073,.15,opacity))
+    target.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+func cast_shadows(target: Node2D, at: Vector2, point: Vector2, texture: Texture2D,
+        region: Rect2, pivot: Vector2, size := Vector2.ZERO) -> void:
+    if size == Vector2.ZERO:
+        size = region.size
+    silhouette(target,at,texture,region,pivot,size,cast,sun_strength)
+    for i in lights.size():
+        var lamp := lights[i]
+        var away: Vector2 = point - SOURCES[i]
+        var reach := clampf(1.0-away.length()/lamp.z,0.,1.)
+        if reach<=0.0:
+            continue
+        var length := (.34+.56*reach)*(.95+.05*lamp.w)
+        var direction: Vector2 = away.normalized()*Vector2(1.,.68)*length
+        silhouette(target,at,texture,region,pivot,size,direction,minf(.49,.49*reach*lamp.w))
+
+func _draw() -> void:
+    # The projected silhouette comes from each actual Aseprite cel. The
+    # translucent root contact painted into the tree stays in the sprite.
+    for i in Route.TREES.size():
+        var base: Vector2 = Route.TREES[i]
+        if bounds.grow(255).has_point(base):
+            var cell := Vector2i(i % Route.Forest.COLUMNS, floori(float(i)/Route.Forest.COLUMNS))
+            var region := Rect2(cell*Route.Forest.CELL,Route.Forest.CELL)
+            cast_shadows(self,base,base,TREES,region,Route.Forest.PIVOT)
+    if bounds.intersects(Route.DECK.grow(105)):
+        var polygon := PackedVector2Array()
+        for side in [0,1]:
+            for j in 23:
+                var k: int = j if side==0 else 22-j
+                var x := Route.DECK.position.x + k*21.
+                var sag := Route.sag(x)
+                var drop := Route.HEIGHT - sag
+                var contact := Vector2(x,1331+sag+side*63)
+                polygon.append((contact + Vector2(cast.x,cast.y+.47)*drop).round())
+        draw_colored_polygon(polygon,Color(.039,.081,.16,sun_strength+.17))

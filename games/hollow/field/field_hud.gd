@@ -62,7 +62,7 @@ func centered(pos: Vector2, msg: String, color := PAPER, font_size := 13) -> voi
 
 func location() -> String:
     var p := route.point
-    if p.y < 720: return "Lost Court"
+    if p.y < Route.COURT_EDGE: return "Lost Court"
     if p.x < 670: return "Western Watch"
     if p.x < 1190: return "Rope Bridge"
     if p.y < 1030 and p.x < 1800: return "Thorn Wall"

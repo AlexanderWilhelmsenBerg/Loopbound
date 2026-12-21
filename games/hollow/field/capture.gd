@@ -5,7 +5,8 @@ const VIEWS := [
     ["camp",1910,1755,3],["fork",1550,1328,7],["oak",1934,1314,0],
     ["high",2444,1360,2],["low",2501,1457,0],["spring",3105,1133,7],
     ["thorns",1576,829,0],["bridge",898,1140,6],["gate",450,990,0],
-    ["court",1144,423,0],["ridge",1728,2042,4],["south",2348,1896,6],
+    ["court",1144,423,0],["chest",1496,486,1],["return",1116,692,4],
+    ["camp_bend",1710,1617,1],["landing",1289,1148,6],["ridge",1728,2042,4],["south",2348,1896,6],
 ]
 func _initialize() -> void:
     take.call_deferred()
@@ -54,7 +55,6 @@ func take() -> void:
     scene.route.arrive(scene.Route.SIZE * 0.5, 0)
     scene.refresh()
     scene.camera.position = scene.Route.SIZE * 0.5
-    scene.brush.set_shader_parameter("overview",true)
     for tick in 5:
         await RenderingServer.frame_post_draw
     var map := root.get_texture().get_image()

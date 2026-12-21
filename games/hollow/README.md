@@ -9,9 +9,9 @@ godot --headless --path games/hollow --import
 godot --path games/hollow
 ```
 
-Walk with **WASD** or the **arrows**, hold **Shift** to run and press **E** to examine. **J** opens the field journal. **Esc** closes it or dismisses a message. **F** freezes the moving scenery. On a touchscreen, drag on the left, push farther to run, tap **A** to examine and tap the book for the journal. Append `-- --touch` to show the touch layout on desktop.
+Walk with **WASD** or the **arrows**, hold **Shift** to run and press **E** to examine. **J** opens the field journal. **Esc** closes it or dismisses a message. **F** freezes the moving scenery and lighting at the current frame. On a touchscreen, drag on the left, push farther to run, tap **A** to examine and tap the book for the journal. Append `-- --touch` to show the touch layout on desktop.
 
-Start with the abandoned pack. Cross the high bridge east of the oak to find Cold Spring, then follow the riverbank under the bridge to circle back to camp. The pack opens the western trail. Learn both prints to read the passage through the thorns northwest of the oak. Search the far side for a way back.
+Start with the abandoned pack. Cross the high bridge east of the oak to find Cold Spring, then follow the riverbank under the bridge to circle back to camp. The pack opens the western trail. Learn both prints to read the passage through the thorns northwest of the oak. Follow the stone path south from the Lost Court to return through the thorns.
 
 This is a single-session exploration prototype. The two Tracking clues, water and journal belong to this visit. The sentry can be observed. Combat, campaign saves and the full skill system remain outside this scene. The incremental game, Android prototype and map editor are separate.
 
@@ -23,7 +23,11 @@ The [full designer view](../../art-previews/hollow/field/overview.png) reveals h
 
 The 2.5D effect combines projected heights, grade-adjusted steps, a sagging bridge, foreground rails, depth-sorted trees, parallax, contact shadows and local lighting. The high crossing and the path below have separate walking surfaces. Only the two ends of the bridge connect to its deck. Kestrel moves in eight directions using the same finished poses as the study below. Fractional motion is snapped at the camera and sprite.
 
+Sunlight drifts through the canopy across the world, including Kestrel, the sentry and the raised deck. Trees and characters project shadows from their sprite shapes. The bridge casts a separate shadow on the lower route. The campfire and both gate torches flicker independently, the altar pulses blue and light ripples at Cold Spring. The journal and controls are drawn after the light pass.
+
 The original Loopbound Hollow, Western Watch and ruins illustrations in [the terrain source folder](../../art-source/hollow/field) and the sentry came from the earlier JRPG prototype. The terrain brush composes the field from these illustrations, seeded foliage, stone and dirt. The matching surface mask stores passable ground in red, water in green and moving leaves in blue. The runtime adds heel clearance, tree roots, story gates and the upper deck. Edit [terrain.mjs](../../art-source/hollow/field/terrain.mjs) and [route.gd](field/route.gd) together when moving a landmark.
+
+[roads.json](field/roads.json) describes each trail as `[radius, [x, y], ...]` in native map pixels at boot level. The terrain brush clears a corridor around each line before applying the final prop footprints. The movement tests follow those same lines. When changing a road, check both the rendered dirt or stone and the walkable surface. The two approaches to the high bridge meet through the separate raised deck.
 
 ### Finish the forest in Aseprite
 
@@ -35,12 +39,13 @@ Open [Hollow.aseprite](../../art-source/hollow/field/Hollow.aseprite) at 100%. T
 aseprite -b --script-param source=/repo/art-source/hollow/field/Hollow.aseprite --script-param out=/repo/games/hollow/field --script /repo/art-source/hollow/field/export-forest.lua
 godot --headless --path games/hollow --import
 godot --headless --path games/hollow --script res://field/verify_field.gd
+godot --path games/hollow --resolution 640x360 --script res://field/verify_light.gd
 godot --path games/hollow --resolution 640x360 --script res://field/capture.gd -- /absolute/path/to/empty-folder
 ```
 
 ### Rebuild the terrain beneath the paint
 
-The game includes the exported files. Only rebuild the underpainting after editing [terrain.mjs](../../art-source/hollow/field/terrain.mjs). Use Godot, Node.js 22 or later and Aseprite. Supply absolute paths and an existing scratch directory. The first command creates a new floor and surface mask there. The second updates the locked background in the Aseprite source and exports the composite, keeping the painted layers. Copy the matching mask into the game, then rerun the import and checks above.
+The game includes the exported files. Only rebuild the underpainting after editing [terrain.mjs](../../art-source/hollow/field/terrain.mjs) or [roads.json](field/roads.json). Use Godot, Node.js 22 or later and Aseprite. Supply absolute paths and an existing scratch directory. The first command creates a new floor and surface mask there. The second updates the locked background in the Aseprite source and exports the composite, keeping the painted layers. Copy the matching mask into the game, then rerun the import and checks above.
 
 ```sh
 godot --headless --path games/hollow --script /repo/art-source/hollow/field/bake.gd -- /repo/art-source/hollow/field /scratch /scratch
@@ -48,7 +53,7 @@ aseprite -b --script-param source=/repo/art-source/hollow/field/Hollow.aseprite 
 cp /scratch/surfaces.png /repo/games/hollow/field/surfaces.png
 ```
 
-The headless check walks the collision grid from camp and inside the court, exercises both heights of the crossing, tests the gates and simulates keyboard and touch movement. The capture command needs a display driver. It captures 12 camera views and a map overview.
+The headless check walks the collision grid from camp and inside the court, exercises both heights of the crossing, tests the gates and simulates keyboard and touch movement. It follows all 19 trails in both directions and runs a continuous eight-way circuit through the main landmarks. The lighting check and capture command need a display driver. The lighting check compares fixed poses under moving sunlight, isolates each local light and verifies the freeze control and HUD. The capture command saves 16 camera views and a map overview.
 
 ---
 

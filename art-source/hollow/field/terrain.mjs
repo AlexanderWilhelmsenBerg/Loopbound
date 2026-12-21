@@ -267,74 +267,87 @@ function floorLine(points,r){
 function close(x,y,w,h){
   region(x,y,w,h,(i,j,n)=>{material[n]&=0xffffff00});
 }
+// Landmark illustrations include roads that bend away from the rough terrain
+// strokes. Reopen their measured center lines only after placing the artwork.
 close(908,1140,300,244);
-floorLine([[537,1103],[628,1140],[701,1140],[1116,1140],[1184,1140],[1264,1160]],23);
 close(447,963,167,166);
-floorLine([[450,974],[450,1011],[433,1043],[471,1075],[496,1100],[565,1133],[658,1140]],22);
-floorLine([[387,983],[512,983]],32);
-solid(450,951,17,9);
+floorLine([[384,984],[521,984]],32);
 close(1930,1236,238,147);
-floorLine([[1930,1277],[1930,1306],[1882,1347],[1880,1465]],30);
 close(1144,403,440,249);
-floorLine([[1144,353],[1144,517],[1144,580]],36);
-floorLine([[1144,511],[1244,551],[1364,555],[1440,550],[1493,570]],26);
-floorLine([[1364,555],[1412,547],[1440,493],[1490,483]],19);
-region(1144,514,204,85,(x,y,i,dx,dy)=>{if((dx/204)**2+(dy/85)**2<1)material[i]=rgb(255,0,0)});
+region(1144,514,204,85,(x,y,i,dx,dy)=>{
+  if((dx/204)**2+(dy/85)**2<1)material[i]=rgb(255,0,0);
+});
 close(1568,772,185,129);
-floorLine([[1568,814],[1575,836],[1623,892],[1672,960]],25);
+close(1510,695,245,52);
 close(3102,1067,210,128);
-floorLine([[2808,990],[2905,1048],[2968,1099],[3040,1134],[3104,1129],[3168,1123]],17);
-floorLine([[3104,1129],[3110,1274]],26);
-floorLine([[3104,1129],[3050,1160],[3019,1195],[2940,1213]],21);
-solid(1849,1714,26,14);
-solid(2003,1767,37,24);
-solid(1947,1805,72,17);
-solid(1896,1827,47,16);
-solid(1763,1606,55,22);
+floorLine([[3096,1129],[3168,1123]],20);
+floorLine([[2905,1208],[2949,1153],[2989,1131]],26);
+floorLine([[1860,1353],[1925,1318],[1980,1353]],21);
+floorLine([[1105,1129],[1178,1146],[1230,1135]],24);
 
-solid(1951,1604,44,27);
-solid(975,526,18,18);
-solid(1321,494,20,15);
-solid(1519,474,19,10);
-solid(1950,1716,49,16);
-
+// The high bridge enters from its ends, independently of the trail below.
 close(2462,1378,228,109);
-floorLine([[2500,1192],[2500,1486]],54);
-floorLine([[2065,1457],[2155,1361],[2270,1360]],28);
-floorLine([[2702,1360],[2800,1341],[2850,1326]],29);
-floorLine([[1782,1828],[1751,1751],[1686,1734]],28);
+floorLine([[2500,1192],[2500,1486]],51);
+close(2361,1890,93,83);
+solid(1308,1460,86,98);
 solid(1988,1572,56,36);
 solid(1770,1570,49,25);
-
-solid(1308,1460,86,98);
-// Low crossing on the return leg. Its causeway is drawn at water level.
-close(2361,1890,93,83);
-floorLine([[2212,1910],[2260,1896],[2470,1896],[2560,1822]],24);
-floorLine([[1740,1802],[1760,1865],[1844,1886],[1893,1796]],21);
-floorLine([[2470,1896],[2560,1822],[2670,1694],[2525,1606],[2500,1486],[2500,1192],[2618,1054],[2814,990]],23);
-floorLine([[1682,1724],[1752,1674],[1816,1602],[1880,1538]],25);
-floorLine([[1880,1538],[1970,1624],[2044,1688],[2068,1789],[2060,1824]],23);
-floorLine([[1910,1755],[1841,1768],[1790,1754],[1761,1704]],23);
-solid(1987,1774,45,17);
-solid(1754,1627,36,11);
-solid(1938,1604,65,16);
-solid(1690,1669,42,18);
-
-// Leave a boot-width margin on both sides of the south approach to the pool.
+solid(1951,1604,44,27);
 solid(3166,1186,44,36);
 solid(3044,1210,32,18);
-close(1510,695,245,52);
+
+const roads=JSON.parse(readFileSync(new URL("../../../games/hollow/field/roads.json",import.meta.url),"utf8"));
+for(const [width,...points] of Object.values(roads))floorLine(points,width);
+
+// Bridges, stair landings and bends at the edge of a painted plate can
+// leave a strip of grass or bare cliff between two pieces of the same road.
+// Feather dirt into these short spans, without redrawing the stone stairs.
+function joinRoad(points,width){
+  const coverage=new Map();
+  for(let k=1;k<points.length;k++){
+    const [x,y]=points[k-1],[u,v]=points[k],dx=u-x,dy=v-y;
+    region((x+u)/2,(y+v)/2,abs(dx)/2+width+8,abs(dy)/2+width+8,(i,j,n)=>{
+      const t=clamp(((i-x)*dx+(j-y)*dy)/(dx*dx+dy*dy));
+      const edge=width-hypot(i-x-dx*t,j-y-dy*t)+noise(i,j,9)*3+noise(i,j,3)*1.8;
+      const fade=ease(clamp((edge+4)/11));
+      if(fade>0)coverage.set(n,max(fade,coverage.get(n)||0));
+    });
+  }
+  for(const [n,a] of coverage){
+    const i=n%W,j=floor(n/W);
+    const stone=noise(i*.7,j,4)*.083+noise(i,j,17)*.063+noise(i,j,1)*.03;
+    const chip=noise(i*.6,j,2);
+    const color=light(hex("e4ad70"),1+stone+(chip>.67?.09:chip<-.63?-.12:0));
+    terrain[n]=blend(terrain[n],color,a);
+  }
+}
+joinRoad([[1225,1135],[1268,1127],[1294,1154],[1318,1198]],29);
+joinRoad([[1901,1425],[1909,1381],[1925,1338]],28);
+joinRoad([[1571,1667],[1612,1681],[1653,1651]],20);
+joinRoad([[1617,1754],[1654,1797],[1703,1802],[1784,1781]],14);
+joinRoad([[1837,1527],[1813,1563],[1767,1589]],21);
+joinRoad([[1859,1584],[1926,1615],[2015,1651]],19);
+joinRoad([[1816,1920],[1860,1889],[1924,1880],[1996,1846]],24);
+joinRoad([[2197,1902],[2250,1896]],26);
+joinRoad([[2471,1896],[2518,1866],[2554,1825]],27);
+joinRoad([[2197,1360],[2250,1360]],27);
+joinRoad([[2710,1360],[2764,1350]],27);
+
+// Protect the physical footprints even where a trail grazes a prop.
+solid(450,951,17,9);
+solid(975,526,18,18);
+solid(1321,494,20,15);
+solid(1519,465,19,9);
+solid(1144,313,48,15);
+solid(720,1156,11,8);
+solid(1098,1156,11,8);
+solid(3078,1093,76,17);
 solid(1849,1714,27,14);
 solid(1950,1716,49,16);
-solid(1144,313,48,15);
-solid(720,1151,12,11);
-solid(1098,1151,12,11);
-solid(3078,1093,76,17);
-
-// Match the two painted verge corrections in Hollow.aseprite. These
-// connections remain open even where the old ground cover crossed a path.
-floorLine([[2922,1216],[2958,1197],[2989,1165],[3027,1135],[3063,1129]],25);
-floorLine([[1417,1360],[1427,1405],[1434,1451],[1439,1491],[1440,1526]],17);
+solid(2003,1767,37,24);
+solid(1987,1774,45,17);
+solid(1947,1805,72,17);
+solid(1896,1827,47,16);
 
 for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const i=y*W+x,a=terrain[i],red=a&255,g=a>>8&255,b=a>>16&255;
@@ -350,8 +363,7 @@ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   if(g>red*1.08&&g>b*1.08&&g>62)material[i]|=128<<16;
   else material[i]&=0xff00ffff;
   // Quantised, cooler shadows and warm sun. Keep the lightest ramp for the hero.
-  const bridgeShadow = x>2258&&x<2720 ? clamp((35-abs(y-1434-8*sin((x-2250)*.0068)))/7) : 0;
-  const sun=(.92+.065*noise(x+y*.42,y*.65,127)+.05*noise(x,y,52))*(1-.43*bridgeShadow);
+  const sun=(.92+.065*noise(x+y*.42,y*.65,127)+.05*noise(x,y,52));
   const v=clamp((g-55)/135);
   terrain[i]=rgb((red*sun*.96+6*(1-v))&248,(g*sun*.96+3)&248,(b*sun*.92+14*(1-v))&248);
 }

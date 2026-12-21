@@ -10,6 +10,7 @@ const Forest := preload("res://field/forest.gd")
 const TREES := Forest.ROOTS
 const DECK := Rect2(2250, 1338, 462, 44)
 const HEIGHT := 68.0
+const COURT_EDGE := 747.0
 const SITES := {
     "pack": [Vector2(1966,1715), 82.0, "Search the pack"],
     "spring": [Vector2(3104,1118), 52.0, "Fill both flasks"],
@@ -19,7 +20,7 @@ const SITES := {
     "sentry": [Vector2(450,951), 62.0, "Observe the sentry"],
     "altar": [Vector2(1144,320), 62.0, "Study the ember"],
     "chest": [Vector2(1523,467), 57.0, "Examine the chest"],
-    "return": [Vector2(1482,568), 62.0, "Return through the thorns"],
+    "return": [Vector2(1098,718), 50.0, "Return through the thorns"],
     "lookout": [Vector2(1728,2084), 52.0, "Look across the gorge"]
 }
 const FEET := [Vector2.ZERO, Vector2(-9,0), Vector2(9,0), Vector2(0,5), Vector2(0,-5),
@@ -46,7 +47,7 @@ func can_stand(p: Vector2, deck: bool) -> bool:
         return false
     if p.x < 1128 and p.y > 850 and not discoveries.has("pack"):
         return false
-    if p.y < 747 and not discoveries.has("thorns"):
+    if p.y < COURT_EDGE and not discoveries.has("thorns"):
         return false
     if deck:
         return DECK.has_point(p)
@@ -211,7 +212,7 @@ func interact() -> String:
         "sentry":
             return "The boot prints end here. The sentry guards the road beyond the Hollow."
         "thorns":
-            arrive(Vector2(1445,554),6)
+            arrive(Vector2(1116,692),0)
             return "A thread catches on the lowest thorn. I lift the vine and find a stone path."
         "return":
             arrive(Vector2(1572,832),4)
