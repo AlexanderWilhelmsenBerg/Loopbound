@@ -6,6 +6,10 @@ const MAP_SIZE := Vector2(1080,720)
 static var areas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://field/areas.json"))
 static var quests: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://field/quests.json"))
 
+var guide := preload("res://field/guide.gd").new()
+var terrain_mask: Texture2D
+var ground: Image
+var extent := MAP_SIZE
 var area := HOLLOW
 var visited: Array[String] = []
 var facts := {}
@@ -23,7 +27,7 @@ func _init() -> void:
             regions[site] = key
 
 static func location(key: String, pos: Array) -> Vector2:
-    return Vector2(pos[0],pos[1]) * (1 if key==HOLLOW else 3)
+    return Vector2(pos[0],pos[1]) * (1 if key==HOLLOW or areas[key].has("size") else 3)
 
 func enter(key: String) -> Vector2:
     area = key
@@ -31,13 +35,59 @@ func enter(key: String) -> Vector2:
         visited.append(key)
     paths.clear()
     radii.clear()
+    terrain_mask = null
+    ground = null
+    guide.build(null)
+    extent = MAP_SIZE
+    if areas[key].has("size"):
+        terrain_mask = load("res://field/places/"+key+"-mask.png")
+        ground = terrain_mask.get_image()
+        extent = terrain_mask.get_size()
+        guide.build(ground)
+        return location(key,areas[key].spawn)
     for road in areas[key].roads:
         for i in range(1,road.size()-2,2):
             paths.append(Vector4(road[i],road[i+1],road[i+2],road[i+3])*3)
             radii.append(road[0]*3.0)
     return location(key,areas[key].spawn)
 
+func district(p: Vector2) -> String:
+    if area=="orchard_row":
+        if p.y>1000 and p.x<1440: return "Orchard Row"
+        if p.x<920: return "The Old Stile"
+        if p.x<1870: return "Briar Lane"
+        if p.x<2820: return "Creek Ford"
+        return "Fallen Oak"
+    if area=="village_bellhollow":
+        if p.y<413: return "Watch Yard"
+        if p.x<688: return "Millbank"
+        if p.x>1515: return "Smiths’ Row" if p.y>821 else "Archive Lane"
+        if p.y<690: return "Bell Loft"
+        if p.y>1183: return "South Gate"
+        return "Bellhollow"
+    if area=="bandit_camp":
+        if p.y<560: return "Command Tent" if p.x>1290 else "Baggage Line"
+        if p.x>1810: return "Loading Track"
+        if p.y>1100: return "Supply Yard"
+    return areas[area].name
+
+func open_trail(p: Vector2) -> bool:
+    if area!="orchard_row": return true
+    # Each cut crosses the full trail, including the shorter branch at the ford.
+    if p.y<989 and "follow_bandits" not in facts: return false
+    if p.y<989 and p.x>660 and "old_stile" not in facts: return false
+    if p.x>1194 and p.y<989 and "briar" not in facts: return false
+    if p.x>2041 and "creek" not in facts: return false
+    if p.x>2450 and "read_creek_trail" not in facts: return false
+    if p.x>2980 and "oak_path" not in facts: return false
+    if p.x>3270 and "drop" not in facts: return false
+    return true
+
 func on_path(p: Vector2) -> bool:
+    if ground:
+        var xy := Vector2i(p.round())
+        return xy.x>=0 and xy.y>=0 and xy.x<ground.get_width() and xy.y<ground.get_height() \
+            and open_trail(p) and ground.get_pixelv(xy).r>.5
     # Widths already include the heel margin. Constrain the feet, leaving
     # room for the rest of the sprite to extend over a bank or foliage.
     for i in paths.size():
@@ -119,6 +169,11 @@ func offers() -> Dictionary:
             if (previous_ready and not ready) or (previous_ready==ready and id!=following()):
                 continue
         result[step.site] = step
+    for site in areas[area].get("observations",{}):
+        var place: Dictionary = areas[area].observations[site]
+        if place.has("need") and not place.need in facts: continue
+        if place.has("until") and place.until in facts: continue
+        if site not in facts: result[site] = place
     return result
 
 func witness(id: String, heading: String, note: String) -> void:

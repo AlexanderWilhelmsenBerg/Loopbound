@@ -17,6 +17,11 @@ var cast := Vector2.ZERO
 var bounds := Rect2()
 var sun_strength := 0.0
 var in_hollow := true
+var district := ""
+const LAMPS := {
+    "bandit_camp":[Vector4(1200,854,209,1.5),Vector4(1483,426,117,.83),Vector4(1755,419,117,.83)],
+    "village_bellhollow":[Vector4(1770,906,131,1.23),Vector4(1087,546,110,.85),Vector4(1233,559,110,.85)]
+}
 
 func _ready() -> void:
     var layer := CanvasLayer.new()
@@ -34,9 +39,13 @@ func update_light(t: float, view: Rect2, overview: bool) -> void:
     bounds = view
     cast = Vector2(-.51+.26*sin(t*.19), .36+.071*cos(t*.19))
     sun_strength = .29+.063*cos(t*.53)
+    var district_lights: Array = LAMPS.get(district,[])
+    material_pass.set_shader_parameter("spring",in_hollow)
     for i in SOURCES.size():
         if not in_hollow:
-            lights[i] = Vector4(0,0,1,0)
+            var lamp: Vector4 = district_lights[i] if i<district_lights.size() else Vector4(0,0,1,0)
+            lamp.w *= 1.+.14*sin(t*6.2+i)+.07*cos(t*11.4+i)
+            lights[i] = lamp
             continue
         var source: Vector2 = SOURCES[i]
         var f := t + i*3.67
@@ -61,10 +70,10 @@ func cast_shadows(target: Node2D, at: Vector2, point: Vector2, texture: Texture2
     if size == Vector2.ZERO:
         size = region.size
     silhouette(target,at,texture,region,pivot,size,cast,sun_strength)
-    if not in_hollow: return
     for i in lights.size():
         var lamp := lights[i]
-        var away: Vector2 = point - SOURCES[i]
+        if lamp.w==0: continue
+        var away: Vector2 = point - Vector2(lamp.x,lamp.y+12)
         var reach := clampf(1.0-away.length()/lamp.z,0.,1.)
         if reach<=0.0:
             continue

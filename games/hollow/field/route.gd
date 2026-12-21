@@ -326,6 +326,9 @@ func interact(answer := -1) -> String:
         return ""
     if id not in SITES:
         var step: Dictionary = journey.offers()[id]
+        if not step.has("id"):
+            journey.witness(id,step.verb,step.note)
+            return step.note
         if not journey.has_all(step.get("needs",[])):
             return step.blocked
         if step.has("trial"):

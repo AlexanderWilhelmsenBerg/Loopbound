@@ -8,6 +8,7 @@ uniform vec2 origin;
 uniform float clock;
 uniform vec4 sources[4]; // ground x, y, radius, intensity
 uniform bool overview;
+uniform bool spring;
 
 float hash(vec2 p) {
     vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
@@ -48,7 +49,7 @@ void fragment() {
     col+=vec3(.174,.145,.064)*rays;
     vec2 pool=(p-vec2(3118.,1017.))/vec2(205.,150.);
     float reflection=max(0.,1.-dot(pool,pool));
-    if(reflection>0.) {
+    if(spring && reflection>0.) {
         float ripple=sin(.14*p.y+1.8*sin(.067*p.x+t)-t*2.4);
         col+=vec3(.034,.187,.177)*reflection*(.48+open*.5+smoothstep(.57,.98,ripple)*.4);
     }

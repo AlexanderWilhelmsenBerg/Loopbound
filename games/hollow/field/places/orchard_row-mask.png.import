@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bqwnkqsjwob8h"
-path="res://.godot/imported/orchard_gate.webp-b0729498d988b779264c4b48e1f3de3e.ctex"
+uid="uid://bwjwdgm04wsvh"
+path="res://.godot/imported/orchard_row-mask.png-7e3e8ca680d62c929f88ab9ef0c110fc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://field/places/orchard_gate.webp"
-dest_files=["res://.godot/imported/orchard_gate.webp-b0729498d988b779264c4b48e1f3de3e.ctex"]
+source_file="res://field/places/orchard_row-mask.png"
+dest_files=["res://.godot/imported/orchard_row-mask.png-7e3e8ca680d62c929f88ab9ef0c110fc.ctex"]
 
 [params]
 

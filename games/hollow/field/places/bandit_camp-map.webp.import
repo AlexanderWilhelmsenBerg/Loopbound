@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cjufoceq6q0l6"
-path="res://.godot/imported/fallen_oak.webp-a87eb264474578fcd2cd974fdbf9053e.ctex"
+uid="uid://b0w7oddr8dc1i"
+path="res://.godot/imported/bandit_camp-map.webp-89d1dca204ed912dd87ff5259320ed47.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://field/places/fallen_oak.webp"
-dest_files=["res://.godot/imported/fallen_oak.webp-a87eb264474578fcd2cd974fdbf9053e.ctex"]
+source_file="res://field/places/bandit_camp-map.webp"
+dest_files=["res://.godot/imported/bandit_camp-map.webp-89d1dca204ed912dd87ff5259320ed47.ctex"]
 
 [params]
 

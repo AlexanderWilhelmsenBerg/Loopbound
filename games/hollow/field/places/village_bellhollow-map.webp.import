@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bhseghuavdn4o"
-path="res://.godot/imported/creek_ford.webp-2204278f21b5e8e06866341cdf6869f3.ctex"
+uid="uid://4tal1b4ffy6u"
+path="res://.godot/imported/village_bellhollow-map.webp-679b2cda7342df269948c9690a994843.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://field/places/creek_ford.webp"
-dest_files=["res://.godot/imported/creek_ford.webp-2204278f21b5e8e06866341cdf6869f3.ctex"]
+source_file="res://field/places/village_bellhollow-map.webp"
+dest_files=["res://.godot/imported/village_bellhollow-map.webp-679b2cda7342df269948c9690a994843.ctex"]
 
 [params]
 

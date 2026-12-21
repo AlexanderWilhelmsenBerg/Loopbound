@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://qqnp64mtw7ii"
-path="res://.godot/imported/vane-standing.png-238d0d73869afed3392fd3c7e0df773a.ctex"
+uid="uid://btimuf13upnwg"
+path="res://.godot/imported/village_bellhollow-mask.png-8c6282389dc9b69dc466ae941a83cb5a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://field/places/vane-standing.png"
-dest_files=["res://.godot/imported/vane-standing.png-238d0d73869afed3392fd3c7e0df773a.ctex"]
+source_file="res://field/places/village_bellhollow-mask.png"
+dest_files=["res://.godot/imported/village_bellhollow-mask.png-8c6282389dc9b69dc466ae941a83cb5a.ctex"]
 
 [params]
 

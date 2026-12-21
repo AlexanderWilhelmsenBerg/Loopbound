@@ -33,7 +33,7 @@ void fragment(){
         float phase=grain(clump)*6.283;
         float gust=sin(t*1.2+xy.x*.014+xy.y*.011);
         // Only sun-facing tips move, keeping stems, moss and dark gaps fixed.
-        if(col.g>col.r*1.12 && col.g>.34 && sin(t*2.6+phase)+gust>.99){
+        if(((col.g>col.r*1.12 && col.g>.34) || (mask.y>.76 && col.r>.54)) && sin(t*2.6+phase)+gust>.99){
             vec2 tip=UV+vec2(sign(sin(phase+gust)),step(.78,sin(phase+t)))/size_px;
             if(texture(surfaces,tip).b>.35) col=mix(col,texture(TEXTURE,tip).rgb,.78);
         }

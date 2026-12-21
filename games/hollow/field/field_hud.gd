@@ -80,7 +80,7 @@ func centered(pos: Vector2, msg: String, color := PAPER, font_size := 13) -> voi
     text_at(pos-Vector2(width/2,0),msg,color,font_size)
 
 func location() -> String:
-    if not route.in_hollow(): return route.journey.areas[route.journey.area].name
+    if not route.in_hollow(): return route.journey.district(route.point)
     var p := route.point
     if p.y < Route.COURT_EDGE: return "Lost Court"
     if p.x < 670: return "Western Watch"
@@ -169,8 +169,8 @@ func draw_guide(size: Vector2) -> void:
     draw_string(TITLE,Vector2(x+27,34),label,HORIZONTAL_ALIGNMENT_LEFT,w-28,16,GOLD)
     var center := Vector2(x+14,29)
     if here:
-        var delta: Vector2 = destination-route.point
-        if delta.length()>47:
+        var delta := j.guide.update(route.point,destination)-route.point
+        if destination.distance_to(route.point)>47 and not delta.is_zero_approx():
             var a := delta.normalized()
             var b := a.orthogonal()
             draw_colored_polygon(PackedVector2Array([center+a*8,center-a*6+b*5,center-a*3,center-a*6-b*5]),GOLD)

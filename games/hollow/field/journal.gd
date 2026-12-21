@@ -61,6 +61,7 @@ func select(which: int) -> void:
     if tab==1 and items.size():
         var key: String = items[index]
         var path := "res://field/places/"+key+(".png" if key=="wizard_tower_inner" else ".webp")
+        if route.journey.areas[key].has("size"): path = "res://field/places/"+key+"-map.webp"
         thumbnail = load("res://field/ground.png" if key==Route.Journey.HOLLOW else path)
     queue_redraw()
 
@@ -210,13 +211,24 @@ func draw_map_marks(area: String, here: bool) -> void:
     var j := route.journey
     var hollow := area==Route.Journey.HOLLOW
     var world := Rect2(hollow_center()-Vector2(309,186),Vector2(618,372)) if hollow else Rect2(0,35,1080,650)
+    if j.areas[area].has("size"):
+        var dims: Array = j.areas[area].size
+        world = Rect2(0,0,dims[0],dims[1])
     var goal := j.target()
     var marks := {}
     if not goal.is_empty() and j.aim_area(goal)==area:
         marks[goal.site] = j.sites[goal.site]
+        if here and j.ground and route.point.distance_to(j.sites[goal.site])>47:
+            j.guide.update(route.point,j.sites[goal.site])
+            for i in range(0,j.guide.leg.size(),4):
+                var waypoint := j.guide.leg[i]
+                if not world.has_point(waypoint) or not j.open_trail(waypoint): continue
+                var dot := (Vector2(345,98)+(waypoint-world.position)/world.size*Vector2(206,124)).round()
+                draw_circle(dot,1.2,INK)
+                draw_circle(dot,.75,GOLD)
     if here:
         for site in j.offers():
-            marks[site] = j.sites[site]
+            if j.open_trail(j.sites[site]): marks[site] = j.sites[site]
         marks["hero"] = route.point
     for key in marks:
         var p: Vector2 = marks[key]
@@ -312,6 +324,12 @@ func _draw() -> void:
         var center := texture_size*.5 if item!=Route.Journey.HOLLOW else hollow_center()
         var zoom := 3.0 if item==Route.Journey.HOLLOW else texture_size.x/crop.x
         draw_texture_rect_region(thumbnail,Rect2(345,98,206,124),Rect2(center-crop*zoom*.5,crop*zoom))
+        if item=="orchard_row":
+            # Keep the unvisited end of the chase out of the ledger.
+            var reveal := 0.38
+            for mark in [["briar",.54],["creek",.64],["read_creek_trail",.78],["oak_path",.88],["drop",1.]]:
+                if mark[0] in j.facts: reveal = mark[1]
+            if reveal<1.0: draw_rect(Rect2(345+206*reveal,98,206*(1.-reveal),124),Color("533927"))
         var here: bool = item==j.area
         draw_map_marks(item,here)
         button("You are here" if here else ("Finish the action" if route.action!="" else "Travel"),not here and route.action=="")

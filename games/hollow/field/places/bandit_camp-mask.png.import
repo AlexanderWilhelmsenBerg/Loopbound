@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d4dy1cs8apc5y"
-path="res://.godot/imported/briar_lane.webp-a8430173a01de4baa6c0cd5bd0a0eec1.ctex"
+uid="uid://wie7mdd2nh3c"
+path="res://.godot/imported/bandit_camp-mask.png-de9e6ec8314d488121d93eca5f4a01f9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://field/places/briar_lane.webp"
-dest_files=["res://.godot/imported/briar_lane.webp-a8430173a01de4baa6c0cd5bd0a0eec1.ctex"]
+source_file="res://field/places/bandit_camp-mask.png"
+dest_files=["res://.godot/imported/bandit_camp-mask.png-de9e6ec8314d488121d93eca5f4a01f9.ctex"]
 
 [params]
 

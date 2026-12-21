@@ -46,6 +46,9 @@ func maps() -> void:
         r.travel(area)
         if not r.in_hollow():
             check(ResourceLoader.exists("res://field/places/"+area+(".png" if area=="wizard_tower_inner" else ".webp")),"Missing terrain "+area)
+            if area=="orchard_row":
+                for id in ["follow_bandits","old_stile","briar","creek","read_creek_trail","oak_path","drop"]:
+                    r.discoveries[id] = true
             survey(r,r.point,j.areas[area].sites.keys())
     r.travel(j.HOLLOW)
     survey(r,r.point,["pack","moss","cover","spring"])
@@ -128,6 +131,11 @@ func controls() -> void:
     field.interact()
     r.arrive(stands.gate,0)
     field.interact()
+    check(r.journey.area=="orchard_row" and r.point.distance_to(stands.gate)<1,"The gate does not cut to another map")
+    for site in ["stile","lane","ford","reeds","to_oak","chain","to_hollow"]:
+        r.arrive(stands[site],0)
+        field.interact()
+    check(r.in_hollow(),"Enter the Hollow after the chase")
     field.hud.toggle_journal()
     key.keycode = KEY_RIGHT
     field._unhandled_input(key)
@@ -182,7 +190,7 @@ func play() -> void:
         check(step.id==beat and r.interact()==step.note,"Chase order at "+beat)
         count += 1
     if not finish(r,"rescue","counterstroke"): return
-    check(r.journey.visited.slice(0,6)==["orchard_row","orchard_gate","briar_lane","creek_ford","fallen_oak","amulet_hollow"],"Chase order")
+    check(r.journey.visited.slice(0,2)==["orchard_row","amulet_hollow"],"Chase order")
     check(not r.journey.known("hollow_glyph_words") and not r.journey.known("traveler"),"No leaked leads")
     for id in ["sema","hollow_glyph_words","charcoal","bell","maren","traveler","serah_sword_course","scroll_life"]:
         if not finish(r,id): return

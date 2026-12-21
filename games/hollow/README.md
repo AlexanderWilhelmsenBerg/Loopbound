@@ -15,13 +15,25 @@ The three meters show sample values of 6 HP, 4 MP and 10 stamina. They stay full
 
 ## Follow the riders
 
-Meet Wren on Orchard Row. Follow the gold marker to the hedge and head west. The chase takes you through the Old Stile, Briar Lane, Creek Ford and Fallen Oak. Look for broken reeds on the far bank and check the broken branch under the oak before you enter the Hollow.
+Meet Wren on Orchard Row. Take her east to the picking baskets for an optional conversation before following the marker west to the hedge. Orchard Row, the Old Stile, Briar Lane, Creek Ford and Fallen Oak share a continuous 3,840 × 1,872 landscape. The compass follows the path around obstacles. Look for broken reeds on the far bank and check the broken branch under the oak before you enter the Hollow.
 
 ![Kestrel crossing Creek Ford](../../art-previews/hollow/field/ford.png)
 
 Follow the amulet clue, take cover and search the abandoned pack at Ember Camp. Kestrel steps around the bedroll and turns away. The gold bar and seconds remaining follow the actual 2.75-second search. Opening the journal pauses both. The pack opens the western trail. Cross the high bridge east of the oak to find Cold Spring. Learn both prints to read the passage through the thorns northwest of the oak. The chest east of the Lost Court mosaic holds a copper wrist guard. The stone path south leads back through the thorns.
 
 ![Searching the pack](../../art-previews/hollow/field/search.png)
+
+## Beyond the watch
+
+Read the [area plan](field-design.md) for the history, residents, landmarks and paths through each district. Bellhollow and the bandit camp each cover 2,400 × 1,620 world pixels, five times their previous area at the same zoom.
+
+![Poll at the Bellhollow forge](../../art-previews/hollow/field/bellhollow.png)
+
+In Bellhollow, follow the market road north past the well to find Serah. Visit the riverside, smithy and archive for other leads. In the bandit camp, take the direct route past the fire or skirt the tents to hear from the hired hands. Look for the red pavilion. Twelve optional observations across the three maps add notes without skipping quest steps.
+
+![The bandit camp fire](../../art-previews/hollow/field/campfire.png)
+
+![The command pavilion](../../art-previews/hollow/field/command-tent.png)
 
 ## Read the journal
 
@@ -33,19 +45,36 @@ Press **J** or **M**, or tap the book. Switch tabs with **Left / Right**, choose
 
 ![The parchment quest journal](../../art-previews/hollow/field/journal.png)
 
-The Godot adventure adapts all 15 quest lines in the incremental journal into 96 exploration objectives across 17 areas. Progress, Tracking, water and the opened chest last for one session. The game uses field interactions and puzzle choices in place of the incremental timers, appointments, skill checks and economy. Combat, equipment effects, campaign saves and Android export remain outside this prototype. The web and Bookwave versions keep their own rules and saves.
+The Godot adventure adapts all 15 quest lines in the incremental journal into 96 exploration objectives across 13 maps. Progress, Tracking, water and the opened chest last for one session. The game uses field interactions and puzzle choices in place of the incremental timers, appointments, skill checks and economy. Combat, equipment effects, campaign saves and Android export remain outside this prototype. The web and Bookwave versions keep their own rules and saves.
 
 ### Authoring and checks
 
 [quests.json](field/quests.json) uses the incremental quest IDs. Each step names a unique discovery and an interaction site. A quest’s `requires` controls when it can be offered. A step’s `needs` and `blocked` define an explanation for missing prerequisites. Only a successful interaction records the discovery or opens a new `to` destination. Trials reference an earlier clue, two methods, the correct index and a retry lesson.
 
-[areas.json](field/areas.json) registers each arrival and site. The Hollow uses native field coordinates. The other paintings use a 360 × 240 layout projected at 3×. Each path is `[radius, x1, y1, x2, y2, ...]` and describes legal footing. The terrain, village, tower and cast come from `src/ui/art`. Rebuild Wren and the 13 townsfolk from the layered sources in a full checkout. Almendra Bold and Crimson Text Semibold ship with their [font licenses](field/type).
+[areas.json](field/areas.json) registers each arrival and site. The Hollow and the three maps with a `size` use native field coordinates. The remaining paintings use 360 × 240 coordinates projected at 3×. Each road is `[radius, x1, y1, x2, y2, ...]`. On the new maps these guide the terrain brush. Runtime footing comes from the red channel of each mask, green encodes foreground depth or water, and blue marks foliage. The compass grid uses this same terrain. Keep the story crossings in `Journey.open_trail` aligned with the physical gaps. Each optional observation uses a site key, verb, note and any discovery conditions. Keep those keys distinct from quest discoveries.
+
+The district brush uses Loopbound's village, location and forest pieces. Rebuild in an empty scratch directory from the repository root. The pack pass writes lossless fields, masks and smaller journal maps.
 
 ```sh
+scratch="$(mktemp -d)"
+brush="$PWD/art-source/hollow/field/districts.gd"
+godot --headless --path games/hollow --script "$brush" -- "$scratch" "$PWD" sources
+node art-source/hollow/field/districts.mjs "$scratch"
+godot --headless --path games/hollow --script "$brush" -- "$scratch" "$PWD" pack
+```
+
+![Wren in eight directions](../../art-previews/hollow/field/wren.png)
+
+[Wren](../../art-source/hollow/field/Wren.aseprite) uses Kestrel's 64 × 64 registration and 1,056 poses with her own costume, face, braid and cloak. [Cast](../../art-source/hollow/field/Cast.aseprite) holds 17 six-frame idle cycles. See the [cast lineup](../../art-previews/hollow/field/cast.png). Generate the layered files in scratch and inspect them before replacing any hand edits. The journal uses Almendra Bold and Crimson Text Semibold with their [font licenses](field/type).
+
+```sh
+aseprite -b --script-param dir="$scratch" --script-param hero="$PWD/art-source/hollow/Kestrel.aseprite" --script "$PWD/art-source/hollow/field/field-cast.lua"
+cp "$scratch"/Wren.aseprite "$scratch"/Cast.aseprite art-source/hollow/field/
+cp "$scratch"/wren.png "$scratch"/wren-prone.png "$scratch"/people.png games/hollow/field/places/
+godot --headless --path games/hollow --import
 node art-source/hollow/field/check-quests.mjs
+godot --headless --path games/hollow --script res://field/verify_districts.gd
 godot --headless --path games/hollow --script res://field/verify_journey.gd
-# Only after changing cast art, run from the repository root and reimport.
-godot --headless --path games/hollow --script "$PWD/art-source/hollow/field/bake-cast.gd" -- "$PWD/src/ui/art" "$PWD/games/hollow/field/places/people.png"
 ```
 
 ## Scale and depth
