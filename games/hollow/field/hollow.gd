@@ -245,7 +245,9 @@ func step_wren() -> void:
     wren_motion.advance()
 
 func resident(at: Vector2,row: int,sheet: Texture2D = PEOPLE_SHEET) -> void:
-    var frame := int(elapsed*3+row*.7)%6
+    # Match the Aseprite holds. Keep the blink brief and offset between neighbours.
+    var phase := fposmod(elapsed+row*.27,2.)
+    var frame := mini(3,int(phase/.38)) if phase<1.52 else (4 if phase<1.62 else 5)
     companion(at,sheet,Rect2(frame*64,row*64,64,64),Vector2(32,56))
 
 func draw_trail() -> void:

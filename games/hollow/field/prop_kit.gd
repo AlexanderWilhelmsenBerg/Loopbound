@@ -279,21 +279,84 @@ func outcrop() -> void:
                     var leaf := sprig+Vector3(4*side,rng.randf_range(4,9),0)
                     face(sprig,leaf+Vector3.LEFT,leaf+Vector3.UP,leaf+Vector3.RIGHT,MOSS[3+i%2])
 
+# Plan Y already includes the visible risers. Solve for the remaining
+# run in local Z so both shoe plates land exactly on the painted nosings.
+static func stair_axis(span: float, drop: float) -> Vector3:
+    return Vector3(7.,-drop,(span-sqrt(1.-.64*.64)*drop)/.64)
+
+func balustrade(span: float,drop: float) -> void:
+    var axis := stair_axis(span,drop)
+    var count := ceili(span/43.)
+    for i in count+1:
+        var p := axis*(float(i)/count-.5)
+        var end := i==0 or i==count
+        var w := 8. if end else 6.
+        cuboid(p+Vector3.UP*17.,Vector3(w,34.,w),WOOD[2])
+        cuboid(p+Vector3(-w*.3,17,w*.5),Vector3(1.5,32,1),WOOD[4])
+        for y in [3,29]: cuboid(p+Vector3.UP*y,Vector3(w+2.,3.,w+2.),IRON)
+        cuboid(p+Vector3.UP*34.,Vector3(w+3.,3.,w+3.),WOOD[4])
+        if end: cuboid(p+Vector3.UP*37.,Vector3(6.,3.,6.),GOLD)
+    for h in [12,26]:
+        var a: Vector3 = Vector3.UP*h-axis*.5
+        beam(a,a+axis,5.,5.,WOOD[2])
+        a+=Vector3.UP*2.6
+        beam(a,a+axis,5.2,1.3,WOOD[4])
+
+# The four corner posts sit inside the reserved vendor bay. All counters
+# face the public lane, with baskets under the drip line of the cloth.
+func booth(variant: int) -> void:
+    var dye: int = [0xb33535,0x246a78,0xd58122][variant]
+    var light: int = [0xf15f40,0x46b7aa,0xffbe36][variant]
+    for side in [-1,1]:
+        for depth in [-29,0]:
+            block(36*side,32,depth,4,64,4,WOOD[2])
+            block(36*side-1,31,depth+2,1,60,1,WOOD[4])
+            block(36*side,5,depth,6,8,6,IRON)
+    for height in [6,13,20]: board(0,height,-10,74,7,19,2+height%2)
+    board(0,23,-9,80,3,21,4)
+    for i in 9:
+        var x := -45.+i*10.
+        var col: int = dye if i%2==0 else 0xe8cca1
+        var lit: int = light if i%2==0 else 0xffedb4
+        var ridge := Vector3(x,79,-24)
+        var rim := Vector3(x,63,4)
+        var back := Vector3(x,61,-40)
+        var w := Vector3(10,0,0)
+        face(ridge,ridge+w,rim+w,rim,lit)
+        face(back,ridge,ridge+w,back+w,col)
+        face(rim,rim+w,rim+w-Vector3.UP*5,rim-Vector3.UP*5,col)
+        block(x+5,57,4,7,3,1,lit)
+        block(x+5,78,-24,10,2,3,lit)
+    for side in [-1,1]:
+        block(40*side,63,4,3,6,3,GOLD)
+    for i in 3:
+        var bin_x := -24.+i*24.
+        for j in 14:
+            var c: int = [0xdf4725,0xffc948,0x80a434][(i+variant)%3]
+            var x := bin_x+rng.randf_range(-8.,8.)
+            var y := 26.+(3. if j>9 else 0.)
+            block(x,y,rng.randf_range(-11.,0.),5,6,5,c)
+        board(bin_x,26,1,23,4,3,3)
+
 func build(kind: String,span := 0.,step := 0.) -> ArrayMesh:
     rng.seed = 419+kind.hash()
     st.begin(Mesh.PRIMITIVE_TRIANGLES)
     match kind:
         "wooden-bench": bench()
+        "booth-0","booth-1","booth-2": booth(kind.right(1).to_int())
+        "pennon":
+            post(0,53,4)
+            board(0,53,0,30,3,4,4)
+            for i in 16:
+                var h := 35.-absf(i-7.5)*1.5
+                block(i*1.6-12,51.-h*.5,3,1.65,h,1.,0xd69a38 if i==0 or i==15 else 0x225174)
+            for i in 9:
+                block(0,43-i*2,4,2+2*(4-abs(i-4)),2,1,0xffcd58)
         "sign","inn","shield","lantern-post": waymark(kind)
         "oak-barrel","bollard": roundwood(kind)
         "wheat": grain()
         "outcrop": outcrop()
-        "banister":
-            post(0,34,7)
-            for h in [11,26]:
-                block(0,h,span/.64*.5,5,5,span/.64+1,WOOD[3])
-                block(0,h+3,span/.64*.5,5,1,span/.64+1,WOOD[4])
-            block(0,30,0,10,4,10,WOOD[2])
+        "banister": balustrade(span,step)
         "chanterelle","flycap": copse(kind=="chanterelle")
         "grey","bay": horse(kind=="grey")
         "shipping-crate":

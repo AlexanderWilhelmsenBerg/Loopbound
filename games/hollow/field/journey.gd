@@ -91,7 +91,8 @@ func district(p: Vector2) -> String:
         if p.x>1920 and p.y<2093: return "The Copper Bell"
         if p.x<688: return "Millbank"
         if p.x>1515: return "Smiths’ Row" if p.y>2165 else "Archive Lane"
-        if p.y<2034: return "Bell Loft"
+        if p.y<2090: return "Bell Court"
+        if p.x>863 and p.x<1472 and p.y<2485: return "Well Market"
         if p.y>2527: return "South Gate"
         return "Bellhollow"
     if area=="bandit_camp":

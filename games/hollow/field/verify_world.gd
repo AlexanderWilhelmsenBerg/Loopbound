@@ -1,5 +1,6 @@
 extends SceneTree
 ## Exercise the same field scene and the actual Compatibility renderer.
+const Kit := preload("res://field/prop_kit.gd")
 const Controller := preload("res://field/hollow.gd")
 const Grove := preload("res://field/woodland.gd")
 var field: Controller
@@ -94,9 +95,30 @@ func town() -> void:
     await sample(Vector2(2100,2049),4.)
     await sample(Vector2(1799,3095),4.)
     await sample(Vector2(602,2950),4.)
-    var plants := await sample(Vector2(975,692),2.)
+    await sample(Vector2(1122,2248),24.)
+    var rails := 0
+    var town_view := field.village
+    for index in town_view.scenery.props.size():
+        var prop: Array = town_view.scenery.props[index]
+        if prop[0]!="banister": continue
+        rails+=1
+        var axis := Kit.stair_axis(prop[3],prop[4])
+        var anchor := Vector2(prop[1],prop[2])
+        check(is_equal_approx(-axis.y,prop[4]),"Handrail follows the grade at "+str(prop))
+        for offset in [-135,135]:
+            r.arrive(anchor+Vector2(offset,35),0)
+            field.refresh()
+            var rail: MeshInstance3D = town_view.scenery.live[index]
+            for t in [-.5,0.,.5]:
+                var foot := rail.to_global(axis*t)
+                var actual := town_view.bounds.position+town_view.lens.unproject_position(foot)
+                var heel: Vector2 = anchor+Vector2(7.*prop[5],prop[3])*t
+                check(actual.distance_to(heel)<.1 and not r.can_stand(actual,false),
+                    "Rendered post stays on solid tread at "+str(heel))
+    check(rails==12,"Two handrails on each of six stair flights")
+    var plants := await sample(Vector2(975,745),2.)
     var kit := field.village.scenery.meshes
-    for name in ["wooden-bench","sign","wheat","grey","bay","gate","outcrop"]:
+    for name in ["wooden-bench","sign","wheat","grey","bay","gate","outcrop","booth-0","booth-1","booth-2"]:
         check(kit.has(name) and kit[name].get_aabb().size.z>=3,"Solid geometry for "+name)
     var has_rail := false
     for mesh_name: String in kit:

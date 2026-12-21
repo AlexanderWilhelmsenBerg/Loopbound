@@ -53,13 +53,11 @@ func card(kind: String) -> ArrayMesh:
 func spawn(i: int) -> MeshInstance3D:
     var a: Array = props[i]
     var kind: String = a[0]
-    var name := kind+str(a[3])+":"+str(a[4]) if kind=="rail" else kind
-    if kind=="banister": name+=str(a[3])
+    var name := kind+str(a[3])+":"+str(a[4]) if kind in ["rail","banister"] else kind
     var upright: bool = plan.atlas.has(kind)
     if not meshes.has(name):
         if upright: meshes[name] = card(kind)
-        elif kind=="banister": meshes[name] = kit.build(kind,a[3])
-        elif kind=="rail": meshes[name] = kit.build(kind,a[3],a[4])
+        elif kind in ["rail","banister"]: meshes[name] = kit.build(kind,a[3],a[4])
         else: meshes[name] = kit.build(kind)
     var node := MeshInstance3D.new()
     node.mesh = meshes[name]
@@ -70,6 +68,16 @@ func spawn(i: int) -> MeshInstance3D:
         node.scale = Vector3(-a[3] if a[6] else a[3],a[4],1.)
     else:
         node.rotation.x = -acos(.64)
+        if kind=="banister":
+            # Project each post foot onto the same plane as its painted step.
+            # The ordinary pitch puts the far end behind the map, so a pan
+            # shifts a long rail away from its collision strip. Preserve the
+            # side taper, tread spacing and the upright direction of the posts.
+            var axis := Kit.stair_axis(a[3],a[4])
+            var frame := node.basis
+            frame.x.x = a[5]
+            frame.z.y = -frame.y.y*axis.y/axis.z
+            node.basis = frame
         if kind=="outcrop":
             node.scale = Vector3(a[3]/64.,a[4]/48.,1.)
             if int(a[2])%2: node.scale.x *= -1
@@ -120,6 +128,11 @@ func shadows(canvas: Node2D,bounds: Rect2,sun: Vector2,opacity: float) -> void:
             canvas.draw_set_transform_matrix(Transform2D(Vector2(-1 if a[6] else 1,0),-sun,p))
             canvas.draw_texture_rect_region(ATLAS,Rect2(-a[3]*.5,-a[5],a[3],a[4]),Rect2(uv[0],uv[1],uv[2],uv[3]),tint)
             canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
+        elif kind=="banister":
+            var delta := Vector2(7.*a[5],a[3])*.5
+            var v := sun*29.
+            canvas.draw_line(p-delta+v,p+delta+v,tint,5.)
+            for end in [p-delta,p+delta]: canvas.draw_line(end,end+v,tint,7.)
         elif kind!="wheat" and kind!="skiff":
             var box: AABB = live[i].get_aabb()
             if kind=="outcrop": box.size *= live[i].scale.abs()

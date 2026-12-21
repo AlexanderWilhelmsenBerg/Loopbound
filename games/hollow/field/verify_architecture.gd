@@ -60,7 +60,7 @@ func run() -> void:
         check(box.size.y>45 and box.size.z>40 and box.position.z < -32,"Depth on "+house.name)
         check(not r.can_stand(Vector2(base.x,base.z-14),false),"Solid sill at "+house.name)
     check(models.size()==16 and town.footprints.size()==48,"All models and instances present")
-    for p in [Vector2(1547,1815),Vector2(2144,2002)]:
+    for p in [Vector2(1469,1884),Vector2(2123,2092)]:
         check(not r.can_stand(p,false),"Bench footprint "+str(p))
     var cottage := town.houses.get_node("west-cottage_712") as MeshInstance3D
     for x in [534,712,890]:

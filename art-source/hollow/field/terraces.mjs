@@ -1,11 +1,15 @@
 // Shared profiles for the stone courses, navigable stairs and the height texture.
 // x1, x2, stair centre, top, bottom, clear half-width, vertical drop.
-const terraces=[
+export const terraces=[
   [384,1430,732,610,695,49,39],
   [411,1436,907,1045,1117,54,32],
-  [464,751,602,2871,3036,61,60]
+  [464,751,602,2871,3036,61,60],     // Mill Quay
+  [1002,1378,1160,2009,2084,72,36], // Bell Court above the market
+  [2507,2702,2601,2240,2299,38,28], // Swallow Lane below East Gate
+  [1924,2224,2054,540,611,43,33]    // High Lane garden walk
 ];
-const fields=terraces.slice(0,2);
+const [granary,fields,quay,court,lane,houses]=terraces;
+const upland=[granary,fields];
 const {sin,cos,min,max,abs,round,floor}=Math;
 const clamp=v=>max(0,min(1,v));
 const smooth=v=>clamp(v)**2*(3-2*clamp(v));
@@ -25,15 +29,26 @@ export function relief(w,h,river,channel){
     for(let x=2;x<w;x+=4){
       const roll=6*sin(x*.009+y*.004)+5*sin(.014*y-.004*x)+3*cos(.021*x+.009*y);
       let z=52+84*smooth((3220-y)/2220)+roll;
-      for(const tier of fields){
+      for(const tier of upland){
         const [t,b]=profile(x,tier);
         const reach=smooth((x-tier[0]+174)/174)*smooth((tier[1]+310-x)/310);
-        z+=tier[6]*reach*(1-smooth((y-t)/(b-t)));
+        z+=tier[6]*reach*(1-clamp((y-t)/(b-t)));
       }
       // Raised eastern spur and the damp trough running through Swallow Lane.
       z+=42*smooth((x-1800)/640)*smooth((1840-y)/970);
       z-=34*smooth((x-2210)/310)*smooth((2990-x)/320)*smooth(1-abs(y-2404)/260);
-      const quay=terraces[2], [top,bottom]=profile(x,quay);
+      // Local spurs taper back into the old lanes at each end of a retaining
+      // wall. Only the two northern shelves extend all the way to the map edge.
+      for(const tier of [court,lane,houses]){
+        const [left,right,,,,,drop]=tier;
+        if(x<left-128||x>right+128||y<tier[3]-420||y>tier[4]+310)continue;
+        const [a,b]=profile(x,tier);
+        const across=smooth((x-left+128)/128)*smooth((right+128-x)/128);
+        const descent=clamp((y-a)/(b-a));
+        if(tier===lane)z-=drop*across*descent*smooth((b+310-y)/210);
+        else z+=drop*across*(1-descent)*smooth((y-a+420)/310);
+      }
+      const [top,bottom]=profile(x,quay);
       const landing=smooth((x-345)/114)*smooth((873-x)/158)*smooth((3530-y)/206);
       // Both banks have a dry shelf above the pier. The west approach
       // would otherwise sit underwater all the way to the witch road.
@@ -89,7 +104,7 @@ export function highCountry(ctx){
         mask[n]=rgb(0,0,0);
       }
       if(x%63===0)flowers(x,high-3,8);
-      if(x%83===0)scrub(x,low+10,42);
+      if(x%83===0&&span>width+29)scrub(x,low+10,42);
     }
     // A bright worn tread, narrow lip, shaded riser and irregular stone joints.
     const count=round((bottom-top)/11);
@@ -108,9 +123,8 @@ export function highCountry(ctx){
     for(const side of [-1,1]){
       const x=mid+(width-4)*side;
       mark(x,(bottom+top)/2,7,(bottom-top)/2+3);
-      for(let y=top;y<bottom;y+=41){
-        stage.push(["banister",x,y,min(41,bottom-y)]);
-      }
+      // A single sloping model, registered at the flight midpoint.
+      stage.push(["banister",x,(top+bottom)/2,bottom-top,tier[6],side]);
       if(journal)for(let y=top;y<=bottom;y++)for(let i=-3;i<4;i++)dot(x+i,y-18,trunk[3-i%2]);
     }
   }
@@ -148,25 +162,24 @@ export function highCountry(ctx){
   for(const a of [[456,2913,73,46],[511,2949,60,62],[475,2975,81,59],[505,3017,64,45],
       [447,3020,54,29],[700,2964,66,68],[704,3003,83,48],[686,3037,43,26],
       [208,3091,40,21],[401,3442,69,32]])rockPile(...a);
-  for(const [x,y] of [[494,439],[588,444],[1157,443],[1222,968],[1691,1243],[2220,697],[2394,951],
-      [1872,1218],[2111,1098],[2955,1014],[2961,999],[493,1344]])pile(x,y);
-  for(const [x,y] of [[632,455],[816,605],[807,1036],[821,1129],[531,2860],[682,2854],
-      [1272,498],[1418,1268],[1813,1234],[2264,704],[2637,947],[3022,1014]])lantern(x,y);
-  for(const [x,y] of [[702,1488],[1632,1330],[1410,553],[855,981],[2783,1064]])sign(x,y);
-  for(const [x,y] of [[531,445],[1202,950],[600,1286],[2086,408],[2253,683]])box(x,y,"produce-crate");
+  for(const [x,y] of [[416,432],[640,436],[1186,423],[1691,1243],[2330,916],
+      [1878,1196],[2111,1098],[2902,989]])pile(x,y);
+  for(const [x,y] of [[632,455],[815,577],[807,1036],[531,2860],[682,2854],
+      [1391,514],[1418,1268],[1751,1215],[2264,704],[2637,947],[3022,1014]])lantern(x,y);
+  for(const [x,y] of [[702,1488],[1632,1330],[1410,553],[810,975],[2783,1064]])sign(x,y);
+  for(const [x,y] of [[617,415],[1179,955],[600,1286],[2086,408],[2253,683]])box(x,y,"produce-crate");
   prop("market-handcart",464,463,1.67);prop("cart-empty",608,1327,1.53);
-  prop("wooden-bench",976,1023,1.7);prop("wooden-bench",2019,782,1.7);
   prop("herb-drying-rack",1033,430,1.4);prop("market-windlass",1414,902,1.6);
-  fence(427,628,543);fence(1721,1893,1098);fence(2001,2160,606);
+  fence(427,628,543);fence(1721,1893,1098);fence(2172,2260,576);
   fence(1330,1605,3130);fence(1724,1947,3124);fence(1364,1651,3278);
-  for(const [i,[x,y]] of [[437,584],[920,525],[1381,811],[432,983],[1299,1015],[658,1301],
-      [988,1381],[1484,1363],[1945,1203],[2310,701],[2345,1008],[1970,351],[1684,939],
+  for(const [i,[x,y]] of [[437,584],[920,525],[1424,814],[397,967],[1327,957],[566,1359],
+      [988,1381],[1484,1363],[1923,1150],[2309,651],[2345,1008],[1970,351],[1684,939],
       [892,3222],[1103,3136],[1456,3249],[1583,3193],[1877,3262],[1764,3230],[1381,3185],
       [2041,3324],[1537,1402]].entries()){
     tree(x,y,i%9,null,.82);
     scrub(x+33,y+9,52);flowers(x-32,y+11,14);
   }
   for(const [x,y] of [[414,717],[613,950],[878,949],[1102,942],[1060,1259],[1274,1258],
-      [592,1240],[744,1237],[964,1080],[1149,593],[643,739],[679,2988],[520,3009],
+      [592,1240],[789,1290],[964,1080],[1149,593],[643,739],[679,2988],[520,3009],
       [748,1448],[1406,1325],[981,437],[874,3105],[1475,3142]])flowers(x,y,19);
 }

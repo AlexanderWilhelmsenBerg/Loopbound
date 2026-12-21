@@ -3,6 +3,7 @@
 import {readFileSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {buildings, source, foundation, buildVillage, settle} from "./joinery.mjs";
+import {dressWards, checkPlacement} from "./ward-plan.mjs";
 import {highCountry,relief} from "./terraces.mjs";
 import {cutout, placements, exportScenery} from "./scenery.mjs";
 const dir=process.argv[2];
@@ -105,6 +106,9 @@ function bake(key,area,journal=false){
     clearing(1870,1161,244,206,1);clearing(2280,750,297,257,1);
     clearing(2174,424,283,146,1);clearing(2980,1024,175,198,1);
     clearing(624,2952,234,203,1);
+    clearing(2039,543,235,196,1);clearing(1993,854,225,145,1);
+    clearing(1435,1873,171,111,1);clearing(1308,1410,153,93,1);
+    clearing(1177,1957,148,93);clearing(1320,760,158,142,1);
   }else{
     // Keep the inner lanes traversable up to the palisade. Leave the
     // surrounding woodland dense, including the stepped corners.
@@ -486,24 +490,22 @@ function bake(key,area,journal=false){
     prop("smith-anvil",1873,2351,1.65);
     prop("herb-drying-rack",684,2044,1.5);prop("herb-stall",427,2040,1.51);
     prop("market-windlass",1215,2297,1.62,.67,.29);
-    prop("market-stall",1027,2191,1.4);prop("second-stall",1375,2182,1.42);
-    prop("produce-cart",921,2200,1.62);
+    // The market bays flank the well and the stair approach.
+    prop("produce-cart",873,2156,1.62);
     prop("tavern-table",2010,1994,1.68);
-    prop("wooden-bench",2144,2007,1.66);
-    prop("wooden-bench",1547,1819,1.85);
     prop("market-handcart",720,2629,1.69);
     prop("mill-cart-mended",429,2479,1.72);
     // Keep the empty cart beside the shed, clear of the new path.
     prop("cart-empty",974,2808,.91);pile(1081,2814);
-    pile(727,2407);pile(1843,2540);box(1406,2205,"produce-crate");
-    box(954,2410,"produce-crate");box(982,2415,"produce-crate");
+    pile(727,2407);pile(1843,2540);box(1436,2162,"produce-crate");
+    box(1187,2460,"produce-crate");
     for(const [x,y] of [[1052,2652],[1306,2659],[1087,1920],[1233,1933],[1899,2293],[1661,1967],[729,1993],[629,2310],[1942,2020]])lantern(x,y);
-    for(const [x,y] of [[747,1736],[838,1739],[1345,2407],[1191,2422],[1081,2245],[1921,2185],[1690,1983],[1816,1972],[615,2345],[756,2017]])prop("stone-planter",x,y,1.41);
-    for(const [x,y] of [[173,2172],[446,2592],[1113,2342],[2242,2112],[2217,2516],[809,1741]])sign(x,y);
+    for(const [x,y] of [[747,1736],[838,1739],[1345,2407],[1921,2185],[1690,1983],[1816,1972],[615,2345],[756,2017]])prop("stone-planter",x,y,1.41);
+    for(const [x,y] of [[173,2172],[446,2592],[1194,2374],[2242,2112],[2217,2516],[809,1741]])sign(x,y);
     for(const [x,y] of [[795,2113],[521,1732],[1404,1771],[1542,1957],[936,2038],[787,2499],[1410,2515],[2101,2368],[1924,2386],[2087,2724],[1338,2830],[795,2776],[657,2273],[944,2351],[1539,2302]]) {
       if(verge[y*W+x]<40)tree(x,y,int(0,8),rand()<.5?gold:null,.83);
     }
-    fence(492,705,1549);fence(872,1652,1549);fence(1830,2112,1549);
+    fence(492,705,1549);fence(872,1016,1549);fence(1310,1652,1549);fence(1830,2112,1549);
     for(const x of [1136,1315,1516]){
       prop("stump-wood",x,1613,1.21);
       queue.push([1613,()=>{
@@ -511,7 +513,7 @@ function bake(key,area,journal=false){
         dot(x,1566,shade);
       }]);
     }
-    bunting(1023,2112,1380,31);bunting(1693,1875,2087,35);
+    bunting(1014,2100,1360,31);bunting(1693,1875,2087,35);
     for(const [x,y,n] of [[767,1941,5],[1455,1959,8],[1891,1744,5],[689,2289,2],[1513,2453,5],[933,1904,2],[1891,2666,5],[1045,2663,8]]){
       tree(x,y,n,n===5?gold:null,.73);
     }
@@ -574,34 +576,25 @@ function bake(key,area,journal=false){
         mask[n]=rgb(255,0,0);
       }
       for(const x of [x1+6,x2-6])for(const y of [y1+4,y2-4]){
+        if(x===654&&y===3040)continue; // Keep the apron below the eastern rail clear.
         stage.push(["bollard",x,y]);mark(x,y,8,6);
       }
     }
     stage.push(["skiff",331,3181],["skiff",393,3316]);
-    pile(492,3055);pile(530,3224);lantern(460,3042);lantern(449,3265);
-    for(const [x1,x2,y1,y2] of [[401,625,731,941],[837,1117,723,933],[995,1331,510,594],[1032,1368,1128,1254],[489,769,1103,1229],[1018,1242,234,318]]){
-      for(let y=y1;y<y2;y++)for(let x=x1;x<x2;x++){
-        const n=y*W+x;
-        pixels[n]=light(journal?gold[6]:soil[2],.8+noise(x,y,9)*.16+sin(x*.52)*.11+noise(x,y,2)*.17);
-        mask[n]=rgb(0,0,0);
-      }
-      fence(x1,x2,y1-3);fence(x1,x2,y2+5);
-      for(let x=x1;x<x2-18;x+=56)for(let y=y1;y<y2-12;y+=42)
-        stage.push(["wheat",x+27,y+22]);
-    }
+    pile(492,3055);pile(530,3224);lantern(462,3131);lantern(449,3265);
     stage.push(["bay",1675,3035],["grey",1869,3029],["hitch",1791,2986]);
     mark(1675,3027,38,15);mark(1869,3021,38,15);mark(1791,2982,80,6);
     fence(1566,1710,3059);fence(1812,1957,3059);
     pile(1550,2984);pile(2017,3217);pile(841,3018);sign(1148,3045);
-    prop("market-handcart",1331,3051,1.6);prop("wooden-bench",581,3269,1.7);
+    prop("market-handcart",1345,3080,1.6);
     stage.push(["inn",2194,1987],["shield",1830,1641],["shield",2086,1641]);
     for(const x of [1830,2086,2194])mark(x,x===2194?1987:1641,9,7);
     for(const x of [1810,2113])prop("rack-spears",x,1680,1.25);
     stage.push(["gate",2894,2244]);
     for(const x of [2786,3002])mark(x,2244,22,20);
     fence(2910,3090,2019);fence(2930,3100,2554);
-    for(const [x,y] of [[2467,2226],[2532,2560],[2852,2320],[2398,2093],[2708,1915],[2598,2763]])pile(x,y);
-    for(const [x,y] of [[2454,2336],[2643,2343],[2419,2506],[2133,1653],[2763,2242],[1161,2932],[1586,3038],[781,3277],[2030,3282]])lantern(x,y);
+    for(const [x,y] of [[2424,2282],[2582,2514],[2398,2093],[2708,1915],[2598,2763]])pile(x,y);
+    for(const [x,y] of [[2454,2336],[2656,2330],[2499,2495],[2133,1653],[2763,2242],[1161,2932],[1586,3038],[829,3269],[2030,3282]])lantern(x,y);
     // Rag Row was built on poorly drained ground. The low strip through the
     // back of the houses is patched with old floorboards and broken slate.
     region(2620,2404,332,242,(x,y,n,dx,dy)=>{
@@ -626,8 +619,11 @@ function bake(key,area,journal=false){
     for(const [x,y] of [[2334,2282],[2638,2066],[2288,2778],[2218,2972],[838,2980],[714,3169],[1962,3081],[2120,3404],[827,3439],[2836,2699],[2832,1944],[1513,2940],[1130,3308]])
       tree(x,y,int(0,8),rand()<.4?gold:null,.74);
     sign(2310,2167);sign(718,3026);
-    highCountry({W,H,stage,journal,mark,pixels,mask,noise,region,light,mix,hex,rgb,
-      rock,stone,summer,trunk,shade,dot,oval,river,channel,fence,tree,scrub,prop,pile,box,lantern,sign});
+    const ward={W,H,stage,journal,mark,pixels,mask,noise,region,light,mix,hex,rgb,
+      rock,stone,summer,trunk,shade,dot,oval,river,channel,fence,tree,scrub,prop,pile,box,lantern,sign};
+    highCountry(ward);
+    dressWards(ward);
+    if(!journal)checkPlacement(area,stage);
     if(!journal)writeFileSync(join(dir,key+".height"),relief(W,H,river,channel));
   }
   if(camp){

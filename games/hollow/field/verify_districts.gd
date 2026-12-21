@@ -67,13 +67,23 @@ func districts() -> void:
         "Mill Quay is just above water, northwest fields above the square")
     check(j.sites.nell.x<j.sites.market.x and j.sites.nell.y<j.sites.market.y,"Farm is northwest")
     check(j.district(j.sites.nell)=="Northfields" and j.district(j.sites.ivo)=="Mill Quay","Directions match the wards")
-    for stair in [Vector3i(732,610,695),Vector3i(907,1045,1117),Vector3i(602,2871,3036)]:
+    for stair in [Vector3i(732,610,695),Vector3i(907,1045,1117),Vector3i(602,2871,3036),
+            Vector3i(1160,2009,2084),Vector3i(2601,2240,2299),Vector3i(2054,540,611)]:
         var last := j.elevation_at(Vector2(stair.x,stair.y))
         for y in range(stair.y,stair.z+1,4):
             var p := Vector2(stair.x,y)
             check(r.can_stand(p,false) and j.elevation_at(p)<=last+1.01,"Passable downhill tread at "+str(p))
             last = j.elevation_at(p)
         check(j.elevation_at(Vector2(stair.x,stair.y))-last>25,"Full drop at "+str(stair))
+        for sign_y in [-1,1]:
+            var start := Vector2(stair.x,stair.y-6 if sign_y==1 else stair.z+6)
+            var end := Vector2(stair.x,stair.z+6 if sign_y==1 else stair.y-6)
+            r.arrive(start,4 if sign_y==1 else 0)
+            for tick in 2*(stair.z-stair.y)+45:
+                if (r.point.y-end.y)*sign_y>=0: break
+                r.tick(1./30.,Vector2(0,sign_y),false)
+            check((r.point.y-end.y)*sign_y>=0 and absf(r.point.x-end.x)<2,"Use stairs from "+str(start))
+    r.travel("village_bellhollow")
     for edge in [Vector2(474,2970),Vector2(703,2999),Vector2(838,650),Vector2(1125,1084)]:
         check(not r.can_stand(edge,false),"Solid ledge at "+str(edge))
     for site in ["market","serah","maren","mill_road","witch_road","orren","sema","bell_road",

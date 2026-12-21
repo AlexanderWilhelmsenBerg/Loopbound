@@ -5,15 +5,19 @@ const Controller := preload("res://field/hollow.gd")
 const TOWN := "village_bellhollow"
 # Map, name, heels, heading, seconds on sky clock, frame count, held input ticks.
 const SHOTS := [
+    [TOWN,"market",Vector2(1093,2242),2,24.,87,65],
+    [TOWN,"bell",Vector2(1160,2100),0,22.,146,112],
+    [TOWN,"highlane",Vector2(2054,631),0,16.,132,101],
+    [TOWN,"green",Vector2(1901,812),2,18.,88,62],
     [TOWN,"inn",Vector2(2058,2063),2,2.,80,43],
     [TOWN,"watch",Vector2(1995,1704),2,23.,52,16],
-    [TOWN,"alley",Vector2(2416,2398),2,46.,80,46],
+    [TOWN,"alley",Vector2(2601,2369),0,39.,153,143],
     [TOWN,"east",Vector2(2895,2317),0,58.,62,32],
     [TOWN,"stable",Vector2(1660,3087),2,65.,104,74],
     [TOWN,"grain",Vector2(702,925),2,36.,74,33],
-    [TOWN,"granary",Vector2(732,722),0,24.,94,69],
+    [TOWN,"granary",Vector2(732,722),0,24.,154,131],
     [TOWN,"harvest",Vector2(429,492),2,22.,73,54],
-    [TOWN,"steps",Vector2(602,3066),0,50.,112,91],
+    [TOWN,"steps",Vector2(602,3066),0,50.,237,213],
     ["orchard_row","orchard",Vector2(746,1495),2,3.4,84,33],
     ["amulet_hollow","grove",Vector2(1910,1755),7,3.1,94,0],
     [TOWN,"quay",Vector2(303,3098),7,53.,156,0],

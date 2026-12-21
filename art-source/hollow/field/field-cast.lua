@@ -9,7 +9,7 @@ local shades = {
     H='16435a',J='20757c',D='45b4ab',P='98589e',V='e7afe2',E='399768',A='8dda71',
     ['#']='1c132b',a='391c32',b='622438',c='9c392c',d='cb5429',e='f38738',f='ffc36c',
     G='185245',g='39965e',l='84dc86',y='ffca51',i='fff4bd',m='d88435',
-    x='252039',U='a74b3e',T='d57c51',S='f4a663',L='ffcf89',I='ffe4ae',
+    x='252039',U='a04542',T='db7651',S='ffad70',L='ffce8b',I='ffe7b1',
     n='21132a',o='216456',r='bc4d3d',w='fff4d8',p='743039',k='5f3a49',
     q='887788',v='c3c4c1',s='f3edd1',t='965136',u='c58b4e',j='503448'
 }
@@ -103,56 +103,56 @@ local faces={
 ....##aaaa###aUTSSL#.....
 ......###a#..##UTT#......
 .........#.....###.......]],
-[[..........#####..........
-.......###cdedd##........
-......#cdefefeedc##......
-.....#cdeecdddeeddc#.....
-....#cdedcccdcdccddc#....
-...#cdeccddedcddccdcd#...
-..#cdccdeefedccdeddcdc#..
-..#cccdeedddcdeefeedcc#..
-.#bccdeedccdeeddccdddcc#.
-.#bcddccbcdddcbbccdddcc#.
-.#bccdcbcdecbbcccdcccca#.
-.#cbccccdccbbcccdccbbba#.
-.#abcbbcbbaccddcbUbbab#..
-.#abbbbabbbcccbUTSUcbT#..
-.#ababbabbcbbUTSLLSTSS#..
-.#abaaUTbbbaUpppLSSppS#..
-.#aabSTLabbaTwnnLLSnnS#..
-.#aabUTTabbUTwonLLSoon#..
-..#abUUUbaaUTwwSLLSSwT#..
-..#abbaUbaaTTrSSSISrS#...
-..#aabbabaaUTSSSSSLS#....
-...#abbabab#UTSSrpS#.....
-....#aaaaa##aUTSLLT#.....
-.....##aa#..##UTTT#......
-.......##.....####.......]],
-[[.........######..........
-......###ddeeec##........
-.....#cdeeffeeddc##......
-....#cdeeddddeedccc#.....
-...#cdeedcccdccdedcc#....
-..#cdddcdeedcddcddcdc#...
-..#ddccdeefedcedccddc#...
-.#cdccdeeddcdeefedccdc#..
-.#ccdeddccdeeeddccdecc#..
-.#cddccbcdddcbbccddccc#..
-.#bcccbcdccbbcccdccbbb#..
-.#cbccdecbbccdcbcccbba#..
-.#abbbdcbbcccbTbbccaba#..
-.#abbccbcccbUTSTUbbaba#..
-.#ababbcbUTSLLSSSTbbab#..
-.#abaUTpppSLSSpppSUbaa#..
-.#aSTUTwnnSLSSnnwSUUTa#..
-.#aUTUTwonSLSSnowSTSUa#..
-.#aaUUTSwwSLLSwwSSTUaa#..
-.#abaUTrSSSLISSrSTUaba#..
-..#abaUTSSSSSSSSTUaba#...
-..#aba#UTSSppSSTU#aba#...
-...#aa##UTSLLSTU##aa#....
-....#a#.##UTTTU#.#a#.....
-.....#....#####...#......]]
+[[............####.........
+........####dded###......
+......##decdeffeedc#.....
+.....#cdeefedddceedd##...
+....#ceeeddcdddddccded#..
+...#cedcccddeffeddccdc#..
+..#cddccdeeedddceeedcdd#.
+..#dcbcdedcbcccdcccddcdd#
+.#cdbccdccbcddecbaccdddc#
+.#bccddbaccdecbaTaccbccc#
+.#bcddbbccddbbTTTUaabbca#
+.#bcdcacddbbUTLLLSUTabb#.
+.#bccaaccbUTSLLIILSUTUa#.
+#cbbbabcbaTpppSLILSppp#..
+#bbbaTUbbaTSSSpLLISpST#..
+.abaaSLTaUT#nnnLLISnnn#..
+.abaaUTSaUTswnnSLISwnn#..
+.#abUTTSaUTsnonSLISnon#..
+.#abuaUaaUTSwoSSSILSwS#..
+.#baaabbaUTTrsSLLISrT#...
+#abbabcbbaUTSSSLLLTS#....
+#abaacbaaa#UTSLppSS#.....
+.##.#ba#.a##UTSSLS#......
+....#a#.....#UTSS#.......
+.....#.......####........]],
+[[...........####..........
+.......####deed##........
+.....##cdeeffeeedc#......
+....#deeedccdddeeed##....
+...#deedccdedccecdedc#...
+..#dedcddeffedcdeddccc#..
+..#dccdeeddcdceeddccdc#..
+.#dccdedccdcdedccddccdc#.
+.#dcbddcbcdedcccbbcdccdb#
+#ccbddcbcedccTTcbbadcbbc#
+#cbcdcbcdcbbUTSbcbaacbba#
+#bbcbbcccbUTSLSTUbcabcba#
+#abbacbbUTSLIIILSTUbaaba#
+.abbaUbpppSLLILLSpppUba#.
+.abbaUTSSSpLIILLpSSTUba#.
+.#bSUUnnnnSLIILLSnnnnTUa#
+.#aSTUswnnSLIILLSnnwsTSa#
+.#aUTUsnonSLIILLSnonsTUa#
+.#auaUSwoSSSLILSSSowSUua#
+.#abaUTrSSSSLILSSSSrTaba#
+#aba#aUTSSSLLLLLSSSTU#ab#
+#ab#..#UTSSSpppSSSTU#.#a#
+.#a....#UTSSSLSSSTU#...#.
+..#.....##UTSSSTU##......
+..........#######........]]
 }
 local blossom=[[...###.....
 ..#www#..#.
@@ -172,7 +172,7 @@ local function recolor(im,map)
 end
 local function ramp(coat,scarf,pants)
     local map={}
-    for i,c in ipairs({"20203b","164256","216378","3f9799","68c4b3","7c1d33","c62e29","f15825","ff8f37","ed5225","70424b","b78b76","ebd8ad","fff3ce"}) do
+    for i,c in ipairs({"20203b","164256","216378","3f9799","68c4b3","8b1f35","d82f32","ff4d35","ffac43","ed5225","70424b","b78b76","ebd8ad","fff3ce"}) do
         local dest=(coat..scarf..pants):sub(i,i)
         map[rgb(c)]=assert(palette[dest])
     end
@@ -214,7 +214,7 @@ local function braid(im,x,y,d,phase,bend)
     local dx=({-1,-1,-1,-1,-1,1,1,1})[d+1]
     local side=({0,9,13,12,11,12,13,9})[d+1]
     local start=x+side*dx
-    local knots={{0,"aabccbbaa"},{1,"#bcddcca#"},{2,"#bcdccba#"},{3,"#bbcddba#"},{4,".#abbba#."}}
+    local knots={{0,"aabccbbaa"},{1,"#bcedcca#"},{2,"#bdeccba#"},{3,"#bbcddba#"},{4,".#abbba#."}}
     for j=6,0,-1 do
         local drift=round(math.sin(phase-.63*j)*(.45+j*.36))
         local u=start+drift+round(dx*j*(.30+bend*1.27))
@@ -274,22 +274,38 @@ local ribbon=[[....##...
 #is#.....
 #s#......
 .#.......]]
+local function silk(im,x,y,side,t,bend)
+    -- Two petal-shaped tails turn back on themselves as the stride accelerates.
+    for strand=0,1 do
+        for j=16,0,-1 do
+            local reach=(.56+.34*bend)*(strand==0 and 1 or .86)
+            local u=x+side*round(j*reach)
+            local v=y+round(j*(.69-.28*bend)+math.sin(t-j*.31+strand)*j*.19)+strand*4
+            draw(im,u-2,v,j<14 and [[.#HJ#
+#JDD#
+#Dli#
+#ym#.]] or [[.#J#.
+#Dly#
+.iy#.]])
+        end
+    end
+end
 local function wren_detail(tail,face,lace,brooch,x,y,d,bend,swing,phase)
     local mid=x+12
     local side=d>4 and 1 or -1
     -- Bright iris and cheek glints stay visible at the field's 1:1 scale.
     if d==4 then
-        draw(face,x+6,y+15,[[#nnn...nnn#
-.wnn...nnw.
-.wEn...nEw.
-.wAE...EAw.
-.Tr.....rT.]])
+        draw(face,x+6,y+15,[[#nnn......nnn#
+swnn......nnws
+snEn......nEns
+SwAE......EAwS
+.Tr........rT.]])
     elseif d==3 or d==5 then
-        draw(face,x+(d==3 and 12 or 3),y+15,[[#nnn...nnn
-.wnn...nnw
-.wEn...nEw
-.wAE...EAS
-.Tr.....r.]],d==5)
+        draw(face,x+(d==3 and 11 or 2),y+15,[[#nnn....nnnn
+swnn....nnws
+snEn....nEns
+SwAE....EAwS
+.Tr......rT.]],d==5)
     elseif d==2 or d==6 then
         draw(face,x+(d==2 and 16 or 5),y+15,[[#nnn
 .wnn
@@ -302,6 +318,7 @@ local function wren_detail(tail,face,lace,brooch,x,y,d,bend,swing,phase)
     local offset=({0,8,11,10,7,10,11,8})[d+1]
     local crown=mid+side*offset
     local top=math.max(0,y-2)
+    silk(tail,mid+side*7,math.min(31,y+24),side,phase,bend)
     local plait=back and brooch or tail
     braid(plait,mid,y+11,d,phase,bend)
     draw(plait,crown-8+side*2,top,plume,side==1)
@@ -309,7 +326,7 @@ local function wren_detail(tail,face,lace,brooch,x,y,d,bend,swing,phase)
     if not back then
         draw(face,mid+(profile and (side<0 and -8 or -15) or -11),y-1,lock,side==1)
         -- Slanted side lock and flyaway at the crown.
-        draw(face,mid+side*5-2,y+11,[[..#cc#
+        draw(face,mid+side*(d==4 and 9 or 5)-2,y+11,[[..#cc#
 .#cdc#
 #bccb#
 #bcca#
@@ -322,6 +339,15 @@ local function wren_detail(tail,face,lace,brooch,x,y,d,bend,swing,phase)
 ..##ceecd#.
 .#cec#..#d#
 #cdca....##]],side==1)
+    end
+    if d==3 or d==5 then
+        draw(face,mid+(d==3 and -1 or -16),y+3,[[.#deedc#.........
+..#cddeedc##.....
+...#ccddefee##...
+....#bcccddeedc##
+.....#bbcccddeec#
+.......#abbcccca.
+.........#aaaa#..]],side==1)
     end
     draw(brooch,crown-5,y+5,blossom,side==1)
     local hem=math.min(32,y+24)
@@ -438,6 +464,8 @@ for y=0,59 do
     end
 end
 sleeping:saveAs(dir.."/wren-prone.png")
+idle:resize(1536,192)
+idle:saveAs(dir.."/wren-preview.png")
 
 -- Colour keys in order: coat, scarf, breeches, hair. The hats are authored
 -- in portrait coordinates so a hat and brow always breathe together.
@@ -563,28 +591,152 @@ m....m..m....m
 local folder=app.fs.filePath(app.params.hero).."/field"
 -- Final-size accents in the same ink ramps as Kestrel. Draw the two feet
 -- independently of the idle key so a breathing torso never slides the soles.
-local function outfits(draw, palette, faces, hats)
-    local function feet(body,wide,flip)
-        for y=45,63 do for x=15,49 do body:drawPixel(x,y,0) end end
-        local spread=wide and 3 or 1
-        for side=-1,1,2 do
-            local back=(side==1)==flip
-            local x=27+side*(4+spread)
-            draw(body,x,43-(back and 1 or 0),[[..#xkkkj#.
-..#xqqkj#.
-..#xkqkj#.
-..#xxkjj#.
-..#tumtj#.
-..#uyumj#.
-..#jtutj#.
-..#jtttj#.
-..#jkmum#.
-..#tttuum#
-.#tkttttt#
-.#xjjjxxx#
-..#######.]],flip)
+-- Sculpt the hairline in portrait coordinates so every view still follows
+-- the moving head bone. These locks turn with the face, unlike costume props.
+local function portrait_pass(im,d,c,id,n,lift)
+    local turn=d==5
+    local function stroke(x,y,lines)
+        local w=#lines:match("[^\n]+")
+        draw(im,20+(turn and 25-w-x or x),3+lift+y,lines,turn,c)
+    end
+    local style=({3,1,2,2,4,1,2,3,1,4,1,0,0,4,0,2,3,4,1,0,0,2,1,2,3,4,0,0})[id]
+    if style==1 then
+        stroke(-1,11,[[..#cccba.
+.#cddcba.
+.#ddccba.
+#cdcbbaa.
+#ccbbbab.
+#cbabbaa.
+#ababcba.
+#abcddcb#
+.#abcccb#
+..#abba#.
+...###...]])
+    elseif style==2 then
+        stroke(-3,2,[[......#...##.....
+....##d###de##...
+#..#ccdecdeefd##.
+#c#ddefeeedddcbb.
+.#cdedddccddcbb..
+..#dccbcccccbb...
+.##bbaccddcbba...
+#cdccceddcba.....
+.##dbbcccba......
+...#baaaa........]])
+        stroke(12,5,[[.ddeedc#.....
+..cddeedc##..
+...cccddeee##
+....bacccddc#
+......abcbba.
+........aaa..]])
+    elseif style==3 then
+        stroke(-4,12,[[...#abcca.
+..#bcdcca.
+.#bcddcba.
+.#cddcaba.
+#ccdcabba.
+#bccabcca.
+#bcbaccba.
+#bbaabcca.
+#abbaabba.
+.#abbaa#..
+..#bcba#..
+..#ccca#..
+..#dccba#.
+.#cdcba#..
+#cbaa##...
+#a##......]])
+        stroke(4,17,[[.m.
+.iy
+.y.
+.y.
+iwi
+.y.]])
+    elseif style==4 then
+        stroke(0,14,[[.bcdcca.
+#cddcba.
+#cdcca..
+#ccba...
+#bba....
+#ab.....
+.#......]])
+        stroke(11,13,[[bbaaa...
+..aba...]])
+    end
+    -- Different irises and lashes, a single catchlight, a short blink.
+    local amber=id==7 or id==17 or id==6 or id==24
+    c.O=amber and palette.m or (id%2==0 and palette.J or palette.k)
+    c.R=amber and palette.y or (id%2==0 and palette.D or palette.u)
+    local function eye(x,mirror)
+        local lash=mirror and "nnnn" or "#nnn"
+        if n==4 then
+            stroke(x,15,[[SSSS
+STSS
+annn
+STTT]])
+        elseif mirror then
+            stroke(x,15,lash.."\nnnws\nnOns\nSRwS")
+        else
+            stroke(x,15,lash.."\nswnn\nsnOn\nSwRS")
         end
     end
+    if d==4 then eye(6,false) eye(16,true)
+    else eye(11,false) eye(19,true) end
+    -- Weathered faces. Keep the cheek and jaw planes readable below the hats.
+    if id==2 or id==11 or id==12 or id==17 or id==19 or id==21 or id==22 or id==26 then
+        stroke(10,19,[[.TTS.....T.
+..UTTTSTTb.
+..bUUUUUa#.
+..#abbcba#.
+...#abba#..
+....####...]])
+        stroke(10,13,[[aab.....aa.
+..aa....b..]])
+    elseif id==15 or id==28 then
+        stroke(5,13,[[abbb........bbba
+..aab......baa..]])
+    elseif id==7 or id==24 then
+        stroke(10,19,[[.rSUr...r.
+..S..LLS..
+....ppS...]])
+    end
+end
+
+-- The far boot stands a little higher, the toe of the other turns out.
+-- A heel stays at y=55 across every breathing pose.
+local function grounded(body,wide,flip)
+    for y=45,63 do for x=13,50 do body:drawPixel(x,y,0) end end
+    local spread=wide and 2 or 0
+    draw(body,flip and 31+spread or 21-spread,42,[[..#xkkkj#...
+..#xqkkjx#..
+..#kkqkjx#..
+..#xkkkkx#..
+..#xjjjjx#..
+..#tumtm#...
+..#uyutj#...
+..#jtttj#...
+..#jttutj#..
+..#xjtuuut#.
+..#xjjjttt#.
+..#xxjjjxx#.
+...#######..]],flip)
+    draw(body,flip and 20-spread or 32+spread,43,[[..#xjkkkj#..
+..#xkqvqx#..
+..#xkqqkx#..
+..#xjkkjx#..
+..#tuummt#..
+..#tmiyuj#..
+...#tuutj#..
+...#jtmtj#..
+..#xjttut##.
+..#jjtmuuut#
+..#xjjttttt#
+..#xxxxjjxx#
+...########.]],flip)
+end
+
+local function outfits(draw, palette, faces, hats)
+    local feet=grounded
     local function wardrobe(i,body,item,lift)
         if i>12 or i==8 then return end
         feet(body,i==2 or i==4 or i==10 or i==12,i==1 or i==4 or i==6 or i==10)
@@ -692,9 +844,9 @@ local function outfits(draw, palette, faces, hats)
         local c={}
         for key,value in pairs(palette) do c[key]=value end
         for k=1,6 do c[("abcdef"):sub(k,k)]=palette[hair:sub(k,k)] end
-        if i==2 or i==4 then c.U,c.T,c.S,c.L,c.I=palette.b,palette.t,palette.U,palette.T,palette.S end
-        if n==4 then c.w,c.o,c.n=c.S,c.S,c.a end
-        draw(head,20,3+lift,faces[i==6 and 5 or 4],turn,c)
+        if i==2 or i==4 then c.U,c.T,c.S,c.L,c.I=palette.b,rgb('924437'),rgb('c16a45'),rgb('e59358'),rgb('f7ae6a') end
+            draw(head,20,3+lift,faces[i==6 and 5 or 4],turn,c)
+        portrait_pass(head,i==6 and 4 or (turn and 5 or 3),c,i+22,n,lift)
         feet(cloth,i==4 or i==6,turn)
         if i==1 or i==3 or i==5 then
             local textile=({[1]="jtuym",[3]="abPVr",[5]="xjkqP"})[i]
@@ -1246,12 +1398,13 @@ local function person(i,n)
     for code,value in pairs(palette) do c[code]=value end
     for j=1,6 do c[("abcdef"):sub(j,j)]=palette[a[5]:sub(j,j)] end
     if i==1 or i==2 or i==5 or i==10 or i==12 or i==17 or i==21 then
-        c.U,c.T,c.S,c.L,c.I=palette.b,palette.t,palette.U,palette.T,palette.S
+        c.U,c.T,c.S,c.L,c.I=palette.b,rgb('924437'),rgb('c16a45'),rgb('e59358'),rgb('f7ae6a')
     end
     if i==18 then c.U,c.T,c.S,c.L,c.I=palette.t,palette.U,palette.T,palette.S,palette.L end
-    if n==4 then c.w,c.o,c.n=c.S,c.S,c.a end
     local h=faces[d==4 and 5 or 4]
     draw(face,20,3+lift,h,d==5,c)
+    portrait_pass(face,d,c,i,n,lift)
+    if i>12 or i==8 then grounded(body,i==15 or i>=18,d==5) end
     local hat=kind=="visor" and "helm" or kind
     if accessories[hat] then
         local y=({helm=1,witch=0,band=8,kerchief=3,hood=1,beard=22,straw=0,spectacles=19,goggles=8,mask=22})[hat]
@@ -1355,7 +1508,7 @@ local function person(i,n)
     tailor(i,body,item,lift)
     camp_work(a[1],item,n,lift)
     if k>1 then cast:newEmptyFrame(k) end
-    cast.frames[k].duration=.27
+    cast.frames[k].duration=n==4 and .1 or .38
     add(cast,costume,k,body)
     add(cast,head,k,face)
     add(cast,gear,k,item)
@@ -1420,7 +1573,7 @@ app.transaction(function()
 #USL#
 #UTS#
 .###.]])
-            localCast.frames[k].duration=n==4 and .14 or .29
+            localCast.frames[k].duration=n==4 and .1 or .38
             add(localCast,costumeBase,k,cloth)
             add(localCast,portraits,k,head)
             add(localCast,objects,k,item)

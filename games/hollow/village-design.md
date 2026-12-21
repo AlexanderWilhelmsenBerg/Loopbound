@@ -26,3 +26,9 @@ Lift field scenery without losing foot registration, including upright fences an
 The visual design pass (30) and cross-lane implementation (40) keep the old town's routes, exterior doors, quest facts and time rules. From the new northwest granary a player can descend through two wheat terraces, cross the Watch Yard to the existing market, then follow the mill road down the long quay stair to Ivo. A second path loops through the upland cottages. South Gate leads to the horse common. Nell and the harvest carts move with the crop. The raised banks and walls must stop feet while the treads and the landing carry them.
 
 Use one authored height field for the ground mesh and movement. Keep the art studies separate from the shipping map. Judge each resident at field scale by their silhouette, gesture and value separation. Independent acceptance (50) should check the route network, stair collision and elevations, residents, mobile framing and existing quest flow.
+
+## District design pass
+
+Review three top views for each ward before dressing the playable lanes. Use the selected ideas in a first composite that keeps the existing residents, story order, quest costs and journal facts. A reference image guides the footprints and height changes. The field still uses its own collision map, models and pixel art.
+
+The visual designer (30) owns silhouettes and dressing. The implementation owner (40, cross-lane) keeps the elevation samples, stairs, prop footprints, journal and renderer in agreement. Independent review (50) checks both directions on each flight, clear approaches, road clearance, crop setbacks, usable doors, conversations and the existing journey. Keep the web and Bookwave versions unchanged.

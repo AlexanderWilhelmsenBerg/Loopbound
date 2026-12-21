@@ -29,7 +29,7 @@ Read the [area plan](field-design.md) for the history, residents, landmarks and 
 
 [Watch a walk across the village and sunset at the quay](../../art-previews/hollow/field/village-day.mp4). The recording speeds up the sky at the quay. During play, a full day takes six minutes. The journal and the scenery freeze key **F** hold the sky. The clock only affects presentation.
 
-[See the Bellhollow overview](../../art-previews/hollow/field/bellhollow-overview.png) or compare the [two background studies](../../art-source/hollow/field/background-study.md) with the playable landscape.
+[Compare the 18 top views with the six playable wards](../../art-previews/hollow/field/studies/README.md). The [placement notes](../../art-source/hollow/field/district-studies.md) explain how to keep the roads, stairs and doorways clear. [See the Bellhollow overview](../../art-previews/hollow/field/bellhollow-overview.png) or compare the [two background studies](../../art-source/hollow/field/background-study.md) with the playable landscape.
 
 ![Nell at the northwest wheat terraces](../../art-previews/hollow/field/northfields.png)
 
@@ -125,7 +125,7 @@ To regenerate the earlier exterior previews, append `-- "/absolute/path/to/an/em
 
 ![Meeting Wren](../../art-previews/hollow/field/meet.png)
 
-![Wren in eight directions](../../art-previews/hollow/field/wren.png)
+![Kestrel and Wren at rest and in stride in eight directions](../../art-previews/hollow/field/companions.png)
 
 [Wren](../../art-source/hollow/field/Wren.aseprite) uses Kestrel's 64 × 64 registration and 1,056 poses with her own costume, face, braid and cloak. [Cast](../../art-source/hollow/field/Cast.aseprite) holds 22 six-frame cycles. The `workers` in [areas.json](field/areas.json) use heel coordinates and have no objective or interaction. Other residents have interaction sites. The [friends](field/places/friends.png) and [outlaws](field/places/outlaws.png) portrait strips were created with ImageGen. Keep three equal squares in each strip. Godot imports each at 222 × 74 to match the field text box. Update `FACES` in [field_hud.gd](field/field_hud.gd) when the order changes. See the [cast lineup](../../art-previews/hollow/field/cast.png). Generate the layered files in scratch and inspect them before replacing any hand edits. The journal uses Almendra Bold and Crimson Text Semibold with their [font licenses](field/type).
 
@@ -138,6 +138,7 @@ cp "$scratch"/line.png art-previews/hollow/field/cast.png
 cp "$scratch"/wren.png "$scratch"/wren-prone.png "$scratch"/people.png games/hollow/field/places/
 godot --headless --path games/hollow --import
 node art-source/hollow/field/check-quests.mjs
+node art-source/hollow/field/check-layout.mjs
 godot --headless --path games/hollow --script res://field/verify_districts.gd
 godot --headless --path games/hollow --script res://field/verify_journey.gd
 ```
