@@ -18,7 +18,10 @@ const WREN := preload("res://field/places/wren.png")
 const WREN_PRONE := preload("res://field/places/wren-prone.png")
 const PEOPLE := {"maren":0,"poll":1,"sema":2,"serah":3,"bess":4,"orren":5,"patient":6,
     "witch":7,"miller":8,"quarryman":9,"ferry":10,"watchkeeper":11,"yew":12,
-    "lookout_hand":15,"teamster":16}
+    "lookout_hand":15,"teamster":16,"captain":17}
+# Ambient actors use heel coordinates, with no quest offer or lead marker.
+const WORKERS := {"cook":18,"bowyer":19,"east_spear":20,"east_shield":21}
+var workers := {}
 var active_area := ""
 var start_at_camp := false
 var follower := Vector2.ZERO
@@ -113,6 +116,7 @@ func visible_person(site: String) -> bool:
     return true
 
 func person_position(site: String) -> Vector2:
+    if site in workers: return workers[site]
     if site=="wren":
         return follower if "walk_with_wren" in route.discoveries else route.journey.sites.wren
     return route.journey.sites[site]-Vector2(0,21)
@@ -123,6 +127,9 @@ func show_area() -> void:
     var key := route.journey.area
     var home := route.in_hollow()
     active_area = key
+    workers.clear()
+    for worker in route.journey.areas[key].get("workers",{}):
+        workers[worker] = route.journey.location(key,route.journey.areas[key].workers[worker])
     lighting.in_hollow = home
     lighting.district = key
     cover.visible = route.journey.ground!=null
@@ -148,8 +155,8 @@ func show_area() -> void:
         land.material = trail
     if cover.visible:
         cover.texture = land.texture
-        for site in route.journey.areas[key].sites:
-            if site!="wren" and site not in PEOPLE: continue
+        for site in route.journey.areas[key].sites.keys()+workers.keys():
+            if site!="wren" and site not in PEOPLE and site not in workers: continue
             var patch := Sprite2D.new()
             add_cover(patch,1)
             patch.texture = land.texture
@@ -251,8 +258,12 @@ func draw_trail() -> void:
     for site in PEOPLE:
         if book.regions[site]!=book.area: continue
         if visible_person(site): resident(person_position(site),PEOPLE[site])
+    for worker in workers:
+        resident(workers[worker],WORKERS[worker])
     if book.area=="bandit_camp":
         flame(Vector2(1200,858),1.28)
+        for x in [1531,1712]:
+            flame(Vector2(x,404),.76)
     if book.area=="village_bellhollow":
         flame(Vector2(1770,913),.75)
 
@@ -332,13 +343,17 @@ func interact() -> void:
         hud.book.open_trial(choice)
         refresh()
         return
-    show_note(route.interact())
+    # A successful encounter can remove the offer or change areas immediately.
+    var site := route.near()
+    var note := route.interact()
+    show_note(note,site)
     if not route.action.is_empty():
         hud.timeout = 0
     refresh()
 
-func show_note(note: String) -> void:
+func show_note(note: String, site := "") -> void:
     if not note.is_empty():
+        hud.speaker = "wren" if site in ["baskets","hedge"] else site
         hud.message = note
         hud.timeout = 4.5
 

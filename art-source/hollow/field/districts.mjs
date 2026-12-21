@@ -91,7 +91,18 @@ function bake(key,area){
     clearing(1276,343,260,111);clearing(1785,991,208,134);
     clearing(563,756,195,147,1);
   }else{
-    clearing(1183,842,384,239);clearing(1652,426,245,165);
+    // Keep the inner lanes traversable up to the palisade. Leave the
+    // surrounding woodland dense, including the stepped corners.
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+      const n=y*W+x;
+      const dx=min(x-(y<386?474:y>1255?488:289),(y<379?1972:y>1281?1994:2126)-x);
+      const dy=min(y-(x<1214?176:196),(x<1190?1436:1486)-y);
+      const gap=min(dx,dy);
+      open[n]=max(open[n],gap+59);
+      if(gap>=0)verge[n]=max(verge[n],gap+1);
+    }
+    clearing(1183,842,360,217);clearing(1624,425,286,194);
+    clearing(417,905,143,126);clearing(960,629,165,110);
     for(const [x,y] of [[679,507],[866,1311],[1650,1158],[1906,782],[812,297],[548,834]]) clearing(x,y,175,117,1);
   }
   // The ford narrows at the stones. The millstream crosses only the west lane.
@@ -224,14 +235,14 @@ function bake(key,area){
   crossing();
   // Objects are ordered by the boot line. G stores height to the front
   // of the object (1..177); 255 is reserved for moving water. B marks leaves.
-  function prop(id,x,y,size=1,foot=.78,depth=.26,tone=null,mirror=false){
+  function prop(id,x,y,size=1,foot=.78,depth=.26,tone=null,mirror=false,order=y){
     const source=pieces[id];if(!source)throw Error(id);
     const w=round(source.w*size),h=round(source.h*size);
     const tree=id.startsWith("crown"),leafy=tree||id==="tree-bright-oak";
     const pivot=tree?round(h*.865):h;
     const left=round(x-w*.5),top=y-pivot;
     if(foot>0)mark(x,y-h*depth*.43,w*foot*.5+7,h*depth*.5+5);
-    queue.push([y,()=>{
+    queue.push([order,()=>{
       if(foot>0||leafy){
         const a=max(10,w*(leafy?.37:foot*.59)),b=max(5,h*depth*.41);
         const offset=leafy?0:round(h*.058);
@@ -494,27 +505,159 @@ function bake(key,area){
     fence(450,1066,1540);fence(1310,1970,1540);
   }
   if(camp){
-    const crimson=c=>rgb((c&255)*1.19,(c>>8&255)*.64,(c>>16&255)*.73);
-    prop("pavilion-red-pennant",1632,384,2.96,.81,.37,crimson);
-    prop("tent-patched",690,464,2.08,.84,.31);
-    prop("tent-open-tan",848,1269,2.26,.83,.32);
-    prop("tent-large-russet",1660,1111,1.27,.81,.32);
+    // The stockade follows two stepped shoulders where the forest closes
+    // on the old cart road. Side walls use a pair of stakes in perspective.
+    const seasoned=c=>mix(light(c,.94),hex("501f21"),.17);
+    const soot=c=>mix(light(c,.82),hex("1c1931"),.27);
+    const crimson=c=>{
+      const r=c&255,g=c>>8&255,b=c>>16&255;
+      // Preserve the embroidery and dark doorway against the scarlet canvas.
+      if(r>165 && g>r*.67 && b<g*.88)return rgb(r*1.16,g*1.06,b*.77);
+      return rgb(r*1.14,g*.49,b*.70);
+    };
+    const cloth=c=>mix(c,hex("5c322a"),.13);
+    function palisade(x1,x2,y,iron=false){
+      const count=ceil((x2-x1)/91),span=(x2-x1)/count;
+      for(let i=0;i<count;i++){
+        const id=iron?"palisade-ironband-"+["a","c","b"][i%3]:"palisade-spiked-a";
+        prop(id,round(x1+(i+.5)*span),y,(ceil(span)+3)/96,0,0,seasoned,i%2===0);
+      }
+      mark((x1+x2)/2,y-3,(x2-x1)/2+3,13);
+    }
+    function flank(x,y1,y2,iron=false){
+      const id=iron?"palisade-ironband-a":"palisade-spiked-a";
+      const src=pieces[id];
+      const post=id+"-end";
+      if(!pieces[post]){
+        const pixels=new Uint32Array(24*src.h);
+        for(let i=0;i<src.h;i++)pixels.set(src.pixels.subarray(i*src.w+12,i*src.w+36),24*i);
+        pieces[post]={w:24,h:src.h,pixels};
+      }
+      for(let y=y1;y<=y2;y+=12){
+        prop(post,x,y,int(93,102)*.01,0,0,soot);
+        if((y-y1)%96===0)prop(post,x+7,y,1.07,0,0,seasoned);
+      }
+      mark(x,(y1+y2)/2,19,(y2-y1)/2+6);
+    }
+    function tower(x,y,type="braced-a"){
+      prop("watchtower-"+type,x,y,1.07,.64,.21,seasoned);
+    }
+    function standard(x,y,wine=false){
+      prop(wine?"banner-wine-eagle":"banner-black-eagle",x,y,1.07,.21,.10);
+    }
+    palisade(474,1214,176);flank(474,176,386);palisade(289,474,386);
+    flank(289,386,938);flank(289,1117,1255);palisade(289,488,1255);
+    flank(488,1255,1436);palisade(488,1190,1436);flank(1190,1436,1486);
+    palisade(1190,1994,1486);flank(1994,1281,1486);palisade(1994,2126,1281);
+    flank(2126,771,1281);flank(2126,379,592);palisade(1972,2126,379);
+    flank(1972,196,379);palisade(1214,1972,196);flank(1214,176,196);
+    for(const [x,y] of [[474,218],[487,1460],[1995,1498],[2126,1300],[1972,220]])tower(x,y);
+    // Clear gates between the lookouts. Shields hang from the parapets.
+    for(const [x,y,style] of [[289,939,"boarded-a"],[289,1154,"raised-ladder-a"],[2126,598,"braced-a"],[2126,812,"boarded-a"]]){
+      tower(x,y,style);
+      prop("shield-dark-eagle",x,y-115,.68,0,0,null,false,y+1);
+    }
+    for(const [x,y] of [[342,938],[342,1123],[2074,603],[2074,773],[561,312],[1910,1356]])standard(x,y);
+    prop("barricade-cross-light",196,937,1);
+    prop("barricade-cross-light",2188,784,.98);
+    // The captain's court is entered from the south, between the pennants.
+    flank(1326,196,611,true);flank(1916,196,611,true);
+    palisade(1326,1546,611,true);palisade(1670,1916,611,true);
+    for(const x of [1326,1916])tower(x,625,"boarded-a");
+    for(const x of [1546,1670]){
+      prop("pennant-maroon-long",x,614,1.32,.16,.12);
+      prop("shield-dark-eagle",x-9,588,.65,0);
+    }
+    // Frayed gold-edged runner over the packed earth. Keep the weaving at
+    // the native field pitch so that the reader can pick out the gate.
+    region(1618,493,75,132,(x,y,n)=>{
+      const u=x-round(1629-(y-382)*.085),a=abs(u);
+      if(a>53 || y<382 || y>614+floor(noise(x,y,2)*4))return;
+      const edge=a>=47||a==41;
+      const diamond=abs((y-395)%56-28)+abs(u);
+      let color=edge || (diamond>=25 && diamond<28 && y>=395) || (diamond<7 && y>=395)?hex("ffc065"):hex("9f2637");
+      if(a>51||a==46||a==43)color=hex("502339");
+      pixels[n]=mix(pixels[n],light(color,.78+.13*noise(x,y,4)+(y%3===0?.11:0)),.84);
+    });
+    prop("pavilion-gold-on-rust",1632,383,2.24,.80,.35,crimson);
+    for(const x of [1497,1767])standard(x,376,true);
+    prop("rack-swords-and-shield",1416,338,1.18);
+    prop("camp-supply-stack",1833,331,1.04);
+    prop("armor-stand-plate",1435,443,.92);
+    prop("armor-stand-mail",1847,437,.90);
+    prop("weapon-rack-long",1433,508,.92);
+    prop("carters-ledger",1628,399,.92,.82,.38);
+    prop("chest-gilt",1810,366,1.18);
+    prop("chest-iron-large",1858,366,1.01);
+    for(const x of [1531,1712])prop("brazier-lit",x,440,.69,.53,.3);
+    prop("shield-round-reinforced",1468,495,.73,0);
+    prop("axe-double",1843,492,.91,0);
+    // Mess, training yard and sleeping lines. Canvas clusters leave a
+    // boot-width verge on each side of the main paths.
+    function fly(type,x,y,scale,mirror=false){
+      prop("tent-"+type,x,y,scale,.80,.32,cloth,mirror);
+    }
+    fly("patched",690,464,1.9);
+    fly("open-tan",848,1269,1.99);
+    fly("large-russet",1660,1111,1.11);
+    fly("ivory",1087,392,1.72,true);
+    fly("roped",464,559,1.41);
+    fly("leaning",619,746,1.34);
+    fly("round-patched",892,437,1.83);
+    fly("leather-square",1193,494,1.5);
+    fly("storm",494,1097,1.66,true);
+    fly("slit",674,1127,1.47);
+    fly("round-green",591,1205,1.85);
+    fly("angled-cream",898,1054,1.69,true);
+    fly("sloped-rust",1099,1141,1.47);
+    fly("patch-russet",1390,1176,1.48,true);
+    fly("open-canvas",1862,1021,1.98);
+    fly("vaulted",2002,925,1.48,true);
+    fly("open",1153,1394,1.42);
     prop("carters-ledger",678,475,.72);
-    prop("carters-ledger",1606,403,.67);
     prop("carters-ledger",1680,1134,.63);
     prop("campfire-cooking",1200,898,1.46,.84,.43);
     for(const [x,y] of [[1101,873],[1296,872],[1176,758],[1326,961]])prop("wooden-bench",x,y,1.8);
     prop("cart-empty",725,1317,1.34);prop("cart-empty",1882,749,1.44);
-    prop("mill-cart-broken",505,698,1.84);prop("wall-ruin-moss-left",1470,361,1.45);
-    for(const [x,y] of [[782,247],[850,266],[569,459],[818,540],[1769,421],[1529,1162],[1771,1191],[2001,767],[1860,1230],[932,1283],[533,791]])pile(x,y);
-    for(const [x,y] of [[358,1190],[594,837],[1020,792],[1336,841],[1483,460],[1755,453],[1844,775],[1602,1173]])lantern(x,y);
-    fence(270,448,784);fence(593,813,707);fence(896,1159,438);
-    fence(1340,1553,563);fence(1663,1834,570);fence(1889,2061,865);
-    fence(784,1027,1106);fence(1358,1579,1064);
-    for(const [x,y] of [[530,1125],[380,853],[608,591],[908,726],[1284,606],[1447,675],[1770,673],[1800,932],[1338,1115],[2068,1230],[1070,1389],[650,1405],[583,964]]){
-      tree(x,y,int(0,8),pick([scarlet,null,gold,conifer]),1.01);
+    prop("mill-cart-broken",509,698,1.69);
+    for(const [x,y] of [[782,247],[850,266],[569,459],[1752,1112],[1771,1191],[2001,767],[1860,1230],[939,1283],[533,791],[1408,1375]])pile(x,y);
+    for(const [x,y] of [[358,1190],[594,837],[1020,792],[1336,841],[1844,775],[1602,1173],[967,438]])lantern(x,y);
+    for(const [x,y] of [[574,981],[792,614],[1454,710],[1982,543],[1506,1340],[1037,1395],[376,1191],[1404,1032],[1979,1120]]){
+      tree(x,y,int(0,8),pick([scarlet,null,gold,conifer]),.94);
     }
-    sign(2163,602);
+    for(const [x,y] of [[986,1049],[775,343],[705,1152],[1058,1283],[1931,1066],[1751,1282],[1004,346]]){
+      prop(pick(["bedroll-green","bedroll-cream","bedroll-russet"]),x,y,1.18,.8,.55);
+    }
+    // Practice targets shield the cook from the firing line. Loose arms
+    // lie flat. Upright racks, dummies and bundles have solid bases.
+    for(const [id,x,y] of [["rack-polearms-and-shields",406,806],["sword-rack-basic",402,957],
+      ["rack-spears",728,716],["rack-shields",1121,453],["spear-rack",1375,848],
+      ["ranged-rack-shield",930,628],["bow-rack-low",824,763],["rack-swords-and-shield",1499,1120],
+      ["weapon-rack-long",2023,1000],["camp-supply-stack",1024,1174],["rack-shields",628,1367]]){
+      prop(id,x,y,1.08,.80,.22);
+    }
+    for(const x of [863,937,1011])prop("target-red-a",x,552,1.18);
+    for(const x of [351,412])prop("dummy-straw-a",x,681,1.34);
+    for(const [id,x,y] of [["sword-steel-a",444,965],["shield-round-wood",413,964],["axe-double",458,818],
+      ["spear-long-a",626,765],["arrows-quiver-tan",801,755],["bow-long",860,764],
+      ["shield-round-reinforced",1007,1201],["sword-steel-a",935,1299],["crossbow-dark",952,640],
+      ["shield-round-wood",1403,857],["axe-double",1067,876],["spear-long-a",1423,866],
+      ["shield-round-wood",1281,961],["sword-steel-a",1343,987],["bow-long",1874,1048],
+      ["rope-coiled-wood",1943,760],["crossbow-dark",1813,1054],["log-pile",1144,887],
+      ["wood-chopped",1120,899],["axe-double",1464,1139],["shield-dark-eagle",1734,1136]]){
+      prop(id,x,y,id.startsWith("shield")?.68:.92,0);
+    }
+    // Quartermaster's benches and a second roll of canvas at the south wall.
+    prop("table-wide",1745,1342,1.22,.8,.38);
+    prop("crossbow-dark",1744,1301,.86,0,0,null,false,1343);
+    prop("tent-round-green",1876,1374,1.98,.8,.30);
+    prop("tent-leaning",916,1406,1.10,.81,.31);
+    prop("chest-iron-large",1801,1383,1.19);
+    prop("chest-iron-large",707,383,1.02);
+    prop("rack-spears",1990,1157,1.04);
+    prop("bedroll-russet",1030,1389,1.12,.8,.48);
+    prop("bedroll-cream",1927,1370,1.10,.8,.48);
+    sign(2180,596);
     for(let i=0;i<10;i++){
       const a=i*2.4;
       const x=round(1200+cos(a)*(105+12*i)),y=round(870+sin(a)*(53+8*i));

@@ -29,11 +29,21 @@ Read the [area plan](field-design.md) for the history, residents, landmarks and 
 
 ![Poll at the Bellhollow forge](../../art-previews/hollow/field/bellhollow.png)
 
-In Bellhollow, follow the market road north past the well to find Serah. Visit the riverside, smithy and archive for other leads. In the bandit camp, take the direct route past the fire or skirt the tents to hear from the hired hands. Look for the red pavilion. Twelve optional observations across the three maps add notes without skipping quest steps.
+In Bellhollow, follow the market road north past the well to find Serah. Visit the riverside, smithy and archive for other leads. In the bandit camp, enter between the western watchtowers and listen to the lookout. Follow the practice range past the baggage line or take the southern lane between the sleeping tents. The cookfire marks the central junction. Find two red pennants north of the fire and walk between them into the captain’s court. The captain’s orders to the guards give a hint. Read the papers in front of the pavilion to learn where the cart went. Thirteen optional observations across the three maps add notes without skipping quest steps.
+
+To review just the stockade in a local checkout, launch the separate preview below. It starts a temporary session at the west gate with the journal filled through the journey from the orchard. The normal start and quest gates are unchanged.
+
+```sh
+godot --path games/hollow --script "$PWD/art-source/hollow/field/preview-stockade.gd"
+```
+
+![The western stockade](../../art-previews/hollow/field/stockade.png)
 
 ![The bandit camp fire](../../art-previews/hollow/field/campfire.png)
 
-![The command pavilion](../../art-previews/hollow/field/command-tent.png)
+![The inner court](../../art-previews/hollow/field/command-tent.png)
+
+![Overhearing the captain](../../art-previews/hollow/field/captain.png)
 
 ## Read the journal
 
@@ -53,7 +63,7 @@ The Godot adventure adapts all 15 quest lines in the incremental journal into 96
 
 [areas.json](field/areas.json) registers each arrival and site. The Hollow and the three maps with a `size` use native field coordinates. The remaining paintings use 360 × 240 coordinates projected at 3×. Each road is `[radius, x1, y1, x2, y2, ...]`. On the new maps these guide the terrain brush. Runtime footing comes from the red channel of each mask, green encodes foreground depth or water, and blue marks foliage. The compass grid uses this same terrain. Keep the story crossings in `Journey.open_trail` aligned with the physical gaps. Each optional observation uses a site key, verb, note and any discovery conditions. Keep those keys distinct from quest discoveries.
 
-The district brush uses Loopbound's village, location and forest pieces. Rebuild in an empty scratch directory from the repository root. The pack pass writes lossless fields, masks and smaller journal maps.
+The district brush uses Loopbound's village, location and forest pieces plus the [timber walls, equipment and canvas](../../art-source/hollow/field/stockade) selected from the project’s siege and medieval sets. The camp has 19 sleeping and supply tents plus the red pavilion. The walls use continuous collision lines. Keep the two outer passages and the opening at the south end of the red runner clear when placing props. Rebuild in an empty scratch directory from the repository root. The pack pass writes lossless fields, masks and smaller journal maps.
 
 ```sh
 scratch="$(mktemp -d)"
@@ -63,9 +73,11 @@ node art-source/hollow/field/districts.mjs "$scratch"
 godot --headless --path games/hollow --script "$brush" -- "$scratch" "$PWD" pack
 ```
 
+![Meeting Wren](../../art-previews/hollow/field/meet.png)
+
 ![Wren in eight directions](../../art-previews/hollow/field/wren.png)
 
-[Wren](../../art-source/hollow/field/Wren.aseprite) uses Kestrel's 64 × 64 registration and 1,056 poses with her own costume, face, braid and cloak. [Cast](../../art-source/hollow/field/Cast.aseprite) holds 17 six-frame idle cycles. See the [cast lineup](../../art-previews/hollow/field/cast.png). Generate the layered files in scratch and inspect them before replacing any hand edits. The journal uses Almendra Bold and Crimson Text Semibold with their [font licenses](field/type).
+[Wren](../../art-source/hollow/field/Wren.aseprite) uses Kestrel's 64 × 64 registration and 1,056 poses with her own costume, face, braid and cloak. [Cast](../../art-source/hollow/field/Cast.aseprite) holds 22 six-frame cycles. The `workers` in [areas.json](field/areas.json) use heel coordinates and have no objective or interaction. Other residents have interaction sites. The [friends](field/places/friends.png) and [outlaws](field/places/outlaws.png) portrait strips were created with ImageGen. Keep three equal squares in each strip. Godot imports each at 222 × 74 to match the field text box. Update `FACES` in [field_hud.gd](field/field_hud.gd) when the order changes. See the [cast lineup](../../art-previews/hollow/field/cast.png). Generate the layered files in scratch and inspect them before replacing any hand edits. The journal uses Almendra Bold and Crimson Text Semibold with their [font licenses](field/type).
 
 ```sh
 aseprite -b --script-param dir="$scratch" --script-param hero="$PWD/art-source/hollow/Kestrel.aseprite" --script "$PWD/art-source/hollow/field/field-cast.lua"

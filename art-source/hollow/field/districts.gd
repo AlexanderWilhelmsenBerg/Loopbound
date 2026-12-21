@@ -8,10 +8,10 @@ func _initialize() -> void:
     var out: String = args[1]+"/games/hollow/field/places/"
     var sizes := {}
     if args[2]=="sources":
-        for sub in ["village","locations"]:
-            for file in DirAccess.get_files_at(art+sub):
+        for source in [art+"village",art+"locations",args[1]+"/art-source/hollow/field/stockade"]:
+            for file in DirAccess.get_files_at(source):
                 if file.ends_with(".png"):
-                    var piece := Image.load_from_file(art+sub+"/"+file)
+                    var piece := Image.load_from_file(source+"/"+file)
                     save_pixels(dir,file.get_basename(),piece.get_region(piece.get_used_rect()),sizes)
         var wood := Image.load_from_file(out+"../crown.png")
         for i in 9:

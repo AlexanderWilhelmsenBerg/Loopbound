@@ -10,6 +10,16 @@ const TITLE := preload("res://field/type/Almendra-Bold.ttf")
 var book := preload("res://field/journal.gd").new()
 var route: Route
 var journal := false
+# Each portrait strip has three square cells. Pick the speaker from the
+# encounter, never from the closest character after a discovery.
+const FRIENDS := preload("res://field/places/friends.png")
+const OUTLAWS := preload("res://field/places/outlaws.png")
+const FACES := {
+    "wren":[FRIENDS,0,"Wren"], "serah":[FRIENDS,1,"Serah Rook"], "maren":[FRIENDS,2,"Maren"],
+    "captain":[OUTLAWS,0,"Bandit Captain"], "lookout_hand":[OUTLAWS,1,"Lookout"], "teamster":[OUTLAWS,2,"Teamster"]
+}
+const PROSE := preload("res://field/type/CrimsonText-SemiBold.ttf")
+var speaker := ""
 var message := ""
 var timeout := 0.0
 var touch := false
@@ -177,6 +187,19 @@ func draw_guide(size: Vector2) -> void:
             return
     draw_circle(center,4,MINT)
 
+func draw_conversation(size: Vector2) -> void:
+    var face: Array = FACES[speaker]
+    var atlas: Texture2D = face[0]
+    var source := atlas.get_height()
+    var width := minf(442,size.x-206)
+    var x := roundf((size.x-width)*.5)
+    var y := size.y-98
+    box(Rect2(x,y,width,86))
+    draw_rect(Rect2(x+5,y+5,76,76),GOLD)
+    draw_texture_rect_region(atlas,Rect2(x+6,y+6,74,74),Rect2(face[1]*source,0,source,source))
+    draw_string(TITLE,Vector2(x+92,y+21),face[2],HORIZONTAL_ALIGNMENT_LEFT,width-102,17,GOLD)
+    draw_multiline_string(PROSE,Vector2(x+92,y+39),message,HORIZONTAL_ALIGNMENT_LEFT,width-103,14,3,PAPER)
+
 func _draw() -> void:
     if route==null: return
     var size := get_viewport_rect().size
@@ -213,12 +236,15 @@ func _draw() -> void:
         centered(size-Vector2(48,43),"A",PAPER if not site.is_empty() else MINT,19)
     if route.performing() and route.action=="pack":
         draw_search(mid)
+    elif timeout>0 and speaker in FACES:
+        draw_conversation(size)
     elif timeout>0:
         var x := minf(195,mid.x-97)
         box(Rect2(mid.x-x,bottom-68,x*2,56))
         draw_multiline_string(ThemeDB.fallback_font,Vector2(mid.x-x+10,bottom-50),message,HORIZONTAL_ALIGNMENT_LEFT,x*2-20,12,3,PAPER)
     if not site.is_empty() and (timeout<=0 or site in route.journey.offers()):
-        var baseline := bottom-64 if timeout>0 else bottom
+        var baseline := bottom
+        if timeout>0: baseline -= 94 if speaker in FACES else 64
         var caption := ("A   " if touch else "E   ")+route.verb(site)
         var w := ceilf(ThemeDB.fallback_font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x*.5)+13
         box(Rect2(mid.x-w,baseline-42,2*w,28))

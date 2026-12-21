@@ -66,7 +66,9 @@ func district(p: Vector2) -> String:
         if p.y>1183: return "South Gate"
         return "Bellhollow"
     if area=="bandit_camp":
-        if p.y<560: return "Command Tent" if p.x>1290 else "Baggage Line"
+        if p.y<611 and p.x>1326 and p.x<1916: return "Captain’s Court"
+        if p.y<560 and p.x<1326: return "Baggage Line"
+        if p.x<369: return "West Gate"
         if p.x>1810: return "Loading Track"
         if p.y>1100: return "Supply Yard"
     return areas[area].name

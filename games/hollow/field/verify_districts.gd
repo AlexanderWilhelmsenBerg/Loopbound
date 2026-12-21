@@ -68,11 +68,21 @@ func districts() -> void:
     check(j.extent.x*j.extent.y==5*1080*720,"Five times camp area")
     check(not r.can_stand(Vector2(1200,878),false) and not r.can_stand(Vector2(1632,365),false),"Fire and pavilion are solid")
     check(not j.offers().has("delivery") and not j.visited.has("wizard_tower_outer"),"No tower reveal just for arriving")
-    for site in ["lookout_hand","cookfire","tent","cargo","scroll","teamster","slips","manifest","delivery"]:
+    for wall in [Vector2(289,836),Vector2(2126,880),Vector2(972,176),Vector2(1436,1486),
+            Vector2(1326,422),Vector2(1916,461),Vector2(1470,611),Vector2(1740,611),
+            Vector2(402,954),Vector2(1574,1102),Vector2(494,1080)]:
+        check(not r.can_stand(wall,false),"Solid camp footprint at %s"%wall)
+    for gate in [Vector2(289,1023),Vector2(2126,674),Vector2(1606,611)]:
+        check(r.can_stand(gate,false),"Open passage at %s"%gate)
+    for x in range(1326,1917):
+        if x<1546 or x>1670:
+            check(not r.can_stand(Vector2(x,611),false),"No seams in the courtyard at %d"%x)
+    for site in ["lookout_hand","cookfire","captain","tent","cargo","scroll","teamster","slips","manifest","delivery"]:
         walk(site)
-        if site in ["lookout_hand","teamster","cargo"]:
+        if site in ["lookout_hand","teamster","cargo","captain"]:
             check(not r.interact().is_empty() and site in j.facts,"Hear or inspect "+site)
-    check("orders" not in j.facts,"Camp flavour does not reveal the commission")
+    check("captain" not in j.offers() and j.district(j.sites.captain)=="Captain’s Court","Hear the captain once inside the court")
+    check("orders" not in j.facts and not j.offers().has("delivery"),"Camp flavour does not reveal the commission")
     # Alternate approaches near pointed verges and the gap beside the tents.
     for leg in [[Vector2(1223,995),"slips"],[Vector2(1577,1400),"tent"],
             [Vector2(1270,557),"cookfire"],[Vector2(812,297),"manifest"]]:
@@ -96,6 +106,12 @@ func cast_and_controls() -> void:
                 for other in stills: check(cell.get_data()!=other,"Distinct Wren heading")
                 stills.append(cell.get_data())
     scene.interact()
+    check(scene.hud.speaker=="wren" and scene.hud.timeout>0,"Meeting Wren shows her portrait")
+    for site in scene.hud.FACES:
+        var info: Array = scene.hud.FACES[site]
+        var strip: Texture2D = info[0]
+        check(strip.get_width()==3*strip.get_height() and info[1] in [0,1,2],"Square portrait for "+site)
+        check(site=="wren" or scene.PEOPLE.has(site),"Portrait has a matching actor for "+site)
     var first: Vector2 = scene.follower
     Input.action_press("ui_right")
     for tick in 104: scene._process(1./60.)
@@ -107,6 +123,24 @@ func cast_and_controls() -> void:
     var paused: Vector2 = scene.follower
     for tick in 30: scene._process(1./30.)
     check(scene.follower==paused,"Journal holds Wren")
+    scene.hud.toggle_journal()
+    scene.route.travel("bandit_camp")
+    scene.route.arrive(scene.route.journey.sites.captain,0)
+    scene.refresh()
+    check(scene.workers.size()==4,"Cook, bowyer and east gate watch")
+    for role in scene.workers:
+        var row: int = scene.WORKERS[role]
+        check(row>=0 and (row+1)*64<=scene.PEOPLE_SHEET.get_height(),"Worker sprite for "+role)
+        check(scene.foregrounds.has(role) and role not in scene.route.journey.offers(),"Ambient worker "+role)
+        check(scene.route.can_stand(scene.workers[role],false),"Worker stands on ground "+role)
+    scene.interact()
+    check(scene.hud.speaker=="captain" and scene.foregrounds.has("captain"),"Court encounter and captain art")
+    scene.route.arrive(scene.route.journey.sites.cargo,0)
+    scene.interact()
+    check(scene.hud.speaker not in scene.hud.FACES,"No portrait carried over on examining crates")
+    scene.route.travel("orchard_row")
+    scene.refresh()
+    check(scene.workers.is_empty() and not scene.foregrounds.has("cook"),"Workers remain at camp")
     scene.free()
 
 func run() -> void:
