@@ -11,7 +11,11 @@ godot --path games/hollow
 
 Walk with **WASD** or the **arrows**, hold **Shift** to run and press **E** to examine. **J** opens the field journal. **Esc** closes it or dismisses a message. **F** freezes the moving scenery and lighting at the current frame. On a touchscreen, drag on the left, push farther to run, tap **A** to examine and tap the book for the journal. Append `-- --touch` to show the touch layout on desktop.
 
-Start with the abandoned pack. Cross the high bridge east of the oak to find Cold Spring, then follow the riverbank under the bridge to circle back to camp. The pack opens the western trail. Learn both prints to read the passage through the thorns northwest of the oak. Follow the stone path south from the Lost Court to return through the thorns.
+The three meters show sample values of 6 HP, 4 MP and 10 stamina. They stay full during exploration.
+
+Start with the abandoned pack. Press **E** or tap **A** to step up to the pack. Kestrel turns his back to the camera and searches it before the clue appears. Opening the journal pauses the action. Cross the high bridge east of the oak to find Cold Spring, then follow the riverbank under the bridge to circle back to camp. The pack opens the western trail. Learn both prints to read the passage through the thorns northwest of the oak.
+
+The chest east of the Lost Court mosaic holds a copper wrist guard. Open it to record the find in the journal. The chest stays open for this visit. Follow the stone path south to return through the thorns.
 
 This is a single-session exploration prototype. The two Tracking clues, water and journal belong to this visit. The sentry can be observed. Combat, campaign saves and the full skill system remain outside this scene. The incremental game, Android prototype and map editor are separate.
 
@@ -43,6 +47,16 @@ godot --path games/hollow --resolution 640x360 --script res://field/verify_light
 godot --path games/hollow --resolution 640x360 --script res://field/capture.gd -- /absolute/path/to/empty-folder
 ```
 
+### Edit the search and chest animations
+
+[Interactions.aseprite](../../art-source/hollow/field/Interactions.aseprite) contains six tags with separate layers for the character, props and finds. Keep the character's feet at (32, 56) in the 64-pixel cells. Kestrel faces north at the pack and northeast at the chest. The pack and lid overlays line up with the painted objects. The last lid frame remains visible after opening. The [field scene](field/hollow.gd) plays the cels at 15 frames per second. [Route](field/route.gd) checks the approach against the boot collision mask and records each discovery at the end of the action.
+
+```sh
+aseprite -b art-source/hollow/field/Interactions.aseprite --script-param out=/repo/games/hollow/field/actions.png --script art-source/hollow/field/export-actions.lua
+```
+
+Reimport in Godot and run the field checks and captures above. Inspect `search.png` and `chest_open.png` for hand placement and alignment with the terrain.
+
 ### Rebuild the terrain beneath the paint
 
 The game includes the exported files. Only rebuild the underpainting after editing [terrain.mjs](../../art-source/hollow/field/terrain.mjs) or [roads.json](field/roads.json). Use Godot, Node.js 22 or later and Aseprite. Supply absolute paths and an existing scratch directory. The first command creates a new floor and surface mask there. The second updates the locked background in the Aseprite source and exports the composite, keeping the painted layers. Copy the matching mask into the game, then rerun the import and checks above.
@@ -53,7 +67,7 @@ aseprite -b --script-param source=/repo/art-source/hollow/field/Hollow.aseprite 
 cp /scratch/surfaces.png /repo/games/hollow/field/surfaces.png
 ```
 
-The headless check walks the collision grid from camp and inside the court, exercises both heights of the crossing, tests the gates and simulates keyboard and touch movement. It follows all 19 trails in both directions and runs a continuous eight-way circuit through the main landmarks. The lighting check and capture command need a display driver. The lighting check compares fixed poses under moving sunlight, isolates each local light and verifies the freeze control and HUD. The capture command saves 16 camera views and a map overview.
+The headless check walks the collision grid from camp and inside the court, exercises both heights of the crossing, tests the gates and simulates keyboard and touch movement. It follows all 19 trails in both directions and runs a continuous eight-way circuit through the main landmarks. The lighting check and capture command need a display driver. The lighting check compares fixed poses under moving sunlight, isolates each local light and verifies the freeze control and HUD. The capture command saves 18 camera views including both interactions and a map overview.
 
 ---
 

@@ -42,6 +42,48 @@ func reachable(r: Route, start: Vector2, targets: Array) -> void:
     check(remaining.is_empty(),"Unreachable from %s: %s" % [start,remaining])
     print("Flooded ",at," shoe positions from ",start," to ",targets)
 
+func complete_action(r: Route, site: String) -> String:
+    check(r.action==site and not r.discoveries.has(site),"Begin "+site+" before awarding it")
+    var reached := false
+    var note := ""
+    for i in 200:
+        if r.action.is_empty():
+            break
+        check(r.interact().is_empty(),"Ignore repeat action while busy")
+        note = r.tick(1.0/30,Vector2.DOWN,true)
+        check(r.can_stand(r.point,false),"Clear footing while approaching "+site)
+        if r.performing():
+            check(r.point==Route.STANCES[site] and r.heading==(0 if site=="pack" else 1),"Face "+site)
+            check(not r.discoveries.has(site), "Wait for the animation before discovery")
+            reached = true
+    check(reached and r.action.is_empty() and site in r.discoveries,"Complete "+site)
+    return note
+
+func prop_actions() -> void:
+    var r := Route.new()
+    for start in [Route.SPAWN,Vector2(1894,1683),Vector2(1974,1693),Vector2(2044,1713),Route.STANCES.pack]:
+        r.discoveries.clear()
+        r.arrive(start,7)
+        check(r.can_stand(start,false) and r.near()=="pack","Approach the pack from "+str(start))
+        r.interact()
+        check(complete_action(r,"pack").contains("Wren") and r.tracking()==1,"Clue after search")
+        r.interact()
+        check(r.action.is_empty() and r.tracking()==1,"No duplicate clue")
+    r.discoveries.spring = true
+    r.arrive(Vector2(1576,829),0)
+    r.interact()
+    r.arrive(Vector2(1496,486),1)
+    check(r.verb(r.near())=="Open the chest","Closed chest prompt")
+    r.interact()
+    check(complete_action(r,"chest").contains("take a copper wrist guard"),"Chest find")
+    r.arrive(Vector2(1116,692),0)
+    r.interact()
+    r.interact()
+    r.arrive(Vector2(1496,486),1)
+    check(r.verb(r.near())=="Inspect the open chest" and r.interact().contains("Only dry moss")
+        and r.action.is_empty(),"Leaving the court does not refill the chest")
+    check(not Route.new().discoveries.has("chest"),"Fresh visit starts with a closed chest")
+
 func controls() -> void:
     var field := Field.instantiate()
     root.add_child(field)
@@ -58,14 +100,24 @@ func controls() -> void:
     key.pressed = true
     key.keycode = KEY_E
     field._unhandled_input(key)
-    check(r.tracking()==1 and field.hud.timeout>0,"Pack prompt and keyboard interaction")
+    check(r.tracking()==0 and r.action=="pack" and field.hud.timeout==0,"E starts the search")
+    for i in 44:
+        field._process(1.0/30)
+    var paused := r.action_time
+    check(r.performing() and paused>0 and r.tracking()==0,"Kestrel rummages before finding the clue")
     key.keycode = KEY_J
     field._unhandled_input(key)
     Input.action_press("ui_left")
     for i in 20:
         field._process(1.0/30)
-    check(field.hud.journal and r.point==Route.SPAWN,"Journal pauses movement")
+    check(field.hud.journal and r.action_time==paused and r.point==Route.STANCES.pack,"Journal pauses search")
     field._unhandled_input(key)
+    Input.action_release("ui_left")
+    for i in 80:
+        field._process(1.0/30)
+    check(r.tracking()==1 and field.hud.timeout>0 and field.hud.message.contains("Wren"),"Result after searching")
+    r.arrive(Route.SPAWN,3)
+    Input.action_press("ui_left")
     for i in 36:
         field._process(1.0/30)
     Input.action_release("ui_left")
@@ -90,6 +142,15 @@ func controls() -> void:
         field._process(1.0/30)
     check(field.hud.stick==Vector2.ZERO and r.motion.clip=="Idle","Touch release stops")
     field.hud.touch = true
+    r.discoveries.thorns = true
+    r.arrive(Vector2(1487,494),1)
+    tap.position = field.get_viewport_rect().size-Vector2(48,50)
+    tap.pressed = true
+    field._unhandled_input(tap)
+    check(r.action=="chest" and field.hud.timeout==0,"Touch A starts chest animation")
+    for i in 74:
+        field._process(1.0/30)
+    check("chest" in r.discoveries and field.hud.message.contains("wrist guard"),"Touch opens the chest")
     var button := InputEventMouseButton.new()
     button.pressed = true
     button.button_index = MOUSE_BUTTON_LEFT
@@ -180,6 +241,7 @@ func circuit() -> void:
     var routes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://field/roads.json"))
     var r := Route.new()
     r.interact()
+    complete_action(r,"pack")
     if not follow(r,routes["Camp green"],"Camp green"):
         return
     for label in ["Camp north","High road west","High road east"]:
@@ -190,7 +252,9 @@ func circuit() -> void:
     for label in ["Spring north","South crossing","Camp east"]:
         if not follow(r,routes[label],label,true):
             return
-    if not follow(r,routes["Camp north"],"Camp north"):
+    # Camp east joins Camp north at its fifth waypoint. Stay on the trail
+    # instead of cutting back through the rocks to the start of the loop.
+    if not follow(r,routes["Camp north"].slice(4),"Camp north"):
         return
     var fork: Array = routes["Western fork"].slice(0,5)
     if not follow(r,fork,"Western fork") or not follow(r,routes["Thorn trail"],"Thorn trail"):
@@ -203,6 +267,9 @@ func circuit() -> void:
         if not follow(r,routes[label],label):
             return
         check(r.near()==("altar" if label=="Court stairs" else "chest"),label+" ends at its landmark")
+        if label=="Court chest":
+            r.interact()
+            complete_action(r,"chest")
         if not follow(r,routes[label],label,true):
             return
     if not follow(r,routes["Court entrance"],"Court entrance"):
@@ -241,6 +308,7 @@ func run() -> void:
     check(r.interact().contains("0 / 2") and not r.can_stand(Vector2(1116,692),false),"Thorns locked")
     r.arrive(Route.SPAWN,3)
     r.interact()
+    complete_action(r,"pack")
     r.interact()
     check(r.tracking()==1,"No duplicate credit")
     r.arrive(Vector2(1160,1133),6)
@@ -283,6 +351,7 @@ func run() -> void:
     reachable(r,entry,["return","altar","chest"])
     for v in VIEWS:
         check(r.can_stand(Vector2(v[1],v[2]),v[0]=="high"),"Invalid camera stop: "+str(v[0]))
+    prop_actions()
     controls()
     print("Hollow checks complete. Failures: ",errors)
     quit(1 if errors else 0)

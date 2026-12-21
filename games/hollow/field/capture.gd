@@ -11,6 +11,12 @@ const VIEWS := [
 func _initialize() -> void:
     take.call_deferred()
 
+func save_view(dir: String, name: String) -> bool:
+    for i in 4:
+        await RenderingServer.frame_post_draw
+    var frame := root.get_texture().get_image()
+    return frame.save_png(dir.path_join(name+".png"))==OK
+
 func take() -> void:
     var args := OS.get_cmdline_user_args()
     if args.is_empty() or not args[0].is_absolute_path() or DisplayServer.get_name()=="headless":
@@ -39,12 +45,25 @@ func take() -> void:
                 scene.route.motion.advance()
         scene.elapsed = 2.1
         scene.refresh()
-        for _wait in 4:
-            await RenderingServer.frame_post_draw
-        var frame := root.get_texture().get_image()
-        if frame.save_png(dir.path_join(v[0]+".png"))!=OK:
+        if not await save_view(dir,v[0]):
             quit(1)
             return
+        if v[0] in ["camp","chest"]:
+            scene.interact()
+            for step in 36:
+                if scene.route.performing():
+                    break
+                scene.route.tick(1.0/30,Vector2.ZERO,false)
+            if not scene.route.performing():
+                push_error("Could not approach "+v[0])
+                quit(1)
+                return
+            for step in (24 if v[0]=="camp" else 38):
+                scene.route.tick(1.0/30,Vector2.ZERO,false)
+            scene.refresh()
+            if not await save_view(dir,"search" if v[0]=="camp" else "chest_open"):
+                quit(1)
+                return
     # Render the designer overview at native world resolution, including
     # the two freestanding bridges and tree layers. Exclude the UI and hero.
     scene.overview = true

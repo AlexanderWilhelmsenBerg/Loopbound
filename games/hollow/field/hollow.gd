@@ -7,6 +7,7 @@ const Crossing := preload("res://field/crossing.gd")
 const HUD := preload("res://field/field_hud.gd")
 const Motion := preload("res://motion.gd")
 const KESTREL := preload("res://kestrel-walk.png")
+const ACTIONS := preload("res://field/actions.png")
 const SENTRY := preload("res://field/sentry.webp")
 const CROWN := preload("res://field/crown.png")
 const GROUND := preload("res://field/ground.png")
@@ -110,19 +111,23 @@ func _process(dt: float) -> void:
         if hud.stick.length()>.18:
             direction = hud.stick
         var running := Input.is_key_pressed(KEY_SHIFT) or hud.stick.length()>.75 or Input.is_action_pressed("field_run")
-        route.tick(dt,direction.limit_length(),running)
-    hud.timeout = maxf(0,hud.timeout-dt)
+        hud.timeout = maxf(0,hud.timeout-dt)
+        show_note(route.tick(dt,direction.limit_length(),running))
     refresh()
 
 func interact() -> void:
     if hud.journal:
         hud.journal = false
         return
-    var note := route.interact()
+    show_note(route.interact())
+    if not route.action.is_empty():
+        hud.timeout = 0
+    refresh()
+
+func show_note(note: String) -> void:
     if not note.is_empty():
         hud.message = note
         hud.timeout = 4.5
-    refresh()
 
 func _unhandled_input(event: InputEvent) -> void:
     if demo:
@@ -144,13 +149,18 @@ func _unhandled_input(event: InputEvent) -> void:
 func draw_actor() -> void:
     var pose := route.sprite_pose()
     var region := Rect2(Motion.cell(pose,route.heading)*64,Vector2(64,64))
+    var texture := KESTREL
+    if route.performing():
+        texture = ACTIONS
+        var frame := floori(route.action_time*15)
+        region = action_region(mini(35,frame) if route.action=="pack" else 54+mini(8,frame))
     var shade := Color("26152a57")
     var size := 12 if route.motion.clip == "Run" and route.motion.frame%9>6 else 15
     for j in range(-5,6):
         var wide := roundi(size*sqrt(1-j*j/30.0))
         avatar.draw_rect(Rect2(-wide,j+1,wide*2,1),shade)
-    lighting.cast_shadows(avatar,Vector2.ZERO,avatar.position,KESTREL,region,Vector2(32,56))
-    avatar.draw_texture_rect_region(KESTREL,Rect2(-32,-56,64,64),region)
+    lighting.cast_shadows(avatar,Vector2.ZERO,avatar.position,texture,region,Vector2(32,56))
+    avatar.draw_texture_rect_region(texture,Rect2(-32,-56,64,64),region)
 
 func flame(p: Vector2, scale_px: float) -> void:
     var frame := floorf(elapsed*14)
@@ -178,7 +188,39 @@ func glint(p: Vector2) -> void:
         if w>1:
             draw_rect(Rect2(a+Vector2(-w+1,i),Vector2(2*w-1,1)),Color("fffde3"))
 
+# Interactions.aseprite uses the same 64-pixel cells as the walking atlas.
+static func action_region(frame: int) -> Rect2:
+    return Rect2((frame%9)*64,floori(frame/9.0)*64,64,64)
+
+func draw_props() -> void:
+    var t := route.action_time
+    var searching := route.performing() and route.action=="pack"
+    var opening := route.performing() and route.action=="chest"
+    if searching:
+        var flap := mini(5,floori(minf(t-.06,2.30-t)*16))
+        if flap>=0:
+            draw_texture_rect_region(ACTIONS,Rect2(1943,1656,64,64),action_region(36+flap))
+    if (opening and t>=4./15) or "chest" in route.discoveries:
+        var lid := mini(9,floori(t*15)-4) if opening else 9
+        draw_texture_rect_region(ACTIONS,Rect2(1495,417,64,64),action_region(42+lid))
+    if not (searching or opening):
+        return
+    var rise := t-(1.87 if searching else .74)
+    if rise<0:
+        return
+    var anchor := Vector2(1974,1678) if searching else Vector2(1527,449)
+    var item := anchor-Vector2(0,roundf(35*ease(minf(1,rise/.52),.32)))
+    var icon := 53 if searching else 52
+    draw_texture_rect_region(ACTIONS,Rect2(item-Vector2(32,30),Vector2(64,64)),action_region(icon))
+    for j in 5:
+        var phase := fposmod(rise*1.6+j*.31,1.0)
+        var spark := item+Vector2.from_angle(j*TAU/5.+rise*.52)*(12+phase*8)
+        var w := roundi(2*sin(phase*PI))
+        draw_rect(Rect2(spark.round()-Vector2(w,0),Vector2(2*w+1,1)),Color("ffcd63"))
+        draw_rect(Rect2(spark.round()-Vector2(0,w),Vector2(1,2*w+1)),Color("fff6c0"))
+
 func _draw() -> void:
+    draw_props()
     var p := route.point
     if overview or p.distance_to(FieldLight.CAMP)<490:
         flame(FieldLight.CAMP,1.12)
@@ -195,7 +237,7 @@ func _draw() -> void:
     if overview:
         return
     for site in Route.SITES:
-        if site in route.discoveries and site not in ["return","thorns"]:
+        if site==route.action or (site in route.discoveries and site not in ["return","thorns"]):
             continue
         if site in ["return","altar","chest"] and p.y>=Route.COURT_EDGE:
             continue

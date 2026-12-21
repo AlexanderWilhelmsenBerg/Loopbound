@@ -11,6 +11,7 @@ const TREES := Forest.ROOTS
 const DECK := Rect2(2250, 1338, 462, 44)
 const HEIGHT := 68.0
 const COURT_EDGE := 747.0
+const STANCES := {"pack": Vector2(1967,1739), "chest": Vector2(1502,486)}
 const SITES := {
     "pack": [Vector2(1966,1715), 82.0, "Search the pack"],
     "spring": [Vector2(3104,1118), 52.0, "Fill both flasks"],
@@ -19,7 +20,7 @@ const SITES := {
     "watch": [Vector2(1157,1140), 60.0, "Read the boot prints"],
     "sentry": [Vector2(450,951), 62.0, "Observe the sentry"],
     "altar": [Vector2(1144,320), 62.0, "Study the ember"],
-    "chest": [Vector2(1523,467), 57.0, "Examine the chest"],
+    "chest": [Vector2(1523,467), 57.0, "Open the chest"],
     "return": [Vector2(1098,718), 50.0, "Return through the thorns"],
     "lookout": [Vector2(1728,2084), 52.0, "Look across the gorge"]
 }
@@ -35,6 +36,10 @@ var heading_vector := Vector2.ZERO
 var discoveries := {}
 var accumulator := 0.0
 var blocked := false
+var action := ""
+var action_time := 0.0
+var approach := PackedVector2Array()
+var distance_run := 0.0
 
 func _init() -> void:
     motion.choose(Motion.IDLE)
@@ -120,7 +125,88 @@ func stride() -> float:
     var power := 4 if running else 2
     return (7.5 if running else 6.5) * (pow((f + 1) / 12.0,power) - pow(f / 12.0,power))
 
-func tick(dt: float, input: Vector2, run: bool) -> void:
+# Use the same boot clearance as free movement when stepping up to a prop.
+# Only build a local detour if the bedroll or rocks block the direct line.
+func segment(a: Vector2, b: Vector2) -> PackedVector2Array:
+    var samples := PackedVector2Array()
+    var steps := maxi(1,ceili(a.distance_to(b)/1.25))
+    for i in range(1,steps+1):
+        var p := a.lerp(b,float(i)/steps)
+        if not can_stand(p,false):
+            return PackedVector2Array()
+        samples.append(p)
+    return samples
+
+func approach_path(goal: Vector2) -> PackedVector2Array:
+    var direct := segment(point,goal)
+    if not direct.is_empty():
+        return direct
+    var grid := AStarGrid2D.new()
+    grid.cell_size = Vector2(3,3)
+    grid.offset = goal
+    # Enclose both prompt radii and allow room on either side of the roll.
+    grid.region = Rect2i(-32,-38,65,62)
+    grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+    grid.update()
+    var start := Vector2i.ZERO
+    var nearest := 8.0
+    for y in range(grid.region.position.y,grid.region.end.y):
+        for x in range(grid.region.position.x,grid.region.end.x):
+            var cell := Vector2i(x,y)
+            var spot := grid.get_point_position(cell)
+            if not can_stand(spot,false) or not can_stand(spot+Vector2(1,1),false) \
+                    or not can_stand(spot-Vector2(1,1),false):
+                grid.set_point_solid(cell)
+            elif point.distance_to(spot)<nearest and not segment(point,spot).is_empty():
+                start = cell
+                nearest = point.distance_to(spot)
+    if nearest==8.0:
+        return PackedVector2Array()
+    var cells := grid.get_point_path(start,Vector2i.ZERO)
+    var trail := PackedVector2Array()
+    var from := point
+    var next := 0
+    while next<cells.size():
+        var i := cells.size()-1
+        var leg := segment(from,cells[i])
+        while i>next and leg.is_empty():
+            i -= 1
+            leg = segment(from,cells[i])
+        if leg.is_empty():
+            return PackedVector2Array()
+        from = cells[i]
+        trail.append_array(leg)
+        next = i+1
+    return trail
+
+func performing() -> bool:
+    return not action.is_empty() and approach.is_empty()
+
+func tick_action(dt: float) -> String:
+    if not approach.is_empty():
+        # Follow the exact samples checked above, even at low frame rates.
+        accumulator += dt
+        while accumulator>=1.0/60 and not approach.is_empty():
+            accumulator -= 1.0/60
+            var to := approach[-1]
+            heading = posmod(roundi((to-point).angle()/(PI/4))+2,8)
+            distance_run += point.distance_to(to)
+            point = to
+            approach.resize(approach.size()-1)
+        if approach.is_empty():
+            accumulator = 0.0
+            heading = 0 if action=="pack" else 1
+        return ""
+    action_time += dt
+    if action_time < (2.75 if action=="pack" else 1.65):
+        return ""
+    var finished := action
+    action = ""
+    return resolve(finished)
+
+func tick(dt: float, input: Vector2, run: bool) -> String:
+    if not action.is_empty():
+        return tick_action(minf(dt,0.1))
     var desired := Motion.IDLE
     if input.length() > 0.22:
         heading = posmod(roundi(input.angle() / (PI/4))+2, 8)
@@ -151,8 +237,11 @@ func tick(dt: float, input: Vector2, run: bool) -> void:
             motion.advance()
         elif motion.clip == Motion.IDLE:
             blocked = false
+    return ""
 
 func sprite_pose() -> int:
+    if not approach.is_empty():
+        return Motion.offset("Run")+int(distance_run/2.5)%Motion.CLIPS.Run
     return Motion.offset("WalkStart") if blocked else motion.pose()
 
 func near() -> String:
@@ -164,6 +253,8 @@ func near() -> String:
 func verb(id: String) -> String:
     if id == "thorns" and tracking() == 2:
         return "Slip beneath the vines"
+    if id=="chest" and id in discoveries:
+        return "Inspect the open chest"
     if discoveries.has(id):
         return "Examine" if id != "return" else "Return through the thorns"
     return SITES[id][2]
@@ -179,9 +270,13 @@ func objective() -> String:
         return "Climb the stone stairs beyond the thorns."
     if not discoveries.has("sentry"):
         return "Cross the western rope bridge to find the sentry."
-    return "The trail ends at the gate. Explore the Hollow freely."
+    return "The trail ends at the gate. Explore the Hollow."
 
 func arrive(p: Vector2, direction: int) -> void:
+    action = ""
+    approach.clear()
+    action_time = 0.0
+    distance_run = 0.0
     point = p
     heading = direction
     accumulator = 0
@@ -193,8 +288,22 @@ func arrive(p: Vector2, direction: int) -> void:
 
 func interact() -> String:
     var id := near()
-    if id.is_empty():
+    if id.is_empty() or not action.is_empty():
         return ""
+    if id=="chest" and id in discoveries:
+        return "Only dry moss remains. I took the copper wrist guard."
+    if id in STANCES and not discoveries.has(id):
+        var path := approach_path(STANCES[id])
+        if path.is_empty():
+            return "I need to get closer to the front."
+        arrive(point,heading)
+        path.reverse()
+        approach = path
+        action = id
+        return ""
+    return resolve(id)
+
+func resolve(id: String) -> String:
     if id == "thorns" and tracking() < 2:
         return "The stems are woven tight. Tracking %d / 2. Look for marks at camp and Cold Spring." % tracking()
     if id == "watch" and not discoveries.has("pack"):
@@ -220,7 +329,7 @@ func interact() -> String:
         "altar":
             return "A blue ember winds around my fingers. The torches at the gate flicker in my mind."
         "chest":
-            return "A copper wrist guard lies under a wad of dry moss."
+            return "I brush aside the dry moss and take a copper wrist guard."
         "lookout":
             return "Far below the ridge, two branches of the river wind into the mist."
     return ""

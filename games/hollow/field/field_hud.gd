@@ -80,15 +80,42 @@ func circle(p: Vector2, r: float, color: Color) -> void:
     draw_circle(p,r+1,GOLD)
     draw_circle(p,r,color)
 
+# Display samples only. No simulation resource changes or costs in this prototype.
+const METERS := [
+    ["HP",6,Color("e55259"),Color("ffae87"),["0110110","1111111","1111111","1111111","0111110","0011100","0001000"]],
+    ["MP",4,Color("5499ef"),Color("9de9ff"),["0001000","0011100","0111110","0111110","1111111","0111110","0011100"]],
+    ["Stamina",10,Color("51bf91"),Color("bef386"),["0001111","0011110","0111100","1111110","0001100","0011000","0110000"]]
+]
+
+func draw_status() -> void:
+    box(Rect2(12,12,174,83))
+    text_at(Vector2(22,29),location(),GOLD,14)
+    text_at(Vector2(22,43),"Tracking %d/2    Water %d" % [route.tracking(),2 if "spring" in route.discoveries else 0],PAPER,10)
+    draw_rect(Rect2(21,48,156,1),Color("527278"))
+    for i in METERS.size():
+        var stat: Array = METERS[i]
+        var y := 57+i*14
+        var glyph: Array = stat[4]
+        for row in glyph.size():
+            for col in 7:
+                if glyph[row][col]=="1":
+                    draw_rect(Rect2(22+col,y-3+row,1,1),stat[3] if row<3 else stat[2])
+        text_at(Vector2(34,y+4),stat[0],PAPER,10)
+        draw_rect(Rect2(79,y-4,64,9),Color("091224"))
+        draw_rect(Rect2(80,y-3,62,7),stat[2].darkened(.4))
+        draw_rect(Rect2(80,y-3,62,5),stat[2])
+        draw_rect(Rect2(80,y-3,62,1),stat[3])
+        for x in [95,111,126]:
+            draw_rect(Rect2(x,y-3,1,7),Color("0d183951"))
+        centered(Vector2(162,y+4),"%d/%d" % [stat[1],stat[1]],PAPER,10)
+
 func _draw() -> void:
     if route==null: return
     var size := get_viewport_rect().size
     var right := size.x
     var bottom := size.y
     var mid := size/2
-    box(Rect2(12,12,149,38))
-    text_at(Vector2(22,29),location(),GOLD,14)
-    text_at(Vector2(22,43),"Tracking %d/2    Water %d" % [route.tracking(),2 if "spring" in route.discoveries else 0],PAPER,10)
+    draw_status()
     var b := Vector2(right-31,31)
     circle(b,18,INK)
     for side in [-1,1]:
@@ -96,7 +123,7 @@ func _draw() -> void:
         draw_rect(Rect2(b+Vector2(dx,-7),Vector2(9,14)),PAPER,false,2)
         for y in [-3,1]:
             draw_rect(Rect2(b+Vector2(dx+2,y),Vector2(5,1)),GOLD)
-    var site := route.near()
+    var site := route.near() if route.action.is_empty() else ""
     if journal:
         draw_rect(Rect2(Vector2.ZERO,size),Color("09182491"))
         box(Rect2(mid-Vector2(181,135),Vector2(362,270)))
@@ -114,10 +141,12 @@ func _draw() -> void:
             lines.append("Northwest    ·    The Lost Court beneath the vines")
         if "altar" in route.discoveries:
             lines.append("Court    ·    A blue ember stirred at the altar")
+        if "chest" in route.discoveries:
+            lines.append("Court    ·    Took a copper wrist guard from the chest")
         for i in lines.size():
-            text_at(corner+Vector2(0,86+19*i),lines[i],PAPER,12)
-        text_at(corner+Vector2(0,179),"Drag left to move. Push farther to run." if touch else "Move   WASD / arrows      Run   Shift      Examine   E",MINT,11)
-        text_at(corner+Vector2(0,198),"Tap A to examine." if touch else "Still scenery   F       Journal   J",MINT,11)
+            text_at(corner+Vector2(0,86+16*i),lines[i],PAPER,12)
+        text_at(corner+Vector2(0,184),"Drag left to move. Push farther to run." if touch else "Move   WASD / arrows      Run   Shift      Examine   E",MINT,11)
+        text_at(corner+Vector2(0,201),"Tap A to examine." if touch else "Still scenery   F       Journal   J",MINT,11)
         centered(mid+Vector2(0,121),"Tap to return" if touch else "Close   ·   Esc",GOLD,12)
         return
     if touch or finger>=0:
