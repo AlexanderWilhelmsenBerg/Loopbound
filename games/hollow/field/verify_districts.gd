@@ -138,8 +138,11 @@ func cast_and_controls() -> void:
     for site in scene.hud.FACES:
         var info: Array = scene.hud.FACES[site]
         var strip: Texture2D = info[0]
-        check(strip.get_width()==3*strip.get_height() and info[1] in [0,1,2],"Square portrait for "+site)
-        check(site=="wren" or scene.PEOPLE.has(site),"Portrait has a matching actor for "+site)
+        var columns := 8 if strip==scene.hud.ENSEMBLE else 3
+        check(strip.get_width()==columns*strip.get_height() and info[1]>=0 and info[1]<columns,
+            "Square portrait for "+site)
+        check(site in ["wren","kestrel"] or scene.PEOPLE.has(site) or site in scene.RESIDENTS,
+            "Portrait has a matching actor for "+site)
     var first: Vector2 = scene.follower
     Input.action_press("ui_right")
     for tick in 104: scene._process(1./60.)

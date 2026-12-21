@@ -341,7 +341,8 @@ func _process(dt: float) -> void:
             direction = hud.stick
         var running := Input.is_key_pressed(KEY_SHIFT) or hud.stick.length()>.75 or Input.is_action_pressed("field_run")
         hud.timeout = maxf(0,hud.timeout-dt)
-        show_note(route.tick(dt,direction.limit_length(),running))
+        var pending := route.action
+        show_note(route.tick(dt,direction.limit_length(),running),pending)
         update_wren(dt)
     refresh()
 
@@ -366,6 +367,8 @@ func interact() -> void:
 func show_note(note: String, site := "") -> void:
     if not note.is_empty():
         hud.speaker = "wren" if site in ["baskets","hedge"] else site
+        if site in ["pack","chest","oak","watch","spring","thorns"]:
+            hud.speaker = "kestrel"
         hud.message = note
         hud.timeout = 4.5
 

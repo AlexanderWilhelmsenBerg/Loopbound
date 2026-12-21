@@ -1,6 +1,6 @@
 # The Hollow
 
-![Kestrel meets Wren on Orchard Row](../../art-previews/hollow/field/orchard.png)
+![Kestrel and Wren with the Bellhollow neighbours](../../art-previews/hollow/field/ensemble/green.png)
 
 Open `games/hollow/project.godot` in Godot 4.8 and press F5. To play from a fresh checkout, run the following from the repository root.
 
@@ -111,10 +111,9 @@ The elevations use the existing village art for doors and shopfronts. Window gla
 
 [Landform](field/landform.gd) projects the original art onto a subdivided ground mesh. Its [height function](field/terrain.gdshaderinc) follows the Hollow terraces and riverbanks. Bellhollow uses the [terrace brush](../../art-source/hollow/field/terraces.mjs) to bake one elevation sample every four pixels. The shader and the walking controller interpolate the same data. The quay is four units above the water, the market is on the middle slope and Granary Rise is over 200 units high. Each tier defines its stone face, clear stairs, handrails and collision limits together. The [sky](field/sky.gd) moves opposing solar and lunar lights around the camera. Their direction controls slope shading, cast shadows and reflections. Water uses the mask on the large maps and the colour of the stream on the small paintings. Lanterns brighten at dusk. The ritual chamber stays sheltered.
 
-The [six resident rigs](field/residents) share Kestrel’s 36 bones and his eight locomotion clips. Their [source](../../art-source/hollow/field/residents/build_residents.py) builds costumes and idle poses. [The Aseprite pass](../../art-source/hollow/field/residents) gives each actor six 64 × 64 field frames with painted costumes, faces and tools. Rebuilding the GLBs leaves these sprites untouched. Keep the row order in `RESIDENTS` and heels at (32, 56). To rebuild, run from the repository root.
+The [eight Bellhollow rigs](field/residents) share a 36-bone skeleton and eight movement clips. Each has a personal idle. Open [the ensemble in Blender](../../art-source/hollow/field/ensemble/Bellhollow.blend) or watch [the turntable in Godot](../../art-previews/hollow/field/ensemble/rigs.mp4). The [ensemble guide](../../art-source/hollow/field/ensemble) covers the Aseprite sources, GLB exports and camera setup. Play uses the painted 64 × 64 cells. The [group walk](../../art-previews/hollow/field/ensemble/green.mp4) stages the eight people together for review. In the story the six residents keep their own locations.
 
 ```sh
-blender --background art-source/hollow/Kestrel.blend --python art-source/hollow/field/residents/build_residents.py
 godot --headless --path games/hollow --import
 godot --path games/hollow --resolution 640x360 --script res://field/verify_world.gd
 ```
@@ -123,19 +122,18 @@ To record the new tour, run `godot --path games/hollow --script "$PWD/art-source
 
 To regenerate the earlier exterior previews, append `-- "/absolute/path/to/an/empty/folder"` to the standalone preview command. It writes two field stills, an elevation sheet and three continuous 30 fps runs. Encode the sequence from that directory with `ffmpeg -framerate 30 -i step%04d.png -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -movflags +faststart bellhollow-walk.mp4`.
 
-![Meeting Wren](../../art-previews/hollow/field/meet.png)
+![Meeting Wren](../../art-previews/hollow/field/ensemble/wren-dialogue.png)
 
-![Kestrel and Wren at rest and in stride in eight directions](../../art-previews/hollow/field/companions.png)
+![The eight character portraits](../../art-previews/hollow/field/ensemble/portraits.png)
 
-[Wren](../../art-source/hollow/field/Wren.aseprite) uses Kestrel's 64 × 64 registration and 1,056 poses with her own costume, face, braid and cloak. [Cast](../../art-source/hollow/field/Cast.aseprite) holds 22 six-frame cycles. The `workers` in [areas.json](field/areas.json) use heel coordinates and have no objective or interaction. Other residents have interaction sites. The [friends](field/places/friends.png) and [outlaws](field/places/outlaws.png) portrait strips were created with ImageGen. Keep three equal squares in each strip. Godot imports each at 222 × 74 to match the field text box. Update `FACES` in [field_hud.gd](field/field_hud.gd) when the order changes. See the [cast lineup](../../art-previews/hollow/field/cast.png). Generate the layered files in scratch and inspect them before replacing any hand edits. The journal uses Almendra Bold and Crimson Text Semibold with their [font licenses](field/type).
+[Wren](../../art-source/hollow/field/ensemble/Wren.aseprite) and [Kestrel](../../art-source/hollow/field/ensemble/Kestrel.aseprite) use 1,056 poses each. [Neighbours](../../art-source/hollow/field/ensemble/Neighbours.aseprite) holds six gestures per Bellhollow resident. [Dialogue](../../art-source/hollow/field/ensemble/Dialogue.aseprite) holds all eight faces in the order used by `FACES` in [field_hud.gd](field/field_hud.gd). The [friends](field/places/friends.png) and [outlaws](field/places/outlaws.png) strips supply the remaining speakers. The journal uses Almendra Bold and Crimson Text Semibold with their [font licenses](field/type).
+
+[Cast](../../art-source/hollow/field/Cast.aseprite) holds the earlier 22 cycles including workers and other story characters. The `workers` in [areas.json](field/areas.json) have no objective or interaction. Run the following in a fresh scratch directory to update only that cast. Keep the Wren and resident products of this older script in scratch.
 
 ```sh
 aseprite -b --script-param dir="$scratch" --script-param hero="$PWD/art-source/hollow/Kestrel.aseprite" --script "$PWD/art-source/hollow/field/field-cast.lua"
-cp "$scratch"/Wren.aseprite "$scratch"/Cast.aseprite art-source/hollow/field/
-cp "$scratch"/Neighbors.aseprite art-source/hollow/field/residents/
-cp "$scratch"/villagers.png games/hollow/field/residents/
-cp "$scratch"/line.png art-previews/hollow/field/cast.png
-cp "$scratch"/wren.png "$scratch"/wren-prone.png "$scratch"/people.png games/hollow/field/places/
+cp "$scratch"/Cast.aseprite art-source/hollow/field/
+cp "$scratch"/people.png games/hollow/field/places/
 godot --headless --path games/hollow --import
 node art-source/hollow/field/check-quests.mjs
 node art-source/hollow/field/check-layout.mjs
@@ -173,10 +171,10 @@ godot --path games/hollow --resolution 640x360 --script res://field/capture.gd -
 
 ### Edit the search and chest animations
 
-[Interactions.aseprite](../../art-source/hollow/field/Interactions.aseprite) contains six tags with separate layers for the character, props and finds. Keep the character's feet at (32, 56) in the 64-pixel cells. Kestrel faces north at the pack and northeast at the chest. The pack and lid overlays line up with the painted objects. The last lid frame remains visible after opening. The [field scene](field/hollow.gd) plays the cels at 15 frames per second. [Route](field/route.gd) checks the approach against the boot collision mask and records each discovery at the end of the action.
+[Interactions.aseprite](../../art-source/hollow/field/ensemble/Interactions.aseprite) contains six tags with separate layers for the character, props and finds. Keep the character's feet at (32, 56) in the 64-pixel cells. Kestrel faces north at the pack and northeast at the chest. The pack and lid overlays line up with the painted objects. The last lid frame remains visible after opening. The [field scene](field/hollow.gd) plays the cels at 15 frames per second. [Route](field/route.gd) checks the approach against the boot collision mask and records each discovery at the end of the action.
 
 ```sh
-aseprite -b art-source/hollow/field/Interactions.aseprite --script-param out=/repo/games/hollow/field/actions.png --script art-source/hollow/field/export-actions.lua
+aseprite -b art-source/hollow/field/ensemble/Interactions.aseprite --script-param out=/repo/games/hollow/field/actions.png --script art-source/hollow/field/export-actions.lua
 ```
 
 Reimport in Godot and run the field checks and captures above. Inspect `search.png` and `chest_open.png` for hand placement and alignment with the terrain.
@@ -230,7 +228,7 @@ A quick tap completes the first step and closes the stance. Changing gaits goes 
 - [Humanoid.blend](../../art-source/hollow/Humanoid.blend) contains the 36-bone armature and eight actions without Kestrel's geometry. Save a copy for another character. In **Rest Position**, align the mesh to the bones and bind it. Return to **Pose Position** to preview. Preserve the hierarchy, axis conventions and bone names. Different leg lengths require retuning the stride and checking the foot plant.
 - [Kestrel.blend](../../art-source/hollow/Kestrel.blend) adds six skinned mesh groups. They use rigid weights for a cutout-like silhouette in 3D. Edit the `Palette` colour attribute for clothing and skin. `Grip.L`, `Grip.R` and `BackSlot` are attachment bones. The original Blender generation scripts are archived in the Text Editor for reference.
 - [kestrel.glb](kestrel.glb) contains the renderable model, skin and all eight sampled actions. In Blender 4.5 LTS, export glTF Binary with +Y up, skinning, active vertex colours, all bones and sampled actions. Export each complete action including its closing key. The player omits that last sample and takes the first sample of the next clip. Keep Godot’s animation optimizer off for this GLB to preserve the handoff on the right-foot strike.
-- [Kestrel.aseprite](../../art-source/hollow/Kestrel.aseprite) is the editable source for the finished [game sheet](kestrel-walk.png). Each direction has eight tags. The atlas packs 132 poses per heading into 22 columns and six bands of eight rows clockwise from north. The projected origin is (32, 56) in each 64 × 64 cell. See [motion.gd](motion.gd) for the frame order and cell addresses.
+- [Kestrel.aseprite](../../art-source/hollow/field/ensemble/Kestrel.aseprite) is the editable source for the finished [game sheet](kestrel-walk.png). Each direction has eight tags. The atlas packs 132 poses per heading into 22 columns and six bands of eight rows clockwise from north. The projected origin is (32, 56) in each 64 × 64 cell. See [motion.gd](motion.gd) for the frame order and cell addresses.
 
 ## Rendering and movement
 
@@ -252,10 +250,10 @@ The study plays in place. At 32 pixels per world unit, [the field controller](fi
 
 ## Edit the painted clips
 
-In [Kestrel.aseprite](../../art-source/hollow/Kestrel.aseprite), **Godot reference** is the hidden raw render. **Body** captures the animated costume with the head hidden. **Cloth and leather**, **Face and hair** and **Light and shadow** hold the finishing pass. Save manual edits in the native document and export to a fresh filename. The exporter checks timing, tags and clear edges.
+The [original Kestrel file](../../art-source/hollow/Kestrel.aseprite) preserves the motion study and its hidden raw render. The [current field master](../../art-source/hollow/field/ensemble/Kestrel.aseprite) separates the registered clothing and trim from the new head. Save manual edits in the native document and export to a fresh filename. The exporter checks timing, tags and clear edges.
 
 ```sh
-aseprite -b art-source/hollow/Kestrel.aseprite --script-param out=review.png --script art-source/hollow/export-walk.lua
+aseprite -b art-source/hollow/field/ensemble/Kestrel.aseprite --script-param out=review.png --script art-source/hollow/export-walk.lua
 ```
 
 Inspect the result, replace `games/hollow/kestrel-walk.png` with the new PNG and reimport. Keep the texture import settings. When changing a contact cel, edit the identical first frame of the corresponding stop as well.

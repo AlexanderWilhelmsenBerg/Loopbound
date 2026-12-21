@@ -90,6 +90,13 @@ func controls() -> void:
     root.add_child(field)
     field.set_process(false)
     var r: Route = field.route
+    var walk: Image = field.KESTREL.get_image()
+    var work: Image = field.ACTIONS.get_image()
+    for frame in [0,35,54,62]:
+        var cell: Vector2i = field.Motion.cell(r.motion.pose(),0 if frame<36 else 1)
+        var idle := walk.get_region(Rect2i(cell*64,Vector2i(64,64)))
+        var contact := work.get_region(Rect2i(field.action_region(frame)))
+        check(contact.get_data()==idle.get_data(),"Seamless interaction contact "+str(frame))
     check(field.branches.size()==Route.TREES.size(),"One sprite per tree")
     for i in field.branches.size():
         var tree: Sprite2D = field.branches[i]
@@ -117,6 +124,7 @@ func controls() -> void:
     for i in 80:
         field._process(1.0/30)
     check(r.tracking()==1 and field.hud.timeout>0 and field.hud.message.contains("Wren"),"Result after searching")
+    check(field.hud.speaker=="kestrel","Kestrel narrates the finished search")
     r.arrive(Route.SPAWN,3)
     Input.action_press("ui_left")
     for i in 36:

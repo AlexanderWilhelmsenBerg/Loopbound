@@ -74,11 +74,19 @@ func town() -> void:
         check(field.foregrounds.has(site),"Foreground for "+site)
         field.interact()
         check(site in r.discoveries and r.journey.logbook.front().id==site,"Record "+site)
+        check(field.hud.speaker==site, "Dialogue belongs to "+site)
+    for site in ["kestrel","wren"]+field.RESIDENTS:
+        check(field.hud.FACES[site][0]==field.hud.ENSEMBLE, "Ensemble portrait for "+site)
         var rig := load("res://field/residents/"+site+".glb") as PackedScene
         var person := rig.instantiate()
         var bones: Skeleton3D = person.find_children("*","Skeleton3D",true,false)[0]
         var clips: AnimationPlayer = person.find_children("*","AnimationPlayer",true,false)[0]
         check(bones.get_bone_count()==36,"Kestrel skeleton for "+site)
+        check(clips.get_animation_list().size()==9,"Only shared motions and one idle for "+site)
+        var pieces := person.find_children("*","MeshInstance3D",true,false)
+        check(pieces.size()>=4,"Costume and face meshes for "+site)
+        for mesh: MeshInstance3D in pieces:
+            check(mesh.skin!=null and mesh.skin.get_bind_count()==36,site+" weighted mesh "+mesh.name)
         for action in ["Walk","WalkStart","WalkStopL","WalkStopR","Run","RunStart","RunStopL","RunStopR",site.capitalize()+"_Idle"]:
             check(clips.has_animation(action),site+" has "+action)
         person.free()

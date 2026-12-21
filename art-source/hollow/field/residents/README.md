@@ -1,4 +1,6 @@
-# Bellhollow residents
+# Earlier Bellhollow resident studies
+
+Use the [ensemble source and rebuild guide](../ensemble) for the current game. The materials below record the earlier pass. The legacy builder writes directly to the game folder and would replace the current six resident models. Use a separate checkout for historical comparisons.
 
 ## Field art
 

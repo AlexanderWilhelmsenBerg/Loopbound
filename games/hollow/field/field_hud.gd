@@ -10,12 +10,16 @@ const TITLE := preload("res://field/type/Almendra-Bold.ttf")
 var book := preload("res://field/journal.gd").new()
 var route: Route
 var journal := false
-# Each portrait strip has three square cells. Pick the speaker from the
+# Each portrait strip holds square cells. Pick the speaker from the
 # encounter, never from the closest character after a discovery.
 const FRIENDS := preload("res://field/places/friends.png")
 const OUTLAWS := preload("res://field/places/outlaws.png")
+const ENSEMBLE := preload("res://field/residents/dialogue.png")
 const FACES := {
-    "wren":[FRIENDS,0,"Wren"], "serah":[FRIENDS,1,"Serah Rook"], "maren":[FRIENDS,2,"Maren"],
+    "kestrel":[ENSEMBLE,0,"Kestrel"], "nell":[ENSEMBLE,2,"Nell"], "tavi":[ENSEMBLE,3,"Tavi"],
+    "ada":[ENSEMBLE,4,"Ada"], "ivo":[ENSEMBLE,5,"Ivo"], "rue":[ENSEMBLE,6,"Rue"],
+    "garran":[ENSEMBLE,7,"Garran"],
+    "wren":[ENSEMBLE,1,"Wren"], "serah":[FRIENDS,1,"Serah Rook"], "maren":[FRIENDS,2,"Maren"],
     "captain":[OUTLAWS,0,"Bandit Captain"], "lookout_hand":[OUTLAWS,1,"Lookout"], "teamster":[OUTLAWS,2,"Teamster"]
 }
 const PROSE := preload("res://field/type/CrimsonText-SemiBold.ttf")
