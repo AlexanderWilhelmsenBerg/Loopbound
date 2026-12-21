@@ -7,6 +7,7 @@ const DISTANCE := 660.0
 const DEPTH := .64
 const TILT := -acos(DEPTH)
 const JOINERY := preload("res://field/joinery.gdshader")
+var scenery := preload("res://field/scenery.gd").new()
 var view := SubViewport.new()
 var lens := Camera3D.new()
 var houses: Node3D
@@ -20,7 +21,7 @@ var sun := Vector2.ZERO
 var opacity := 0.
 var bounds := Rect2()
 
-func setup(mask: Texture2D) -> void:
+func setup(mask: Texture2D,area := "village_bellhollow") -> void:
     view.transparent_bg = true
     view.own_world_3d = true
     view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -28,6 +29,13 @@ func setup(mask: Texture2D) -> void:
     add_child(view)
     lens.rotation.x = -PI/2
     view.add_child(lens)
+    plate.centered = false
+    plate.texture = view.get_texture()
+    plate.material = ShaderMaterial.new()
+    plate.material.shader = preload("res://field/ink.gdshader")
+    add_child(plate)
+    scenery.setup(view,area,mask)
+    if area!="village_bellhollow": return
     houses = load("res://field/places/bellhollow.glb").instantiate()
     view.add_child(houses)
     paint.shader = JOINERY
@@ -47,11 +55,8 @@ func setup(mask: Texture2D) -> void:
         shadow_points.append(PackedVector3Array(corners.keys()))
         house.position.z *= DEPTH
         house.rotate_x(TILT)
-    plate.centered = false
-    plate.texture = view.get_texture()
-    add_child(plate)
 
-func follow(focus: Vector2, size: Vector2) -> void:
+func follow(focus: Vector2, size: Vector2, t := 0., night := 0.) -> void:
     if Vector2i(size)!=view.size:
         view.size = Vector2i(size)
         lens.set_perspective(rad_to_deg(2*atan(size.y*.5/DISTANCE)),10.,DISTANCE+400.)
@@ -59,7 +64,11 @@ func follow(focus: Vector2, size: Vector2) -> void:
     var center := bounds.get_center()
     lens.position = Vector3(center.x,DISTANCE,center.y)
     plate.position = bounds.position
+    scenery.follow(bounds,t,sun,night)
+    if not houses: return
     paint.set_shader_parameter("corner",bounds.position)
+    paint.set_shader_parameter("cast",sun)
+    paint.set_shader_parameter("night",night)
     # Local pixel in the smithy elevation, just inside the firebox.
     hearth = (bounds.position+lens.unproject_position(forge.to_global(Vector3(-2,22,0)))).round()
 
@@ -77,12 +86,14 @@ func behind(feet: Vector2) -> bool:
         var sill: float = houses.get_child(i).position.z
         if feet.x<box.position.x-14 or feet.x>box.end.x+14: continue
         if feet.y>=sill:
-            if feet.y<sill+59: return false
+            if feet.y<sill+59: return scenery.behind(feet)
             continue
         if feet.y>=box.position.z*DEPTH-box.size.y: roof = true
-    return roof
+    return roof or scenery.behind(feet)
 
 func _draw() -> void:
+    if opacity<=.001: return
+    scenery.shadows(self,bounds,sun,opacity)
     # Project the actual ridges, gables and chimney caps onto the street.
     for i in footprints.size():
         var box := footprints[i]

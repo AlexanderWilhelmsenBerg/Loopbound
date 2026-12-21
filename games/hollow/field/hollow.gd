@@ -11,10 +11,12 @@ const ACTIONS := preload("res://field/actions.png")
 const CROWN := preload("res://field/crown.png")
 const GROUND := preload("res://field/ground.png")
 const TREE_SHADER := preload("res://field/tree.gdshader")
-const CANOPY := preload("res://field/canopy.gdshader")
 const FieldLight := preload("res://field/field_light.gd")
 const Architecture := preload("res://field/architecture.gd")
 var village: Architecture
+var stage: Architecture
+const VILLAGERS := preload("res://field/residents/villagers.png")
+const RESIDENTS := ["nell","tavi","ada","ivo","rue","garran"]
 const PEOPLE_SHEET := preload("res://field/places/people.png")
 const WREN := preload("res://field/places/wren.png")
 const WREN_PRONE := preload("res://field/places/wren-prone.png")
@@ -35,11 +37,10 @@ var wren_clock := 0.0
 var wren_joined := false
 var cover := Sprite2D.new()
 var foregrounds := {}
-var land := Sprite2D.new()
-var trail := ShaderMaterial.new()
+var land := preload("res://field/landform.gd").new()
 var lighting := FieldLight.new()
+var birds := preload("res://field/woodland.gd").new()
 var route := Route.new()
-var brush := ShaderMaterial.new()
 var deck := Crossing.new()
 var rail := Crossing.new()
 var avatar := Node2D.new()
@@ -58,15 +59,11 @@ func _ready() -> void:
     texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
     if not start_at_camp:
         route.travel("orchard_row")
-    trail.shader = preload("res://field/trail.gdshader")
-    land.texture = GROUND
-    land.centered = false
-    brush.shader = CANOPY
-    brush.set_shader_parameter("surfaces",Route.MASK)
-    land.material = brush
     land.z_index = -2
     add_child(land)
     add_child(lighting)
+    birds.z_index = 8
+    add_child(birds)
     rail.front = true
     add_child(deck)
     add_child(avatar)
@@ -109,7 +106,7 @@ func place_cover(patch: Sprite2D, heels: Vector2) -> void:
     patch.position = heels.round()-Vector2(0,26)
     patch.region_rect = Rect2(heels.round()-Vector2(33,59),Vector2(66,66))
     patch.material.set_shader_parameter("heels",roundf(heels.y))
-    patch.material.set_shader_parameter("behind_roof",village!=null and village.behind(heels))
+    patch.material.set_shader_parameter("behind_roof",stage!=null and stage.behind(heels))
 
 func visible_person(site: String) -> bool:
     var facts := route.discoveries
@@ -130,22 +127,27 @@ func show_area() -> void:
     var key := route.journey.area
     var home := route.in_hollow()
     active_area = key
-    if village:
+    if stage:
         cover.material.set_shader_parameter("buildings",null)
-        village.queue_free()
+        stage.queue_free()
+        stage = null
         village = null
-    if key=="village_bellhollow":
-        village = Architecture.new()
-        village.z_index = -1
-        add_child(village)
-        village.setup(route.journey.terrain_mask)
-        cover.material.set_shader_parameter("buildings",village.plate.texture)
+    if route.journey.ground!=null or key in birds.VERGES:
+        stage = Architecture.new()
+        stage.z_index = -1
+        add_child(stage)
+        stage.setup(route.journey.terrain_mask,key)
+        if key=="village_bellhollow": village = stage
+        cover.material.set_shader_parameter("buildings",stage.plate.texture)
     workers.clear()
     for worker in route.journey.areas[key].get("workers",{}):
         workers[worker] = route.journey.location(key,route.journey.areas[key].workers[worker])
+    lighting.lanterns.clear()
+    if stage: lighting.lanterns = stage.scenery.lamps.duplicate()
     lighting.in_hollow = home
     lighting.district = key
-    cover.visible = route.journey.ground!=null
+    cover.visible = stage!=null
+    cover.material.set_shader_parameter("painted_props",route.journey.ground!=null)
     cover.texture = null
     for patch in foregrounds.values():
         patch.queue_free()
@@ -155,32 +157,20 @@ func show_area() -> void:
     rail.visible = home
     for tree in branches:
         tree.visible = home
-    if home:
-        land.texture = GROUND
-        land.scale = Vector2.ONE
-        land.material = brush
-    else:
-        var ext := ".png" if key=="wizard_tower_inner" else ".webp"
-        land.texture = load("res://field/places/"+key+ext)
-        land.scale = route.journey.extent/land.texture.get_size()
-        trail.set_shader_parameter("ford",key in ["bell_relay","old_mill"])
-        trail.set_shader_parameter("woods",key!="wizard_tower_inner")
-        land.material = trail
+    var ext := ".png" if key=="wizard_tower_inner" else ".webp"
+    var art: Texture2D = GROUND if home else load("res://field/places/"+key+ext)
+    land.enter(key,art,Route.MASK if home else route.journey.terrain_mask,Route.SIZE if home else route.journey.extent)
     if cover.visible:
-        cover.texture = land.texture
+        cover.texture = art
         for site in route.journey.areas[key].sites.keys()+workers.keys():
-            if site!="wren" and site not in PEOPLE and site not in workers: continue
+            if site!="wren" and site not in PEOPLE and site not in RESIDENTS and site not in workers: continue
             var patch := Sprite2D.new()
             add_cover(patch,1)
-            patch.texture = land.texture
+            patch.texture = art
+            patch.material.set_shader_parameter("painted_props",route.journey.ground!=null)
             patch.material.set_shader_parameter("surfaces",route.journey.terrain_mask)
-            if village: patch.material.set_shader_parameter("buildings",village.plate.texture)
+            if stage: patch.material.set_shader_parameter("buildings",stage.plate.texture)
             foregrounds[site] = patch
-        brush.set_shader_parameter("surfaces",route.journey.terrain_mask)
-        land.material = brush
-    else:
-        brush.set_shader_parameter("surfaces",Route.MASK)
-    brush.set_shader_parameter("size_px",land.texture.get_size())
     wren_motion = Motion.new()
     wren_motion.choose(Motion.IDLE)
     wren_path.clear()
@@ -254,9 +244,9 @@ func step_wren() -> void:
     if wren_motion.request!=gait: wren_motion.choose(gait)
     wren_motion.advance()
 
-func resident(at: Vector2,row: int) -> void:
+func resident(at: Vector2,row: int,sheet: Texture2D = PEOPLE_SHEET) -> void:
     var frame := int(elapsed*3+row*.7)%6
-    companion(at,PEOPLE_SHEET,Rect2(frame*64,row*64,64,64),Vector2(32,56))
+    companion(at,sheet,Rect2(frame*64,row*64,64,64),Vector2(32,56))
 
 func draw_trail() -> void:
     var book := route.journey
@@ -279,6 +269,8 @@ func draw_trail() -> void:
         for x in [1531,1712]:
             flame(Vector2(x,404),.76)
     if village:
+        for row in RESIDENTS.size():
+            resident(person_position(RESIDENTS[row]),row,VILLAGERS)
         flame(village.hearth,.64)
 
 func draw_leads() -> void:
@@ -287,7 +279,7 @@ func draw_leads() -> void:
         var p: Vector2 = route.journey.sites[site]
         if route.in_hollow() and p.y<Route.COURT_EDGE and route.point.y>=Route.COURT_EDGE:
             continue
-        var height := 65 if site in ["vane","wren"] else (82 if site in PEOPLE else 35)
+        var height := 65 if site in ["vane","wren"] else (82 if site in PEOPLE or site in RESIDENTS else 35)
         glint(p-Vector2(0,height))
 
 func refresh() -> void:
@@ -298,21 +290,20 @@ func refresh() -> void:
     var size := Route.SIZE if route.in_hollow() else route.journey.extent
     var edge := extent.min(size*.5)
     var focus := (p-Vector2(0,30)).clamp(edge, size-edge).round()
-    if not route.in_hollow():
-        trail.set_shader_parameter("clock",elapsed)
     camera.position = focus
-    if village:
-        village.follow(focus,extent*2)
-        lighting.hearth = village.hearth
     lighting.update_light(elapsed,Rect2((focus-extent).floor(),extent*2),overview)
-    if village: village.cast_shadows(lighting.cast,lighting.sun_strength)
+    if stage:
+        stage.cast_shadows(lighting.cast,lighting.sun_strength)
+        stage.follow(focus,extent*2,elapsed,lighting.sky.night)
+        if village: lighting.hearth = village.hearth
     if cover.visible:
         place_cover(cover,p)
         for site in foregrounds:
             var patch: Sprite2D = foregrounds[site]
             patch.visible = visible_person(site)
             if patch.visible: place_cover(patch,person_position(site))
-    brush.set_shader_parameter("clock",elapsed)
+    land.follow(lighting.bounds,elapsed,lighting.sky)
+    birds.update(active_area,elapsed,lighting.bounds,lighting.cast,lighting.sky.night)
     avatar.position = p
     # A second traversable plane runs behind the bridge. Only the deck,
     # not the upper rails, falls behind the actor on the high route.
@@ -326,9 +317,10 @@ func refresh() -> void:
         var root := tree.position
         tree.z_index = 6 if root.y > p.y else 2
         var leaves := tree.material as ShaderMaterial
+        leaves.set_shader_parameter("clock",elapsed)
         var behind := root.y > p.y and not overview
         leaves.set_shader_parameter("actor",p-root if behind else Vector2(800,800))
-        var shift := clampf((root.x-focus.x)*.011,-3,3)
+        var shift := clampf((root.x-focus.x)*.033,-8,8)
         leaves.set_shader_parameter("parallax",0.0 if overview else shift)
     avatar.queue_redraw()
     hud.queue_redraw()
@@ -337,7 +329,7 @@ func refresh() -> void:
 func _process(dt: float) -> void:
     if demo:
         return
-    if not still:
+    if not still and not hud.journal:
         elapsed += dt
     if not hud.journal:
         var direction := Input.get_vector("ui_left","ui_right","ui_up","ui_down")

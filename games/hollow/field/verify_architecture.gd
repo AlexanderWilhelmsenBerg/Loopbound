@@ -17,6 +17,7 @@ func check(ok: bool, message: String) -> void:
 # an entire outbuilding even though its collider and route both existed.
 func check_sightlines(field: FieldController) -> void:
     var town := field.village
+    town.scenery.root.hide()
     for house in town.houses.get_children(): house.hide()
     for house: MeshInstance3D in town.houses.get_children():
         house.show()
@@ -35,6 +36,7 @@ func check_sightlines(field: FieldController) -> void:
         check(samples[1]>100 and samples[0]>=.70*samples[1],"Clear view from the lane at "+house.name)
         house.hide()
     town.paint.set_shader_parameter("study",false)
+    town.scenery.root.show()
     for house in town.houses.get_children(): house.show()
 
 func run() -> void:
@@ -57,7 +59,7 @@ func run() -> void:
         var box := house.get_aabb()
         check(box.size.y>45 and box.size.z>40 and box.position.z < -32,"Depth on "+house.name)
         check(not r.can_stand(Vector2(base.x,base.z-14),false),"Solid sill at "+house.name)
-    check(models.size()==16 and town.footprints.size()==21,"All models and instances present")
+    check(models.size()==16 and town.footprints.size()==39,"All models and instances present")
     for p in [Vector2(1547,471),Vector2(2144,658)]:
         check(not r.can_stand(p,false),"Bench footprint "+str(p))
     var cottage := town.houses.get_node("west-cottage_712") as MeshInstance3D
@@ -101,6 +103,6 @@ func run() -> void:
     check(not r.can_stand(Vector2(1101,869),false),"Cookfire bench remains solid")
     r.travel("village_bellhollow")
     field.refresh()
-    check(field.village!=null and field.village.houses.get_child_count()==21,"Re-enter Bellhollow")
+    check(field.village!=null and field.village.houses.get_child_count()==39,"Re-enter Bellhollow")
     print("Bellhollow perspective checks, failures: ",errors)
     quit(1 if errors else 0)

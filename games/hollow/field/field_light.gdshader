@@ -7,6 +7,8 @@ uniform sampler2D world : hint_screen_texture, filter_nearest, repeat_disable;
 uniform vec2 origin;
 uniform float clock;
 uniform vec4 sources[4]; // ground x, y, radius, intensity
+uniform vec3 sky; // night, twilight, horizontal projection
+uniform vec4 street[8];
 uniform bool overview;
 uniform bool spring;
 
@@ -42,7 +44,7 @@ void fragment() {
 
     // Sloping shafts through gaps between crowns. Long shafts drift more
     // slowly than the broken patches of light that land on the ground.
-    float u=p.x+.52*p.y+sin(.39*t)*14.;
+    float u=p.x-sky.z*p.y+sin(.39*t)*14.;
     float gaps=noise2(vec2(u*.024+t*.073,p.y*.0017));
     float slit=noise2(vec2(u*.092+t*.20,p.y*.003));
     float rays=smoothstep(.52,.93,.76*gaps+.24*slit)*(.26+.74*open);
@@ -54,6 +56,20 @@ void fragment() {
         col+=vec3(.034,.187,.177)*reflection*(.48+open*.5+smoothstep(.57,.98,ripple)*.4);
     }
 
+    // At the horizon the sun fades out before shadows reverse. Keep cool
+    // reflected light in dark foliage and a silver rim on pale details.
+    vec3 moon=paint*vec3(.38,.50,.79)+vec3(.016,.035,.081);
+    moon+=vec3(.085,.13,.18)*open*open;
+    moon+=vec3(.14,.19,.24)*smoothstep(.58,.91,paint.g)*open;
+    col=mix(col,moon,sky.x);
+    col=mix(col,col*vec3(1.04,.66,.61)+vec3(.083,.018,.04),sky.y*.87);
+    for(int i=0;i<8;i++) {
+        if(street[i].w<=0.) break;
+        vec2 offset=p-street[i].xy;
+        float d=length(offset*vec2(1.,.91));
+        float glow=pow(max(0.,1.-d/street[i].z),2.);
+        col+=vec3(1.,.54,.155)*street[i].w*(glow*(.35+.78*paint)+.38*exp(-d*.095));
+    }
     for(int i=0;i<4;i++) {
         vec4 source=sources[i];
         vec2 d=(p-source.xy)/source.z;

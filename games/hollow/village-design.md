@@ -1,0 +1,22 @@
+# Bellhollow from river to ridge
+
+Agent 00 sets the scope. Story and visual design own the following residents and staging. Agent 40 owns the field implementation across art, travel and rendering. Agent 50 checks the playable routes and visual evidence independently. Changes belong to the Godot game. Leave the incremental game, save rules, story gates and rewards alone.
+
+## People before costumes
+
+- **Nell, the grain grower**, counts out seed by touch and is proud of a straight furrow. She keeps seed back even in a poor year. Give her straw-blond plaits, a tawny mantle, green sleeves and a little seed bag.
+- **Tavi, the ostler**, speaks quietly to people and sings to nervous horses. His sister left him her brush. A chestnut forelock, blue waistcoat, russet boots and a brush at the belt identify him.
+- **Ada, innkeeper at the Copper Bell**, remembers every guest’s breakfast. She makes an extra place each night for a late arrival. Dark swept hair, cream apron, plum skirt and warm brass accents.
+- **Ivo, the wharf hand**, jokes about the current but checks the moorings twice. A blue knitted cap and striped sash stand out against the weathered boards. He works on the bank while the ferryman is upstream.
+- **Rue, a mender in the back alley**, resents the name outsiders give her street. She mends neighbours’ coats on credit and stitches a different bird inside each one. Black curls, a plum hood, coral scarf and patchwork hems.
+- **Garran, the quartermaster**, has a list for everything except the stray dogs he feeds. He hates wasting lamp oil. Iron kettle helm, a short blue watch mantle, ledger and leather straps. Serah keeps her role as instructor.
+
+Build them on the existing humanoid skeleton. Their personal details should read on a small screen. Encounters are local observations and never prerequisites for the pursuit.
+
+## Walk
+
+Take cues from [Brisk’s branching port streets](https://www.digitaltq.com/port-town-of-brisk-sea-of-stars-walkthrough-part-4) and [Rippletide’s working docks](https://gamefaqs.gamespot.com/switch/204212-octopath-traveler/faqs/76066/coastlands-towns). Bells and market awnings orient the centre. The public route connects the inn, barracks, dock and gates. A tight back alley through the poor quarter rejoins the main route. Beyond the gate, stables and fenced wheat plots open out into farmland. Let players return to the market by another lane.
+
+## Depth and time
+
+Lift field scenery without losing foot registration, including upright fences and stockade sections. Let trees and props stand in front of the party. Give wheat patches physical depth and wind. Forest detail includes moss, mushrooms and passing birds. The unseen sky clock is local to the JRPG session. It drives shadows, reflections, night colour and lamplight, with no deadline or quest consequences. Hold it during the journal and freeze. Check multiple times of day, solid objects, every new stop, both main gates, stockade access, earlier quest routes, and the existing camera, touch and lighting tests.

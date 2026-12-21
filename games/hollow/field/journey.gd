@@ -59,7 +59,16 @@ func district(p: Vector2) -> String:
         if p.x<2820: return "Creek Ford"
         return "Fallen Oak"
     if area=="village_bellhollow":
-        if p.y<413: return "Watch Yard"
+        if p.y>1550:
+            if p.x<690: return "Mill Quay"
+            if p.x>1510 and p.x<2040 and p.y<1780: return "The Stables"
+            return "Southfields"
+        if p.x>2320:
+            if p.x>2860 and absf(p.y-846)<120: return "East Gate"
+            if p.y>978 and p.y<1115: return "Swallow Lane"
+            return "Rag Row"
+        if p.y<413: return "Barracks" if p.x>1720 else "Watch Yard"
+        if p.x>1920 and p.y<749: return "The Copper Bell"
         if p.x<688: return "Millbank"
         if p.x>1515: return "Smiths’ Row" if p.y>821 else "Archive Lane"
         if p.y<690: return "Bell Loft"

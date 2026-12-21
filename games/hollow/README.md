@@ -25,7 +25,15 @@ Follow the amulet clue, take cover and search the abandoned pack at Ember Camp. 
 
 ## Beyond the watch
 
-Read the [area plan](field-design.md) for the history, residents, landmarks and paths through each district. Bellhollow and the bandit camp each cover 2,400 × 1,620 world pixels, five times their previous area at the same zoom.
+Read the [area plan](field-design.md) for the history, residents, landmarks and paths through each district. [Bellhollow](village-design.md) now covers 3,168 × 2,256 world pixels. The bandit camp covers 2,400 × 1,620 at the same zoom.
+
+[Watch a walk across the village and sunset at the quay](../../art-previews/hollow/field/village-day.mp4). The recording speeds up the sky at the quay. During play, a full day takes six minutes. The journal and the scenery freeze key **F** hold the sky. The clock only affects presentation.
+
+![The Southfields and the horse yard](../../art-previews/hollow/field/southfields.png)
+
+**From the Copper Bell**, walk east to the gate and follow the lane south to Rue’s washing line. Go north from the inn for the barracks. Cross the market south through the other gate for the wheat fields. Turn east past the farm cart for the stables, or follow the river west of the farmhouse to meet Ivo on the pier.
+
+![Moonlight at Mill Quay](../../art-previews/hollow/field/mill-quay.png)
 
 ![Poll at the Bellhollow forge](../../art-previews/hollow/field/bellhollow.png)
 
@@ -41,7 +49,7 @@ godot --path games/hollow --script "$PWD/art-source/hollow/field/preview-bellhol
 
 ![Bench outside the inn](../../art-previews/hollow/field/bellhollow-inn.png)
 
-In Bellhollow, follow the market road north past the well to find Serah. Visit the riverside, smithy and archive for other leads. In the bandit camp, enter between the western watchtowers and listen to the lookout. Follow the practice range past the baggage line or take the southern lane between the sleeping tents. The cookfire marks the central junction. Find two red pennants north of the fire and walk between them into the captain’s court. The captain’s orders to the guards give a hint. Read the papers in front of the pavilion to learn where the cart went. Thirteen optional observations across the three maps add notes without skipping quest steps.
+In Bellhollow, follow the market road north past the well to find Serah. Visit the riverside, smithy and archive for other leads. In the bandit camp, enter between the western watchtowers and listen to the lookout. Follow the practice range past the baggage line or take the southern lane between the sleeping tents. The cookfire marks the central junction. Find two red pennants north of the fire and walk between them into the captain’s court. The captain’s orders to the guards give a hint. Read the papers in front of the pavilion to learn where the cart went. Nineteen optional observations across the three maps add notes without skipping quest steps.
 
 To review just the stockade in a local checkout, launch the separate preview below. It starts a temporary session at the west gate with the journal filled through the journey from the orchard. The normal start and quest gates are unchanged.
 
@@ -89,13 +97,27 @@ godot --path games/hollow --resolution 1280x720 --script res://field/verify_arch
 
 ### Bellhollow exteriors
 
-[The Blender-compatible village](field/places/bellhollow.glb) has 21 placements sharing 16 meshes. The brush rebuilds it from [the building list](../../art-source/hollow/field/bellhollow.json) and [joinery.mjs](../../art-source/hollow/field/joinery.mjs). Each placement is `[type, sill x, sill y, scale]`. The model origin is at the street edge. Keep scale and depth in sync with the mask. The brush also paints the common carved bench on all three fields. The journal uses the original building illustrations at those same coordinates.
+[The Blender-compatible village](field/places/bellhollow.glb) has 39 placements sharing 16 meshes. The brush rebuilds it from [the building list](../../art-source/hollow/field/bellhollow.json) and [joinery.mjs](../../art-source/hollow/field/joinery.mjs). Each placement is `[type, sill x, sill y, scale]`. The model origin is at the street edge. Keep scale and depth in sync with the mask. The brush exports the [upright atlas and placements](../../art-source/hollow/field/scenery.mjs) with the terrain. Buildings and lifted props stay out of the ground painting. The journal uses a separate illustrated pass at the same coordinates.
 
 The elevations use the existing village art for doors and shopfronts. Window glass, tile courses, lime plaster, masonry and timber share a nearest-filtered atlas. The pack step regenerates the GLB, so keep independent Blender edits in a separate file. Import the GLB in Blender to inspect the assembled town or select one building and enter local view.
 
-[The field renderer](field/architecture.gd) mounts one transparent perspective viewport in Bellhollow. An individual pitch around each front sill keeps it registered to the 2D ground. A unit of model depth covers 0.64 field pixels at the sill. The lighting pass projects the eaves and chimneys along the party’s sun vector. The shoe mask and compass stay in field coordinates. There are no building interiors or free camera controls.
+[The field renderer](field/architecture.gd) mounts one transparent perspective viewport for buildings and nearby [scenery](field/scenery.gd). Each model pitches around its front sill. A unit of model depth covers 0.64 field pixels at the sill. The lighting pass projects the eaves and chimneys along the party’s sun vector. The shoe mask and compass stay in field coordinates. There are no building interiors or free camera controls.
 
-To regenerate the previews, append `-- "/absolute/path/to/an/empty/folder"` to the standalone preview command. It writes two field stills, an elevation sheet and three continuous 30 fps runs. Encode the sequence from that directory with `ffmpeg -framerate 30 -i step%04d.png -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -movflags +faststart bellhollow-walk.mp4`.
+[Prop recipes](field/prop_kit.gd) construct shared meshes for benches, railings, gates, waymarks, horses, grain, boats and smaller details. Tree crowns, hedges and stockades stand on upright planes. Edit their placements in [the district brush](../../art-source/hollow/field/districts.mjs) or [the woodland list](field/woodland.gd). Check the walking mask after moving a root. Place woodland trunks on existing solid ground.
+
+[Landform](field/landform.gd) projects the original art onto a subdivided ground mesh. Its [height function](field/terrain.gdshaderinc) follows the Hollow terraces and riverbanks. The [sky](field/sky.gd) moves opposing solar and lunar lights around the camera. Their direction controls slope shading, cast shadows and reflections. Water uses the mask on the large maps and the colour of the stream on the small paintings. Lanterns brighten at dusk. The ritual chamber stays sheltered.
+
+The [six resident rigs](field/residents) share Kestrel’s 36 bones and his eight locomotion clips. Their [source](../../art-source/hollow/field/residents/build_residents.py) builds costumes and idle poses. Field rendering uses six 64 × 64 frames per resident. Keep the row order in `RESIDENTS` and heels at (32, 56). To rebuild, run from the repository root.
+
+```sh
+blender --background art-source/hollow/Kestrel.blend --python art-source/hollow/field/residents/build_residents.py
+godot --headless --path games/hollow --import
+godot --path games/hollow --resolution 640x360 --script res://field/verify_world.gd
+```
+
+To record the new tour, run `godot --path games/hollow --script "$PWD/art-source/hollow/field/preview-village.gd" -- /absolute/path/to/empty-folder`. Encode `frame%04d.png` at 30 fps.
+
+To regenerate the earlier exterior previews, append `-- "/absolute/path/to/an/empty/folder"` to the standalone preview command. It writes two field stills, an elevation sheet and three continuous 30 fps runs. Encode the sequence from that directory with `ffmpeg -framerate 30 -i step%04d.png -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -movflags +faststart bellhollow-walk.mp4`.
 
 ![Meeting Wren](../../art-previews/hollow/field/meet.png)
 

@@ -30,11 +30,13 @@ func _initialize() -> void:
             var depth := Image.create_from_data(dims[0],dims[1],false,Image.FORMAT_RGBA8,FileAccess.get_file_as_bytes(dir+"/"+key+".mask"))
             depth.convert(Image.FORMAT_RGB8)
             assert(depth.save_png(out+key+"-mask.png")==OK)
-            if key=="village_bellhollow":
-                full = Image.create_from_data(dims[0],dims[1],false,Image.FORMAT_RGBA8,FileAccess.get_file_as_bytes(dir+"/"+key+".journal"))
-                full.convert(Image.FORMAT_RGB8)
+            full = Image.create_from_data(dims[0],dims[1],false,Image.FORMAT_RGBA8,FileAccess.get_file_as_bytes(dir+"/"+key+".journal"))
+            full.convert(Image.FORMAT_RGB8)
             full.resize(618,372,Image.INTERPOLATE_LANCZOS)
             assert(full.save_webp(out+key+"-map.webp",false)==OK)
+        var cards := Image.create_from_data(2048,2048,false,Image.FORMAT_RGBA8,FileAccess.get_file_as_bytes(dir+"/uprights.rgba"))
+        assert(cards.save_png(out+"uprights.png")==OK)
+        assert(DirAccess.copy_absolute(dir+"/scenery.json",out+"scenery.json")==OK)
         var result := pack_town(dir,out)
         if result!=OK:
             push_error("Could not export Bellhollow: "+error_string(result))
@@ -49,7 +51,7 @@ func save_pixels(dir: String, key: String, source: Image, sizes: Dictionary) -> 
     var f := FileAccess.open(dir+"/"+key+".asset",FileAccess.WRITE)
     f.store_buffer(source.get_data())
 
-# Keep each model editable in Blender. The glTF stores 21 placements of
+# Keep each model editable in Blender. The glTF stores placements of
 # 16 shared meshes with a single palette atlas, in right-handed Y-up space.
 func pack_town(dir: String, out: String) -> Error:
     var plan = JSON.parse_string(FileAccess.get_file_as_string(dir+"/timber.json"))

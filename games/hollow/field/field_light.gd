@@ -16,6 +16,8 @@ var lights := PackedVector4Array()
 var cast := Vector2.ZERO
 var bounds := Rect2()
 var sun_strength := 0.0
+var sky := preload("res://field/sky.gd").new()
+var lanterns: Array[Vector2] = []
 var in_hollow := true
 var district := ""
 var hearth := Vector2(1770,931)
@@ -38,8 +40,20 @@ func _ready() -> void:
 
 func update_light(t: float, view: Rect2, overview: bool) -> void:
     bounds = view
-    cast = Vector2(-.51+.26*sin(t*.19), .36+.071*cos(t*.19))
-    sun_strength = .29+.063*cos(t*.53)
+    sky.sample(t,view,district=="wizard_tower_inner")
+    cast = sky.shadow
+    sun_strength = sky.strength*(.91+.09*cos(t*.53))
+    material_pass.set_shader_parameter("sky",Vector3(sky.night,sky.dusk,cast.x))
+    var street := PackedVector4Array()
+    street.resize(8)
+    if sky.night+sky.dusk>.01:
+        var n := 0
+        for lamp in lanterns:
+            if not view.grow(92).has_point(lamp): continue
+            street[n] = Vector4(lamp.x,lamp.y,94.,(.55*sky.dusk+sky.night)*(.98+.06*sin(t*7.+lamp.x)))
+            n+=1
+            if n==street.size(): break
+    material_pass.set_shader_parameter("street",street)
     var district_lights: Array = LAMPS.get(district,[])
     material_pass.set_shader_parameter("spring",in_hollow)
     for i in SOURCES.size():

@@ -55,11 +55,11 @@ func chase() -> void:
 func districts() -> void:
     var j := r.journey
     r.travel("village_bellhollow")
-    check(j.extent.x*j.extent.y==5*1080*720,"Five times Bellhollow area")
+    check(j.extent==Vector2(3168,2256),"Bellhollow includes dock, farms and lanes")
     for spot in [Vector2(1770,930),Vector2(1215,927),Vector2(1172,566),Vector2(324,732)]:
         check(not r.can_stand(spot,false),"Forge, well, bell and river are solid at %s"%spot)
     for site in ["market","serah","maren","mill_road","witch_road","orren","sema","bell_road",
-            "poll","quarry_road","harvest","tavern"]:
+            "poll","quarry_road","harvest","tavern","ada","garran","rue","tavi","nell","ivo"]:
         walk(site)
         if site=="market":
             r.interact()

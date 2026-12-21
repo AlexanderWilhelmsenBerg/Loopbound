@@ -3,6 +3,7 @@
 import {readFileSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {buildings, source, foundation, buildVillage, settle} from "./joinery.mjs";
+import {cutout, placements, exportScenery} from "./scenery.mjs";
 const dir=process.argv[2];
 const areas=JSON.parse(readFileSync(new URL("../../../games/hollow/field/areas.json",import.meta.url)));
 const pieces={};
@@ -36,6 +37,7 @@ const colors=palette("f3eeb2 f9cb48 f19a35 fff9d6 e8a3bf b7a4ff ef6035");
 function bake(key,area,journal=false){
   const [W,H]=area.size;
   const orchard=key==="orchard_row", town=key==="village_bellhollow", camp=key==="bandit_camp";
+  const stage=journal?[]:placements(key);
   let seed=orchard?113:town?739:883;
   const rand=()=> (seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296;
   const int=(a,b)=>floor(rand()*(b-a+1))+a;
@@ -93,6 +95,9 @@ function bake(key,area,journal=false){
     clearing(1210,815,1015,641,1);clearing(1140,910,327,229);
     clearing(1276,343,260,111);clearing(1785,991,208,134);
     clearing(563,756,195,147,1);
+    clearing(1990,340,409,177,1);clearing(2540,528,332,223,1);
+    clearing(2585,1038,469,477,1);clearing(1298,1786,1120,435,1);
+    clearing(637,1804,319,252,1);clearing(1780,1652,230,96);
     clearing(824,1490,206,109,1);clearing(1934,1390,165,156,1);
   }else{
     // Keep the inner lanes traversable up to the palisade. Leave the
@@ -115,7 +120,7 @@ function bake(key,area,journal=false){
     if(town)return 324+23*sin((y-875)*.008)+14*sin(y*.018);
     return 1750+sin(y*.012)*72+(y-1490)*.26;
   }
-  function channel(y){return orchard?93+sin(y*.022)*8:town?47+6*sin(y*.017):70;}
+  function channel(y){return orchard?93+sin(y*.022)*8:town?47+6*sin(y*.017)+125*clamp((y-1460)/210):70;}
   const grass=town?summer:camp?meadow:autumn;
   for(let y=0;y<H;y++){
     const ry=river(y),rw=channel(y);
@@ -131,7 +136,7 @@ function bake(key,area,journal=false){
         const t=.52+.09*grain+.06*broad+.04*tuft+.10*scatter+.10*rand();
         const dirt=soil[floor(clamp(t)*8)];
         color=mix(color,dirt,clamp((r+7)*.108));green=0;
-        if(town && r>2){
+        if(town && r>2 && y<1540+tuft*18 && (x<2320 || y<910)){
           const row=floor(y/10),u=(x+(row%2)*10)%20,v=y%10;
           const p=noise(x-u,y-v,3);
           const l=clamp(.33+.29*p+.11*grain+(u>1&&v>1?.19:0)+(v==2?.13:0));
@@ -220,7 +225,8 @@ function bake(key,area,journal=false){
     }
   }
   function fence(x1,x2,y,step=54){
-    for(let x=x1;x<x2;x++){
+    if(!journal)stage.push(["rail",(x1+x2)/2,y,x2-x1,step]);
+    if(journal)for(let x=x1;x<x2;x++){
       for(const offset of [10,24])for(let j=0;j<6;j++){
         dot(x,y-offset+j,trunk[j==0?5:j==5?1:3]);
       }
@@ -246,6 +252,27 @@ function bake(key,area,journal=false){
     const pivot=tree?round(h*.865):h;
     const left=round(x-w*.5),top=y-pivot;
     if(foot>0)mark(x,y-h*depth*.43,w*foot*.5+7,h*depth*.5+5);
+    const timber=id.startsWith("palisade-");
+    const model=["wooden-bench","lantern-post","oak-barrel","shipping-crate"].includes(id);
+    if(model&&!journal){
+      stage.push([id,x,y,w,h]);
+      if(id==="wooden-bench")mark(x,y-5,34,10);
+      return;
+    }
+    if(!journal&&(leafy||timber)){
+      const tint=[null,conifer,gold,scarlet,seasoned,soot].indexOf(tone);
+      const card=cutout(id+"."+tint,source.w,source.h,(ix,iy)=>{
+        if(id==="tree-bright-oak" && ix>83)return 0;
+        const c=source.pixels[iy*source.w+ix],r=c&255,g=c>>8&255,b=c>>16&255;
+        if((c>>>24)<126)return 0;
+        if(leafy&&tone&&g>r*1.02&&g>b*.89)return tone[min(7,floor((g*.71+r*.29)/29))];
+        return timber&&tone?tone(c):c;
+      });
+      stage.push([card,x,y,w,h,pivot,mirror]);
+      // Keep the random stream aligned with the journal painting.
+      if(id==="tree-bright-oak"&&orchard)queue.push([order,()=>{for(let i=0;i<36;i++)rand();}]);
+      return;
+    }
     queue.push([order,()=>{
       if(foot>0||leafy){
         const a=max(10,w*(leafy?.37:foot*.59)),b=max(5,h*depth*.41);
@@ -294,6 +321,7 @@ function bake(key,area,journal=false){
     }]);
   }
   // Dense distant forest and small, broken groups along the near verge.
+  let seasoned,soot;
   const conifer=palette("101d31 122c37 16433e 235e48 338053 56a150 92be49 c8d051");
   for(let y=6;y<H+170;y+=46){
     for(let x=-50;x<W+80;x+=int(57,97)){
@@ -314,6 +342,17 @@ function bake(key,area,journal=false){
     const id="crown"+int(0,8);
     const src=pieces[id];
     const tone=autumnBush?gold:fern;
+    if(!journal){
+      const card=cutout("hedge-"+id+(autumnBush?"-gold":""),80,40,(i,j)=>{
+        const dx=i-40,dy=j-39;
+        if((dx/80)**2*3.9+(dy/80+.19)**2*12>1+sin(i*.89)*.12)return 0;
+        const c=src.pixels[(84+dy)*224+112+dx];
+        if((c>>>24)<125)return 0;
+        return light(tone[round(clamp((c>>8&255)/232-dy/80*.24)*(tone.length-1))],.78-dy/80*.58);
+      });
+      stage.push([card,x,y,w,round(w*.5),round(w*.5),false]);
+      return;
+    }
     queue.push([y,()=>{
       for(let j=-round(.48*w);j<=0;j++){
         for(let i=-floor(w*.5);i<floor(w*.5);i++){
@@ -344,6 +383,7 @@ function bake(key,area,journal=false){
   }
   function tree(x,y,n,tone=null,s=1){prop("crown"+n,x,y,s,.16,.07,tone);}
   function sign(x,y){
+    if(!journal){stage.push(["sign",x,y]);mark(x,y,9,7);return;}
     for(let a=-4;a<=4;a++)for(let b=0;b<54;b++)dot(x+a,y-b,trunk[a==-3?5:a>0?2:3]);
     for(let a=-29;a<=29;a++)for(let b=-8;b<=8;b++){
       if(a+abs(b)>29||a<-29)continue;
@@ -471,7 +511,8 @@ function bake(key,area,journal=false){
     }
     // Paired mortised oak posts and a sloping shingle cap over the arch.
     for(const x of [1080,1296])mark(x,1542,22,20);
-    queue.push([1542,()=>{
+    if(!journal)stage.push(["gate",1188,1542]);
+    if(journal)queue.push([1542,()=>{
       function timber(x,y,w,h,vertical=false){
         region(x,y,w,h,(a,b,n,dx,dy)=>{
           const i=vertical?dx:dy;
@@ -513,12 +554,78 @@ function bake(key,area,journal=false){
       oval(1188,1420,7,8,cream);oval(1188,1426,10,1,cream);oval(1188,1429,2,2,cream);
     }]);
     fence(450,1066,1540);fence(1310,1970,1540);
+    // The planks replace water all the way down to the shoe mask.
+    for(const [x1,x2,y1,y2] of [[445,544,1671,1958],[234,468,1720,1802],[312,466,1862,1919]]){
+      for(let y=y1;y<=y2;y++)for(let x=x1;x<=x2;x++){
+        const wide=x2-x1>y2-y1,u=wide?x:y,v=wide?y:x,n=y*W+x;
+        const board=(u+3)%13;
+        const edge=y===y2||x===x1;
+        const grain=noise(u*1.8,v*.17,3)+noise(u*4,v*.31,6)*.34;
+        const stud=(board===3||board===10)&&(v===(wide?y1:x1)+6||v===(wide?y2:x2)-6);
+        const seam=(v+floor(u/13)*91)%153;
+        pixels[n]=edge||!board||stud||!seam?trunk[0]:board==1?trunk[5]:
+          light(stone[3],.75+.19*noise(floor(u/13),v*.12,2)+.10*noise(x,y,4)+.1*grain+(seam===1?.22:0));
+        mask[n]=rgb(255,0,0);
+      }
+      for(const x of [x1+6,x2-6])for(const y of [y1+4,y2-4]){
+        stage.push(["bollard",x,y]);mark(x,y,8,6);
+      }
+    }
+    stage.push(["skiff",331,1837],["skiff",393,1972]);
+    pile(515,1708);pile(520,1880);lantern(460,1695);lantern(449,1921);
+    for(const [x1,x2,y1,y2] of [[813,1114,1763,1972],[1328,1625,1747,1953],[1665,1972,1790,1968]]){
+      for(let y=y1;y<y2;y++)for(let x=x1;x<x2;x++){
+        const n=y*W+x;
+        pixels[n]=light(journal?gold[6]:soil[2],.8+noise(x,y,9)*.16+sin(x*.52)*.11+noise(x,y,2)*.17);
+        mask[n]=rgb(0,0,0);
+      }
+      fence(x1,x2,y1-3);fence(x1,x2,y2+5);
+      for(let x=x1;x<x2-18;x+=56)for(let y=y1;y<y2-12;y+=42)
+        stage.push(["wheat",x+27,y+22]);
+    }
+    stage.push(["bay",1675,1691],["grey",1869,1685],["hitch",1791,1642]);
+    mark(1675,1683,38,15);mark(1869,1677,38,15);mark(1791,1638,80,6);
+    fence(1566,1710,1715);fence(1812,1957,1715);
+    pile(1550,1640);pile(2017,1873);pile(841,1674);sign(1148,1701);
+    prop("market-handcart",1331,1707,1.6);prop("wooden-bench",575,1931,1.7);
+    stage.push(["inn",2194,643],["shield",1830,297],["shield",2086,297]);
+    for(const x of [1830,2086,2194])mark(x,x===2194?643:297,9,7);
+    for(const x of [1810,2113])prop("rack-spears",x,336,1.25);
+    stage.push(["gate",2894,900]);
+    for(const x of [2786,3002])mark(x,900,22,20);
+    fence(2910,3090,675);fence(2930,3100,1210);
+    for(const [x,y] of [[2467,882],[2532,1216],[2852,976],[2398,749],[2708,571],[2598,1419]])pile(x,y);
+    for(const [x,y] of [[2454,992],[2643,999],[2419,1162],[2133,309],[2763,898],[1161,1588],[1586,1694],[781,1933],[2030,1938]])lantern(x,y);
+    // Rag Row was built on poorly drained ground. The low strip through the
+    // back of the houses is patched with old floorboards and broken slate.
+    region(2620,1060,332,242,(x,y,n,dx,dy)=>{
+      const wet=clamp(1.3-hypot(dx/318,dy/225)+noise(x,y,52)*.27);
+      const gravel=noise(x*1.2,y*2,4);
+      pixels[n]=mix(pixels[n],light(stone[2],.63+gravel*.20+noise(x,y,17)*.18),wet*.86);
+      if(gravel>.84) pixels[n]=mix(pixels[n],rock[4],wet*.7);
+    });
+    for(const [x,y] of [[2418,1051],[2559,1043],[2661,1068],[2788,1046]]){
+      for(let j=0;j<4;j++){
+        const u=x+8*j;
+        const half=13+round(6*sin(u));
+        region(u,y,3,half,(a,b,n,dx,dy)=>{
+          pixels[n]=abs(dx)==3||abs(dy)==half?trunk[1]:light(stone[2],.8+.28*noise(a*3,b*.25,3));
+          if(dx===0&&abs(dy)===half-2)pixels[n]=rock[0];
+        });
+      }
+    }
+    stage.push(["wash",2512,1011],["wash",2741,1014],["patch",2543,1001],
+      ["patch",2670,1182],["patch",2771,991],["patch",2481,1193],
+      ["watch",1887,278],["watch",2017,278],["mooring",350,1724]);
+    for(const [x,y] of [[2334,938],[2638,722],[2288,1434],[2218,1628],[744,1655],[652,1809],[1962,1737],[2120,2060],[827,2095],[2836,1355],[2832,600],[1513,1596],[1130,1964]])
+      tree(x,y,int(0,8),rand()<.4?gold:null,.74);
+    sign(2310,823);sign(582,1666);
   }
   if(camp){
     // The stockade follows two stepped shoulders where the forest closes
     // on the old cart road. Side walls use a pair of stakes in perspective.
-    const seasoned=c=>mix(light(c,.94),hex("501f21"),.17);
-    const soot=c=>mix(light(c,.82),hex("1c1931"),.27);
+    seasoned=c=>mix(light(c,.94),hex("501f21"),.17);
+    soot=c=>mix(light(c,.82),hex("1c1931"),.27);
     const crimson=c=>{
       const r=c&255,g=c>>8&255,b=c>>16&255;
       // Preserve the embroidery and dark doorway against the scarlet canvas.
@@ -683,4 +790,5 @@ function bake(key,area,journal=false){
   console.log(key,W,H,queue.length,"pieces");
 }
 for(const [key,area] of Object.entries(areas))if(area.size)bake(key,area);
-bake("village_bellhollow",areas.village_bellhollow,true);
+for(const [key,area] of Object.entries(areas))if(area.size)bake(key,area,true);
+exportScenery(dir);

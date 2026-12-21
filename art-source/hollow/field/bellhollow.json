@@ -10,6 +10,15 @@
     ["laneway-cottage",765,834,1.66], ["north-cottage",595,1135,1.44],
     ["west-cottage",886,1307,1.7], ["east-cottage",1562,1413,1.7],
     ["moss-cottage",1941,1405,1.53], ["poll-smithy",1770,961,1.75],
-    ["harvest-barn",795,1455,1.36]
+    ["harvest-barn",795,1455,1.36],
+    ["study-hall",1955,271,2.24], ["north-cottage",2210,295,1.66],
+    ["south-workshop",2450,454,1.66], ["cooperage",2652,451,1.66],
+    ["lane-townhouse",2413,791,1.76], ["moss-cottage",2540,783,1.38],
+    ["east-cottage",2786,790,1.57], ["south-workshop",2498,993,1.38],
+    ["laneway-cottage",2690,1001,1.53], ["cooperage",2802,989,1.39],
+    ["moss-cottage",2519,1185,1.38], ["south-cottage",2685,1173,1.27],
+    ["lane-townhouse",2799,1170,1.33], ["west-cottage",2533,1434,1.52],
+    ["harvest-barn",1770,1620,1.7], ["maren-cottage",946,1662,1.44],
+    ["cooperage",624,1881,1.52], ["moss-cottage",2106,1881,1.53]
   ]
 }

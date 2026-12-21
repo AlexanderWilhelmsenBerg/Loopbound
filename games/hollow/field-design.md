@@ -6,7 +6,7 @@ This is the design brief for the Godot field, building on [Act I](../../docs/sto
 
 The existing field camera shows 640 × 360 world pixels. Keep Kestrel at his current size. The [Sea of Stars traversal references](https://sabotagestudio.com/presskits/sea-of-stars/#screenshots) suggest framing a destination past a foreground silhouette, making height readable and letting paths bend around a landmark before meeting again. Use Loopbound's art pieces and original geography.
 
-Bellhollow and the camp each grow from 1,080 × 720 to 2,400 × 1,620. That gives five times the area, about 17 camera views each. Connect the five approach scenes in a single 3,840 × 1,872 landscape. Roads, solid objects and the playable verges must agree. Leave walking space in front of entrances. Draw nearer branches and roofs over the party, letting the player see through obstructions.
+Bellhollow now covers 3,168 × 2,256 world pixels, about 31 camera views. The camp covers 2,400 × 1,620, about 17 views. Connect the five approach scenes in a single 3,840 × 1,872 landscape. Roads, solid objects and the playable verges must agree. Leave walking space in front of entrances. Draw nearer branches and roofs over the party, letting the player see through obstructions.
 
 ## The orchard road
 
@@ -20,13 +20,15 @@ Bellhollow and the camp each grow from 1,080 × 720 to 2,400 × 1,620. That give
 
 **History and people.** A bell and a river mill drew the market to the crossing. A winter storm damaged the village. People still remember Vane paying for repairs. Orren keeps the storm bell working. Poll has a backlog at the forge, Bess needs charcoal, Maren tends patients, and Sema teaches at the archive. Serah and the watchkeeper train recruits by the north wall.
 
+See [Bellhollow from river to ridge](village-design.md) for the new residents, districts and day cycle.
+
 **Walk.** Enter from the south past the cart yard. A well anchors the market. Follow the river west to the mill and herbalist, walk north to the bell loft and watch, or take the east street to the archive and smithy. Smaller lanes between homes and stalls reconnect the districts. Give every outside road a distinct departure point.
 
 **Play.** Serah teaches quiet footwork. The player can choose local errands and field trials in any supported order, inspect the old storm repairs and read a market direction board. The ledger shows current leads at their real positions. A resident with several jobs prioritizes the followed quest.
 
 ### Building pass
 
-Agent 30 and Agent 40 Lane B own Bellhollow’s presentation. As Kestrel crosses a frontage, reveal its left wall, entrance and right wall in sequence. Preserve the pixel grid at his feet. Keep the main street, signs, quest sites and compass routes accessible. Use the same anchors for solid foundations, roofs, shadows and the journal. Replace the common bench throughout the three districts. Leave the cast, discoveries, time and saves alone. Agent 50 checks the walk, depth around the player, model sides and backs, and returning to a flat field.
+Agent 30 and Agent 40 Lane B own Bellhollow’s presentation. As Kestrel crosses a frontage, reveal its left wall, entrance and right wall in sequence. Preserve the pixel grid at his feet. Keep the main street, signs, quest sites and compass routes accessible. Use the same anchors for solid foundations, roofs, shadows and the journal. Replace the common bench throughout the three districts. The six new residents add local observations. Keep all quest discoveries and gameplay time independent of the visual sky clock. Agent 50 checks the walk, depth around the player, model sides and backs, and the transition to woodland.
 
 The projecting storeys and gabled porch of [Lavenham Guildhall](https://heritagerecords.nationaltrust.org.uk/HBSMR/MonRecord.aspx?uid=MNA108464) inform the village centre. The [Horsham shop](https://www.wealddown.co.uk/buildings/medieval-shop-from-horsham/) suggests quieter tile-hung ends, service bays and a lower rear roof. Use Loopbound’s own shopfront paintings and fresh pixel materials.
 
