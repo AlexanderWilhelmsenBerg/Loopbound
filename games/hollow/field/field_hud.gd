@@ -6,6 +6,8 @@ const INK := Color("102235ec")
 const GOLD := Color("ffdd94")
 const PAPER := Color("fff4d8")
 const MINT := Color("91dbbf")
+const TITLE := preload("res://field/type/Almendra-Bold.ttf")
+var book := preload("res://field/journal.gd").new()
 var route: Route
 var journal := false
 var message := ""
@@ -15,8 +17,25 @@ var stick := Vector2.ZERO
 var finger := -1
 var origin := Vector2.ZERO
 
+func _ready() -> void:
+    add_child(book)
+    book.hide()
+    book.closed.connect(toggle_journal)
+
+func handle_book(event: InputEvent) -> bool:
+    return book.input(event)
+
+func confirm() -> void:
+    book.confirm()
+
 func toggle_journal() -> void:
     journal = not journal
+    book.visible = journal
+    if journal:
+        book.open(route,touch)
+    elif book.tab==1:
+        timeout = 0
+    queue_redraw()
     stick = Vector2.ZERO
     finger = -1
 
@@ -61,6 +80,7 @@ func centered(pos: Vector2, msg: String, color := PAPER, font_size := 13) -> voi
     text_at(pos-Vector2(width/2,0),msg,color,font_size)
 
 func location() -> String:
+    if not route.in_hollow(): return route.journey.areas[route.journey.area].name
     var p := route.point
     if p.y < Route.COURT_EDGE: return "Lost Court"
     if p.x < 670: return "Western Watch"
@@ -89,7 +109,7 @@ const METERS := [
 
 func draw_status() -> void:
     box(Rect2(12,12,174,83))
-    text_at(Vector2(22,29),location(),GOLD,14)
+    draw_string(TITLE,Vector2(22,30),location(),HORIZONTAL_ALIGNMENT_LEFT,154,18,GOLD)
     text_at(Vector2(22,43),"Tracking %d/2    Water %d" % [route.tracking(),2 if "spring" in route.discoveries else 0],PAPER,10)
     draw_rect(Rect2(21,48,156,1),Color("527278"))
     for i in METERS.size():
@@ -109,13 +129,67 @@ func draw_status() -> void:
             draw_rect(Rect2(x,y-3,1,7),Color("0d183951"))
         centered(Vector2(162,y+4),"%d/%d" % [stat[1],stat[1]],PAPER,10)
 
+func draw_search(mid: Vector2) -> void:
+    var ratio := route.search_progress()
+    var width := 164
+    var x := roundi(mid.x-width*.5)
+    var y := roundi(mid.y+85)
+    box(Rect2(x-10,y-21,width+20,37))
+    text_at(Vector2(x,y-6),"Searching the pack",GOLD,12)
+    var left := ceili((1.-ratio)*Route.SEARCH_TIME*10.)/10.0
+    centered(Vector2(x+width-14,y-6),"%.1f s"%left,PAPER,11)
+    draw_rect(Rect2(x-1,y-1,width+2,9),Color("071422"))
+    var fill := roundi(width*ratio)
+    draw_rect(Rect2(x,y,fill,7),Color("bf7539"))
+    draw_rect(Rect2(x,y,fill,5),Color("efb95f"))
+    draw_rect(Rect2(x,y,fill,2),GOLD)
+    draw_rect(Rect2(x+fill-1,y-1,2,9),PAPER)
+
+func draw_guide(size: Vector2) -> void:
+    var j := route.journey
+    if j.visited.is_empty() or not route.action.is_empty(): return
+    var goal := j.target()
+    if goal.is_empty(): return
+    var area := j.aim_area(goal)
+    var here := area==j.area
+    var label: String = goal.verb if here else ("Places  ·  "+j.areas[area].name)
+    var destination: Vector2 = j.sites[goal.site]
+    if here and route.in_hollow():
+        var in_court := route.point.y<Route.COURT_EDGE
+        if in_court != (destination.y<Route.COURT_EDGE):
+            var gate := "return" if in_court else "thorns"
+            destination = Route.SITES[gate][0]
+            label = route.verb(gate)
+    if not j.has_all(goal.get("needs",[])):
+        label = "Open journal for clues"
+        here = false
+    var w := clampf(TITLE.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+40,117,size.x-275)
+    var x := roundf(size.x-67-w)
+    box(Rect2(x,15,w,28))
+    draw_string(TITLE,Vector2(x+27,34),label,HORIZONTAL_ALIGNMENT_LEFT,w-28,16,GOLD)
+    var center := Vector2(x+14,29)
+    if here:
+        var delta: Vector2 = destination-route.point
+        if delta.length()>47:
+            var a := delta.normalized()
+            var b := a.orthogonal()
+            draw_colored_polygon(PackedVector2Array([center+a*8,center-a*6+b*5,center-a*3,center-a*6-b*5]),GOLD)
+            return
+    draw_circle(center,4,MINT)
+
 func _draw() -> void:
     if route==null: return
     var size := get_viewport_rect().size
     var right := size.x
     var bottom := size.y
     var mid := size/2
+    if journal:
+        draw_rect(Rect2(Vector2.ZERO,size),Color("080f1cd6"))
+        book.position = (mid-Vector2(300,149)).round()
+        draw_rect(Rect2(book.position+Vector2(-4,4),Vector2(608,311)),Color("160c09a6"))
+        return
     draw_status()
+    draw_guide(size)
     var b := Vector2(right-31,31)
     circle(b,18,INK)
     for side in [-1,1]:
@@ -124,31 +198,6 @@ func _draw() -> void:
         for y in [-3,1]:
             draw_rect(Rect2(b+Vector2(dx+2,y),Vector2(5,1)),GOLD)
     var site := route.near() if route.action.is_empty() else ""
-    if journal:
-        draw_rect(Rect2(Vector2.ZERO,size),Color("09182491"))
-        box(Rect2(mid-Vector2(181,135),Vector2(362,270)))
-        var corner := mid-Vector2(162,106)
-        text_at(corner,"FIELD JOURNAL",GOLD,17)
-        text_at(corner+Vector2(0,26),"Wren’s trail",MINT,14)
-        draw_multiline_string(ThemeDB.fallback_font,corner+Vector2(0,46),route.objective(),HORIZONTAL_ALIGNMENT_LEFT,321,13,2,PAPER)
-        var lines := ["Camp    ·    Search the pack beside the fire"]
-        if "pack" in route.discoveries:
-            lines[0]="Camp    ·    Wren’s sleeve and two trails"
-            lines.append("West    ·    The sentry guards the gate" if "sentry" in route.discoveries else "West    ·    Heavy boots cross the rope bridge")
-        if "spring" in route.discoveries:
-            lines.append("East    ·    A bare footprint at Cold Spring")
-        if "thorns" in route.discoveries:
-            lines.append("Northwest    ·    The Lost Court beneath the vines")
-        if "altar" in route.discoveries:
-            lines.append("Court    ·    A blue ember stirred at the altar")
-        if "chest" in route.discoveries:
-            lines.append("Court    ·    Took a copper wrist guard from the chest")
-        for i in lines.size():
-            text_at(corner+Vector2(0,86+16*i),lines[i],PAPER,12)
-        text_at(corner+Vector2(0,184),"Drag left to move. Push farther to run." if touch else "Move   WASD / arrows      Run   Shift      Examine   E",MINT,11)
-        text_at(corner+Vector2(0,201),"Tap A to examine." if touch else "Still scenery   F       Journal   J",MINT,11)
-        centered(mid+Vector2(0,121),"Tap to return" if touch else "Close   ·   Esc",GOLD,12)
-        return
     if touch or finger>=0:
         var pad := origin if finger>=0 else Vector2(59,bottom-58)
         draw_circle(pad,36,Color("10213591"))
@@ -162,12 +211,15 @@ func _draw() -> void:
         draw_circle(pad+stick*22,14,Color("ffecb2bb"))
         circle(size-Vector2(48,50),25,INK)
         centered(size-Vector2(48,43),"A",PAPER if not site.is_empty() else MINT,19)
-    if timeout>0:
+    if route.performing() and route.action=="pack":
+        draw_search(mid)
+    elif timeout>0:
         var x := minf(195,mid.x-97)
         box(Rect2(mid.x-x,bottom-68,x*2,56))
         draw_multiline_string(ThemeDB.fallback_font,Vector2(mid.x-x+10,bottom-50),message,HORIZONTAL_ALIGNMENT_LEFT,x*2-20,12,3,PAPER)
-    elif not site.is_empty():
+    if not site.is_empty() and (timeout<=0 or site in route.journey.offers()):
+        var baseline := bottom-64 if timeout>0 else bottom
         var caption := ("A   " if touch else "E   ")+route.verb(site)
         var w := ceilf(ThemeDB.fallback_font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x*.5)+13
-        box(Rect2(mid.x-w,bottom-42,2*w,28))
-        centered(Vector2(mid.x,bottom-23),caption,GOLD,13)
+        box(Rect2(mid.x-w,baseline-42,2*w,28))
+        centered(Vector2(mid.x,baseline-23),caption,GOLD,13)

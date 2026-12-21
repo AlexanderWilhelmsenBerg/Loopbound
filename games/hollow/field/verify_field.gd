@@ -86,6 +86,7 @@ func prop_actions() -> void:
 
 func controls() -> void:
     var field := Field.instantiate()
+    field.start_at_camp = true
     root.add_child(field)
     field.set_process(false)
     var r: Route = field.route

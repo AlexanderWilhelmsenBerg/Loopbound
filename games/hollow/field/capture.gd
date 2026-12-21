@@ -27,6 +27,7 @@ func take() -> void:
         quit(1)
         return
     var scene := MAP.instantiate()
+    scene.start_at_camp = true
     root.add_child(scene)
     scene.demo = true
     for v in VIEWS:

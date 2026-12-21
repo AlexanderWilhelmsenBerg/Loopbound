@@ -14,6 +14,19 @@ const GROUND := preload("res://field/ground.png")
 const TREE_SHADER := preload("res://field/tree.gdshader")
 const CANOPY := preload("res://field/canopy.gdshader")
 const FieldLight := preload("res://field/field_light.gd")
+const PEOPLE_SHEET := preload("res://field/places/people.png")
+const WREN := preload("res://field/places/wren.png")
+const WREN_PRONE := preload("res://field/places/wren-prone.png")
+const VANE := preload("res://field/places/vane-standing.png")
+const PEOPLE := {"maren":0,"poll":1,"sema":2,"serah":3,"bess":4,"orren":5,"patient":6,
+    "witch":7,"miller":8,"quarryman":9,"ferry":10,"watchkeeper":11,"yew":12}
+var active_area := ""
+var start_at_camp := false
+var follower := Vector2.ZERO
+var companion_steps := 0.0
+var following := false
+var land := Sprite2D.new()
+var trail := ShaderMaterial.new()
 var lighting := FieldLight.new()
 var route := Route.new()
 var brush := ShaderMaterial.new()
@@ -33,7 +46,9 @@ func _ready() -> void:
     get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
     get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
     texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-    var land := Sprite2D.new()
+    if not start_at_camp:
+        route.travel("orchard_row")
+    trail.shader = preload("res://field/trail.gdshader")
     land.texture = GROUND
     land.centered = false
     brush.shader = CANOPY
@@ -67,14 +82,110 @@ func _ready() -> void:
     add_child(layer)
     layer.add_child(hud)
     hud.action.connect(interact)
+    hud.book.attempted.connect(show_note)
     hud.route = route
     hud.touch = DisplayServer.is_touchscreen_available() or "--touch" in OS.get_cmdline_user_args()
     refresh()
 
+# The chase and the later investigations use the original Act I paintings.
+# Instantiate just the current map. The Hollow keeps its native dual surfaces.
+func show_area() -> void:
+    var key := route.journey.area
+    var home := route.in_hollow()
+    active_area = key
+    lighting.in_hollow = home
+    deck.visible = home
+    rail.visible = home
+    for tree in branches:
+        tree.visible = home
+    if home:
+        land.texture = GROUND
+        land.scale = Vector2.ONE
+        land.material = brush
+    else:
+        var ext := ".png" if key=="wizard_tower_inner" else ".webp"
+        land.texture = load("res://field/places/"+key+ext)
+        land.scale = Route.Journey.MAP_SIZE/land.texture.get_size()
+        trail.set_shader_parameter("ford",key in ["creek_ford","bell_relay","old_mill"])
+        trail.set_shader_parameter("woods",key!="wizard_tower_inner")
+        land.material = trail
+    follower = route.journey.sites.wren if key=="orchard_row" else route.point + Vector2(33,9)
+
+func companion(at: Vector2, texture: Texture2D, src: Rect2, pivot: Vector2) -> void:
+    var feet := at.round()
+    draw_set_transform(feet,0,Vector2(1,.33))
+    draw_circle(Vector2.ZERO,14,Color("17132796"))
+    draw_set_transform(Vector2.ZERO)
+    lighting.cast_shadows(self,feet,feet,texture,src,pivot)
+    draw_texture_rect_region(texture,Rect2(feet-pivot,src.size),src)
+
+func draw_wren(at: Vector2) -> void:
+    var row := 0
+    var frame := int(elapsed*3)%6
+    if following:
+        row = 2 if route.motion.clip.begins_with("Run") else 1
+        frame = int(companion_steps/(11 if row==2 else 7))%8
+    var region := Rect2(frame*64,row*64,64,64)
+    # The layered companion strip faces right. Reflect it when heading west.
+    if route.point.x<at.x:
+        var feet := at.round()
+        var pivot := Vector2(25,58)
+        lighting.cast_shadows(self,feet,feet,WREN,region,pivot)
+        draw_set_transform(feet,0,Vector2(-1,.33))
+        draw_circle(Vector2.ZERO,14,Color("17132796"))
+        draw_set_transform(feet,0,Vector2(-1,1))
+        draw_texture_rect_region(WREN,Rect2(-pivot,region.size),region)
+        draw_set_transform(Vector2.ZERO)
+    else:
+        companion(at,WREN,region,Vector2(25,58))
+
+func draw_trail() -> void:
+    var book := route.journey
+    var data := book.facts
+    if book.area=="orchard_row" and not "raid" in data:
+        var at: Vector2 = follower if "walk_with_wren" in data else book.sites.wren
+        draw_wren(at)
+    if book.area=="wizard_tower_inner":
+        companion(Vector2(724,384),VANE,Rect2(0,0,32,56),Vector2(16,54))
+        if "rescued" in data:
+            draw_wren(follower)
+        else:
+            draw_texture(WREN_PRONE,Vector2(540,361)-WREN_PRONE.get_size()*.5)
+    var frame := int(elapsed*3)%6
+    for site in PEOPLE:
+        if book.regions[site]!=book.area: continue
+        if site=="patient" and not "transport" in data: continue
+        if site=="yew" and ("bram" not in data or "transport" in data): continue
+        var spot: Vector2 = book.sites[site]
+        companion(spot+Vector2(0,-9 if site in ["watchkeeper","serah","orren"] else -20),PEOPLE_SHEET,Rect2(frame*64,PEOPLE[site]*64,64,64),Vector2(25,58))
+    if book.area=="bandit_camp":
+        flame(Vector2(563,397),.83)
+
+func draw_leads() -> void:
+    for site in route.journey.offers():
+        if site in Route.SITES: continue
+        var p: Vector2 = route.journey.sites[site]
+        if route.in_hollow() and p.y<Route.COURT_EDGE and route.point.y>=Route.COURT_EDGE:
+            continue
+        var height := 65 if site in ["vane","wren","watchkeeper","serah","orren"] else (82 if site in PEOPLE else 35)
+        glint(p-Vector2(0,height))
+
 func refresh() -> void:
+    if route.journey.area!=active_area:
+        show_area()
     var p := route.projected().round()
     var extent := get_viewport_rect().size * 0.5
-    var focus := (p-Vector2(0,30)).clamp(extent, Route.SIZE-extent).round()
+    var size := Route.SIZE if route.in_hollow() else Route.Journey.MAP_SIZE
+    var edge := extent.min(size*.5)
+    var focus := (p-Vector2(0,30)).clamp(edge, size-edge).round()
+    if not route.in_hollow():
+        trail.set_shader_parameter("clock",elapsed)
+        following = false
+        if (("walk_with_wren" in route.discoveries and active_area=="orchard_row") or
+                ("rescued" in route.discoveries and active_area=="wizard_tower_inner")) and p.distance_to(follower)>39:
+            following = true
+            companion_steps += p.distance_to(follower)-39
+            follower = p.move_toward(follower,39)
     camera.position = focus
     lighting.update_light(elapsed,Rect2((focus-extent).floor(),extent*2),overview)
     brush.set_shader_parameter("clock",elapsed)
@@ -117,7 +228,13 @@ func _process(dt: float) -> void:
 
 func interact() -> void:
     if hud.journal:
-        hud.journal = false
+        hud.confirm()
+        return
+    var choice := route.trial()
+    if not choice.is_empty():
+        hud.toggle_journal()
+        hud.book.open_trial(choice)
+        refresh()
         return
     show_note(route.interact())
     if not route.action.is_empty():
@@ -131,6 +248,9 @@ func show_note(note: String) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
     if demo:
+        return
+    if hud.journal and hud.handle_book(event):
+        refresh()
         return
     if event is InputEventKey and event.pressed and not event.echo:
         match event.keycode:
@@ -161,6 +281,17 @@ func draw_actor() -> void:
         avatar.draw_rect(Rect2(-wide,j+1,wide*2,1),shade)
     lighting.cast_shadows(avatar,Vector2.ZERO,avatar.position,texture,region,Vector2(32,56))
     avatar.draw_texture_rect_region(texture,Rect2(-32,-56,64,64),region)
+    if active_area=="fallen_oak" and avatar.position.x>400 and avatar.position.x<697:
+        # The trail passes behind the arched trunk. Redraw just that strip
+        # over the sprite, with enough transparency to follow the boots.
+        var rim := PackedVector2Array([Vector2(385,203),Vector2(555,205),Vector2(692,277),
+            Vector2(692,349),Vector2(601,357),Vector2(550,360),Vector2(520,353),
+            Vector2(476,351),Vector2(444,363),Vector2(415,387),Vector2(385,404)])
+        var uv := PackedVector2Array()
+        for i in rim.size():
+            uv.append(rim[i]/Route.Journey.MAP_SIZE)
+            rim[i] -= avatar.position
+        avatar.draw_polygon(rim,PackedColorArray([Color(1,1,1,.53)]),uv,land.texture)
 
 func flame(p: Vector2, scale_px: float) -> void:
     var frame := floorf(elapsed*14)
@@ -220,6 +351,11 @@ func draw_props() -> void:
         draw_rect(Rect2(spark.round()-Vector2(0,w),Vector2(1,2*w+1)),Color("fff6c0"))
 
 func _draw() -> void:
+    if not overview:
+        draw_leads()
+    if not route.in_hollow():
+        draw_trail()
+        return
     draw_props()
     var p := route.point
     if overview or p.distance_to(FieldLight.CAMP)<490:
@@ -237,6 +373,8 @@ func _draw() -> void:
     if overview:
         return
     for site in Route.SITES:
+        if (site=="oak" and "moss" in route.journey.offers()) or (site=="altar" and "rune" in route.journey.offers()):
+            continue
         if site==route.action or (site in route.discoveries and site not in ["return","thorns"]):
             continue
         if site in ["return","altar","chest"] and p.y>=Route.COURT_EDGE:

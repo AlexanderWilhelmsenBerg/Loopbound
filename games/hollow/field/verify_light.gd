@@ -34,6 +34,7 @@ func run() -> void:
         quit(1)
         return
     scene = MAP.instantiate()
+    scene.start_at_camp = true
     root.add_child(scene)
     scene.set_process(false)
     root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP

@@ -1,0 +1,181 @@
+extends SceneTree
+## Check the production adventure independently of the camp-only art fixtures.
+const Route := preload("res://field/route.gd")
+const Field := preload("res://field/hollow.tscn")
+var errors := 0
+var count := 0
+var stands := {}
+
+func _initialize() -> void:
+    run.call_deferred()
+
+func check(ok: bool, label: String) -> void:
+    if not ok:
+        errors += 1
+        push_error(label)
+
+# Sample the connected ground from each arrival point, including cross-paths.
+# Keep one legally reachable position for each interaction in the playthrough.
+func survey(r: Route, start: Vector2, markers: Array) -> void:
+    var j := r.journey
+    var remaining := markers.duplicate()
+    var queue: Array[Vector2] = [start]
+    var seen := {start:true}
+    var at := 0
+    check(r.can_stand(start,false),"Invalid spawn in "+j.area)
+    while at<queue.size() and not remaining.is_empty():
+        var p := queue[at]
+        at+=1
+        for site in remaining.duplicate():
+            var reach: float = Route.SITES[site][1] if site in Route.SITES else 21.0
+            if p.distance_to(j.sites[site])<=reach:
+                remaining.erase(site)
+                stands[site] = p
+        for step in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
+            var q: Vector2 = p+step*10
+            if q in seen: continue
+            seen[q] = true
+            if r.can_stand(q,false) and r.can_stand((q+p)*.5,false):
+                queue.append(q)
+    check(remaining.is_empty(),"Unreachable in %s from %s: %s" % [j.area,start,remaining])
+
+func maps() -> void:
+    var r := Route.new()
+    var j := r.journey
+    for area in j.areas:
+        r.travel(area)
+        if not r.in_hollow():
+            check(ResourceLoader.exists("res://field/places/"+area+(".png" if area=="wizard_tower_inner" else ".webp")),"Missing terrain "+area)
+            survey(r,r.point,j.areas[area].sites.keys())
+    r.travel(j.HOLLOW)
+    survey(r,r.point,["pack","moss","cover","spring"])
+    r.discoveries.pack = true
+    survey(r,r.point,["pass","sentry","thorns","birch","seep","spring_bank","waterline"])
+    r.discoveries.thorns = true
+    survey(r,Vector2(1116,692),["rune","stone","slate"])
+
+func visit(r: Route, site: String) -> void:
+    var area: String = r.journey.regions[site]
+    if r.journey.area!=area:
+        check(r.revisit(area),"Cannot return to "+area+" for "+site)
+    r.arrive(stands.get(site,r.journey.sites[site]),0)
+    check(r.can_stand(r.point,false) and r.near()==site,"Expected %s, got %s at %s" % [site,r.near(),r.point])
+
+func finish(r: Route, id: String, until := "") -> bool:
+    var j := r.journey
+    check(j.available(id),"Unavailable quest "+id)
+    for step in j.quests[id].steps:
+        if step.id in j.facts: continue
+        if step.id==until: return true
+        check(j.current(id)==step,"Unexpected quest order for "+step.id)
+        visit(r,step.site)
+        if errors: return false
+        var note := r.interact()
+        if step.has("trial"):
+            var answer := int(step.trial.answer)
+            check(note.is_empty() and not r.trial().is_empty(),"A method must be selected")
+            check(r.interact(1-answer)==step.trial.lesson and step.id not in j.facts,"Wrong choice teaches a clue")
+            note = r.interact(answer)
+        if step.id=="pack":
+            check(r.search_progress()==0 and not r.revisit("orchard_row"),"No progress or travel during approach")
+            for i in 150:
+                if r.performing(): break
+                r.tick(1./60.,Vector2.ZERO,false)
+            for i in 55: r.tick(.025,Vector2.ZERO,false)
+            check(is_equal_approx(r.search_progress(),.5) and not j.facts.has("pack"),"Halfway through search")
+            for i in 100:
+                note = r.tick(.025,Vector2.ZERO,false)
+                if r.action.is_empty(): break
+            check(r.search_progress()==0 and r.action.is_empty(),"End of search")
+        check(not note.is_empty() and step.id in j.facts and j.known(id),"No result for "+step.id+" "+note)
+        if step.has("to"):
+            check(j.area==step.to and r.can_stand(r.point,false),"Arrival after "+step.id)
+        if errors: return false
+        count+=1
+    check(j.current(id).is_empty(),"Unfinished "+id)
+    return true
+
+func controls() -> void:
+    var field := Field.instantiate()
+    root.add_child(field)
+    field.set_process(false)
+    var r: Route = field.route
+    check(r.near()=="wren" and r.journey.entries()==["orchard"],"Wren and first visible quest")
+    var touch := InputEventScreenTouch.new()
+    touch.pressed = true
+    var viewport: Vector2 = field.get_viewport_rect().size
+    touch.position = viewport-Vector2(48,50)
+    field._unhandled_input(touch)
+    check("walk_with_wren" in r.discoveries,"Touch A to meet Wren")
+    touch.position = Vector2(viewport.x-31,31)
+    field._unhandled_input(touch)
+    var book = field.hud.book
+    check(field.hud.journal and book.tab==0,"Touch journal")
+    touch.position = book.position+Vector2(236,16)
+    field._unhandled_input(touch)
+    check(book.tab==2 and book.items.size()==1,"Touch Notes")
+    touch.position = book.position+Vector2(146,16)
+    field._unhandled_input(touch)
+    check(book.tab==1 and book.items==["orchard_row"],"No undiscovered places")
+    var key := InputEventKey.new()
+    key.pressed = true
+    key.keycode = KEY_ESCAPE
+    field._unhandled_input(key)
+    check(not field.hud.journal,"Close journal")
+    r.arrive(stands.hedge,0)
+    field.interact()
+    r.arrive(stands.raid,0)
+    field.interact()
+    r.arrive(stands.gate,0)
+    field.interact()
+    field.hud.toggle_journal()
+    key.keycode = KEY_RIGHT
+    field._unhandled_input(key)
+    key.keycode = KEY_UP
+    field._unhandled_input(key)
+    key.keycode = KEY_E
+    field._unhandled_input(key)
+    check(not field.hud.journal and r.journey.area=="orchard_row" and "raid" in r.discoveries,"Keyboard revisit retains discoveries")
+    # Run both the failed and the successful branch through the actual menu.
+    var q: Dictionary = r.journey.quests.scroll_life
+    r.discoveries.dressing = true
+    for i in 4:
+        r.journey.complete(q.steps[i])
+    r.travel("witch_clearing")
+    r.arrive(stands.hare,0)
+    field.interact()
+    check(field.hud.journal and book.items.size()==2 and not book.trial.is_empty(),"Present both methods")
+    field._unhandled_input(key)
+    check(not field.hud.journal and field.hud.message==q.steps[4].trial.lesson,"Wrong method explains failure")
+    field.interact()
+    touch.position = book.position+Vector2(159,130)
+    field._unhandled_input(touch)
+    touch.position = book.position+book.BUTTON.get_center()
+    field._unhandled_input(touch)
+    check(not field.hud.journal and "scroll_life_trial" in r.discoveries,"Retry by touch")
+    field.free()
+
+func play() -> void:
+    var r := Route.new()
+    r.travel("orchard_row")
+    check(not r.revisit("amulet_hollow") and not r.revisit("wizard_tower_inner"),"No skips")
+    if not finish(r,"orchard") or not finish(r,"rescue","counterstroke"): return
+    check(r.journey.visited.slice(0,6)==["orchard_row","orchard_gate","briar_lane","creek_ford","fallen_oak","amulet_hollow"],"Chase order")
+    check(not r.journey.known("hollow_glyph_words") and not r.journey.known("traveler"),"No leaked leads")
+    for id in ["sema","hollow_glyph_words","charcoal","bell","maren","traveler","serah_sword_course","scroll_life"]:
+        if not finish(r,id): return
+    if not finish(r,"rescue","witness"): return
+    visit(r,"anchor")
+    check(not r.interact().is_empty() and "witness" not in r.discoveries,"Cannot end the ritual without proof")
+    for id in ["scroll_evocation","scroll_manaControl","scroll_magitek","scroll_transmutation","scroll_manaFusion","rescue"]:
+        if not finish(r,id): return
+    var j := r.journey
+    check(j.target().is_empty() and j.entries().size()==15 and j.visited.size()==j.areas.size(),"Finish all quests and visits")
+    check(count==j.logbook.size() and "rescued" in j.facts,"Each discovery logged just once")
+
+func run() -> void:
+    maps()
+    controls()
+    if not errors: play()
+    print("Adventure checks: ",count," steps, ",errors," failures")
+    quit(1 if errors else 0)

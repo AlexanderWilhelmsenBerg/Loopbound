@@ -2,6 +2,8 @@ extends RefCounted
 ## Coordinates on the field are the point between Kestrel's heels. On the
 ## trestle the same plan position has two independently connected floors.
 
+const Journey := preload("res://field/journey.gd")
+const SEARCH_TIME := 2.75
 const Motion := preload("res://motion.gd")
 const MASK := preload("res://field/surfaces.png")
 const SIZE := Vector2(3840, 2304)
@@ -33,7 +35,10 @@ var point := SPAWN
 var upper := false
 var heading := 3
 var heading_vector := Vector2.ZERO
-var discoveries := {}
+var journey := Journey.new()
+var discoveries: Dictionary:
+    get: return journey.facts
+    set(value): journey.facts = value
 var accumulator := 0.0
 var blocked := false
 var action := ""
@@ -44,10 +49,27 @@ var distance_run := 0.0
 func _init() -> void:
     motion.choose(Motion.IDLE)
 
+func in_hollow() -> bool:
+    return journey.area==Journey.HOLLOW
+
+func travel(area: String) -> void:
+    arrive(journey.enter(area),0)
+
+func revisit(area: String) -> bool:
+    if not action.is_empty() or area==journey.area or area not in journey.visited:
+        return false
+    travel(area)
+    return true
+
+func search_progress() -> float:
+    return clampf(action_time/SEARCH_TIME,0,1) if performing() and action=="pack" else 0.0
+
 func tracking() -> int:
     return int(discoveries.has("pack")) + int(discoveries.has("spring"))
 
 func can_stand(p: Vector2, deck: bool) -> bool:
+    if not in_hollow():
+        return not deck and journey.on_path(p)
     if p.x < 10 or p.x >= SIZE.x-10 or p.y < 6 or p.y >= SIZE.y-6:
         return false
     if p.x < 1128 and p.y > 850 and not discoveries.has("pack"):
@@ -99,6 +121,7 @@ func projected() -> Vector2:
     return point + Vector2.DOWN * sag(point.x) if upper else point
 
 func elevation() -> float:
+    if not in_hollow(): return 0.0
     if upper:
         return HEIGHT - sag(point.x)
     if point.y < 640:
@@ -198,7 +221,7 @@ func tick_action(dt: float) -> String:
             heading = 0 if action=="pack" else 1
         return ""
     action_time += dt
-    if action_time < (2.75 if action=="pack" else 1.65):
+    if action_time < (SEARCH_TIME if action=="pack" else 1.65):
         return ""
     var finished := action
     action = ""
@@ -245,12 +268,25 @@ func sprite_pose() -> int:
     return Motion.offset("WalkStart") if blocked else motion.pose()
 
 func near() -> String:
+    var closest := ""
+    var reach := 49.0
+    for id in journey.offers():
+        if id in SITES:
+            continue
+        var dist := point.distance_to(journey.sites[id])
+        if dist<reach:
+            closest = id
+            reach = dist
+    if not closest.is_empty() or not in_hollow():
+        return closest
     for id in SITES:
         if point.distance_to(SITES[id][0]) <= SITES[id][1]:
             return id
     return ""
 
 func verb(id: String) -> String:
+    if id not in SITES:
+        return journey.offers()[id].verb
     if id == "thorns" and tracking() == 2:
         return "Slip beneath the vines"
     if id=="chest" and id in discoveries:
@@ -258,19 +294,6 @@ func verb(id: String) -> String:
     if discoveries.has(id):
         return "Examine" if id != "return" else "Return through the thorns"
     return SITES[id][2]
-
-func objective() -> String:
-    if not discoveries.has("pack"):
-        return "Search the abandoned pack beside the fire."
-    if not discoveries.has("spring"):
-        return "Follow the small print east to Cold Spring."
-    if not discoveries.has("thorns"):
-        return "Follow the bent stems northwest of the oak."
-    if not discoveries.has("altar"):
-        return "Climb the stone stairs beyond the thorns."
-    if not discoveries.has("sentry"):
-        return "Cross the western rope bridge to find the sentry."
-    return "The trail ends at the gate. Explore the Hollow."
 
 func arrive(p: Vector2, direction: int) -> void:
     action = ""
@@ -286,10 +309,26 @@ func arrive(p: Vector2, direction: int) -> void:
     motion.choose(Motion.IDLE)
     blocked = false
 
-func interact() -> String:
+func trial() -> Dictionary:
+    if not action.is_empty(): return {}
+    return journey.offers().get(near(),{}).get("trial",{})
+
+func interact(answer := -1) -> String:
     var id := near()
     if id.is_empty() or not action.is_empty():
         return ""
+    if id not in SITES:
+        var step: Dictionary = journey.offers()[id]
+        if not journey.has_all(step.get("needs",[])):
+            return step.blocked
+        if step.has("trial"):
+            if answer<0: return ""
+            if answer!=step.trial.answer:
+                return step.trial.lesson
+        journey.complete(step)
+        if step.has("to"):
+            travel(step.to)
+        return step.note
     if id=="chest" and id in discoveries:
         return "Only dry moss remains. I took the copper wrist guard."
     if id in STANCES and not discoveries.has(id):
@@ -308,14 +347,19 @@ func resolve(id: String) -> String:
         return "The stems are woven tight. Tracking %d / 2. Look for marks at camp and Cold Spring." % tracking()
     if id == "watch" and not discoveries.has("pack"):
         return "Too many tracks. The pack by the campfire might tell me which boots to follow."
-    discoveries[id] = true
+    var note := field_note(id)
+    if not note.is_empty():
+        journey.witness(id,SITES[id][2],note)
+    return note
+
+func field_note(id: String) -> String:
     match id:
         "pack":
-            return "A scrap of Wren’s sleeve. Heavy boots went west. A bare heel turned east toward water."
+            return "Wren’s torn sleeve and a short sword. Heavy boots went west. A bare heel turned east towards water."
         "spring":
             return "Both flasks are full. The same crooked toe left a mark in the mud. Bent stems lead northwest."
         "oak":
-            return "A slow pulse in the wood. My amulet beats in time with it."
+            return "A slow pulse in the wood. My amulet beats in time with it." if "wear_amulet" in discoveries else "The roots stir under my hand."
         "watch":
             return "The sentry looks toward the falls each time the bridge creaks."
         "sentry":

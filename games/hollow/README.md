@@ -1,6 +1,6 @@
 # The Hollow
 
-![Kestrel at Ember Camp](../../art-previews/hollow/field/camp.png)
+![Kestrel meets Wren on Orchard Row](../../art-previews/hollow/field/orchard.png)
 
 Open `games/hollow/project.godot` in Godot 4.8 and press F5. To play from a fresh checkout, run the following from the repository root.
 
@@ -13,11 +13,40 @@ Walk with **WASD** or the **arrows**, hold **Shift** to run and press **E** to e
 
 The three meters show sample values of 6 HP, 4 MP and 10 stamina. They stay full during exploration.
 
-Start with the abandoned pack. Press **E** or tap **A** to step up to the pack. Kestrel turns his back to the camera and searches it before the clue appears. Opening the journal pauses the action. Cross the high bridge east of the oak to find Cold Spring, then follow the riverbank under the bridge to circle back to camp. The pack opens the western trail. Learn both prints to read the passage through the thorns northwest of the oak.
+## Follow the riders
 
-The chest east of the Lost Court mosaic holds a copper wrist guard. Open it to record the find in the journal. The chest stays open for this visit. Follow the stone path south to return through the thorns.
+Meet Wren on Orchard Row. Follow the gold marker to the hedge and head west. The chase takes you through the Old Stile, Briar Lane, Creek Ford and Fallen Oak. Look for broken reeds on the far bank and check the broken branch under the oak before you enter the Hollow.
 
-This is a single-session exploration prototype. The two Tracking clues, water and journal belong to this visit. The sentry can be observed. Combat, campaign saves and the full skill system remain outside this scene. The incremental game, Android prototype and map editor are separate.
+![Kestrel crossing Creek Ford](../../art-previews/hollow/field/ford.png)
+
+Follow the amulet clue, take cover and search the abandoned pack at Ember Camp. Kestrel steps around the bedroll and turns away. The gold bar and seconds remaining follow the actual 2.75-second search. Opening the journal pauses both. The pack opens the western trail. Cross the high bridge east of the oak to find Cold Spring. Learn both prints to read the passage through the thorns northwest of the oak. The chest east of the Lost Court mosaic holds a copper wrist guard. The stone path south leads back through the thorns.
+
+![Searching the pack](../../art-previews/hollow/field/search.png)
+
+## Read the journal
+
+Press **J** or **M**, or tap the book. Switch tabs with **Left / Right**, choose an entry with **Up / Down** and press **E** to confirm. On touch, tap the tabs, rows, page links and green button. Close with **Esc** or the wax seal.
+
+- **Quests** shows the next objective, its location and the last clue. Follow one to put a direction arrow on the field. A check mark means the quest is complete.
+- **Places** records each area on arrival. The red dot marks Kestrel and gold diamonds mark leads. The Hollow shows a local view. Select a previous stop and choose **Travel** to return. For instance, use Places to revisit Forest Path after learning quiet footwork in Bellhollow. Travel is suspended during an interaction.
+- **Notes** keeps discoveries in reverse order. The six scroll trials ask you to choose a method from the evidence. A failed attempt explains what went wrong and lets you try again.
+
+![The parchment quest journal](../../art-previews/hollow/field/journal.png)
+
+The Godot adventure adapts all 15 quest lines in the incremental journal into 96 exploration objectives across 17 areas. Progress, Tracking, water and the opened chest last for one session. The game uses field interactions and puzzle choices in place of the incremental timers, appointments, skill checks and economy. Combat, equipment effects, campaign saves and Android export remain outside this prototype. The web and Bookwave versions keep their own rules and saves.
+
+### Authoring and checks
+
+[quests.json](field/quests.json) uses the incremental quest IDs. Each step names a unique discovery and an interaction site. A quest’s `requires` controls when it can be offered. A step’s `needs` and `blocked` define an explanation for missing prerequisites. Only a successful interaction records the discovery or opens a new `to` destination. Trials reference an earlier clue, two methods, the correct index and a retry lesson.
+
+[areas.json](field/areas.json) registers each arrival and site. The Hollow uses native field coordinates. The other paintings use a 360 × 240 layout projected at 3×. Each path is `[radius, x1, y1, x2, y2, ...]` and describes legal footing. The terrain, village, tower and cast come from `src/ui/art`. Rebuild Wren and the 13 townsfolk from the layered sources in a full checkout. Almendra Bold and Crimson Text Semibold ship with their [font licenses](field/type).
+
+```sh
+node art-source/hollow/field/check-quests.mjs
+godot --headless --path games/hollow --script res://field/verify_journey.gd
+# Only after changing cast art, run from the repository root and reimport.
+godot --headless --path games/hollow --script "$PWD/art-source/hollow/field/bake-cast.gd" -- "$PWD/src/ui/art" "$PWD/games/hollow/field/places/people.png"
+```
 
 ## Scale and depth
 

@@ -1,0 +1,326 @@
+extends Node2D
+## A fixed-size two-page spread in the native viewport. All input methods
+## select the same records. Reopening the book follows the tracked quest.
+const Route := preload("res://field/route.gd")
+const TITLE := preload("res://field/type/Almendra-Bold.ttf")
+const BODY := preload("res://field/type/CrimsonText-SemiBold.ttf")
+const PAPER := preload("res://field/parchment.gdshader")
+const INK := Color("392117")
+const MUTED := Color("68432b")
+const RED := Color("873124")
+const GREEN := Color("205249")
+const GOLD := Color("efce88")
+const TABS := ["Quests","Places","Notes"]
+const ROWS := 5
+const BUTTON := Rect2(371,235,151,31)
+var route: Route
+var tab := 0
+var index := 0
+var items: Array = []
+var touch := false
+var thumbnail: Texture2D
+var trial := {}
+signal closed
+signal attempted(note: String)
+
+func _ready() -> void:
+    var pages := ColorRect.new()
+    pages.size = Vector2(600,308)
+    pages.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    pages.material = ShaderMaterial.new()
+    pages.material.shader = PAPER
+    pages.show_behind_parent = true
+    add_child(pages)
+
+func open(r: Route, mobile: bool) -> void:
+    route = r
+    touch = mobile
+    show()
+    trial = {}
+    change_tab(0)
+
+func open_trial(choice: Dictionary) -> void:
+    trial = choice
+    items = trial.options
+    select(0)
+
+func change_tab(which: int) -> void:
+    if not trial.is_empty(): return
+    tab = posmod(which,TABS.size())
+    var j := route.journey
+    match tab:
+        0: items = j.entries()
+        1: items = j.visited.duplicate()
+        2: items = j.logbook.duplicate()
+    var key := j.following() if tab==0 else j.area
+    select(maxi(0,items.find(key)) if tab!=2 else 0)
+
+func select(which: int) -> void:
+    index = clampi(which,0,maxi(0,items.size()-1))
+    thumbnail = null
+    if tab==1 and items.size():
+        var key: String = items[index]
+        var path := "res://field/places/"+key+(".png" if key=="wizard_tower_inner" else ".webp")
+        thumbnail = load("res://field/ground.png" if key==Route.Journey.HOLLOW else path)
+    queue_redraw()
+
+func confirm() -> void:
+    if items.is_empty(): return
+    if not trial.is_empty():
+        attempted.emit(route.interact(index))
+    elif tab==0:
+        if route.journey.current(items[index]).is_empty(): return
+        route.journey.tracked = items[index]
+    elif tab==1:
+        if not route.revisit(items[index]): return
+    else:
+        return
+    closed.emit()
+
+func input(event: InputEvent) -> bool:
+    if event is InputEventKey and event.pressed:
+        match event.keycode:
+            KEY_J,KEY_M,KEY_ESCAPE:
+                if not event.echo: closed.emit()
+            KEY_A,KEY_LEFT,KEY_Q: change_tab(tab-1)
+            KEY_D,KEY_RIGHT,KEY_TAB: change_tab(tab+1)
+            KEY_UP,KEY_W: select(index-1)
+            KEY_DOWN,KEY_S: select(index+1)
+            KEY_PAGEUP: select(index-ROWS)
+            KEY_PAGEDOWN: select(index+ROWS)
+            KEY_E,KEY_ENTER,KEY_SPACE:
+                if not event.echo: confirm()
+        return true
+    if event is InputEventJoypadButton and event.pressed:
+        match event.button_index:
+            JOY_BUTTON_Y,JOY_BUTTON_B: closed.emit()
+            JOY_BUTTON_A: confirm()
+            JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_LEFT_SHOULDER: change_tab(tab-1)
+            JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_RIGHT_SHOULDER: change_tab(tab+1)
+            JOY_BUTTON_DPAD_UP: select(index-1)
+            JOY_BUTTON_DPAD_DOWN: select(index+1)
+        return true
+    if event is InputEventMouseButton or event is InputEventScreenTouch:
+        if not event.pressed or event.device==InputEvent.DEVICE_ID_EMULATION: return true
+        if event is InputEventMouseButton:
+            if event.button_index==MOUSE_BUTTON_WHEEL_UP:
+                select(index-1)
+                return true
+            if event.button_index==MOUSE_BUTTON_WHEEL_DOWN:
+                select(index+1)
+                return true
+            if event.button_index!=MOUSE_BUTTON_LEFT: return true
+        var p: Vector2 = event.position-position
+        if Rect2(545,-16,48,50).has_point(p):
+            closed.emit()
+        elif p.x>=34 and p.x<286 and p.y<37:
+            change_tab(floori((p.x-34)/84))
+        elif p.x>=27 and p.x<=282 and p.y>=82 and p.y<247:
+            var row := floori((p.y-82)/33)
+            var next := floori(float(index)/ROWS)*ROWS+row
+            if next<items.size(): select(next)
+        elif p.x<=281 and p.y>=247:
+            if p.x<115: select(index-ROWS)
+            elif p.x>191: select(index+ROWS)
+        elif BUTTON.grow(6).has_point(p):
+            confirm()
+        return true
+    return true
+
+func ink(p: Vector2, text: String, font: Font, px: int, color: Color, limit := 248.0, center := false) -> void:
+    var size := px
+    while size>10 and font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>limit:
+        size-=1
+    var off := font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x/2 if center else 0.0
+    draw_string(font,(p-Vector2(off,0)).round(),text,HORIZONTAL_ALIGNMENT_LEFT,limit,size,color)
+
+func paragraph(y: int, text: String, color := INK, max_height := 63) -> void:
+    var size := 16
+    while size>11 and BODY.get_multiline_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,224,size).y>max_height:
+        size-=1
+    draw_multiline_string(BODY,Vector2(337,y),text,HORIZONTAL_ALIGNMENT_LEFT,224,size,-1,color)
+
+func rule(x: int,y: int,w: int) -> void:
+    var c := Color("86522c99")
+    draw_line(Vector2(x,y),Vector2(x+w,y),c)
+    for X in [x,x+w]:
+        draw_colored_polygon(PackedVector2Array([Vector2(X-3,y),Vector2(X,y-2),Vector2(X+3,y),Vector2(X,y+2)]),c)
+
+func sprig(x: int,y: int,dx: int,dy: int) -> void:
+    var origin := Vector2(x,y)
+    var c := Color("834526b0")
+    for step in 2:
+        var d := Vector2(dx,0) if step==0 else Vector2(0,dy)
+        var n := Vector2(0,dy) if step==0 else Vector2(dx,0)
+        draw_line(origin,origin+d*28,c)
+        for i in 3:
+            var p := origin+d*(3+i*6)
+            draw_colored_polygon(PackedVector2Array([p,p+n*3+d*2,p+d*7+n*5,p+d*5+n*2]),c)
+    draw_circle(origin+Vector2(dx,dy)*7,2,RED)
+
+# A small engraving in the space left below short lists.
+func landscape() -> void:
+    var ink_wash := Color("70432563")
+    var fine := Color("70432541")
+    draw_arc(Vector2(180,191),16,PI,TAU,32,fine)
+    for ridge in 2:
+        var last := Vector2(43,227)
+        for x in range(44,265,2):
+            var y := 214.+ridge*7-14.*sin((x-44)*PI/222.)+sin(x*.057+ridge*3)*8+sin(x*.13+ridge)*1.5
+            var p := Vector2(x,roundf(y))
+            draw_line(last,p,fine)
+            if x%4==0: draw_line(p,p+Vector2(-4,4),fine)
+            last = p
+    for tree in [Vector3(69,232,28),Vector3(86,233,54),Vector3(101,230,35),Vector3(119,228,22),
+            Vector3(206,227,28),Vector3(221,232,45),Vector3(237,230,29)]:
+        var base := Vector2(tree.x,tree.y)
+        draw_line(base,base-Vector2(0,tree.z),ink_wash)
+        for n in range(4,int(tree.z)-3,2):
+            var branch := base-Vector2(0,tree.z-n)
+            for side in [-1,1]:
+                var length := n*(.18+.1*sin(n*3.8+tree.x+side))
+                draw_line(branch,branch+Vector2(side*length,length*.6+1),ink_wash)
+    for i in 11:
+        var x := 54+i*17
+        var y := 233+int(3*sin(i*1.3))
+        draw_line(Vector2(x,y),Vector2(x+21,y-2),fine)
+    for i in 3:
+        var p := Vector2(126+i*11,176+sin(i*2.)*5)
+        draw_polyline(PackedVector2Array([p+Vector2(-4,-2),p,p+Vector2(4,-3)]),ink_wash)
+
+func button(text: String, enabled: bool) -> void:
+    if enabled:
+        draw_rect(BUTTON.grow(1),Color("603923"))
+        draw_rect(BUTTON,GREEN)
+        draw_rect(BUTTON.grow(-2),Color("d2b271"),false,1)
+    ink(Vector2(446,256),text,TITLE,17,GOLD if enabled else MUTED,142,true)
+
+func title_of(entry: Variant) -> String:
+    if not trial.is_empty(): return entry
+    if tab==0: return route.journey.quests[entry].title
+    if tab==1: return route.journey.areas[entry].name
+    return entry.title
+
+func hollow_center() -> Vector2:
+    if not route.in_hollow(): return Route.SPAWN
+    var padding := Vector2(309,186)
+    return route.point.clamp(padding,Route.SIZE-padding)
+
+func draw_map_marks(area: String, here: bool) -> void:
+    var j := route.journey
+    var hollow := area==Route.Journey.HOLLOW
+    var world := Rect2(hollow_center()-Vector2(309,186),Vector2(618,372)) if hollow else Rect2(0,35,1080,650)
+    var goal := j.target()
+    var marks := {}
+    if not goal.is_empty() and j.aim_area(goal)==area:
+        marks[goal.site] = j.sites[goal.site]
+    if here:
+        for site in j.offers():
+            marks[site] = j.sites[site]
+        marks["hero"] = route.point
+    for key in marks:
+        var p: Vector2 = marks[key]
+        if not world.has_point(p): continue
+        var pos := (Vector2(345,98)+(p-world.position)/world.size*Vector2(206,124)).round()
+        if key=="hero":
+            draw_circle(pos,5,INK)
+            draw_circle(pos,4,Color("fff6d2"))
+            draw_circle(pos,3,RED)
+        else:
+            for w in [5,3]:
+                draw_colored_polygon(PackedVector2Array([pos+Vector2.UP*w,pos+Vector2.LEFT*w,
+                    pos+Vector2.DOWN*w,pos+Vector2.RIGHT*w]),INK if w==5 else Color("ffe385"))
+
+func _draw() -> void:
+    if route==null: return
+    var j := route.journey
+    for i in (3 if trial.is_empty() else 0):
+        var patch := Rect2(34+i*84,-10,81,41)
+        draw_rect(patch.grow(1),INK)
+        draw_rect(patch,RED if i==tab else Color("503528"))
+        draw_rect(patch.grow(-3),Color("c59359"),false,1)
+        ink(Vector2(patch.get_center().x,17),TABS[i],TITLE,18,GOLD,74,true)
+        if i==tab:
+            draw_colored_polygon(PackedVector2Array([Vector2(patch.position.x+32,28),Vector2(patch.end.x-32,28),Vector2(patch.get_center().x,38)]),RED)
+    for x in [24,575]:
+        for y in [23,284]:
+            sprig(x,y,1 if x<300 else -1,1 if y<100 else -1)
+    for y in [47,119,189,260]:
+        draw_line(Vector2(294,y+2),Vector2(305,y-2),Color("4c281b"),3)
+        draw_line(Vector2(294,y+1),Vector2(305,y-3),Color("cb9255"),1)
+    draw_circle(Vector2(569,9),18,Color("502018"))
+    draw_circle(Vector2(569,8),16,RED)
+    draw_arc(Vector2(569,8),13,0,TAU,32,GOLD,1.0)
+    for dir in [-1,1]: draw_line(Vector2(564,8+dir*5),Vector2(574,8-dir*5),GOLD,2)
+    ink(Vector2(152,66),["Quest journal","Travel ledger","Field notes"][tab] if trial.is_empty() else "Choose a method",TITLE,28,RED,235,true)
+    rule(45,75,218)
+    var first := floori(float(index)/ROWS)*ROWS
+    for i in range(first,mini(items.size(),first+ROWS)):
+        var y := 82+33*(i-first)
+        var selected := i==index
+        var name := title_of(items[i])
+        var checked := trial.is_empty() and tab==0 and j.current(items[i]).is_empty()
+        if selected:
+            draw_rect(Rect2(35,y,239,31),Color("ac5c262b"))
+            draw_rect(Rect2(35,y,3,31),RED)
+        if checked:
+            draw_polyline(PackedVector2Array([Vector2(44,y+15),Vector2(48,y+19),Vector2(55,y+10)]),GREEN,2)
+        else:
+            draw_circle(Vector2(49,y+15),4,RED if selected else MUTED,selected)
+        ink(Vector2(61,y+21),name,BODY,17,RED if selected else INK,210)
+        if i!=first+ROWS-1: draw_line(Vector2(41,y+32),Vector2(268,y+32),Color("86492655"))
+    if items.size()-first<=2:
+        landscape()
+    rule(45,251,218)
+    if first>0: ink(Vector2(47,275),"‹ Prev",TITLE,16,RED)
+    if first+ROWS<items.size(): ink(Vector2(211,275),"Next ›",TITLE,16,RED)
+    ink(Vector2(154,275),"%d / %d" % [1+floori(float(first)/ROWS),maxi(1,ceili(float(items.size())/ROWS))],BODY,16,MUTED,80,true)
+    if items.is_empty():
+        ink(Vector2(448,125),"No entries yet",TITLE,25,RED,220,true)
+        return
+    var item: Variant = items[index]
+    var label := ""
+    if not trial.is_empty():
+        label = "FIELD TRIAL"
+        ink(Vector2(337,111),"From my notes",TITLE,18,GREEN)
+        for record in j.logbook:
+            if record.id==trial.clue:
+                paragraph(134,record.note,INK,88)
+                break
+        button("Try this method",true)
+    elif tab==0:
+        var step := j.current(item)
+        var steps: Array = j.quests[item].steps
+        var done := step.is_empty()
+        var cursor := steps.size() if done else steps.find(step)
+        label = "COMPLETED" if done else ("MAIN QUEST" if item in ["rescue","orchard"] else "SIDE QUEST")
+        if not done:
+            ink(Vector2(337,109),j.areas[j.aim_area(step)].name,TITLE,18,GREEN,225)
+            paragraph(130,j.instruction(step),INK,61)
+        else:
+            ink(Vector2(337,109),"Last entry",TITLE,18,GREEN)
+        if cursor>0:
+            paragraph(133 if done else 190,steps[cursor-1].note,MUTED,82 if done else 51)
+        elif not done:
+            paragraph(195,"Look for the gold mark in the field.",MUTED,47)
+        button("Quest complete" if done else ("Following" if j.target()==step else "Follow quest"),not done)
+    elif tab==1:
+        label = "KNOWN ROAD"
+        draw_rect(Rect2(343,96,210,128),MUTED)
+        var texture_size := thumbnail.get_size()
+        var crop := Vector2(206,124)
+        var center := texture_size*.5 if item!=Route.Journey.HOLLOW else hollow_center()
+        var zoom := 3.0 if item==Route.Journey.HOLLOW else texture_size.x/crop.x
+        draw_texture_rect_region(thumbnail,Rect2(345,98,206,124),Rect2(center-crop*zoom*.5,crop*zoom))
+        var here: bool = item==j.area
+        draw_map_marks(item,here)
+        button("You are here" if here else ("Finish the action" if route.action!="" else "Travel"),not here and route.action=="")
+    else:
+        label = item.place.to_upper()
+        paragraph(119,item.note,INK,112)
+    ink(Vector2(448,43),label,BODY,13,MUTED,213,true)
+    ink(Vector2(448,74),title_of(item) if trial.is_empty() else trial.prompt,TITLE,25,RED,231,true)
+    rule(336,85,225)
+    var controls := "Tap a tab or entry" if touch else "← →  Tabs     ↑ ↓  Select     E  Choose"
+    if not trial.is_empty(): controls = "Tap a method, then try it" if touch else "↑ ↓  Select      E  Try      Esc  Leave"
+    ink(Vector2(449,283),controls,BODY,13,MUTED,216,true)

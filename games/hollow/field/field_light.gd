@@ -16,6 +16,7 @@ var lights := PackedVector4Array()
 var cast := Vector2.ZERO
 var bounds := Rect2()
 var sun_strength := 0.0
+var in_hollow := true
 
 func _ready() -> void:
     var layer := CanvasLayer.new()
@@ -34,6 +35,9 @@ func update_light(t: float, view: Rect2, overview: bool) -> void:
     cast = Vector2(-.51+.26*sin(t*.19), .36+.071*cos(t*.19))
     sun_strength = .29+.063*cos(t*.53)
     for i in SOURCES.size():
+        if not in_hollow:
+            lights[i] = Vector4(0,0,1,0)
+            continue
         var source: Vector2 = SOURCES[i]
         var f := t + i*3.67
         var pulse := 1.0+.14*sin(f*6.2)+.083*sin(f*11.4)+.105*cos(f*3.9)
@@ -57,6 +61,7 @@ func cast_shadows(target: Node2D, at: Vector2, point: Vector2, texture: Texture2
     if size == Vector2.ZERO:
         size = region.size
     silhouette(target,at,texture,region,pivot,size,cast,sun_strength)
+    if not in_hollow: return
     for i in lights.size():
         var lamp := lights[i]
         var away: Vector2 = point - SOURCES[i]
@@ -68,6 +73,7 @@ func cast_shadows(target: Node2D, at: Vector2, point: Vector2, texture: Texture2
         silhouette(target,at,texture,region,pivot,size,direction,minf(.49,.49*reach*lamp.w))
 
 func _draw() -> void:
+    if not in_hollow: return
     # The projected silhouette comes from each actual Aseprite cel. The
     # translucent root contact painted into the tree stays in the sprite.
     for i in Route.TREES.size():
