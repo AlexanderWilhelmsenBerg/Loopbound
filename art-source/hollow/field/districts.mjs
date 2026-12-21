@@ -2,6 +2,7 @@
 // A placement has one heel anchor shared by its pixels, shadow and footprint.
 import {readFileSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
+import {buildings, source, foundation, buildVillage, settle} from "./joinery.mjs";
 const dir=process.argv[2];
 const areas=JSON.parse(readFileSync(new URL("../../../games/hollow/field/areas.json",import.meta.url)));
 const pieces={};
@@ -9,6 +10,8 @@ for (const [key,[w,h]] of Object.entries(JSON.parse(readFileSync(join(dir,"sizes
   const bytes=readFileSync(join(dir,key+".asset"));
   pieces[key]={w,h,pixels:new Uint32Array(bytes.buffer,bytes.byteOffset,w*h)};
 }
+pieces["wooden-bench"]=settle();
+buildVillage(dir,pieces);
 const {min,max,abs,sin,cos,floor,round,ceil,hypot,sqrt}=Math;
 const clamp=t=>max(0,min(1,t));
 const rgb=(r,g,b)=>(0xff000000|min(255,max(0,r))|min(255,max(0,g))<<8|min(255,max(0,b))<<16)>>>0;
@@ -30,7 +33,7 @@ const summer=palette("102c35 16453d 266048 387945 589341 73a537 98bf46 bbd14c d8
 const fern=palette("133f39 286244 497d39 629d3b 9abb38 e0d753");
 const meadow=palette("112f38 15463c 245c40 3c7543 568440 799840 95ae45 bdc34c d9cd52");
 const colors=palette("f3eeb2 f9cb48 f19a35 fff9d6 e8a3bf b7a4ff ef6035");
-function bake(key,area){
+function bake(key,area,journal=false){
   const [W,H]=area.size;
   const orchard=key==="orchard_row", town=key==="village_bellhollow", camp=key==="bandit_camp";
   let seed=orchard?113:town?739:883;
@@ -415,18 +418,24 @@ function bake(key,area){
   }
   if(town){
     // A river hamlet grows eastwards from the mill and the old bell.
-    for(const [name,x,y,z] of [
-      ["west-watermill",491,987,1.82],["maren-cottage",651,655,1.74],
-      ["moss-cottage",447,487,1.72],["west-cottage",712,380,1.9],
-      ["south-cottage",986,243,1.6],["bell-loft",1172,585,2.48],
-      ["laneway-cottage",1347,592,1.66],["north-cottage",1592,266,1.85],
-      ["study-hall",1760,621,1.98],["tavern",2070,614,1.72],
-      ["lane-townhouse",1499,822,1.45],["east-cottage",1977,812,1.42],
-      ["cooperage",1682,1185,1.71],["south-workshop",1995,1148,1.66],
-      ["laneway-cottage",765,834,1.66],["north-cottage",595,1135,1.44],
-      ["west-cottage",886,1307,1.7],["east-cottage",1562,1413,1.7],
-      ["moss-cottage",1941,1405,1.53]])house(name,x,y,z);
-    prop("poll-smithy",1770,961,1.75);
+    for(const [name,x,y,z] of buildings){
+      const id=source(name);
+      if(journal){
+        prop(id,x,y,z,.88,.42);
+        continue;
+      }
+      const [left,right,depth]=foundation(name);
+      const mid=x+((left+right)-pieces[id].w)*z*.5;
+      const half=(right-left)*z*.5, back=depth*z*.32;
+      mark(mid,y-back,half+8,back+7);
+      if(name==="west-watermill")mark(x-58*z,y-10*z,21*z,13*z);
+      // Contact darkening at the stone sill. Godot projects the longer
+      // changing shadow independently of this patch of worn ground.
+      region(mid,y-back,half+18,back+17,(u,v,n,dx,dy)=>{
+        const k=hypot(max(0,abs(dx)-half),max(0,abs(dy)-back));
+        pixels[n]=mix(pixels[n],shade,.53*clamp(1-k/17)**2);
+      });
+    }
     prop("smith-anvil",1873,1007,1.65);
     prop("herb-drying-rack",684,700,1.5);prop("herb-stall",427,696,1.51);
     prop("market-windlass",1215,953,1.62,.67,.29);
@@ -437,7 +446,7 @@ function bake(key,area){
     prop("wooden-bench",1547,475,1.85);
     prop("market-handcart",720,1285,1.69);
     prop("mill-cart-mended",429,1135,1.72);
-    prop("harvest-barn",873,1538,1.36);
+    // The cart shed belongs to the same kit as the village houses.
     prop("cart-empty",970,1485,1.13);pile(1081,1470);
     pile(727,1063);pile(1843,1196);box(1406,861,"produce-crate");
     box(954,1066,"produce-crate");box(982,1071,"produce-crate");
@@ -668,7 +677,9 @@ function bake(key,area){
   queue.sort((a,b)=>a[0]-b[0]);
   for(const [,draw] of queue)draw();
   const write=(suffix,array)=>writeFileSync(join(dir,key+suffix),Buffer.from(array.buffer));
-  write(".rgba",pixels);write(".mask",mask);
+  if(journal)write(".journal",pixels);
+  else {write(".rgba",pixels);write(".mask",mask);}
   console.log(key,W,H,queue.length,"pieces");
 }
 for(const [key,area] of Object.entries(areas))if(area.size)bake(key,area);
+bake("village_bellhollow",areas.village_bellhollow,true);

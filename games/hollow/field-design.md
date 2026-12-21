@@ -24,6 +24,12 @@ Bellhollow and the camp each grow from 1,080 × 720 to 2,400 × 1,620. That give
 
 **Play.** Serah teaches quiet footwork. The player can choose local errands and field trials in any supported order, inspect the old storm repairs and read a market direction board. The ledger shows current leads at their real positions. A resident with several jobs prioritizes the followed quest.
 
+### Building pass
+
+Agent 30 and Agent 40 Lane B own Bellhollow’s presentation. As Kestrel crosses a frontage, reveal its left wall, entrance and right wall in sequence. Preserve the pixel grid at his feet. Keep the main street, signs, quest sites and compass routes accessible. Use the same anchors for solid foundations, roofs, shadows and the journal. Replace the common bench throughout the three districts. Leave the cast, discoveries, time and saves alone. Agent 50 checks the walk, depth around the player, model sides and backs, and returning to a flat field.
+
+The projecting storeys and gabled porch of [Lavenham Guildhall](https://heritagerecords.nationaltrust.org.uk/HBSMR/MonRecord.aspx?uid=MNA108464) inform the village centre. The [Horsham shop](https://www.wealddown.co.uk/buildings/medieval-shop-from-horsham/) suggests quieter tile-hung ends, service bays and a lower rear roof. Use Loopbound’s own shopfront paintings and fresh pixel materials.
+
 ## Bandit camp
 
 **History and people.** A hauling site in a wooded hollow has become a temporary depot for a paid abduction. A timber stockade surrounds the cart road. The captain has claimed the high ground behind a second wall. The quartermaster's tents stand near the loads. A bowyer checks the string of a bow by the practice butts. The cook tastes the stew. A spearman and a shield bearer guard the eastern track. A lookout wants his share. A second hand has doubts about the captive. Neither knows the whole plan.

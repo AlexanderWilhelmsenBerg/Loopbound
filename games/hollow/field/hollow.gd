@@ -13,6 +13,8 @@ const GROUND := preload("res://field/ground.png")
 const TREE_SHADER := preload("res://field/tree.gdshader")
 const CANOPY := preload("res://field/canopy.gdshader")
 const FieldLight := preload("res://field/field_light.gd")
+const Architecture := preload("res://field/architecture.gd")
+var village: Architecture
 const PEOPLE_SHEET := preload("res://field/places/people.png")
 const WREN := preload("res://field/places/wren.png")
 const WREN_PRONE := preload("res://field/places/wren-prone.png")
@@ -62,7 +64,7 @@ func _ready() -> void:
     brush.shader = CANOPY
     brush.set_shader_parameter("surfaces",Route.MASK)
     land.material = brush
-    land.show_behind_parent = true
+    land.z_index = -2
     add_child(land)
     add_child(lighting)
     rail.front = true
@@ -107,6 +109,7 @@ func place_cover(patch: Sprite2D, heels: Vector2) -> void:
     patch.position = heels.round()-Vector2(0,26)
     patch.region_rect = Rect2(heels.round()-Vector2(33,59),Vector2(66,66))
     patch.material.set_shader_parameter("heels",roundf(heels.y))
+    patch.material.set_shader_parameter("behind_roof",village!=null and village.behind(heels))
 
 func visible_person(site: String) -> bool:
     var facts := route.discoveries
@@ -127,6 +130,16 @@ func show_area() -> void:
     var key := route.journey.area
     var home := route.in_hollow()
     active_area = key
+    if village:
+        cover.material.set_shader_parameter("buildings",null)
+        village.queue_free()
+        village = null
+    if key=="village_bellhollow":
+        village = Architecture.new()
+        village.z_index = -1
+        add_child(village)
+        village.setup(route.journey.terrain_mask)
+        cover.material.set_shader_parameter("buildings",village.plate.texture)
     workers.clear()
     for worker in route.journey.areas[key].get("workers",{}):
         workers[worker] = route.journey.location(key,route.journey.areas[key].workers[worker])
@@ -161,6 +174,7 @@ func show_area() -> void:
             add_cover(patch,1)
             patch.texture = land.texture
             patch.material.set_shader_parameter("surfaces",route.journey.terrain_mask)
+            if village: patch.material.set_shader_parameter("buildings",village.plate.texture)
             foregrounds[site] = patch
         brush.set_shader_parameter("surfaces",route.journey.terrain_mask)
         land.material = brush
@@ -264,8 +278,8 @@ func draw_trail() -> void:
         flame(Vector2(1200,858),1.28)
         for x in [1531,1712]:
             flame(Vector2(x,404),.76)
-    if book.area=="village_bellhollow":
-        flame(Vector2(1770,913),.75)
+    if village:
+        flame(village.hearth,.64)
 
 func draw_leads() -> void:
     for site in route.journey.offers():
@@ -286,14 +300,18 @@ func refresh() -> void:
     var focus := (p-Vector2(0,30)).clamp(edge, size-edge).round()
     if not route.in_hollow():
         trail.set_shader_parameter("clock",elapsed)
+    camera.position = focus
+    if village:
+        village.follow(focus,extent*2)
+        lighting.hearth = village.hearth
+    lighting.update_light(elapsed,Rect2((focus-extent).floor(),extent*2),overview)
+    if village: village.cast_shadows(lighting.cast,lighting.sun_strength)
     if cover.visible:
         place_cover(cover,p)
         for site in foregrounds:
             var patch: Sprite2D = foregrounds[site]
             patch.visible = visible_person(site)
             if patch.visible: place_cover(patch,person_position(site))
-    camera.position = focus
-    lighting.update_light(elapsed,Rect2((focus-extent).floor(),extent*2),overview)
     brush.set_shader_parameter("clock",elapsed)
     avatar.position = p
     # A second traversable plane runs behind the bridge. Only the deck,

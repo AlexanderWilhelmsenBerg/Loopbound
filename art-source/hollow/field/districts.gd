@@ -30,8 +30,16 @@ func _initialize() -> void:
             var depth := Image.create_from_data(dims[0],dims[1],false,Image.FORMAT_RGBA8,FileAccess.get_file_as_bytes(dir+"/"+key+".mask"))
             depth.convert(Image.FORMAT_RGB8)
             assert(depth.save_png(out+key+"-mask.png")==OK)
+            if key=="village_bellhollow":
+                full = Image.create_from_data(dims[0],dims[1],false,Image.FORMAT_RGBA8,FileAccess.get_file_as_bytes(dir+"/"+key+".journal"))
+                full.convert(Image.FORMAT_RGB8)
             full.resize(618,372,Image.INTERPOLATE_LANCZOS)
             assert(full.save_webp(out+key+"-map.webp",false)==OK)
+        var result := pack_town(dir,out)
+        if result!=OK:
+            push_error("Could not export Bellhollow: "+error_string(result))
+            quit(1)
+            return
         print("Finished three districts")
     quit()
 
@@ -40,3 +48,67 @@ func save_pixels(dir: String, key: String, source: Image, sizes: Dictionary) -> 
     sizes[key]=[source.get_width(),source.get_height()]
     var f := FileAccess.open(dir+"/"+key+".asset",FileAccess.WRITE)
     f.store_buffer(source.get_data())
+
+# Keep each model editable in Blender. The glTF stores 21 placements of
+# 16 shared meshes with a single palette atlas, in right-handed Y-up space.
+func pack_town(dir: String, out: String) -> Error:
+    var plan = JSON.parse_string(FileAccess.get_file_as_string(dir+"/timber.json"))
+    var pixels := Image.create_from_data(1024,1024,false,Image.FORMAT_RGBA8,FileAccess.get_file_as_bytes(dir+"/timber.rgba"))
+    var paint := StandardMaterial3D.new()
+    paint.albedo_texture = ImageTexture.create_from_image(pixels)
+    paint.albedo_texture.resource_name = "Joinery"
+    paint.vertex_color_use_as_albedo = true
+    paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+    paint.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+    paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+    paint.alpha_scissor_threshold = .5
+    paint.roughness = 1.
+    var kit := {}
+    for key in plan.meshes:
+        var data: Dictionary = plan.meshes[key]
+        var st := SurfaceTool.new()
+        st.begin(Mesh.PRIMITIVE_TRIANGLES)
+        st.set_smooth_group(-1)
+        for i in data.indices:
+            var n := int(i)
+            var shade: float = data.value[n]
+            st.set_color(Color(shade,shade,shade))
+            st.set_uv(Vector2(data.uv[2*n],data.uv[2*n+1]))
+            st.add_vertex(Vector3(data.vertices[3*n],data.vertices[3*n+1],data.vertices[3*n+2]))
+        st.generate_normals()
+        st.index()
+        var mesh := st.commit()
+        mesh.resource_name = key
+        mesh.surface_set_material(0,paint)
+        kit[key] = mesh
+    var town := Node3D.new()
+    town.name = "Bellhollow"
+    for item in plan.buildings:
+        var house := MeshInstance3D.new()
+        house.name = item[0]+"_"+str(int(item[1]))
+        house.mesh = kit[item[0]]
+        house.position = Vector3(item[1],0,item[2]/.64)
+        house.scale = Vector3.ONE*item[3]
+        town.add_child(house)
+        house.owner = town
+    var doc := GLTFDocument.new()
+    var state := GLTFState.new()
+    var result := doc.append_from_scene(town,state)
+    if result==OK:
+        # The scene exporter expands repeated meshes. Restore instancing
+        # using the original ArrayMesh names, before writing accessors.
+        var expanded := state.get_meshes()
+        var unique: Array[GLTFMesh] = []
+        var indices := {}
+        for node in state.get_nodes():
+            if node.mesh<0: continue
+            var item := expanded[node.mesh]
+            var key := item.mesh.resource_name
+            if not indices.has(key):
+                indices[key] = unique.size()
+                unique.append(item)
+            node.mesh = indices[key]
+        state.set_meshes(unique)
+        result = doc.write_to_filesystem(state,out+"bellhollow.glb")
+    town.free()
+    return result

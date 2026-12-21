@@ -1,0 +1,15 @@
+{
+  "buildings": [
+    ["west-watermill",491,987,1.82], ["maren-cottage",651,655,1.74],
+    ["moss-cottage",447,487,1.72], ["west-cottage",712,380,1.9],
+    ["south-cottage",986,243,1.6], ["bell-loft",1172,585,2.48],
+    ["laneway-cottage",1347,592,1.66], ["north-cottage",1592,266,1.85],
+    ["study-hall",1760,621,1.98], ["tavern",2070,614,1.72],
+    ["lane-townhouse",1499,822,1.45], ["east-cottage",1977,812,1.42],
+    ["cooperage",1682,1185,1.71], ["south-workshop",1995,1148,1.66],
+    ["laneway-cottage",765,834,1.66], ["north-cottage",595,1135,1.44],
+    ["west-cottage",886,1307,1.7], ["east-cottage",1562,1413,1.7],
+    ["moss-cottage",1941,1405,1.53], ["poll-smithy",1770,961,1.75],
+    ["harvest-barn",873,1538,1.36]
+  ]
+}

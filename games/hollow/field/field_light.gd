@@ -18,6 +18,7 @@ var bounds := Rect2()
 var sun_strength := 0.0
 var in_hollow := true
 var district := ""
+var hearth := Vector2(1770,931)
 const LAMPS := {
     "bandit_camp":[Vector4(1200,854,209,1.5),Vector4(1531,404,121,1.10),Vector4(1712,404,121,1.10)],
     "village_bellhollow":[Vector4(1770,906,131,1.23),Vector4(1087,546,110,.85),Vector4(1233,559,110,.85)]
@@ -44,6 +45,9 @@ func update_light(t: float, view: Rect2, overview: bool) -> void:
     for i in SOURCES.size():
         if not in_hollow:
             var lamp: Vector4 = district_lights[i] if i<district_lights.size() else Vector4(0,0,1,0)
+            if district=="village_bellhollow" and i==0:
+                lamp.x = hearth.x
+                lamp.y = hearth.y-7
             lamp.w *= 1.+.14*sin(t*6.2+i)+.07*cos(t*11.4+i)
             lights[i] = lamp
             continue
