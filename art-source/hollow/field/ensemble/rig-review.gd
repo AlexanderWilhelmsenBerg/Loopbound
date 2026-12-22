@@ -106,16 +106,13 @@ func record():
     quit()
 
 # Read the actual imported bone locations after the animation sample. The
-# diagram joins joint origins, including the chain in each scarf tail.
+# diagram joins joint origins, including the scarf and mantle chains.
 class Joints extends Node2D:
     var skeleton: Skeleton3D
     var lens: Camera3D
-    var has_scarf:=false
 
     func used(index:int) -> bool:
-        var joint:=skeleton.get_bone_name(index)
-        if joint=="Root": return false
-        return has_scarf or not (joint.begins_with("Fold") or joint.begins_with("Scarf"))
+        return skeleton.get_bone_name(index)!="Root"
 
     func _draw():
         var dots: Array[Vector2]=[]
@@ -164,7 +161,6 @@ func joint_study():
                 part.material_override=mat
             var layer:=Joints.new()
             layer.lens=camera
-            layer.has_scarf=lead==0
             layer.skeleton=actor.find_children("*","Skeleton3D",true,false)[0]
             root.add_child(layer)
             await RenderingServer.frame_post_draw

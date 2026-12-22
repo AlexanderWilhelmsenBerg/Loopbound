@@ -8,7 +8,7 @@ const FRAMES := int(Motion.CLIPS["Walk"])
 const CELL := Stage.CELL
 const NAMES := ["Kestrel","Wren"]
 const INK := preload("walk-ink.gdshader")
-const RESOLVE := preload("res://resolve.gdshader")
+const RESOLVE := preload("pixel-edges.gdshader")
 var out: String
 var players: Array[AnimationPlayer] = []
 var heads: Array[Dictionary] = []
@@ -27,6 +27,8 @@ func _initialize():
     make_study.call_deferred()
 
 func part(name_in_model: String) -> int:
+    if fabric(name_in_model)==1: return 0
+    if fabric(name_in_model) in [2,5]: return -1
     if "boot" in name_in_model: return 4
     if "Sleeve" in name_in_model: return 5
     if "Tunic" in name_in_model or "dress" in name_in_model: return 3
@@ -37,6 +39,7 @@ func fabric(label: String) -> int:
     if "Nape" in label or "fringe" in label or "plait" in label: return 1
     if "Eyes" in label: return 2
     if "Cheeks" in label: return 3
+    if "Daisy" in label: return 5
     if "Scarf" in label or "tails" in label: return 4
     return 0
 
@@ -82,8 +85,10 @@ func setup():
                 mat.set_shader_parameter("part_id",part(mesh.name))
                 mat.set_shader_parameter("fabric",fabric(mesh.name))
                 mat.set_shader_parameter("wren",who==1)
+                if who==1 and direction in [5,6] and part(mesh.name) in [2,3]:
+                    mat.set_shader_parameter("reverse_sash",true)
                 mesh.material_override=mat
-                if part(mesh.name)==1: materials[mesh.name]=mat
+                if part(mesh.name)<=1: materials[mesh.name]=mat
             heads.append(materials)
             var skeleton:Skeleton3D=model.find_children("*","Skeleton3D",true,false)[0]
             check(skeleton.get_bone_count()==36 and skeleton.find_bone("Head")>=0,model.name+" skeleton")
@@ -94,23 +99,88 @@ func setup():
             player.play("Walk")
             players.append(player)
 
+# Yaw, pitch and pixel offsets measured at heel strike and mid-stride.
+# Each row follows Stage.DIRECTIONS. One registration per heading for the
+# entire walk, independent of the reference textures and of the frame.
+const VIEWS := [
+    Vector4(180,0,0,3.7), Vector4(140,-9,2.4,4.1), Vector4(55,-24,4.8,1.5), Vector4(44,-26,2.8,1.4),
+    Vector4(4,-29,1,2.2), Vector4(-44,-26,-2.,1.4), Vector4(-55,-24,-4.5,1.6), Vector4(-140,-4,-1.6,3.6),
+    Vector4(175,-13,.8,1.8), Vector4(135,-9,3.2,2.3), Vector4(56,-21,5.,.3), Vector4(41,-20,3.,1.),
+    Vector4(-3,-23,0.,1.3), Vector4(-41,-20,-2.,1.), Vector4(-56,-21,-4.5,.3), Vector4(-150,-9,-1.,2.2),
+]
+
+func braid_swing(rig:Skeleton3D,head:Transform3D,h:int,frame:int):
+    # Turn the weighted Crest bone about the hair tie. Follow-through
+    # lags the heel strike and swings further in the side views.
+    var crest:=rig.find_bone("Crest")
+    var tie:=head*(Vector3(66.,373.,-72.)/274.-rig.get_bone_global_rest(rig.find_bone("Head")).origin)
+    var phase:=TAU*frame/FRAMES
+    var fan:float=[-6.,-6.,-11.,-10.,19.,10.,11.,6.][h]
+    var swing:=Basis(rig.global_basis.inverse()*lens.basis.z,deg_to_rad(fan+3.5*sin(phase-.8)))
+    var plait:=rig.get_bone_global_pose(crest)
+    # Foreshorten the free length as the braid swings away from the camera.
+    var arc:=swing.scaled(Vector3(.94,.8,.94))
+    plait.origin=tie+arc*(plait.origin-tie)
+    plait.basis=arc*plait.basis
+    rig.set_bone_global_pose(crest,plait)
+
+func gather_mantle(rig:Skeleton3D):
+    # In the rear views the folds recede behind the shoulders. Shorten
+    # their projected drop around the collar, leaving the hem visible.
+    var collar:=rig.get_bone_global_pose(rig.find_bone("Chest"))*Vector3(0.,.09,-.08)
+    var to_view:=lens.global_basis.inverse()*rig.global_basis
+    var fold:=to_view.inverse()*Basis.from_scale(Vector3(1.,.49,1.))*to_view
+    for name_of_bone in ["Scarf0","Fold0"]:
+        var joint:=rig.find_bone(name_of_bone)
+        var tail:=rig.get_bone_global_pose(joint)
+        tail.origin=collar+fold*(tail.origin-collar)
+        tail.basis=fold*tail.basis
+        rig.set_bone_global_pose(joint,tail)
+
 func pose(frame: int):
     for i in players.size():
-        players[i].seek(float(frame)/Motion.FPS,true)
         var rig:=rigs[i]
+        # The imported walk keys rotations but omits constant translations.
+        rig.reset_bone_poses()
+        players[i].seek(float(frame)/Motion.FPS,true)
         var b:=rig.find_bone("Head")
-        # Keep the eyes readable at sprite resolution, following the small
-        # head turn in rig_stage.gd. The body faces the exact compass angle.
+        # The standing turnaround spreads the feet. Gather them in the
+        # walking pose without changing timing, heel height or stride length.
+        for side in [1,-1]:
+            var leg:=rig.find_bone("UpperLeg.L" if side==1 else "UpperLeg.R")
+            var thigh:=rig.get_bone_global_pose(leg)
+            thigh.origin.x-=side*(.036 if i<8 else .050)
+            rig.set_bone_global_pose(leg,thigh)
+        # The drawn profiles lead with the chin and show the near eye.
+        # Move the head along its sight line. The trunk keeps its heading.
         var h:=i%8
         var head:=rig.get_bone_global_pose(b)
-        var yaw:float=[0.,0.,-31.5,-12.,0.,12.,31.5,0.][h]
-        var pitch:float=-11. if h>=2 and h<=6 else 0.
-        head.basis=Basis(Vector3.UP,deg_to_rad(yaw))*Basis(Vector3.RIGHT,deg_to_rad(pitch))*head.basis
+        var fit:Vector4=VIEWS[i]
+        var aim:=Basis(Vector3.RIGHT,deg_to_rad(fit.y))*Basis(Vector3.UP,deg_to_rad(fit.x))
+        # The remaining offsets are in sprite pixels, in camera space.
+        head.origin+=rig.global_basis.inverse()*lens.basis*Vector3(fit.z,-fit.w,0.)/32.
+        head.basis=rig.global_basis.inverse()*aim*head.basis
+        # Match the field portrait heights of 22 and 23 pixels.
+        if i>=8: head.basis=head.basis.scaled_local(Vector3(1.,1.047,1.))
+        # The field drawings favour the near eye and braid. Mirror the
+        # head in the local plane for the complementary set of views.
+        if (i>=8 and h in [2,3,7]) or (i<8 and h in [5,6]):
+            head.basis=head.basis.scaled_local(Vector3(-1,1,1))
         rig.set_bone_global_pose(b,head)
+        if i>=8:
+            braid_swing(rig,head,h,frame)
+            if h in [0,1,7]: gather_mantle(rig)
         var pivot:=rig.to_global(head.origin)
         var uv:=lens.to_local(pivot)*32.0
         var grid:=Vector2(uv.x,uv.y)
+        # At oblique angles the original artist omits the far eye. Split
+        # the eye mesh at the depth of the bridge of the nose to do this
+        # before sampling the grid. Keep both brows in the front view.
+        var eye_offset:=Vector3(0.,.105,.244) if i>=8 else Vector3(0.,.07,.265)
+        var centre:=lens.to_local(rig.to_global(head*eye_offset))
         for mat:ShaderMaterial in heads[i].values():
+            if mat.get_shader_parameter("fabric")==2 and h in [2,3,5,6]:
+                mat.set_shader_parameter("eye_plane",centre.z-.012)
             mat.set_shader_parameter("snap_offset",(grid.round()-grid)/32.0)
 
 func bake():
@@ -150,6 +220,29 @@ func bake():
             var first:=sheets[who*2+1].get_region(Rect2i(0,CELL*h,CELL,CELL))
             var repeat:=looped.get_region(Rect2i(pos,area.size))
             check(first.get_data()==repeat.get_data(),"Unstable contact %d/%d"%[who,h])
+    # Compare only after capture. Never feed the original pixels to the
+    # spatial shader, change the masks, or count matching empty pixels.
+    for who in 2:
+        var total:=0.
+        for h in 8:
+            var overlap:=0.
+            for frame in FRAMES:
+                var origin:=Vector2i(frame,h)*CELL
+                var common:=0
+                var occupied:=0
+                for y in CELL:
+                    for x in CELL:
+                        var p:=origin+Vector2i(x,y)
+                        var a:=sheets[who*2].get_pixelv(p).a>.5
+                        var b:=sheets[who*2+1].get_pixelv(p).a>.5
+                        if a or b: occupied+=1
+                        if a and b: common+=1
+                overlap+=float(common)/maxi(1,occupied)
+            total+=overlap
+            check(overlap/FRAMES>.73,"%s %s walk silhouette"%[NAMES[who],Stage.DIRECTIONS[h]])
+        var mean:=total/(8*FRAMES)
+        print("%s walk silhouette IoU %.2f%%"%[NAMES[who],mean*100.])
+        check(mean>.80,NAMES[who]+" walk registration")
     root.remove_child(surface)
     surface.queue_free()
     for i in 4:

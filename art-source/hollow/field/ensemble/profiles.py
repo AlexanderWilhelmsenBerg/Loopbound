@@ -5,7 +5,7 @@ X is right in the front view, Y goes towards the back, Z rises from the sole.
 No previous meshes, image materials, projection shaders or camera drivers.
 """
 from pathlib import Path
-from math import pi, sin, cos, copysign
+from math import pi, sin, cos, copysign, exp
 from functools import lru_cache
 import runpy
 
@@ -200,9 +200,10 @@ def face(m):
     skin="ffb988" if w else SKIN
     m.start("Cheeks and jaw")
     rows=[((l+r)/2,(a+b)/2,z,(r-l)/2,(b-a)/2) for z,l,r,a,b in CHIN[w]]
-    m.loft(h,skin,rows,.80,36)
+    # A broad near-flat brow leaves room for the eye whites at 1x.
+    m.loft(h,skin,[(x,y,z,a*1.10,b) for x,y,z,a,b in rows],.71,36)
     m.oval("Neck",skin,(0,0,286 if w else 261),(21,21,39))
-    z=339 if w else 301
+    z=336 if w else 300
     for s in (-1,1):
         m.oval(h,skin,(s*49,-15,z-6),(10,12,12))
         m.oval(h,"cf6954",(s*53,-21,z-6),(5,6,7))
@@ -210,16 +211,18 @@ def face(m):
     m.start("Eyes, brows and expression")
     # Eyelids and inlaid irises stand proud of the curved face.
     for s in (-1,1):
-        x=s*20
-        y=-64.4 if w else -62.2
-        m.oval(h,"fff1d4",(x+s*2,y+.65,z),(8.8,3,11.3),.62)
-        m.oval(h,INK,(x,y-1.5,z+.4),(6.7,3.2,12.7),.61)
-        m.oval(h,"994326" if w else "753628",(x,y-4.45,z-5.5),(4,.8,4),.82)
-        m.oval(h,"fff7da",(x-1.9,y-4.8,z+5),(2.2,1.1,2.55))
-        m.sweep(h,INK,[(s*13,y-2,z+10,.9),(s*20,y-1.5,z+13,2.6),
-                       (s*27,y+.3,z+12,2.1),(s*33,y+3,z+(15 if w else 9),.35)])
-        m.sweep(h,"522333",[(s*12,y+3,z+21,.8),(s*21,y+4,z+24,2.5),
-                            (s*31,y+8,z+22,.55)])
+        x=s*(21 if w else 20)
+        y=-67.5 if w else -65.5
+        # Tall iris, squared upper lid and a separate tapered brow. Leave a
+        # vertical strip of ivory on the outer edge, even at small scales.
+        m.oval(h,"fff1d4",(x+s*4,y,z),(10,4,14.6),.42)
+        m.oval(h,"28132b",(x,y-2,z+1),(7.1,4.4,14.8),.43)
+        m.oval(h,"653046",(x,y-6.1,z-9),(5.6,1.3,5),.56)
+        m.oval(h,"fff7da",(x-2,y-6.6,z+7),(2.4,1,2.7))
+        m.sweep(h,INK,[(s*12,y-3,z+12,1.2),(s*20,y-3,z+16,3.2),
+                       (s*28,y-2,z+15,3.4),(s*36,y+1,z+(19 if w else 12),.55)])
+        m.sweep(h,"432035",[(s*11,y+.5,z+23,1.4),(s*20,y+.8,z+26,3.4),
+                            (s*29,y+2.5,z+25,3.1),(s*36,y+4,z+21,1.2)])
         if w:
             for a,b,r in [(21,16,1.35),(27,13,1.7),(32,16,1.15)]:
                 m.oval(h,"da7253",(s*a,-66+(a/30)**2*5.6,z-b),(r,1.45,r),n=10,steps=6)
@@ -230,8 +233,8 @@ def face(m):
 
 def hair(m):
     w=m.wren
-    shadow,low,mid,bright=(("4b2031","87302a","b94927","e87536") if w else
-                           ("36182b","602538","8d3829","c2582e"))
+    shadow,low,mid,bright=(("311628","652339","9c392b","df642e") if w else
+                           ("29132b","502238","903b33","c75532"))
     def lift(x,y,z):
         t=mix(z,367 if w else 327,447 if w else 409)*.67
         return {"Head":1-t,"Crest":t}
@@ -246,10 +249,11 @@ def hair(m):
 
     def lock(path,tone=mid,light=bright,normal=(0,-1,0),strength=.52):
         def pigment(u,t):
-            if .13<u<.40 and .18<t<.61 and abs(u-.295)<strength*.17: return light
-            if .02<u<.49: return tone
+            if .13<u<.4 and .18<t<.64 and abs(u-.295)<strength*.16: return light
+            if .075<u<.18: return shadow
+            if .18<=u<.46: return tone
             return low if tone!=low else shadow
-        m.sweep(lift,pigment,path,normal,steps=5,n=16,e=.87)
+        m.sweep(lift,pigment,path,normal,steps=5,n=16,e=.73)
 
     # Inclined, overlapping sweeps. Hide the narrow roots in the crown.
     for s in (-1,1):
@@ -257,7 +261,7 @@ def hair(m):
             z=dz+302+25*j+3*s
             lock([(s*28,-13,z+31,3,3),(s*(56+3*j),-1,z+14,19,13),
                   (s*58,30,z-7,21,15),(s*(48-3*j),58,z-12+j*4,14,12),
-                  (s*(37-2*j),82+j*5,z-6+j*6,6,6),(s*35,88+j*4,z+3+j*8,.55,.6)],
+                  (s*(39-2*j),69+j*3,z-6+j*6,9,8),(s*33,64+j*3,z+1+j*8,1,1)],
                  low if j==0 else mid,mid if j==0 else bright,(s,0,0))
     for j in range(4):
         z=dz+292+24*j
@@ -272,6 +276,24 @@ def hair(m):
               (75+4*j,12,z+11,1,1)],mid,bright,(0,1,0))
     lock([(-37,17,dz+351,3,3),(-34,32,dz+387,21,18),(6,41,dz+387,27,22),
           (38,55,dz+373,24,19),(74,55,dz+390,1,1)],mid,bright,(0,.66,.75))
+    if not w:
+        # The crown breaks into three ranks of swept, ridged points.
+        # Keep air between their tips in the pure side and rear views.
+        for s in (-1,1):
+            for j in range(3):
+                z=289+j*29+3*s
+                lock([(36*s,12,z+39,5,5),(59*s,17,z+12,17,11),
+                      ((75+3*j)*s,31,z+6,13,11),((87+2*j)*s,41,z+11,9,7),
+                      ((94+j)*s,46,z+26,2,2)],low if j==0 else mid,mid if j==0 else bright,(s,.45,0))
+        for j in range(3):
+            z=293+j*31
+            lock([(28,31,z+37,6,5),(18,64,z+27,16,13),(1,78,z+6,19,13),
+                  (-30,83,z-4,17,13),(-57,74,z+2,12,10),(-86,64,z+24,2,2)],
+                  low if not j else mid,mid if not j else bright,(0,1,.35))
+            lock([(18,47,z+29,3,3),(24,74,z+12,13,11),(37,77,z-3,12,9),
+                  (63,70,z-2,9,7),(82,53,z+14,2,2)],low if not j else mid,bright,(0,1,.3))
+        lock([(3,-3,378,16,9),(-17,6,399,15,12),(-42,25,409,11,8),
+              (-69,42,405,1.7,1.8)],mid,bright,(0,-.4,1))
     m.finish()
     m.start("Swept fringe")
     if not w:
@@ -280,16 +302,21 @@ def hair(m):
         lock([(26,-33,365,9,8),(42,-10,389,16,13),(39,4,410,10,10),(28,3,419,1,1)])
         lock([(25,3,385,15,10),(6,14,400,22,16),(-10,38,412,12,12),(-30,46,414,1,1)],mid,bright,(0,0,1))
         lock([(18,-35,372,11,8),(42,-38,359,21,16),(69,-27,356,16,13),
-              (82,-18,363,10,9),(85,-10,383,1,1)])
+              (83,-18,363,10,9),(91,-12,387,2,2)])
         lock([(20,-36,350,10,12),(43,-45,337,21,15),(60,-33,322,14,11),(79,-22,324,1,1)],low,mid)
         lock([(5,-37,371,8,7),(-25,-41,366,25,18),(-59,-26,349,20,14),
-              (-83,-10,351,12,9),(-96,0,363,1,1)])
+              (-86,-17,348,11,9),(-99,-11,366,2,2)])
         lock([(13,-33,370,7,7),(-10,-53,355,21,15),(-35,-55,328,18,13),
               (-59,-42,315,12,10),(-88,-24,321,1,1)],low,mid)
         lock([(33,-34,352,13,8),(20,-52,367,17,16),(1,-61,360,17,14),
               (-20,-66,334,14,11),(-48,-63,315,8,7),(-61,-51,311,1,1)])
         lock([(32,-25,363,8,5),(10,-46,384,16,13),(-14,-58,377,18,15),
               (-38,-62,357,14,12),(-65,-48,355,1,1)],mid,bright,strength=.88)
+        lock([(29,-37,360,6,7),(19,-59,371,13,11),(0,-73,355,13,10),
+              (-27,-76,332,12,10),(-45,-72,324,9,7),(-71,-57,330,1.8,1.8)],
+             mid,bright,strength=.9)
+        lock([(30,-32,356,6,6),(42,-50,361,12,10),(62,-52,340,13,9),
+              (81,-44,339,9,6),(92,-31,352,1.7,1.8)],low,mid)
         for s in (-1,1):
             lock([(s*41,-25,346,6,5),(s*48,-40,321,12,13),
                   (s*42,-43,302,8,7),(s*44,-37,287,1,1)],low,mid)
@@ -307,6 +334,39 @@ def hair(m):
                   (s*(61 if s>0 else 70),-38,301,1,1)],low,mid)
             lock([(s*44,-41,389,11,11),(s*39,-57,368,10,8),
                   (s*43,-59,350,6,6),(s*43,-56,331,1,1)])
+    # Clearance for the eyebrows. The parting opens over the eyes while
+    # the tips still frame the ears. Pull the ends up into distinct hooks.
+    combed=[]
+    for x,y,z in m.verts:
+        brow=mix(y,-15,-57)*mix(z,388+dz,340+dz)
+        temple=mix(abs(x),30,45)*mix(z,345+dz,310+dz)
+        flare=mix(abs(x),65,91)
+        combed.append((x*(1+temple*.13+flare*.05), y+temple*8,
+                       z+brow*(14 if w else 17)+flare*7))
+    m.verts=combed
+    if not w:
+        lock([(13,-20,370,6,6),(31,-42,386,12,11),(43,-38,404,9,8),
+              (38,-35,422,7,5),(28,-36,427,1.5,1.5)],mid,bright)
+        lock([(-19,0,388,10,10),(-40,-6,399,12,10),
+              (-64,6,401,8,9),(-85,11,414,1,2)],mid,bright)
+    if w:
+        lock([(13,-40,397,9,8),(0,-50,426,13,10),(-21,-38,446,11,10),
+              (-46,-29,446,7,6),(-58,-25,434,1.5,1)],mid,bright)
+        lock([(-20,-43,379,6,6),(-50,-47,391,13,11),
+              (-78,-38,376,11,9),(-98,-27,392,1.8,2)],low,mid)
+    else:
+        # Separate flyaways cast distinct silhouettes above the hair mass
+        # even after the field camera compresses a lock to two pixels.
+        lock([(3,-49,357,6,6),(24,-54,380,14,12),(41,-48,404,11,9),
+              (39,-47,424,8,6),(25,-43,436,2,2)],mid,bright)
+        lock([(-8,-6,381,8,6),(-29,-7,406,14,11),(-55,-4,414,9,8),
+              (-81,1,411,2,2)],mid,bright)
+        for s in (-1,1):
+            lock([(44*s,-37,350,8,7),(73*s,-39,351,13,10),
+                  (94*s,-27,361,10,8),(100*s,-21,380,7,6),
+                  (99*s,-16,391,2.2,2.2)],mid,bright)
+            lock([(44*s,-3,341,9,8),(72*s,36,344,12,10),
+                  (85*s,65,350,10,9),(81*s,92,365,8,7),(77*s,104,375,1.9,2)],mid,bright,(s,.4,0))
     m.finish()
     if w: braid(m)
 
@@ -325,31 +385,50 @@ def braid(m):
                  (53+35*x,41+35*y,420,16,12),(53+26*x,41+26*y,392,11,10),
                  (56,46,378,4,4)],(x,y,0))
     def sway(x,y,z):
-        t=mix(z,368,181)*.63
+        t=mix(z,368,212)*.91
         return {"Head":1-t,"Crest":t}
+    # Interleaved, offset diagonal lobes. The crossing face, outer ridge
+    # and recessed valley each carry their own colour around the plait.
+    def knot(u,t):
+        if t<.19 or t>.8: return "34132c"
+        if .15<u<.32: return "c45531" if t<.49 else "903334"
+        return "88302d" if u<.46 else "522137"
     for j in range(7):
         sign=(-1)**j
-        x=62+5*j
-        y=64+3*j
-        z=370-j*26
-        m.sweep(sway,"873128",[(x-3,y+6,z+24,13-j,14-j),
-                (x+7*sign,y+10,z+7,18-j,17-j),(x-10*sign,y+6,z-7,15-j,14-j),
-                (x-6*sign,y+2,z-22,8,7)],(0,1,0))
-        m.sweep(sway,"ac4126" if j%2 else "88302a",
-                [(x-14*sign,y,z+24,9,9),(x-10*sign,y,z+9,20-j,19-j),
-                 (x+6*sign,y,z-6,19-j,18-j),(x+14*sign,y,z-16,9,10)],(0,-1,0))
-    m.oval(sway,"df8c2e",(91,89,198),(13,14,7))
-    m.sweep(sway,"a34227",[(91,89,196,11,11),(96,92,181,12,12),(85,96,166,1,1)])
+        x=66+5*j
+        y=72+5*j
+        z=373-j*25
+        r=22-.8*j
+        for side in (-1,1):
+            k=sign*side
+            m.sweep(sway,knot,[(x-13*k,y+6*side,z+20,r*.47,r*.44),
+                     (x-11*k,y+10*side,z+8,r,r*.93),
+                     (x+5*k,y+11*side,z-7,r*.93,r*.90),
+                     (x+18*k,y+4*side,z-17,r*.40,r*.43)],(0,side,0),e=.75)
+        if j<6:
+            m.sweep(sway,"48182c",[(x-19*sign,y+17,z+7,3.5),
+                    (x-9*sign,y+31,z-3,3.7),(x+7*sign,y+30,z-16,2)])
+    m.oval(sway,"542438",(97,104,202),(20,19,10))
+    m.oval(sway,"ffbf52",(97,104,202),(21,20,6))
+    m.sweep(sway,"a34227",[(97,104,195,14,14),(99,108,184,16,14),
+                            (99,118,172,11,10),(89,122,165,2,2)])
     m.finish()
     m.start("Daisy and silk")
     for j in (-1,1):
-        m.sweep(h,MILK,[(64,-15,398,6,4),(82,-3,385,10,5),
-                 (95+9*j,13,365,12,5),(98+16*j,20,331+17*j,10,4)],(.4,-1,0),e=.56)
+        m.sweep(h,MILK,[(64,-25,398,6,4),(82,-14,385,11,6),
+                 (95+9*j,1,365,12,6),(98+16*j,14,331+17*j,10,5)],(.4,-1,0),e=.56)
     for j in range(6):
         a=2*pi*j/6
-        m.oval(h,"fff2cb",(61+15*cos(a),-40+7*cos(a),399+16*sin(a)),(10,9,11))
-    m.oval(h,"e89023",(65,-49,399),(10,9,10))
-    m.oval(h,SUN,(66,-56,402),(5,3,4))
+        m.oval(h,"fff2cb",(62+18*cos(a),-50+7*cos(a),397+18*sin(a)),(12,13,13))
+    m.oval(h,"e89023",(65,-62,397),(10,9,10))
+    m.oval(h,SUN,(66,-71,400),(5,3,4))
+    # Pearl band and blossom at the tie, visible from behind.
+    m.sweep(h,MILK,[(23,69,412,5),(39,84,404,8),(62,88,397,8),
+                     (85,77,390,8),(91,58,387,5)],(0,1,0))
+    for j in range(5):
+        a=2*pi*j/5
+        m.oval(h,"ffebbf",(39+14*cos(a),88,407+14*sin(a)),(10,8,11))
+    m.oval(h,"ffab41",(39,96,407),(9,7,9))
     m.finish()
 
 def limbs(m):
@@ -361,7 +440,6 @@ def limbs(m):
             t=mix(z,84,121)
             tuck=mix(z,110,163)*.74 if w else mix(z,104,148)*.90
             return {hi:t-tuck,lo:1-t,"Hips":tuck}
-        x=s*(37 if w else 36)
         def rings(key,ink,rows,e=.86):
             m.loft(key,ink,[(s*cx,y,z,a,b) for z,cx,y,a,b in rows],e)
         if w:
@@ -385,6 +463,14 @@ def limbs(m):
         m.oval(shoe,"a8452a",(43*s,-28,18),(25,18,13),.72)
         m.oval(lo,LEATHER,(39*s,-21,41),(21,4,5),.71)
         m.oval(lo,GOLD,(57*s,-15,41),(5,4,5),.68)
+        # Deep welt, folded cuff, ochre lining and brass stud.
+        rings(lo,"35172e",[(45,38,0,25,25),(50,38,0,28,30),(54,38,0,28,30)],.72)
+        rings(lo,"f3a846",[(69,37,0,30,31),(76,37,0,30,31)],.72)
+        m.oval(shoe,"c0612b",(44*s,-38,21),(17,10,6),.61)
+        m.oval(shoe,GOLD,(s*59,-27,28),(5,6,6),.68)
+        # Pull the shins in under the hips and trim the toe volume.
+        if not w:
+            m.verts=[(x*.95-s*2.*mix(z,142,60),y,.94*z+6*mix(z,0,110)) for x,y,z in m.verts]
         m.finish()
 
         m.start("Sleeve and hand"+side)
@@ -411,9 +497,12 @@ def limbs(m):
             sleeve(fore,GOLD,[(160,67,-2,17,18.5),(164,67,-2,17,18.5)])
         # Fingers sit within the open cuff, with a separate raised thumb.
         m.oval(hand,skin,(s*70,-10,129+dz),(14,17,14),.75)
-        if not w:
-            m.oval(hand,BOOT,(s*71,-8,136),(16,18,14),.7)
+        m.oval(hand,BOOT,(s*71,-8,136+dz),(16,18,14),.7)
+        m.oval(fore,BUCKLE,(s*69,-5,148+dz),(20,20,16),.72)
+        m.oval(fore,GOLD,(s*72,-25,148+dz),(6,3,6))
         m.oval(hand,skin,(s*62,-22,133+dz),(7,9,9),.83)
+        if w:
+            m.oval(hand,BOOT,(s*70,-10,130+dz),(15,17,14),.76)
         for j in range(3):
             m.oval(hand,skin,(s*(65+5*j),-22,125+dz),(4,5,6),.82,n=10,steps=6)
         m.finish()
@@ -435,36 +524,58 @@ def uniform(m):
     hip="Hips"
     m.start("Pleated dress" if w else "Tunic and turnbacks")
     if w:
-        m.loft(cloth,"146472",[(0,0,185,44,35),(0,0,208,42,32),
-            (0,0,241,48,33),(0,0,264,49,32),(0,0,282,29,24)])
+        # Fitted linen under the open mantle. A continuous curved front
+        # gives the bodice a dart on each side above the cinched waist.
+        panels=[]
+        for z,width,depth,fullness in [(185,43,36,0),(207,40,34,1),
+                (218,42,35,8),(231,48,37,20),(243,50,37,29),
+                (251,51,36,24),(264,49,34,16),(276,41,31,6),(282,29,24,1)]:
+            row=[]
+            for j in range(48):
+                a=2*pi*j/48
+                x=width*cos(a)
+                dart=.80+.21*exp(-((abs(x)-18)/13)**2)
+                row.append((x,depth*sin(a)-fullness*max(0,-sin(a))*dart,z))
+            panels.append(row)
+        m.solid(panels,cloth,"144256")
+        for s in (-1,1):
+            m.sweep(cloth,"116576",[(s*24,-30,208,4,2),(s*24,-38,220,6,3),
+                    (s*23,-53,236,9,4),(s*18,-59,246,10,4),(s*20,-48,260,7,4)])
+        m.sweep(cloth,GOLD,[(0,-42,216,2),(0,-53,231,3),(0,-58,243,2.5),(0,-53,257,2)])
         def drape(x,y,z):
-            t=mix(186-z,0,70)*.89
+            t=mix(186-z,0,70)*.32
             l=mix(x,-11,11)
             return {hip:1-t,"UpperLeg.L":t*l,"UpperLeg.R":t*(1-l)}
-        m.loft(drape,SEA,[(0,0,z,a,b) for z,a,b in [(118,63,53),(130,64,53),(156,55,44),
+        m.loft(drape,SEA,[(0,0,z,a,b) for z,a,b in [(109,68,54),(130,66,53),(156,57,44),
                      (188,43,35),(204,40,33)]],.94,60,.062)
-        m.loft(drape,GOLD,[(0,0,116,63,52),(0,0,118,65,54),(0,0,129,65,54),
-                  (0,0,131,64,53)],.94,60,.062)
-        for a in (-.62,0,.62):
-            m.sweep(drape,"154754",[(sin(a)*r,-cos(a)*d,z,b,1.7)
-                for z,r,d,b in [(130,67,56,2.4),(155,59,47,3.1),(193,43,36,1.2)]])
+        m.loft(drape,GOLD,[(0,0,106,68,54),(0,0,108,70,56),(0,0,118,69,56),
+                  (0,0,119,68,55)],.94,60,.062)
+        for j in range(12):
+            a=j*pi/6
+            def pleat(tone,offset,radius):
+                t=a+offset
+                m.sweep(drape,tone,[(sin(t)*r,-cos(t)*d,z,b*radius,2)
+                    for z,r,d,b in [(119,72,59,4.2),(154,61,49,4.5),(195,45,37,1.8)]],
+                    (sin(t),-cos(t),0))
+            pleat("122c42",0,1)
+            pleat("49aba0",.16,.86)
     else:
-        m.loft(cloth,"135369",[(0,0,128,54,41),(0,0,138,51,40),(0,0,164,38,32),
+        m.loft(cloth,"135369",[(0,0,140,54,41),(0,0,148,51,40),(0,0,164,38,32),
                    (0,0,198,42,35),(0,0,227,48,35),(0,0,240,42,30),(0,0,252,24,24)])
-        m.loft(cloth,"df8b33",[(0,0,124,53,40),(0,0,127,55,42),(0,0,135,53,41)])
+        m.loft(cloth,"df8b33",[(0,0,136,53,40),(0,0,139,55,42),(0,0,145,53,41)])
         m.sweep(cloth,MILK,[(0,-41,139,9,3),(0,-33,168,10,4),
                                (0,-35,212,13,4),(0,-29,242,14,5)])
         for s in (-1,1):
-            m.sweep(cloth,"1a6876",[(s*25,-35,126,14,7),(s*21,-30,155,11,6),
+            m.sweep(cloth,"1a6876",[(s*25,-35,138,14,7),(s*21,-30,155,11,6),
                     (s*21,-30,211,12,7),(s*25,-23,237,13,7)])
-            m.sweep(cloth,GOLD,[(s*14,-41,126,4,2),(s*26,-39,129,4,2),(s*38,-33,136,4,2)])
+            m.sweep(cloth,GOLD,[(s*14,-41,138,4,2),(s*26,-39,141,4,2),(s*38,-33,148,4,2)])
         for z in (199,222):
             m.oval(chest,GOLD,(-22,-38,z),(5.6,4,6))
     waist=202 if w else 165
     m.loft(hip,BOOT,[(0,0,waist+h,a,b) for h,a,b in [(-12,42,36),(-10,45,40),(9,45,40),(11,42,36)]],.84)
     m.loft(hip,"8a3925",[(0,0,waist-5,45.4,40.6),(0,0,waist+6,45.4,40.6)],.84)
-    m.oval(hip,GOLD,(6,-41,waist),(16,6,13),.35)
-    m.oval(hip,BOOT,(6,-46,waist),(10,3,7),.33)
+    m.oval(hip,GOLD,(6,-42,waist),(19,7,15),.35)
+    m.oval(hip,BOOT,(6,-49,waist),(10,4,7),.33)
     m.oval(hip,SUN,(13,-48,waist),(6,2,1.9))
     # A continuous diagonal baldric passes over the left shoulder.
     m.sweep(cloth,"863922",[(x,y,z+(32 if w else 0),width,4) for x,y,z,width in [
@@ -477,6 +588,10 @@ def uniform(m):
         m.oval(hip,LEATHER,(-54,-54,153),(27,9,23),.6)
         m.oval(hip,"c46932",(-54,-60,165),(26,9,12),.54)
         m.oval(hip,GOLD,(-54,-69,159),(6,3,7),.46)
+        m.sweep(cloth,BUCKLE,[(-49,-49,177,10,4),(-16,-50,216,11,4),
+                (7,-65,238,11,5),(24,-62,251,11,4),(39,-33,268,10,5)],e=.57)
+        m.sweep(cloth,"dd8935",[(-49,-53,177,6,3),(-16,-55,216,6,3),
+                (7,-74,238,6,3),(24,-69,251,6,3),(39,-36,268,6,3)],e=.57)
     else:
         m.oval(chest,GOLD,(23,-42,218),(6,3,6))
     m.finish()
@@ -485,22 +600,53 @@ def mantle(m):
     h="Chest"
     if m.wren:
         m.start("Shoulder mantle and brooch")
-        m.loft(h,SEA,[(0,0,230,87,48),(0,0,240,86,47),(0,0,254,76,44),
-            (0,0,271,56,39),(0,0,286,27,29)],.94,40)
-        m.loft(h,GOLD,[(0,0,224,87,47),(0,0,227,90,49),(0,0,237,89,49),
-            (0,0,239,87,48)],.92,40)
+        # Cut the mantle away from the centre front. The two wings lift
+        # over the bust and fall to a gold-edged point at the back.
+        def cape(hem):
+            rings=[]
+            for level in ([0,4,12,13] if hem else [6,17,32,46,58]):
+                ring=[]
+                for j in range(64):
+                    a=j*pi/32
+                    edges=max(0.,-sin(a))**5
+                    point=max(0.,sin(a))**7
+                    opening=edges*(1-level/61)
+                    radius=1.025 if hem else 1.
+                    x=radius*(86-58*(level/60)**1.65)*cos(a)
+                    y=radius*(49-21*(level/60)**1.7+11*opening)*sin(a)
+                    z=224+level+41*opening-23*point*(1-level/61)
+                    ring.append((x,y,z))
+                rings.append(ring)
+            m.solid(rings,h,GOLD if hem else SEA)
+        cape(False)
+        cape(True)
+        for s in (-1,1):
+            m.sweep(h,"409e9c",[(s*5,51,222,3,2),(s*20,48,239,4,2),
+                      (s*6,48,256,4,2),(0,46,257,2,2)],(0,1,0))
+            m.sweep(h,DARK,[(s*23,49,226,3),(s*38,45,245,4),
+                      (s*60,35,238,3),(s*76,25,240,2)],(0,1,0))
         m.loft(h,MILK,[(0,0,266,37,38),(0,0,278,48,42),(0,0,289,43,39),
                       (0,0,295,36,32)],.89)
         for s in (-1,1):
             m.sweep(h,MILK,[(s*2,-41,266,7,6),(s*18,-38,272,11,8),
                             (s*33,-25,281,11,9),(s*38,2,289,7,7)])
-            m.sweep(h,GOLD,[(s*6,-44,265,4,3),(s*26,-47,246,6,4),
-                             (s*51,-41,233,6,4),(s*74,-28,230,5,4)])
-        m.sweep(h,"81422c",[(13,-45,257,8,4),(4,-51,239,8,4),(-11,-51,221,7,4)],e=.61)
+            m.sweep(h,GOLD,[(s*6,-61,266,4,3),(s*26,-55,252,6,4),
+                             (s*51,-41,237,6,4),(s*74,-28,230,5,4)])
         m.sweep(h,"854025",[(34,13,279,6,4),(24,34,271,8,4),(0,49,241,8,4),(-14,48,224,8,4),(-28,37,209,8,4),(-42,18,193,8,4)])
-        m.oval(h,BUCKLE,(0,-46,264),(16,8,16))
-        m.oval(h,GOLD,(0,-52,264),(13,7,13))
-        m.oval(h,SUN,(-2,-58,267),(7,3,7))
+        m.oval(h,BUCKLE,(17,-57,263),(19,10,18))
+        m.oval(h,GOLD,(17,-64,263),(15,8,15))
+        m.oval(h,SUN,(15,-70,267),(7,4,7))
+        # Two travelling folds use the same animated chains as the scarf.
+        for k,(key,n) in enumerate([("Scarf",6),("Fold",4)]):
+            def silk(x,y,z):
+                q=mix(262-z,0,75+9*k)*(n-1)
+                return {key+str(index):max(0.,1-abs(q-index)) for index in range(n)}
+            side=1-2*k
+            path=[(side*27,26,262,11,7),(side*35,42,243,23,7),
+                  (side*32,53,224,24,7),(side*23,68,197-7*k,17,6),
+                  (side*13,81,178-7*k,2,2)]
+            m.sweep(silk,SEA,path,(0,1,0),e=.76)
+            m.sweep(silk,"53b8a8",[(x,y+6,z,r*.27,3) for x,y,z,r,d in path],(0,1,0))
         m.finish()
     else:
         m.start("Scarf and knot")

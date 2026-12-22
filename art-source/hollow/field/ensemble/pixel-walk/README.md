@@ -29,6 +29,18 @@ Omit `--movie` and the FFmpeg step for a quick check with just the sheets, still
 ## How the two sides are made
 
 - The left side reads the existing `kestrel-walk.png` and `field/places/wren.png` through `Motion.cell`. Godot copies the 24 walk frames out of each 22-column atlas. No colour pass runs on these pixels.
-- The right side instances the two skinned GLBs in `field/residents`. Godot seeks the 36-bone rigs to the corresponding frame of `Walk`. It renders all eight angles together with a 22° orthographic camera at 32 pixels per world unit. The shader shades vertex colours in stepped ramps. The field renderer’s `resolve.gdshader` reduces the 3× render to the sprite grid and inks the edges.
-- To make the eyes legible, the preview turns the head 31.5° toward the viewer in profile and 12° on the front diagonals. It lifts the face by 11° from east through south to west and snaps head details to the pixel grid. The body keeps its compass heading. These adjustments only apply during the render.
+- The right side instances the two skinned GLBs in `field/residents`. Godot seeks the 36-bone rigs to the corresponding frame of `Walk`. It renders all eight angles together with a 22° orthographic camera at 32 pixels per world unit. [Walk ink](walk-ink.gdshader) maps the actual surface normals and vertex colours to stepped ramps. [Pixel edges](pixel-edges.gdshader) resolves the 3× render with a dark plum silhouette, heavier seams and coverage checks for fine eye detail. It quantizes the result to 48 field swatches from the Aseprite artwork.
+- [The Blender sculpt](../../../../../art-previews/hollow/field/ensemble/tracing/sculpt.png) shows the underlying geometry. Kestrel has hooked locks, a more open fringe and slimmer boots. Wren has a woven braid, fitted bodice, open mantle, pleated skirt and a raised diagonal strap. Both have sculpted eye whites, irises, lids and brows.
+- The pixel pass uses one head pose per direction and a narrower stance during the walk. It mirrors selected head views, hides the far eye on oblique views and turns Wren’s satchel toward the viewer for west and southwest. The braid swings about the hair tie and the rear views gather the mantle behind the shoulders. These choices follow the drawings and apply only to this camera. The [continuous turn](../../../../../art-previews/hollow/field/ensemble/tracing/lead-trace.mp4) keeps the original sides and motion throughout.
 - The exported PNGs contain 32-bit RGBA pixels. Each 64 × 64 cell uses (32, 56) as its ground anchor. Each row holds one complete walk cycle from frame 0 through 23. Rows run north, northeast, east, southeast, south, southwest, west and northwest. Godot plays back both sets with nearest-neighbour filtering.
+
+## Registration check
+
+After capture the tool measures the intersection of the two opaque silhouettes divided by their union in each 64 × 64 cell. It averages the 24 scores per heading and the eight headings per character. Transparent background pixels contribute nothing. A mean at or below 80% or a heading at or below 73% fails the check.
+
+| Mean silhouette overlap | Previous walk | Revised walk |
+| --- | ---: | ---: |
+| Kestrel | 75.34% | 82.41% |
+| Wren | 74.20% | 83.97% |
+
+These numbers measure shape and placement only. With the stricter requirement that all four RGBA channels agree at the same coordinate, the averages over the same visible union are 13.2% for Kestrel and 8.0% for Wren. The render still differs from the drawings in individual locks, eye highlights, skirt folds and fabric motion. The fixed front, back and side drawing checks in [the Blender study](../tracing/README.md) use a separate camera and a standing pose. Mean overlap there fell from 82.4% to 80.4% for Kestrel and from 77.1% to 76.1% for Wren.
