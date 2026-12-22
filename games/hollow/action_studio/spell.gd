@@ -32,6 +32,8 @@ var plane: Node2D
 var phase := 0.0
 var hand := Vector2.ZERO
 var release := Vector2.ZERO
+# Optional local target for directed field casts. The studio uses free flight.
+var target := Vector2.INF
 var rise := 0.0
 var aim := Vector2.RIGHT
 var side := 1
@@ -199,7 +201,8 @@ func cast() -> void:
     var u := minf(t / 0.82, 1)
     var fade := 1.0 - smoothstep(0.75, 1, t)
     var normal := aim.orthogonal().normalized() * size_factor
-    var tip := release + aim * 60 * u
+    var flight := aim * 60.0 if target == Vector2.INF else target - release
+    var tip := release + flight * u
     var hot := shift(Color("ffca37"))
     var power := size_factor * fade
     wash(tip, 17 * size_factor, tint, fade)
@@ -224,6 +227,9 @@ func cast() -> void:
                 var a := sin(i*2.7) * 0.57
                 var v := (aim * cos(a) + normal * sin(a)) * (36 + 30 * fposmod(i * 0.619, 1))
                 var p := release + t * v + Vector2.DOWN * 10 * t * t
+                if target != Vector2.INF:
+                    p = tip + (v-aim*48) * sin(PI*u) * 0.63
+                    v = flight.normalized() * 46
                 line(p - v * 0.1, p - v * 0.23, Color(tint, fade * 0.62))
                 line(p, p - v * 0.1, Color(core, fade))
                 if i % 3 == 0 and fade > 0.2:

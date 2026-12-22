@@ -5,6 +5,7 @@ render_mode unshaded, blend_disabled;
 // every character, roofs of leaves and both decks. The HUD is drawn later.
 uniform sampler2D world : hint_screen_texture, filter_nearest, repeat_disable;
 uniform vec2 origin;
+uniform float world_step = 1.;
 uniform float clock;
 uniform vec4 sources[4]; // ground x, y, radius, intensity
 uniform vec3 sky; // night, twilight, horizontal projection
@@ -26,7 +27,7 @@ float noise2(vec2 p) {
 }
 
 void fragment() {
-    vec2 p=floor(origin+SCREEN_UV/SCREEN_PIXEL_SIZE);
+    vec2 p=floor(origin+SCREEN_UV/SCREEN_PIXEL_SIZE*world_step);
     vec3 paint=texture(world,SCREEN_UV).rgb;
     float t=clock;
     // Canopy gaps break up the cloud shadow. All samples use field coordinates

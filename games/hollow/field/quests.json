@@ -24,20 +24,21 @@
       {"id":"hide","site":"cover","verb":"Hide beneath the roots","goal":"Take cover by the roots west of the oak junction.","note":"A sentry searches the clearing. He passes an old pack beside a rolled blanket."},
       {"id":"pack","site":"pack","verb":"Search the pack","goal":"Search the abandoned pack at Ember Camp.","note":"Wren’s torn sleeve and a short sword lay under the flap. A bare footprint points east towards water."},
       {"id":"sentry","site":"sentry","verb":"Observe the sentry","goal":"Cross the western rope bridge. Watch the sentry at the gate.","note":"Every time the bridge creaks he looks towards the falls."},
-      {"id":"path_open","site":"pass","verb":"Slip past the sentry","goal":"Wait for the sentry to turn, then slip through the west gate.","note":"The bridge creaks. I slip through and follow the tracks into the forest.","to":"forest_path"},
+      {"id":"path_open","site":"pass","verb":"Pass the sentry","goal":"Watch his eyes at the west gate. Choose a quiet crossing or distract him with Evocation.","note":"The bridge creaks. I slip through and follow the tracks into the forest.","to":"forest_path",
+       "crossing":{"methods":["Sneak past","Evocation"],"hint":"Study the ember in the Lost Court or restore Ridge Beacon.","sources":["altar","beacon_done"],"cast_note":"A spark catches in the west brazier. While the sentry shields his eyes, I slip into the forest.","return_note":"Once more through the gate. The forest road lies ahead."}},
       {"id":"patrol","site":"patrol","verb":"Read the patrol tracks","goal":"Trace the riders up the winding cart road.","note":"Two patrols meet at the camp road. A pause between them would be enough. The north road runs to Bellhollow."},
       {"id":"town","site":"village","verb":"Enter Bellhollow","goal":"Take the north fork to Bellhollow. Ask at the watch about quiet footwork.","note":"The watch trains by the north wall. The market leads to the archive and the herbalist.","to":"village_bellhollow"},
       {"id":"quiet_steps","site":"serah","verb":"Learn quiet footwork","goal":"Ask Serah at the watch yard how to pass the patrol.","note":"Serah shows me how to test the ground with my toes before I put my weight down."},
       {"id":"infiltrate","site":"camp","verb":"Take the covered path","goal":"Return to Forest Path. Take the eastern track between patrols.","note":"I slip between the watchtowers. Beyond the fire, two red pennants mark the gate to the captain’s court.","to":"bandit_camp"},
       {"id":"orders","site":"tent","verb":"Search the command tent","goal":"Go north past the fire. Check the papers in the captain’s red pavilion.","note":"A signed delivery order names the tower. A sketch shows a lock with three cut marks."},
       {"id":"tower","site":"delivery","verb":"Follow the delivery trail","goal":"Follow the cart road east to the loading track.","note":"The gate has no keyhole. Three cuts run from the hinge into the stone.","to":"wizard_tower_outer"},
-      {"id":"copy_lock","site":"lock","verb":"Take a rubbing","goal":"Copy the cuts beside the tower door.","note":"I need the words on the stones in the Hollow. Sema keeps the old scrolls in Bellhollow."},
+      {"id":"copy_lock","pose":"Write","site":"lock","verb":"Take a rubbing","goal":"Copy the cuts beside the tower door.","note":"I need the words on the stones in the Hollow. Sema keeps the old scrolls in Bellhollow."},
       {"id":"counterstroke","site":"sema","verb":"Compare the rubbing","goal":"Take the rubbing to Sema in Bellhollow.","note":"Sema turns my rubbing sideways. Release runs back towards the hinge.","needs":["release"],"blocked":"Learn the three words at the Hollow stones. Start with Sema at the archive."},
-      {"id":"open_gate","site":"hinge","verb":"Trace the counterstroke","goal":"Return to the tower and trace Release at the hinge.","note":"The lock loosens. Beyond the door, Wren lies on the stone table.","to":"wizard_tower_inner"},
+      {"id":"open_gate","pose":"Glyphs","variant":2,"site":"hinge","verb":"Trace the counterstroke","goal":"Return to the tower and trace Release at the hinge.","note":"The lock loosens. Beyond the door, Wren lies on the stone table.","to":"wizard_tower_inner"},
       {"id":"screening","site":"records","verb":"Read the intake record","goal":"Inspect the records to the left of the table.","note":"Vane chose a living anchor. Wren will bear the force of the returning current."},
       {"id":"authorization","site":"records","verb":"Find the signed order","goal":"Look for the authorization beneath the intake sheet.","note":"Vane signed for a second feed. His calculations allow for only one."},
-      {"id":"glyph_copy","site":"rings","verb":"Trace the outer ring","goal":"Compare the inlet and the return on the far side of the chamber.","note":"The two grooves meet at Wren’s wrist. A slate copy could show Vane where the second current goes."},
-      {"id":"witness","site":"anchor","verb":"Fit the slate witness","goal":"Set a slate witness beside the anchor and braid the two readings.","note":"The witness splits as the current doubles back. Now Vane can see what the return will do.","needs":["fusion_done","slate_done"],"blocked":"Restore the beacon, mill and quarry marker. Compare the scrolls in the bandit camp."},
+      {"id":"glyph_copy","pose":"Write","site":"rings","verb":"Trace the outer ring","goal":"Compare the inlet and the return on the far side of the chamber.","note":"The two grooves meet at Wren’s wrist. A slate copy could show Vane where the second current goes."},
+      {"id":"witness","pose":"ManaFusion","site":"anchor","verb":"Fit the slate witness","goal":"Set a slate witness beside the anchor and braid the two readings.","note":"The witness splits as the current doubles back. Now Vane can see what the return will do.","needs":["fusion_done","slate_done"],"blocked":"Restore the beacon, mill and quarry marker. Compare the scrolls in the bandit camp."},
       {"id":"rescued","site":"vane","verb":"Show Vane the proof","goal":"Bring the split witness to Vane beside the table.","note":"Vane breaks the return stroke and lifts the bindings. Wren squeezes my hand. We leave the table together."}
     ]
   },
@@ -58,9 +59,9 @@
     "steps": [
       {"id":"spring","site":"spring","verb":"Fill both flasks","goal":"Read the print by Cold Spring and fill both flasks.","note":"Water will lift the old chalk without scratching the stone."},
       {"id":"thorns","site":"thorns","verb":"Slip beneath the vines","goal":"Use both prints to follow the thorn trail northwest of the oak.","note":"A narrow passage opens into the Lost Court."},
-      {"id":"join","site":"slate","verb":"Repair the slate chip","goal":"Test the joining stroke on the broken stone east of the mosaic.","note":"The split draws shut. The shallow cut means Join."},
-      {"id":"hold","site":"stone","verb":"Wash the shallow cuts","goal":"Use spring water on the central mosaic.","note":"Water clears a second line. Hold keeps the two edges together."},
-      {"id":"release","site":"rune","verb":"Trace the return stroke","goal":"Climb the stairs and read the far side of the altar.","note":"Join, Hold, Release. The third stroke runs along the back of the stone."}
+      {"id":"join","pose":"Glyphs","variant":1,"site":"slate","verb":"Repair the slate chip","goal":"Test the joining stroke on the broken stone east of the mosaic.","note":"The split draws shut. The shallow cut means Join."},
+      {"id":"hold","pose":"Glyphs","variant":0,"site":"stone","verb":"Wash the shallow cuts","goal":"Use spring water on the central mosaic.","note":"Water clears a second line. Hold keeps the two edges together."},
+      {"id":"release","pose":"Glyphs","variant":3,"site":"rune","verb":"Trace the return stroke","goal":"Climb the stairs and read the far side of the altar.","note":"Join, Hold, Release. The third stroke runs along the back of the stone."}
     ]
   },
   "charcoal": {
@@ -117,7 +118,7 @@
       {"id":"scroll_life_study","site":"witch","verb":"Watch the hare","goal":"Watch the hare.","note":"The wound still pulses when the witch releases the thread. I need fresh pulse-root."},
       {"id":"scroll_life_material","site":"spring_bank","verb":"Lift a fresh pulse-root","goal":"Lift a fresh pulse-root at Cold Spring.","note":"The root quivers in my palm. It will take a light touch."},
       {"id":"scroll_life_trial","site":"hare","verb":"Untie the thread","goal":"Return to Witch’s Clearing. Untie the thread.","note":"The knot comes loose without disturbing the hare.","trial":{"prompt":"Which pulse will you follow?","options":["The witch’s casting hand","The hare’s injured foot"],"answer":1,"lesson":"The thread jerks as the witch lifts her hand. The injured foot still beats to its own rhythm.","clue":"scroll_life_study"}},
-      {"id":"life_done","site":"hare","verb":"Read the living thread","goal":"Read the living thread.","note":"The hare puts weight on the foot. The pulse stays with the living creature."}
+      {"id":"life_done","pose":"Life","site":"hare","verb":"Read the living thread","goal":"Read the living thread.","note":"The hare puts weight on the foot. The pulse stays with the living creature."}
     ]
   },
   "scroll_evocation": {
@@ -128,7 +129,7 @@
       {"id":"scroll_evocation_study","site":"beacon","verb":"Inspect the dark lamp","goal":"Inspect the dark lamp.","note":"Soot coats the south vane. The service mark points north."},
       {"id":"scroll_evocation_material","site":"watchkeeper","verb":"Collect spare fireglass","goal":"Collect spare fireglass at Bellhollow.","note":"The watchkeeper hands me the last clear pane."},
       {"id":"scroll_evocation_trial","site":"vane_arm","verb":"Adjust the vanes","goal":"Return to Ridge Beacon. Adjust the vanes.","note":"The light sweeps the road and holds through the first gust.","trial":{"prompt":"Which vane will you open?","options":["The clean north vane","The soot-black vane"],"answer":0,"lesson":"The beam washes over bare scree. Under the lid, the service mark points north.","clue":"scroll_evocation_study"}},
-      {"id":"beacon_done","site":"vane_arm","verb":"Hold the flame steady","goal":"Hold the flame steady.","note":"A lantern answers from the watch wall. The beacon is burning again."}
+      {"id":"beacon_done","pose":"Evocation","variant":0,"site":"vane_arm","verb":"Hold the flame steady","goal":"Hold the flame steady.","note":"A lantern answers from the watch wall. The beacon is burning again."}
     ]
   },
   "scroll_manaControl": {
@@ -139,7 +140,7 @@
       {"id":"scroll_manaControl_study","site":"wheel","verb":"Trace both channels","goal":"Trace both channels.","note":"The intake stays steady. A willow wedge would hold the return open."},
       {"id":"scroll_manaControl_material","site":"birch","verb":"Shape a willow wedge","goal":"Shape a willow wedge at the Hollow birch.","note":"A dry willow branch makes a snug brace."},
       {"id":"scroll_manaControl_trial","site":"race","verb":"Set the willow wedge","goal":"Return to Old Mill. Set the willow wedge.","note":"The side channel takes the excess. The sacks stay dry.","trial":{"prompt":"Where will you set the wedge?","options":["Shut the intake","Brace the return"],"answer":1,"lesson":"The wheel slows, but the sack still gets wet. I need to drain the return channel.","clue":"scroll_manaControl_study"}},
-      {"id":"mill_done","site":"race","verb":"Measure a full circuit","goal":"Measure a full circuit.","note":"The mill wheel keeps an even beat. I can trace the return without losing the inlet."}
+      {"id":"mill_done","pose":"ManaControl","site":"race","verb":"Measure a full circuit","goal":"Measure a full circuit.","note":"The mill wheel keeps an even beat. I can trace the return without losing the inlet."}
     ]
   },
   "scroll_magitek": {
@@ -150,7 +151,7 @@
       {"id":"scroll_magitek_study","site":"relay","verb":"Trace the crossed wire","goal":"Trace the crossed wire.","note":"A scorch joins the two contacts. Poll keeps a three-notch spare."},
       {"id":"scroll_magitek_material","site":"poll","verb":"Fetch a new contact","goal":"Fetch a new contact at Poll’s forge.","note":"The new contact fits the width of the ferry line."},
       {"id":"scroll_magitek_trial","site":"ferry","verb":"Fit the contact","goal":"Return to Birch Bell Relay. Fit the contact.","note":"The ferry hammer lifts. The flood bell stays still.","trial":{"prompt":"Where should the return go?","options":["A separate line","The near bell contact"],"answer":0,"lesson":"The flood hammer lifts twice. The ferry return needs its own line.","clue":"scroll_magitek_study"}},
-      {"id":"relay_done","site":"ferry","verb":"Test the two calls","goal":"Test the two calls.","note":"Each hammer answers only its own call. The landing is safe again."}
+      {"id":"relay_done","pose":"Magitek","site":"ferry","verb":"Test the two calls","goal":"Test the two calls.","note":"Each hammer answers only its own call. The landing is safe again."}
     ]
   },
   "scroll_transmutation": {
@@ -161,7 +162,7 @@
       {"id":"scroll_transmutation_study","site":"marker","verb":"Read the fractured edge","goal":"Read the fractured edge.","note":"The maker’s mark runs across the grain. A fresh flake will show where to cut."},
       {"id":"scroll_transmutation_material","site":"waterline","verb":"Pick a pale-veined flake","goal":"Pick a pale-veined flake at Cold Spring.","note":"The flake splits cleanly across the seam."},
       {"id":"scroll_transmutation_trial","site":"bench","verb":"Cut the sample","goal":"Return to Slate Quarry. Cut the sample.","note":"The slate changes around the impression. The shallow cut holds.","trial":{"prompt":"How will you cut the sample?","options":["Along the polished face","Across the seam"],"answer":1,"lesson":"The polished face comes away clean. The stamp lies buried in the grain beneath it.","clue":"scroll_transmutation_study"}},
-      {"id":"slate_done","site":"bench","verb":"Restore the maker’s mark","goal":"Restore the maker’s mark.","note":"The stamp survives the second pass. I can shape a slate witness without erasing its mark."}
+      {"id":"slate_done","pose":"Transmutation","site":"bench","verb":"Restore the maker’s mark","goal":"Restore the maker’s mark.","note":"The stamp survives the second pass. I can shape a slate witness without erasing its mark."}
     ]
   },
   "scroll_manaFusion": {
@@ -173,7 +174,7 @@
       {"id":"scroll_manaFusion_study","site":"rack","verb":"Read the witness marks","goal":"Read the witness marks.","note":"A scorched dot ends one slip. The other shows a channel cut before the flame."},
       {"id":"scroll_manaFusion_material","site":"slips","verb":"Gather witness slips","goal":"Gather witness slips at the bandit camp.","note":"I take two clean slips from the supply rack."},
       {"id":"scroll_manaFusion_trial","site":"seal","verb":"Braid the two workings","goal":"Return to Charcoal Ring. Braid the two workings.","note":"The spark passes through the channel without burning the first slip.","trial":{"prompt":"Which working comes first?","options":["Cut a return channel","Strike a spark"],"answer":0,"lesson":"The first slip chars before the second can take the spark. I need a return path first.","clue":"scroll_manaFusion_study"}},
-      {"id":"fusion_done","site":"seal","verb":"Hold the double braid","goal":"Hold the double braid.","note":"Two strokes return together. The slips carry the same mark. I can now braid the readings."}
+      {"id":"fusion_done","pose":"ManaFusion","site":"seal","verb":"Hold the double braid","goal":"Hold the double braid.","note":"Two strokes return together. The slips carry the same mark. I can now braid the readings."}
     ]
   }
 }

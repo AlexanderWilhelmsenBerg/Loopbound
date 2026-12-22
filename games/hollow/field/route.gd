@@ -3,6 +3,7 @@ extends RefCounted
 ## trestle the same plan position has two independently connected floors.
 
 const Journey := preload("res://field/journey.gd")
+const Gate := preload("res://field/west_gate.gd")
 const SEARCH_TIME := 2.75
 const Motion := preload("res://motion.gd")
 const MASK := preload("res://field/surfaces.png")
@@ -20,7 +21,7 @@ const SITES := {
     "oak": [Vector2(1930,1262), 54.0, "Listen at the oak"],
     "thorns": [Vector2(1568,794), 52.0, "Inspect the thorns"],
     "watch": [Vector2(1157,1140), 60.0, "Read the boot prints"],
-    "sentry": [Vector2(450,951), 62.0, "Observe the sentry"],
+    "sentry": [Gate.POST, 62.0, "Observe the sentry"],
     "altar": [Vector2(1144,320), 62.0, "Study the ember"],
     "chest": [Vector2(1523,467), 57.0, "Open the chest"],
     "return": [Vector2(1098,718), 50.0, "Return through the thorns"],
@@ -42,6 +43,8 @@ var discoveries: Dictionary:
 var accumulator := 0.0
 var blocked := false
 var action := ""
+var pending: Dictionary = {}
+var gate: Gate
 var action_time := 0.0
 var approach := PackedVector2Array()
 var distance_run := 0.0
@@ -51,6 +54,11 @@ func _init() -> void:
 
 func in_hollow() -> bool:
     return journey.area==Journey.HOLLOW
+
+func has_partner() -> bool:
+    if journey.area=="orchard_row":
+        return "walk_with_wren" in discoveries and "raid" not in discoveries
+    return "rescued" in discoveries and journey.area in [Journey.HOLLOW,"forest_path","wizard_tower_inner"]
 
 func travel(area: String) -> void:
     arrive(journey.enter(area),0)
@@ -218,9 +226,23 @@ func tick_action(dt: float) -> String:
             approach.resize(approach.size()-1)
         if approach.is_empty():
             accumulator = 0.0
-            heading = 0 if action=="pack" else 1
+            heading = 1 if action=="chest" else 0
         return ""
     action_time += dt
+    if gate:
+        if action_time < gate.duration(): return ""
+        var replay: bool = pending.id in discoveries
+        var note: String = pending.crossing.return_note if replay else pending.note
+        if not replay:
+            journey.complete(pending)
+        travel(pending.to)
+        return note
+    if not pending.is_empty():
+        if action_time < Gate.CAST_TIME: return ""
+        var step := pending
+        action = ""
+        pending = {}
+        return complete_step(step)
     if action_time < (SEARCH_TIME if action=="pack" else 1.65):
         return ""
     var finished := action
@@ -286,12 +308,17 @@ func near() -> String:
             reach = dist
     if not closest.is_empty() or not in_hollow():
         return closest
+    if "sentry" in discoveries and (point.distance_to(journey.sites["pass"])<49 \
+            or point.distance_to(Gate.POST)<=SITES.sentry[1]) \
+            and ("path_open" in discoveries or "pass" in journey.offers()):
+        return "pass"
     for id in SITES:
         if point.distance_to(SITES[id][0]) <= SITES[id][1] and site_available(id):
             return id
     return ""
 
 func verb(id: String) -> String:
+    if id=="pass": return pass_step().verb
     if id not in SITES:
         return journey.offers()[id].verb
     if id == "thorns" and tracking() == 2:
@@ -304,6 +331,8 @@ func verb(id: String) -> String:
 
 func arrive(p: Vector2, direction: int) -> void:
     action = ""
+    gate = null
+    pending = {}
     approach.clear()
     action_time = 0.0
     distance_run = 0.0
@@ -320,10 +349,55 @@ func trial() -> Dictionary:
     if not action.is_empty(): return {}
     return journey.offers().get(near(),{}).get("trial",{})
 
+func pass_step() -> Dictionary:
+    for step in Journey.quests.rescue.steps:
+        if step.site=="pass": return step
+    return {}
+
+# The same map anchor guides the projectile, flame and local light.
+func fire_position(aim := false) -> Vector2:
+    var fire: Dictionary = Journey.areas[journey.area].get("fire",{})
+    if not fire.is_empty():
+        var casting: bool = pending.get("id")==fire.lit_by
+        if (casting and (aim or action_time>=1.20)) or (not aim and fire.lit_by in discoveries):
+            return Journey.location(journey.area,fire.at)
+    return Vector2.INF
+
+func can_cast() -> bool:
+    for mark in pass_step().crossing.sources:
+        if mark in discoveries: return true
+    return false
+
+func begin_pass(answer: int) -> String:
+    if answer not in [0,1] or not in_hollow() or "sentry" not in discoveries \
+            or near()!="pass" or not action.is_empty():
+        return ""
+    if answer==1 and not can_cast():
+        return pass_step().crossing.hint
+    var path := approach_path(Gate.STAND)
+    if path.is_empty():
+        return "I need a little room on the road."
+    arrive(point,heading)
+    action = "pass"
+    gate = Gate.new(answer==1,"rescued" in discoveries)
+    pending = pass_step().duplicate()
+    if gate.magic:
+        pending.note = pending.crossing.cast_note
+    path.reverse()
+    approach = path
+    return ""
+
+func complete_step(step: Dictionary) -> String:
+    journey.complete(step)
+    if step.has("to"):
+        travel(step.to)
+    return step.note
+
 func interact(answer := -1) -> String:
     var id := near()
     if id.is_empty() or not action.is_empty():
         return ""
+    if id=="pass": return begin_pass(answer)
     if id not in SITES:
         var step: Dictionary = journey.offers()[id]
         if not step.has("id"):
@@ -335,10 +409,18 @@ func interact(answer := -1) -> String:
             if answer<0: return ""
             if answer!=step.trial.answer:
                 return step.trial.lesson
-        journey.complete(step)
-        if step.has("to"):
-            travel(step.to)
-        return step.note
+        if step.has("pose"):
+            # Hold this exact offer until the gesture finishes. Some sites
+            # host multiple discoveries with different prerequisites.
+            motion = Motion.new()
+            motion.choose(Motion.IDLE)
+            blocked = false
+            accumulator = 0
+            pending = step
+            action = id
+            action_time = 0
+            return ""
+        return complete_step(step)
     if id=="chest" and id in discoveries:
         return "Only dry moss remains. I took the copper wrist guard."
     if id in STANCES and not discoveries.has(id):
@@ -373,7 +455,7 @@ func field_note(id: String) -> String:
         "watch":
             return "The sentry looks toward the falls each time the bridge creaks."
         "sentry":
-            return "The boot prints end here. The sentry guards the road beyond the Hollow."
+            return "The bridge creaks. He glances towards the falls. I can slip past when he turns."
         "thorns":
             arrive(Vector2(1116,692),0)
             return "A thread catches on the lowest thorn. I lift the vine and find a stone path."

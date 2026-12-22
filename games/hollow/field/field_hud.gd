@@ -1,6 +1,10 @@
 extends Node2D
 ## This layer stays outside the lighting and camera transforms.
 signal action
+signal written
+signal passage(method: int)
+var choosing := false
+var method := 0
 const Route := preload("res://field/route.gd")
 const INK := Color("102235ec")
 const GOLD := Color("ffdd94")
@@ -49,9 +53,76 @@ func toggle_journal() -> void:
         book.open(route,touch)
     elif book.tab==1:
         timeout = 0
+    elif book.trial.is_empty() and route.action.is_empty():
+        written.emit()
     queue_redraw()
     stick = Vector2.ZERO
     finger = -1
+
+func offer_pass() -> void:
+    method = 0
+    choosing = true
+    stick = Vector2.ZERO
+    finger = -1
+    timeout = 0
+    queue_redraw()
+
+func method_box(i: int) -> Rect2:
+    var size := get_viewport_rect().size
+    return Rect2(roundf(size.x/2)-207+i*144,size.y-71,126,38)
+
+func choose_pass(i: int) -> void:
+    method = i
+    if i==1 and not route.can_cast():
+        queue_redraw()
+        return
+    choosing = false
+    if i!=2: passage.emit(i)
+    queue_redraw()
+
+func pass_input(event: InputEvent) -> void:
+    if event is InputEventKey and event.pressed and not event.echo:
+        match event.keycode:
+            KEY_LEFT, KEY_A, KEY_UP, KEY_W: method = posmod(method-1,3)
+            KEY_RIGHT, KEY_D, KEY_DOWN, KEY_S: method = (method+1)%3
+            KEY_E, KEY_ENTER, KEY_SPACE: choose_pass(method)
+            KEY_ESCAPE, KEY_J, KEY_M: choose_pass(2)
+    elif event is InputEventJoypadButton and event.pressed:
+        match event.button_index:
+            JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_UP: method = posmod(method-1,3)
+            JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN: method = (method+1)%3
+            JOY_BUTTON_A: choose_pass(method)
+            JOY_BUTTON_B: choose_pass(2)
+    elif event is InputEventScreenTouch or event is InputEventMouseButton:
+        if event is InputEventMouseButton and event.button_index!=MOUSE_BUTTON_LEFT: return
+        if event.pressed and event.device!=InputEvent.DEVICE_ID_EMULATION:
+            for i in 3:
+                if method_box(i).grow(4).has_point(event.position):
+                    choose_pass(i)
+                    break
+    queue_redraw()
+
+func draw_pass(size: Vector2) -> void:
+    var data: Dictionary = route.pass_step().crossing
+    var can_cast := route.can_cast()
+    box(Rect2(size.x/2-224,size.y-112,448,106))
+    var words := "The sentry looks away each time the bridge creaks."
+    if method==1:
+        words = "Draw him to the west brazier." if can_cast else data.hint
+    elif method==2:
+        words = "Stay in the Hollow."
+    centered(Vector2(size.x/2,size.y-88),words,PAPER,12)
+    for i in 3:
+        var rect := method_box(i)
+        var unavailable := i==1 and not can_cast
+        var label: String = "Back" if i==2 else data.methods[i]
+        if unavailable: label += " (locked)"
+        var color := GOLD if method==i else MINT
+        draw_rect(rect,Color("35555c") if method==i else Color("162938"))
+        draw_rect(rect,color,false,2 if method==i else 1)
+        draw_string(TITLE,rect.position+Vector2(0,25),label,HORIZONTAL_ALIGNMENT_CENTER,126,14 if unavailable else 17,color)
+    if not touch:
+        centered(Vector2(size.x/2,size.y-14),"←  →   Choose      E   Confirm      Esc   Leave",MINT,11)
 
 func pointer(event: InputEvent) -> void:
     var size := get_viewport_rect().size
@@ -214,6 +285,11 @@ func _draw() -> void:
         draw_rect(Rect2(Vector2.ZERO,size),Color("080f1cd6"))
         book.position = (mid-Vector2(300,149)).round()
         draw_rect(Rect2(book.position+Vector2(-4,4),Vector2(608,311)),Color("160c09a6"))
+        return
+    if choosing:
+        draw_pass(size)
+        return
+    if route.performing() and route.gate:
         return
     draw_status()
     draw_guide(size)

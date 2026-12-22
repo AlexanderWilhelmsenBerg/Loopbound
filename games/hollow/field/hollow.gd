@@ -13,6 +13,7 @@ const GROUND := preload("res://field/ground.png")
 const TREE_SHADER := preload("res://field/tree.gdshader")
 const FieldLight := preload("res://field/field_light.gd")
 const Architecture := preload("res://field/architecture.gd")
+var guard_turn := preload("res://field/guard_turn.gd").sheet()
 var village: Architecture
 var stage: Architecture
 const VILLAGERS := preload("res://field/residents/villagers.png")
@@ -31,7 +32,10 @@ var start_at_camp := false
 var follower := Vector2.ZERO
 var wren_motion := Motion.new()
 var wren_heading := 3
-var wren_path: Array[Vector2] = []
+# The trestle and ravine share XY. Breadcrumb Z records the selected floor.
+var wren_path: Array[Vector3] = []
+var wren_upper := false
+var partner := Node2D.new()
 var last_leader := Vector2.ZERO
 var wren_clock := 0.0
 var wren_joined := false
@@ -45,6 +49,7 @@ var deck := Crossing.new()
 var rail := Crossing.new()
 var avatar := Node2D.new()
 var hud := HUD.new()
+var performance := preload("res://field/field_actions.gd").new()
 var camera := Camera2D.new()
 var elapsed := 0.0
 var still := false
@@ -68,6 +73,11 @@ func _ready() -> void:
     add_child(deck)
     add_child(avatar)
     avatar.draw.connect(draw_actor)
+    add_child(partner)
+    partner.draw.connect(draw_partner)
+    performance.lighting = lighting
+    performance.z_index = 3
+    add_child(performance)
     add_child(rail)
     add_cover(cover,4)
     for i in Route.TREES.size():
@@ -90,6 +100,8 @@ func _ready() -> void:
     add_child(layer)
     layer.add_child(hud)
     hud.action.connect(interact)
+    hud.passage.connect(start_pass)
+    hud.written.connect(func(): performance.writing = 2.0)
     hud.book.attempted.connect(show_note)
     hud.route = route
     hud.touch = DisplayServer.is_touchscreen_available() or "--touch" in OS.get_cmdline_user_args()
@@ -127,6 +139,7 @@ func show_area() -> void:
     var key := route.journey.area
     var home := route.in_hollow()
     active_area = key
+    performance.writing = 0.0
     if stage:
         cover.material.set_shader_parameter("buildings",null)
         stage.queue_free()
@@ -174,29 +187,49 @@ func show_area() -> void:
     wren_motion = Motion.new()
     wren_motion.choose(Motion.IDLE)
     wren_path.clear()
+    wren_upper = false
     wren_clock = 0.
     wren_joined = false
     wren_heading = 3
     last_leader = route.point
     follower = route.journey.sites.wren if key=="orchard_row" else route.point+Vector2(33,9)
+    if route.has_partner() and key!="orchard_row":
+        place_follower()
 
-func companion(at: Vector2, texture: Texture2D, src: Rect2, pivot: Vector2) -> void:
+func place_follower() -> void:
+    wren_path.clear()
+    follower = route.point
+    wren_upper = route.upper
+    last_leader = route.point
+    for offset in [Vector2(-28,18),Vector2(38,0),Vector2(28,-19),Vector2(-32,0),
+            Vector2(0,-34),Vector2(0,34),Vector2(0,-21),Vector2(0,21)]:
+        var other: Vector2 = route.point+offset
+        var clear := Route.DECK.has_point(other) if route.upper else not route.segment(route.point,other).is_empty()
+        if clear:
+            follower = other
+            break
+
+func companion(at: Vector2, texture: Texture2D, src: Rect2, pivot: Vector2, canvas: Node2D = self) -> void:
     var feet := at.round()
-    draw_set_transform(feet,0,Vector2(1,.33))
-    draw_circle(Vector2.ZERO,14,Color("17132796"))
-    draw_set_transform(Vector2.ZERO)
-    lighting.cast_shadows(self,feet,feet,texture,src,pivot)
-    draw_texture_rect_region(texture,Rect2(feet-pivot,src.size),src)
+    canvas.draw_set_transform(feet,0,Vector2(1,.33))
+    canvas.draw_circle(Vector2.ZERO,14,Color("17132796"))
+    canvas.draw_set_transform(Vector2.ZERO)
+    lighting.cast_shadows(canvas,feet,feet,texture,src,pivot)
+    canvas.draw_texture_rect_region(texture,Rect2(feet-pivot,src.size),src)
 
-func draw_wren(at: Vector2) -> void:
+func projected_follower() -> Vector2:
+    return follower + Vector2.DOWN*Route.sag(follower.x) if wren_upper else follower
+
+func draw_partner() -> void:
+    draw_wren(projected_follower(),partner)
+
+func draw_wren(at: Vector2, canvas: Node2D = self) -> void:
+    if performance.leads[1].visible: return
     var cell := Motion.cell(wren_motion.pose(),wren_heading)
-    companion(at,WREN,Rect2(Vector2(cell)*64,Vector2(64,64)),Vector2(32,56))
+    companion(at,WREN,Rect2(Vector2(cell)*64,Vector2(64,64)),Vector2(32,56),canvas)
 
 func update_wren(dt: float) -> void:
-    var facts := route.discoveries
-    var together := (active_area=="orchard_row" and "walk_with_wren" in facts and "raid" not in facts) \
-        or (active_area=="wizard_tower_inner" and "rescued" in facts)
-    if not together:
+    if not route.has_partner() or (route.gate and route.performing()):
         last_leader = route.point
         return
     if not wren_joined:
@@ -208,14 +241,16 @@ func update_wren(dt: float) -> void:
     # straight line through the inside of a corner. Trim idle trail points.
     var moving := route.point.distance_to(last_leader)
     if moving>110:
-        follower = route.point
-        wren_path.clear()
+        place_follower()
     elif moving>.05:
         # Passing Wren at the start should turn her toward the new trail,
         # without retracing the first few steps back to the meeting point.
-        if not wren_path.is_empty() and follower.distance_to(route.point)<follower.distance_to(wren_path[0]):
-            wren_path.clear()
-        wren_path.append(route.point)
+        if not wren_path.is_empty() and route.upper==wren_upper:
+            var first := Vector2(wren_path[0].x,wren_path[0].y)
+            if follower.distance_to(route.point)<follower.distance_to(first) \
+                    and (route.upper or not route.segment(follower,route.point).is_empty()):
+                wren_path.clear()
+        wren_path.append(Vector3(route.point.x,route.point.y,1 if route.upper else 0))
     last_leader = route.point
     # The leader advances at 30 Hz. Advance the companion on the same
     # clock even when display frames arrive at 60 or 120 Hz.
@@ -229,11 +264,14 @@ func step_wren() -> void:
     var before := follower
     while not wren_path.is_empty() and distance>0:
         if follower.distance_to(route.point)<40 and wren_path.size()<28: break
-        var to := wren_path[0]
+        var sample := wren_path[0]
+        var to := Vector2(sample.x,sample.y)
         var step := minf(distance,follower.distance_to(to))
         follower = follower.move_toward(to,step)
         distance -= step
-        if follower.is_equal_approx(to): wren_path.pop_front()
+        if follower.is_equal_approx(to):
+            wren_upper = sample.z>0
+            wren_path.pop_front()
     var delta := follower-before
     var gait := Motion.IDLE
     if delta.length()>.01:
@@ -255,6 +293,8 @@ func draw_trail() -> void:
     var data := book.facts
     if book.area=="orchard_row" and not "raid" in data:
         draw_wren(person_position("wren"))
+    if book.area=="forest_path" and route.has_partner():
+        draw_wren(follower)
     if book.area=="wizard_tower_inner":
         resident(Vector2(724,384),13)
         if "rescued" in data:
@@ -266,6 +306,8 @@ func draw_trail() -> void:
         if visible_person(site): resident(person_position(site),PEOPLE[site])
     for worker in workers:
         resident(workers[worker],WORKERS[worker])
+    if lighting.fire!=Vector2.INF:
+        flame(lighting.fire,1.24)
     if book.area=="bandit_camp":
         flame(Vector2(1200,858),1.28)
         for x in [1531,1712]:
@@ -288,11 +330,21 @@ func refresh() -> void:
     if route.journey.area!=active_area:
         show_area()
     var p := route.projected().round()
-    var extent := get_viewport_rect().size * 0.5
+    var crossing := route.gate!=null and route.performing()
+    var zoom := 2.0 if crossing else 1.0
+    camera.zoom = Vector2.ONE*zoom
+    var extent := get_viewport_rect().size * 0.5 / zoom
+    performance.update(route,projected_follower(),route.has_partner())
     var size := Route.SIZE if route.in_hollow() else route.journey.extent
     var edge := extent.min(size*.5)
     var focus := (p-Vector2(0,30)).clamp(edge, size-edge).round()
+    if crossing:
+        var progress := smoothstep(route.gate.crossing_time(0),route.gate.duration(),route.action_time)
+        focus = Vector2(450,roundf(929 - 52*progress))
     camera.position = focus
+    lighting.fire = route.fire_position()
+    lighting.zoom = zoom
+    lighting.flash = route.gate.flare(route.action_time) if crossing else 0.0
     lighting.update_light(elapsed,Rect2((focus-extent).floor(),extent*2),overview)
     if stage:
         stage.cast_shadows(lighting.cast,lighting.sun_strength)
@@ -310,11 +362,20 @@ func refresh() -> void:
     # A second traversable plane runs behind the bridge. Only the deck,
     # not the upper rails, falls behind the actor on the high route.
     var below := not route.upper and absf(p.x-2500)<106 and absf(p.y-1384)<86
-    deck.z_index = 4 if below else 1
-    deck.modulate.a = 0.50 if below and absf(p.y-1384)<47 else 1.0
+    var second := projected_follower()
+    partner.visible = route.in_hollow() and route.has_partner()
+    var beneath := partner.visible and not wren_upper and absf(second.x-2500)<106 and absf(second.y-1384)<86
+    deck.z_index = 1
+    var show_under := (below and absf(p.y-1384)<47) or (beneath and absf(second.y-1384)<47)
+    # The layered planks accumulate alpha over both silhouettes.
+    deck.modulate.a = 0.20 if show_under else 1.0
     rail.z_index = 5
     rail.modulate.a = deck.modulate.a
-    avatar.z_index = 3
+    avatar.z_index = 0 if below else 3
+    partner.z_index = 0 if beneath else 3
+    performance.leads[0].z_index = avatar.z_index-performance.z_index
+    performance.leads[1].z_index = partner.z_index-performance.z_index
+    partner.queue_redraw()
     for tree in branches:
         var root := tree.position
         tree.z_index = 6 if root.y > p.y else 2
@@ -333,7 +394,7 @@ func _process(dt: float) -> void:
         return
     if not still and not hud.journal:
         elapsed += dt
-    if not hud.journal:
+    if not hud.journal and not hud.choosing:
         var direction := Input.get_vector("ui_left","ui_right","ui_up","ui_down")
         direction += Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),
             float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
@@ -341,14 +402,30 @@ func _process(dt: float) -> void:
             direction = hud.stick
         var running := Input.is_key_pressed(KEY_SHIFT) or hud.stick.length()>.75 or Input.is_action_pressed("field_run")
         hud.timeout = maxf(0,hud.timeout-dt)
+        if performance.writing>0.0:
+            if direction.length()<=0.22:
+                performance.writing = maxf(0.0,performance.writing-dt)
+                refresh()
+                return
+            performance.writing = 0.0
         var pending := route.action
         show_note(route.tick(dt,direction.limit_length(),running),pending)
         update_wren(dt)
     refresh()
 
+func start_pass(method: int) -> void:
+    show_note(route.interact(method),"pass")
+    refresh()
+
 func interact() -> void:
     if hud.journal:
         hud.confirm()
+        return
+    if not route.action.is_empty() or hud.choosing: return
+    performance.writing = 0.0
+    if route.near()=="pass":
+        hud.offer_pass()
+        refresh()
         return
     var choice := route.trial()
     if not choice.is_empty():
@@ -359,6 +436,8 @@ func interact() -> void:
     # A successful encounter can remove the offer or change areas immediately.
     var site := route.near()
     var note := route.interact()
+    if route.has_partner() and active_area==route.journey.area and route.point.distance_to(last_leader)>110:
+        place_follower()
     show_note(note,site)
     if not route.action.is_empty():
         hud.timeout = 0
@@ -374,6 +453,11 @@ func show_note(note: String, site := "") -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
     if demo:
+        return
+    if hud.choosing:
+        hud.pass_input(event)
+        return
+    if route.gate:
         return
     if hud.journal and hud.handle_book(event):
         refresh()
@@ -393,6 +477,7 @@ func _unhandled_input(event: InputEvent) -> void:
         hud.pointer(event)
 
 func draw_actor() -> void:
+    if performance.leads[0].visible: return
     var pose := route.sprite_pose()
     var region := Rect2(Motion.cell(pose,route.heading)*64,Vector2(64,64))
     var texture := KESTREL
@@ -466,7 +551,7 @@ func draw_props() -> void:
         draw_rect(Rect2(spark.round()-Vector2(0,w),Vector2(1,2*w+1)),Color("fff6c0"))
 
 func _draw() -> void:
-    if not overview:
+    if not overview and not route.gate:
         draw_leads()
     if not route.in_hollow():
         draw_trail()
@@ -476,10 +561,19 @@ func _draw() -> void:
     if overview or p.distance_to(FieldLight.CAMP)<490:
         flame(FieldLight.CAMP,1.12)
     if overview or (p.x<895 and p.y>726):
-        flame(FieldLight.WEST,.77)
+        flame(FieldLight.WEST,.77+lighting.flash*.86)
         flame(FieldLight.EAST,.77)
-        resident(Vector2(450,951),14)
-    if overview:
+        var guarding := Route.Gate.POST
+        if route.gate and route.performing():
+            guarding = route.gate.guard(route.action_time)
+        var stride := route.gate.guard_stride(route.action_time) if route.gate and route.performing() else 0.0
+        if stride>0:
+            var col := floori(stride*16)%8
+            var row := 0 if route.gate.magic else 1
+            companion(guarding,guard_turn,Rect2(col*64,row*64,64,64),Vector2(32,56))
+        else:
+            resident(guarding,14)
+    if overview or route.gate:
         return
     for site in Route.SITES:
         if not route.site_available(site): continue

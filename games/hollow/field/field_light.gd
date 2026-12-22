@@ -13,6 +13,9 @@ const POWER := [1.34,1.1,1.08,1.22]
 
 var material_pass := ShaderMaterial.new()
 var lights := PackedVector4Array()
+var zoom := 1.0
+var fire := Vector2.INF
+var flash := 0.0
 var cast := Vector2.ZERO
 var bounds := Rect2()
 var sun_strength := 0.0
@@ -59,6 +62,8 @@ func update_light(t: float, view: Rect2, overview: bool) -> void:
     for i in SOURCES.size():
         if not in_hollow:
             var lamp: Vector4 = district_lights[i] if i<district_lights.size() else Vector4(0,0,1,0)
+            if fire!=Vector2.INF and i==0:
+                lamp = Vector4(fire.x,fire.y-12,156,1.45)
             if district=="village_bellhollow" and i==0:
                 lamp.x = hearth.x
                 lamp.y = hearth.y-7
@@ -68,11 +73,14 @@ func update_light(t: float, view: Rect2, overview: bool) -> void:
         var source: Vector2 = SOURCES[i]
         var f := t + i*3.67
         var pulse := 1.0+.14*sin(f*6.2)+.083*sin(f*11.4)+.105*cos(f*3.9)
+        if i == 1:
+            pulse += 2.0*flash
         if i == 3:
             pulse = .95+.24*sin(t*2.25)
         lights[i] = Vector4(source.x,source.y-12,RADII[i],POWER[i]*pulse)
     material_pass.set_shader_parameter("clock",t)
     material_pass.set_shader_parameter("origin",view.position)
+    material_pass.set_shader_parameter("world_step",1./zoom)
     material_pass.set_shader_parameter("sources",lights)
     material_pass.set_shader_parameter("overview",overview)
     queue_redraw()

@@ -79,6 +79,16 @@ func finish(r: Route, id: String, until := "") -> bool:
             check(note.is_empty() and not r.trial().is_empty(),"A method must be selected")
             check(r.interact(1-answer)==step.trial.lesson and step.id not in j.facts,"Wrong choice teaches a clue")
             note = r.interact(answer)
+        if step.id=="path_open":
+            check(note=="" and r.action=="","The west gate needs a choice")
+            note = r.interact(0)
+        if step.has("pose") or step.id=="path_open":
+            var area := j.area
+            check(not r.action.is_empty() and note.is_empty(),"Action before reward for "+step.id)
+            for i in 400:
+                check(j.area==area and not step.id in j.facts,"No early resolution for "+step.id)
+                note = r.tick(.025,Vector2.ZERO,false)
+                if r.action.is_empty(): break
         if step.id=="pack":
             check(r.search_progress()==0 and not r.revisit("orchard_row"),"No progress or travel during approach")
             for i in 150:

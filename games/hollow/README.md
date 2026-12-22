@@ -13,6 +13,31 @@ Walk with **WASD** or the **arrows**, hold **Shift** to run and press **E** to e
 
 The three meters show sample values of 6 HP, 4 MP and 10 stamina. They stay full during exploration.
 
+## At the west gate
+
+[Watch Kestrel and Wren at the gate](../../art-previews/hollow/field/ensemble/action-studio/west-gate.mp4) or open the [reunion preview](field/gate_preview.tscn) and press F6. The preview opens an in-memory checkpoint with both characters and both methods available. It skips story events for review. The normal game still starts in Orchard Row.
+
+```sh
+godot --path games/hollow res://field/gate_preview.tscn
+```
+
+- In the story, follow the riders and search the pack first. Observe the sentry at Western Watch. Interact again to choose **Sneak past** or **Evocation**. Use the arrow keys and E, a controller's D-pad and A, or tap a method. Back, Esc or controller B leaves the choice without committing.
+- Sneak when the bridge creaks. For Evocation, study the blue ember at the Lost Court altar or restore Ridge Beacon. The fire draws the guard away. Progress waits until the crossing ends. These are field discovery checks. The prototype meters remain unchanged.
+- Kestrel is alone on the first crossing. After freeing Wren, return to the Hollow through Places. She follows Kestrel across the bridge and through the gate into Forest Path. Repeat visits preserve the first journal entry.
+- Open Notes with J and Left to watch the party write. Closing Notes or Quests continues the gesture on the map. Move or interact to interrupt it. Reading still pauses the world.
+- The seven schools also appear at their quest sites. Ridge Beacon lights when the shot reaches the lamp. Glyphs animate on the Lost Court inscriptions, and the other scroll repairs use their own school poses.
+
+### Authoring an action
+
+A quest objective in [quests.json](field/quests.json) may specify `pose` and a zero-based `variant` from [the action library](action_studio/spell.gd). The field checks prerequisites and any trial before playing a 16-frame gesture. It keeps that exact objective pending until completion, including any transition such as opening the tower door. `Write` has no spell. The west gate uses its own `crossing` data for the two labels, discovery requirements and journal text. Its [timing and staging](field/west_gate.gd) keep the unlocked doorway separate from free movement.
+
+Run the full adventure and the dedicated action checks after editing these files. The second command also exercises the optional reunion checkpoint, failed unlocks, replay, both bridge floors, Notes, travel locks, all seven school effects and the fire at Ridge Beacon.
+
+```sh
+godot --headless --path games/hollow --script res://field/verify_journey.gd
+godot --headless --path games/hollow --script res://field/verify_actions.gd
+```
+
 ## Kestrel and Wren action studio
 
 [Watch the action showcase](../../art-previews/hollow/field/ensemble/action-studio/film.mp4) · [Review all eight directions](../../art-previews/hollow/field/ensemble/action-studio/turns.mp4) · [Edit the Blender and Aseprite sources](../../art-source/hollow/field/ensemble/action-studio)

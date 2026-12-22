@@ -45,3 +45,14 @@ The projecting storeys and gabled porch of [Lavenham Guildhall](https://heritage
 Wren gets the same 64-pixel cells, heel anchor, eight headings and movement timing as Kestrel. Keep her auburn hair and green outfit. A high copper plait, white apple blossom, ivory scarf, split teal cape and amber pin distinguish her at walking scale. Match Serah's silver crop and red scarf and Maren's braided knots and lilacs to their portraits. The captain wears a fur mantle over crimson, the lookout a navy hood and the teamster an ochre wrap. Show portraits in field conversations, leaving the player's view and touch controls clear. Use her new design both before the raid and in the tower. Give the residents, watch, bandits and Vane individual faces, headwear and work clothes at the same scale.
 
 Verify the route on foot, marker positions, all gated crossings, water and prop collisions, party depth, local lights, touch and keyboard controls, all 15 quest lines and the camp search and chest. Capture the three landscapes and a close view of Wren at native pixel scale. Test solid stockade segments, both outer gates, the single courtyard gate, and the captain's optional remark before searching the tent. Progress remains session-only.
+
+## Building a scene from a painted map
+
+The west gate and Ridge Beacon demonstrate two ways to animate an existing painting. For future maps, use a simple 3D blockout to check the camera angle, scale, elevations and shadows before finishing the ground, walls and vegetation in separate Aseprite layers. Keep the projected pixel grid fixed between exports.
+
+1. Trace the open ground with the heel clearance included. Mark the walkable floor at each crossing. A trail across a bridge has a different elevation and drawing order from a trail under it. Wren's trail stores the floor with each footfall.
+2. Identify which part of a feature hides the player. At Western Watch the lintel covers the approaching sprite while the open doorway stays clear. Only the staged passage uses the path beyond the regular collision mask. In a new district, export the roof, overhangs and near rails on their own layer for the same purpose.
+3. Give each interactive prop a location in the same coordinate system as the sites in [areas.json](field/areas.json). Ridge Beacon's `fire.at` locates the basket. Its `lit_by` names the objective that lights it. The projectile, flame and local light all use that one point. The drawing of the unlit lamp stays in the background.
+4. Check the view at playing size before decorating. Verify the floor beneath both characters, freedom from benches and door posts, and the full arc from hand to target. Revisit the scene after the quest to check persistent appearance. Keep motion local to the prop, light, water surface or foliage it belongs to.
+
+The existing hand-painted maps stay in place. The blockout is a proposed authoring step for new areas. These examples reuse current terrain, masks and props.

@@ -11,6 +11,8 @@ const RED := Color("873124")
 const GREEN := Color("205249")
 const GOLD := Color("efce88")
 const TABS := ["Quests","Places","Notes"]
+const Actor := preload("res://action_studio/actor.gd")
+var writers: Array[Actor] = []
 const ROWS := 5
 const BUTTON := Rect2(371,235,151,31)
 var route: Route
@@ -31,6 +33,19 @@ func _ready() -> void:
     pages.material.shader = PAPER
     pages.show_behind_parent = true
     add_child(pages)
+    for i in 2:
+        var writer := Actor.new()
+        writer.pose = "Write"
+        writer.person = i
+        writer.heading = 3 if i==0 else 5
+        writer.seconds = i*0.25
+        add_child(writer)
+        writer.hide()
+        writers.append(writer)
+
+func _process(_dt: float) -> void:
+    for writer in writers:
+        writer.playing = writer.is_visible_in_tree()
 
 func open(r: Route, mobile: bool) -> void:
     route = r
@@ -57,6 +72,10 @@ func change_tab(which: int) -> void:
 
 func select(which: int) -> void:
     index = clampi(which,0,maxi(0,items.size()-1))
+    var pair := route.has_partner()
+    for writer in writers:
+        writer.visible = tab==2 and trial.is_empty() and (writer.person==0 or pair)
+        writer.position = Vector2(448+(writer.person*2-1)*(28 if pair else 0),253)
     thumbnail = null
     if tab==1 and items.size():
         var key: String = items[index]
@@ -322,7 +341,14 @@ func _draw() -> void:
         else:
             ink(Vector2(337,109),"Last entry",TITLE,18,GREEN)
         if cursor>0:
-            paragraph(133 if done else 190,steps[cursor-1].note,MUTED,82 if done else 51)
+            var previous: Dictionary = steps[cursor-1]
+            var note: String = previous.note
+            if previous.has("crossing"):
+                for record in j.logbook:
+                    if record.id==previous.id:
+                        note = record.note
+                        break
+            paragraph(133 if done else 190,note,MUTED,82 if done else 51)
         elif not done:
             paragraph(195,"Look for the gold mark in the field.",MUTED,47)
         button("Quest complete" if done else ("Following" if j.target()==step else "Follow quest"),not done)
@@ -345,7 +371,7 @@ func _draw() -> void:
         button("You are here" if here else ("Finish the action" if route.action!="" else "Travel"),not here and route.action=="")
     else:
         label = item.place.to_upper()
-        paragraph(119,item.note,INK,112)
+        paragraph(119,item.note,INK,82)
     ink(Vector2(448,43),label,BODY,13,MUTED,213,true)
     ink(Vector2(448,74),title_of(item) if trial.is_empty() else trial.prompt,TITLE,25,RED,231,true)
     rule(336,85,225)
