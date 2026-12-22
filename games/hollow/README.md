@@ -13,6 +13,17 @@ Walk with **WASD** or the **arrows**, hold **Shift** to run and press **E** to e
 
 The three meters show sample values of 6 HP, 4 MP and 10 stamina. They stay full during exploration.
 
+## Kestrel and Wren action studio
+
+[Watch the action showcase](../../art-previews/hollow/field/ensemble/action-studio/film.mp4) · [Review all eight directions](../../art-previews/hollow/field/ensemble/action-studio/turns.mp4) · [Edit the Blender and Aseprite sources](../../art-source/hollow/field/ensemble/action-studio)
+
+Open [the studio scene](action_studio/studio.tscn) and press F6, or run the command below after importing. Choose **Follow action** for each school's default look. Select a spell or **None** to keep that choice while switching poses. The studio runs separately from the field and leaves the save untouched.
+
+```sh
+godot --path games/hollow --resolution 1024x640 res://action_studio/studio.tscn
+godot --headless --path games/hollow --script res://action_studio/verify.gd
+```
+
 ## Follow the riders
 
 Meet Wren on Orchard Row. Take her east to the picking baskets for an optional conversation before following the marker west to the hedge. Orchard Row, the Old Stile, Briar Lane, Creek Ford and Fallen Oak share a continuous 3,840 × 1,872 landscape. The compass follows the path around obstacles. Look for broken reeds on the far bank and check the broken branch under the oak before you enter the Hollow.
