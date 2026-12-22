@@ -30,6 +30,8 @@ const SITES := {
 const FEET := [Vector2.ZERO, Vector2(-9,0), Vector2(9,0), Vector2(0,5), Vector2(0,-5),
     Vector2(-6,-4), Vector2(6,-4), Vector2(-6,4), Vector2(6,4)]
 
+const Clearings := preload("res://field/workshop/clearings.gd")
+var clearings := Clearings.new()
 var mask: Image = MASK.get_image()
 var motion := Motion.new()
 var point := SPAWN
@@ -73,7 +75,10 @@ func search_progress() -> float:
     return clampf(action_time/SEARCH_TIME,0,1) if performing() and action=="pack" else 0.0
 
 func tracking() -> int:
-    return int(discoveries.has("pack")) + int(discoveries.has("spring"))
+    return journey.tracking()
+
+static func in_court(p: Vector2) -> bool:
+    return p.x<2000 and p.y<COURT_EDGE
 
 func can_stand(p: Vector2, deck: bool) -> bool:
     if not in_hollow():
@@ -82,7 +87,7 @@ func can_stand(p: Vector2, deck: bool) -> bool:
         return false
     if p.x < 1128 and p.y > 850 and not discoveries.has("pack"):
         return false
-    if p.y < COURT_EDGE and not discoveries.has("thorns"):
+    if in_court(p) and not discoveries.has("thorns"):
         return false
     if deck:
         return DECK.has_point(p)
@@ -91,7 +96,7 @@ func can_stand(p: Vector2, deck: bool) -> bool:
             return false
     for offset in FEET:
         var boot: Vector2 = (p + offset).round()
-        if mask.get_pixel(int(boot.x), int(boot.y)).r < 0.5:
+        if mask.get_pixelv(Vector2i(boot)).r<.5 and not clearings.walkable(journey,boot):
             return false
     return true
 
@@ -132,7 +137,7 @@ func elevation() -> float:
     if not in_hollow(): return journey.elevation_at(point)
     if upper:
         return HEIGHT - sag(point.x)
-    if point.y < 640:
+    if in_court(point) and point.y < 640:
         return 84 * clampf((480 - point.y)/119,0,1)
     if point.x < 656:
         return 64 * clampf((1112 - point.y)/96,0,1)
@@ -321,7 +326,7 @@ func verb(id: String) -> String:
     if id=="pass": return pass_step().verb
     if id not in SITES:
         return journey.offers()[id].verb
-    if id == "thorns" and tracking() == 2:
+    if id == "thorns" and tracking() >= 2:
         return "Slip beneath the vines"
     if id=="chest" and id in discoveries:
         return "Inspect the open chest"
@@ -453,7 +458,7 @@ func field_note(id: String) -> String:
         "oak":
             return "A slow pulse in the wood. My amulet beats in time with it." if "wear_amulet" in discoveries else "The roots stir under my hand."
         "watch":
-            return "The sentry looks toward the falls each time the bridge creaks."
+            return "The sentry looks away when the bridge creaks. The prints have reed seeds in the heels. Look west of Cold Spring."
         "sentry":
             return "The bridge creaks. He glances towards the falls. I can slip past when he turns."
         "thorns":

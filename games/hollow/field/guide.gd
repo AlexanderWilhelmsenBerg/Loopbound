@@ -4,23 +4,19 @@ extends RefCounted
 const CELL := 10
 var grid := AStarGrid2D.new()
 var terrain: Image
+var footing := Callable()
 var goal := Vector2.INF
 var start := Vector2.INF
 var leg := PackedVector2Array()
 var bearing := Vector2.ZERO
 
 func build(ground: Image) -> void:
+    footing = Callable()
     terrain = ground
     goal = Vector2.INF
     grid.clear()
     if not terrain: return
-    grid.region = Rect2i(Vector2i.ZERO,Vector2i(terrain.get_size()/CELL))
-    grid.cell_size = Vector2.ONE*CELL
-    grid.offset = Vector2.ONE*CELL*.5
-    grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-    grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-    grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-    grid.update()
+    configure(Rect2i(Vector2i.ZERO,Vector2i(terrain.get_size()/CELL)))
     var bounds := Rect2i(Vector2i.ZERO,terrain.get_size())
     # Sample the cell edges too. A diagonal bank can pass between two
     # walkable centres, leaving a false shortcut in the compass graph.
@@ -47,6 +43,27 @@ func build(ground: Image) -> void:
                     grid.set_point_weight_scale(cell,4.0)
                     break
 
+func configure(region: Rect2i) -> void:
+    grid.region = region
+    grid.cell_size = Vector2.ONE*CELL
+    grid.offset = Vector2.ONE*CELL*.5
+    grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+    grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+    grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+    grid.update()
+
+# Multipart ground uses the same nine-point clearance as movement. Use
+# world coordinates so a trail can cross the edge of its painted layer.
+func build_region(rect: Rect2i, allowed: Callable) -> void:
+    build(null)
+    footing = allowed
+    configure(Rect2i(rect.position/CELL,rect.size/CELL))
+    for y in range(grid.region.position.y,grid.region.end.y):
+        for x in range(grid.region.position.x,grid.region.end.x):
+            var cell := Vector2i(x,y)
+            if not footing.call(grid.get_point_position(cell)):
+                grid.set_point_solid(cell)
+
 func nearest(p: Vector2) -> Vector2i:
     var pos := Vector2i(p/CELL)
     var best := pos
@@ -62,11 +79,14 @@ func nearest(p: Vector2) -> Vector2i:
     return best
 
 func update(from: Vector2,to: Vector2) -> Vector2:
-    if not terrain or from.distance_to(to)<47: return to
+    if (not terrain and not footing.is_valid()) or from.distance_to(to)<47: return to
     if goal==to and start.distance_to(from)<9 and from.distance_to(bearing)>10: return bearing
     goal = to
     start = from
-    leg = grid.get_point_path(nearest(from),nearest(to))
+    var a := nearest(from)
+    var b := nearest(to)
+    if not grid.is_in_boundsv(a) or not grid.is_in_boundsv(b): return to
+    leg = grid.get_point_path(a,b)
     # Follow consecutive waypoints. A later leg can be visible through a
     # gap across a hairpin while the turn itself is still behind a wall.
     bearing = leg[1] if leg.size()>1 else goal
@@ -92,6 +112,9 @@ func update(from: Vector2,to: Vector2) -> Vector2:
 func clear_step(from: Vector2, side: Vector2, pixels := 13) -> bool:
     for i in range(1,pixels+1):
         var p := Vector2i((from+side*i).round())
+        if footing.is_valid():
+            if not footing.call(Vector2(p)): return false
+            continue
         if not Rect2i(Vector2i.ZERO,terrain.get_size()).has_point(p) or terrain.get_pixelv(p).r<.5:
             return false
     return true

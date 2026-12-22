@@ -351,7 +351,7 @@ func _draw() -> void:
             paragraph(133 if done else 190,note,MUTED,82 if done else 51)
         elif not done:
             paragraph(195,"Look for the gold mark in the field.",MUTED,47)
-        button("Quest complete" if done else ("Following" if j.target()==step else "Follow quest"),not done)
+        button("Quest complete" if done else ("Following" if j.following()==item else "Follow quest"),not done)
     elif tab==1:
         label = "KNOWN ROAD"
         draw_rect(Rect2(343,96,210,128),MUTED)
@@ -359,7 +359,10 @@ func _draw() -> void:
         var crop := Vector2(206,124)
         var center := texture_size*.5 if item!=Route.Journey.HOLLOW else hollow_center()
         var zoom := 3.0 if item==Route.Journey.HOLLOW else texture_size.x/crop.x
-        draw_texture_rect_region(thumbnail,map_frame(item),Rect2(center-crop*zoom*.5,crop*zoom))
+        var window := Rect2(center-crop*zoom*.5,crop*zoom)
+        draw_texture_rect_region(thumbnail,map_frame(item),window)
+        if item==Route.Journey.HOLLOW:
+            route.clearings.draw_map(self,j,window,map_frame(item))
         if item=="orchard_row":
             # Keep the unvisited end of the chase out of the ledger.
             var reveal := 0.38

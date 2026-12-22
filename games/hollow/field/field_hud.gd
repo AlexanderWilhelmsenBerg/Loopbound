@@ -167,7 +167,9 @@ func centered(pos: Vector2, msg: String, color := PAPER, font_size := 13) -> voi
 func location() -> String:
     if not route.in_hollow(): return route.journey.district(route.point)
     var p := route.point
-    if p.y < Route.COURT_EDGE: return "Lost Court"
+    var clearing := route.clearings.place(route.journey,p)
+    if not clearing.is_empty(): return clearing
+    if Route.in_court(p): return "Lost Court"
     if p.x < 670: return "Western Watch"
     if p.x < 1190: return "Rope Bridge"
     if p.y < 1030 and p.x < 1800: return "Thorn Wall"
@@ -195,7 +197,7 @@ const METERS := [
 func draw_status() -> void:
     box(Rect2(12,12,174,83))
     draw_string(TITLE,Vector2(22,30),location(),HORIZONTAL_ALIGNMENT_LEFT,154,18,GOLD)
-    text_at(Vector2(22,43),"Tracking %d/2    Water %d" % [route.tracking(),2 if "spring" in route.discoveries else 0],PAPER,10)
+    text_at(Vector2(22,43),"Tracking %d/4    Water %d" % [route.tracking(),2 if "spring" in route.discoveries else 0],PAPER,10)
     draw_rect(Rect2(21,48,156,1),Color("527278"))
     for i in METERS.size():
         var stat: Array = METERS[i]
@@ -240,8 +242,8 @@ func draw_guide(size: Vector2) -> void:
     var label: String = goal.verb if here else ("Places  ·  "+j.areas[area].name)
     var destination: Vector2 = j.sites[goal.site]
     if here and route.in_hollow():
-        var in_court := route.point.y<Route.COURT_EDGE
-        if in_court != (destination.y<Route.COURT_EDGE):
+        var in_court := Route.in_court(route.point)
+        if in_court != Route.in_court(destination):
             var gate := "return" if in_court else "thorns"
             destination = Route.SITES[gate][0]
             label = route.verb(gate)
@@ -254,7 +256,8 @@ func draw_guide(size: Vector2) -> void:
     draw_string(TITLE,Vector2(x+27,34),label,HORIZONTAL_ALIGNMENT_LEFT,w-28,16,GOLD)
     var center := Vector2(x+14,29)
     if here:
-        var delta := j.guide.update(route.point,destination)-route.point
+        var waypoint := route.clearings.bearing(route,destination) if route.in_hollow() else destination
+        var delta := j.guide.update(route.point,waypoint)-route.point
         if destination.distance_to(route.point)>47 and not delta.is_zero_approx():
             var a := delta.normalized()
             var b := a.orthogonal()

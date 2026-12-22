@@ -4,6 +4,7 @@ extends Node2D
 
 const Route := preload("res://field/route.gd")
 const Crossing := preload("res://field/crossing.gd")
+const Props := preload("res://field/workshop/objects.gd")
 const HUD := preload("res://field/field_hud.gd")
 const Motion := preload("res://motion.gd")
 const KESTREL := preload("res://kestrel-walk.png")
@@ -321,7 +322,7 @@ func draw_leads() -> void:
     for site in route.journey.offers():
         if site in Route.SITES or not route.journey.open_trail(route.journey.sites[site]): continue
         var p: Vector2 = route.journey.sites[site]
-        if route.in_hollow() and p.y<Route.COURT_EDGE and route.point.y>=Route.COURT_EDGE:
+        if route.in_hollow() and Route.in_court(p) and not Route.in_court(route.point):
             continue
         var height := 65 if site in ["vane","wren"] else (82 if site in PEOPLE or site in RESIDENTS else 35)
         glint(p-Vector2(0,height))
@@ -356,6 +357,8 @@ func refresh() -> void:
             var patch: Sprite2D = foregrounds[site]
             patch.visible = visible_person(site)
             if patch.visible: place_cover(patch,person_position(site))
+    if route.in_hollow():
+        route.clearings.bind_ground(route.journey,land.paint)
     land.follow(lighting.bounds,elapsed,lighting.sky)
     birds.update(active_area,elapsed,lighting.bounds,lighting.cast,lighting.sky.night)
     avatar.position = p
@@ -551,6 +554,7 @@ func draw_props() -> void:
         draw_rect(Rect2(spark.round()-Vector2(0,w),Vector2(1,2*w+1)),Color("fff6c0"))
 
 func _draw() -> void:
+    Props.paint(self,route.journey,lighting)
     if not overview and not route.gate:
         draw_leads()
     if not route.in_hollow():
@@ -581,14 +585,14 @@ func _draw() -> void:
             continue
         if site==route.action or (site in route.discoveries and site not in ["return","thorns"]):
             continue
-        if site in ["return","altar","chest"] and p.y>=Route.COURT_EDGE:
+        if site in ["return","altar","chest"] and not Route.in_court(p):
             continue
-        if site=="thorns" and (p.y<Route.COURT_EDGE or route.tracking()<2):
+        if site=="thorns" and (Route.in_court(p) or route.tracking()<2):
             continue
         var spot: Vector2 = Route.SITES[site][0]
         if p.distance_to(spot)<255:
             glint(spot-Vector2(0,67 if site=="sentry" else 42))
-    if route.tracking()==2 and p.y>750:
+    if route.tracking()>=2 and p.y>750:
         for i in 7:
             var pos := Vector2(1570+5*i+4*(i%2),815+9*i)
             draw_rect(Rect2(pos,Vector2(3,5)),Color("85492a"))

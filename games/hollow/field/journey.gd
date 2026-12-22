@@ -41,8 +41,8 @@ func enter(key: String) -> Vector2:
     ground = null
     heights = null
     height_texture = null
-    if key=="village_bellhollow":
-        height_texture = load("res://field/places/village_bellhollow-height.png")
+    if key in [HOLLOW,"bandit_camp","village_bellhollow"]:
+        height_texture = load("res://field/workshop/"+key+"-relief.png")
         heights = height_texture.get_image()
     guide.build(null)
     extent = MAP_SIZE
@@ -169,16 +169,42 @@ func following() -> String:
             return id
     return ""
 
+# Only the two original prints count toward the Lost Court. The bridge
+# can be read first, but cannot substitute for the print at the spring.
+func tracking() -> int:
+    var prints := int("pack" in facts)+int("spring" in facts)
+    if prints<2 or "watch" not in facts: return prints
+    return 3+int("hoof" in facts and "reed_gap" in facts)
+
+func revealed(gate: String) -> bool:
+    return gate in facts and tracking()>=areas[HOLLOW].trails[gate].rank
+
+func clue(step: Dictionary) -> String:
+    for gate in areas[HOLLOW].trails:
+        var trail: Dictionary = areas[HOLLOW].trails[gate]
+        if step.site!=trail.landmark or revealed(gate): continue
+        for site in areas[HOLLOW].print_order:
+            if site not in facts: return site
+    return ""
+
+func guide_step(step: Dictionary) -> Dictionary:
+    var site := clue(step)
+    if site.is_empty(): return step
+    var hint: Dictionary = areas[HOLLOW].clues[site].duplicate()
+    hint.site = site
+    hint.goal += " Tracking %d/4." % tracking()
+    return hint
+
 func target() -> Dictionary:
     var id := following()
-    return current(id) if id!="" else {}
+    return guide_step(current(id)) if id!="" else {}
 
 func instruction(step: Dictionary) -> String:
     if step.is_empty():
         return "Explore the roads you have found."
     if not has_all(step.get("needs",[])):
         return step.blocked
-    return step.goal
+    return guide_step(step).goal
 
 func aim_area(step: Dictionary) -> String:
     return regions[step.site] if not step.is_empty() else area
@@ -193,6 +219,7 @@ func offers() -> Dictionary:
         var step := current(id)
         if step.is_empty() or aim_area(step)!=area:
             continue
+        if area==HOLLOW and not clue(step).is_empty(): continue
         # First meetings have to be discovered in person. A prerequisite
         # can bring a second speaker to the same desk as a later objective.
         if result.has(step.site):
@@ -203,6 +230,8 @@ func offers() -> Dictionary:
         result[step.site] = step
     for site in areas[area].get("observations",{}):
         var place: Dictionary = areas[area].observations[site]
+        if area==HOLLOW and site in areas[HOLLOW].trails and tracking()<areas[HOLLOW].trails[site].rank:
+            continue
         if place.has("need") and not place.need in facts: continue
         if place.has("until") and place.until in facts: continue
         if site not in facts: result[site] = place

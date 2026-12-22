@@ -21,7 +21,25 @@
   "amulet_hollow": {
     "name": "The Hollow", "spawn": [1880,1510],
     "roads": [],
-    "sites": {"moss":[1930,1292],"cover":[1754,1467],"pass":[450,976],"birch":[2670,1694],"seep":[3045,1466],"waterline":[3003,1155],"stone":[1144,519],"slate":[1314,552],"spring_bank":[3106,1250],"pack":[1966,1715],"spring":[3104,1118],"thorns":[1568,794],"altar":[1144,320],"sentry":[450,951],"rune":[1144,342]}
+    "sites": {"moss":[1930,1292],"cover":[1856,1349],"pass":[450,976],"birch":[2583,1686],"seep":[3074,1450],"waterline":[3522,1673],"stone":[1144,519],"slate":[1314,552],"spring_bank":[3020,1130],"pack":[1966,1715],"spring":[3104,1118],"thorns":[1568,794],"altar":[1144,320],"sentry":[450,951],"rune":[1144,342],"watch":[1157,1140],"reed_gap":[2742,1014],"willow":[2783,613],"hoof":[3066,561],"chalk_gap":[2885,1626]},
+    "trails": {
+      "reed_gap":{"name":"Willow Mere","rank":3,"patch":"mere","origin":[2540,295],"size":[768,746],"landmark":"willow"},
+      "chalk_gap":{"name":"Crane Cut","rank":4,"patch":"cut","origin":[2832,1390],"size":[1000,512],"landmark":"waterline"}
+    },
+    "observations": {
+      "reed_gap":{"verb":"Part the reeds","note":"The rushes spring back behind me. A path runs north to Willow Mere. Something has come down to drink."},
+      "hoof":{"need":"reed_gap","verb":"Read the split hoofprints","note":"One hoof drags. Pale grit fills the cleft. I can follow those chips east from the bend south of Cold Spring."},
+      "chalk_gap":{"verb":"Follow the chalk chips","note":"An old cart track runs east to Crane Cut. The flooded pit has exposed a white seam along its western lip."}
+    },
+    "print_order":["pack","spring","watch","reed_gap","hoof","chalk_gap"],
+    "clues": {
+      "pack":{"verb":"Search the pack","goal":"Find the torn sleeve at Ember Camp. Look for tracks in the ash."},
+      "spring":{"verb":"Read the spring print","goal":"Fill both flasks and check the wet tracks at Cold Spring."},
+      "watch":{"verb":"Read the boot prints","goal":"Read the boot prints at the east end of the rope bridge."},
+      "reed_gap":{"verb":"Part the reeds","goal":"Follow the north bank west of Cold Spring. Look for bent reeds."},
+      "hoof":{"verb":"Read the split hoofprints","goal":"Find the drinking place on the south shore of Willow Mere."},
+      "chalk_gap":{"verb":"Follow the chalk chips","goal":"Search the bend below Cold Spring for pale chips in the grass."}
+    }
   },
   "forest_path": {
     "name": "Forest Path", "spawn": [22,213],

@@ -13,6 +13,21 @@ Walk with **WASD** or the **arrows**, hold **Shift** to run and press **E** to e
 
 The three meters show sample values of 6 HP, 4 MP and 10 stamina. They stay full during exploration.
 
+## The two hidden trails
+
+For a short playtest, open [maps_preview.tscn](field/maps_preview.tscn) and press F6. The checkpoint starts with Kestrel and Wren at the reeds, both material quests underway and Tracking 3. Press **E** or **A** to part the reeds, then walk north. The normal game still starts in Orchard Row.
+
+![Willow Mere](../../art-previews/hollow/field/trails/willow-mere.png)
+
+1. In the main adventure, search the Ember Camp pack and inspect the print at Cold Spring. Those two prints still open the Lost Court.
+2. Read the boot prints at the east end of the western rope bridge. If you read them before visiting Cold Spring, the extra rank takes effect once you have both earlier prints.
+3. At Tracking 3, follow the north bank west from Cold Spring. Part the reeds. Find a fallen willow bough on the western shore of Willow Mere. Read the split hoofprints by the water to reach Tracking 4.
+4. Return south and look for chalk at the bend below Cold Spring. Follow the cart track east to the white seam beside the flooded pit. Crane Cut is part of the Hollow. The separate Slate Quarry is still the place to study the stone.
+
+![Crane Cut](../../art-previews/hollow/field/trails/crane-cut.png)
+
+Opening each path adds its actual terrain to Places. Gathering still needs the relevant quest. Both discoveries and opened paths last for the session. The [map workshop](../../art-source/hollow/field/map-workshop/README.md) explains how to edit the three fields and test the trails.
+
 ## At the west gate
 
 [Watch Kestrel and Wren at the gate](../../art-previews/hollow/field/ensemble/action-studio/west-gate.mp4) or open the [reunion preview](field/gate_preview.tscn) and press F6. The preview opens an in-memory checkpoint with both characters and both methods available. It skips story events for review. The normal game still starts in Orchard Row.
@@ -35,6 +50,7 @@ Run the full adventure and the dedicated action checks after editing these files
 
 ```sh
 godot --headless --path games/hollow --script res://field/verify_journey.gd
+godot --headless --path games/hollow --script res://field/verify_maps.gd
 godot --headless --path games/hollow --script res://field/verify_actions.gd
 ```
 

@@ -55,4 +55,17 @@ The west gate and Ridge Beacon demonstrate two ways to animate an existing paint
 3. Give each interactive prop a location in the same coordinate system as the sites in [areas.json](field/areas.json). Ridge Beacon's `fire.at` locates the basket. Its `lit_by` names the objective that lights it. The projectile, flame and local light all use that one point. The drawing of the unlit lamp stays in the background.
 4. Check the view at playing size before decorating. Verify the floor beneath both characters, freedom from benches and door posts, and the full arc from hand to target. Revisit the scene after the quest to check persistent appearance. Keep motion local to the prop, light, water surface or foliage it belongs to.
 
-The existing hand-painted maps stay in place. The blockout is a proposed authoring step for new areas. These examples reuse current terrain, masks and props.
+The [map workshop](../../art-source/hollow/field/map-workshop/README.md) applies this process to the Hollow, Bellhollow and the bandit camp. Their existing painted ground and building assets stay in place. Projected relief, field details and the two new Hollow clearings are separate layers.
+
+### Clues and locations in the Hollow
+
+| Find | Where the player looks | What changes |
+| --- | --- | --- |
+| Amulet and shelter | Moss at the oak mouth, then the spreading west roots | The clasp leads to cover and the pack |
+| Two caps | Fallen birch beside the river fork | The dimpled cap leaves first, then the silver-gill |
+| Glassleaf and pulse-root | Wet southern verge and the spring bank respectively | Each plant disappears only after its own task |
+| Slate | Broken fragment east of the court mosaic | The crack closes after Join |
+| Dry wedge | Snapped limb under the willow | The bough is available for the mill once the path opens |
+| Pale flake | Western lip of the flooded pit | The pale seam gives up one sample for the stone lesson |
+
+The pack and spring reveal the thorn route. A matching boot at the bridge identifies the reeds. The split hoof at the drinking place ties the quarry chips to the track. Each distinct print counts once. Crossing a threshold gives the player a readable sign, and inspecting it reveals a walkable branch. The main rescue and the Lost Court retain their original requirements.

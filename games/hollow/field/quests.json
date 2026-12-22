@@ -21,7 +21,7 @@
       {"id":"enter_hollow","site":"to_hollow","verb":"Enter the Hollow","goal":"Follow the last torch east into the Hollow.","note":"The riders vanish. Something glints at the roots of the great oak to the north.","to":"amulet_hollow"},
       {"id":"search_hollow","site":"moss","verb":"Search the moss","goal":"Search the roots of the Hollow Oak north of camp.","note":"A grey stone set in tarnished silver. The amulet hums against my palm."},
       {"id":"wear_amulet","site":"moss","verb":"Put on the amulet","goal":"Fasten the silver clasp by the oak.","note":"The riders double back. A blade flashes. I wake as the clasp clicks shut again. This time I know to hide."},
-      {"id":"hide","site":"cover","verb":"Hide beneath the roots","goal":"Take cover by the roots west of the oak junction.","note":"A sentry searches the clearing. He passes an old pack beside a rolled blanket."},
+      {"id":"hide","site":"cover","verb":"Hide beneath the roots","goal":"Hide under the spreading roots on the west side of the Hollow Oak.","note":"A sentry searches the clearing. He passes an old pack beside a rolled blanket."},
       {"id":"pack","site":"pack","verb":"Search the pack","goal":"Search the abandoned pack at Ember Camp.","note":"Wren’s torn sleeve and a short sword lay under the flap. A bare footprint points east towards water."},
       {"id":"sentry","site":"sentry","verb":"Observe the sentry","goal":"Cross the western rope bridge. Watch the sentry at the gate.","note":"Every time the bridge creaks he looks towards the falls."},
       {"id":"path_open","site":"pass","verb":"Pass the sentry","goal":"Watch his eyes at the west gate. Choose a quiet crossing or distract him with Evocation.","note":"The bridge creaks. I slip through and follow the tracks into the forest.","to":"forest_path",
@@ -46,7 +46,7 @@
     "title": "Sema’s inkcap",
     "steps": [
       {"id":"sema_lead","site":"sema","verb":"Ask Sema about the archive","goal":"Meet Sema at the archive.","note":"Sema will trade a reading of the cabinet scroll for a fresh silver-gill inkcap. Look below Cold Spring."},
-      {"id":"birch","site":"birch","verb":"Examine the damp bank","goal":"Find the bank by the fallen birch downstream of Cold Spring.","note":"One mushroom has pale ribs. Another has a dimple. I gather the dimpled cap for Sema to test."},
+      {"id":"birch","site":"birch","verb":"Examine the damp bank","goal":"Find the fallen birch at the river fork southwest of Cold Spring.","note":"One mushroom has pale ribs. Another has a dimple. I gather the dimpled cap for Sema to test."},
       {"id":"test_cap","site":"sema","verb":"Test the dimpled cap","goal":"Show Sema the dimpled mushroom.","note":"Its mark dries clear. The inkcap must be the pale-ribbed one."},
       {"id":"inkcap","site":"birch","verb":"Gather a silver-gill inkcap","goal":"Return to the damp bank and gather a pale-ribbed inkcap.","note":"Silver gills stain my thumb. I wrap the fresh cap in a leaf."},
       {"id":"cabinet","site":"sema","verb":"Deliver the inkcap","goal":"Bring the inkcap back to Sema.","note":"Sema presses a small key into my palm and points to the cabinet."},
@@ -95,7 +95,7 @@
     "steps": [
       {"id":"maren_lead","site":"maren","verb":"Ask Maren about herbs","goal":"Visit Maren at the herbalist’s bench.","note":"Maren needs silverstitch from the forest roots and glassleaf from the Hollow seep."},
       {"id":"silverstitch","site":"roots","verb":"Gather silverstitch","goal":"Look under the old roots on Forest Path.","note":"A pale thread holds the two halves of the leaf together. I pick a fresh stem."},
-      {"id":"glassleaf","site":"seep","verb":"Gather glassleaf","goal":"Gather glassleaf below Cold Spring in the Hollow.","note":"Light shines right through the leaves along the seep."},
+      {"id":"glassleaf","site":"seep","verb":"Gather glassleaf","goal":"Gather glassleaf on the wet verge of the southern spring road.","note":"Light shines right through the leaves along the seep."},
       {"id":"leaves","site":"maren","verb":"Lay out both leaves","goal":"Set both leaves on Maren’s bench.","note":"Maren folds the silverstitch around the glassleaf. I copy the fold."},
       {"id":"dressing","site":"maren","verb":"Brew a trail dressing","goal":"Brew the folded leaves under Maren’s eye.","note":"The dressing holds without a knot. Now I know how to bind a wound on the road."}
     ]
@@ -116,7 +116,7 @@
       {"id":"scroll_life_lead","site":"maren","verb":"Ask about the green thread","goal":"Ask about the green thread.","note":"Maren ties green thread around a root. The witch west of town uses one like it to bind a hare’s foot."},
       {"id":"scroll_life_visit","site":"witch_road","verb":"Travel to Witch's Clearing","goal":"Take the path from Bellhollow to Witch's Clearing.","note":"The witch waits by her cottage. A thin thread runs from her fingers to a hare’s hind foot.","to":"witch_clearing"},
       {"id":"scroll_life_study","site":"witch","verb":"Watch the hare","goal":"Watch the hare.","note":"The wound still pulses when the witch releases the thread. I need fresh pulse-root."},
-      {"id":"scroll_life_material","site":"spring_bank","verb":"Lift a fresh pulse-root","goal":"Lift a fresh pulse-root at Cold Spring.","note":"The root quivers in my palm. It will take a light touch."},
+      {"id":"scroll_life_material","site":"spring_bank","verb":"Lift a fresh pulse-root","goal":"Lift a fresh pulse-root on the southwest bank of Cold Spring.","note":"The root quivers in my palm. It will take a light touch."},
       {"id":"scroll_life_trial","site":"hare","verb":"Untie the thread","goal":"Return to Witch’s Clearing. Untie the thread.","note":"The knot comes loose without disturbing the hare.","trial":{"prompt":"Which pulse will you follow?","options":["The witch’s casting hand","The hare’s injured foot"],"answer":1,"lesson":"The thread jerks as the witch lifts her hand. The injured foot still beats to its own rhythm.","clue":"scroll_life_study"}},
       {"id":"life_done","pose":"Life","site":"hare","verb":"Read the living thread","goal":"Read the living thread.","note":"The hare puts weight on the foot. The pulse stays with the living creature."}
     ]
@@ -138,7 +138,7 @@
       {"id":"scroll_manaControl_lead","site":"miller","verb":"Ask about the wheel","goal":"Ask about the wheel.","note":"The wheel stutters each time the return channel overflows."},
       {"id":"scroll_manaControl_visit","site":"mill_road","verb":"Travel to Old Mill","goal":"Take the path from Bellhollow to Old Mill.","note":"The wheel catches on every fourth turn. Water spills across the sacks.","to":"old_mill"},
       {"id":"scroll_manaControl_study","site":"wheel","verb":"Trace both channels","goal":"Trace both channels.","note":"The intake stays steady. A willow wedge would hold the return open."},
-      {"id":"scroll_manaControl_material","site":"birch","verb":"Shape a willow wedge","goal":"Shape a willow wedge at the Hollow birch.","note":"A dry willow branch makes a snug brace."},
+      {"id":"scroll_manaControl_material","site":"willow","verb":"Shape a willow wedge","goal":"Cut a dry wedge from the fallen bough on the west side of Willow Mere.","note":"A dry willow branch makes a snug brace."},
       {"id":"scroll_manaControl_trial","site":"race","verb":"Set the willow wedge","goal":"Return to Old Mill. Set the willow wedge.","note":"The side channel takes the excess. The sacks stay dry.","trial":{"prompt":"Where will you set the wedge?","options":["Shut the intake","Brace the return"],"answer":1,"lesson":"The wheel slows, but the sack still gets wet. I need to drain the return channel.","clue":"scroll_manaControl_study"}},
       {"id":"mill_done","pose":"ManaControl","site":"race","verb":"Measure a full circuit","goal":"Measure a full circuit.","note":"The mill wheel keeps an even beat. I can trace the return without losing the inlet."}
     ]
@@ -160,7 +160,7 @@
       {"id":"scroll_transmutation_lead","site":"quarryman","verb":"Inspect the spoiled marker","goal":"Inspect the spoiled marker.","note":"The quarry stamp vanished during a conversion. The assayer kept the pieces."},
       {"id":"scroll_transmutation_visit","site":"quarry_road","verb":"Travel to The Slate Quarry","goal":"Take the path from Bellhollow to The Slate Quarry.","note":"Half a maker’s mark shows through the dust on the bench.","to":"slate_quarry"},
       {"id":"scroll_transmutation_study","site":"marker","verb":"Read the fractured edge","goal":"Read the fractured edge.","note":"The maker’s mark runs across the grain. A fresh flake will show where to cut."},
-      {"id":"scroll_transmutation_material","site":"waterline","verb":"Pick a pale-veined flake","goal":"Pick a pale-veined flake at Cold Spring.","note":"The flake splits cleanly across the seam."},
+      {"id":"scroll_transmutation_material","site":"waterline","verb":"Pick a pale-veined flake","goal":"Pick a pale-veined flake from the west lip of the flooded pit at Crane Cut.","note":"The flake splits cleanly across the seam."},
       {"id":"scroll_transmutation_trial","site":"bench","verb":"Cut the sample","goal":"Return to Slate Quarry. Cut the sample.","note":"The slate changes around the impression. The shallow cut holds.","trial":{"prompt":"How will you cut the sample?","options":["Along the polished face","Across the seam"],"answer":1,"lesson":"The polished face comes away clean. The stamp lies buried in the grain beneath it.","clue":"scroll_transmutation_study"}},
       {"id":"slate_done","pose":"Transmutation","site":"bench","verb":"Restore the maker’s mark","goal":"Restore the maker’s mark.","note":"The stamp survives the second pass. I can shape a slate witness without erasing its mark."}
     ]

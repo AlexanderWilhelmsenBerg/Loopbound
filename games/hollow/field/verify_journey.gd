@@ -53,7 +53,9 @@ func maps() -> void:
     r.travel(j.HOLLOW)
     survey(r,r.point,["pack","moss","cover","spring"])
     r.discoveries.pack = true
-    survey(r,r.point,["pass","sentry","thorns","birch","seep","spring_bank","waterline"])
+    survey(r,r.point,["pass","sentry","thorns","birch","seep","spring_bank","watch","reed_gap","chalk_gap"])
+    for id in ["spring","watch","reed_gap","hoof","chalk_gap"]: r.discoveries[id] = true
+    survey(r,r.point,["willow","waterline","hoof"])
     r.discoveries.thorns = true
     survey(r,Vector2(1116,692),["rune","stone","slate"])
 
@@ -207,11 +209,14 @@ func play() -> void:
     if not finish(r,"rescue","witness"): return
     visit(r,"anchor")
     check(not r.interact().is_empty() and "witness" not in r.discoveries,"Cannot end the ritual without proof")
+    for site in ["watch","reed_gap","hoof","chalk_gap"]:
+        visit(r,site)
+        check(not r.interact().is_empty() and site in r.discoveries,"Track "+site)
     for id in ["scroll_evocation","scroll_manaControl","scroll_magitek","scroll_transmutation","scroll_manaFusion","rescue"]:
         if not finish(r,id): return
     var j := r.journey
     check(j.target().is_empty() and j.entries().size()==15 and j.visited.size()==j.areas.size(),"Finish all quests and visits")
-    check(count==j.logbook.size() and "rescued" in j.facts,"Each discovery logged just once")
+    check(count+4==j.logbook.size() and "rescued" in j.facts,"Each discovery logged just once")
 
 func run() -> void:
     maps()

@@ -1,6 +1,7 @@
 uniform sampler2D terrain : source_color, filter_nearest, repeat_disable;
 uniform vec2 size_px;
 uniform bool bellhollow;
+uniform bool sculpted;
 uniform sampler2D relief : filter_linear, repeat_disable;
 uniform float rise;
 uniform bool hollow;
@@ -10,19 +11,9 @@ uniform vec4 shine; // reflection x, y, moon fraction, visibility
 varying vec3 ground;
 
 float hill(vec2 p) {
-    if(bellhollow) return 255.*textureLod(relief,p/size_px,0.).r;
+    if(sculpted) return 255.*textureLod(relief,p/size_px,0.).r;
     float a=sin(p.x*.009+p.y*.005)*12.+cos(p.y*.012-p.x*.004)*11.;
     float ledge=smoothstep(-.25,.75,sin(p.y*.018+sin(p.x*.019)*.52));
-    if(hollow) {
-        // Follow the terraces used by Route.elevation. The lower road
-        // remains in the ravine beneath the independently drawn high deck.
-        float bank=p.x<2250.?clamp((p.x-1990.)/235.,0.,1.):clamp((2950.-p.x)/220.,0.,1.);
-        float ground_level=68.*bank*clamp(1.-(abs(p.y-1360.)-50.)/150.,0.,1.);
-        if(p.x>=2250. && p.x<=2712.) ground_level=0.;
-        if(p.x<656.) ground_level=64.*clamp((1112.-p.y)/96.,0.,1.);
-        if(p.y<640.) ground_level=84.*clamp((480.-p.y)/119.,0.,1.);
-        return ground_level+rise*(a*.41+6.*ledge-3.);
-    }
     return rise*(a+12.*ledge-6.);
 }
 
@@ -31,7 +22,7 @@ void vertex() {
     float h=hill(p);
     #ifdef NATIVE_MASK
     // Hold the basin flat, then feather the bank over the next grid row.
-    if(textureLod(surfaces,p/size_px,0.).g>.87) h=bellhollow ? 0. : -14.*rise;
+    if(textureLod(surfaces,p/size_px,0.).g>.87) h=bellhollow ? 0. : ((sculpted ? 22. : 0.)-14.*rise);
     #endif
     // Use the full grade for light and a shallow perspective for heel registration.
     VERTEX.y=(h-hill(CAMERA_POSITION_WORLD.xz))*(bellhollow ? .32 : 1.);
