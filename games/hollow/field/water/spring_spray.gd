@@ -1,0 +1,149 @@
+extends Node2D
+## Cold Spring. All positions are closed-form trajectories on the field clock.
+## This keeps a freeze, a camera cut and a return to the pool deterministic.
+const IMPACT := Vector2(3141,960)
+const EXTENT := Vector2(224,144)
+const BOUNDS := Rect2(IMPACT-EXTENT,2.*EXTENT)
+const GRAVITY := 610.
+const DROP := 100.
+const INLET := 57.
+const FALL_TIME := (sqrt(INLET*INLET+2.*GRAVITY*DROP)-INLET)/GRAVITY
+const STREAMS := 76
+const FOAM := 96
+const PUFFS := 62
+const SPRAY := Color(.79,.98,1.)
+const CREST := Color(.98,1.,.98)
+
+var clock := -1.
+var surface: Image
+var seeds := PackedVector4Array()
+var density := SubViewport.new()
+var cloud := Node2D.new()
+var kernel := GradientTexture2D.new()
+var light: ShaderMaterial
+
+func setup(material_pass: ShaderMaterial,mask: Image) -> void:
+    surface = mask
+    light = material_pass
+    position = IMPACT
+    z_index = -1
+    hide()
+    var random := RandomNumberGenerator.new()
+    random.seed = 6341
+    for i in STREAMS+FOAM+PUFFS:
+        seeds.append(Vector4(random.randf(),random.randf(),random.randf(),random.randf()))
+
+    # Deposit expanding parcels into a small transparent density map. The
+    # existing lighting pass illuminates the accumulated mist only once.
+    density.size = Vector2i(EXTENT)
+    density.disable_3d = true
+    density.transparent_bg = true
+    density.render_target_update_mode = SubViewport.UPDATE_DISABLED
+    add_child(density)
+    density.add_child(cloud)
+    cloud.draw.connect(draw_mist)
+    kernel.width = 48
+    kernel.height = 48
+    kernel.fill = GradientTexture2D.FILL_RADIAL
+    kernel.fill_from = Vector2(.5,.5)
+    kernel.fill_to = Vector2(1.,.5)
+    kernel.gradient = Gradient.new()
+    kernel.gradient.offsets = PackedFloat32Array([0.,.4,1.])
+    kernel.gradient.colors = PackedColorArray([Color.WHITE,Color(1,1,1,.58),Color(1,1,1,0)])
+    light.set_shader_parameter("spray_bounds",Vector4(BOUNDS.position.x,BOUNDS.position.y,BOUNDS.size.x,BOUNDS.size.y))
+    light.set_shader_parameter("spray_density",density.get_texture())
+
+func update_spring(t: float,view: Rect2,field: bool) -> void:
+    var active := field and view.intersects(BOUNDS)
+    if active!=visible:
+        visible = active
+        light.set_shader_parameter("spray_active",active)
+        clock = -1.
+    if not active or clock==t: return
+    clock = t
+    density.render_target_update_mode = SubViewport.UPDATE_ONCE
+    cloud.queue_redraw()
+    queue_redraw()
+
+# Integral of a breeze with two gust periods. Mist follows with a short lag,
+# while heavy drops have very little time to pick up horizontal momentum.
+static func wind(t: float) -> float:
+    return 6.*t-49.*cos(.77*t)+6.*sin(1.72*t)
+
+func plume(seed: Vector4,age: float) -> Vector2:
+    var phase := seed.z*TAU
+    var response := .18+.3*seed.w
+    var now := clock-response
+    var drag := (wind(now)-wind(now-age))*(1.-exp(-age/response))
+    var x := (seed.x-.5)*(41.+age*17.)+drag*(.72+.43*seed.y)
+    var y := (seed.y-.5)*13.-(11.+seed.w*15.)*age
+    return Vector2(x+6.*sin(phase+age*2.),y+5.*sin(phase+age*2.5))
+
+func draw_mist() -> void:
+    for i in PUFFS:
+        var seed := seeds[STREAMS+FOAM+i]
+        var life := 2.4+1.8*seed.z
+        var u := fposmod(clock/life+seed.y,1.)
+        var p := (EXTENT+plume(seed,u*life))*.5
+        var r := (6.+u*(19.+seed.w*13.))*Vector2(1.52,.66)
+        var alpha := .245*smoothstep(0.,.14,u)*(1.-smoothstep(.26,1.,u))
+        cloud.draw_texture_rect(kernel,Rect2(p-r,2.*r),false,Color(1,1,1,alpha))
+
+func wet(p: Vector2) -> bool:
+    return surface.get_pixelv(Vector2i(IMPACT+p.round())).g>.7
+
+func cascade(seed: Vector4) -> void:
+    var lift := 57.+seed.z*139.
+    var airtime := 2.*lift/GRAVITY
+    var age := fposmod(clock+seed.w*2.,FALL_TIME+airtime)
+    var x := 31.*(seed.x-.5)
+    var z := (seed.y-.5)*9.
+    if age<FALL_TIME:
+        var speed := INLET+GRAVITY*age
+        var depth := INLET*age+.5*GRAVITY*age*age
+        var p := Vector2(x+5.*(1.-depth/DROP),depth+z-DROP)
+        var streak := Vector2(2. if seed.z>.8 else 1.,roundf(speed*(.009+.019*seed.w)))
+        draw_rect(Rect2(p.round()-Vector2(0,streak.y),streak),Color(SPRAY,.35+.51*seed.y))
+        return
+    age-=FALL_TIME
+    var speed_x := (seed.x-.5)*138.+(seed.w-.5)*110.
+    var base := Vector2(x+speed_x*age,z+age*(6.+seed.y*24.))
+    var height := age*(lift-.5*GRAVITY*age)
+    var drop := base-Vector2(0,height)
+    var a := 1.-smoothstep(.85,1.,age/airtime)
+    var tip := Vector2(speed_x,GRAVITY*age-lift)*.012
+    draw_line(drop.round(),(drop+tip).round(),Color(SPRAY,.88*a),1.)
+    draw_rect(Rect2(drop.round(),Vector2.ONE),Color(CREST,a))
+    if age<.095:
+        draw_rect(Rect2(Vector2(x,z).round(),Vector2(4,2)),Color(CREST,.84))
+
+func floating_foam(seed: Vector4) -> void:
+    var u := fposmod(clock/(1.3+seed.z*1.6)+seed.w,1.)
+    var angle := .18+seed.x*2.88
+    var direction := Vector2(cos(angle),.6*sin(angle))
+    # Fast outward jet at the foot, then a slower drift across the pool.
+    var radius := 9.+(18.+seed.y*48.)*(1.-pow(1.-u,2.))
+    var p := direction*radius+Vector2(-u*10.,(seed.z-.5)*13.)
+    p.x+=sin(seed.w*TAU+u*8.)*3.
+    if not wet(p): return
+    var a := smoothstep(0.,.06,u)*(1.-smoothstep(.32,1.,u))
+    var w := roundf(1.+(1.-u)*4.*seed.y)
+    var tail := Vector2(-direction.y,direction.x)*w
+    tail.y*=.56
+    if not wet(p+tail): return
+    draw_line(p.round()+Vector2.DOWN,(p+tail).round()+Vector2.DOWN,Color(.11,.52,.64,.65*a),1.)
+    draw_line(p.round(),(p+tail).round(),Color(CREST,.93*a),1.)
+    if seed.x>.28:
+        draw_rect(Rect2((p+Vector2(1,-1)).round(),Vector2(2,1)),Color(SPRAY,.79*a))
+    if seed.z>.48:
+        var flake := p+tail*1.5+direction*2.
+        if wet(flake): draw_rect(Rect2(flake.round(),Vector2.ONE),Color(CREST,.84*a))
+
+func _draw() -> void:
+    for i in FOAM: floating_foam(seeds[STREAMS+i])
+    for i in STREAMS: cascade(seeds[i])
+    for i in PUFFS:
+        var seed := seeds[STREAMS+FOAM+i]
+        var u := fposmod(clock/(1.1+seed.z*1.3)+seed.y,1.)
+        var p := plume(seed,u*2.8)
+        draw_rect(Rect2(p.round(),Vector2.ONE),Color(SPRAY,.62*(1.-u)))

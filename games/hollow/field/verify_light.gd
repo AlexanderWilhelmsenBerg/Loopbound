@@ -95,9 +95,50 @@ func run() -> void:
         var delta := difference(lit,dark,Rect2i(281,136,30,34))
         print("Local light ",i," average channel change ",snappedf(delta,.1))
         check(delta>4.0,"Local light reaches surrounding terrain")
+    await verify_spray()
     await verify_water()
     print("Lighting failures: ",errors)
     quit(1 if errors else 0)
+
+func mist_center() -> float:
+    var density: Image = scene.spray.density.get_texture().get_image()
+    var mass := 0.
+    var x_sum := 0.
+    for y in density.get_height():
+        for x in density.get_width():
+            var a := density.get_pixel(x,y).a
+            x_sum+=a*x
+            mass+=a
+    check(mass>10.,"Mist density reaches the lighting pass")
+    return x_sum/maxf(.01,mass)
+
+func verify_spray() -> void:
+    var spray = scene.spray
+    check(not spray.visible,"Distant fields sleep")
+    scene.route.arrive(Vector2(3104,1118),0)
+    var wet_view := await sample(4.)
+    check(spray.visible,"Cold Spring activates the cascade")
+    var center := mist_center()
+    # Hold the camera, time, base water and all light sources still.
+    var light: ShaderMaterial = scene.lighting.material_pass
+    light.set_shader_parameter("spray_active",false)
+    for i in 3: await RenderingServer.frame_post_draw
+    var no_haze := root.get_texture().get_image()
+    check(difference(wet_view,no_haze,Rect2i(265,0,132,82))>1.,"Light catches airborne mist")
+    check(difference(wet_view,no_haze,Rect2i(302,151,34,68))<.05,"Mist keeps the traveller clear")
+    spray.hide()
+    for i in 3: await RenderingServer.frame_post_draw
+    var no_drops := root.get_texture().get_image()
+    check(difference(no_haze,no_drops,Rect2i(326,0,60,52))>.6,"Water accelerates over the lip")
+    check(difference(no_haze,no_drops,Rect2i(296,52,108,38))>.4,"Impact particles spread across the pool")
+    var restored := await sample(4.)
+    check(wet_view.get_data()==restored.get_data(),"Returning at the same instant restores the spray")
+    await sample(7.)
+    check(mist_center()<center-8.,"Gusts carry the visible plume across the falls")
+    scene.overview = true
+    await sample(7.)
+    check(not spray.visible and not light.get_shader_parameter("spray_active"),"No spray in overview")
+    scene.overview = false
 
 func verify_water() -> void:
     var land = scene.land
@@ -140,6 +181,7 @@ func verify_water() -> void:
     scene.route.arrive(Vector2(2073,1028),2)
     scene.refresh()
     check(land.next_ring==0 and land.rings[0]==Vector4.ZERO,"Travel clears the pool")
+    check(not scene.spray.visible,"Travel stops Cold Spring particles")
     scene.hud.stick = Vector2(.55,0)
     for i in 40: scene.advance_field(1./30.)
     check(scene.route.point.x>2095,"The quest opens the path to the ford")

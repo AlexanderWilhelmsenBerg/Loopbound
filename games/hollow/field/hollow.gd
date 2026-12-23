@@ -44,6 +44,7 @@ var cover := Sprite2D.new()
 var foregrounds := {}
 var land := preload("res://field/landform.gd").new()
 var lighting := FieldLight.new()
+var spray := preload("res://field/water/spring_spray.gd").new()
 var birds := preload("res://field/woodland.gd").new()
 var route := Route.new()
 const Signs := preload("res://field/practice/signs.gd")
@@ -81,6 +82,8 @@ func _ready() -> void:
     land.z_index = -2
     add_child(land)
     add_child(lighting)
+    add_child(spray)
+    spray.setup(lighting.material_pass,route.mask)
     birds.z_index = 8
     add_child(birds)
     rail.front = true
@@ -502,6 +505,7 @@ func refresh() -> void:
     if route.in_hollow():
         route.clearings.bind_ground(route.journey,land.paint)
     land.follow(lighting.bounds,elapsed,lighting.sky)
+    spray.update_spring(elapsed,lighting.bounds,route.in_hollow() and not overview and zoom==1.)
     birds.update(active_area,elapsed,lighting.bounds,lighting.cast,lighting.sky.night)
     avatar.position = p
     # A second traversable plane runs behind the bridge. Only the deck,

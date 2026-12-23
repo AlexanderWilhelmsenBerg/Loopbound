@@ -20,6 +20,9 @@ uniform bool exterior;
 uniform float focus_strength = .9;
 uniform sampler2D canopy : filter_linear, repeat_disable; // crown, water, terrain height
 uniform float shafts = 1.;
+uniform bool spray_active;
+uniform vec4 spray_bounds;
+uniform sampler2D spray_density : filter_linear, repeat_disable;
 
 float hash(vec2 p) {
     vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
@@ -32,6 +35,34 @@ float noise2(vec2 p) {
     f=f*f*(3.-2.*f);
     return mix(mix(hash(k),hash(k+vec2(1.,0.)),f.x),
                mix(hash(k+vec2(0.,1.)),hash(k+1.),f.x),f.y);
+}
+
+// Airborne water scatters the same moving light as the ground fog. The
+// direction stays fixed to the sky as the wind carries mist across each ray.
+vec3 spring_light(vec3 color,vec2 p,float t,float gap,float vapor,float power,vec3 tint,float clear) {
+    vec2 sample_at=(p-spray_bounds.xy)/spray_bounds.zw;
+    if(any(lessThan(sample_at,vec2(0.))) || any(greaterThan(sample_at,vec2(1.)))) return color;
+    vec2 local=(sample_at-.5)*spray_bounds.zw;
+    float haze=texture(spray_density,sample_at).a;
+    float fade=(1.-smoothstep(95.,142.,abs(local.y)))*(1.-smoothstep(146.,219.,abs(local.x)));
+    float u=(local.x-sky.z*1.84*local.y)/(1.+.00145*local.y);
+    u+=3.4*sin(t*.71)+1.4*sin(t*1.47);
+    float broad=1.-smoothstep(1.,22.,abs(u+50.));
+    float narrow=1.-smoothstep(1.,8.,abs(u+78.));
+    float right=1.-smoothstep(2.,16.,abs(u-29.));
+    float edge=1.-smoothstep(0.,4.,abs(u-47.));
+    float veil=1.-smoothstep(1.,13.,abs(u+104.));
+    float strands=noise2(vec2(u*.19+t*.11,local.y*.0014));
+    float streak=(broad+.72*narrow+.87*right+.46*edge+.49*veil)*(.77+.39*strands);
+    float air=.29+.12*vapor+.59*haze;
+    float lit=streak*(.68+.32*gap);
+    vec3 fog=mix(vec3(.76,.92,.97),vec3(.39,.59,.82),sky.x);
+    color=mix(color,fog,clear*fade*haze*(.37-.05*sky.x));
+    // Allow the rock face to show through even at the heart of a gust.
+    vec3 headroom=max(vec3(0.),1.-color*.9);
+    vec3 ray_color=mix(vec3(1.,.88,.52),tint,sky.x);
+    color+=headroom*ray_color*power*fade*lit*air;
+    return color;
 }
 
 void fragment() {
@@ -135,6 +166,7 @@ void fragment() {
         float power=clear*shafts*(1.-.95*sky.y)*(1.-.52*sky.x);
         col*=1.-.115*shade_cover*power;
         col+=tint*scatter*.41*power;
+        if(spray_active) col=spring_light(col,p,t,gap,vapor,power,tint,clear);
     }
     float edge=overview ? 0. : smoothstep(.64,1.42,length(2.*SCREEN_UV-1.));
     // Retain highlight detail in the flowers and fire cores.
