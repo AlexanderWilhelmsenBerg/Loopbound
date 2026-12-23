@@ -50,6 +50,16 @@ func card(kind: String) -> ArrayMesh:
         st.add_vertex(Vector3(p.x-.5,pivot-p.y,0))
     return st.commit()
 
+func recognise_caps(rank: int) -> void:
+    var next := mini(2,rank)
+    if kit.mycology==next: return
+    kit.mycology = next
+    for kind in ["chanterelle","flycap"]:
+        if not meshes.has(kind): continue
+        meshes[kind] = kit.build(kind)
+        for i in live:
+            if props[i][0]==kind: live[i].mesh = meshes[kind]
+
 func spawn(i: int) -> MeshInstance3D:
     var a: Array = props[i]
     var kind: String = a[0]

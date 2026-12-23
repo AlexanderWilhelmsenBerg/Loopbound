@@ -1,6 +1,7 @@
 extends RefCounted
 ## Pins are projected from the Blender atlas. Each row is a sprite name,
 ## its foot pixel, and optional facts which remove or reveal it.
+const Signs := preload("res://field/practice/signs.gd")
 const SHEET := preload("res://field/workshop/objects.png")
 const CELL := Vector2(80,64)
 const PIVOT := Vector2(40,56)
@@ -15,7 +16,17 @@ static func paint(canvas: Node2D, journey: RefCounted, sky: Node2D) -> void:
     var view: Rect2 = sky.bounds.grow(62)
     for row in rows.get(journey.area,[]):
         var at := Vector2(row[1],row[2])
-        if not view.has_point(at) or not present(row,journey.facts): continue
+        if not view.has_point(at): continue
+        if journey.area==journey.HOLLOW:
+            if row[0] in ["gills","cap"]:
+                if present(row,journey.facts):
+                    Signs.mushroom(canvas,at,row[0]=="gills",journey.learning.fungi)
+                continue
+            if row[0]=="track" and journey.tracking()<1: continue
+            if row[0]=="rush" and (journey.tracking()<3 or journey.revealed("reed_gap")): continue
+            if row[0]=="chips" and journey.tracking()<4: continue
+            if row[0]=="hoof" and not journey.revealed("reed_gap"): continue
+        if not present(row,journey.facts) and row[0]!="hoof": continue
         var index := names.find(row[0])
         var rect := Rect2(Vector2(index%8,floori(index/8.0))*CELL,CELL)
         if row[0] in ["log","glass","rush","roots","sheaf","slate","tablet"]:

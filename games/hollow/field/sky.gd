@@ -1,5 +1,5 @@
 extends RefCounted
-## The field day is presentational. It never advances a quest or the loop.
+## The journey supplies the solar angle independently of the wind animation.
 ## Both lights orbit the moving camera in world X (east), Y (up), Z (south).
 const PERIOD := 360.
 var sun := Vector3.ZERO

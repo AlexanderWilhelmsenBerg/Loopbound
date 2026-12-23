@@ -6,6 +6,9 @@ const MAP_SIZE := Vector2(1080,720)
 static var areas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://field/areas.json"))
 static var quests: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://field/quests.json"))
 
+var day := preload("res://field/practice/day.gd").new()
+var learning := preload("res://field/practice/learning.gd").new()
+var exchanges := {}
 var guide := preload("res://field/guide.gd").new()
 var terrain_mask: Texture2D
 var ground: Image
@@ -172,19 +175,17 @@ func following() -> String:
 # Only the two original prints count toward the Lost Court. The bridge
 # can be read first, but cannot substitute for the print at the spring.
 func tracking() -> int:
-    var prints := int("pack" in facts)+int("spring" in facts)
-    if prints<2 or "watch" not in facts: return prints
-    return 3+int("hoof" in facts and "reed_gap" in facts)
+    return learning.tracking(facts)
 
 func revealed(gate: String) -> bool:
-    return gate in facts and tracking()>=areas[HOLLOW].trails[gate].rank
+    return learning.knows(gate,facts) and tracking()>=areas[HOLLOW].trails[gate].rank
 
 func clue(step: Dictionary) -> String:
     for gate in areas[HOLLOW].trails:
         var trail: Dictionary = areas[HOLLOW].trails[gate]
         if step.site!=trail.landmark or revealed(gate): continue
         for site in areas[HOLLOW].print_order:
-            if site not in facts: return site
+            if not learning.knows(site,facts): return site
     return ""
 
 func guide_step(step: Dictionary) -> Dictionary:
@@ -232,12 +233,16 @@ func offers() -> Dictionary:
         var place: Dictionary = areas[area].observations[site]
         if area==HOLLOW and site in areas[HOLLOW].trails and tracking()<areas[HOLLOW].trails[site].rank:
             continue
-        if place.has("need") and not place.need in facts: continue
+        if area==HOLLOW and site in areas[HOLLOW].print_order:
+            if learning.knows(site,facts): continue
+            if place.has("need") and not learning.knows(place.need,facts): continue
+        elif place.has("need") and not place.need in facts: continue
         if place.has("until") and place.until in facts: continue
         if site not in facts: result[site] = place
     return result
 
 func witness(id: String, heading: String, note: String) -> void:
+    learning.witness(id,facts)
     if not facts.has(id):
         logbook.push_front({"id":id,"title":heading,"note":note,"place":areas[area].name})
     facts[id] = true

@@ -9,9 +9,32 @@ godot --headless --path games/hollow --import
 godot --path games/hollow
 ```
 
-Walk with **WASD** or the **arrows**, hold **Shift** to run and press **E** to examine. **J** opens the field journal. **Esc** closes it or dismisses a message. **F** freezes the moving scenery and lighting at the current frame. On a touchscreen, drag on the left, push farther to run, tap **A** to examine and tap the book for the journal. Append `-- --touch` to show the touch layout on desktop.
+Walk with **WASD** or the **arrows**, hold **Shift** to run and press **E** to examine. **J** opens the field journal. **Esc** closes it or dismisses a message. **F** holds the scenery animation while daylight continues. On a touchscreen, drag on the left, push farther to run, tap **A** to examine and tap the book for the journal. Append `-- --touch` to show the touch layout on desktop.
 
-The three meters show sample values of 6 HP, 4 MP and 10 stamina. They stay full during exploration.
+## Skills and the running clock
+
+[Watch the same encounters before and after training](../../art-previews/hollow/field/skills/learning.mp4). The video uses two disposable checkpoints. Only the last camp view accelerates the sky.
+
+Press **K** or open **J → Skills**. Entries appear as Kestrel finds a weapon, reads signs or studies mushrooms. The selected page explains the current effect and what to try next. Practice and recognition survive death during the current session. HP, items, quest progress, the visited area list and the opposition reset on waking. Close the game to start a fresh session.
+
+| Skill | First practice | What changes |
+| --- | --- | --- |
+| Swordsmanship | Search the pack. Return for two half-hour drills or fight the boar on the trail south. | A cut takes 1.72 seconds at first, 1.18 at four marks and 0.86 at eight. Damage rises from one to three. Timed guards riposte at four. Each enemy can teach four exchanges per loop, even after retreat. Serah’s watch course teaches Power Slash and opens the final four marks. |
+| Tracking | Find the ash print at camp and the wet one at Cold Spring. Read the boots by the bridge. | Boot marks and broken twigs lead to the thorn passage and the reeds. Follow the split hoof in Willow Mere to read the chalk trail. Knowing a trail survives a reset. Supplies and quest finds must be collected again. |
+| Mycology | Look west of the pack and beside the fallen birch at the river fork. Inspect, make an ink test or risk a taste. Sema’s lessons also count. | Grey silhouettes gain spots, colour and gills. Each new observation counts once. At three marks, Sema’s specimens take one minute to gather. At four, a taste restores two HP once per patch per loop. Earlier tastes cost two HP and can be fatal. |
+
+A loop opens at ten in the morning and lasts 48 game hours. One real second advances one game minute, including time spent reading or making choices. Tasks charge their displayed minutes on completion and sword moves at commitment. Ordinary area changes take 15 extra minutes. Crossing the west gate adds five. Running out of time cancels unfinished work. Judge the hour from the direction of the shadows, sunset and moonlight. From loop four a sun or crescent moves along a two-day line. The orange sections are daylight.
+
+The sentry strikes every 2.85 seconds. The boar charges every 3.45. Each hit takes two of Kestrel’s six HP. **E** cuts, **Q** guards for 0.78 seconds, **R** uses Power Slash and **Esc** retreats. On a controller use **A**, **X**, **Y** and **B** respectively. On touch, tap the labelled commands. Guard just before the warning fills. Rest between swings to recover stamina. Enemy attacks continue during recovery. MP is still a placeholder.
+
+### Try both versions of Kestrel
+
+Open `field/practice_preview.tscn` and press **F6**. **T** reloads the current checkpoint with the other skill set. **F1** starts at the sentry’s choice, **F2** at the boar, **F3** at the birch, **F4** at the hidden trail and **F5** at camp. **N** advances the sky three hours in this preview. These shortcuts replace the checkpoint and are absent from the ordinary orchard scene.
+
+```sh
+godot --headless --path games/hollow --script res://field/verify_practice.gd
+godot --path games/hollow res://field/practice_preview.tscn
+```
 
 ## The two hidden trails
 
@@ -36,7 +59,7 @@ Opening each path adds its actual terrain to Places. Gathering still needs the r
 godot --path games/hollow res://field/gate_preview.tscn
 ```
 
-- In the story, follow the riders and search the pack first. Observe the sentry at Western Watch. Interact again to choose **Sneak past** or **Evocation**. Use the arrow keys and E, a controller's D-pad and A, or tap a method. Back, Esc or controller B leaves the choice without committing.
+- In the story, follow the riders and search the pack first. Observe the sentry at Western Watch. Interact again to choose **Sneak past**, **Evocation** or **Fight**. Use the arrow keys and E, a controller's D-pad and A, or tap a method. Back, Esc or controller B leaves the choice without committing.
 - Sneak when the bridge creaks. For Evocation, study the blue ember at the Lost Court altar or restore Ridge Beacon. The fire draws the guard away. Progress waits until the crossing ends. These are field discovery checks. The prototype meters remain unchanged.
 - Kestrel is alone on the first crossing. After freeing Wren, return to the Hollow through Places. She follows Kestrel across the bridge and through the gate into Forest Path. Repeat visits preserve the first journal entry.
 - Open Notes with J and Left to watch the party write. Closing Notes or Quests continues the gesture on the map. Move or interact to interrupt it. Reading still pauses the world.
@@ -71,7 +94,7 @@ Meet Wren on Orchard Row. Take her east to the picking baskets for an optional c
 
 ![Kestrel crossing Creek Ford](../../art-previews/hollow/field/ford.png)
 
-Follow the amulet clue, take cover and search the abandoned pack at Ember Camp. Kestrel steps around the bedroll and turns away. The gold bar and seconds remaining follow the actual 2.75-second search. Opening the journal pauses both. The pack opens the western trail. Cross the high bridge east of the oak to find Cold Spring. Learn both prints to read the passage through the thorns northwest of the oak. The chest east of the Lost Court mosaic holds a copper wrist guard. The stone path south leads back through the thorns.
+Follow the amulet clue, take cover and search the abandoned pack at Ember Camp. Kestrel steps around the bedroll and turns away. The gold bar and seconds remaining follow the actual 2.75-second search. Opening the journal holds the search animation while the loop clock keeps running. The pack opens the western trail. Cross the high bridge east of the oak to find Cold Spring. Learn both prints to read the passage through the thorns northwest of the oak. The chest east of the Lost Court mosaic holds a copper wrist guard. The stone path south leads back through the thorns.
 
 ![Searching the pack](../../art-previews/hollow/field/search.png)
 
@@ -79,7 +102,7 @@ Follow the amulet clue, take cover and search the abandoned pack at Ember Camp. 
 
 Read the [area plan](field-design.md) for the history, residents, landmarks and paths through each district. [Bellhollow](village-design.md) now covers 3,456 × 3,600 world pixels, or 54 screens at the base zoom. The bandit camp covers 2,400 × 1,620 at the same zoom.
 
-[Watch a walk across the village and sunset at the quay](../../art-previews/hollow/field/village-day.mp4). The recording speeds up the sky at the quay. During play, a full day takes six minutes. The journal and the scenery freeze key **F** hold the sky. The clock only affects presentation.
+[Watch a walk across the village and sunset at the quay](../../art-previews/hollow/field/village-day.mp4). The recording speeds up the sky at the quay. A full day now takes 24 minutes of idle play. Work and travel also move the sun.
 
 [Compare the 18 top views with the six playable wards](../../art-previews/hollow/field/studies/README.md). The [placement notes](../../art-source/hollow/field/district-studies.md) explain how to keep the roads, stairs and doorways clear. [See the Bellhollow overview](../../art-previews/hollow/field/bellhollow-overview.png) or compare the [two background studies](../../art-source/hollow/field/background-study.md) with the playable landscape.
 
@@ -127,11 +150,12 @@ Press **J** or **M**, or tap the book. Switch tabs with **Left / Right**, choose
 
 - **Quests** shows the next objective, its location and the last clue. Follow one to put a direction arrow on the field. A check mark means the quest is complete.
 - **Places** records each area on arrival. The red dot marks Kestrel and gold diamonds mark leads. The Hollow shows a local view. Select a previous stop and choose **Travel** to return. For instance, use Places to revisit Forest Path after learning quiet footwork in Bellhollow. Travel is suspended during an interaction.
+- **Skills** records the three disciplines and shows illustrated advice for the next lesson.
 - **Notes** keeps discoveries in reverse order. The six scroll trials ask you to choose a method from the evidence. A failed attempt explains what went wrong and lets you try again.
 
 ![The parchment quest journal](../../art-previews/hollow/field/journal.png)
 
-The Godot adventure adapts all 15 quest lines in the incremental journal into 96 exploration objectives across 13 maps. Progress, Tracking, water and the opened chest last for one session. The game uses field interactions and puzzle choices in place of the incremental timers, appointments, skill checks and economy. Combat, equipment effects, campaign saves and Android export remain outside this prototype. The web and Bookwave versions keep their own rules and saves.
+The Godot adventure adapts all 15 quest lines in the incremental journal into 96 exploration objectives across 13 maps. Progress is held in memory. Field duels and the three skills are playable. Equipment effects, campaign saves and Android export remain outside this prototype. The web and Bookwave versions keep their own rules and saves.
 
 ### Authoring and checks
 

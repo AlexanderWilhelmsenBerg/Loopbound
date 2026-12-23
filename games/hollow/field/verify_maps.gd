@@ -114,6 +114,7 @@ func trails() -> void:
     follow(j.sites.watch,r.clearings.LOW_ROAD)
     r.travel("bandit_camp")
     check(r.revisit(j.HOLLOW) and r.can_stand(j.sites.willow,false) and r.can_stand(j.sites.waterline,false),"Visit preserves trails")
+    j.learning = preload("res://field/practice/learning.gd").new()
     r.discoveries = {"pack":true,"watch":true}
     check(r.tracking()==1 and not r.can_stand(j.sites.willow,false),"Early watch cannot replace the spring")
     check(not r.can_stand(j.sites.waterline,false),"Cached mask cannot reveal the cut")

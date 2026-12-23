@@ -41,9 +41,9 @@ func _ready() -> void:
     layer.add_child(overlay)
     lights.resize(SOURCES.size())
 
-func update_light(t: float, view: Rect2, overview: bool) -> void:
+func update_light(t: float, view: Rect2, overview: bool, sky_time := -1.) -> void:
     bounds = view
-    sky.sample(t,view,district=="wizard_tower_inner")
+    sky.sample(t if sky_time<0 else sky_time,view,district=="wizard_tower_inner")
     cast = sky.shadow
     sun_strength = sky.strength*(.91+.09*cos(t*.53))
     material_pass.set_shader_parameter("sky",Vector3(sky.night,sky.dusk,cast.x))

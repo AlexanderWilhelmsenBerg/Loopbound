@@ -2,6 +2,9 @@ extends RefCounted
 ## Coordinates on the field are the point between Kestrel's heels. On the
 ## trestle the same plan position has two independently connected floors.
 
+const Duel := preload("res://field/practice/duel.gd")
+const BOAR := Vector2(1794,1940)
+const PATCH := Vector2(1668,1641)
 const Journey := preload("res://field/journey.gd")
 const Gate := preload("res://field/west_gate.gd")
 const SEARCH_TIME := 2.75
@@ -46,6 +49,7 @@ var accumulator := 0.0
 var blocked := false
 var action := ""
 var pending: Dictionary = {}
+var duel: Duel
 var gate: Gate
 var action_time := 0.0
 var approach := PackedVector2Array()
@@ -68,6 +72,7 @@ func travel(area: String) -> void:
 func revisit(area: String) -> bool:
     if not action.is_empty() or area==journey.area or area not in journey.visited:
         return false
+    if not journey.day.spend(journey.day.price("revisit")): return false
     travel(area)
     return true
 
@@ -89,6 +94,11 @@ func can_stand(p: Vector2, deck: bool) -> bool:
         return false
     if in_court(p) and not discoveries.has("thorns"):
         return false
+    # The base shoe mask extends under the overhanging trees. Only the
+    # discovered trail paints that shaded lip as open road.
+    if p.y<992 and p.y>904 and p.x>2640 and p.x<2900:
+        var verge := 992.-clampf((p.x-2752.)*.34,0.,22.)
+        if p.y<verge and not journey.revealed("reed_gap"): return false
     if deck:
         return DECK.has_point(p)
     for tree in TREES:
@@ -218,6 +228,41 @@ func approach_path(goal: Vector2) -> PackedVector2Array:
 func performing() -> bool:
     return not action.is_empty() and approach.is_empty()
 
+func rewind() -> void:
+    var learnt := journey.learning
+    learnt.loops+=1
+    learnt.notice=0.
+    journey = Journey.new()
+    journey.learning = learnt
+    travel("orchard_row")
+
+func battle(foe: String) -> void:
+    arrive(point,heading)
+    duel = Duel.new(foe)
+    action = "fight"
+
+func exchange(dt: float) -> String:
+    while dt>0 and journey.day.ending.is_empty():
+        var step := minf(dt,1./60)
+        duel.step(step,journey)
+        dt-=step
+    if duel.result.is_empty() or not journey.day.ending.is_empty(): return ""
+    if duel.result=="victory" and duel.flash>0: return ""
+    var encounter := duel
+    arrive(point,heading)
+    if encounter.result=="retreat":
+        journey.day.spend(journey.day.price("retreat"))
+        return "I fall back. My wounds will have to wait."
+    if encounter.foe==Duel.BOAR:
+        var note := "The boar bolts into the trees. The ridge is quiet."
+        journey.witness("boar","Clear the ridge",note)
+        return note
+    var step := pass_step().duplicate()
+    step.note = step.crossing.fight_note
+    var note := complete_step(step)
+    if journey.day.ending.is_empty(): discoveries.sentry_defeated = true
+    return note
+
 func tick_action(dt: float) -> String:
     if not approach.is_empty():
         # Follow the exact samples checked above, even at low frame rates.
@@ -238,6 +283,7 @@ func tick_action(dt: float) -> String:
         if action_time < gate.duration(): return ""
         var replay: bool = pending.id in discoveries
         var note: String = pending.crossing.return_note if replay else pending.note
+        if not journey.day.spend(journey.day.price(pending.id)): return ""
         if not replay:
             journey.complete(pending)
         travel(pending.to)
@@ -255,6 +301,8 @@ func tick_action(dt: float) -> String:
     return resolve(finished)
 
 func tick(dt: float, input: Vector2, run: bool) -> String:
+    if not journey.day.ending.is_empty(): return ""
+    if duel: return exchange(dt)
     if not action.is_empty():
         return tick_action(minf(dt,0.1))
     var desired := Motion.IDLE
@@ -313,6 +361,10 @@ func near() -> String:
             reach = dist
     if not closest.is_empty() or not in_hollow():
         return closest
+    if not journey.visited.is_empty():
+        if point.distance_to(PATCH)<47: return "camp_caps"
+        if point.distance_to(journey.sites.birch)<49: return "bank_caps"
+        if "pack" in discoveries and "boar" not in discoveries and point.distance_to(BOAR)<55: return "boar"
     if "sentry" in discoveries and (point.distance_to(journey.sites["pass"])<49 \
             or point.distance_to(Gate.POST)<=SITES.sentry[1]) \
             and ("path_open" in discoveries or "pass" in journey.offers()):
@@ -323,7 +375,11 @@ func near() -> String:
     return ""
 
 func verb(id: String) -> String:
-    if id=="pass": return pass_step().verb
+    if id=="pass": return "Take the forest road" if "sentry_defeated" in discoveries else pass_step().verb
+    if id=="boar": return "Face the wild boar"
+    if id=="pack" and id in discoveries: return "Practise at camp"
+    if id.ends_with("_caps"):
+        return "Study the mushrooms" if journey.learning.fungi<3 else "Compare the two caps"
     if id not in SITES:
         return journey.offers()[id].verb
     if id == "thorns" and tracking() >= 2:
@@ -336,6 +392,7 @@ func verb(id: String) -> String:
 
 func arrive(p: Vector2, direction: int) -> void:
     action = ""
+    duel = null
     gate = null
     pending = {}
     approach.clear()
@@ -374,8 +431,12 @@ func can_cast() -> bool:
     return false
 
 func begin_pass(answer: int) -> String:
-    if answer not in [0,1] or not in_hollow() or "sentry" not in discoveries \
+    if answer not in [0,1,2] or not in_hollow() or "sentry" not in discoveries \
             or near()!="pass" or not action.is_empty():
+        return ""
+    if "sentry_defeated" in discoveries: return ""
+    if answer==2:
+        battle(Duel.SENTRY)
         return ""
     if answer==1 and not can_cast():
         return pass_step().crossing.hint
@@ -393,19 +454,76 @@ func begin_pass(answer: int) -> String:
     return ""
 
 func complete_step(step: Dictionary) -> String:
+    if not journey.day.spend(price(step.site)): return ""
     journey.complete(step)
     if step.has("to"):
         travel(step.to)
     return step.note
 
+func price(site: String) -> int:
+    if site=="pass": return journey.day.price("path_open")
+    var step: Dictionary = journey.offers().get(site,{})
+    if step.has("to"): return journey.day.price("revisit")
+    var id: String = step.get("id",site)
+    if id in ["birch","inkcap"] and journey.learning.fungi>=3: return 1
+    return journey.day.price(id)
+
+func choice(site: String) -> bool:
+    if site=="pass": return "sentry_defeated" not in discoveries
+    return site in ["camp_caps","bank_caps","boar"] or (site=="pack" and site in discoveries)
+
+func study(site: String, answer: int) -> String:
+    var skill := journey.learning
+    var day := journey.day
+    if answer<0 or answer>2: return ""
+    if site=="pack":
+        if answer==1: return field_note("pack")
+        if answer!=0: return ""
+        if skill.drills>=2 or skill.sword>=8:
+            return "I know this drill. I need a live opponent."
+        if not day.spend(day.price("drill")): return ""
+        skill.drills+=1
+        skill.add_sword(2)
+        return "I practise the cut until my wrist steadies. A boar roots along the south ridge."
+    if site=="boar":
+        if answer==0: battle(Duel.BOAR)
+        return ""
+    var kind: String = ["inspect","ink","taste"][answer]
+    var key := site+"_"+kind
+    if key in discoveries: return "I’ve already tried that here."
+    if not day.spend(day.price(kind)): return ""
+    var note := ""
+    if answer==0:
+        note = "Two kinds grow together. One cap dips in the middle."
+    elif answer==1:
+        note = "Only the ribbed cap leaves a dark stroke on the page."
+    elif skill.fungi==4:
+        day.hp = mini(day.MAX_HP,day.hp+2)
+        note = "I recognise the dimpled cap. A little strength returns."
+    else:
+        skill.examine(key)
+        day.wound(2,"The bitter cap ended this loop")
+        note = "My tongue stings. I sketch the cap while I can."
+    if day.ending.is_empty():
+        skill.examine(key)
+        journey.witness(key,["Compare caps","Ink test","Taste a cap"][answer],note)
+    return note
+
 func interact(answer := -1) -> String:
     var id := near()
-    if id.is_empty() or not action.is_empty():
+    if id.is_empty() or not action.is_empty() or not journey.day.ending.is_empty():
         return ""
-    if id=="pass": return begin_pass(answer)
+    if id=="pass":
+        if "sentry_defeated" in discoveries and answer==-1:
+            if not journey.day.spend(journey.day.price("path_open")): return ""
+            travel(pass_step().to)
+            return pass_step().crossing.return_note
+        return begin_pass(answer)
+    if choice(id): return study(id,answer)
     if id not in SITES:
         var step: Dictionary = journey.offers()[id]
         if not step.has("id"):
+            if not journey.day.spend(price(id)): return ""
             journey.witness(id,step.verb,step.note)
             return step.note
         if not journey.has_all(step.get("needs",[])):
@@ -413,6 +531,7 @@ func interact(answer := -1) -> String:
         if step.has("trial"):
             if answer<0: return ""
             if answer!=step.trial.answer:
+                journey.day.spend(price(id))
                 return step.trial.lesson
         if step.has("pose"):
             # Hold this exact offer until the gesture finishes. Some sites
@@ -444,6 +563,7 @@ func resolve(id: String) -> String:
         return "The stems are woven tight. Tracking %d / 2. Look for marks at camp and Cold Spring." % tracking()
     if id == "watch" and not discoveries.has("pack"):
         return "Too many tracks. The pack by the campfire might tell me which boots to follow."
+    if not journey.day.spend(price(id)): return ""
     var note := field_note(id)
     if not note.is_empty():
         journey.witness(id,SITES[id][2],note)

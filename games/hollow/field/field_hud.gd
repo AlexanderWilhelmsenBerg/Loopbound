@@ -5,6 +5,7 @@ signal written
 signal passage(method: int)
 var choosing := false
 var method := 0
+const UI := preload("res://field/practice/interface.gd")
 const Route := preload("res://field/route.gd")
 const INK := Color("102235ec")
 const GOLD := Color("ffdd94")
@@ -47,6 +48,7 @@ func confirm() -> void:
     book.confirm()
 
 func toggle_journal() -> void:
+    if route.duel or not route.journey.day.ending.is_empty(): return
     journal = not journal
     book.visible = journal
     if journal:
@@ -69,60 +71,103 @@ func offer_pass() -> void:
 
 func method_box(i: int) -> Rect2:
     var size := get_viewport_rect().size
-    return Rect2(roundf(size.x/2)-207+i*144,size.y-71,126,38)
+    return Rect2(roundf(size.x/2)-264+i*134,size.y-71,126,41)
 
 func choose_pass(i: int) -> void:
     method = i
-    if i==1 and not route.can_cast():
+    if methods()[i]=="" or (route.near()=="pass" and i==1 and not route.can_cast()):
         queue_redraw()
         return
     choosing = false
-    if i!=2: passage.emit(i)
+    if i!=3: passage.emit(i)
     queue_redraw()
+
+func cycle_method(direction: int) -> void:
+    var choices := methods()
+    for i in choices.size():
+        method = posmod(method+direction,choices.size())
+        if choices[method]!="": return
 
 func pass_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and not event.echo:
         match event.keycode:
-            KEY_LEFT, KEY_A, KEY_UP, KEY_W: method = posmod(method-1,3)
-            KEY_RIGHT, KEY_D, KEY_DOWN, KEY_S: method = (method+1)%3
+            KEY_LEFT, KEY_A, KEY_UP, KEY_W: cycle_method(-1)
+            KEY_RIGHT, KEY_D, KEY_DOWN, KEY_S: cycle_method(1)
             KEY_E, KEY_ENTER, KEY_SPACE: choose_pass(method)
-            KEY_ESCAPE, KEY_J, KEY_M: choose_pass(2)
+            KEY_ESCAPE, KEY_J, KEY_M: choose_pass(3)
     elif event is InputEventJoypadButton and event.pressed:
         match event.button_index:
-            JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_UP: method = posmod(method-1,3)
-            JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN: method = (method+1)%3
+            JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_UP: cycle_method(-1)
+            JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN: cycle_method(1)
             JOY_BUTTON_A: choose_pass(method)
-            JOY_BUTTON_B: choose_pass(2)
+            JOY_BUTTON_B: choose_pass(3)
     elif event is InputEventScreenTouch or event is InputEventMouseButton:
         if event is InputEventMouseButton and event.button_index!=MOUSE_BUTTON_LEFT: return
         if event.pressed and event.device!=InputEvent.DEVICE_ID_EMULATION:
-            for i in 3:
+            for i in 4:
                 if method_box(i).grow(4).has_point(event.position):
                     choose_pass(i)
                     break
     queue_redraw()
 
+func methods() -> Array:
+    match route.near():
+        "pass": return route.pass_step().crossing.methods+["Back"]
+        "boar": return ["Fight","","","Back"]
+        "pack":
+            var skill := route.journey.learning
+            return ["Drill   30 min" if skill.drills<2 and skill.sword<8 else "Drills done","Read clue","","Back"]
+        _:
+            var taste := "+2 HP" if route.journey.learning.fungi==4 else "−2 HP"
+            return ["Inspect   4 min","Ink test   8 min","Taste  "+taste,"Back"]
+
 func draw_pass(size: Vector2) -> void:
-    var data: Dictionary = route.pass_step().crossing
-    var can_cast := route.can_cast()
-    box(Rect2(size.x/2-224,size.y-112,448,106))
-    var words := "The sentry looks away each time the bridge creaks."
-    if method==1:
-        words = "Draw him to the west brazier." if can_cast else data.hint
-    elif method==2:
-        words = "Stay in the Hollow."
+    var site := route.near()
+    var skill := route.journey.learning
+    var labels := methods()
+    box(Rect2(size.x/2-274,size.y-112,548,106))
+    var words := "Observe both caps. Tasting takes 2 min and can end the loop."
+    if skill.fungi==4: words = "I know which cap to eat. Taste once per patch for 2 HP in 2 min."
+    if site=="pass":
+        words = "Sneak or cast for 5 min. In a fight the sentry attacks even if I wait."
+        if method==1 and not route.can_cast(): words = route.pass_step().crossing.hint
+    elif site=="boar":
+        words = "The boar is ready to charge. Guard just before it hits."
+    elif site=="pack":
+        words = "Two drills at camp. The boar on the south ridge will test my guard."
+        if skill.drills>=2 or skill.sword>=8: words = "Drills complete. A live opponent can teach me more."
+    if method==3: words = "Return to the Hollow."
     centered(Vector2(size.x/2,size.y-88),words,PAPER,12)
-    for i in 3:
+    for i in 4:
         var rect := method_box(i)
-        var unavailable := i==1 and not can_cast
-        var label: String = "Back" if i==2 else data.methods[i]
-        if unavailable: label += " (locked)"
+        var label: String = labels[i]
+        if label.is_empty(): continue
+        if site=="pass" and i==1 and not route.can_cast(): label += " (locked)"
         var color := GOLD if method==i else MINT
         draw_rect(rect,Color("35555c") if method==i else Color("162938"))
         draw_rect(rect,color,false,2 if method==i else 1)
-        draw_string(TITLE,rect.position+Vector2(0,25),label,HORIZONTAL_ALIGNMENT_CENTER,126,14 if unavailable else 17,color)
+        draw_string(TITLE,rect.position+Vector2(0,26),label,HORIZONTAL_ALIGNMENT_CENTER,126,14 if label.length()>15 else 16,color)
     if not touch:
-        centered(Vector2(size.x/2,size.y-14),"←  →   Choose      E   Confirm      Esc   Leave",MINT,11)
+        centered(Vector2(size.x/2,size.y-12),"←  →   Choose      E   Confirm      Esc   Leave",MINT,11)
+
+func battle_input(event: InputEvent) -> void:
+    var move := -1
+    if event is InputEventKey and event.pressed and not event.echo:
+        match event.keycode:
+            KEY_E,KEY_ENTER,KEY_SPACE: move = 0
+            KEY_Q: move = 1
+            KEY_R: move = 2
+            KEY_ESCAPE: move = 3
+    elif event is InputEventJoypadButton and event.pressed:
+        move = [JOY_BUTTON_A,JOY_BUTTON_X,JOY_BUTTON_Y,JOY_BUTTON_B].find(event.button_index)
+    elif event is InputEventScreenTouch or event is InputEventMouseButton:
+        if event is InputEventMouseButton and event.button_index!=MOUSE_BUTTON_LEFT: return
+        if event.pressed and event.device!=InputEvent.DEVICE_ID_EMULATION:
+            for i in 4:
+                var rect := method_box(i)
+                rect.position.y+=7
+                if rect.grow(4).has_point(event.position): move = i
+    if move>=0: route.duel.perform(move,route.journey)
 
 func pointer(event: InputEvent) -> void:
     var size := get_viewport_rect().size
@@ -187,7 +232,7 @@ func circle(p: Vector2, r: float, color: Color) -> void:
     draw_circle(p,r+1,GOLD)
     draw_circle(p,r,color)
 
-# Display samples only. No simulation resource changes or costs in this prototype.
+# MP remains a placeholder. Stamina is per exchange.
 const METERS := [
     ["HP",6,Color("e55259"),Color("ffae87"),["0110110","1111111","1111111","1111111","0111110","0011100","0001000"]],
     ["MP",4,Color("5499ef"),Color("9de9ff"),["0001000","0011100","0111110","0111110","1111111","0111110","0011100"]],
@@ -209,12 +254,14 @@ func draw_status() -> void:
                     draw_rect(Rect2(22+col,y-3+row,1,1),stat[3] if row<3 else stat[2])
         text_at(Vector2(34,y+4),stat[0],PAPER,10)
         draw_rect(Rect2(79,y-4,64,9),Color("091224"))
-        draw_rect(Rect2(80,y-3,62,7),stat[2].darkened(.4))
-        draw_rect(Rect2(80,y-3,62,5),stat[2])
-        draw_rect(Rect2(80,y-3,62,1),stat[3])
+        var value: int = route.journey.day.hp if i==0 else stat[1]
+        var width := roundi(62.*value/stat[1])
+        draw_rect(Rect2(80,y-3,width,7),stat[2].darkened(.4))
+        draw_rect(Rect2(80,y-3,width,5),stat[2])
+        draw_rect(Rect2(80,y-3,width,1),stat[3])
         for x in [95,111,126]:
             draw_rect(Rect2(x,y-3,1,7),Color("0d183951"))
-        centered(Vector2(162,y+4),"%d/%d" % [stat[1],stat[1]],PAPER,10)
+        centered(Vector2(162,y+4),"%d/%d" % [value,stat[1]],PAPER,10)
 
 func draw_search(mid: Vector2) -> void:
     var ratio := route.search_progress()
@@ -284,10 +331,18 @@ func _draw() -> void:
     var right := size.x
     var bottom := size.y
     var mid := size/2
+    if not route.journey.day.ending.is_empty():
+        UI.ending(self,size)
+        return
     if journal:
         draw_rect(Rect2(Vector2.ZERO,size),Color("080f1cd6"))
+        UI.clock(self,size,true)
         book.position = (mid-Vector2(300,149)).round()
         draw_rect(Rect2(book.position+Vector2(-4,4),Vector2(608,311)),Color("160c09a6"))
+        return
+    UI.clock(self,size)
+    if route.duel:
+        UI.combat(self,size)
         return
     if choosing:
         draw_pass(size)
@@ -296,6 +351,9 @@ func _draw() -> void:
         return
     draw_status()
     draw_guide(size)
+    if route.journey.learning.notice>0:
+        box(Rect2(12,104,174,26))
+        centered(Vector2(99,122),route.journey.learning.change,GOLD,12)
     var b := Vector2(right-31,31)
     circle(b,18,INK)
     for side in [-1,1]:
@@ -329,6 +387,7 @@ func _draw() -> void:
         var baseline := bottom
         if timeout>0: baseline -= 94 if speaker in FACES else 64
         var caption := ("A   " if touch else "E   ")+route.verb(site)
+        if not route.choice(site): caption += "   ·   %d min"%route.price(site)
         var w := ceilf(ThemeDB.fallback_font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x*.5)+13
         box(Rect2(mid.x-w,baseline-42,2*w,28))
         centered(Vector2(mid.x,baseline-23),caption,GOLD,13)

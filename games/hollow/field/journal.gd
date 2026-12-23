@@ -10,7 +10,8 @@ const MUTED := Color("68432b")
 const RED := Color("873124")
 const GREEN := Color("205249")
 const GOLD := Color("efce88")
-const TABS := ["Quests","Places","Notes"]
+const TABS := ["Quests","Places","Notes","Skills"]
+const Signs := preload("res://field/practice/signs.gd")
 const Actor := preload("res://action_studio/actor.gd")
 var writers: Array[Actor] = []
 const ROWS := 5
@@ -67,6 +68,7 @@ func change_tab(which: int) -> void:
         0: items = j.entries()
         1: items = j.visited.duplicate()
         2: items = j.logbook.duplicate()
+        3: items = j.learning.entries(j.facts)
     var key := j.following() if tab==0 else j.area
     select(maxi(0,items.find(key)) if tab!=2 else 0)
 
@@ -100,6 +102,8 @@ func confirm() -> void:
 func input(event: InputEvent) -> bool:
     if event is InputEventKey and event.pressed:
         match event.keycode:
+            KEY_K:
+                if not event.echo: change_tab(3)
             KEY_J,KEY_M,KEY_ESCAPE:
                 if not event.echo: closed.emit()
             KEY_A,KEY_LEFT,KEY_Q: change_tab(tab-1)
@@ -133,7 +137,7 @@ func input(event: InputEvent) -> bool:
         var p: Vector2 = event.position-position
         if Rect2(545,-16,48,50).has_point(p):
             closed.emit()
-        elif p.x>=34 and p.x<286 and p.y<37:
+        elif p.x>=34 and p.x<34+84*TABS.size() and p.y<37:
             change_tab(floori((p.x-34)/84))
         elif p.x>=27 and p.x<=282 and p.y>=82 and p.y<247:
             var row := floori((p.y-82)/33)
@@ -219,6 +223,7 @@ func title_of(entry: Variant) -> String:
     if not trial.is_empty(): return entry
     if tab==0: return route.journey.quests[entry].title
     if tab==1: return route.journey.areas[entry].name
+    if tab==3: return route.journey.learning.NAMES[entry]
     return entry.title
 
 func hollow_center() -> Vector2:
@@ -272,10 +277,51 @@ func draw_map_marks(area: String, here: bool) -> void:
                 draw_colored_polygon(PackedVector2Array([pos+Vector2.UP*w,pos+Vector2.LEFT*w,
                     pos+Vector2.DOWN*w,pos+Vector2.RIGHT*w]),INK if w==5 else Color("ffe385"))
 
+func skill_page(id: String) -> void:
+    var j := route.journey
+    var learning := j.learning
+    var count := learning.score(id,j.facts)
+    var total: int = learning.LIMITS[id]
+    var effect := ""
+    var next := ""
+    if id=="fungi":
+        Signs.mushroom(self,Vector2(407,140),false,count,3)
+        Signs.mushroom(self,Vector2(487,140),true,count,3)
+        effect = ["The caps look alike.","Spots and faint ridges stand out.",
+            "I can tell copper from silver.","I recognise silver gills. Gathering takes one minute.",
+            "I can pick a restorative cap at each patch. It restores 2 HP."][count]
+        next = "Compare unfamiliar caps and test their ink at camp or the river fork." if count<4 else "Look for the dimpled cap. Taste one per patch each loop."
+    elif id=="tracking":
+        for i in 4: Signs.footprint(self,Vector2(397+i*30,126-(i%2)*13),1.1,2.)
+        effect = ["","I can make out boot prints in soft earth.","Broken twigs give away a hidden crossing.",
+            "Bent reeds stand out along the water.","I can follow pale stone chips through the brush."][count]
+        for site in j.areas[j.HOLLOW].print_order:
+            if not learning.knows(site,j.facts):
+                next = j.areas[j.HOLLOW].clues[site].goal
+                break
+        if next=="": next = "I remember both paths through the trees, even after a reset."
+    else:
+        var tier := learning.blade_tier()
+        for width in [7,4,2]:
+            draw_line(Vector2(421,130),Vector2(483,99),[INK,GREEN,GOLD][[7,4,2].find(width)],width)
+        draw_line(Vector2(426,115),Vector2(437,135),RED,5)
+        draw_circle(Vector2(418,132),4,RED)
+        effect = ["I wind up slowly. Guard just before the blow lands.",
+            "I cut faster and answer a block with a riposte.",
+            "I recover quickly. Each cut deals three damage."][tier]
+        if "slash" in learning.memory: effect = "Power Slash is ready. It costs four stamina and two minutes."
+        next = "Drill at the pack or land cuts and timed guards in a fight."
+        if count>=8:
+            next = "Train with Serah to learn a finishing cut." if "slash" not in learning.memory else "Practise in battle. Each foe teaches up to four times a loop."
+        if count==total: next = "Guard as the warning fills. Follow the riposte with Power Slash."
+    paragraph(161,effect,INK,52)
+    ink(Vector2(337,215),"Field advice" if count>=total else "How to improve",TITLE,18,GREEN)
+    paragraph(234,next,MUTED,53)
+
 func _draw() -> void:
     if route==null: return
     var j := route.journey
-    for i in (3 if trial.is_empty() else 0):
+    for i in (TABS.size() if trial.is_empty() else 0):
         var patch := Rect2(34+i*84,-10,81,41)
         draw_rect(patch.grow(1),INK)
         draw_rect(patch,RED if i==tab else Color("503528"))
@@ -293,7 +339,7 @@ func _draw() -> void:
     draw_circle(Vector2(569,8),16,RED)
     draw_arc(Vector2(569,8),13,0,TAU,32,GOLD,1.0)
     for dir in [-1,1]: draw_line(Vector2(564,8+dir*5),Vector2(574,8-dir*5),GOLD,2)
-    ink(Vector2(152,66),["Quest journal","Travel ledger","Field notes"][tab] if trial.is_empty() else "Choose a method",TITLE,28,RED,235,true)
+    ink(Vector2(152,66),["Quest journal","Travel ledger","Field notes","Skills"][tab] if trial.is_empty() else "Choose a method",TITLE,28,RED,235,true)
     rule(45,75,218)
     var first := floori(float(index)/ROWS)*ROWS
     for i in range(first,mini(items.size(),first+ROWS)):
@@ -309,14 +355,26 @@ func _draw() -> void:
         else:
             draw_circle(Vector2(49,y+15),4,RED if selected else MUTED,selected)
         ink(Vector2(61,y+21),name,BODY,17,RED if selected else INK,210)
+        if tab==3:
+            var id: String = items[i]
+            var value := j.learning.score(id,j.facts)
+            var full: int = j.learning.LIMITS[id]
+            var x := 198
+            for k in full:
+                var w := floori(60./full)
+                draw_rect(Rect2(x+w*k,y+13,w-1,6),GREEN if k<value else Color("ac855b"))
         if i!=first+ROWS-1: draw_line(Vector2(41,y+32),Vector2(268,y+32),Color("86492655"))
-    if items.size()-first<=2:
+    if tab==3:
+        ink(Vector2(154,213),"Practice survives a reset.",TITLE,18,GREEN,220,true)
+        ink(Vector2(154,234),"Time still passes as I read.",BODY,15,MUTED,220,true)
+    elif items.size()-first<=2:
         landscape()
     rule(45,251,218)
     if first>0: ink(Vector2(47,275),"‹ Prev",TITLE,16,RED)
     if first+ROWS<items.size(): ink(Vector2(211,275),"Next ›",TITLE,16,RED)
     ink(Vector2(154,275),"%d / %d" % [1+floori(float(first)/ROWS),maxi(1,ceili(float(items.size())/ROWS))],BODY,16,MUTED,80,true)
     if items.is_empty():
+        if tab==3: paragraph(162,"My first lesson begins in the field. Study a trail or an unfamiliar plant.")
         ink(Vector2(448,125),"No entries yet",TITLE,25,RED,220,true)
         return
     var item: Variant = items[index]
@@ -371,7 +429,10 @@ func _draw() -> void:
             if reveal<1.0: draw_rect(Rect2(345+206*reveal,98,206*(1.-reveal),124),Color("533927"))
         var here: bool = item==j.area
         draw_map_marks(item,here)
-        button("You are here" if here else ("Finish the action" if route.action!="" else "Travel"),not here and route.action=="")
+        button("You are here" if here else ("Finish the action" if route.action!="" else "Travel   15 min"),not here and route.action=="")
+    elif tab==3:
+        label = "%s    •    %d / %d" % [j.learning.rank(item,j.facts),j.learning.score(item,j.facts),j.learning.LIMITS[item]]
+        skill_page(item)
     else:
         label = item.place.to_upper()
         paragraph(119,item.note,INK,82)
@@ -379,5 +440,6 @@ func _draw() -> void:
     ink(Vector2(448,74),title_of(item) if trial.is_empty() else trial.prompt,TITLE,25,RED,231,true)
     rule(336,85,225)
     var controls := "Tap a tab or entry" if touch else "← →  Tabs     ↑ ↓  Select     E  Choose"
+    if tab==3: controls = "Tap a skill to read" if touch else "↑ ↓  Select       Esc  Close"
     if not trial.is_empty(): controls = "Tap a method, then try it" if touch else "↑ ↓  Select      E  Try      Esc  Leave"
     ink(Vector2(449,283),controls,BODY,13,MUTED,216,true)

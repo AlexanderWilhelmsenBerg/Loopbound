@@ -5,6 +5,7 @@ const WOOD := [0x39202b,0x5d3029,0x85442d,0xb16539,0xd88c47,0xf2b969]
 const IRON := 0x373343
 const GOLD := 0xffca66
 const ROPE := 0xd7a463
+var mycology := 0
 var st := SurfaceTool.new()
 var rng := RandomNumberGenerator.new()
 
@@ -226,6 +227,7 @@ func copse(umber: bool) -> void:
         for i in 3:
             var w := h*(1.06-i*.25)
             var ink: int = [0x8d3324,0xe55128,0xff9954][i] if not umber else [0x733824,0xb96930,0xf1af5b][i]
+            if mycology<2: ink = [0x5e5867,0x948f99,0xcac5c6][i]
             for seg in 10:
                 var a := TAU*seg/10
                 var b := TAU*(seg+1)/10
@@ -236,8 +238,9 @@ func copse(umber: bool) -> void:
                 var r := w*.53
                 var top := 0. if i==2 else r-h*.1325
                 face(centre+r*u,centre+r*v,tip+top*v,tip+top*u,ink,.88+.14*sin(a))
-        block(x-2,h+3,z+1,2,1,2,0xffebb5)
-        block(x+2,h+1,z+h*.4,1.5,1.5,1,0xffedba)
+        if mycology>=1:
+            block(x-2,h+3,z+1,2,1,2,0xffebb5)
+            block(x+2,h+1,z+h*.4,1.5,1.5,1,0xffedba)
 
 # Exposed shelves with a broken crown and lichens. Model at 64 by 48,
 # then vary their proportions at the heel instead of scaling the texture.

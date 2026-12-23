@@ -17,6 +17,7 @@ func check(ok: bool,what: String) -> void:
 func sample(at: Vector2,t: float) -> Image:
     field.route.arrive(at,0)
     field.elapsed = t
+    field.route.journey.day.minutes = t*4
     field.refresh()
     for frame in 3: await RenderingServer.frame_post_draw
     return root.get_texture().get_image()
@@ -52,9 +53,9 @@ func sky_and_water() -> void:
         check(field.lighting.sun_strength<.01,"No jump on the horizon")
     field.hud.toggle_journal()
     field.demo = false
-    var before := field.elapsed
+    var before: float = field.route.journey.day.minutes
     field._process(3.)
-    check(field.elapsed==before,"Journal holds sky")
+    check(field.route.journey.day.minutes>before,"Journal spends daylight")
     field.demo = true
     field.hud.toggle_journal()
 

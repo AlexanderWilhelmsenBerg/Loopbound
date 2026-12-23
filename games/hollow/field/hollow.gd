@@ -46,6 +46,8 @@ var land := preload("res://field/landform.gd").new()
 var lighting := FieldLight.new()
 var birds := preload("res://field/woodland.gd").new()
 var route := Route.new()
+const Signs := preload("res://field/practice/signs.gd")
+var combat := preload("res://field/practice/combat_art.gd").new()
 var deck := Crossing.new()
 var rail := Crossing.new()
 var avatar := Node2D.new()
@@ -95,6 +97,8 @@ func _ready() -> void:
         tree.material = leaves
         add_child(tree)
         branches.append(tree)
+    combat.setup(route,lighting,guard_turn)
+    add_child(combat)
     add_child(camera)
     var layer := CanvasLayer.new()
     layer.layer = 2
@@ -333,6 +337,7 @@ func refresh() -> void:
     var p := route.projected().round()
     var crossing := route.gate!=null and route.performing()
     var zoom := 2.0 if crossing else 1.0
+    if route.duel: zoom = 2.5
     camera.zoom = Vector2.ONE*zoom
     var extent := get_viewport_rect().size * 0.5 / zoom
     performance.update(route,projected_follower(),route.has_partner())
@@ -342,12 +347,19 @@ func refresh() -> void:
     if crossing:
         var progress := smoothstep(route.gate.crossing_time(0),route.gate.duration(),route.action_time)
         focus = Vector2(450,roundf(929 - 52*progress))
+    if route.duel:
+        focus = (Route.BOAR if route.duel.foe=="boar" else Vector2(450,947))-Vector2(0,21)
+    combat.visible = route.duel!=null
+    combat.queue_redraw()
+    avatar.visible = not combat.visible
     camera.position = focus
     lighting.fire = route.fire_position()
     lighting.zoom = zoom
     lighting.flash = route.gate.flare(route.action_time) if crossing else 0.0
-    lighting.update_light(elapsed,Rect2((focus-extent).floor(),extent*2),overview)
+    var solar := elapsed if demo or start_at_camp else route.journey.day.minutes/4.
+    lighting.update_light(elapsed,Rect2((focus-extent).floor(),extent*2),overview,solar)
     if stage:
+        stage.scenery.recognise_caps(route.journey.learning.fungi)
         stage.cast_shadows(lighting.cast,lighting.sun_strength)
         stage.follow(focus,extent*2,elapsed,lighting.sky.night)
         if village: lighting.hearth = village.hearth
@@ -366,7 +378,7 @@ func refresh() -> void:
     # not the upper rails, falls behind the actor on the high route.
     var below := not route.upper and absf(p.x-2500)<106 and absf(p.y-1384)<86
     var second := projected_follower()
-    partner.visible = route.in_hollow() and route.has_partner()
+    partner.visible = not combat.visible and route.in_hollow() and route.has_partner()
     var beneath := partner.visible and not wren_upper and absf(second.x-2500)<106 and absf(second.y-1384)<86
     deck.z_index = 1
     var show_under := (below and absf(p.y-1384)<47) or (beneath and absf(second.y-1384)<47)
@@ -395,7 +407,16 @@ func refresh() -> void:
 func _process(dt: float) -> void:
     if demo:
         return
-    if not still and not hud.journal:
+    var j := route.journey
+    if not j.day.ending.is_empty():
+        if hud.journal or hud.choosing: end_loop()
+        else: hud.queue_redraw()
+        return
+    if not j.day.spend(dt):
+        end_loop()
+        return
+    j.learning.notice = maxf(0.,j.learning.notice-dt)
+    if not still:
         elapsed += dt
     if not hud.journal and not hud.choosing:
         var direction := Input.get_vector("ui_left","ui_right","ui_up","ui_down")
@@ -414,7 +435,24 @@ func _process(dt: float) -> void:
         var pending := route.action
         show_note(route.tick(dt,direction.limit_length(),running),pending)
         update_wren(dt)
+    if not j.day.ending.is_empty(): end_loop()
+    else: refresh()
+
+func end_loop() -> void:
+    hud.journal = false
+    hud.book.hide()
+    hud.choosing = false
+    hud.stick = Vector2.ZERO
+    hud.finger = -1
+    hud.timeout = 0
+    performance.writing = 0.
     refresh()
+
+func wake() -> void:
+    route.rewind()
+    elapsed = 0.
+    active_area = ""
+    end_loop()
 
 func start_pass(method: int) -> void:
     show_note(route.interact(method),"pass")
@@ -426,7 +464,7 @@ func interact() -> void:
         return
     if not route.action.is_empty() or hud.choosing: return
     performance.writing = 0.0
-    if route.near()=="pass":
+    if route.choice(route.near()):
         hud.offer_pass()
         refresh()
         return
@@ -457,6 +495,17 @@ func show_note(note: String, site := "") -> void:
 func _unhandled_input(event: InputEvent) -> void:
     if demo:
         return
+    if not route.journey.day.ending.is_empty():
+        if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_E,KEY_SPACE,KEY_ENTER]:
+            wake()
+        elif event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_A:
+            wake()
+        elif (event is InputEventScreenTouch or event is InputEventMouseButton) and event.pressed and event.device!=InputEvent.DEVICE_ID_EMULATION:
+            wake()
+        return
+    if route.duel:
+        hud.battle_input(event)
+        return
     if hud.choosing:
         hud.pass_input(event)
         return
@@ -468,6 +517,9 @@ func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and not event.echo:
         match event.keycode:
             KEY_E, KEY_ENTER, KEY_SPACE: interact()
+            KEY_K:
+                hud.toggle_journal()
+                hud.book.change_tab(3)
             KEY_J, KEY_M: hud.toggle_journal()
             KEY_ESCAPE:
                 hud.journal = false
@@ -555,18 +607,22 @@ func draw_props() -> void:
 
 func _draw() -> void:
     Props.paint(self,route.journey,lighting)
-    if not overview and not route.gate:
+    if not overview and not route.gate and not route.duel:
         draw_leads()
     if not route.in_hollow():
         draw_trail()
         return
     draw_props()
+    if not route.duel:
+        Signs.field(self,route,lighting.bounds.grow(42),elapsed)
     var p := route.point
     if overview or p.distance_to(FieldLight.CAMP)<490:
         flame(FieldLight.CAMP,1.12)
     if overview or (p.x<895 and p.y>726):
         flame(FieldLight.WEST,.77+lighting.flash*.86)
         flame(FieldLight.EAST,.77)
+        if route.duel: return
+        if "sentry_defeated" in route.discoveries: return
         var guarding := Route.Gate.POST
         if route.gate and route.performing():
             guarding = route.gate.guard(route.action_time)
@@ -577,7 +633,7 @@ func _draw() -> void:
             companion(guarding,guard_turn,Rect2(col*64,row*64,64,64),Vector2(32,56))
         else:
             resident(guarding,14)
-    if overview or route.gate:
+    if overview or route.gate or route.duel:
         return
     for site in Route.SITES:
         if not route.site_available(site): continue
