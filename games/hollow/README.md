@@ -11,6 +11,16 @@ godot --path games/hollow
 
 Walk with **WASD** or the **arrows**, hold **Shift** to run and press **E** to examine. **J** opens the field journal. **Esc** closes it or dismisses a message. **F** holds the scenery animation while daylight continues. On a touchscreen, drag on the left, push farther to run, tap **A** to examine and tap the book for the journal. Append `-- --touch` to show the touch layout on desktop.
 
+## Android playtest
+
+Download **Loopbound-Hollow-Godot.apk** from the summary of a successful **The Hollow • Godot APK** run on [GitHub Actions](https://github.com/AlexanderWilhelmsenBerg/Loopbound/actions). Sign in to GitHub first. The workflow runs on pushes to the field branch and main when the Godot project or the workflow changes. Artifacts expire after 30 days.
+
+The standalone Android game opens in landscape in Orchard Row. Drag on the left to move, tap **A** to interact and use the book at the top right to open Skills. Practice survives an in-game reset. Closing the game clears the session.
+
+This build targets ARM64 phones and x86-64 emulators. Its application ID is `com.loopbound.hollow.godot`, separate from the earlier Android prototype and BookWave. Each workflow run signs with a fresh test key. Android may require removing a previous Godot playtest before installing a differently signed build. Removing it deletes its app data.
+
+The [export preset](export_presets.cfg) produces an unsigned package. The [workflow](../../.github/workflows/hollow-godot-apk.yml) uses the official Godot 4.8 templates, aligns the APK, signs it and checks the signature, both native libraries and the field data. No signing key belongs in the repository.
+
 ## Skills and the running clock
 
 [Watch the same encounters before and after training](../../art-previews/hollow/field/skills/learning.mp4). The video uses two disposable checkpoints. Only the last camp view accelerates the sky.
@@ -155,7 +165,7 @@ Press **J** or **M**, or tap the book. Switch tabs with **Left / Right**, choose
 
 ![The parchment quest journal](../../art-previews/hollow/field/journal.png)
 
-The Godot adventure adapts all 15 quest lines in the incremental journal into 96 exploration objectives across 13 maps. Progress is held in memory. Field duels and the three skills are playable. Equipment effects, campaign saves and Android export remain outside this prototype. The web and Bookwave versions keep their own rules and saves.
+The Godot adventure adapts all 15 quest lines in the incremental journal into 96 exploration objectives across 13 maps. Progress is held in memory. Field duels and the three skills are playable. Equipment effects and disk saves remain outside this prototype. The web and Bookwave versions keep their own rules and saves.
 
 ### Authoring and checks
 
