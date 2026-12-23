@@ -648,7 +648,7 @@ func interact() -> void:
     var step: String = route.journey.offers().get(site,{}).get("id","")
     var note := route.interact()
     if site=="spring" and not note.is_empty():
-        land.ripple(land.WATERLINE,elapsed,1.45)
+        land.ripple(land.WATERLINE,spray.flask_time(elapsed),1.45)
     if step in Story.TILES and step in route.discoveries and not note.is_empty():
         hud.hide()
         hud.finger = -1

@@ -37,6 +37,7 @@ func run() -> void:
     scene.start_at_camp = true
     root.add_child(scene)
     scene.set_process(false)
+    scene.set_process_unhandled_input(false)
     root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
     var first := await sample(2.1)
     var second := await sample(7.8)
@@ -97,6 +98,8 @@ func run() -> void:
         check(delta>4.0,"Local light reaches surrounding terrain")
     verify_cascade()
     verify_flow()
+    await verify_fill()
+    await verify_shore()
     await verify_spray()
     await verify_water()
     print("Lighting failures: ",errors)
@@ -111,11 +114,28 @@ func verify_cascade() -> void:
     check(columns*spray.falls.vframes==count,"Every animation frame has a pool impulse")
     var regions := [Rect2i(65,11,11,7),Rect2i(42,34,22,6),Rect2i(30,46,20,10),Rect2i(23,66,28,58)]
     var travel := PackedFloat32Array([0.,0.,0.,0.])
+    var widths: Array[int] = []
+    var airborne := [0,0,0,0]
     var last := atlas.get_region(Rect2i(atlas.get_size()-size,size))
     var seam := PackedFloat32Array()
     for n in count:
         var corner := Vector2i(n%columns,floori(float(n)/columns))*size
         var current := atlas.get_region(Rect2i(corner,size))
+        # Measure the connected sheet, excluding detached droplets.
+        var left := 34
+        var right := 34
+        while left>0 and current.get_pixel(left,94).a>.5: left -= 1
+        while right<size.x-1 and current.get_pixel(right,94).a>.5: right += 1
+        widths.append(right-left-1)
+        for y in range(10,126,3):
+            for x in range(0,size.x,2):
+                if current.get_pixel(x,y).a<.25: continue
+                var mask: Color = spray.surface.get_pixelv(Vector2i(spray.Cascade.ORIGIN)+Vector2i(x,y))
+                if mask.r+mask.g+mask.b>0.: continue
+                if y<33:
+                    airborne[0 if x<62 else 1] += 1
+                elif y>52:
+                    airborne[2 if x<35 else 3] += 1
         for i in regions.size():
             var change := difference(last,current,regions[i])
             if n==0: seam.append(change)
@@ -125,6 +145,10 @@ func verify_cascade() -> void:
         var mean := travel[i]/count
         print("Cascade region ",i," average step ",mean," wrapping step ",seam[i])
         check(mean>5. and seam[i]>mean*.2 and seam[i]<mean*1.8,"Inlet, shelf, lip and sheet keep moving through wrap")
+    print("Connected fall width ",widths.min()," to ",widths.max())
+    check(widths.min()>10 and widths.max()-widths.min()>=8,"The free sheet opens and narrows below the lip")
+    print("Airborne samples on both sides of each fall ",airborne)
+    check(airborne.min()>20,"Water breaks away on both sides of both drops")
     check(spray.Cascade.IMPACT.min()>0 and spray.Cascade.IMPACT.max()>spray.Cascade.IMPACT.min(),"Continuous, varying outflow")
 
 func verify_flow() -> void:
@@ -188,9 +212,63 @@ func mist_center() -> float:
     check(mass>10.,"Mist density reaches the lighting pass")
     return x_sum/maxf(.01,mass)
 
+func verify_fill() -> void:
+    var spray = scene.spray
+    check(not spray.visible and spray.fill_start<0.,"Distant fields sleep")
+    scene.route.arrive(Vector2(3104,1118),0)
+    scene.overview = true
+    await sample(0.)
+    check(spray.fill_start<0.,"Overview does not start filling the spring")
+    scene.overview = false
+    scene.route.arrive(Vector2(3104,1166),0)
+    await sample(1.)
+    var dry: Image = spray.streams.get_texture().get_image()
+    var bed: Image = spray.bed.texture.get_image()
+    var inlet := Rect2i(277,43,9,11)
+    var plunge := Rect2i(230,182,21,14)
+    var west := Rect2i(71,222,23,21)
+    check(not spray.visible and difference(dry,bed,plunge)<1. and difference(dry,bed,west)<1.,"Exposed pond starts dry")
+    check(spray.fill_start==1. and not spray.filled,"Approaching from the south starts the fill")
+    scene.route.arrive(Vector2(3104,1118),0)
+    await sample(2.38)
+    var first: Image = spray.streams.get_texture().get_image()
+    check(not spray.visible and difference(first,dry,inlet)>22. and difference(first,dry,plunge)<1.,"Inlet reaches the shelf before there is spray")
+    await sample(4.6)
+    var mid: Image = spray.streams.get_texture().get_image()
+    check(spray.visible and difference(mid,dry,plunge)>20. and difference(mid,dry,west)<1.,"The plunge fills before the far shore")
+    await sample(11.)
+    var full: Image = spray.streams.get_texture().get_image()
+    check(spray.filled and spray.rise.get_shader_parameter("seconds")>=9.09 and difference(full,dry,west)>20.,"Water reaches the shallows and the shore takes over")
+    scene.route.arrive(Vector2(2444,1360),2)
+    await sample(12.)
+    check(not spray.visible and spray.filled,"Leaving the bank preserves a full spring")
+    scene.route.arrive(Vector2(3104,1118),0)
+    await sample(13.)
+
+func verify_shore() -> void:
+    var spray = scene.spray
+    var still: Image = spray.streams.get_texture().get_image()
+    var gravel: Image = spray.bed.texture.get_image()
+    var moved := 0
+    var outside := 0
+    # Advance just the reflected wave field. Keep particles, rays, the
+    # waterfall and the live ripple solver on exactly the same frame.
+    spray.rise.set_shader_parameter("wash_frame",51.)
+    spray.streams.render_target_update_mode = SubViewport.UPDATE_ONCE
+    for i in 3: await RenderingServer.frame_post_draw
+    var lap: Image = spray.streams.get_texture().get_image()
+    for y in range(160,gravel.get_height()):
+        for x in gravel.get_width():
+            var change := lap.get_pixel(x,y)-still.get_pixel(x,y)
+            if absf(change.r)+absf(change.g)+absf(change.b)<.08: continue
+            var bank := gravel.get_pixel(x,y).a
+            if bank>0. and bank<.99: moved += 1
+            else: outside += 1
+    print("Shore pixels in motion ",moved,", outside ",outside)
+    check(moved>600 and outside==0,"Wave crests move over gravel and stay off the fixed boulders")
+
 func verify_spray() -> void:
     var spray = scene.spray
-    check(not spray.visible,"Distant fields sleep")
     scene.route.arrive(Vector2(3104,1118),0)
     var wet_view := await sample(4.)
     check(spray.visible,"Cold Spring activates the cascade")
@@ -237,10 +315,14 @@ func verify_spray() -> void:
     check(difference(no_haze,flowing,Rect2i(316,168,8,32))<.05,"Water stays behind the hero")
     check(difference(no_haze,flowing,Rect2i(398,113,8,5))<.05,"The exposed boulder stays still")
     light.set_shader_parameter("spray_active",true)
+    var atlas: Image = spray.falls.texture.get_image()
+    var size := atlas.get_size()/Vector2i(spray.falls.hframes,spray.falls.vframes)
+    var curtain := Rect2i(Vector2i(spray.Cascade.ORIGIN),size)
     for time in [0.,1.83,4.15,7.,16.6]:
         await sample(time)
         check(spray.falls.frame==floori(time*48.)%192,"Waterfall follows the field clock across camera cuts")
         var image: Image = spray.streams.get_texture().get_image()
+        var tile: Vector2i = spray.falls.frame_coords*size
         var bare := 0
         var leaks := 0
         var wrong_floor := 0
@@ -251,11 +333,14 @@ func verify_spray() -> void:
                 var wet := mask.r+mask.g+mask.b>0.
                 if wet!=(floor_image.get_pixel(x,y).a==0.): wrong_floor += 1
                 if wet and alpha<.99: bare += 1
-                if not wet and alpha>0.: leaks += 1
+                if not wet and alpha>0.:
+                    var p := Vector2i(x,y)
+                    if not curtain.has_point(p) or atlas.get_pixelv(tile+p-curtain.position).a==0.:
+                        leaks += 1
         print("Coverage ",time," bare ",bare," spill ",leaks," incorrect terrain ",wrong_floor)
         check(wrong_floor==0,"The exported floor has holes only where particles belong")
         check(bare==0,"Continuous cover on both drops, shelf and pool")
-        check(leaks==0,"No particle surface on the rocks or banks")
+        check(leaks==0,"Only the free cascade can cross the rock face")
     var restored := await sample(4.)
     check(wet_view.get_data()==restored.get_data(),"Returning at the same instant restores the spray")
     await sample(7.)
@@ -271,7 +356,7 @@ func verify_water() -> void:
     scene.route.arrive(Vector2(3104,1118),0)
     await sample(9.)
     scene.interact()
-    check(land.next_ring==1,"Filling flasks disturbs the pool")
+    check(land.next_ring==1 and land.rings[0].z==9.,"Filling flasks disturbs a full pool immediately")
     var disturbed := await sample(9.81)
     var spray = scene.spray
     var control := preload("res://field/water/spring_flow.gd").new(spray.surface,spray.IMPACT-spray.TOP_LEFT)
@@ -305,6 +390,15 @@ func verify_water() -> void:
     land.paint.set_shader_parameter("rings",PackedVector4Array([Vector4.ZERO,Vector4.ZERO,Vector4.ZERO,Vector4.ZERO]))
     var clean := await sample(11.)
     check(expired.get_data()==clean.get_data(),"Ripples expire")
+    # Replay the first approach and accept the prompt while the bed is dry.
+    spray.filled = false
+    spray.fill_start = -1.
+    scene.route.arrive(Vector2(3104,1166),0)
+    await sample(12.)
+    scene.interact()
+    await sample(13.)
+    check(not spray.filled and spray.bed.visible and not spray.visible,"Filling the flask cannot skip the reveal")
+    check(land.next_ring==2 and land.rings[1].z==19.,"Hold the first ripple until water reaches the shore")
     scene.route.travel("orchard_row")
     var j = scene.route.journey
     for step in j.quests.orchard.steps: j.complete(step)

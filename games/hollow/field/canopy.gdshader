@@ -70,6 +70,16 @@ void fragment(){
                 if(other.y>.35) col=mix(col,displaced,.78);
             }
         }
-        ALBEDO=mask.x>.7 ? reflected(col,xy) : grade(col);
+        vec3 bank_color=mask.x>.7 ? reflected(col,xy) : grade(col);
+        // Airborne drops can cross the rock face. The transparent water
+        // viewport contains premultiplied colour and is empty on dry land
+        // outside the waterfall. Never apply pool refraction to the rocks.
+        if(basin) {
+            vec4 spray=texture(stream_ink,spring_uv(xy));
+            float hit=1.24+clamp((xy.y-848.)*.0065,0.,.74);
+            spray*=smoothstep(hit,hit+.18,spring_age);
+            bank_color=bank_color*(1.-spray.a)+spray.rgb;
+        }
+        ALBEDO=bank_color;
     }
 }

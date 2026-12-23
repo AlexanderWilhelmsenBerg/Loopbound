@@ -22,6 +22,12 @@ var groups: Array[ShaderMaterial] = []
 var water_clock := -1.
 var surface := SURFACE.get_image()
 var flow := preload("res://field/water/spring_flow.gd").new(surface,IMPACT-TOP_LEFT)
+const CELLS := preload("res://field/water/basin_cells.png")
+const FILL_DURATION := 9.1
+var bed := Sprite2D.new()
+var rise := ShaderMaterial.new()
+var fill_start := -1.
+var filled := false
 var falls := Sprite2D.new()
 var streams := SubViewport.new()
 var ink := Node2D.new()
@@ -70,6 +76,27 @@ func setup(material_pass: ShaderMaterial,ground: ShaderMaterial) -> void:
     ink.material = particle_material(Layer.INK)
     ink.position = IMPACT-TOP_LEFT
     ink.draw.connect(draw_streams)
+
+    # The last layer covers the moving water with dry stones until the
+    # advancing front reaches their individual native simulation cells.
+    bed.texture = preload("res://field/water/basin_bed.png")
+    bed.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+    bed.centered = false
+    bed.z_index = 2
+    rise.shader = preload("res://field/water/basin.gdshader")
+    rise.set_shader_parameter("basin_cells",CELLS)
+    rise.set_shader_parameter("basin_depth",preload("res://field/water/basin_depth.png"))
+    rise.set_shader_parameter("basin_wash",preload("res://field/water/basin_wash.png"))
+    # The waterfall is free to move across the cliff after the lip. Leave
+    # rock behind it so that even deep gaps in the curtain reveal stone.
+    var cliff := Sprite2D.new()
+    cliff.texture = bed.texture
+    cliff.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+    cliff.centered = false
+    cliff.z_index = -1
+    streams.add_child(cliff)
+    bed.material = rise
+    streams.add_child(bed)
 
     # Deposit expanding parcels into a small transparent density map. The
     # existing lighting pass illuminates the accumulated mist only once.
@@ -134,12 +161,27 @@ func particle_material(kind: Layer) -> ShaderMaterial:
     mat.set_shader_parameter("kind",kind)
     mat.set_shader_parameter("boundary",SURFACE)
     mat.set_shader_parameter("currents",flow.texture)
+    mat.set_shader_parameter("basin_cells",CELLS)
     mat.set_shader_parameter("grid",flow.BOX)
     return mat
 
+# A prompt on the south bank can be reached while the pool is still dry.
+# Keep the action immediate and schedule only its visible contact with water.
+func flask_time(t: float) -> float:
+    if filled: return t
+    if fill_start<0. or t<fill_start: fill_start = t
+    return maxf(t,fill_start+7.)
+
 func update_spring(t: float,view: Rect2,hollow: bool,field: bool,rings: PackedVector4Array) -> void:
     var nearby := hollow and view.grow(12.).intersects(Rect2(TOP_LEFT,Vector2(streams.size)))
-    var active := field and nearby
+    # Once per field scene, starting when the player can see the basin.
+    # An overview never consumes the reveal on approach.
+    if not filled and field and nearby and view.intersects(Rect2(IMPACT-Vector2(28,0),Vector2(56,96))):
+        if fill_start<0. or t<fill_start: fill_start = t
+    var age := maxf(0.,t-fill_start) if fill_start>=0. else 0.
+    if age>=FILL_DURATION: filled = true
+    if filled: age = FILL_DURATION
+    var active := field and nearby and age>=2.
     var changed := active!=visible
     if changed:
         visible = active
@@ -149,6 +191,9 @@ func update_spring(t: float,view: Rect2,hollow: bool,field: bool,rings: PackedVe
         flow.tick = -1
         return
     if water_clock==t and not changed: return
+    rise.set_shader_parameter("seconds",age)
+    rise.set_shader_parameter("wash_frame",fposmod(t,8.)*15.)
+    water.set_shader_parameter("spring_age",age)
     if water_clock<0.:
         water.set_shader_parameter("spring_mask",SURFACE)
         water.set_shader_parameter("stream_ink",streams.get_texture())

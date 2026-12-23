@@ -5,6 +5,7 @@ uniform sampler2D stream_ink : filter_nearest, repeat_disable;
 
 uniform sampler2D spring_flow : filter_linear, repeat_disable;
 uniform vec4 flow_rect;
+uniform float spring_age = 9.1;
 
 vec2 spring_uv(vec2 p) {
     return (p+.5-vec2(2900.,780.))/vec2(textureSize(spring_mask,0));
@@ -12,7 +13,8 @@ vec2 spring_uv(vec2 p) {
 
 vec3 particle_water(vec2 p,bool pool) {
     vec3 color=texture(stream_ink,spring_uv(p)).rgb;
-    if(!pool) return color;
+    if(!pool || spring_age<6.) return color;
+    vec3 base=color;
     // Read the same shallow-water grid as the drifting foam. The tilt
     // of each wave bends the particle image and catches a line of light.
     vec2 at=(p-vec2(2900.,780.)-flow_rect.xy)/flow_rect.zw;
@@ -31,5 +33,5 @@ vec3 particle_water(vec2 p,bool pool) {
     float glitter=smoothstep(.019,.14,tilt);
     float light=ring+glitter*.52+.58*clamp(tilt,-.36,.3);
     color+=vec3(.48,.84,.86)*.61*max(0.,light);
-    return reflected(color*(1.+.43*min(light,0.)),p);
+    return mix(base,reflected(color*(1.+.43*min(light,0.)),p),smoothstep(6.,8.,spring_age));
 }

@@ -4,6 +4,7 @@ render_mode unshaded;
 // Each quad carries a stable birthplace and two random values. Animate the
 // instances from the field clock, including when time is held or rewound.
 uniform sampler2D boundary : filter_nearest, repeat_disable;
+uniform sampler2D basin_cells : filter_nearest, repeat_disable;
 uniform sampler2D currents : filter_linear, repeat_disable;
 // RG stores local velocity, B is signed wave height, A marks wet cells.
 uniform vec4 grid;
@@ -15,7 +16,11 @@ varying vec4 pigment;
 
 vec3 flow_at(vec2 p) {
     vec4 f=textureLod(currents,(p-grid.xy)/grid.zw,0.);
-    return (f.rgb-vec3(.5))*vec3(2.08333,2.08333,3.0303)*f.a;
+    vec3 wave=(f.rgb-vec3(.5))*vec3(2.08333,2.08333,3.0303);
+    // Steady through-flow under the right boulder plus live local ripples.
+    vec2 current=(textureLod(basin_cells,p/vec2(360.,340.),0.).ba*255.-128.)/126.;
+    wave.xy+=.46*current;
+    return wave*f.a;
 }
 
 // Trace short glints along the current. Long-lived foam is integrated
