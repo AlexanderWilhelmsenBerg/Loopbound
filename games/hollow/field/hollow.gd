@@ -267,7 +267,8 @@ func show_area() -> void:
         tree.visible = home
     var ext := ".png" if key=="wizard_tower_inner" else ".webp"
     var art: Texture2D = GROUND if home else load("res://field/places/"+key+ext)
-    land.enter(key,art,Route.MASK if home else route.journey.terrain_mask,Route.SIZE if home else route.journey.extent,route.journey.height_texture)
+    land.enter(key,art,Route.MASK if home else route.journey.terrain_mask,Route.SIZE if home else route.journey.extent,
+        route.journey.height_texture,route.mask if home else route.journey.ground)
     if cover.visible:
         cover.texture = art
         for site in route.journey.areas[key].sites.keys()+workers.keys():
@@ -506,6 +507,7 @@ func refresh() -> void:
     if route.in_hollow():
         route.clearings.bind_ground(route.journey,land.paint)
     land.follow(lighting.bounds,elapsed,lighting.sky)
+    lighting.material_pass.set_shader_parameter("water_center",Vector2(land.mirror.x,land.mirror.y))
     spray.update_spring(elapsed,lighting.bounds,route.in_hollow(),not overview and zoom==1.,land.rings)
     birds.update(active_area,elapsed,lighting.bounds,lighting.cast,lighting.sky.night)
     avatar.position = p
@@ -648,7 +650,7 @@ func interact() -> void:
     var step: String = route.journey.offers().get(site,{}).get("id","")
     var note := route.interact()
     if site=="spring" and not note.is_empty():
-        land.ripple(land.WATERLINE,spray.flask_time(elapsed),1.45)
+        land.ripple(land.WATERLINE,elapsed,1.45)
     if step in Story.TILES and step in route.discoveries and not note.is_empty():
         hud.hide()
         hud.finger = -1

@@ -13,6 +13,7 @@ uniform vec4 street[8];
 uniform bool overview;
 uniform bool spring;
 uniform vec2 spring_center;
+uniform vec2 water_center;
 uniform float mist = 1.0;
 uniform vec2 traveller;
 uniform vec2 partner;
@@ -164,9 +165,10 @@ void fragment() {
     }
     // Canopy shade and night tint should not extinguish a specular
     // glint. Recover only highlights already present on the water.
-    if(spring && field) {
-        vec2 offset=(p-spring_center)*vec2(1.,.81);
-        float halo=1.-smoothstep(12.,43.,length(offset));
+    if(field) {
+        float radius=length((p-water_center)*vec2(1.,.81));
+        if(spring) radius=min(radius,length((p-spring_center)*vec2(1.,.81)));
+        float halo=1.-smoothstep(12.,43.,radius);
         float reflected=smoothstep(.75,.95,min(paint.r,paint.g))*halo*(1.-sky.y);
         col=mix(col,max(col,paint*vec3(1.13,1.06,1.02)),reflected);
     }

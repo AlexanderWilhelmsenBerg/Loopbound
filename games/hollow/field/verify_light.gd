@@ -98,7 +98,7 @@ func run() -> void:
         check(delta>4.0,"Local light reaches surrounding terrain")
     verify_cascade()
     verify_flow()
-    await verify_fill()
+    await verify_full()
     await verify_shore()
     await verify_spray()
     await verify_spring_sky()
@@ -213,37 +213,22 @@ func mist_center() -> float:
     check(mass>10.,"Mist density reaches the lighting pass")
     return x_sum/maxf(.01,mass)
 
-func verify_fill() -> void:
+func verify_full() -> void:
     var spray = scene.spray
-    check(not spray.visible and spray.fill_start<0.,"Distant fields sleep")
-    scene.route.arrive(Vector2(3104,1118),0)
-    scene.overview = true
-    await sample(0.)
-    check(spray.fill_start<0.,"Overview does not start filling the spring")
-    scene.overview = false
-    scene.route.arrive(Vector2(3104,1166),0)
-    await sample(1.)
-    var dry: Image = spray.streams.get_texture().get_image()
+    check(not spray.visible,"Distant fields sleep")
     var bed: Image = spray.bed.texture.get_image()
-    var inlet := Rect2i(277,43,9,11)
-    var plunge := Rect2i(230,182,21,14)
-    var west := Rect2i(71,222,23,21)
-    check(not spray.visible and difference(dry,bed,plunge)<1. and difference(dry,bed,west)<1.,"Exposed pond starts dry")
-    check(spray.fill_start==1. and not spray.filled,"Approaching from the south starts the fill")
-    scene.route.arrive(Vector2(3104,1118),0)
-    await sample(2.38)
-    var first: Image = spray.streams.get_texture().get_image()
-    check(not spray.visible and difference(first,dry,inlet)>22. and difference(first,dry,plunge)<1.,"Inlet reaches the shelf before there is spray")
-    await sample(4.6)
-    var mid: Image = spray.streams.get_texture().get_image()
-    check(spray.visible and difference(mid,dry,plunge)>20. and difference(mid,dry,west)<1.,"The plunge fills before the far shore")
-    await sample(11.)
-    var full: Image = spray.streams.get_texture().get_image()
-    check(spray.filled and spray.rise.get_shader_parameter("seconds")>=9.09 and difference(full,dry,west)>20.,"Water reaches the shallows and the shore takes over")
-    scene.route.arrive(Vector2(2444,1360),2)
-    await sample(12.)
-    check(not spray.visible and spray.filled,"Leaving the bank preserves a full spring")
-    scene.route.arrive(Vector2(3104,1118),0)
+    for t in [0.,.15,1.,12.,0.]:
+        scene.overview = t==.15
+        scene.route.arrive(Vector2(2444,1360) if t==12. else Vector2(3104,1118),0)
+        await sample(t)
+        if t==12.:
+            check(not spray.visible,"Leaving the bank stops the spray")
+            continue
+        var full: Image = spray.streams.get_texture().get_image()
+        check(spray.rise.get_shader_parameter("seconds")>=9.09,"No fill on arrival, overview or rewind")
+        check(difference(full,bed,Rect2i(230,182,21,14))>20. and difference(full,bed,Rect2i(71,222,23,21))>20.,
+            "The plunge and distant shallows are already wet")
+        check(spray.visible!=scene.overview,"Spray runs on approach")
     await sample(13.)
 
 func verify_shore() -> void:
@@ -438,15 +423,10 @@ func verify_water() -> void:
     land.paint.set_shader_parameter("rings",PackedVector4Array([Vector4.ZERO,Vector4.ZERO,Vector4.ZERO,Vector4.ZERO]))
     var clean := await sample(11.)
     check(expired.get_data()==clean.get_data(),"Ripples expire")
-    # Replay the first approach and accept the prompt while the bed is dry.
-    spray.filled = false
-    spray.fill_start = -1.
     scene.route.arrive(Vector2(3104,1166),0)
     await sample(12.)
     scene.interact()
-    await sample(13.)
-    check(not spray.filled and spray.bed.visible and not spray.visible,"Filling the flask cannot skip the reveal")
-    check(land.next_ring==2 and land.rings[1].z==19.,"Hold the first ripple until water reaches the shore")
+    check(land.next_ring==2 and land.rings[1].z==12.,"A second dip contacts water at once")
     scene.route.travel("orchard_row")
     var j = scene.route.journey
     for step in j.quests.orchard.steps: j.complete(step)

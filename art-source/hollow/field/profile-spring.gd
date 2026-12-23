@@ -22,14 +22,13 @@ func run() -> void:
     root.add_child(g)
     g.set_process(false)
     g.set_process_unhandled_input(false)
-    g.spray.filled=true
     g.route.arrive(Vector2(3104,1118),0)
     g.refresh()
     for i in 10: await RenderingServer.frame_post_draw
     var flow=g.spray.flow
     print("points=",flow.cells.size()," foam=",flow.foam.size())
     var bytes := 0
-    for file in ["spring","cascade","basin_bed","basin_cells","basin_depth"]:
+    for file in ["spring","cascade","basin_bed","basin_cells"]:
         var img: Image=load("res://field/water/"+file+".png").get_image()
         bytes+=img.get_data_size()
         print(file," ",img.get_size()," ",img.get_format()," ",img.get_data_size())

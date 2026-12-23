@@ -10,6 +10,8 @@ var grid := PlaneMesh.new()
 var paint := ShaderMaterial.new()
 const FORD := Rect2(2055,932,260,115)
 const WATERLINE := Vector2(3105,1066)
+var rivers := preload("res://field/water/waterways.gd").new()
+var mirror := Vector4.ZERO
 var rings := PackedVector4Array()
 var next_ring := 0
 var last_step := [Vector2.INF,Vector2.INF]
@@ -28,7 +30,7 @@ func _ready() -> void:
     tile.material_override = paint
     texture = view.get_texture()
 
-func enter(key: String,art: Texture2D,mask: Texture2D,extent: Vector2,heights: Texture2D = null) -> void:
+func enter(key: String,art: Texture2D,mask: Texture2D,extent: Vector2,heights: Texture2D = null,ground: Image = null) -> void:
     var native := mask!=null
     paint.shader = preload("res://field/canopy.gdshader") if native else preload("res://field/trail.gdshader")
     paint.set_shader_parameter("terrain",art)
@@ -44,15 +46,16 @@ func enter(key: String,art: Texture2D,mask: Texture2D,extent: Vector2,heights: T
     rings.resize(4)
     rings.fill(Vector4.ZERO)
     next_ring = 0
+    paint.set_shader_parameter("rings",rings)
+    if native and ground==null: ground = mask.get_image()
+    rivers.enter(key,paint,ground,extent)
     if native:
-        paint.set_shader_parameter("rings",rings)
         paint.set_shader_parameter("surfaces",mask)
-        paint.set_shader_parameter("flow_map",load("res://field/water/"+key+".png"))
         if key=="amulet_hollow":
             paint.set_shader_parameter("mere_flow",preload("res://field/water/mere.png"))
             paint.set_shader_parameter("cut_flow",preload("res://field/water/cut.png"))
     else:
-        paint.set_shader_parameter("ford",key in ["bell_relay","old_mill","witch_clearing"])
+        paint.set_shader_parameter("ford",key in rivers.TRAILS)
         paint.set_shader_parameter("woods",key!="wizard_tower_inner")
 
 func ripple(at: Vector2,t: float,strength: float) -> void:
@@ -90,7 +93,9 @@ func follow(bounds: Rect2,t: float,sky: RefCounted) -> void:
     lens.position = Vector3(p.x,RANGE,p.y)
     tile.position = Vector3(snappedf(p.x,STEP),0,snappedf(p.y,STEP))
     paint.set_shader_parameter("clock",t)
-    paint.set_shader_parameter("shine",sky.reflection)
+    rivers.follow(paint,bounds,t,rings)
+    mirror = rivers.mirror(sky)
+    paint.set_shader_parameter("shine",mirror)
     if paint.get_shader_parameter("hollow")==true:
         paint.set_shader_parameter("spring_center",sky.spring_center)
     paint.set_shader_parameter("direction",sky.direction)

@@ -6,11 +6,6 @@ uniform sampler2D surfaces : filter_nearest, repeat_disable;
 #define NATIVE_MASK
 #include "res://field/terrain.gdshaderinc"
 
-float grain(vec2 p){
-    vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
-    q+=dot(q,q.yzx+33.33);
-    return fract((q.x+q.y)*q.z);
-}
 uniform vec4 mere_box;
 uniform vec4 cut_box;
 uniform sampler2D mere_art : source_color, filter_nearest, repeat_disable;
@@ -70,7 +65,7 @@ void fragment(){
                 if(other.y>.35) col=mix(col,displaced,.78);
             }
         }
-        vec3 bank_color=mask.x>.7 ? reflected(col,xy) : grade(col);
+        vec3 bank_color=mask.x>.7 ? col : grade(col);
         // Airborne drops can cross the rock face. The transparent water
         // viewport contains premultiplied colour and is empty on dry land
         // outside the waterfall. Never apply pool refraction to the rocks.

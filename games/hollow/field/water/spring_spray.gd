@@ -26,8 +26,8 @@ const CELLS := preload("res://field/water/basin_cells.png")
 const FILL_DURATION := 9.1
 var bed := Sprite2D.new()
 var rise := ShaderMaterial.new()
-var fill_start := -1.
-var filled := false
+# Only the offline filling study supplies an advancing front and depth atlas.
+var study_seconds := FILL_DURATION
 var falls := Sprite2D.new()
 var streams := SubViewport.new()
 var ink := Node2D.new()
@@ -85,7 +85,6 @@ func setup(material_pass: ShaderMaterial,ground: ShaderMaterial) -> void:
     bed.z_index = 2
     rise.shader = preload("res://field/water/basin.gdshader")
     rise.set_shader_parameter("basin_cells",CELLS)
-    rise.set_shader_parameter("basin_depth",preload("res://field/water/basin_depth.png"))
     rise.set_shader_parameter("currents",flow.texture)
     rise.set_shader_parameter("grid",flow.BOX)
     # The waterfall is free to move across the cliff after the lip. Leave
@@ -166,22 +165,9 @@ func particle_material(kind: Layer) -> ShaderMaterial:
     mat.set_shader_parameter("grid",flow.BOX)
     return mat
 
-# A prompt on the south bank can be reached while the pool is still dry.
-# Keep the action immediate and schedule only its visible contact with water.
-func flask_time(t: float) -> float:
-    if filled: return t
-    if fill_start<0. or t<fill_start: fill_start = t
-    return maxf(t,fill_start+7.)
-
 func update_spring(t: float,view: Rect2,hollow: bool,field: bool,rings: PackedVector4Array) -> void:
     var nearby := hollow and view.grow(12.).intersects(Rect2(TOP_LEFT,Vector2(streams.size)))
-    # Once per field scene, starting when the player can see the basin.
-    # An overview never consumes the reveal on approach.
-    if not filled and field and nearby and view.intersects(Rect2(IMPACT-Vector2(28,0),Vector2(56,96))):
-        if fill_start<0. or t<fill_start: fill_start = t
-    var age := maxf(0.,t-fill_start) if fill_start>=0. else 0.
-    if age>=FILL_DURATION: filled = true
-    if filled: age = FILL_DURATION
+    var age := study_seconds
     var active := field and nearby and age>=2.
     var changed := active!=visible
     if changed:

@@ -37,18 +37,37 @@ vec3 grade(vec3 paint) {
     return paint*clamp(1.+.39*sun,.77,1.23);
 }
 
-vec3 reflected(vec3 paint,vec2 p) {
-    vec2 d=p-shine.xy;
-    float row=floor(p.y*.5);
-    float crest=sin(row*.89+clock*2.4)+sin(row*2.21-clock*1.8);
-    float ripple=sin(.14*p.x+.21*row+clock*2.2+sin(row*.38));
-    d.x+=crest*(1.85+abs(d.y)*.072)+ripple*1.3;
-    d.y+=sin(row+clock)*1.5;
-    float disc=1.-smoothstep(11.,14.,length(d));
-    float glow=max(0.,1.-length(d*vec2(1.1,.54))/82.);
-    float trail=max(0.,1.-abs(d.x)/(21.+abs(d.y)*.17))*max(0.,1.-abs(d.y-30.)/140.);
-    float glint=step(.7,crest*.53+ripple*.49)*trail;
-    vec3 metal=mix(vec3(1.,.86,.49),vec3(.81,.95,1.),shine.z);
-    vec3 color=paint+metal*shine.w*(glow*glow*.39+glint*.65);
-    return mix(color,metal,shine.w*disc*(.79+.15*crest));
+float grain(vec2 p){
+    vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
+    q+=dot(q,q.yzx+33.33);
+    return fract((q.x+q.y)*q.z);
+}
+
+vec3 reflected(vec3 water,vec2 p,vec2 center,vec2 slope,vec2 velocity,float wake) {
+    if(shine.w<=0.) return water;
+    vec2 d=p-center;
+    float moon=shine.z;
+    float row=floor(p.y);
+    float band=sin(row*.78+clock*2.1+velocity.x*2.);
+    float fleck=sin(row*2.16-clock*2.8+p.x*.078+velocity.y*3.);
+    float curl=sin(p.x*.27+row*.55+1.6*clock+band);
+    // Short, broken rows follow the simulated normal and local wake.
+    // Keep the center legible while the reflected trail stretches out.
+    vec2 bend=clamp(slope*24.,vec2(-3.),vec2(3.));
+    bend.x+=band*.8+fleck*.6+curl*.36;
+    bend.y+=.48*band+.53*curl+wake*2.;
+    d+=bend;
+    float radius=mix(10.,8.5,moon);
+    float r=length(d*vec2(1.,1.14));
+    float disc=1.-smoothstep(radius-.75,radius+.55,r);
+    float halo=1.-smoothstep(radius*.46,48.,r);
+    float path=abs(d.x+(fleck+band)*(.8+abs(d.y)*.11));
+    float strip=(1.-smoothstep(1.,18.+abs(d.y)*.2,path))*(1.-smoothstep(0.,76.,abs(d.y-16.)));
+    float glints=smoothstep(.37,.92,.43*band+.61*fleck+.35*curl)*strip;
+    vec3 tint=mix(vec3(1.,.53,.09),vec3(.52,.84,1.),moon);
+    vec3 core=mix(vec3(1.,.94,.65),vec3(.91,.99,1.),moon);
+    vec3 sky=mix(water,tint,smoothstep(.22,.88,halo)*.24);
+    sky+=tint*(mix(.42,.66,moon)*halo*halo+.16*strip)+core*glints*.94;
+    sky=mix(sky,core,disc*(.93+.06*band));
+    return mix(water,sky,shine.w);
 }
