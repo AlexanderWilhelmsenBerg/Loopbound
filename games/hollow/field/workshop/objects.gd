@@ -12,9 +12,10 @@ static func present(row: Array, facts: Dictionary) -> bool:
     if row.size()>3 and row[3] in facts: return false
     return row.size()<5 or row[4] in facts
 
-static func paint(canvas: Node2D, journey: RefCounted, sky: Node2D) -> void:
+static func paint(canvas: Node2D, journey: RefCounted, sky: Node2D, taking := "") -> void:
     var view: Rect2 = sky.bounds.grow(62)
     for row in rows.get(journey.area,[]):
+        if row[0]==taking: continue
         var at := Vector2(row[1],row[2])
         if not view.has_point(at): continue
         if journey.area==journey.HOLLOW:
@@ -31,4 +32,5 @@ static func paint(canvas: Node2D, journey: RefCounted, sky: Node2D) -> void:
         var rect := Rect2(Vector2(index%8,floori(index/8.0))*CELL,CELL)
         if row[0] in ["log","glass","rush","roots","sheaf","slate","tablet"]:
             sky.cast_shadows(canvas,at,at,SHEET,rect,PIVOT)
-        canvas.draw_texture_rect_region(SHEET,Rect2(at-PIVOT,CELL),rect)
+        var tint := Color("85ff9b") if row[0]=="amulet" else Color.WHITE
+        canvas.draw_texture_rect_region(SHEET,Rect2(at-PIVOT,CELL),rect,tint)

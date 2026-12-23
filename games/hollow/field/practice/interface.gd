@@ -53,9 +53,9 @@ static func ending(c: Node2D, size: Vector2) -> void:
     c.draw_string(TITLE,p-Vector2(195,32),j.day.ending,HORIZONTAL_ALIGNMENT_CENTER,390,26,GOLD)
     c.centered(p-Vector2(0,4),"Lessons remembered",PALE,13)
     c.centered(p+Vector2(0,18),"Sword  %d      Tracking  %d      Mycology  %d"%[j.learning.sword,j.tracking(),j.learning.fungi],SEA,14)
-    var hint := "I can read the hours now." if j.learning.loops+1==j.day.REVEAL else "The orchard waits. My wounds and belongings fade."
+    var hint := "I can read the hours now." if j.learning.loops+1==j.day.REVEAL else ("The amulet calls me back to the oak." if j.bound() else "I will wake in the orchard.")
     c.centered(p+Vector2(0,40),hint,PALE,12)
-    c.centered(p+Vector2(0,73),"Tap to wake" if c.touch else "E   ·   Wake in the orchard",GOLD,15)
+    c.centered(p+Vector2(0,73),"Tap to wake" if c.touch else ("E   ·   Wake at the oak" if j.bound() else "E   ·   Wake in the orchard"),GOLD,15)
 
 static func meter(c: Node2D, p: Vector2, amount: float, color: Color, width := 155) -> void:
     var n := roundi(width*clampf(amount,0.,1.))
@@ -67,47 +67,31 @@ static func meter(c: Node2D, p: Vector2, amount: float, color: Color, width := 1
 static func combat(c: Node2D, size: Vector2) -> void:
     var d: Duel = c.route.duel
     var j = c.route.journey
+    var curtain := roundf((1.-smoothstep(0.,d.INTRO,d.time))*size.y*.5)
+    for y in [0.,size.y-curtain]:
+        c.draw_rect(Rect2(0,y,size.x,curtain),NIGHT)
     var x := size.x-188
     var mid := size.x*.5
     for base in [12,x]:
         c.box(Rect2(base,11,176,73))
-    c.draw_string(TITLE,Vector2(22,32),"Kestrel",HORIZONTAL_ALIGNMENT_LEFT,112,20,GOLD)
+    c.draw_string(TITLE,Vector2(22,32),j.hero,HORIZONTAL_ALIGNMENT_LEFT,112,20,GOLD)
     c.text_at(Vector2(132,31),"%d / 6"%j.day.hp,PALE,12)
     meter(c,Vector2(22,39),j.day.hp/6.,RED)
     c.text_at(Vector2(22,61),"Stamina    %d / 10"%floori(d.stamina),SEA,11)
     meter(c,Vector2(22,68),d.stamina/10.,SEA)
-    var danger := d.incoming<.68
+    var danger := d.incoming<.68 and d.health>0
     c.draw_string(TITLE,Vector2(x+10,32),"Sentry" if d.foe==Duel.SENTRY else "Wild boar",HORIZONTAL_ALIGNMENT_LEFT,112,20,GOLD)
     c.text_at(Vector2(x+121,31),"%d / %d"%[d.health,d.maximum],PALE,12)
     meter(c,Vector2(x+10,39),float(d.health)/d.maximum,RED)
     var cue := ("Spear thrust" if d.foe==Duel.SENTRY else "Charge")+"     %.1f s"%d.incoming
-    c.text_at(Vector2(x+10,61),"Guard now!" if danger else cue,RED if danger else PALE,11)
+    c.text_at(Vector2(x+10,61),"Defeated" if d.health==0 else cue,RED if danger else PALE,11)
     meter(c,Vector2(x+10,68),1.-d.incoming/d.interval,RED if danger else GOLD)
     if d.linger>0:
         var w := 110 if d.feedback.length()>17 else 61
         c.box(Rect2(mid-w,64,2*w,26))
         c.centered(Vector2(mid,82),d.feedback,PALE,13)
-    var y := size.y-91
-    c.box(Rect2(mid-274,y,548,82))
-    var skill: int = j.learning.sword
-    c.text_at(Vector2(mid-259,y+18),"Swordsmanship    %d / 12"%skill,GOLD,12)
-    var state := "Ready"
-    if d.move==Duel.GUARD: state = "Guarding"
-    elif d.move!=-1: state = "Recover" if d.landed else "Wind-up"
-    c.text_at(Vector2(mid+29,y+18),state,PALE,11)
-    meter(c,Vector2(mid+103,y+11),d.age/d.span if d.move>=0 else 1.,SEA)
-    var unlock: bool = "slash" in j.learning.memory
-    var keys := ["E","Q","R","Esc"]
-    var names := ["Cut","Guard","Power Slash","Retreat"]
-    var details := ["1 min","1 min","2 min" if unlock else "Locked","3 min"]
-    for i in 4:
-        var b: Rect2 = c.method_box(i)
-        b.position.y+=7
-        var active := d.move==i
-        var tint := SEA if i==1 and danger else (GOLD if active else PALE)
-        if i==2 and not unlock: tint = Color("8798a8")
-        c.draw_rect(b,Color("305259") if active else Color("132636"))
-        c.draw_rect(b,tint,false,1)
-        var label: String = names[i] if c.touch else keys[i]+"   "+names[i]
-        c.draw_string(TITLE,b.position+Vector2(0,19),label,HORIZONTAL_ALIGNMENT_CENTER,b.size.x,16,tint)
-        c.centered(b.get_center()+Vector2(0,13),details[i],tint,10)
+    var y := size.y-49
+    c.box(Rect2(mid-181,y,362,37))
+    c.text_at(Vector2(mid-167,y+23),"Swordsmanship   %d / 12"%j.learning.sword,GOLD,12)
+    c.draw_rect(Rect2(mid-8,y+8,1,21),Color("48636c"))
+    c.centered(Vector2(mid+83,y+23),"Victory" if d.result!="" else "Auto battle",SEA,13)

@@ -1,6 +1,7 @@
 extends SceneTree
 ## Check the production adventure independently of the camp-only art fixtures.
 const Route := preload("res://field/route.gd")
+const FieldGame := preload("res://field/hollow.gd")
 const Field := preload("res://field/hollow.tscn")
 var errors := 0
 var count := 0
@@ -141,12 +142,22 @@ func controls() -> void:
     field.interact()
     r.arrive(stands.raid,0)
     field.interact()
+    check(field.story.visible and field.story.scene=="raid" and not field.partner.visible,"The abduction interrupts exploration")
+    field._process(.4)
+    key.keycode = KEY_ENTER
+    field._unhandled_input(key)
     r.arrive(stands.gate,0)
     field.interact()
     check(r.journey.area=="orchard_row" and r.point.distance_to(stands.gate)<1,"The gate does not cut to another map")
     for site in ["stile","lane","ford","reeds","to_oak","chain","to_hollow"]:
         r.arrive(stands[site],0)
         field.interact()
+        if site in ["chain","to_hollow"]:
+            var beat := "drop" if site=="chain" else "enter_hollow"
+            check(field.story.visible and field.story.scene==beat and not field.hud.visible,"See "+beat)
+            field._process(.4)
+            field._unhandled_input(touch)
+            check(field.hud.visible and not field.story.visible,"Continue after "+beat)
     check(r.in_hollow(),"Enter the Hollow after the chase")
     field.hud.toggle_journal()
     key.keycode = KEY_RIGHT
@@ -199,7 +210,13 @@ func play() -> void:
         check(not r.site_available("sentry") and not r.can_stand(Vector2(479,1003),false),"No sentry shortcut")
         var step := r.journey.current("rescue")
         visit(r,step.site)
-        check(step.id==beat and r.interact()==step.note,"Chase order at "+beat)
+        var note := r.interact()
+        if beat in Route.RITUAL:
+            check(note=="" and r.ritual()==beat and not r.journey.bound(),"Hold reward until "+beat)
+            for n in 140:
+                note = r.tick(.025,Vector2.ZERO,false)
+                if r.action.is_empty(): break
+        check(step.id==beat and note==step.note,"Chase order at "+beat)
         count += 1
     if not finish(r,"rescue","counterstroke"): return
     check(r.journey.visited.slice(0,2)==["orchard_row","amulet_hollow"],"Chase order")
@@ -218,10 +235,90 @@ func play() -> void:
     check(j.target().is_empty() and j.entries().size()==15 and j.visited.size()==j.areas.size(),"Finish all quests and visits")
     check(count+4==j.logbook.size() and "rescued" in j.facts,"Each discovery logged just once")
 
+func wren_story() -> void:
+    change_scene_to_packed(Field)
+    await scene_changed
+    var field := current_scene as FieldGame
+    field.set_process(false)
+    var r := field.route
+    check(field.story.visible and field.story.scene=="choose","Launch directly into hero selection")
+    field._process(3.)
+    check(r.journey.day.minutes==0.,"Choose before the clock starts")
+    var tap := InputEventScreenTouch.new()
+    tap.pressed = true
+    tap.position = field.story.card(1).get_center()
+    field._unhandled_input(tap)
+    var j := r.journey
+    check(not field.story.visible and j.hero=="Wren" and j.friend=="Kestrel","Choose Wren by touch")
+    check(j.quests.rescue.title=="Find Kestrel" and r.verb("wren")=="Walk with Kestrel","Role-specific goals")
+    field._process(j.day.LIMIT+3.)
+    check(j.day.ending=="" and j.day.minutes==3. and j.learning.loops==0,"Live sky without pre-binding timeouts")
+    check("his hands" in j.cast_text(j.areas.bandit_camp.observations.teamster.note),"The teamster remembers Kestrel")
+    var start := r.point
+    var other := field.follower
+    r.move(other-start)
+    check(not field.close_feet(r.point,other),"Cannot stand on a waiting companion")
+    r.arrive(start,0)
+    field.interact()
+    field._process(.05)
+    check(r.has_partner() and field.hud.speaker=="kestrel" and "He leads" in field.hud.message,"Kestrel joins")
+    check(field.performance.leads[0].person==1 and field.performance.leads[1].person==0,"Swap action sprites too")
+    var direction := start.direction_to(other)
+    for n in 33:
+        r.move(direction*1.45)
+        field.update_wren(1./30.)
+        check(not field.close_feet(r.point,field.follower),"Yield space on approach")
+    check(r.point.distance_to(start)>35. and other.distance_to(field.follower)>6.,"Pass without trapping the player")
+    for sign in [-1,1]:
+        field.follower = r.point+Vector2(0,sign*23)
+        field.refresh()
+        check((field.partner.z_index>field.avatar.z_index)==(sign==1),"Sort both sprites by feet")
+    for site in ["hedge","raid","gate","stile","lane","ford","reeds","to_oak","chain","to_hollow"]:
+        r.arrive(stands[site],0)
+        field.interact()
+        if site=="raid":
+            check(field.story.visible and field.story.tile==1 and "Kestrel" in field.story.line,"Alternate abduction")
+            field._unhandled_input(tap)
+            check(field.story.visible,"Opening tap never skips the painting")
+        if field.story.visible:
+            field._process(.4)
+            field._unhandled_input(tap)
+    var clasp: Vector2 = j.sites.moss+Vector2(8,24)
+    r.arrive(clasp,0)
+    check(r.in_hollow() and r.can_stand(clasp,false),"Stand by the tree")
+    for beat in ["search_hollow","wear_amulet"]:
+        field.interact()
+        field._process(.1)
+        check(not j.bound() and r.ritual()==beat and r.point==clasp,"No early binding")
+        for i in 85:
+            field._process(.05)
+            if r.action.is_empty(): break
+    check(j.clasp==clasp and j.bound() and j.day.minutes==0.,"The last gesture commits the anchor")
+    for site in ["cover","pack","sentry"]:
+        visit(r,site)
+        field.interact()
+        for i in 120:
+            if r.action.is_empty(): break
+            field._process(.05)
+        if site=="pack": check("Kestrel" in field.hud.message,"Follow the right sleeve")
+    r.arrive(Route.Gate.STAND,0)
+    field.interact()
+    tap.position = field.hud.method_box(2).get_center()
+    field._unhandled_input(tap)
+    field._process(9.5)
+    check(j.day.hp==0 and not j.day.ending.is_empty(),"Wren fights automatically")
+    field._unhandled_input(tap)
+    j = r.journey
+    check(r.point==clasp and r.in_hollow() and j.bound() and j.hero=="Wren" and j.day.hp==6,"Reset at the exact clasp position")
+    check(not r.has_partner() and j.current("rescue").id=="hide" and "pack" not in j.facts and "sentry" not in j.facts,"Resume the hunt without the pack")
+    check(j.logbook.front().id=="wear_amulet" and j.learning.sword==4,"Prelude and practice preserved")
+    check(Route.Journey.new().quests.rescue.title=="Find Wren","Role choice stays session-local")
+
 func run() -> void:
     maps()
     controls()
     shared_speakers()
     if not errors: play()
+    if not errors: await wren_story()
     print("Adventure checks: ",count," steps, ",errors," failures")
     quit(1 if errors else 0)

@@ -129,10 +129,10 @@ func draw_pass(size: Vector2) -> void:
     var words := "Observe both caps. Tasting takes 2 min and can end the loop."
     if skill.fungi==4: words = "I know which cap to eat. Taste once per patch for 2 HP in 2 min."
     if site=="pass":
-        words = "Sneak or cast for 5 min. In a fight the sentry attacks even if I wait."
+        words = "Sneak or cast for 5 min. Fight automatically until victory or defeat."
         if method==1 and not route.can_cast(): words = route.pass_step().crossing.hint
     elif site=="boar":
-        words = "The boar is ready to charge. Guard just before it hits."
+        words = "The boar will charge. Fight automatically until victory or defeat."
     elif site=="pack":
         words = "Two drills at camp. The boar on the south ridge will test my guard."
         if skill.drills>=2 or skill.sword>=8: words = "Drills complete. A live opponent can teach me more."
@@ -149,25 +149,6 @@ func draw_pass(size: Vector2) -> void:
         draw_string(TITLE,rect.position+Vector2(0,26),label,HORIZONTAL_ALIGNMENT_CENTER,126,14 if label.length()>15 else 16,color)
     if not touch:
         centered(Vector2(size.x/2,size.y-12),"←  →   Choose      E   Confirm      Esc   Leave",MINT,11)
-
-func battle_input(event: InputEvent) -> void:
-    var move := -1
-    if event is InputEventKey and event.pressed and not event.echo:
-        match event.keycode:
-            KEY_E,KEY_ENTER,KEY_SPACE: move = 0
-            KEY_Q: move = 1
-            KEY_R: move = 2
-            KEY_ESCAPE: move = 3
-    elif event is InputEventJoypadButton and event.pressed:
-        move = [JOY_BUTTON_A,JOY_BUTTON_X,JOY_BUTTON_Y,JOY_BUTTON_B].find(event.button_index)
-    elif event is InputEventScreenTouch or event is InputEventMouseButton:
-        if event is InputEventMouseButton and event.button_index!=MOUSE_BUTTON_LEFT: return
-        if event.pressed and event.device!=InputEvent.DEVICE_ID_EMULATION:
-            for i in 4:
-                var rect := method_box(i)
-                rect.position.y+=7
-                if rect.grow(4).has_point(event.position): move = i
-    if move>=0: route.duel.perform(move,route.journey)
 
 func pointer(event: InputEvent) -> void:
     var size := get_viewport_rect().size
@@ -340,6 +321,7 @@ func _draw() -> void:
         book.position = (mid-Vector2(300,149)).round()
         draw_rect(Rect2(book.position+Vector2(-4,4),Vector2(608,311)),Color("160c09a6"))
         return
+    if route.ritual()!="": return
     UI.clock(self,size)
     if route.duel:
         UI.combat(self,size)

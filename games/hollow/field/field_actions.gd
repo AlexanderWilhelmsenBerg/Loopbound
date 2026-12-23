@@ -37,8 +37,7 @@ func set_pose(lead: Actor, pose: String, at: Vector2, heading: int, t: float, va
     lead.seek(t)
     lead.queue_redraw()
 
-func cross(lead: Actor, gate: Gate, time: float) -> void:
-    var who := lead.person
+func cross(lead: Actor, gate: Gate, time: float, who: int) -> void:
     var at := gate.heels(who,time)
     var cast := time - gate.cast_start(who)
     var step := time - gate.crossing_time(who)
@@ -63,12 +62,14 @@ func cross(lead: Actor, gate: Gate, time: float) -> void:
     lead.modulate.a = smoothstep(Gate.EXIT.y,Gate.EXIT.y+10,at.y)
 
 func update(route: Route, wren: Vector2, together: bool) -> void:
-    for lead in leads:
+    for i in leads.size():
+        var lead := leads[i]
+        lead.person = (route.journey.player+i)%2
         lead.hide()
         lead.modulate.a = 1.0
     if route.performing() and route.gate:
         for i in (2 if route.gate.pair else 1):
-            cross(leads[i],route.gate,route.action_time)
+            cross(leads[i],route.gate,route.action_time,i)
     elif route.performing() and route.pending.has("pose"):
         var direction := 5 if route.heading>=5 else 3
         var target := route.fire_position(true)

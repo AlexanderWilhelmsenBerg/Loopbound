@@ -62,6 +62,7 @@ jobs:
         run: |
           set -euo pipefail
           godot --headless --path games/hollow --import
+          godot --headless --path games/hollow --script res://field/verify_journey.gd
           godot --headless --path games/hollow --script res://field/verify_practice.gd
           godot --headless --path games/hollow --export-release Android "$RUNNER_TEMP/unsigned.apk"
 
@@ -102,7 +103,7 @@ jobs:
           {
             echo "## [Download The Hollow for Android]($APK_URL)"
             echo
-            echo "Sign in to GitHub to download. Start in Orchard Row. Drag on the left to walk, tap A to interact and open the book for Skills."
+            echo "Sign in to GitHub to download. Tap Kestrel or Wren to begin. Drag on the left to walk and tap A to interact. Fight runs automatically. The amulet binds at the oak."
             echo
             echo "This is a test build. A new signing key is generated for each run. Android may require uninstalling an older Godot playtest before installing a new one. This removes its app data."
             echo

@@ -75,9 +75,12 @@ func change_tab(which: int) -> void:
 func select(which: int) -> void:
     index = clampi(which,0,maxi(0,items.size()-1))
     var pair := route.has_partner()
-    for writer in writers:
-        writer.visible = tab==2 and trial.is_empty() and (writer.person==0 or pair)
-        writer.position = Vector2(448+(writer.person*2-1)*(28 if pair else 0),253)
+    for i in writers.size():
+        var writer := writers[i]
+        writer.person = (route.journey.player+i)%2
+        writer.seek(writer.seconds)
+        writer.visible = tab==2 and trial.is_empty() and (i==0 or pair)
+        writer.position = Vector2(448+(i*2-1)*(28 if pair else 0),253)
     thumbnail = null
     if tab==1 and items.size():
         var key: String = items[index]
@@ -306,14 +309,14 @@ func skill_page(id: String) -> void:
             draw_line(Vector2(421,130),Vector2(483,99),[INK,GREEN,GOLD][[7,4,2].find(width)],width)
         draw_line(Vector2(426,115),Vector2(437,135),RED,5)
         draw_circle(Vector2(418,132),4,RED)
-        effect = ["I wind up slowly. Guard just before the blow lands.",
-            "I cut faster and answer a block with a riposte.",
+        effect = ["My swing is slow. Once I fight, I’m committed.",
+            "I strike faster and counter when I see an opening.",
             "I recover quickly. Each cut deals three damage."][tier]
         if "slash" in learning.memory: effect = "Power Slash is ready. It costs four stamina and two minutes."
-        next = "Drill at the pack or land cuts and timed guards in a fight."
+        next = "Drill at the pack or gain practice each time a blow lands."
         if count>=8:
             next = "Train with Serah to learn a finishing cut." if "slash" not in learning.memory else "Practise in battle. Each foe teaches up to four times a loop."
-        if count==total: next = "Guard as the warning fills. Follow the riposte with Power Slash."
+        if count==total: next = "I use Power Slash on my own when the opening comes."
     paragraph(161,effect,INK,52)
     ink(Vector2(337,215),"Field advice" if count>=total else "How to improve",TITLE,18,GREEN)
     paragraph(234,next,MUTED,53)

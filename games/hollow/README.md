@@ -9,33 +9,43 @@ godot --headless --path games/hollow --import
 godot --path games/hollow
 ```
 
-Walk with **WASD** or the **arrows**, hold **Shift** to run and press **E** to examine. **J** opens the field journal. **Esc** closes it or dismisses a message. **F** holds the scenery animation while daylight continues. On a touchscreen, drag on the left, push farther to run, tap **A** to examine and tap the book for the journal. Append `-- --touch` to show the touch layout on desktop.
+Choose **Kestrel** or **Wren** by tapping a portrait, or use left and right and confirm with **E** or controller **A**. The other friend joins you in Orchard Row and becomes the captive. Walk with **WASD** or the **arrows**, hold **Shift** to run and press **E** to examine. **J** opens the field journal. **Esc** closes it or dismisses a message. **F** holds the scenery animation while daylight continues. On a touchscreen, drag on the left, push farther to run, tap **A** to examine and tap the book for the journal. Append `-- --touch` to show the touch layout on desktop.
 
 ## Android playtest
 
 Download **Loopbound-Hollow-Godot.apk** from the summary of a successful **The Hollow • Godot APK** run on [GitHub Actions](https://github.com/AlexanderWilhelmsenBerg/Loopbound/actions). Sign in to GitHub first. The workflow runs on pushes to the field branch and main when the Godot project or the workflow changes. Artifacts expire after 30 days.
 
-The standalone Android game opens in landscape in Orchard Row. Drag on the left to move, tap **A** to interact and use the book at the top right to open Skills. Practice survives an in-game reset. Closing the game clears the session.
+The standalone Android game opens in landscape on the character selection screen. Drag on the left to move, tap **A** to interact and use the book at the top right to open Skills. Practice survives an in-game reset. Closing the game clears the session.
 
 This build targets ARM64 phones and x86-64 emulators. Its application ID is `com.loopbound.hollow.godot`, separate from the earlier Android prototype and BookWave. Each workflow run signs with a fresh test key. Android may require removing a previous Godot playtest before installing a differently signed build. Removing it deletes its app data.
 
 The [export preset](export_presets.cfg) produces an unsigned package. The [workflow](../../.github/workflows/hollow-godot-apk.yml) uses the official Godot 4.8 templates, aligns the APK, signs it and checks the signature, both native libraries and the field data. No signing key belongs in the repository.
 
+## Into the Hollow
+
+[Watch the orchard raid, binding and first defeat](../../art-previews/hollow/field/Amulet.mp4). This Godot capture skips the walks between story locations and shows both playable leads.
+
+Tap or confirm to advance the raid, the mounted rider losing the chain, and the arrival at the Hollow. At the roots of the great oak, **Search the moss**, then **Put on the amulet**. The green flash sets the start of the 48 hours and records where you are standing. The sun moves during the opening, but the catastrophe countdown begins only when the clasp closes.
+
+After death or expiry, wake at the same spot wearing the amulet. Your next objective is to hide. The rescue is still in progress. Practice, recognition and the story through the binding remain in memory. You return with full health. You need to recover the pack and overcome the sentry again.
+
+The [interlude atlas](field/story/memory.png) was generated with built-in ImageGen using the [story art prompt](../../art-source/hollow/field/story-prompt.txt). The top row shows the two possible captives. The bottom row shows the drop and arrival. To rebuild the combat sheet from the shared player layers, run `godot --headless --path games/hollow --script ../../art-source/hollow/field/blades.gd` from the repository root.
+
 ## Skills and the running clock
 
-[Watch the same encounters before and after training](../../art-previews/hollow/field/skills/learning.mp4). The video uses two disposable checkpoints. Only the last camp view accelerates the sky.
+[Earlier study of skill levels and lighting](../../art-previews/hollow/field/skills/learning.mp4). The earlier study shows the old manual battle controls. Only the last camp view accelerates the sky.
 
-Press **K** or open **J → Skills**. Entries appear as Kestrel finds a weapon, reads signs or studies mushrooms. The selected page explains the current effect and what to try next. Practice and recognition survive death during the current session. HP, items, quest progress, the visited area list and the opposition reset on waking. Close the game to start a fresh session.
+Press **K** or open **J → Skills**. Entries appear as your character finds a weapon, reads signs or studies mushrooms. The selected page explains the current effect and what to try next. Practice and recognition survive death during the current session. Items, objectives and locations from after the binding reset on waking. Close the game to start a fresh session.
 
 | Skill | First practice | What changes |
 | --- | --- | --- |
-| Swordsmanship | Search the pack. Return for two half-hour drills or fight the boar on the trail south. | A cut takes 1.72 seconds at first, 1.18 at four marks and 0.86 at eight. Damage rises from one to three. Timed guards riposte at four. Each enemy can teach four exchanges per loop, even after retreat. Serah’s watch course teaches Power Slash and opens the final four marks. |
+| Swordsmanship | Search the pack. Return for two half-hour drills or fight the boar on the trail south. | A cut takes 1.72 seconds at first, 1.18 at four marks and 0.86 at eight. Damage rises from one to three. At four marks the hero can parry and riposte automatically. Each enemy can teach four exchanges per loop. New attack speeds take effect in the next fight. Serah’s watch course teaches Power Slash and opens the final four marks. |
 | Tracking | Find the ash print at camp and the wet one at Cold Spring. Read the boots by the bridge. | Boot marks and broken twigs lead to the thorn passage and the reeds. Follow the split hoof in Willow Mere to read the chalk trail. Knowing a trail survives a reset. Supplies and quest finds must be collected again. |
 | Mycology | Look west of the pack and beside the fallen birch at the river fork. Inspect, make an ink test or risk a taste. Sema’s lessons also count. | Grey silhouettes gain spots, colour and gills. Each new observation counts once. At three marks, Sema’s specimens take one minute to gather. At four, a taste restores two HP once per patch per loop. Earlier tastes cost two HP and can be fatal. |
 
 A loop opens at ten in the morning and lasts 48 game hours. One real second advances one game minute, including time spent reading or making choices. Tasks charge their displayed minutes on completion and sword moves at commitment. Ordinary area changes take 15 extra minutes. Crossing the west gate adds five. Running out of time cancels unfinished work. Judge the hour from the direction of the shadows, sunset and moonlight. From loop four a sun or crescent moves along a two-day line. The orange sections are daylight.
 
-The sentry strikes every 2.85 seconds. The boar charges every 3.45. Each hit takes two of Kestrel’s six HP. **E** cuts, **Q** guards for 0.78 seconds, **R** uses Power Slash and **Esc** retreats. On a controller use **A**, **X**, **Y** and **B** respectively. On touch, tap the labelled commands. Guard just before the warning fills. Rest between swings to recover stamina. Enemy attacks continue during recovery. MP is still a placeholder.
+Choose **Fight** to commit to automatic battle until victory or defeat. **Sneak past** and **Evocation** remain separate options at the gate. Your hero swings, defends when trained, and uses Power Slash once learned. Normal swings cost one game minute and Power Slash costs two. The sentry strikes every 2.85 seconds. The boar charges every 3.45. Each unblocked hit takes two of your six HP. MP is still a placeholder.
 
 ### Try both versions of Kestrel
 
@@ -71,7 +81,7 @@ godot --path games/hollow res://field/gate_preview.tscn
 
 - In the story, follow the riders and search the pack first. Observe the sentry at Western Watch. Interact again to choose **Sneak past**, **Evocation** or **Fight**. Use the arrow keys and E, a controller's D-pad and A, or tap a method. Back, Esc or controller B leaves the choice without committing.
 - Sneak when the bridge creaks. For Evocation, study the blue ember at the Lost Court altar or restore Ridge Beacon. The fire draws the guard away. Progress waits until the crossing ends. These are field discovery checks. The prototype meters remain unchanged.
-- Kestrel is alone on the first crossing. After freeing Wren, return to the Hollow through Places. She follows Kestrel across the bridge and through the gate into Forest Path. Repeat visits preserve the first journal entry.
+- You are alone on the first crossing. After the rescue, return to the Hollow through Places. Your companion follows you across the bridge and through the gate into Forest Path. Repeat visits preserve the first journal entry.
 - Open Notes with J and Left to watch the party write. Closing Notes or Quests continues the gesture on the map. Move or interact to interrupt it. Reading still pauses the world.
 - The seven schools also appear at their quest sites. Ridge Beacon lights when the shot reaches the lamp. Glyphs animate on the Lost Court inscriptions, and the other scroll repairs use their own school poses.
 
@@ -100,11 +110,11 @@ godot --headless --path games/hollow --script res://action_studio/verify.gd
 
 ## Follow the riders
 
-Meet Wren on Orchard Row. Take her east to the picking baskets for an optional conversation before following the marker west to the hedge. Orchard Row, the Old Stile, Briar Lane, Creek Ford and Fallen Oak share a continuous 3,840 × 1,872 landscape. The compass follows the path around obstacles. Look for broken reeds on the far bank and check the broken branch under the oak before you enter the Hollow.
+Meet your friend on Orchard Row. Walk east together to the picking baskets for an optional conversation before following the marker west to the hedge. Orchard Row, the Old Stile, Briar Lane, Creek Ford and Fallen Oak share a continuous 3,840 × 1,872 landscape. The compass follows the path around obstacles. Look for broken reeds on the far bank and check the broken branch under the oak before you enter the Hollow.
 
 ![Kestrel crossing Creek Ford](../../art-previews/hollow/field/ford.png)
 
-Follow the amulet clue, take cover and search the abandoned pack at Ember Camp. Kestrel steps around the bedroll and turns away. The gold bar and seconds remaining follow the actual 2.75-second search. Opening the journal holds the search animation while the loop clock keeps running. The pack opens the western trail. Cross the high bridge east of the oak to find Cold Spring. Learn both prints to read the passage through the thorns northwest of the oak. The chest east of the Lost Court mosaic holds a copper wrist guard. The stone path south leads back through the thorns.
+Follow the amulet clue, take cover and search the abandoned pack at Ember Camp. Your hero steps around the bedroll and turns away. The gold bar and seconds remaining follow the actual 2.75-second search. Opening the journal holds the search animation while the loop clock keeps running. The pack opens the western trail. Cross the high bridge east of the oak to find Cold Spring. Learn both prints to read the passage through the thorns northwest of the oak. The chest east of the Lost Court mosaic holds a copper wrist guard. The stone path south leads back through the thorns.
 
 ![Searching the pack](../../art-previews/hollow/field/search.png)
 

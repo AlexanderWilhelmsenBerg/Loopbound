@@ -52,6 +52,11 @@ var deck := Crossing.new()
 var rail := Crossing.new()
 var avatar := Node2D.new()
 var hud := HUD.new()
+const Story := preload("res://field/story/interlude.gd")
+const Pendant := preload("res://field/story/pendant.gd")
+const Actor := preload("res://action_studio/actor.gd")
+var story := Story.new()
+var waking := 0.
 var performance := preload("res://field/field_actions.gd").new()
 var camera := Camera2D.new()
 var elapsed := 0.0
@@ -104,12 +109,37 @@ func _ready() -> void:
     layer.layer = 2
     add_child(layer)
     layer.add_child(hud)
+    layer.add_child(story)
+    story.hide()
+    story.picked.connect(choose_hero)
+    story.closed.connect(resume_field)
+    route.party_step = allow_footstep
     hud.action.connect(interact)
     hud.passage.connect(start_pass)
     hud.written.connect(func(): performance.writing = 2.0)
     hud.book.attempted.connect(show_note)
     hud.route = route
     hud.touch = DisplayServer.is_touchscreen_available() or "--touch" in OS.get_cmdline_user_args()
+    # Test tools and checkpoint scenes instantiate the field as a child.
+    if get_tree().current_scene==self and not start_at_camp:
+        start_story()
+    refresh()
+
+func start_story() -> void:
+    hud.hide()
+    story.display("choose",0)
+
+func choose_hero(role: int) -> void:
+    route.journey = Route.Journey.new(role)
+    route.travel("orchard_row")
+    active_area = ""
+    resume_field()
+
+func resume_field() -> void:
+    hud.show()
+    hud.timeout = 0.
+    hud.finger = -1
+    hud.stick = Vector2.ZERO
     refresh()
 
 func add_cover(patch: Sprite2D, order: int) -> void:
@@ -231,7 +261,31 @@ func draw_partner() -> void:
 func draw_wren(at: Vector2, canvas: Node2D = self) -> void:
     if performance.leads[1].visible: return
     var cell := Motion.cell(wren_motion.pose(),wren_heading)
-    companion(at,WREN,Rect2(Vector2(cell)*64,Vector2(64,64)),Vector2(32,56),canvas)
+    companion(at,Actor.FIELD[1-route.journey.player],Rect2(Vector2(cell)*64,Vector2(64,64)),Vector2(32,56),canvas)
+
+# Both pairs of boots must fit on the same floor. When the leader turns
+# around, let the companion yield sideways in small, collision-tested steps.
+func close_feet(a: Vector2, b: Vector2) -> bool:
+    return ((a-b)/Vector2(22,15)).length_squared()<1.
+
+func allow_footstep(to: Vector2, deck_top: bool) -> bool:
+    if route.journey.area!=active_area: return true
+    if not route.has_partner():
+        return active_area!="orchard_row" or "raid" in route.discoveries or not close_feet(to,route.journey.sites.wren)
+    if deck_top!=wren_upper or not close_feet(to,follower): return true
+    var away := to.direction_to(follower)
+    var side := route.point.direction_to(to).orthogonal()
+    if side.dot(away)<0.: side = -side
+    for vector in [away+side*1.18,away-side*1.18,away]:
+        var p: Vector2 = follower+vector.normalized()*2.6
+        if close_feet(to,p) or not route.can_stand(p,wren_upper): continue
+        if route.next_floor(follower,wren_upper,p)!=wren_upper: continue
+        if not route.can_stand((p+follower)*.5,wren_upper): continue
+        wren_heading = posmod(roundi((p-follower).angle()/(PI/4))+2,8)
+        follower = p
+        wren_path.clear()
+        return true
+    return false
 
 func update_wren(dt: float) -> void:
     if not route.has_partner() or (route.gate and route.performing()):
@@ -242,13 +296,13 @@ func update_wren(dt: float) -> void:
         if active_area=="wizard_tower_inner":
             follower = Vector2(683,457)
         last_leader = route.point
-    # Follow Kestrel's actual footfalls around obstacles instead of taking a
+    # Follow the leader's actual footfalls around obstacles instead of taking a
     # straight line through the inside of a corner. Trim idle trail points.
     var moving := route.point.distance_to(last_leader)
     if moving>110:
         place_follower()
     elif moving>.05:
-        # Passing Wren at the start should turn her toward the new trail,
+        # Passing the companion should turn them toward the new trail,
         # without retracing the first few steps back to the meeting point.
         if not wren_path.is_empty() and route.upper==wren_upper:
             var first := Vector2(wren_path[0].x,wren_path[0].y)
@@ -272,7 +326,14 @@ func step_wren() -> void:
         var sample := wren_path[0]
         var to := Vector2(sample.x,sample.y)
         var step := minf(distance,follower.distance_to(to))
-        follower = follower.move_toward(to,step)
+        var next := follower.move_toward(to,step)
+        if wren_upper==route.upper and close_feet(route.point,next):
+            wren_path.clear()
+            break
+        if wren_upper==(sample.z>0.) and not route.can_stand(next,wren_upper):
+            wren_path.clear()
+            break
+        follower = next
         distance -= step
         if follower.is_equal_approx(to):
             wren_upper = sample.z>0
@@ -296,16 +357,17 @@ func resident(at: Vector2,row: int,sheet: Texture2D = PEOPLE_SHEET) -> void:
 func draw_trail() -> void:
     var book := route.journey
     var data := book.facts
-    if book.area=="orchard_row" and not "raid" in data:
-        draw_wren(person_position("wren"))
-    if book.area=="forest_path" and route.has_partner():
-        draw_wren(follower)
     if book.area=="wizard_tower_inner":
         resident(Vector2(724,384),13)
-        if "rescued" in data:
-            draw_wren(follower)
-        else:
-            draw_texture(WREN_PRONE,Vector2(540,361)-WREN_PRONE.get_size()*.5)
+        if "rescued" not in data:
+            var slab := Vector2(540,361)
+            if book.player==0:
+                draw_texture(WREN_PRONE,slab-WREN_PRONE.get_size()*.5)
+            else:
+                draw_set_transform(slab,-PI*.5)
+                var cell := Motion.cell(0,4)
+                draw_texture_rect_region(KESTREL,Rect2(-32,-32,64,64),Rect2(Vector2(cell)*64,Vector2(64,64)))
+                draw_set_transform(Vector2.ZERO)
     for site in PEOPLE:
         if book.regions[site]!=book.area: continue
         if visible_person(site): resident(person_position(site),PEOPLE[site])
@@ -337,7 +399,13 @@ func refresh() -> void:
     var p := route.projected().round()
     var crossing := route.gate!=null and route.performing()
     var zoom := 2.0 if crossing else 1.0
-    if route.duel: zoom = 2.5
+    if route.duel: zoom = 2.65
+    var beat := route.ritual()
+    if beat!="":
+        var progress := route.action_time/float(Route.RITUAL[beat])
+        zoom = 1.+1.85*smoothstep(0.,.18,progress)*(1.-smoothstep(.83,1.,progress))
+    elif waking>0.:
+        zoom = 1.+1.45*smoothstep(0.,1.4,waking)
     camera.zoom = Vector2.ONE*zoom
     var extent := get_viewport_rect().size * 0.5 / zoom
     performance.update(route,projected_follower(),route.has_partner())
@@ -378,7 +446,8 @@ func refresh() -> void:
     # not the upper rails, falls behind the actor on the high route.
     var below := not route.upper and absf(p.x-2500)<106 and absf(p.y-1384)<86
     var second := projected_follower()
-    partner.visible = not combat.visible and route.in_hollow() and route.has_partner()
+    var waiting := active_area=="orchard_row" and "raid" not in route.discoveries
+    partner.visible = not combat.visible and (waiting or route.has_partner())
     var beneath := partner.visible and not wren_upper and absf(second.x-2500)<106 and absf(second.y-1384)<86
     deck.z_index = 1
     var show_under := (below and absf(p.y-1384)<47) or (beneath and absf(second.y-1384)<47)
@@ -388,6 +457,12 @@ func refresh() -> void:
     rail.modulate.a = deck.modulate.a
     avatar.z_index = 0 if below else 3
     partner.z_index = 0 if beneath else 3
+    if partner.visible and below==beneath:
+        # Parent nodes inherit the same floor. Break depth ties by the heels.
+        if (p.y<second.y)!=(avatar.get_index()<partner.get_index()):
+            move_child(avatar,partner.get_index())
+        if p.y<second.y and not beneath: partner.z_index = 4
+        if p.y>=second.y and not below: partner.z_index = 2
     performance.leads[0].z_index = avatar.z_index-performance.z_index
     performance.leads[1].z_index = partner.z_index-performance.z_index
     partner.queue_redraw()
@@ -408,6 +483,13 @@ func _process(dt: float) -> void:
     if demo:
         return
     var j := route.journey
+    if story.visible:
+        story.age+=dt
+        story.queue_redraw()
+        if story.scene=="choose": return
+        if not j.day.spend(dt): end_loop()
+        return
+    waking = maxf(0.,waking-dt)
     if not j.day.ending.is_empty():
         if hud.journal or hud.choosing: end_loop()
         else: hud.queue_redraw()
@@ -439,6 +521,8 @@ func _process(dt: float) -> void:
     else: refresh()
 
 func end_loop() -> void:
+    story.hide()
+    hud.show()
     hud.journal = false
     hud.book.hide()
     hud.choosing = false
@@ -453,6 +537,10 @@ func wake() -> void:
     elapsed = 0.
     active_area = ""
     end_loop()
+    if route.journey.bound():
+        waking = 1.5
+        show_note("The clasp clicks. I know where to hide.","moss")
+        refresh()
 
 func start_pass(method: int) -> void:
     show_note(route.interact(method),"pass")
@@ -476,7 +564,15 @@ func interact() -> void:
         return
     # A successful encounter can remove the offer or change areas immediately.
     var site := route.near()
+    var step: String = route.journey.offers().get(site,{}).get("id","")
     var note := route.interact()
+    if step in Story.TILES and step in route.discoveries and not note.is_empty():
+        hud.hide()
+        hud.finger = -1
+        hud.stick = Vector2.ZERO
+        story.display(step,route.journey.player,note)
+        refresh()
+        return
     if route.has_partner() and active_area==route.journey.area and route.point.distance_to(last_leader)>110:
         place_follower()
     show_note(note,site)
@@ -486,14 +582,17 @@ func interact() -> void:
 
 func show_note(note: String, site := "") -> void:
     if not note.is_empty():
-        hud.speaker = "wren" if site in ["baskets","hedge"] else site
+        hud.speaker = route.journey.friend.to_lower() if site in ["wren","baskets","hedge"] else site
         if site in ["pack","chest","oak","watch","spring","thorns"]:
-            hud.speaker = "kestrel"
+            hud.speaker = route.journey.hero.to_lower()
         hud.message = note
         hud.timeout = 4.5
 
 func _unhandled_input(event: InputEvent) -> void:
     if demo:
+        return
+    if story.visible:
+        story.handle(event)
         return
     if not route.journey.day.ending.is_empty():
         if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_E,KEY_SPACE,KEY_ENTER]:
@@ -503,9 +602,7 @@ func _unhandled_input(event: InputEvent) -> void:
         elif (event is InputEventScreenTouch or event is InputEventMouseButton) and event.pressed and event.device!=InputEvent.DEVICE_ID_EMULATION:
             wake()
         return
-    if route.duel:
-        hud.battle_input(event)
-        return
+    if route.duel or route.ritual()!="": return
     if hud.choosing:
         hud.pass_input(event)
         return
@@ -535,8 +632,14 @@ func draw_actor() -> void:
     if performance.leads[0].visible: return
     var pose := route.sprite_pose()
     var region := Rect2(Motion.cell(pose,route.heading)*64,Vector2(64,64))
-    var texture := KESTREL
-    if route.performing():
+    var role := route.journey.player
+    var texture: Texture2D = Actor.FIELD[role]
+    var beat := route.ritual()
+    if beat!="":
+        region = Rect2(Vector2(Motion.cell(0,4))*64,Vector2(64,64))
+    elif route.performing() and role==1:
+        region = Rect2(Vector2(Motion.cell(0,route.heading))*64,Vector2(64,64))
+    elif route.performing():
         texture = ACTIONS
         var frame := floori(route.action_time*15)
         region = action_region(mini(35,frame) if route.action=="pack" else 54+mini(8,frame))
@@ -546,7 +649,16 @@ func draw_actor() -> void:
         var wide := roundi(size*sqrt(1-j*j/30.0))
         avatar.draw_rect(Rect2(-wide,j+1,wide*2,1),shade)
     lighting.cast_shadows(avatar,Vector2.ZERO,avatar.position,texture,region,Vector2(32,56))
+    if beat!="":
+        Pendant.act(avatar,texture,region,beat=="wear_amulet",route.action_time/float(Route.RITUAL[beat]))
+        return
+    if role==1 and route.performing():
+        rummage(texture,region)
+        return
     avatar.draw_texture_rect_region(texture,Rect2(-32,-56,64,64),region)
+    if route.journey.bound() and route.action=="":
+        if waking>0. and route.heading==4: Pendant.jewel(avatar,Vector2(0,-22),waking*.54)
+        else: Pendant.worn(avatar,route.heading,elapsed)
 
 func flame(p: Vector2, scale_px: float) -> void:
     var frame := floorf(elapsed*14)
@@ -578,6 +690,29 @@ func glint(p: Vector2) -> void:
 static func action_region(frame: int) -> Rect2:
     return Rect2((frame%9)*64,floori(frame/9.0)*64,64,64)
 
+# Wren plants both boots, bends over the flap and reaches alternately.
+# The latch needs one short reach to the right and releases with the lid.
+func rummage(tex: Texture2D, src: Rect2) -> void:
+    var t := route.action_time
+    var pack := route.action=="pack"
+    var end := 2.37 if pack else .85
+    var lean := smoothstep(0.,.25,t)*(1.-smoothstep(end-.3,end,t))
+    var turn := sin(t*13.) if pack else 1.
+    var dip := roundf((9.+absf(turn))*lean)
+    var side := roundf((2. if pack else 4.)*turn*lean)
+    var pivot := Vector2(-32,-56)
+    avatar.draw_texture_rect_region(tex,Rect2(-32,-15,64,23),Rect2(src.position+Vector2(0,41),Vector2(64,23)))
+    for arm in [-1,1]:
+        if not pack and arm<0: continue
+        var shoulder := Vector2(arm*7+side,-24+dip)
+        var grip := Vector2(arm*10+side*2,-17-lean*(4.+arm*turn*6.)).round()
+        avatar.draw_line(shoulder,grip,Color("211833"),7)
+        avatar.draw_line(shoulder,grip,Color("196073"),5)
+        avatar.draw_circle(grip,3,Color("251635"))
+        avatar.draw_circle(grip,2,Color("edb16d"))
+    avatar.draw_texture_rect_region(tex,Rect2(pivot+Vector2(side,dip),Vector2(64,41-dip)),
+        Rect2(src.position,Vector2(64,41)))
+
 func draw_props() -> void:
     var t := route.action_time
     var searching := route.performing() and route.action=="pack"
@@ -606,8 +741,8 @@ func draw_props() -> void:
         draw_rect(Rect2(spark.round()-Vector2(0,w),Vector2(1,2*w+1)),Color("fff6c0"))
 
 func _draw() -> void:
-    Props.paint(self,route.journey,lighting)
-    if not overview and not route.gate and not route.duel:
+    Props.paint(self,route.journey,lighting,"amulet" if route.ritual()=="search_hollow" else "")
+    if not overview and not route.gate and not route.duel and route.ritual()=="":
         draw_leads()
     if not route.in_hollow():
         draw_trail()
@@ -633,7 +768,7 @@ func _draw() -> void:
             companion(guarding,guard_turn,Rect2(col*64,row*64,64,64),Vector2(32,56))
         else:
             resident(guarding,14)
-    if overview or route.gate or route.duel:
+    if overview or route.gate or route.duel or route.ritual()!="":
         return
     for site in Route.SITES:
         if not route.site_available(site): continue

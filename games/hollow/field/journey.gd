@@ -4,7 +4,17 @@ extends RefCounted
 const HOLLOW := "amulet_hollow"
 const MAP_SIZE := Vector2(1080,720)
 static var areas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://field/areas.json"))
-static var quests: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://field/quests.json"))
+static var library: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://field/quests.json"))
+
+# Story ids stay stable. Only the chosen session changes the cast.
+const HEROES := ["Kestrel","Wren"]
+var player := 0
+var hero: String:
+    get: return HEROES[player]
+var friend: String:
+    get: return HEROES[1-player]
+var quests: Dictionary
+var clasp := Vector2.INF
 
 var day := preload("res://field/practice/day.gd").new()
 var learning := preload("res://field/practice/learning.gd").new()
@@ -25,11 +35,42 @@ var regions := {}
 var paths: Array[Vector4] = []
 var radii: Array[float] = []
 
-func _init() -> void:
+func _init(role := 0) -> void:
+    player = role
+    quests = library
+    if player==1:
+        quests = library.duplicate(true)
+        for key in ["orchard","rescue"]:
+            var quest: Dictionary = quests[key]
+            quest.title = cast_text(quest.title)
+            for step in quest.steps:
+                for field in ["goal","note","verb"]:
+                    step[field] = cast_text(step[field])
     for key in areas:
         for site in areas[key].sites:
             sites[site] = location(key,areas[key].sites[site])
             regions[site] = key
+
+func cast_text(line: String) -> String:
+    if player==0: return line
+    return line.replace("Wren",friend).replace("She leads me","He leads me").replace("tie her hands","tie his hands")
+
+func bound() -> bool:
+    return "wear_amulet" in facts
+
+func restore_binding(previous: RefCounted) -> void:
+    # Restore only the authored prelude, never the old inventory, encounters,
+    # rescue or subsequent quest outcomes. The new body has a fresh clock.
+    clasp = previous.clasp if previous.clasp!=Vector2.INF else sites.moss
+    day.bind_amulet()
+    visited.append("orchard_row")
+    for quest in ["orchard","rescue"]:
+        for step in quests[quest].steps:
+            facts[step.id] = true
+            if step.id=="wear_amulet": break
+    for record in previous.logbook:
+        if record.id in facts: logbook.append(record.duplicate())
+    tracked = "rescue"
 
 static func location(key: String, pos: Array) -> Vector2:
     return Vector2(pos[0],pos[1]) * (1 if key==HOLLOW or areas[key].has("size") else 3)
@@ -244,6 +285,7 @@ func offers() -> Dictionary:
 func witness(id: String, heading: String, note: String) -> void:
     learning.witness(id,facts)
     if not facts.has(id):
+        if id=="wear_amulet": day.bind_amulet()
         logbook.push_front({"id":id,"title":heading,"note":note,"place":areas[area].name})
     facts[id] = true
 

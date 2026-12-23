@@ -7,6 +7,7 @@ const BOAR := Vector2(1794,1940)
 const PATCH := Vector2(1668,1641)
 const Journey := preload("res://field/journey.gd")
 const Gate := preload("res://field/west_gate.gd")
+const RITUAL := {"search_hollow":1.55,"wear_amulet":2.85}
 const SEARCH_TIME := 2.75
 const Motion := preload("res://motion.gd")
 const MASK := preload("res://field/surfaces.png")
@@ -47,6 +48,7 @@ var discoveries: Dictionary:
     set(value): journey.facts = value
 var accumulator := 0.0
 var blocked := false
+var party_step: Callable
 var action := ""
 var pending: Dictionary = {}
 var duel: Duel
@@ -124,6 +126,7 @@ func try_step(delta: Vector2) -> bool:
         return false
     if not can_stand(to, destination):
         return false
+    if party_step.is_valid() and not party_step.call(to,destination): return false
     upper = destination
     point = to
     return true
@@ -229,12 +232,21 @@ func performing() -> bool:
     return not action.is_empty() and approach.is_empty()
 
 func rewind() -> void:
-    var learnt := journey.learning
-    learnt.loops+=1
-    learnt.notice=0.
-    journey = Journey.new()
-    journey.learning = learnt
-    travel("orchard_row")
+    var previous := journey
+    journey = Journey.new(previous.player)
+    journey.learning = previous.learning
+    journey.learning.notice=0.
+    if previous.bound():
+        journey.learning.loops+=1
+        journey.restore_binding(previous)
+        travel(Journey.HOLLOW)
+        arrive(journey.clasp,4)
+    else:
+        travel("orchard_row")
+
+func ritual() -> String:
+    var beat: String = pending.get("id","")
+    return beat if beat in RITUAL else ""
 
 func battle(foe: String) -> void:
     arrive(point,heading)
@@ -247,12 +259,9 @@ func exchange(dt: float) -> String:
         duel.step(step,journey)
         dt-=step
     if duel.result.is_empty() or not journey.day.ending.is_empty(): return ""
-    if duel.result=="victory" and duel.flash>0: return ""
+    if duel.finish<.8: return ""
     var encounter := duel
     arrive(point,heading)
-    if encounter.result=="retreat":
-        journey.day.spend(journey.day.price("retreat"))
-        return "I fall back. My wounds will have to wait."
     if encounter.foe==Duel.BOAR:
         var note := "The boar bolts into the trees. The ridge is quiet."
         journey.witness("boar","Clear the ridge",note)
@@ -289,7 +298,7 @@ func tick_action(dt: float) -> String:
         travel(pending.to)
         return note
     if not pending.is_empty():
-        if action_time < Gate.CAST_TIME: return ""
+        if action_time < RITUAL.get(pending.id,Gate.CAST_TIME): return ""
         var step := pending
         action = ""
         pending = {}
@@ -412,7 +421,7 @@ func trial() -> Dictionary:
     return journey.offers().get(near(),{}).get("trial",{})
 
 func pass_step() -> Dictionary:
-    for step in Journey.quests.rescue.steps:
+    for step in journey.quests.rescue.steps:
         if step.site=="pass": return step
     return {}
 
@@ -456,6 +465,8 @@ func begin_pass(answer: int) -> String:
 func complete_step(step: Dictionary) -> String:
     if not journey.day.spend(price(step.site)): return ""
     journey.complete(step)
+    if step.id=="wear_amulet":
+        journey.clasp = point
     if step.has("to"):
         travel(step.to)
     return step.note
@@ -477,7 +488,7 @@ func study(site: String, answer: int) -> String:
     var day := journey.day
     if answer<0 or answer>2: return ""
     if site=="pack":
-        if answer==1: return field_note("pack")
+        if answer==1: return journey.cast_text(field_note("pack"))
         if answer!=0: return ""
         if skill.drills>=2 or skill.sword>=8:
             return "I know this drill. I need a live opponent."
@@ -524,8 +535,9 @@ func interact(answer := -1) -> String:
         var step: Dictionary = journey.offers()[id]
         if not step.has("id"):
             if not journey.day.spend(price(id)): return ""
-            journey.witness(id,step.verb,step.note)
-            return step.note
+            var note := journey.cast_text(step.note)
+            journey.witness(id,step.verb,note)
+            return note
         if not journey.has_all(step.get("needs",[])):
             return step.blocked
         if step.has("trial"):
@@ -533,7 +545,7 @@ func interact(answer := -1) -> String:
             if answer!=step.trial.answer:
                 journey.day.spend(price(id))
                 return step.trial.lesson
-        if step.has("pose"):
+        if step.has("pose") or step.id in RITUAL:
             # Hold this exact offer until the gesture finishes. Some sites
             # host multiple discoveries with different prerequisites.
             motion = Motion.new()
@@ -564,7 +576,7 @@ func resolve(id: String) -> String:
     if id == "watch" and not discoveries.has("pack"):
         return "Too many tracks. The pack by the campfire might tell me which boots to follow."
     if not journey.day.spend(price(id)): return ""
-    var note := field_note(id)
+    var note := journey.cast_text(field_note(id))
     if not note.is_empty():
         journey.witness(id,SITES[id][2],note)
     return note
