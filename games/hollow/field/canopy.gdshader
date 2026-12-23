@@ -79,6 +79,20 @@ void fragment(){
             float hit=1.24+clamp((xy.y-848.)*.0065,0.,.74);
             spray*=smoothstep(hit,hit+.18,spring_age);
             bank_color=bank_color*(1.-spray.a)+spray.rgb;
+            // Keep a shallow film over the dark seam on the gently sloping
+            // south beach. Exclude rock islands with water on the far side.
+            if(spring_age>6.3 && covers(vec4(3052.,1069.,134.,32.),xy)) {
+                vec2 inner=xy-vec2(0.,2.);
+                if(texture(spring_mask,spring_uv(inner)).r>0. &&
+                   texture(spring_mask,spring_uv(xy+vec2(0.,11.))).r==0.) {
+                    bool lip=texture(spring_mask,spring_uv(xy-vec2(0.,1.))).r>0.;
+                    vec3 film=particle_water(inner,true);
+                    vec2 flow_uv=(inner-vec2(2900.,780.)-flow_rect.xy)/flow_rect.zw;
+                    float lift=texture(spring_flow,flow_uv).b-.5;
+                    float wet=lip ? .96 : .43+clamp(lift*3.4,-.26,.26);
+                    bank_color=mix(bank_color,film,wet*smoothstep(6.3,7.2,spring_age));
+                }
+            }
         }
         ALBEDO=bank_color;
     }

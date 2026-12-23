@@ -257,15 +257,26 @@ func verify_shore() -> void:
     spray.streams.render_target_update_mode = SubViewport.UPDATE_ONCE
     for i in 3: await RenderingServer.frame_post_draw
     var lap: Image = spray.streams.get_texture().get_image()
+    spray.bed.hide()
+    spray.streams.render_target_update_mode = SubViewport.UPDATE_ONCE
+    for i in 3: await RenderingServer.frame_post_draw
+    var open: Image = spray.streams.get_texture().get_image()
+    spray.bed.show()
+    var dark := 0
     for y in range(160,gravel.get_height()):
         for x in gravel.get_width():
             var change := lap.get_pixel(x,y)-still.get_pixel(x,y)
             if absf(change.r)+absf(change.g)+absf(change.b)<.08: continue
             var bank := gravel.get_pixel(x,y).a
-            if bank>0. and bank<.99: moved += 1
+            if bank>0. and bank<.99:
+                moved += 1
+                var base := open.get_pixel(x,y).get_luminance()
+                if minf(still.get_pixel(x,y).get_luminance(),lap.get_pixel(x,y).get_luminance())<base-.04:
+                    dark += 1
             else: outside += 1
     print("Shore pixels in motion ",moved,", outside ",outside)
-    check(moved>600 and outside==0,"Wave crests move over gravel and stay off the fixed boulders")
+    check(moved>600 and moved<1800 and outside==0,"Small wave crests stay near the edge of the water")
+    check(dark==0,"A receding wave keeps water over the dark gravel")
 
 func verify_spray() -> void:
     var spray = scene.spray

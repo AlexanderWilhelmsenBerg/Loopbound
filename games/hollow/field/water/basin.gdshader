@@ -37,8 +37,8 @@ float wave(ivec2 slot, int frame) {
 }
 
 vec4 swash(vec4 bed, ivec2 slot, vec2 uv) {
-    // Follow incoming and reflected crests. The lightest foam rides
-    // an advancing crest. Dark wet gravel shows through on the return.
+    // The full basin stays covered even at the trough. Only the thin
+    // leading foam moves inward, by less than one native pixel.
     int f=int(wash_frame);
     float a=wave(slot,f);
     float b=wave(slot,f+1);
@@ -49,15 +49,11 @@ vec4 swash(vec4 bed, ivec2 slot, vec2 uv) {
     float sand=smoothstep(.61,.85,uv.y);
     vec2 p=floor(uv*vec2(360.,340.));
     float swirl=sin(p.x*.29+p.y*.23+2.4*z)+.6*cos(p.x*.54-p.y*.64-1.5*z);
-    float edge=shore-(.64+.36*sand)*(3.5-3.7*z)+.56*(grit-.5)+.54*swirl;
-    float exposed=1.-smoothstep(-1.2,1.28,edge);
-    float rim=(1.-smoothstep(.22,1.25,abs(edge-.5)));
-    float foam=clamp(.19+.86*surge+.27*grit+.24*swirl,.02,.91)*rim;
-    // Smaller fragments trail behind the leading edge in broken arcs.
-    foam+=.54*smoothstep(1.65,2.23,swirl+grit)*smoothstep(1.4,2.,edge)*(1.-smoothstep(2.,4.2,edge));
-    vec3 wet=bed.rgb*vec3(.56,.72,.77)+vec3(.01,.044,.059);
-    float opacity=exposed*.91+foam*(1.-exposed*.91);
-    return vec4(mix(wet,vec3(.72,.97,.90),foam/max(opacity,.001)),opacity);
+    float edge=shore-(.98+.27*sand-.78*z)+.26*(grit-.5)+.25*swirl;
+    float rim=1.-smoothstep(.12,1.26,abs(edge));
+    float foam=clamp(.11+.36*surge+.13*grit+.11*swirl,.01,.42)*rim;
+    foam+=.15*smoothstep(1.48,2.24,swirl+grit)*smoothstep(.9,1.5,edge)*(1.-smoothstep(1.5,3.1,edge));
+    return vec4(.73,.97,.91,foam);
 }
 
 void fragment() {
