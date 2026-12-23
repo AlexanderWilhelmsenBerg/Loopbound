@@ -34,7 +34,9 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_21_X64"
           echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
           echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
-          sdkmanager "platforms;android-36" "build-tools;$TOOLS" "platform-tools"
+          if [[ ! -x "$ANDROID_HOME/build-tools/$TOOLS/apksigner" || ! -f "$ANDROID_HOME/platforms/android-36/android.jar" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;$TOOLS" "platform-tools"
+          fi
           cd "$RUNNER_TEMP"
           release="https://github.com/godotengine/godot-builds/releases/download/4.8-stable"
           curl -fsSL --retry 3 "$release/Godot_v4.8-stable_linux.x86_64.zip" -o editor.zip
