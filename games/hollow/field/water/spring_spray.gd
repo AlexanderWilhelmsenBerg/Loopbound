@@ -17,7 +17,10 @@ const CREST := Color(.98,1.,.98)
 var clock := -1.
 const SURFACE := preload("res://field/water/spring.png")
 const TOP_LEFT := Vector2(2900,780)
-const INK_ORIGIN := Vector2(88,120)
+const PARTICLES := preload("res://field/water/spring_particles.gdshader")
+enum Layer { POOL, DROP_MAIN, DROP_HIGH, LEDGE, CRESTS, WHITEWATER, GLINTS, INK }
+var groups: Array[ShaderMaterial] = []
+var water_clock := -1.
 var surface := SURFACE.get_image()
 var streams := SubViewport.new()
 var ink := Node2D.new()
@@ -39,15 +42,22 @@ func setup(material_pass: ShaderMaterial,ground: ShaderMaterial) -> void:
     for i in STREAMS+FOAM+PUFFS:
         seeds.append(Vector4(random.randf(),random.randf(),random.randf(),random.randf()))
 
-    # Deposit entrained bubbles and falling streaks behind the moving
-    # surface. The rebounding drops and windblown mist stay in free air.
-    streams.size = Vector2i(176,180)
+    # All the water in the mask comes from this transparent particle pass.
+    streams.size = surface.get_size()
     streams.disable_3d = true
     streams.transparent_bg = true
     streams.render_target_update_mode = SubViewport.UPDATE_DISABLED
     add_child(streams)
+    emit_group(Layer.POOL,73,57,random)
+    emit_group(Layer.DROP_MAIN,49,30,random)
+    emit_group(Layer.DROP_HIGH,39,15,random)
+    emit_group(Layer.LEDGE,15,10,random)
+    emit_group(Layer.CRESTS,34,8,random)
+    emit_group(Layer.WHITEWATER,28,7,random)
+    emit_group(Layer.GLINTS,48,14,random)
     streams.add_child(ink)
-    ink.position = INK_ORIGIN
+    ink.material = particle_material(Layer.INK)
+    ink.position = IMPACT-TOP_LEFT
     ink.draw.connect(draw_streams)
 
     # Deposit expanding parcels into a small transparent density map. The
@@ -70,24 +80,77 @@ func setup(material_pass: ShaderMaterial,ground: ShaderMaterial) -> void:
     light.set_shader_parameter("spray_bounds",Vector4(BOUNDS.position.x,BOUNDS.position.y,BOUNDS.size.x,BOUNDS.size.y))
     light.set_shader_parameter("spray_density",density.get_texture())
 
-func update_spring(t: float,view: Rect2,field: bool) -> void:
-    var active := field and view.intersects(BOUNDS)
-    if active!=visible:
+# One draw call per group. Custom data stores the starting position or
+# birth phase plus two random values. Stagger adjacent lanes independently.
+func emit_group(kind: Layer,cols: int,rows: int,random: RandomNumberGenerator) -> void:
+    var batch := MultiMeshInstance2D.new()
+    var particles := MultiMesh.new()
+    var quad := QuadMesh.new()
+    quad.size = Vector2(2,2)
+    particles.mesh = quad
+    particles.transform_format = MultiMesh.TRANSFORM_2D
+    particles.use_custom_data = true
+    particles.instance_count = cols*rows
+    particles.custom_aabb = AABB(Vector3.ZERO,Vector3(streams.size.x,streams.size.y,1))
+    var offsets := PackedInt32Array()
+    for i in particles.instance_count:
+        offsets.append(i)
+    for i in particles.instance_count:
+        var pick := random.randi_range(i,particles.instance_count-1)
+        var n := offsets[pick]
+        offsets[pick] = offsets[i]
+        var x := n%cols
+        var y := floori(float(n)/cols)
+        var u := (x+random.randf())/cols
+        var v := (y+.5+.43*sin(x*17.))/rows
+        match kind:
+            Layer.POOL:
+                u = (31.+(x+.2+.6*random.randf())*4.)/streams.size.x
+                v = (154.+(y+.2+.6*random.randf())*3.)/streams.size.y
+            Layer.DROP_MAIN: u = (218.+x)/streams.size.x
+            Layer.DROP_HIGH: u = (251.+x)/streams.size.x
+            Layer.LEDGE: u = (x+.5+.42*sin(y*8.))/cols
+            Layer.WHITEWATER, Layer.GLINTS: v = (y+random.randf())/rows
+        particles.set_instance_transform_2d(i,Transform2D.IDENTITY)
+        particles.set_instance_custom_data(i,Color(u,v,random.randf(),random.randf()))
+    var mat := particle_material(kind)
+    groups.append(mat)
+    batch.material = mat
+    batch.multimesh = particles
+    streams.add_child(batch)
+
+func particle_material(kind: Layer) -> ShaderMaterial:
+    var mat := ShaderMaterial.new()
+    mat.shader = PARTICLES
+    mat.set_shader_parameter("kind",kind)
+    mat.set_shader_parameter("boundary",SURFACE)
+    mat.set_shader_parameter("currents",preload("res://field/water/amulet_hollow.png"))
+    return mat
+
+func update_spring(t: float,view: Rect2,hollow: bool,field: bool) -> void:
+    var nearby := hollow and view.grow(12.).intersects(Rect2(TOP_LEFT,Vector2(streams.size)))
+    var active := field and nearby
+    var changed := active!=visible
+    if changed:
         visible = active
         light.set_shader_parameter("spray_active",active)
-        if active:
-            water.set_shader_parameter("spring_mask",SURFACE)
-            water.set_shader_parameter("stream_ink",streams.get_texture())
-            water.set_shader_parameter("stream_box",Vector4(IMPACT.x-INK_ORIGIN.x,IMPACT.y-INK_ORIGIN.y,streams.size.x,streams.size.y))
-        water.set_shader_parameter("spring_active",active)
-        clock = -1.
-    if not active or clock==t: return
+    if not nearby:
+        water_clock = -1.
+        return
+    if water_clock==t and not changed: return
+    if water_clock<0.:
+        water.set_shader_parameter("spring_mask",SURFACE)
+        water.set_shader_parameter("stream_ink",streams.get_texture())
+    water_clock = t
     clock = t
-    density.render_target_update_mode = SubViewport.UPDATE_ONCE
+    for mat in groups:
+        mat.set_shader_parameter("clock",t)
     streams.render_target_update_mode = SubViewport.UPDATE_ONCE
     ink.queue_redraw()
-    cloud.queue_redraw()
-    queue_redraw()
+    if active:
+        density.render_target_update_mode = SubViewport.UPDATE_ONCE
+        cloud.queue_redraw()
+        queue_redraw()
 
 # Integral of a breeze with two gust periods. Mist follows with a short lag,
 # while heavy drops have very little time to pick up horizontal momentum.

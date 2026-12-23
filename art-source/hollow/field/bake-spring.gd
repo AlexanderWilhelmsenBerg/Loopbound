@@ -1,6 +1,8 @@
 extends SceneTree
-## Bake the optical surface of Cold Spring. No changes to collision or height.
+## Cut out Cold Spring in the exported floor and bake its particle mask. No changes to collision or height.
 ## Local coordinates start at (2900,780) on the source painting.
+const FLOOR := "res://field/ground.png"
+const ORIGIN := Vector2i(2900,780)
 const OUT := "res://field/water/spring.png"
 const POOL := [
     39,215, 58,206, 117,191, 135,182, 137,177, 155,174, 161,170, 183,173,
@@ -51,4 +53,24 @@ func _initialize() -> void:
                     weight=d/7.
                     break
             mask.set_pixel(x,y,ink*weight)
-    quit(mask.save_png(OUT))
+    # Never cut the Aseprite source. If the shoreline recedes we need a
+    # fresh composite to recover those dry pixels from the original layers.
+    var floor_image := Image.new()
+    var loaded := floor_image.load_png_from_buffer(FileAccess.get_file_as_bytes(FLOOR))
+    if loaded!=OK or floor_image.get_size()!=Vector2i(3840,2304):
+        push_error("Export the Hollow floor first.")
+        quit(1)
+        return
+    floor_image.convert(Image.FORMAT_RGBA8)
+    for y in mask.get_height():
+        for x in mask.get_width():
+            var p := ORIGIN+Vector2i(x,y)
+            if mask.get_pixel(x,y)!=Color.BLACK:
+                floor_image.set_pixelv(p,Color(0,0,0,0))
+            elif floor_image.get_pixelv(p).a==0.:
+                push_error("The new shore exposes an old cut. Export the floor from Hollow.aseprite first.")
+                quit(1)
+                return
+    var result := floor_image.save_png(FLOOR)
+    if result==OK: result = mask.save_png(OUT)
+    quit(result)

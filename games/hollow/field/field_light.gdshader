@@ -102,13 +102,6 @@ void fragment() {
     float slit=noise2(vec2(u*.092+t*.20,p.y*.003));
     float rays=smoothstep(.52,.93,.76*gaps+.24*slit)*(.26+.74*open);
     if(!spring) col+=vec3(.174,.145,.064)*rays;
-    vec2 pool=(p-vec2(3118.,1017.))/vec2(205.,150.);
-    float reflection=max(0.,1.-dot(pool,pool));
-    if(spring && reflection>0.) {
-        float ripple=sin(.14*p.y+1.8*sin(.067*p.x+t)-t*2.4);
-        col+=vec3(.034,.187,.177)*reflection*(.48+open*.5+smoothstep(.57,.98,ripple)*.4);
-    }
-
     // At the horizon the sun fades out before shadows reverse. Keep cool
     // reflected light in dark foliage and a silver rim on pale details.
     vec3 moon=paint*vec3(.38,.50,.79)+vec3(.016,.035,.081);

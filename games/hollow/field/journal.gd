@@ -22,6 +22,7 @@ var index := 0
 var items: Array = []
 var touch := false
 var thumbnail: Texture2D
+var spring: Texture2D
 var trial := {}
 signal closed
 signal attempted(note: String)
@@ -423,6 +424,12 @@ func _draw() -> void:
         var window := Rect2(center-crop*zoom*.5,crop*zoom)
         draw_texture_rect_region(thumbnail,map_frame(item),window)
         if item==Route.Journey.HOLLOW:
+            if spring:
+                var corner := preload("res://field/water/spring_spray.gd").TOP_LEFT
+                var patch := window.intersection(Rect2(corner,spring.get_size()))
+                if patch.has_area():
+                    var origin := map_frame(item).position+(patch.position-window.position)/zoom
+                    draw_texture_rect_region(spring,Rect2(origin,patch.size/zoom),Rect2(patch.position-corner,patch.size))
             route.clearings.draw_map(self,j,window,map_frame(item))
         if item=="orchard_row":
             # Keep the unvisited end of the chase out of the ledger.

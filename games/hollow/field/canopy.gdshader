@@ -46,29 +46,30 @@ vec3 read_floor(vec2 uv,out vec2 mask){
 
 void fragment(){
     vec2 xy=floor(UV*size_px);
-    vec2 mask;
-    vec3 col=read_floor(UV,mask);
-    float t=clock;
-    vec3 layers=vec3(0.);
-    if(hollow && spring_active && covers(vec4(2900.,780.,360.,340.),xy)) {
-        layers=spring_channels(xy);
-        mask.x=step(.01,layers.r+layers.g+layers.b);
-    }
-    if(mask.x>.7) {
-        col=water(col,xy,layers);
-    } else if (mask.y>.4) {
-        vec2 clump=floor(xy/vec2(9.,7.));
-        float phase=grain(clump)*6.283;
-        float gust=sin(t*1.2+xy.x*.014+xy.y*.011);
-        // Only sun-facing tips move, keeping stems, moss and dark gaps fixed.
-        if(((col.g>col.r*1.12 && col.g>.34) || (mask.y>.76 && col.r>.54)) && sin(t*2.6+phase)+gust>.99){
-            vec2 tip=UV+vec2(sign(sin(phase+gust)),step(.78,sin(phase+t)))/size_px;
-            vec2 other;
-            vec3 displaced=read_floor(tip,other);
-            if(other.y>.35) col=mix(col,displaced,.78);
+    vec3 channels=vec3(0.);
+    bool basin=hollow && covers(vec4(2900.,780.,360.,340.),xy);
+    if(basin) channels=texture(spring_mask,spring_uv(xy)).rgb;
+    if(channels.r+channels.g+channels.b>0.) {
+        ALBEDO=particle_water(xy,channels.r>0.);
+    } else {
+        vec2 mask;
+        vec3 col=read_floor(UV,mask);
+        float t=clock;
+        if(basin) mask.x=0.;
+        if(mask.x>.7) {
+            col=water(col,xy);
+        } else if (mask.y>.4) {
+            vec2 clump=floor(xy/vec2(9.,7.));
+            float phase=grain(clump)*6.283;
+            float gust=sin(t*1.2+xy.x*.014+xy.y*.011);
+            // Only sun-facing tips move, keeping stems, moss and dark gaps fixed.
+            if(((col.g>col.r*1.12 && col.g>.34) || (mask.y>.76 && col.r>.54)) && sin(t*2.6+phase)+gust>.99){
+                vec2 tip=UV+vec2(sign(sin(phase+gust)),step(.78,sin(phase+t)))/size_px;
+                vec2 other;
+                vec3 displaced=read_floor(tip,other);
+                if(other.y>.35) col=mix(col,displaced,.78);
+            }
         }
+        ALBEDO=mask.x>.7 ? reflected(col,xy) : grade(col);
     }
-    // A horizon reflection belongs on the pool, never across the falling sheet.
-    if(layers.g+layers.b>0.) ALBEDO=col;
-    else ALBEDO=mask.x>.7?reflected(col,xy):grade(col);
 }

@@ -127,26 +127,56 @@ func verify_spray() -> void:
     check(difference(wet_view,no_haze,Rect2i(265,0,132,82))>1.,"Light catches airborne mist")
     check(difference(wet_view,no_haze,Rect2i(302,151,34,68))<.05,"Mist keeps the traveller clear")
     var ground: ShaderMaterial = scene.land.paint
-    spray.hide()
-    ground.set_shader_parameter("stream_box",Vector4(0,0,1,1))
+    # Change the terrain alone. The falls and the pool must be independent
+    # of its colour, while a dry part of the same frame proves the probe ran.
+    var source: Texture2D = ground.get_shader_parameter("terrain")
+    var floor_image := source.get_image().get_region(Rect2i(Vector2i(spray.TOP_LEFT),spray.streams.size))
+    var probe := Image.create(1,1,false,Image.FORMAT_RGB8)
+    probe.fill(Color.MAGENTA)
+    ground.set_shader_parameter("terrain",ImageTexture.create_from_image(probe))
     for i in 3: await RenderingServer.frame_post_draw
-    var no_drops := root.get_texture().get_image()
-    check(difference(no_haze,no_drops,Rect2i(326,0,60,52))>.6,"Water accelerates over the lip")
-    check(difference(no_haze,no_drops,Rect2i(296,52,108,38))>.4,"Impact particles spread across the pool")
-    # With both particle groups removed, move just the water clock. A
-    # static painting with moving particles must fail this comparison.
-    ground.set_shader_parameter("clock",4.15)
+    var painted := root.get_texture().get_image()
+    var sheet := Rect2i(347,4,21,32)
+    var basin := Rect2i(262,87,83,36)
+    var shore := Rect2i(267,191,40,38)
+    print("Terrain probe ",difference(no_haze,painted,sheet)," ",difference(no_haze,painted,basin)," ",difference(no_haze,painted,shore))
+    check(difference(no_haze,painted,shore)>5.,"Terrain probe changes the dry shore")
+    check(difference(no_haze,painted,sheet)<.05,"No terrain in the waterfall")
+    check(difference(no_haze,painted,basin)<.05,"No terrain in the pool")
+    ground.set_shader_parameter("terrain",source)
+    # Advance only the particle clock. Even with light, airborne drops,
+    # the terrain and the foam lines held fixed the whole spring must move.
+    for mat in spray.groups: mat.set_shader_parameter("clock",4.15)
+    spray.streams.render_target_update_mode = SubViewport.UPDATE_ONCE
     for i in 3: await RenderingServer.frame_post_draw
     var flowing := root.get_texture().get_image()
-    var sheet_delta := difference(no_drops,flowing,Rect2i(344,2,26,34))
-    var pool_delta := difference(no_drops,flowing,Rect2i(263,88,96,44))
-    print("Water only, waterfall ",sheet_delta,", pool ",pool_delta)
-    check(sheet_delta>6.,"Water descends even with falling particles disabled")
-    check(pool_delta>3.,"The pool moves independently of foam and sunlight")
-    check(difference(no_drops,flowing,Rect2i(266,191,117,48))<.05,"Dry shore stays fixed")
-    # The corners around the hero's hair show the pool behind the sprite.
-    check(difference(no_drops,flowing,Rect2i(316,168,8,32))<.05,"Water stays behind the hero")
-    check(difference(no_drops,flowing,Rect2i(398,113,8,5))<.05,"The exposed boulder stays still")
+    var sheet_delta := difference(no_haze,flowing,sheet)
+    var pool_delta := difference(no_haze,flowing,basin)
+    print("Particles only, waterfall ",sheet_delta,", pool ",pool_delta)
+    check(sheet_delta>6.,"Waterfall particles descend")
+    check(pool_delta>2.,"The pool moves independently of sunlight")
+    check(difference(no_haze,flowing,shore)<.05,"Dry shore stays fixed")
+    check(difference(no_haze,flowing,Rect2i(316,168,8,32))<.05,"Water stays behind the hero")
+    check(difference(no_haze,flowing,Rect2i(398,113,8,5))<.05,"The exposed boulder stays still")
+    light.set_shader_parameter("spray_active",true)
+    for time in [0.,1.83,4.15,7.,16.6]:
+        await sample(time)
+        var image: Image = spray.streams.get_texture().get_image()
+        var bare := 0
+        var leaks := 0
+        var wrong_floor := 0
+        for y in image.get_height():
+            for x in image.get_width():
+                var mask: Color = spray.surface.get_pixel(x,y)
+                var alpha := image.get_pixel(x,y).a
+                var wet := mask.r+mask.g+mask.b>0.
+                if wet!=(floor_image.get_pixel(x,y).a==0.): wrong_floor += 1
+                if wet and alpha<.99: bare += 1
+                if not wet and alpha>0.: leaks += 1
+        print("Coverage ",time," bare ",bare," spill ",leaks," incorrect terrain ",wrong_floor)
+        check(wrong_floor==0,"The exported floor has holes only where particles belong")
+        check(bare==0,"Continuous particle cover on both drops, shelf and pool")
+        check(leaks==0,"No particle surface on the rocks or banks")
     var restored := await sample(4.)
     check(wet_view.get_data()==restored.get_data(),"Returning at the same instant restores the spray")
     await sample(7.)
@@ -154,6 +184,7 @@ func verify_spray() -> void:
     scene.overview = true
     await sample(7.)
     check(not spray.visible and not light.get_shader_parameter("spray_active"),"No spray in overview")
+    check(spray.water_clock==7.,"Overview retains the particle surface")
     scene.overview = false
 
 func verify_water() -> void:
@@ -167,22 +198,22 @@ func verify_water() -> void:
     var calm := await sample(9.81)
     check(difference(disturbed,calm,Rect2i(275,125,90,46))>1.,"Visible rings at the waterline")
     check(difference(disturbed,calm,Rect2i(260,199,118,48))<.05,"Ripples stay off dry land")
-    # Remove only the aeration channel, then only the velocity. Compare the
-    # same instant and camera, so moving highlights cannot pass these checks.
-    var flow: Texture2D = land.paint.get_shader_parameter("flow_map")
-    var data := flow.get_image()
-    for y in range(210,276):
-        for x in range(730,830):
-            var v := data.get_pixel(x,y)
-            data.set_pixel(x,y,Color(v.r,v.g,0.))
-    land.paint.set_shader_parameter("flow_map",ImageTexture.create_from_image(data))
+    var spray = scene.spray
+    var foam: Node2D = spray.streams.get_child(spray.Layer.WHITEWATER)
+    foam.hide()
+    spray.streams.render_target_update_mode = SubViewport.UPDATE_ONCE
     var flat := await sample(9.81)
     check(difference(calm,flat,Rect2i(314,43,91,39))>.35,"Foam at the foot of the falls")
+    var pool: ShaderMaterial = spray.groups[spray.Layer.POOL]
+    var flow: Texture2D = pool.get_shader_parameter("currents")
+    var data := Image.create(1,1,false,Image.FORMAT_RGB8)
     data.fill(Color(.5,.5,0.))
-    land.paint.set_shader_parameter("flow_map",ImageTexture.create_from_image(data))
+    pool.set_shader_parameter("currents",ImageTexture.create_from_image(data))
+    spray.streams.render_target_update_mode = SubViewport.UPDATE_ONCE
     var still_pool := await sample(9.81)
-    check(difference(flat,still_pool,Rect2i(221,67,155,62))>1.,"Flow moves the pool surface")
-    land.paint.set_shader_parameter("flow_map",flow)
+    check(difference(flat,still_pool,Rect2i(221,67,155,62))>1.,"Flow moves the pool particles")
+    pool.set_shader_parameter("currents",flow)
+    foam.show()
     land.paint.set_shader_parameter("rings",land.rings)
     var expired := await sample(11.)
     land.paint.set_shader_parameter("rings",PackedVector4Array([Vector4.ZERO,Vector4.ZERO,Vector4.ZERO,Vector4.ZERO]))
@@ -197,7 +228,7 @@ func verify_water() -> void:
     scene.route.arrive(Vector2(2073,1028),2)
     scene.refresh()
     check(land.next_ring==0 and land.rings[0]==Vector4.ZERO,"Travel clears the pool")
-    check(not scene.spray.visible and not land.paint.get_shader_parameter("spring_active"),"Travel stops the spring layer")
+    check(not scene.spray.visible and scene.spray.water_clock<0.,"Travel stops the spring layer")
     scene.hud.stick = Vector2(.55,0)
     for i in 40: scene.advance_field(1./30.)
     check(scene.route.point.x>2095,"The quest opens the path to the ford")
