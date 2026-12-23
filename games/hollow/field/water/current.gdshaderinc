@@ -29,7 +29,7 @@ vec2 streaks(vec2 p,vec2 v,float phase) {
     return vec2(swell(q/vec2(12.,5.)),swell(q/vec2(4.,2.5)));
 }
 
-float ring_light(vec2 p,vec2 v,inout vec2 slip) {
+float ring_light(vec2 p,vec2 v,inout vec2 slip,float reach) {
     float light=0.;
     for(int i=0;i<4;i++) {
         float age=clock-rings[i].z;
@@ -39,6 +39,7 @@ float ring_light(vec2 p,vec2 v,inout vec2 slip) {
         float front=radius-47.*age;
         if(front>2. || front < -21.) continue;
         float strength=rings[i].w*(1.-smoothstep(.12,1.8,age))*smoothstep(-21.,0.,front);
+        if(reach>0.) strength*=1.-smoothstep(reach*.5,reach,radius);
         float ripple=sin((front+2.)*.77)*strength;
         slip+=d/max(radius,1.)*ripple*3.;
         light+=ripple;
@@ -57,7 +58,7 @@ vec3 water(vec3 paint,vec2 p) {
     float crest=dot(froth,vec2(.63,.37));
     float wave=sin(.46*p.y+sin(p.x*.14+clock)-clock*2.3);
     vec2 slip=(froth-.5)*(2.8+4.*speed)+vec2(.72*wave,.35*sin(.2*p.x+clock));
-    float light=ring_light(p,v,slip);
+    float light=ring_light(p,v,slip,0.);
     float foam=smoothstep(.76,.96,crest+data.b*.42)*smoothstep(.04,.52,data.b);
     vec2 other;
     vec3 shifted=read_floor((p+.5+round(slip))/size_px,other);

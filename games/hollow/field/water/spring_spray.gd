@@ -1,6 +1,6 @@
 extends Node2D
-## Cold Spring. All positions are closed-form trajectories on the field clock.
-## This keeps a freeze, a camera cut and a return to the pool deterministic.
+## Cold Spring. The field clock drives the ballistic drops and the pool's
+## fixed-step shallow-water simulation. The terrain remains transparent.
 const IMPACT := Vector2(3141,960)
 const EXTENT := Vector2(224,144)
 const BOUNDS := Rect2(IMPACT-EXTENT,2.*EXTENT)
@@ -22,6 +22,7 @@ enum Layer { POOL, DROP_MAIN, DROP_HIGH, LEDGE, CRESTS, WHITEWATER, GLINTS, INK 
 var groups: Array[ShaderMaterial] = []
 var water_clock := -1.
 var surface := SURFACE.get_image()
+var flow := preload("res://field/water/spring_flow.gd").new(surface,IMPACT-TOP_LEFT)
 var streams := SubViewport.new()
 var ink := Node2D.new()
 var water: ShaderMaterial
@@ -41,6 +42,10 @@ func setup(material_pass: ShaderMaterial,ground: ShaderMaterial) -> void:
     random.seed = 6341
     for i in STREAMS+FOAM+PUFFS:
         seeds.append(Vector4(random.randf(),random.randf(),random.randf(),random.randf()))
+
+    for i in FOAM:
+        var seed := seeds[STREAMS+i]
+        flow.add_foam(IMPACT-TOP_LEFT+Vector2((seed.x-.5)*56.,3.+seed.y*12.),seed)
 
     # All the water in the mask comes from this transparent particle pass.
     streams.size = surface.get_size()
@@ -124,10 +129,11 @@ func particle_material(kind: Layer) -> ShaderMaterial:
     mat.shader = PARTICLES
     mat.set_shader_parameter("kind",kind)
     mat.set_shader_parameter("boundary",SURFACE)
-    mat.set_shader_parameter("currents",preload("res://field/water/amulet_hollow.png"))
+    mat.set_shader_parameter("currents",flow.texture)
+    mat.set_shader_parameter("grid",flow.BOX)
     return mat
 
-func update_spring(t: float,view: Rect2,hollow: bool,field: bool) -> void:
+func update_spring(t: float,view: Rect2,hollow: bool,field: bool,rings: PackedVector4Array) -> void:
     var nearby := hollow and view.grow(12.).intersects(Rect2(TOP_LEFT,Vector2(streams.size)))
     var active := field and nearby
     var changed := active!=visible
@@ -136,11 +142,15 @@ func update_spring(t: float,view: Rect2,hollow: bool,field: bool) -> void:
         light.set_shader_parameter("spray_active",active)
     if not nearby:
         water_clock = -1.
+        flow.tick = -1
         return
     if water_clock==t and not changed: return
     if water_clock<0.:
         water.set_shader_parameter("spring_mask",SURFACE)
         water.set_shader_parameter("stream_ink",streams.get_texture())
+        water.set_shader_parameter("spring_flow",flow.texture)
+        water.set_shader_parameter("flow_rect",flow.BOX)
+    flow.advance(t,rings,TOP_LEFT)
     water_clock = t
     clock = t
     for mat in groups:
@@ -205,22 +215,18 @@ func cascade(seed: Vector4,falling: bool) -> void:
     if age<.095:
         draw_rect(Rect2(Vector2(x,z).round(),Vector2(4,2)),Color(CREST,.84))
 
-func floating_foam(seed: Vector4) -> void:
-    var u := fposmod(clock/(1.3+seed.z*1.6)+seed.w,1.)
-    var angle := .18+seed.x*2.88
-    var direction := Vector2(cos(angle),.6*sin(angle))
-    # Fast outward jet at the foot, then a slower drift across the pool.
-    var radius := 9.+(18.+seed.y*48.)*(1.-pow(1.-u,2.))
-    var p := direction*radius+Vector2(-u*10.,(seed.z-.5)*13.)
-    p.x+=sin(seed.w*TAU+u*8.)*3.
+func floating_foam(i: int) -> void:
+    var seed := seeds[STREAMS+i]
+    var u := flow.age(i)
+    var p := flow.foam[i]+TOP_LEFT-IMPACT
     if not wet(p): return
-    var a := smoothstep(0.,.06,u)*(1.-smoothstep(.32,1.,u))
-    var w := roundf(1.+(1.-u)*4.*seed.y)
-    var tail := Vector2(-direction.y,direction.x)*w
-    tail.y*=.56
+    var drift := flow.drift(flow.foam[i])
+    var direction := drift.normalized()
+    var a := smoothstep(0.,.06,u)*(1.-smoothstep(.42,1.,u))
+    var tail := -drift*(.58+seed.y*1.15)+Vector2(seed.x*2.-1.,0.)
     if not wet(p+tail): return
     ink.draw_line(p.round()+Vector2.DOWN,(p+tail).round()+Vector2.DOWN,Color(.11,.52,.64,.65*a),1.)
-    ink.draw_line(p.round(),(p+tail).round(),Color(CREST,.93*a),1.)
+    ink.draw_line(p.round(),(p+tail).round(),Color(CREST,.81*a),1.)
     if seed.x>.28:
         ink.draw_rect(Rect2((p+Vector2(1,-1)).round(),Vector2(2,1)),Color(SPRAY,.79*a))
     if seed.z>.48:
@@ -228,7 +234,7 @@ func floating_foam(seed: Vector4) -> void:
         if wet(flake): ink.draw_rect(Rect2(flake.round(),Vector2.ONE),Color(CREST,.84*a))
 
 func draw_streams() -> void:
-    for i in FOAM: floating_foam(seeds[STREAMS+i])
+    for i in FOAM: floating_foam(i)
     for i in STREAMS: cascade(seeds[i],true)
 
 func _draw() -> void:

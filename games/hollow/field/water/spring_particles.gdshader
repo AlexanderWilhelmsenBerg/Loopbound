@@ -5,11 +5,29 @@ render_mode unshaded;
 // instances from the field clock, including when time is held or rewound.
 uniform sampler2D boundary : filter_nearest, repeat_disable;
 uniform sampler2D currents : filter_linear, repeat_disable;
+// RG stores local velocity, B is signed wave height, A marks wet cells.
+uniform vec4 grid;
 uniform float clock;
 uniform int kind;
 varying vec2 point;
 varying vec2 local;
 varying vec4 pigment;
+
+vec3 flow_at(vec2 p) {
+    vec4 f=textureLod(currents,(p-grid.xy)/grid.zw,0.);
+    return (f.rgb-vec3(.5))*vec3(2.08333,2.08333,3.0303)*f.a;
+}
+
+// Trace short glints along the current. Long-lived foam is integrated
+// on the simulation ticks so it keeps drifting as the jet changes.
+vec2 stream(vec2 start, float distance_px) {
+    vec2 pos=start;
+    for(int j=0;j<7;j++) {
+        vec2 v=flow_at(pos).xy;
+        pos+=v*vec2(1.,.67)*(distance_px/7.);
+    }
+    return pos;
+}
 
 void vertex() {
     vec4 seed=INSTANCE_CUSTOM;
@@ -26,24 +44,25 @@ void vertex() {
     float opacity=1.;
     if(kind==0) {
         // Packed, overlapping parcels circulate on the local current.
-        vec2 v=textureLod(currents,(p+vec2(2900.,780.))/vec2(3840.,2304.),0.).rg*2.-1.;
-        vec2 d=(p-vec2(241.,180.))*vec2(1.,1.7);
-        float wave=length(d)*.29-t*6.4;
+        vec3 fluid=flow_at(p);
+        vec2 v=fluid.xy;
+        float wave=fluid.z;
         float shoal=smoothstep(196.,313.,p.y);
         float sun=sin(phase+t*(1.6+b));
         p+=vec2(1.6*sun,1.0*cos(phase+t*1.8));
-        p+=v*(3.3*sin(wave)+1.6*cos(t*1.3+phase));
-        p.y+=.72*sin(wave);
+        p+=clamp(v*vec2(5.,2.5),vec2(-3.,-1.4),vec2(3.,1.4));
+        p.y-=clamp(2.6*wave,-1.35,1.35);
         radius=vec2(8.+2.2*b,4.6+.7*a);
         color=mix(vec3(.012,.127,.216),vec3(.007,.68,.61),smoothstep(172.,245.,p.y));
         color=mix(color,vec3(.015,.71,.54),smoothstep(218.,278.,p.y));
         color=mix(color,vec3(.93,.81,.43),smoothstep(261.,316.,p.y));
-        float shade=.78+.22*b+.068*sun+.07*sin(wave)
+        float shade=.78+.22*b+.068*sun+.18*wave
                   +.105*sin(p.x*.091+p.y*.033)+.055*sin(p.x*.268+p.y*.42+t*.8);
         color*=shade;
         color+=vec3(.05,.12,.16)*smoothstep(.81,1.,a)*(.58+.42*sun);
         color+=vec3(.16,.2,.015)*shoal*b*b;
-        axis=normalize(vec2(1.,.22*sin(phase+t*.72)));
+        axis=normalize(vec2(1.,.17*sin(phase+t*.72)+.55*v.x*v.y));
+        color+=vec3(.08,.23,.24)*smoothstep(.16,.79,length(v));
     } else if(kind==1 || kind==2) {
         // Evenly stagger births in every lane. Let each particle travel
         // beyond the plunge line before recycling it at the top.
@@ -70,18 +89,15 @@ void vertex() {
         radius=vec2(8.+a*3.,4.5);
         color=mix(vec3(.015,.31,.4),vec3(.76,.99,.94),.3*a+.58*b);
     } else if(kind==4) {
-        // Narrow crest particles fan out from staggered impacts. Most
-        // break up in the first few metres of the pool.
-        float u=fract(seed.y+t/(2.3+1.4*a));
-        float angle=seed.x*3.14159;
-        vec2 dir=vec2(cos(angle),.57*sin(angle));
-        float r=9.+(86.+39.*a)*u;
-        p=vec2(241.,180.)+dir*r+vec2(4.*sin(phase+u*5.),3.*(b-.5));
-        axis=normalize(vec2(dir.y+.35,-.16*dir.x));
-        p.y+=3.*sin(u*7.+phase);
-        radius=vec2(1.5+b*5.,.51+.62*a);
-        color=vec3(.49,.94,.96);
-        opacity=(.23+.51*b)*(1.-smoothstep(.19,1.,u))*smoothstep(0.,.05,u);
+        // Foam combs separate into the left and right return currents.
+        float u=fract(seed.y+t/(1.35+.87*a));
+        vec2 source=vec2(190.+86.*seed.x,182.+26.*b);
+        p=stream(source,118.*u);
+        vec2 motion=flow_at(p).xy*vec2(1.,.67);
+        axis=a<.54 ? normalize(motion+vec2(.002,0.)) : normalize(vec2(1.,-motion.x*.54));
+        radius=vec2(1.+b*1.6+2.6*length(motion),.6+.86*a);
+        color=mix(vec3(.18,.72,.81),vec3(.86,1.,1.),a);
+        opacity=(.18+.43*b)*(1.-smoothstep(.26,1.,u))*smoothstep(0.,.08,u);
     } else if(kind==5) {
         // Aerated water and short-lived bubbles at the impact.
         float u=fract(seed.y+t/(.42+.52*a));
@@ -95,10 +111,13 @@ void vertex() {
     } else if(kind==6) {
         // Flecks of light travel with the outer current and fade away.
         float u=fract(seed.y+t/(1.7+a));
-        p=vec2(34.+290.*seed.x,162.+137.*b)+vec2(-26.*u+5.*sin(phase+u),16.*u);
-        radius=vec2(1.+a*4.,.55+.72*b);
+        p=stream(vec2(34.+290.*seed.x,170.+141.*b),126.*u);
+        vec3 water=flow_at(p);
+        vec2 motion=water.xy*vec2(1.,.67);
+        axis=normalize(vec2(.22,0.)+motion*.54);
+        radius=vec2(1.+a*2.8+1.7*length(motion),.55+.72*b);
         color=mix(vec3(.17,.57,.69),vec3(.95,1.,.87),a);
-        opacity=(.22+.66*a*a)*sin(u*3.14159);
+        opacity=(.22+.6*a*a)*sin(u*3.14159)*(.76+.55*smoothstep(.03,.32,length(motion)));
     }
     vec2 shift=radius*corner;
     point=p+axis*shift.x+vec2(-axis.y,axis.x)*shift.y;

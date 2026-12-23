@@ -95,10 +95,60 @@ func run() -> void:
         var delta := difference(lit,dark,Rect2i(281,136,30,34))
         print("Local light ",i," average channel change ",snappedf(delta,.1))
         check(delta>4.0,"Local light reaches surrounding terrain")
+    verify_flow()
     await verify_spray()
     await verify_water()
     print("Lighting failures: ",errors)
     quit(1 if errors else 0)
+
+func verify_flow() -> void:
+    var spray = scene.spray
+    var flow := preload("res://field/water/spring_flow.gd").new(spray.surface,spray.IMPACT-spray.TOP_LEFT)
+    # Aim a tracer across the rock corner just east of the falling sheet.
+    var edge := Vector2(262.34,180.12)
+    var cell := flow.cell_at(edge)
+    flow.flux[cell-1].x = -.5
+    flow.flux[cell-flow.WIDTH].y = -.2
+    var slide := flow.drift(edge)
+    check(slide.x<0. and slide.y==0. and flow.wet[flow.cell_at(edge+slide)]!=0,"Foam slides along a solid diagonal corner")
+    flow.flux.fill(Vector2.ZERO)
+    var dip: Vector2 = scene.land.WATERLINE-spray.TOP_LEFT
+    flow.disturb(dip,1.45)
+    for n in 16: flow.step(false)
+    var front := 0.
+    for i in flow.cells:
+        var p := flow.ORIGIN+(Vector2(i%flow.WIDTH,floori(float(i)/flow.WIDTH))+Vector2(.5,.5))*flow.STEP
+        if p.distance_to(dip)>38.: front = maxf(front,absf(flow.level[i]))
+    print("Flask wave at distance ",front)
+    check(front>.01,"A local impulse travels out into the pool")
+    for n in 240: flow.step(false)
+    var remaining := 0.
+    for h in flow.level: remaining = maxf(remaining,absf(h))
+    check(remaining<front*.2,"Still water damps the wake")
+    var leak := 0.
+    var volume := 0.
+    var return_flow := 0.
+    var downstream := 0.
+    for n in 180: flow.step(true)
+    for i in flow.cells:
+        var v := flow.velocity(i)
+        return_flow = minf(return_flow,v.y)
+        downstream = maxf(downstream,v.y)
+        leak = maxf(leak,(flow.flux[i]*(Vector2.ONE-flow.faces[i])).length())
+        volume += flow.level[i]
+    print("Vertical currents ",return_flow," to ",downstream,", leakage ",leak,", volume change ",volume)
+    check(return_flow<-.06 and downstream>.16,"Waterfall drives both outward and returning currents")
+    check(leak==0. and absf(volume)<.001,"The solid boundaries and the water budget hold")
+    # The same physical ticks must run on both fast and slow displays.
+    flow.add_foam(Vector2(235,189),Vector4(.5,.5,.5,0.))
+    flow.advance(0.,[],Vector2.ZERO)
+    for frame in range(1,61): flow.advance(frame/60.,[],Vector2.ZERO)
+    var end := flow.foam[0]
+    var heights := flow.level.duplicate()
+    flow.advance(0.,[],Vector2.ZERO)
+    for frame in range(1,21): flow.advance(frame/20.,[],Vector2.ZERO)
+    check(heights==flow.level and end==flow.foam[0],"Simulation and foam ignore display frame rate")
+    check(end.distance_to(flow.origins[0])>8.,"Foam travels with the current")
 
 func mist_center() -> float:
     var density: Image = scene.spray.density.get_texture().get_image()
@@ -194,11 +244,18 @@ func verify_water() -> void:
     scene.interact()
     check(land.next_ring==1,"Filling flasks disturbs the pool")
     var disturbed := await sample(9.81)
+    var spray = scene.spray
+    var control := preload("res://field/water/spring_flow.gd").new(spray.surface,spray.IMPACT-spray.TOP_LEFT)
+    control.advance(9.,[],spray.TOP_LEFT)
+    control.advance(9.81,[],spray.TOP_LEFT)
+    var wake := 0.
+    for i in control.cells:
+        wake = maxf(wake,absf(spray.flow.level[i]-control.level[i]))
+    check(wake>.01,"Filling the flask changes the simulated surface beyond the contact rings")
     land.paint.set_shader_parameter("rings",PackedVector4Array([Vector4.ZERO,Vector4.ZERO,Vector4.ZERO,Vector4.ZERO]))
     var calm := await sample(9.81)
     check(difference(disturbed,calm,Rect2i(275,125,90,46))>1.,"Visible rings at the waterline")
     check(difference(disturbed,calm,Rect2i(260,199,118,48))<.05,"Ripples stay off dry land")
-    var spray = scene.spray
     var foam: Node2D = spray.streams.get_child(spray.Layer.WHITEWATER)
     foam.hide()
     spray.streams.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -207,7 +264,7 @@ func verify_water() -> void:
     var pool: ShaderMaterial = spray.groups[spray.Layer.POOL]
     var flow: Texture2D = pool.get_shader_parameter("currents")
     var data := Image.create(1,1,false,Image.FORMAT_RGB8)
-    data.fill(Color(.5,.5,0.))
+    data.fill(Color(.5,.5,.5))
     pool.set_shader_parameter("currents",ImageTexture.create_from_image(data))
     spray.streams.render_target_update_mode = SubViewport.UPDATE_ONCE
     var still_pool := await sample(9.81)
@@ -228,7 +285,7 @@ func verify_water() -> void:
     scene.route.arrive(Vector2(2073,1028),2)
     scene.refresh()
     check(land.next_ring==0 and land.rings[0]==Vector4.ZERO,"Travel clears the pool")
-    check(not scene.spray.visible and scene.spray.water_clock<0.,"Travel stops the spring layer")
+    check(not scene.spray.visible and scene.spray.water_clock<0. and scene.spray.flow.tick<0,"Travel stops the spring layer")
     scene.hud.stick = Vector2(.55,0)
     for i in 40: scene.advance_field(1./30.)
     check(scene.route.point.x>2095,"The quest opens the path to the ford")

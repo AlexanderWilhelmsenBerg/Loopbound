@@ -506,7 +506,7 @@ func refresh() -> void:
     if route.in_hollow():
         route.clearings.bind_ground(route.journey,land.paint)
     land.follow(lighting.bounds,elapsed,lighting.sky)
-    spray.update_spring(elapsed,lighting.bounds,route.in_hollow(),not overview and zoom==1.)
+    spray.update_spring(elapsed,lighting.bounds,route.in_hollow(),not overview and zoom==1.,land.rings)
     birds.update(active_area,elapsed,lighting.bounds,lighting.cast,lighting.sky.night)
     avatar.position = p
     # A second traversable plane runs behind the bridge. Only the deck,
