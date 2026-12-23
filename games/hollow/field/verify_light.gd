@@ -54,6 +54,17 @@ func run() -> void:
     check(difference(clear,second,Rect2i(306,154,28,64))<.05,"Keep the hero clear")
     check(difference(clear,second,Rect2i(16,16,163,75))<.05,"Mist stays below the HUD")
     scene.lighting.material_pass.set_shader_parameter("mist",1.)
+    var pass_material: ShaderMaterial = scene.lighting.material_pass
+    pass_material.set_shader_parameter("focus_strength",0.)
+    var sharp := await sample(7.8)
+    check(difference(sharp,second,Rect2i(188,0,191,57))>1.,"Edge of field softens")
+    check(difference(sharp,second,Rect2i(205,133,220,90))<.05,"Action plane remains sharp")
+    check(difference(sharp,second,Rect2i(16,16,163,75))<.05,"Focus stays below HUD")
+    pass_material.set_shader_parameter("focus_strength",.9)
+    pass_material.set_shader_parameter("shafts",0.)
+    var ambient := await sample(7.8)
+    check(difference(ambient,second,Rect2i(372,63,233,204))>1.,"Canopy breaks up the light")
+    pass_material.set_shader_parameter("shafts",1.)
     var freeze := InputEventKey.new()
     freeze.keycode = KEY_F
     freeze.pressed = true
@@ -84,5 +95,59 @@ func run() -> void:
         var delta := difference(lit,dark,Rect2i(281,136,30,34))
         print("Local light ",i," average channel change ",snappedf(delta,.1))
         check(delta>4.0,"Local light reaches surrounding terrain")
+    await verify_water()
     print("Lighting failures: ",errors)
     quit(1 if errors else 0)
+
+func verify_water() -> void:
+    var land = scene.land
+    scene.route.arrive(Vector2(3104,1118),0)
+    await sample(9.)
+    scene.interact()
+    check(land.next_ring==1,"Filling flasks disturbs the pool")
+    var disturbed := await sample(9.81)
+    land.paint.set_shader_parameter("rings",PackedVector4Array([Vector4.ZERO,Vector4.ZERO,Vector4.ZERO,Vector4.ZERO]))
+    var calm := await sample(9.81)
+    check(difference(disturbed,calm,Rect2i(275,125,90,46))>1.,"Visible rings at the waterline")
+    check(difference(disturbed,calm,Rect2i(260,199,118,48))<.05,"Ripples stay off dry land")
+    # Remove only the aeration channel, then only the velocity. Compare the
+    # same instant and camera, so moving highlights cannot pass these checks.
+    var flow: Texture2D = land.paint.get_shader_parameter("flow_map")
+    var data := flow.get_image()
+    for y in range(210,276):
+        for x in range(730,830):
+            var v := data.get_pixel(x,y)
+            data.set_pixel(x,y,Color(v.r,v.g,0.))
+    land.paint.set_shader_parameter("flow_map",ImageTexture.create_from_image(data))
+    var flat := await sample(9.81)
+    check(difference(calm,flat,Rect2i(314,43,91,39))>.35,"Foam at the foot of the falls")
+    data.fill(Color(.5,.5,0.))
+    land.paint.set_shader_parameter("flow_map",ImageTexture.create_from_image(data))
+    var still_pool := await sample(9.81)
+    check(difference(flat,still_pool,Rect2i(221,67,155,62))>1.,"Flow moves the pool surface")
+    land.paint.set_shader_parameter("flow_map",flow)
+    land.paint.set_shader_parameter("rings",land.rings)
+    var expired := await sample(11.)
+    land.paint.set_shader_parameter("rings",PackedVector4Array([Vector4.ZERO,Vector4.ZERO,Vector4.ZERO,Vector4.ZERO]))
+    var clean := await sample(11.)
+    check(expired.get_data()==clean.get_data(),"Ripples expire")
+    scene.route.travel("orchard_row")
+    var j = scene.route.journey
+    for step in j.quests.orchard.steps: j.complete(step)
+    for step in j.quests.rescue.steps:
+        j.complete(step)
+        if step.id=="creek": break
+    scene.route.arrive(Vector2(2073,1028),2)
+    scene.refresh()
+    check(land.next_ring==0 and land.rings[0]==Vector4.ZERO,"Travel clears the pool")
+    scene.hud.stick = Vector2(.55,0)
+    for i in 40: scene.advance_field(1./30.)
+    check(scene.route.point.x>2095,"The quest opens the path to the ford")
+    check(land.next_ring>0,"Boots disturb the ford")
+    var hit: Vector4 = land.rings[0]
+    check(scene.route.journey.ground.get_pixel(int(hit.x),int(hit.y)).g>.7,"Splash hits water by the stepping stones")
+    var count: int = land.next_ring
+    land.ford_step(0,scene.route.point,scene.route.journey.ground,12.5)
+    land.ford_step(0,Vector2(1510,1028),scene.route.journey.ground,12.6)
+    land.ford_step(0,Vector2(1530,1028),scene.route.journey.ground,12.7)
+    check(land.next_ring==count,"No rings when standing or walking on dry ground")

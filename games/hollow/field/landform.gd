@@ -8,6 +8,11 @@ var lens := Camera3D.new()
 var tile := MeshInstance3D.new()
 var grid := PlaneMesh.new()
 var paint := ShaderMaterial.new()
+const FORD := Rect2(2055,932,260,115)
+const WATERLINE := Vector2(3105,1066)
+var rings := PackedVector4Array()
+var next_ring := 0
+var last_step := [Vector2.INF,Vector2.INF]
 
 func _ready() -> void:
     centered = false
@@ -35,11 +40,43 @@ func enter(key: String,art: Texture2D,mask: Texture2D,extent: Vector2,heights: T
         "slate_quarry":1.5,"ridge_beacon":1.6,"wizard_tower_inner":0.}.get(key,1.)
     paint.set_shader_parameter("rise",lift)
     paint.set_shader_parameter("hollow",key=="amulet_hollow")
+    last_step.fill(Vector2.INF)
+    rings.resize(4)
+    rings.fill(Vector4.ZERO)
+    next_ring = 0
     if native:
+        paint.set_shader_parameter("rings",rings)
         paint.set_shader_parameter("surfaces",mask)
+        paint.set_shader_parameter("flow_map",load("res://field/water/"+key+".png"))
+        if key=="amulet_hollow":
+            paint.set_shader_parameter("mere_flow",preload("res://field/water/mere.png"))
+            paint.set_shader_parameter("cut_flow",preload("res://field/water/cut.png"))
     else:
         paint.set_shader_parameter("ford",key in ["bell_relay","old_mill","witch_clearing"])
         paint.set_shader_parameter("woods",key!="wizard_tower_inner")
+
+func ripple(at: Vector2,t: float,strength: float) -> void:
+    rings[next_ring] = Vector4(at.x,at.y,t,strength)
+    next_ring = (next_ring+1)%rings.size()
+    paint.set_shader_parameter("rings",rings)
+
+# Walkable stones are dry. Place each disturbance at the nearest wet edge
+# of the ford, and space steps by distance so standing still stays quiet.
+func ford_step(actor: int,at: Vector2,ground: Image,t: float) -> void:
+    if not FORD.has_point(at):
+        last_step[actor] = at
+        return
+    var moved := at.distance_to(last_step[actor])
+    if moved<17.: return
+    last_step[actor] = at
+    if moved>60.: return
+    for reach in [6,12,18,24,30,36]:
+        for offset in [Vector2.DOWN,Vector2.UP,Vector2.LEFT,Vector2.RIGHT,
+                Vector2(.7,.7),Vector2(-.7,.7),Vector2(.7,-.7),Vector2(-.7,-.7)]:
+            var p: Vector2 = at+offset*reach
+            if ground.get_pixelv(Vector2i(p)).g>.7:
+                ripple(p,t,.85)
+                return
 
 func follow(bounds: Rect2,t: float,sky: RefCounted) -> void:
     if Vector2i(bounds.size)!=view.size:

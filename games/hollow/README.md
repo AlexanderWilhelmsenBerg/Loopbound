@@ -29,7 +29,7 @@ The game saves on important actions, every six seconds while exploring, every se
 
 The first local format stores data in `user://hollow-0.sav` and `user://hollow-1.sav`. These are alternating copies of one journey. A size limit, checksum and version check precede restoring the selected generation. The reader accepts version 1 without companion trail or heading, and refuses to overwrite an incompatible save automatically. New serialized fields need old-record defaults or a versioned migration. Previews use independent state. The autosave test uses disposable paths.
 
-[Compare the original view, Hollow mist and an experimental focus pass](../../art-previews/hollow/field/mist/README.md). Only mist is enabled during play.
+[Watch the currents, footfalls and mist](../../art-previews/hollow/field/riverlight/Riverlight.mp4) or [compare daylight and moonlight](../../art-previews/hollow/field/riverlight/README.md). Fill both flasks at Cold Spring and run across Creek Ford to see the surface react.
 
 ## Into the Hollow
 
@@ -258,6 +258,17 @@ The 2.5D effect combines projected heights, grade-adjusted steps, a sagging brid
 
 Sunlight drifts through the canopy across the world, including Kestrel, the sentry and the raised deck. Trees and characters project shadows from their sprite shapes. The bridge casts a separate shadow on the lower route. The campfire and both gate torches flicker independently, the altar pulses blue and light ripples at Cold Spring. The journal and controls are drawn after the light pass.
 
+The outdoor field camera softens the near and far edges by up to one native pixel. The middle band, both actors, the tracked site and close-ups stay sharp. In the Hollow, four samples of crown coverage and terrain height along the light direction control shafts of sunlight through low mist. The same pass uses weaker silver light at night.
+
+The four large maps and both optional clearings have [current maps](field/water) at one sample per four ground pixels. Red and green encode the velocity vector and blue controls foam at falls and obstructions. The [water shader](field/water/current.gdshaderinc) crossfades two moving samples to avoid stretched textures. Four temporary rings share the scenery clock and disappear on travel. Only the original water mask can display them. Small trail paintings retain their existing surface animation. Collision, the quest clock and saves are unchanged.
+
+After changing riverbanks, waterfall placements, relief or the tree atlas, update the centre lines and spray zones in the [map baker](../../art-source/hollow/field/bake-currents.gd) as needed. Run from the repository root with Godot 4.8 and commit the resulting PNGs with their import settings.
+
+```sh
+godot --headless --path games/hollow --script ../../art-source/hollow/field/bake-currents.gd
+godot --headless --path games/hollow --import
+```
+
 The original Loopbound Hollow, Western Watch and ruins illustrations in [the terrain source folder](../../art-source/hollow/field) and the sentry came from the earlier JRPG prototype. The terrain brush composes the field from these illustrations, seeded foliage, stone and dirt. The matching surface mask stores passable ground in red, water in green and moving leaves in blue. The runtime adds heel clearance, tree roots, story gates and the upper deck. Edit [terrain.mjs](../../art-source/hollow/field/terrain.mjs) and [route.gd](field/route.gd) together when moving a landmark.
 
 [roads.json](field/roads.json) describes each trail as `[radius, [x, y], ...]` in native map pixels at boot level. The terrain brush clears a corridor around each line before applying the final prop footprints. The movement tests follow those same lines. When changing a road, check both the rendered dirt or stone and the walkable surface. The two approaches to the high bridge meet through the separate raised deck.
@@ -296,7 +307,7 @@ aseprite -b --script-param source=/repo/art-source/hollow/field/Hollow.aseprite 
 cp /scratch/surfaces.png /repo/games/hollow/field/surfaces.png
 ```
 
-The headless check walks the collision grid from camp and inside the court, exercises both heights of the crossing, tests the gates and simulates keyboard and touch movement. It follows all 19 trails in both directions and runs a continuous eight-way circuit through the main landmarks. The lighting check and capture command need a display driver. The lighting check compares fixed poses under moving sunlight, isolates each local light and verifies the freeze control and HUD. The capture command saves 18 camera views including both interactions and a map overview.
+The headless check walks the collision grid from camp and inside the court, exercises both heights of the crossing, tests the gates and simulates keyboard and touch movement. It follows all 19 trails in both directions and runs a continuous eight-way circuit through the main landmarks. The lighting check and capture command need a display driver. The lighting check compares fixed poses under moving sunlight, isolates each local light and verifies the freeze control, HUD, focus, canopy lighting, currents, foam and interactions at Cold Spring and Creek Ford. The capture command saves 18 camera views including both interactions and a map overview.
 
 ---
 

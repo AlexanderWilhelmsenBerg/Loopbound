@@ -14,6 +14,12 @@ uniform bool overview;
 uniform bool spring;
 uniform float mist = 1.0;
 uniform vec2 traveller;
+uniform vec2 partner;
+uniform vec2 marker;
+uniform bool exterior;
+uniform float focus_strength = .9;
+uniform sampler2D canopy : filter_linear, repeat_disable; // crown, water, terrain height
+uniform float shafts = 1.;
 
 float hash(vec2 p) {
     vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
@@ -31,6 +37,19 @@ float noise2(vec2 p) {
 void fragment() {
     vec2 p=floor(origin+SCREEN_UV/SCREEN_PIXEL_SIZE*world_step);
     vec3 paint=texture(world,SCREEN_UV).rgb;
+    // Narrow, one-texel depth transition at the two extremes of the
+    // field lens. Protect both actors and the destination at a map edge.
+    float actors=min(distance(p,traveller),distance(p,partner));
+    bool field=exterior && !overview && world_step>.99;
+    float blur=field ? focus_strength*smoothstep(.43,.99,abs(SCREEN_UV.y*2.-1.)) : 0.;
+    blur*=smoothstep(42.,86.,min(actors,distance(p,marker)));
+    if(blur>.002) {
+        vec2 dx=vec2(SCREEN_PIXEL_SIZE.x,0.);
+        vec2 dy=vec2(0.,SCREEN_PIXEL_SIZE.y);
+        vec3 edges=texture(world,SCREEN_UV-dx).rgb+texture(world,SCREEN_UV+dx).rgb
+                  +texture(world,SCREEN_UV-dy).rgb+texture(world,SCREEN_UV+dy).rgb;
+        paint=mix(paint,.25*edges,.69*blur);
+    }
     float t=clock;
     // Canopy gaps break up the cloud shadow. All samples use field coordinates
     // so the light stays on the landscape when the camera pans.
@@ -51,7 +70,7 @@ void fragment() {
     float gaps=noise2(vec2(u*.024+t*.073,p.y*.0017));
     float slit=noise2(vec2(u*.092+t*.20,p.y*.003));
     float rays=smoothstep(.52,.93,.76*gaps+.24*slit)*(.26+.74*open);
-    col+=vec3(.174,.145,.064)*rays;
+    if(!spring) col+=vec3(.174,.145,.064)*rays;
     vec2 pool=(p-vec2(3118.,1017.))/vec2(205.,150.);
     float reflection=max(0.,1.-dot(pool,pool));
     if(spring && reflection>0.) {
@@ -85,21 +104,37 @@ void fragment() {
             col+=bounce*light*(1.-.66*col);
         }
     }
-    // Two bands of slow, ground-locked mist hang over the river valley
-    // and the spring. Keep the traveller, close-ups and map overview clear.
-    if (spring && !overview && mist>0. && world_step>.64) {
-        float river=1.-smoothstep(72.,355.,abs(p.x-2480.+62.*sin(p.y*.005)));
-        float wet=max(river,1.-smoothstep(.7,1.95,length(pool)));
+    if (spring && field && mist>0.) {
+        // Trace a few canopy samples towards the current light, in ground
+        // coordinates. A nearby overhang blocks more sky than a distant one.
+        vec2 uv=p/vec2(3840.,2304.);
+        vec2 ray=vec2(sky.z,1.)/vec2(3840.,2304.);
+        vec3 here=texture(canopy,uv).rgb;
+        vec3 close_sample=texture(canopy,uv-38.*ray).rgb;
+        vec3 mid=texture(canopy,uv-94.*ray).rgb;
+        vec3 far_sample=texture(canopy,uv-162.*ray).rgb;
+        float shade_cover=dot(vec4(here.r,close_sample.r,mid.r,far_sample.r),vec4(.17,.32,.29,.22));
+        float wall=smoothstep(.03,.21,max(close_sample.b,mid.b)-here.b);
+        float gap=(1.-smoothstep(.12,.85,shade_cover))*(1.-.62*wall);
+        float wet=max(here.g,max(close_sample.g,mid.g*.7));
         vec2 drift=p-vec2(3.4,.35)*t;
         float bank=noise2(drift/vec2(176.,48.));
         float wisps=noise2((drift-vec2(1.6*t,0.))/vec2(81.,17.));
-        float vapor=smoothstep(.23,.86,bank*.69+wisps*.31);
+        float vapor=smoothstep(.29,.84,bank*.65+wisps*.35);
         float far_bank=smoothstep(18.,190.,traveller.y-p.y);
-        float clear=smoothstep(53.,168.,length((p-traveller)*vec2(.8,1.)));
-        float veil=mist*clear*(.028+vapor*(.092+.082*wet+.074*far_bank));
-        vec3 fog=mix(vec3(.75,.87,.83),vec3(.35,.51,.67),sky.x);
+        float clear=mist*smoothstep(53.,154.,actors);
+        float density=(.025+vapor*(.086+.107*wet+.068*far_bank))*(1.-.46*here.r);
+        vec3 fog=mix(vec3(.67,.83,.81),vec3(.35,.51,.67),sky.x);
         fog=mix(fog,vec3(.85,.61,.51),sky.y*.55);
-        col=mix(col,fog,veil*(1.-.38*sky.x));
+        col=mix(col,fog,density*clear*(1.-.35*sky.x));
+        // A warm shaft has a broad halo and finer streaks. Suppress the
+        // switch of direction at the horizon and leave silver light at night.
+        float beam=smoothstep(.40,.89,gaps*.80+slit*.20)*(.56+.44*slit);
+        float scatter=(.22+.78*gap)*beam*(.26+.40*vapor+.45*far_bank+.16*wet);
+        vec3 tint=mix(vec3(1.,.88,.55),vec3(.38,.60,.90),sky.x);
+        float power=clear*shafts*(1.-.95*sky.y)*(1.-.52*sky.x);
+        col*=1.-.115*shade_cover*power;
+        col+=tint*scatter*.41*power;
     }
     float edge=overview ? 0. : smoothstep(.64,1.42,length(2.*SCREEN_UV-1.));
     // Retain highlight detail in the flowers and fire cores.

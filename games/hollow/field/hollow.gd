@@ -481,8 +481,12 @@ func refresh() -> void:
     lighting.zoom = zoom
     lighting.flash = route.gate.flare(route.action_time) if crossing else 0.0
     var solar := elapsed if demo or start_at_camp else route.journey.day.minutes/4.
-    if route.in_hollow():
-        lighting.material_pass.set_shader_parameter("traveller",p-Vector2(0,22))
+    lighting.material_pass.set_shader_parameter("traveller",p-Vector2(0,22))
+    var goal := route.journey.target()
+    var marker := Vector2(-9000,-9000)
+    if not goal.is_empty() and route.journey.aim_area(goal)==active_area:
+        marker = route.journey.sites[goal.site]-Vector2(0,30)
+    lighting.material_pass.set_shader_parameter("marker",marker)
     lighting.update_light(elapsed,Rect2((focus-extent).floor(),extent*2),overview,solar)
     if stage:
         stage.scenery.recognise_caps(route.journey.learning.fungi)
@@ -506,6 +510,7 @@ func refresh() -> void:
     var second := projected_follower()
     var waiting := active_area=="orchard_row" and "raid" not in route.discoveries
     partner.visible = not combat.visible and (waiting or route.has_partner())
+    lighting.material_pass.set_shader_parameter("partner",second-Vector2(0,22) if partner.visible else Vector2(-9000,-9000))
     var beneath := partner.visible and not wren_upper and absf(second.x-2500)<106 and absf(second.y-1384)<86
     deck.z_index = 1
     var show_under := (below and absf(p.y-1384)<47) or (beneath and absf(second.y-1384)<47)
@@ -585,6 +590,9 @@ func advance_field(dt: float) -> void:
         var pending := route.action
         show_note(route.tick(dt,direction.limit_length(),running),pending)
         update_wren(dt)
+        if j.area=="orchard_row" and active_area==j.area and not still:
+            land.ford_step(0,route.point,j.ground,elapsed)
+            if route.has_partner(): land.ford_step(1,follower,j.ground,elapsed)
     if not j.day.ending.is_empty(): end_loop()
     else: refresh()
 
@@ -634,6 +642,8 @@ func interact() -> void:
     var site := route.near()
     var step: String = route.journey.offers().get(site,{}).get("id","")
     var note := route.interact()
+    if site=="spring" and not note.is_empty():
+        land.ripple(land.WATERLINE,elapsed,1.45)
     if step in Story.TILES and step in route.discoveries and not note.is_empty():
         hud.hide()
         hud.finger = -1

@@ -42,25 +42,15 @@ vec3 read_floor(vec2 uv,out vec2 mask){
     return mix(base,ink.rgb,ink.a);
 }
 
+#include "res://field/water/current.gdshaderinc"
+
 void fragment(){
     vec2 xy=floor(UV*size_px);
     vec2 mask;
     vec3 col=read_floor(UV,mask);
     float t=clock;
     if(mask.x>.7) {
-        bool rapid=xy.x<1300.0 || (xy.x>3115.0 && xy.y<974.0 && xy.y>845.0);
-        float rate=rapid?2.9:1.1;
-        vec2 slip=vec2(sin(xy.y*.32+t*rate*2.1)+sin(xy.x*.15+t),cos(xy.x*.1+t*rate-xy.y*.1));
-        vec2 drift=UV+round(slip*vec2(1.25,rapid?2.2:1.0))/size_px;
-        vec2 other;
-        vec3 displaced=read_floor(drift,other);
-        if(other.x>.6) col=displaced;
-        float line=sin(.55*xy.y+sin(xy.x*.106+t)-t*rate*2.1);
-        float w=sin(xy.x*.095+xy.y*.075+t*rate*1.4);
-        if(line>.89 && w>.42) col+=vec3(.15,.19,.14);
-        if(rapid && sin(xy.x*.152+sin(xy.y*.08-t*2.0)+t)>.66) {
-            col+=vec3(.16,.22,.21)*step(.15,sin(xy.y*.31-t*10.0+xy.x*.06));
-        }
+        col=water(col,xy);
     } else if (mask.y>.4) {
         vec2 clump=floor(xy/vec2(9.,7.));
         float phase=grain(clump)*6.283;

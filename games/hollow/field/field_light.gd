@@ -37,6 +37,7 @@ func _ready() -> void:
     overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
     overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     material_pass.shader = LIGHT
+    material_pass.set_shader_parameter("canopy",preload("res://field/water/occlusion.png"))
     overlay.material = material_pass
     layer.add_child(overlay)
     lights.resize(SOURCES.size())
@@ -59,6 +60,7 @@ func update_light(t: float, view: Rect2, overview: bool, sky_time := -1.) -> voi
     material_pass.set_shader_parameter("street",street)
     var district_lights: Array = LAMPS.get(district,[])
     material_pass.set_shader_parameter("spring",in_hollow)
+    material_pass.set_shader_parameter("exterior",district!="wizard_tower_inner")
     for i in SOURCES.size():
         if not in_hollow:
             var lamp: Vector4 = district_lights[i] if i<district_lights.size() else Vector4(0,0,1,0)

@@ -1,6 +1,6 @@
 # The Hollow in depth
 
-**The APK uses the middle treatment.** Compare the waterfall at the top and the dark leaves below Wren. These frames use the same Godot camera, lighting, game minute and pose. The journal, buttons and prompts are drawn after the world lighting pass.
+**Earlier lighting study.** [See the new focus, shafts and water in motion](../riverlight/README.md). Compare the waterfall at the top and the dark leaves below Wren. These frames use the same Godot camera, lighting, game minute and pose. The journal, buttons and prompts are drawn after the world lighting pass.
 
 ## Cold Spring
 
@@ -28,13 +28,13 @@ The foreground leaves soften and the centre stays sharp. The waterfall also lose
 
 ## Water
 
-The current [terrain shader](../../../../games/hollow/field/canopy.gdshader) already separates water from land. It distorts the water within its painted banks, distinguishes rapids from pools and responds to sky light. For the next pass, I would keep that mask and test three changes.
+The original [terrain shader](../../../../games/hollow/field/canopy.gdshader) already separates water from land. It distorts the water within its painted banks, distinguishes rapids from pools and responds to sky light. The study informed three changes to the water pass.
 
 1. **At the ford** paint a small flow map. Each texel encodes the direction and speed of the current, so the highlights divide around rocks and settle behind them. [Valve’s water flow presentation](https://cdn.steamstatic.com/apps/valve/2010/siggraph2010_vlachos_waterflow.pdf) illustrates the technique.
 2. **At the spring** send a short ring outward from the flask when the player collects water. Keep the ripples inside the water mask. Small moving surface details can do much of the visual work, as explained in [GPU Gems, Effective Water Simulation](https://developer.nvidia.com/gpugems/gpugems/part-i-natural-effects/chapter-1-effective-water-simulation-physical-models).
 3. **At the falls** concentrate a small patch of foam below the impact and let it disperse downstream. Test the effect on an Android phone with the current fog and lighting.
 
-A dynamic water simulation becomes useful if water can push a log, flood a route or carry a clue. The current quest interactions only need visible responses to contact. These water ideas are recommendations for a future test.
+A dynamic water simulation becomes useful if water can push a log, flood a route or carry a clue. The current quest interactions only need visible responses to contact. The [field renderer](../../../../games/hollow/field/water/current.gdshaderinc) now handles those contacts.
 
 ## Title screen
 
