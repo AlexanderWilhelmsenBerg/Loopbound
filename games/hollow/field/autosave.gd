@@ -1,0 +1,173 @@
+extends RefCounted
+## One local journey. Write only the older generation, so an interrupted
+## write never touches the last good one. No scene nodes or objects on disk.
+const Route := preload("res://field/route.gd")
+const Story := preload("res://field/story/interlude.gd")
+const VERSION := 1
+const MAX_BYTES := 2097152
+const SKILLS := ["loops","memory","sword","fungi","drills"]
+const BODY := ["hp","minutes","ending"]
+const TURN := ["health","incoming","age","span","tier","swinging","power","landed",
+    "stamina","flash","hurt","counter","result","feedback","linger","time","finish","strikes","guarding"]
+var path: String
+var generation := 0
+var beat := ""
+var companion := Vector2.INF
+var upper := false
+var facing := 3
+var trail: Array[Vector3] = []
+var message := ""
+var incompatible := false
+
+func _init(prefix := "user://hollow") -> void:
+    path = prefix
+
+func slot(number: int) -> String:
+    return path+"-%d.sav"%(number%2)
+
+static func checksum(data: PackedByteArray) -> PackedByteArray:
+    var context := HashingContext.new()
+    context.start(HashingContext.HASH_SHA256)
+    context.update(data)
+    return context.finish()
+
+static func collect(source: RefCounted, keys: Array) -> Dictionary:
+    var result := {}
+    for key in keys: result[key] = source.get(key)
+    return result
+
+static func apply(target: RefCounted, keys: Array, values: Dictionary) -> bool:
+    for key in keys:
+        if typeof(target.get(key))!=typeof(values.get(key)): return false
+        target.set(key,values[key])
+    return true
+
+func store_game(r: Route, scene: String, partner: Vector2, deck: bool, direction: int, steps: Array[Vector3]) -> bool:
+    if incompatible: return false
+    var j := r.journey
+    var fight := {}
+    if r.duel:
+        fight = collect(r.duel,TURN)
+        fight.foe = r.duel.foe
+    var snapshot := {
+        "version":VERSION,"generation":generation+1,"player":j.player,
+        "skills":collect(j.learning,SKILLS),"body":collect(j.day,BODY),
+        "clasp":j.clasp,"facts":j.facts,"visited":j.visited,"tracked":j.tracked,
+        "exchanges":j.exchanges,"logbook":j.logbook,"area":j.area,
+        "point":r.point,"heading":r.heading,"upper":r.upper,
+        "partner":partner if r.has_partner() else Vector2.INF,"deck":deck,
+        "facing":direction,"trail":steps if r.has_partner() else [],
+        "scene":scene,"action":r.action,"elapsed":r.action_time,
+        "approach":r.approach,"pending":r.pending.get("id",""),
+        "cast":r.gate!=null and r.gate.magic,"fight":fight
+    }
+    var payload := var_to_bytes(snapshot)
+    if payload.is_empty() or payload.size()+32>MAX_BYTES: return false
+    var file := FileAccess.open(slot(generation+1),FileAccess.WRITE)
+    if not file: return false
+    var ok := file.store_buffer(checksum(payload)) and file.store_buffer(payload)
+    file.flush()
+    ok = ok and file.get_error()==OK and file.get_length()==payload.size()+32
+    file.close()
+    if ok: generation+=1
+    return ok
+
+func read_slot(filename: String) -> Dictionary:
+    var file := FileAccess.open(filename,FileAccess.READ)
+    if not file or file.get_length()<=32 or file.get_length()>MAX_BYTES: return {}
+    var digest := file.get_buffer(32)
+    var payload := file.get_buffer(file.get_length()-32)
+    file.close()
+    if payload.is_empty() or checksum(payload)!=digest: return {}
+    var result: Variant = bytes_to_var(payload)
+    if result is not Dictionary or result.get("generation") is not int: return {}
+    return result
+
+func load_game(r: Route) -> bool:
+    var candidates := []
+    var damaged := false
+    for n in 2:
+        if not FileAccess.file_exists(slot(n)): continue
+        var data := read_slot(slot(n))
+        if data.is_empty(): damaged = true
+        else: candidates.append(data)
+    candidates.sort_custom(func(a,b): return a.generation>b.generation)
+    for data in candidates:
+        if data.get("version")!=VERSION:
+            message = "This save needs a different game version."
+            generation = data.generation
+            incompatible = true
+            return false
+        if restore(r,data):
+            generation = data.generation
+            if damaged: message = "Recovered the previous autosave."
+            return true
+        damaged = true
+    if damaged: message = "Could not read the autosave."
+    return false
+
+func restore(r: Route, data: Dictionary) -> bool:
+    # Populate a fresh journey before attaching it to the live field. All
+    # terrain, offers and animation resources come from current game content.
+    if data.get("player") not in [0,1] or data.get("area") not in Route.Journey.areas: return false
+    for key in ["facts","body","skills","exchanges","fight"]:
+        if data.get(key) is not Dictionary: return false
+    for key in ["clasp","point","partner"]:
+        if data.get(key) is not Vector2: return false
+    for key in ["scene","tracked","pending","action"]:
+        if data.get(key) is not String: return false
+    if data.get("visited") is not Array or data.get("logbook") is not Array: return false
+    if data.get("heading") is not int or data.heading<0 or data.heading>7: return false
+    if data.get("elapsed") is not float or data.get("approach") is not PackedVector2Array: return false
+    if data.get("deck") is not bool or data.get("upper") is not bool or data.get("cast") is not bool: return false
+    if data.get("trail",[]) is not Array or data.get("facing",3) is not int: return false
+    for point in data.get("trail",[]):
+        if point is not Vector3 or not point.is_finite(): return false
+    var j := Route.Journey.new(data.player)
+    if not apply(j.learning,SKILLS,data.skills) or not apply(j.day,BODY,data.body): return false
+    if not data.point.is_finite() or not is_finite(j.day.minutes): return false
+    if j.day.hp<0 or j.day.hp>j.day.MAX_HP or j.day.minutes<0. or j.day.minutes>j.day.LIMIT: return false
+    if data.tracked not in j.quests or data.area not in data.visited: return false
+    for area in data.visited:
+        if area not in j.areas: return false
+        j.visited.append(area)
+    for record in data.logbook:
+        if record is not Dictionary or not record.has_all(["id","note","title","place"]): return false
+        j.logbook.append(record)
+    j.facts = data.facts
+    j.tracked = data.tracked
+    j.exchanges = data.exchanges
+    j.clasp = data.clasp
+    j.day.anchored = j.bound()
+    if j.bound() and not j.clasp.is_finite(): return false
+    if data.scene!="" and (data.scene not in Story.TILES or j.logbook.is_empty() or j.logbook.front().id!=data.scene): return false
+    var pending := {}
+    if data.pending!="":
+        for quest in j.quests.values():
+            for step in quest.steps:
+                if step.id==data.pending: pending = step.duplicate()
+        if pending.is_empty() or pending.site!=data.action: return false
+    elif data.action not in ["","fight","pack","chest"]: return false
+    var duel: Route.Duel
+    if data.action=="fight":
+        if data.fight.get("foe") not in [Route.Duel.SENTRY,Route.Duel.BOAR]: return false
+        duel = Route.Duel.new(data.fight.foe)
+        if not apply(duel,TURN,data.fight): return false
+    r.journey = j
+    r.travel(data.area)
+    r.arrive(data.point,data.heading)
+    r.upper = data.upper
+    r.action = data.action
+    r.action_time = data.elapsed
+    r.pending = pending
+    r.approach = data.approach
+    r.duel = duel
+    if r.action=="pass":
+        r.gate = Route.Gate.new(data.cast,r.has_partner())
+        if data.cast: r.pending.note = r.pending.crossing.cast_note
+    companion = data.partner
+    upper = data.deck
+    facing = clampi(data.get("facing",3),0,7)
+    trail.assign(data.get("trail",[]))
+    beat = data.scene
+    return true

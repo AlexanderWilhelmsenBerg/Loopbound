@@ -9,17 +9,27 @@ godot --headless --path games/hollow --import
 godot --path games/hollow
 ```
 
-Choose **Kestrel** or **Wren** by tapping a portrait, or use left and right and confirm with **E** or controller **A**. The other friend joins you in Orchard Row and becomes the captive. Walk with **WASD** or the **arrows**, hold **Shift** to run and press **E** to examine. **J** opens the field journal. **Esc** closes it or dismisses a message. **F** holds the scenery animation while daylight continues. On a touchscreen, drag on the left, push farther to run, tap **A** to examine and tap the book for the journal. Append `-- --touch` to show the touch layout on desktop.
+Choose **New Game**, then pick **Kestrel** or **Wren** by tapping a portrait, or use left and right and confirm with **E** or controller **A**. The other friend joins you in Orchard Row and becomes the captive. Walk with **WASD** or the **arrows**, hold **Shift** to run and press **E** to examine. **J** opens the field journal. **Esc** closes it or dismisses a message. **F** holds the scenery animation while daylight continues. On a touchscreen, drag on the left, push farther to run, tap **A** to examine and tap the book for the journal. Append `-- --touch` to show the touch layout on desktop.
 
 ## Android playtest
 
 Download **Loopbound-Hollow-Godot.apk** from the summary of a successful **The Hollow • Godot APK** run on [GitHub Actions](https://github.com/AlexanderWilhelmsenBerg/Loopbound/actions). Sign in to GitHub first. The workflow runs on pushes to the field branch and main when the Godot project or the workflow changes. Artifacts expire after 30 days.
 
-The standalone Android game opens in landscape on the character selection screen. Drag on the left to move, tap **A** to interact and use the book at the top right to open Skills. Practice survives an in-game reset. Closing the game clears the session.
+The standalone Android game opens in landscape with **New Game** and **Continue**. Drag on the left to move, tap **A** to interact and use the book at the top right to open Skills. When you reopen the game, Continue shows the saved hero, loop and location.
 
 This build targets ARM64 phones and x86-64 emulators. Its application ID is `com.loopbound.hollow.godot`, separate from the earlier Android prototype and BookWave. Each workflow run signs with a fresh test key. Android may require removing a previous Godot playtest before installing a differently signed build. Removing it deletes its app data.
 
 The [export preset](export_presets.cfg) produces an unsigned package. The [workflow](../../.github/workflows/hollow-godot-apk.yml) uses the official Godot 4.8 templates, aligns the APK, signs it and checks the signature, both native libraries and the field data. No signing key belongs in the repository.
+
+## Continue a journey
+
+The title defaults to **Continue** when a local autosave exists. **New Game** asks before replacing it. Choose **Keep save** or back out of the hero selection to leave your old journey intact. Choosing a hero after confirmation starts a new journey.
+
+The game saves on important actions, every six seconds while exploring, every second in combat, and when you leave or close the app. Suspended time costs no game minutes. Continue restores the hero, the companion’s path, both bridge levels, the journal, current quest, items, learned skills, the clock, the oak checkpoint and any ongoing action, story picture, battle or death. An abrupt process kill may lose time since the last write. There is no cloud sync. Uninstalling the Android app deletes this save.
+
+The first local format stores data in `user://hollow-0.sav` and `user://hollow-1.sav`. These are alternating copies of one journey. A size limit, checksum and version check precede restoring the selected generation. The reader accepts version 1 without companion trail or heading, and refuses to overwrite an incompatible save automatically. New serialized fields need old-record defaults or a versioned migration. Previews use independent state. The autosave test uses disposable paths.
+
+[Compare the original view, Hollow mist and an experimental focus pass](../../art-previews/hollow/field/mist/README.md). Only mist is enabled during play.
 
 ## Into the Hollow
 
@@ -27,7 +37,7 @@ The [export preset](export_presets.cfg) produces an unsigned package. The [workf
 
 Tap or confirm to advance the raid, the mounted rider losing the chain, and the arrival at the Hollow. At the roots of the great oak, **Search the moss**, then **Put on the amulet**. The green flash sets the start of the 48 hours and records where you are standing. The sun moves during the opening, but the catastrophe countdown begins only when the clasp closes.
 
-After death or expiry, wake at the same spot wearing the amulet. Your next objective is to hide. The rescue is still in progress. Practice, recognition and the story through the binding remain in memory. You return with full health. You need to recover the pack and overcome the sentry again.
+After death or expiry, wake at the same spot wearing the amulet. Your next objective is to hide. The rescue is still in progress. Practice, recognition and the story through the binding carry over. You return with full health. You need to recover the pack and overcome the sentry again.
 
 The [interlude atlas](field/story/memory.png) was generated with built-in ImageGen using the [story art prompt](../../art-source/hollow/field/story-prompt.txt). The top row shows the two possible captives. The bottom row shows the drop and arrival. To rebuild the combat sheet from the shared player layers, run `godot --headless --path games/hollow --script ../../art-source/hollow/field/blades.gd` from the repository root.
 
@@ -35,7 +45,7 @@ The [interlude atlas](field/story/memory.png) was generated with built-in ImageG
 
 [Earlier study of skill levels and lighting](../../art-previews/hollow/field/skills/learning.mp4). The earlier study shows the old manual battle controls. Only the last camp view accelerates the sky.
 
-Press **K** or open **J → Skills**. Entries appear as your character finds a weapon, reads signs or studies mushrooms. The selected page explains the current effect and what to try next. Practice and recognition survive death during the current session. Items, objectives and locations from after the binding reset on waking. Close the game to start a fresh session.
+Press **K** or open **J → Skills**. Entries appear as your character finds a weapon, reads signs or studies mushrooms. The selected page explains the current effect and what to try next. Practice and recognition survive death and closing the game. Items, objectives and locations from after the binding reset on waking. Choose New Game on the title screen to start over.
 
 | Skill | First practice | What changes |
 | --- | --- | --- |
@@ -53,6 +63,7 @@ Open `field/practice_preview.tscn` and press **F6**. **T** reloads the current c
 
 ```sh
 godot --headless --path games/hollow --script res://field/verify_practice.gd
+godot --headless --path games/hollow --script res://field/verify_autosave.gd
 godot --path games/hollow res://field/practice_preview.tscn
 ```
 
@@ -69,7 +80,7 @@ For a short playtest, open [maps_preview.tscn](field/maps_preview.tscn) and pres
 
 ![Crane Cut](../../art-previews/hollow/field/trails/crane-cut.png)
 
-Opening each path adds its actual terrain to Places. Gathering still needs the relevant quest. Both discoveries and opened paths last for the session. The [map workshop](../../art-source/hollow/field/map-workshop/README.md) explains how to edit the three fields and test the trails.
+Opening each path adds its actual terrain to Places. Gathering still needs the relevant quest. Both discoveries and opened paths persist in the autosave. The [map workshop](../../art-source/hollow/field/map-workshop/README.md) explains how to edit the three fields and test the trails.
 
 ## At the west gate
 
@@ -175,7 +186,7 @@ Press **J** or **M**, or tap the book. Switch tabs with **Left / Right**, choose
 
 ![The parchment quest journal](../../art-previews/hollow/field/journal.png)
 
-The Godot adventure adapts all 15 quest lines in the incremental journal into 96 exploration objectives across 13 maps. Progress is held in memory. Field duels and the three skills are playable. Equipment effects and disk saves remain outside this prototype. The web and Bookwave versions keep their own rules and saves.
+The Godot adventure adapts all 15 quest lines in the incremental journal into 96 exploration objectives across 13 maps. Field duels, autosave and the three skills are playable. Equipment effects remain outside this prototype. The web and Bookwave versions keep their own rules and saves.
 
 ### Authoring and checks
 

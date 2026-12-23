@@ -236,12 +236,17 @@ func play() -> void:
     check(count+4==j.logbook.size() and "rescued" in j.facts,"Each discovery logged just once")
 
 func wren_story() -> void:
-    change_scene_to_packed(Field)
-    await scene_changed
-    var field := current_scene as FieldGame
+    var field := Field.instantiate() as FieldGame
+    root.add_child(field)
     field.set_process(false)
     var r := field.route
-    check(field.story.visible and field.story.scene=="choose","Launch directly into hero selection")
+    field.start_story(FieldGame.Autosave.new("user://journey-test-%s"%OS.get_process_id()))
+    check(field.story.visible and field.story.scene=="title","Begin at the title")
+    var new_game := InputEventScreenTouch.new()
+    new_game.pressed = true
+    new_game.position = field.story.option(0).get_center()
+    field._unhandled_input(new_game)
+    check(field.story.scene=="choose","New Game opens hero selection")
     field._process(3.)
     check(r.journey.day.minutes==0.,"Choose before the clock starts")
     var tap := InputEventScreenTouch.new()
@@ -313,6 +318,9 @@ func wren_story() -> void:
     check(not r.has_partner() and j.current("rescue").id=="hide" and "pack" not in j.facts and "sentry" not in j.facts,"Resume the hunt without the pack")
     check(j.logbook.front().id=="wear_amulet" and j.learning.sword==4,"Prelude and practice preserved")
     check(Route.Journey.new().quests.rescue.title=="Find Wren","Role choice stays session-local")
+    var path := field.saves.path
+    field.free()
+    for i in 2: DirAccess.remove_absolute(path+"-%d.sav"%i)
 
 func run() -> void:
     maps()

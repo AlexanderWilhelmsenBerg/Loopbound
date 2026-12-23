@@ -56,6 +56,12 @@ const Story := preload("res://field/story/interlude.gd")
 const Pendant := preload("res://field/story/pendant.gd")
 const Actor := preload("res://action_studio/actor.gd")
 var story := Story.new()
+const Autosave := preload("res://field/autosave.gd")
+var saves: Autosave
+var playing := false
+var suspended := false
+var unfocused := false
+var since_save := 0.
 var waking := 0.
 var performance := preload("res://field/field_actions.gd").new()
 var camera := Camera2D.new()
@@ -113,6 +119,7 @@ func _ready() -> void:
     story.hide()
     story.picked.connect(choose_hero)
     story.closed.connect(resume_field)
+    story.continued.connect(continue_game)
     route.party_step = allow_footstep
     hud.action.connect(interact)
     hud.passage.connect(start_pass)
@@ -125,11 +132,60 @@ func _ready() -> void:
         start_story()
     refresh()
 
-func start_story() -> void:
+func start_story(storage := Autosave.new()) -> void:
+    saves = storage
+    playing = false
     hud.hide()
-    story.display("choose",0)
+    var detail := {}
+    if saves.load_game(route):
+        var j := route.journey
+        detail = {"name":j.hero,"loop":"Loop %d"%(j.learning.loops+1),"place":hud.location()}
+    story.opening(detail,route.journey.player,saves.message)
+
+func continue_game() -> void:
+    playing = true
+    refresh()
+    if route.has_partner() and saves.companion.is_finite() and route.can_stand(saves.companion,saves.upper):
+        follower = saves.companion
+        wren_upper = saves.upper
+        wren_heading = saves.facing
+        wren_joined = true
+        last_leader = route.point
+        wren_path.assign(saves.trail)
+    if route.journey.day.ending!="":
+        end_loop()
+    elif saves.beat!="":
+        story.display(saves.beat,route.journey.player,route.journey.logbook.front().note)
+    else:
+        resume_field()
+
+func checkpoint() -> void:
+    if not playing or not saves: return
+    since_save = 0.
+    var beat := story.scene if story.visible else ""
+    hud.save_failed = not saves.store_game(route,beat,follower,wren_upper,wren_heading,wren_path)
+    hud.queue_redraw()
+
+func _notification(what: int) -> void:
+    match what:
+        NOTIFICATION_APPLICATION_PAUSED: suspended = true
+        NOTIFICATION_APPLICATION_RESUMED: suspended = false
+        NOTIFICATION_APPLICATION_FOCUS_OUT: unfocused = true
+        NOTIFICATION_APPLICATION_FOCUS_IN: unfocused = false
+        NOTIFICATION_WM_CLOSE_REQUEST: checkpoint()
+        _: return
+    if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT]:
+        hud.finger = -1
+        hud.stick = Vector2.ZERO
+        checkpoint()
+
+func _exit_tree() -> void:
+    checkpoint()
 
 func choose_hero(role: int) -> void:
+    # The title requires confirmation before it offers a replacement hero.
+    if saves: saves.incompatible = false
+    playing = true
     route.journey = Route.Journey.new(role)
     route.travel("orchard_row")
     active_area = ""
@@ -425,6 +481,8 @@ func refresh() -> void:
     lighting.zoom = zoom
     lighting.flash = route.gate.flare(route.action_time) if crossing else 0.0
     var solar := elapsed if demo or start_at_camp else route.journey.day.minutes/4.
+    if route.in_hollow():
+        lighting.material_pass.set_shader_parameter("traveller",p-Vector2(0,22))
     lighting.update_light(elapsed,Rect2((focus-extent).floor(),extent*2),overview,solar)
     if stage:
         stage.scenery.recognise_caps(route.journey.learning.fungi)
@@ -480,13 +538,23 @@ func refresh() -> void:
     queue_redraw()
 
 func _process(dt: float) -> void:
-    if demo:
-        return
+    if suspended or (unfocused and playing) or demo: return
+    var action := route.action
+    var day := route.journey.day
+    var hp := day.hp
+    var ended := day.ending!=""
+    advance_field(dt)
+    if not playing or ended: return
+    since_save+=dt
+    if action!=route.action or day.hp!=hp or day.ending!="" or since_save>=(1. if route.duel else 6.):
+        checkpoint()
+
+func advance_field(dt: float) -> void:
     var j := route.journey
     if story.visible:
         story.age+=dt
         story.queue_redraw()
-        if story.scene=="choose": return
+        if story.in_menu(): return
         if not j.day.spend(dt): end_loop()
         return
     waking = maxf(0.,waking-dt)
@@ -589,8 +657,21 @@ func show_note(note: String, site := "") -> void:
         hud.timeout = 4.5
 
 func _unhandled_input(event: InputEvent) -> void:
-    if demo:
-        return
+    if suspended or (unfocused and playing) or demo: return
+    var j := route.journey
+    var count := j.facts.size()
+    var area := j.area
+    var minutes := j.day.minutes
+    var track := j.tracked
+    var beat := story.visible
+    var action := route.action
+    handle_input(event)
+    # Observe results after journal, choice and touch signals have run.
+    if playing and (j!=route.journey or count!=j.facts.size() or area!=j.area or minutes!=j.day.minutes \
+            or track!=j.tracked or beat!=story.visible or action!=route.action):
+        checkpoint()
+
+func handle_input(event: InputEvent) -> void:
     if story.visible:
         story.handle(event)
         return

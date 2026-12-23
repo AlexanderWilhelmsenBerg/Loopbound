@@ -36,6 +36,8 @@ var stick := Vector2.ZERO
 var finger := -1
 var origin := Vector2.ZERO
 
+var save_failed := false
+
 func _ready() -> void:
     add_child(book)
     book.hide()
@@ -332,6 +334,9 @@ func _draw() -> void:
     if route.performing() and route.gate:
         return
     draw_status()
+    if save_failed:
+        box(Rect2(mid.x-106,114,212,26))
+        centered(mid+Vector2(0,132-mid.y),"Autosave failed · Check storage",Color("ffd398"),12)
     draw_guide(size)
     if route.journey.learning.notice>0:
         box(Rect2(12,104,174,26))

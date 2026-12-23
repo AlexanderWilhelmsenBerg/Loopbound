@@ -48,6 +48,12 @@ func run() -> void:
         check(change>2.0, "Expected sunlight on "+pair[0])
     check(difference(first,second,Rect2i(604,23,13,13))<1.5,"HUD excluded from light pass")
 
+    scene.lighting.material_pass.set_shader_parameter("mist",0.)
+    var clear := await sample(7.8)
+    check(difference(clear,second,Rect2i(28,127,168,96))>1.0,"Hollow mist reaches the treeline")
+    check(difference(clear,second,Rect2i(306,154,28,64))<.05,"Keep the hero clear")
+    check(difference(clear,second,Rect2i(16,16,163,75))<.05,"Mist stays below the HUD")
+    scene.lighting.material_pass.set_shader_parameter("mist",1.)
     var freeze := InputEventKey.new()
     freeze.keycode = KEY_F
     freeze.pressed = true

@@ -16,6 +16,41 @@ var line := ""
 var age := 0.
 signal picked(role: int)
 signal closed
+signal continued
+var summary := {}
+var warning := ""
+var hero := 0
+
+func opening(detail := {}, role := 0, issue := "") -> void:
+    summary = detail
+    warning = issue
+    hero = role
+    display("title",int(not summary.is_empty()))
+
+func in_menu() -> bool:
+    return scene in ["title","choose","replace"]
+
+func option(i: int) -> Rect2:
+    var mid := (get_viewport_rect().size*.5).round()
+    return Rect2(mid+Vector2(-224+232*i,66),Vector2(216,64))
+
+func back() -> void:
+    if scene in ["choose","replace"]: opening(summary,hero,warning)
+
+func decide() -> void:
+    if scene=="title":
+        if selected==1:
+            if summary.is_empty(): return
+            scene = ""
+            hide()
+            continued.emit()
+        elif not summary.is_empty() or warning!="": display("replace",0)
+        else: display("choose",0)
+    elif scene=="replace":
+        if selected==0: back()
+        else: display("choose",0)
+    else:
+        finish()
 
 func display(beat: String, role: int, words := "") -> void:
     scene = beat
@@ -39,26 +74,34 @@ func card(i: int) -> Rect2:
 
 func handle(event: InputEvent) -> void:
     if scene=="": return
-    var pick := scene=="choose"
     var advance := false
+    var change := false
+    var cancel := false
     if event is InputEventKey and event.pressed and not event.echo:
-        if pick and event.keycode in [KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D,KEY_TAB]:
-            selected = 1-selected
-        advance = event.keycode in [KEY_ENTER,KEY_SPACE,KEY_E] or (not pick and event.keycode==KEY_ESCAPE)
+        change = event.keycode in [KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D,KEY_UP,KEY_DOWN,KEY_TAB]
+        advance = event.keycode in [KEY_ENTER,KEY_SPACE,KEY_E]
+        cancel = event.keycode==KEY_ESCAPE
     elif event is InputEventJoypadButton and event.pressed:
-        if pick and event.button_index in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]:
-            selected = 1-selected
-        advance = event.button_index==JOY_BUTTON_A or (not pick and event.button_index==JOY_BUTTON_B)
+        change = event.button_index in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN]
+        advance = event.button_index==JOY_BUTTON_A
+        cancel = event.button_index==JOY_BUTTON_B
     elif event is InputEventScreenTouch or event is InputEventMouseButton:
         if not event.pressed or event.device==InputEvent.DEVICE_ID_EMULATION: return
         if event is InputEventMouseButton and event.button_index!=MOUSE_BUTTON_LEFT: return
-        advance = not pick
-        if pick:
+        advance = not in_menu()
+        if in_menu():
+            cancel = scene=="choose" and Rect2(8,8,85,45).has_point(event.position)
             for i in 2:
-                if card(i).has_point(event.position):
+                var rect := card(i) if scene=="choose" else option(i)
+                if rect.has_point(event.position) and (scene!="title" or i==0 or not summary.is_empty()):
                     selected = i
                     advance = true
-    if advance and (pick or age>.28): finish()
+    if in_menu():
+        if cancel: back()
+        elif advance: decide()
+        elif change and (scene!="title" or not summary.is_empty()): selected = 1-selected
+    elif (advance or cancel) and age>.28:
+        finish()
     queue_redraw()
 
 func picture(rect: Rect2) -> void:
@@ -72,10 +115,71 @@ func title(p: Vector2, words: String, px: int, ink: Color, font: Font = TITLE) -
 func diamond(p: Vector2, w: float, color: Color) -> void:
     draw_colored_polygon(PackedVector2Array([p+Vector2.UP*w,p+Vector2.RIGHT*w,p+Vector2.DOWN*w,p+Vector2.LEFT*w]),color)
 
+func menu(size: Vector2, mid: Vector2) -> void:
+    # Keep the oak in the middle of widescreen and tablet displays.
+    var view := Vector2(16,9)*maxf(size.x/16.,size.y/9.)
+    picture(Rect2(mid-view*.5,view))
+    for i in 36:
+        var alpha := .83*pow(1.-i/36.,1.25)
+        draw_rect(Rect2(0,4*i,size.x,4),Color(.015,.055,.13,alpha))
+        draw_rect(Rect2(0,size.y-5*(i+1),size.x,5),Color(.012,.05,.12,alpha))
+    title(Vector2(mid.x,29),"L O O P B O U N D",16,NIGHT)
+    title(Vector2(mid.x,28),"L O O P B O U N D",16,GOLD)
+    for side in [-1,1]:
+        var pin := Vector2(mid.x+side*81,22)
+        draw_line(pin,pin+Vector2(side*51,0),GOLD)
+        diamond(pin,3,GOLD)
+    var crest := Vector2(mid.x,84)
+    for dir in [Vector2(-2,1),Vector2(2,1),Vector2(0,-2),Vector2(0,4)]:
+        title(crest+dir,"The Hollow",59,NIGHT)
+    title(crest,"The Hollow",59,PAPER)
+    var replacing := scene=="replace"
+    if replacing:
+        draw_rect(Rect2(mid-Vector2(224,16),Vector2(448,69)),Color("091728f5"))
+        draw_rect(Rect2(mid-Vector2(224,16),Vector2(448,69)),GOLD,false)
+        title(mid+Vector2(0,11),"Replace your autosave?",22,GOLD)
+        var target: String = "the existing save" if summary.is_empty() else summary.name+"’s journey"
+        title(mid+Vector2(0,36),"Choosing a new hero will replace "+target+".",16,PAPER,BODY)
+    for i in 2:
+        var rect := option(i)
+        var selected_here := i==selected
+        var disabled := not replacing and i==1 and summary.is_empty()
+        var ink := GOLD if selected_here else (Color("94a6a6") if disabled else PAPER)
+        draw_rect(rect.grow(3),Color("091628ed"))
+        draw_rect(rect,Color("143c43f5") if selected_here else Color("0c1c2cec"))
+        draw_rect(rect,ink,false,1)
+        if selected_here:
+            draw_rect(rect.grow(-3),Color("bb9959"),false,1)
+            for side in [-1,1]:
+                var pin := rect.get_center()+Vector2(side*107,0)
+                diamond(pin,7,NIGHT)
+                diamond(pin,5,GOLD)
+                diamond(pin,3,Color("37dfa1"))
+        var label: String = (["Keep save","Start over"] if replacing else ["New Game","Continue"])[i]
+        var pos := rect.get_center()
+        if i==0 or replacing:
+            title(pos+Vector2(0,8),label,25,ink)
+        elif disabled:
+            title(pos+Vector2(0,1),label,22,ink)
+            title(pos+Vector2(0,19),"No autosave",14,ink,BODY)
+        else:
+            var face := Rect2(rect.position+Vector2(10,9),Vector2(46,46))
+            draw_texture_rect_region(FACES,face,Rect2(hero*148,0,148,148))
+            draw_rect(face,ink,false)
+            title(pos+Vector2(23,-3),label,23,ink)
+            title(pos+Vector2(23,17),summary.name+"   ·   "+summary.loop,15,PAPER,BODY)
+    var hint := "Tap to choose" if DisplayServer.is_touchscreen_available() else "←  →   Select       E   Confirm"
+    if not replacing and not summary.is_empty(): hint = summary.place
+    if warning!="" and not replacing: hint = warning
+    title(mid+Vector2(0,158),hint,16,PAPER,BODY)
+
 func selection(size: Vector2, mid: Vector2) -> void:
     var view := Vector2(size.x,maxf(size.y,size.x*9./16.))
     picture(Rect2(mid-view*.5,view))
     draw_rect(Rect2(Vector2.ZERO,size),Color("071323aa"))
+    draw_rect(Rect2(12,12,73,34),NIGHT)
+    draw_rect(Rect2(12,12,73,34),GOLD,false)
+    title(Vector2(48,35),"‹ Back",17,GOLD,BODY)
     title(mid-Vector2(0,126),"The Hollow",47,NIGHT)
     title(mid-Vector2(0,128),"The Hollow",47,PAPER)
     title(mid-Vector2(0,98),"Who will you play?",19,GOLD,BODY)
@@ -104,6 +208,9 @@ func _draw() -> void:
     if scene=="": return
     var size := get_viewport_rect().size
     var p := (size*.5).round()
+    if scene in ["title","replace"]:
+        menu(size,p)
+        return
     if scene=="choose":
         selection(size,p)
         return

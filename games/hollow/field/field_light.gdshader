@@ -12,6 +12,8 @@ uniform vec3 sky; // night, twilight, horizontal projection
 uniform vec4 street[8];
 uniform bool overview;
 uniform bool spring;
+uniform float mist = 1.0;
+uniform vec2 traveller;
 
 float hash(vec2 p) {
     vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
@@ -82,6 +84,22 @@ void fragment() {
             vec3 bounce=(.27+paint*.58)*hue;
             col+=bounce*light*(1.-.66*col);
         }
+    }
+    // Two bands of slow, ground-locked mist hang over the river valley
+    // and the spring. Keep the traveller, close-ups and map overview clear.
+    if (spring && !overview && mist>0. && world_step>.64) {
+        float river=1.-smoothstep(72.,355.,abs(p.x-2480.+62.*sin(p.y*.005)));
+        float wet=max(river,1.-smoothstep(.7,1.95,length(pool)));
+        vec2 drift=p-vec2(3.4,.35)*t;
+        float bank=noise2(drift/vec2(176.,48.));
+        float wisps=noise2((drift-vec2(1.6*t,0.))/vec2(81.,17.));
+        float vapor=smoothstep(.23,.86,bank*.69+wisps*.31);
+        float far_bank=smoothstep(18.,190.,traveller.y-p.y);
+        float clear=smoothstep(53.,168.,length((p-traveller)*vec2(.8,1.)));
+        float veil=mist*clear*(.028+vapor*(.092+.082*wet+.074*far_bank));
+        vec3 fog=mix(vec3(.75,.87,.83),vec3(.35,.51,.67),sky.x);
+        fog=mix(fog,vec3(.85,.61,.51),sky.y*.55);
+        col=mix(col,fog,veil*(1.-.38*sky.x));
     }
     float edge=overview ? 0. : smoothstep(.64,1.42,length(2.*SCREEN_UV-1.));
     // Retain highlight detail in the flowers and fire cores.

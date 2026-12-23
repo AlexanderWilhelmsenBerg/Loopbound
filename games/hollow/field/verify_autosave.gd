@@ -1,0 +1,222 @@
+extends SceneTree
+## Use only disposable files. A new scene is created for each relaunch.
+const Field := preload("res://field/hollow.tscn")
+const Game := preload("res://field/hollow.gd")
+const Route := Game.Route
+const Save := Game.Autosave
+var prefix := "user://autosave-test-%d-%d"%[OS.get_process_id(),Time.get_ticks_usec()]
+var game: Game
+var errors := 0
+var checks := 0
+
+func _initialize() -> void:
+    run.call_deferred()
+
+func check(ok: bool, description: String) -> void:
+    checks+=1
+    if not ok:
+        push_error(description)
+        errors+=1
+
+func key(code: Key) -> void:
+    var event := InputEventKey.new()
+    event.keycode = code
+    event.pressed = true
+    game._unhandled_input(event)
+
+func tap(point: Vector2) -> void:
+    var event := InputEventScreenTouch.new()
+    event.position = point
+    event.pressed = true
+    game._unhandled_input(event)
+
+func launch() -> void:
+    if is_instance_valid(game): game.free()
+    game = Field.instantiate()
+    root.add_child(game)
+    game.set_process(false)
+    game.start_story(Save.new(prefix))
+    check(game.story.scene=="title" and not game.playing,"Title before play")
+
+func resume() -> void:
+    launch()
+    check(game.story.selected==1 and game.story.summary.name=="Wren","Continue offered for saved hero")
+    key(KEY_ENTER)
+    check(game.playing and game.route.journey.player==1,"Continue Wren")
+
+func title_and_party() -> void:
+    launch()
+    tap(game.story.option(1).get_center())
+    check(game.story.scene=="title" and game.saves.generation==0,"Continue disabled on first launch")
+    key(KEY_E)
+    key(KEY_RIGHT)
+    key(KEY_E)
+    check(game.playing and game.saves.generation>0,"Save on hero choice")
+    key(KEY_E)
+    game._process(6.1)
+    var disk := Route.new()
+    check(Save.new(prefix).load_game(disk) and disk.has_partner() and disk.journey.day.minutes>6.,"Periodic save without exiting")
+    game.route.move(Vector2(17.,0))
+    game.update_wren(1./30.)
+    var trail := game.wren_path.duplicate()
+    var other := game.follower
+    game.refresh()
+    var at := game.route.point
+    game.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+    var saved_time := game.route.journey.day.minutes
+    game._process(450.)
+    check(game.route.journey.day.minutes==saved_time,"Background time does not count")
+    check(Save.new(prefix).load_game(disk) and disk.point==at,"Suspend flushes position before exit")
+    game.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+    game.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+    game._process(50.)
+    check(game.route.journey.day.minutes==saved_time,"Inactive window holds the loop")
+    game.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+    launch()
+    var version := game.saves.generation
+    game._process(400.)
+    tap(game.story.option(0).get_center())
+    check(game.story.scene=="replace" and game.story.selected==0,"Protect the save by default")
+    key(KEY_ENTER)
+    tap(game.story.option(0).get_center())
+    tap(game.story.option(1).get_center())
+    key(KEY_ESCAPE)
+    check(game.story.scene=="title" and game.saves.generation==version,"Cancelling hero selection keeps the save")
+    tap(game.story.option(1).get_center())
+    check(game.route.journey.day.minutes==saved_time and game.route.point==at,"Resume at the exact minute and position")
+    check(game.route.has_partner() and game.follower==other,"Restore the party")
+    check(not trail.is_empty() and game.wren_path==trail,"Keep the companion path between floors")
+    for site in ["hedge","raid"]:
+        game.route.arrive(game.route.journey.sites[site],0)
+        key(KEY_E)
+    resume()
+    check(game.story.scene=="raid" and game.story.tile==1 and "Kestrel" in game.story.line,"Resume the correct kidnapping")
+    game._process(.5)
+    key(KEY_E)
+    check(not game.story.visible and not game.route.has_partner(),"Resume the chase")
+
+func binding_and_combat() -> void:
+    var j := game.route.journey
+    for step in j.quests.rescue.steps:
+        if step.id=="search_hollow": break
+        j.complete(step)
+    game.route.travel(j.HOLLOW)
+    var oak: Vector2 = j.sites.moss+Vector2(8,24)
+    game.route.arrive(oak,4)
+    game.refresh()
+    for beat in ["search_hollow","wear_amulet"]:
+        key(KEY_E)
+        for n in 7: game._process(.05)
+        resume()
+        check(game.route.ritual()==beat and is_equal_approx(game.route.action_time,.35),"Gesture resumes without reward")
+        for n in 70:
+            if game.route.action=="": break
+            game._process(.05)
+    j = game.route.journey
+    check(j.bound() and j.clasp==oak and j.day.minutes==0.,"Binding happened once")
+    game.route.arrive(j.sites.cover,0)
+    key(KEY_E)
+    game.route.arrive(Route.STANCES.pack,0)
+    key(KEY_E)
+    for n in 30: game._process(.05)
+    resume()
+    check(game.route.action=="pack" and "pack" not in game.route.discoveries,"Keep unfinished search")
+    for n in 65: game._process(.05)
+    j = game.route.journey
+    j.learning.examine("camp_caps_inspect")
+    j.learning.drills = 1
+    game.route.arrive(Vector2(2444,1360),2)
+    game.route.upper = true
+    var count := j.logbook.size()
+    resume()
+    j = game.route.journey
+    check(game.route.upper and game.route.can_stand(game.route.point,true),"Continue on the high deck")
+    check(j.learning.fungi==1 and j.learning.drills==1 and j.tracking()==1 and j.logbook.size()==count,"Skills, memory and journal")
+    game.route.arrive(Route.Gate.STAND,0)
+    key(KEY_E)
+    key(KEY_E)
+    tap(game.hud.method_box(2).get_center())
+    game._process(3.36)
+    var before := game.route.duel
+    var time := j.day.minutes
+    resume()
+    j = game.route.journey
+    var after := game.route.duel
+    check(after and j.day.hp==4 and after.health==before.health and after.time==before.time and after.landed==before.landed,"Resume combat between blows")
+    check(j.exchanges.sentry==2 and j.learning.sword==2 and j.day.minutes==time,"No practice or time duplication")
+    game._process(6.)
+    resume()
+    check(game.route.journey.day.hp==0 and game.route.journey.day.ending!="","Death survives exit")
+    key(KEY_E)
+    resume()
+    j = game.route.journey
+    check(j.learning.loops==1 and j.learning.sword==4 and j.learning.fungi==1 and j.day.hp==6,"Waking carries practice exactly once")
+    check(j.day.anchored and game.route.point==oak and "pack" not in j.facts and j.current("rescue").id=="hide","Bound instead of orchard")
+    for step in j.quests.rescue.steps:
+        if step.id=="path_open": break
+        if step.id not in j.facts: j.complete(step)
+    game.route.arrive(Route.Gate.STAND,0)
+    key(KEY_E)
+    key(KEY_E)
+    game._process(.04)
+    resume()
+    check(game.route.gate and game.route.pending.id=="path_open","Gate crossing resumed")
+    for n in 130: game._process(.075)
+    check(game.route.journey.area=="forest_path","Crossing reaches the forest")
+    resume()
+    check(game.route.journey.area=="forest_path" and game.route.journey.visited.has(j.HOLLOW),"Visits and destination restored")
+
+func recovery() -> void:
+    var s := game.saves
+    game.checkpoint()
+    game.free()
+    var bad := FileAccess.open(s.slot(s.generation),FileAccess.WRITE)
+    bad.store_8(1)
+    bad.close()
+    launch()
+    check(game.saves.message!="" and game.saves.generation==s.generation-1,"Torn write falls back to previous generation")
+    key(KEY_ENTER)
+    check(game.playing and game.route.journey.area=="forest_path","Recovery is playable")
+    launch()
+    key(KEY_LEFT)
+    key(KEY_ENTER)
+    key(KEY_RIGHT)
+    key(KEY_ENTER)
+    key(KEY_ENTER)
+    launch()
+    check(game.story.summary.name=="Kestrel" and game.route.journey.learning.loops==0 and game.route.journey.facts.is_empty(),"Confirmed New Game starts clean")
+    game.free()
+    for n in 2:
+        var file := FileAccess.open(s.slot(n),FileAccess.WRITE)
+        file.store_buffer(PackedByteArray([1,2,3]))
+        file.close()
+    launch()
+    check(game.story.summary.is_empty() and game.story.warning!="","No invalid Continue when both copies are bad")
+    game.free()
+    # A newer game must not be silently overwritten or make a new run unsavable.
+    var payload := var_to_bytes({"version":Save.VERSION+1,"generation":21})
+    var newer := FileAccess.open(s.slot(21),FileAccess.WRITE)
+    newer.store_buffer(Save.checksum(payload))
+    newer.store_buffer(payload)
+    newer.close()
+    launch()
+    key(KEY_ENTER)
+    check(game.story.scene=="replace" and game.saves.incompatible,"Require confirmation for an incompatible slot")
+    key(KEY_ESCAPE)
+    check(s.read_slot(s.slot(21)).generation==21,"Cancel keeps the newer save intact")
+    key(KEY_ENTER)
+    key(KEY_RIGHT)
+    key(KEY_ENTER)
+    key(KEY_ENTER)
+    check(not game.saves.incompatible and game.saves.generation==22,"Save a confirmed replacement")
+    launch()
+    check(game.story.summary.name=="Kestrel" and game.story.selected==1,"Replacement supports Continue")
+    game.free()
+    for n in 2: DirAccess.remove_absolute(s.slot(n))
+
+func run() -> void:
+    title_and_party()
+    if not errors: binding_and_combat()
+    recovery()
+    print("Autosave checks: ",checks,", failures: ",errors)
+    quit(1 if errors else 0)
