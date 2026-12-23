@@ -95,11 +95,37 @@ func run() -> void:
         var delta := difference(lit,dark,Rect2i(281,136,30,34))
         print("Local light ",i," average channel change ",snappedf(delta,.1))
         check(delta>4.0,"Local light reaches surrounding terrain")
+    verify_cascade()
     verify_flow()
     await verify_spray()
     await verify_water()
     print("Lighting failures: ",errors)
     quit(1 if errors else 0)
+
+func verify_cascade() -> void:
+    var spray = scene.spray
+    var atlas: Image = spray.falls.texture.get_image()
+    var columns: int = spray.falls.hframes
+    var count: int = spray.Cascade.IMPACT.size()
+    var size := atlas.get_size()/Vector2i(columns,spray.falls.vframes)
+    check(columns*spray.falls.vframes==count,"Every animation frame has a pool impulse")
+    var regions := [Rect2i(65,11,11,7),Rect2i(42,34,22,6),Rect2i(30,46,20,10),Rect2i(23,66,28,58)]
+    var travel := PackedFloat32Array([0.,0.,0.,0.])
+    var last := atlas.get_region(Rect2i(atlas.get_size()-size,size))
+    var seam := PackedFloat32Array()
+    for n in count:
+        var corner := Vector2i(n%columns,floori(float(n)/columns))*size
+        var current := atlas.get_region(Rect2i(corner,size))
+        for i in regions.size():
+            var change := difference(last,current,regions[i])
+            if n==0: seam.append(change)
+            travel[i] += change
+        last = current
+    for i in regions.size():
+        var mean := travel[i]/count
+        print("Cascade region ",i," average step ",mean," wrapping step ",seam[i])
+        check(mean>5. and seam[i]>mean*.2 and seam[i]<mean*1.8,"Inlet, shelf, lip and sheet keep moving through wrap")
+    check(spray.Cascade.IMPACT.min()>0 and spray.Cascade.IMPACT.max()>spray.Cascade.IMPACT.min(),"Continuous, varying outflow")
 
 func verify_flow() -> void:
     var spray = scene.spray
@@ -168,6 +194,7 @@ func verify_spray() -> void:
     scene.route.arrive(Vector2(3104,1118),0)
     var wet_view := await sample(4.)
     check(spray.visible,"Cold Spring activates the cascade")
+    check(spray.falls.frame==0,"The flipbook wraps at four seconds")
     var center := mist_center()
     # Hold the camera, time, base water and all light sources still.
     var light: ShaderMaterial = scene.lighting.material_pass
@@ -194,16 +221,17 @@ func verify_spray() -> void:
     check(difference(no_haze,painted,sheet)<.05,"No terrain in the waterfall")
     check(difference(no_haze,painted,basin)<.05,"No terrain in the pool")
     ground.set_shader_parameter("terrain",source)
-    # Advance only the particle clock. Even with light, airborne drops,
+    # Advance only the flipbook and particle clock. Even with light, airborne drops,
     # the terrain and the foam lines held fixed the whole spring must move.
+    spray.falls.frame = floori(.15*spray.Cascade.FPS)
     for mat in spray.groups: mat.set_shader_parameter("clock",4.15)
     spray.streams.render_target_update_mode = SubViewport.UPDATE_ONCE
     for i in 3: await RenderingServer.frame_post_draw
     var flowing := root.get_texture().get_image()
     var sheet_delta := difference(no_haze,flowing,sheet)
     var pool_delta := difference(no_haze,flowing,basin)
-    print("Particles only, waterfall ",sheet_delta,", pool ",pool_delta)
-    check(sheet_delta>6.,"Waterfall particles descend")
+    print("Flipbook and particles, waterfall ",sheet_delta,", pool ",pool_delta)
+    check(sheet_delta>6.,"The baked waterfall moves")
     check(pool_delta>2.,"The pool moves independently of sunlight")
     check(difference(no_haze,flowing,shore)<.05,"Dry shore stays fixed")
     check(difference(no_haze,flowing,Rect2i(316,168,8,32))<.05,"Water stays behind the hero")
@@ -211,6 +239,7 @@ func verify_spray() -> void:
     light.set_shader_parameter("spray_active",true)
     for time in [0.,1.83,4.15,7.,16.6]:
         await sample(time)
+        check(spray.falls.frame==floori(time*48.)%192,"Waterfall follows the field clock across camera cuts")
         var image: Image = spray.streams.get_texture().get_image()
         var bare := 0
         var leaks := 0
@@ -225,7 +254,7 @@ func verify_spray() -> void:
                 if not wet and alpha>0.: leaks += 1
         print("Coverage ",time," bare ",bare," spill ",leaks," incorrect terrain ",wrong_floor)
         check(wrong_floor==0,"The exported floor has holes only where particles belong")
-        check(bare==0,"Continuous particle cover on both drops, shelf and pool")
+        check(bare==0,"Continuous cover on both drops, shelf and pool")
         check(leaks==0,"No particle surface on the rocks or banks")
     var restored := await sample(4.)
     check(wet_view.get_data()==restored.get_data(),"Returning at the same instant restores the spray")

@@ -20,6 +20,8 @@ const ROCKS := [
     [240,298,246,290,257,287,266,292,269,300,249,302]]
 const FALL := [224,176,225,120,230,88,235,76,246,70,266,73,263,100,261,179]
 const RUN := [238,75,244,65,260,61,283,63,271,71,265,80]
+# Inlet recedes into the shadow behind the upper sill.
+const FEED := [264,51, 268,44, 275,40, 277,36, 290,36, 296,34, 294,40, 289,46, 285,54]
 const UPPER := [260,66,262,51,271,46,288,45,285,67]
 
 func stamp(image: Image,points: Array,ink: Color) -> void:
@@ -40,6 +42,7 @@ func _initialize() -> void:
     stamp(layer,FALL,Color.GREEN)
     stamp(layer,RUN,Color.BLUE)
     stamp(layer,UPPER,Color.BLUE)
+    stamp(layer,FEED,Color.BLUE)
     var mask := layer.duplicate() as Image
     # Feather only the outer edge. Join the ribbons at their full strength.
     for y in range(1,339):

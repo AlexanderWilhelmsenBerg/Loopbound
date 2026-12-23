@@ -63,32 +63,7 @@ void vertex() {
         color+=vec3(.16,.2,.015)*shoal*b*b;
         axis=normalize(vec2(1.,.17*sin(phase+t*.72)+.55*v.x*v.y));
         color+=vec3(.08,.23,.24)*smoothstep(.16,.79,length(v));
-    } else if(kind==1 || kind==2) {
-        // Evenly stagger births in every lane. Let each particle travel
-        // beyond the plunge line before recycling it at the top.
-        bool upper=kind==2;
-        float period=upper?.358:.66;
-        float age=fract(seed.y+t/period)*period;
-        float fall=57.*age+305.*age*age;
-        float speed=57.+610.*age;
-        float bend=upper ? 3. : 7.;
-        p.x+=bend*exp(-fall*.051)+.6*sin(phase+age*9.);
-        p.y=(upper?39.:68.)+fall;
-        float lane=.5+.5*sin(seed.x*360.*.68+.34*sin(phase+age*8.));
-        float current=.56*lane+.27*a+.17*b;
-        radius=vec2(1.45+b*.47,speed*(upper?.047:.035)+1.3);
-        axis=normalize(vec2(1.,.051*bend*exp(-fall*.051)));
-        color=mix(vec3(.085,.32,.43),vec3(.47,.78,.86),smoothstep(.19,.68,current));
-        color=mix(color,vec3(.94,1.,.96),.88*smoothstep(.63,.92,current));
-        color+=vec3(.32,.32,.26)*(1.-smoothstep(3.,24.,fall));
-        color+=vec3(.32,.37,.35)*step(.91,b);
-    } else if(kind==3) {
-        // The ledge turns the current across the screen between the drops.
-        float u=fract(seed.x+t*.89);
-        p=vec2(290.-64.*u,54.+24.*seed.y+8.*u);
-        radius=vec2(8.+a*3.,4.5);
-        color=mix(vec3(.015,.31,.4),vec3(.76,.99,.94),.3*a+.58*b);
-    } else if(kind==4) {
+    } else if(kind==1) {
         // Foam combs separate into the left and right return currents.
         float u=fract(seed.y+t/(1.35+.87*a));
         vec2 source=vec2(190.+86.*seed.x,182.+26.*b);
@@ -98,7 +73,7 @@ void vertex() {
         radius=vec2(1.+b*1.6+2.6*length(motion),.6+.86*a);
         color=mix(vec3(.18,.72,.81),vec3(.86,1.,1.),a);
         opacity=(.18+.43*b)*(1.-smoothstep(.26,1.,u))*smoothstep(0.,.08,u);
-    } else if(kind==5) {
+    } else if(kind==2) {
         // Aerated water and short-lived bubbles at the impact.
         float u=fract(seed.y+t/(.42+.52*a));
         float angle=seed.x*6.28318;
@@ -108,7 +83,7 @@ void vertex() {
         radius=vec2(2.+5.*b,1.4+2.*a);
         color=mix(vec3(.25,.69,.8),vec3(.97,1.,1.),a);
         opacity=(1.-smoothstep(.44,1.,u))*.83;
-    } else if(kind==6) {
+    } else if(kind==3) {
         // Flecks of light travel with the outer current and fade away.
         float u=fract(seed.y+t/(1.7+a));
         p=stream(vec2(34.+290.*seed.x,170.+141.*b),126.*u);
@@ -123,8 +98,8 @@ void vertex() {
     point=p+axis*shift.x+vec2(-axis.y,axis.x)*shift.y;
     VERTEX=point;
     pigment=vec4(color,opacity);
-    if(kind==7) {
-        // Hand-drawn foam lines and ballistic highlights use this same mask.
+    if(kind==4) {
+        // Drifting foam lines use this same mask.
         point+=vec2(241.,180.);
         local=vec2(0.);
         pigment=COLOR;
@@ -149,18 +124,7 @@ void fragment() {
         col.rgb+=vec3(.49,.58,.39)*(.19+.5*shallow)*smoothstep(1.21,1.95,vein);
         col.rgb+=vec3(.11,.22,.18)*step(.73,bend)*(.18+shallow*.2);
         col.a=1.-smoothstep(.45,1.,d);
-    } else if(kind<=3) {
-        if(kind==1 && mask.g<=0.) discard;
-        if(kind==2 && (mask.b<=0. || point.y>61.)) discard;
-        if(kind==3 && (mask.b<=0. || point.y<61.)) discard;
-        float light=sin(4.*local.y+local.x*2.)+.74*sin(8.*local.y);
-        col.rgb*=.75+.25*max(mask.g,mask.b);
-        col.rgb*=.96+.09*light;
-        col.rgb+=vec3(.13,.19,.21)*step(1.12,light);
-        if(kind==1) col.rgb+=vec3(.32,.42,.39)*smoothstep(151.,181.,point.y);
-        col.rgb+=vec3(.15,.19,.18)*step(.65,local.x)*step(-.52,local.y);
-        col.a=1.-smoothstep(.74,1.,d);
-    } else if(kind==7) {
+    } else if(kind==4) {
         if(mask.r+mask.g+mask.b<=0.) discard;
     } else {
         if(mask.r+mask.g<=0.) discard;

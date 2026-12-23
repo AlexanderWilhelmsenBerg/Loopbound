@@ -1,13 +1,12 @@
 extends Node2D
-## Cold Spring. The field clock drives the ballistic drops and the pool's
-## fixed-step shallow-water simulation. The terrain remains transparent.
+## One baked stream from the inlet through impact. The pool, surface
+## foam, wind and airborne spray still react to the field clock.
 const IMPACT := Vector2(3141,960)
 const EXTENT := Vector2(224,144)
 const BOUNDS := Rect2(IMPACT-EXTENT,2.*EXTENT)
 const GRAVITY := 610.
-const DROP := 100.
-const INLET := 57.
-const FALL_TIME := (sqrt(INLET*INLET+2.*GRAVITY*DROP)-INLET)/GRAVITY
+const Cascade := preload("res://field/water/cascade.gd")
+const FALLS := preload("res://field/water/cascade.png")
 const STREAMS := 76
 const FOAM := 96
 const PUFFS := 62
@@ -18,11 +17,12 @@ var clock := -1.
 const SURFACE := preload("res://field/water/spring.png")
 const TOP_LEFT := Vector2(2900,780)
 const PARTICLES := preload("res://field/water/spring_particles.gdshader")
-enum Layer { POOL, DROP_MAIN, DROP_HIGH, LEDGE, CRESTS, WHITEWATER, GLINTS, INK }
+enum Layer { POOL, CRESTS, WHITEWATER, GLINTS, INK }
 var groups: Array[ShaderMaterial] = []
 var water_clock := -1.
 var surface := SURFACE.get_image()
 var flow := preload("res://field/water/spring_flow.gd").new(surface,IMPACT-TOP_LEFT)
+var falls := Sprite2D.new()
 var streams := SubViewport.new()
 var ink := Node2D.new()
 var water: ShaderMaterial
@@ -47,20 +47,26 @@ func setup(material_pass: ShaderMaterial,ground: ShaderMaterial) -> void:
         var seed := seeds[STREAMS+i]
         flow.add_foam(IMPACT-TOP_LEFT+Vector2((seed.x-.5)*56.,3.+seed.y*12.),seed)
 
-    # All the water in the mask comes from this transparent particle pass.
+    # One nearest-filtered atlas at native resolution. Its translucent
+    # trailing foam overlaps the moving pool below the whitewater.
     streams.size = surface.get_size()
     streams.disable_3d = true
     streams.transparent_bg = true
     streams.render_target_update_mode = SubViewport.UPDATE_DISABLED
     add_child(streams)
     emit_group(Layer.POOL,73,57,random)
-    emit_group(Layer.DROP_MAIN,49,30,random)
-    emit_group(Layer.DROP_HIGH,39,15,random)
-    emit_group(Layer.LEDGE,15,10,random)
     emit_group(Layer.CRESTS,34,8,random)
     emit_group(Layer.WHITEWATER,28,7,random)
     emit_group(Layer.GLINTS,48,14,random)
+    falls.texture = FALLS
+    falls.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+    falls.centered = false
+    falls.hframes = Cascade.COLUMNS
+    falls.vframes = floori(float(Cascade.IMPACT.size())/Cascade.COLUMNS)
+    falls.position = Cascade.ORIGIN
+    streams.add_child(falls)
     streams.add_child(ink)
+    ink.z_index = 1
     ink.material = particle_material(Layer.INK)
     ink.position = IMPACT-TOP_LEFT
     ink.draw.connect(draw_streams)
@@ -112,14 +118,12 @@ func emit_group(kind: Layer,cols: int,rows: int,random: RandomNumberGenerator) -
             Layer.POOL:
                 u = (31.+(x+.2+.6*random.randf())*4.)/streams.size.x
                 v = (154.+(y+.2+.6*random.randf())*3.)/streams.size.y
-            Layer.DROP_MAIN: u = (218.+x)/streams.size.x
-            Layer.DROP_HIGH: u = (251.+x)/streams.size.x
-            Layer.LEDGE: u = (x+.5+.42*sin(y*8.))/cols
             Layer.WHITEWATER, Layer.GLINTS: v = (y+random.randf())/rows
         particles.set_instance_transform_2d(i,Transform2D.IDENTITY)
         particles.set_instance_custom_data(i,Color(u,v,random.randf(),random.randf()))
     var mat := particle_material(kind)
     groups.append(mat)
+    batch.z_index = 0 if kind==Layer.POOL else 1
     batch.material = mat
     batch.multimesh = particles
     streams.add_child(batch)
@@ -153,6 +157,7 @@ func update_spring(t: float,view: Rect2,hollow: bool,field: bool,rings: PackedVe
     flow.advance(t,rings,TOP_LEFT)
     water_clock = t
     clock = t
+    falls.frame = posmod(floori(t*Cascade.FPS+.00001),Cascade.IMPACT.size())
     for mat in groups:
         mat.set_shader_parameter("clock",t)
     streams.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -189,21 +194,13 @@ func draw_mist() -> void:
 func wet(p: Vector2) -> bool:
     return surface.get_pixelv(Vector2i(IMPACT-TOP_LEFT+p.round())).r>.3
 
-func cascade(seed: Vector4,falling: bool) -> void:
+func rebound(seed: Vector4) -> void:
     var lift := 57.+seed.z*139.
     var airtime := 2.*lift/GRAVITY
-    var age := fposmod(clock+seed.w*2.,FALL_TIME+airtime)
+    var age := fposmod(clock+seed.w*2.,.49+airtime)
+    if age>=airtime: return
     var x := 31.*(seed.x-.5)
     var z := (seed.y-.5)*9.
-    if falling!=(age<FALL_TIME): return
-    if falling:
-        var speed := INLET+GRAVITY*age
-        var depth := INLET*age+.5*GRAVITY*age*age
-        var p := Vector2(x+5.*(1.-depth/DROP),depth+z-DROP)
-        var streak := Vector2(2. if seed.z>.8 else 1.,roundf(speed*(.009+.019*seed.w)))
-        ink.draw_rect(Rect2(p.round()-Vector2(0,streak.y),streak),Color(SPRAY,.35+.51*seed.y))
-        return
-    age-=FALL_TIME
     var speed_x := (seed.x-.5)*138.+(seed.w-.5)*110.
     var base := Vector2(x+speed_x*age,z+age*(6.+seed.y*24.))
     var height := age*(lift-.5*GRAVITY*age)
@@ -235,10 +232,9 @@ func floating_foam(i: int) -> void:
 
 func draw_streams() -> void:
     for i in FOAM: floating_foam(i)
-    for i in STREAMS: cascade(seeds[i],true)
 
 func _draw() -> void:
-    for i in STREAMS: cascade(seeds[i],false)
+    for i in STREAMS: rebound(seeds[i])
     for i in PUFFS:
         var seed := seeds[STREAMS+FOAM+i]
         var u := fposmod(clock/(1.1+seed.z*1.3)+seed.y,1.)

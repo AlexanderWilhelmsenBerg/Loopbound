@@ -29,7 +29,7 @@ The game saves on important actions, every six seconds while exploring, every se
 
 The first local format stores data in `user://hollow-0.sav` and `user://hollow-1.sav`. These are alternating copies of one journey. A size limit, checksum and version check precede restoring the selected generation. The reader accepts version 1 without companion trail or heading, and refuses to overwrite an incompatible save automatically. New serialized fields need old-record defaults or a versioned migration. Previews use independent state. The autosave test uses disposable paths.
 
-[Watch the Cold Spring currents](../../art-previews/hollow/field/flow/Cold-Spring.mp4) or [compare with the previous particle water](../../art-previews/hollow/field/flow/Flow-comparison.mp4). Both recordings use identical camera positions, actions and time.
+[Watch the new waterfall at 48 fps](../../art-previews/hollow/field/falls/Cascade.mp4), [see the full game view](../../art-previews/hollow/field/falls/Cold-Spring.mp4) or [compare it with the previous drops](../../art-previews/hollow/field/falls/Falls-comparison.mp4). The close-up crosses the loop boundary at 2 and 6 seconds.
 
 [Watch Cold Spring before and after the particle pass](../../art-previews/hollow/field/spray/Cold-Spring.mp4). Both views use the same Godot camera and field time. The first two shots frame the waterfall for inspection. At 11.5 seconds the game camera shows the flask interaction, followed by a wide shot in moonlight.
 
@@ -266,15 +266,21 @@ The outdoor field camera softens the near and far edges by up to one native pixe
 
 The four large maps and both optional clearings have [current maps](field/water) at one sample per four ground pixels. Red and green encode the velocity vector and blue controls foam at falls and obstructions. The [water shader](field/water/current.gdshaderinc) crossfades two moving samples to avoid stretched textures. Four temporary rings share the scenery clock and disappear on travel. Only the original water mask can display them. Small trail paintings retain their existing surface animation. Collision, the quest clock and saves are unchanged.
 
-[Cold Spring spray](field/water/spring_spray.gd) uses the scenery clock for gravity-driven water, ballistic splashes, outward foam and rising mist. Gusts move the smaller droplets farther than the heavy spray. A 224 × 144 density texture lets the [lighting pass](field/field_light.gdshader) scatter the current sun or moon through the moving plume. Airborne spray runs only around Cold Spring in the normal field view. If the waterfall moves, realign the impact point, lip height and spray bounds with the painting. The particle effect never changes the water mask or the game state.
+[Cold Spring spray](field/water/spring_spray.gd) uses the scenery clock for the waterfall flipbook, ballistic splashes, drifting foam and rising mist. Gusts move the smaller droplets farther than the heavy spray. A 224 × 144 density texture lets the [lighting pass](field/field_light.gdshader) scatter the current sun or moon through the moving plume. Airborne spray runs only around Cold Spring in the normal field view. If the waterfall moves, realign the impact point, lip height and spray bounds with the painting. The particle effect never changes the water mask or the game state.
 
-At Cold Spring the waterfall and pool are transparent cutouts in the exported floor. The [particle shader](field/water/spring_particles.gdshader) draws overlapping moving parcels, accelerating streams, the ledge, crests, whitewater and glints into a 360 × 340 viewport. The [terrain pass](field/water/spring.gdshaderinc) reads the particles directly inside the cutout and applies flask ripples and reflections to the pool. The overview and nearby journal map use the same particles. The surface sleeps off camera.
+At Cold Spring the inlet, shelf, waterfall and pool are transparent cutouts in the exported floor. The [offline particle simulation](../../art-source/hollow/field/bake-cascade.mjs) follows one continuous stream over a curved channel. It models gravity, pressure, viscosity and drag in two dimensions. The inlet repeats every four seconds. The baker discards a warm-up cycle and blends an extra 36 frames of flowing water across the loop boundary. It exports a [1536 × 1920 image](field/water/cascade.png) containing 192 frames at 48 fps and [matching impact values](field/water/cascade.gd). Only these outputs ship. The uncompressed RGBA texture uses 11.25 MiB.
 
-The [pool simulation](field/water/spring_flow.gd) runs a linear shallow-water model at 30 steps per second on a 50 × 42 grid. The spring mask closes the faces along rocks and banks. A pulsing jet adds momentum at the base of the falls and drives two return currents. Foam follows the flow. Dipping the flask pushes nearby water outward, and the resulting waves reflect from the shore. The particle and reflection passes read velocity and height from the same grid. The small contact ring is drawn separately.
+Godot reads a 96 × 160 frame from the sheet, with trailing foam overlapping live pool particles. The [terrain pass](field/water/spring.gdshaderinc) reads the composite and applies flask ripples and reflections to the pool. The overview and nearby journal map use the same water. The surface sleeps off camera.
+
+The [pool simulation](field/water/spring_flow.gd) runs a linear shallow-water model at 30 steps per second on a 50 × 42 grid. The spring mask closes the faces along rocks and banks. The pool samples the baked impact curve to drive the jet at the foot of the falls and two return currents. Foam follows the flow. Dipping the flask pushes nearby water outward, and the resulting waves reflect from the shore. The particle and reflection passes read velocity and height from the same grid. The small contact ring is drawn separately.
 
 The grid models surface motion only. It has no effect on pathfinding, water levels, time costs or saves. A long camera cut or rewind rebuilds the previous 24 ticks to bound the cost of returning to Cold Spring. The lighting checks exercise wave propagation, damping, blocked faces, conservation of volume, frame-rate independence and the flask interaction.
 
-The [water mask](field/water/spring.png) marks the pool, main drop and upper shelves in red, green and blue. To change the shoreline, edit [bake-spring.gd](../../art-source/hollow/field/bake-spring.gd), export the full forest floor from the original Aseprite layers and rerun the cutout step below. The baker removes the water pixels from the game texture and writes the matching mask, leaving the original art, walking mask and heights intact. If the falls move, realign the particle lanes and spray origin too.
+The [water mask](field/water/spring.png) marks the pool, main drop and upper shelves in red, green and blue. To change the shoreline, edit [bake-spring.gd](../../art-source/hollow/field/bake-spring.gd), export the full forest floor from the original Aseprite layers and rerun the cutout step below. The baker removes the water pixels from the game texture and writes the matching mask, leaving the original art, walking mask and heights intact. If the falls move, realign the channel projection in the baker and the spray origin too. To regenerate just the animation, run the following from the repository root with Node.js 22 or newer and FFmpeg on PATH, then reimport the game. Keep both generated files together.
+
+```sh
+node art-source/hollow/field/bake-cascade.mjs games/hollow/field/water
+```
 
 After changing riverbanks, waterfall placements, relief or the tree atlas, update the centre lines and spray zones in the [map baker](../../art-source/hollow/field/bake-currents.gd) as needed. Run from the repository root with Godot 4.8 and commit the resulting PNGs with their import settings.
 
@@ -296,6 +302,7 @@ Open [Hollow.aseprite](../../art-source/hollow/field/Hollow.aseprite) at 100%. T
 ```sh
 aseprite -b --script-param source=/repo/art-source/hollow/field/Hollow.aseprite --script-param out=/repo/games/hollow/field --script /repo/art-source/hollow/field/export-forest.lua
 godot --headless --path /repo/games/hollow --script /repo/art-source/hollow/field/bake-spring.gd
+node /repo/art-source/hollow/field/bake-cascade.mjs /repo/games/hollow/field/water
 godot --headless --path games/hollow --import
 godot --headless --path games/hollow --script res://field/verify_field.gd
 godot --path games/hollow --resolution 640x360 --script res://field/verify_light.gd
@@ -320,10 +327,11 @@ The game includes the exported files. Only rebuild the underpainting after editi
 godot --headless --path games/hollow --script /repo/art-source/hollow/field/bake.gd -- /repo/art-source/hollow/field /scratch /scratch
 aseprite -b --script-param source=/repo/art-source/hollow/field/Hollow.aseprite --script-param out=/repo/games/hollow/field --script-param refresh=/scratch --script /repo/art-source/hollow/field/export-forest.lua
 godot --headless --path /repo/games/hollow --script /repo/art-source/hollow/field/bake-spring.gd
+node /repo/art-source/hollow/field/bake-cascade.mjs /repo/games/hollow/field/water
 cp /scratch/surfaces.png /repo/games/hollow/field/surfaces.png
 ```
 
-The headless check walks the collision grid from camp and inside the court, exercises both heights of the crossing, tests the gates and simulates keyboard and touch movement. It follows all 19 trails in both directions and runs a continuous eight-way circuit through the main landmarks. The lighting check and capture command need a display driver. The lighting check compares fixed poses under moving sunlight, isolates each local light and verifies the freeze control, HUD, focus, canopy lighting, currents, foam, spray, wind-driven mist and interactions at Cold Spring and Creek Ford. The lighting check also substitutes solid magenta terrain to catch any bleed into the spring and checks particle coverage against every pixel of the cutout at five instants. The capture command saves 18 camera views including both interactions and a map overview.
+The headless check walks the collision grid from camp and inside the court, exercises both heights of the crossing, tests the gates and simulates keyboard and touch movement. It follows all 19 trails in both directions and runs a continuous eight-way circuit through the main landmarks. The lighting check and capture command need a display driver. The lighting check compares fixed poses under moving sunlight, isolates each local light and verifies the freeze control, HUD, focus, canopy lighting, currents, foam, spray, wind-driven mist and interactions at Cold Spring and Creek Ford. The lighting check also substitutes solid magenta terrain to catch any bleed into the spring and checks coverage against every pixel of the cutout at five instants. It compares the final transition with the average frame change through the inlet, shelf, lip and lower drop. The capture command saves 18 camera views including both interactions and a map overview.
 
 ---
 

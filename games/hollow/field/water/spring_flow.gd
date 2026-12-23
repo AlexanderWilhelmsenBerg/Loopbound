@@ -2,6 +2,7 @@ extends RefCounted
 ## Linear shallow water in the spring's local pixel coordinates. Each wet
 ## cell stores its height and shares its east and south fluxes with neighbours.
 ## The shorter vertical pitch accounts for the oblique field camera.
+const Cascade := preload("res://field/water/cascade.gd")
 const STEP := Vector2(6,4)
 const ORIGIN := Vector2(28,160)
 const WIDTH := 50
@@ -63,7 +64,10 @@ func step(waterfall: bool) -> void:
     if waterfall:
         var t := float(tick)/HZ
         var sway := Vector2(sin(t*3.7),cos(t*5.4))*.49
-        var power := 1.+.33*sin(10.1*t)+.22*sin(14.3*t)
+        # Resample the actual incoming momentum onto the fixed simulation clock.
+        var phase := fposmod(t*Cascade.FPS,Cascade.IMPACT.size())
+        var index := floori(phase)
+        var power := lerpf(Cascade.IMPACT[index],Cascade.IMPACT[(index+1)%Cascade.IMPACT.size()],phase-index)*.001
         for n in jets.size():
             var i := jets[n]
             flux[i] += thrust[n]*faces[i]*(power+sway.dot(pulse[n]))
