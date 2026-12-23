@@ -126,11 +126,27 @@ func verify_spray() -> void:
     var no_haze := root.get_texture().get_image()
     check(difference(wet_view,no_haze,Rect2i(265,0,132,82))>1.,"Light catches airborne mist")
     check(difference(wet_view,no_haze,Rect2i(302,151,34,68))<.05,"Mist keeps the traveller clear")
+    var ground: ShaderMaterial = scene.land.paint
     spray.hide()
+    ground.set_shader_parameter("stream_box",Vector4(0,0,1,1))
     for i in 3: await RenderingServer.frame_post_draw
     var no_drops := root.get_texture().get_image()
     check(difference(no_haze,no_drops,Rect2i(326,0,60,52))>.6,"Water accelerates over the lip")
     check(difference(no_haze,no_drops,Rect2i(296,52,108,38))>.4,"Impact particles spread across the pool")
+    # With both particle groups removed, move just the water clock. A
+    # static painting with moving particles must fail this comparison.
+    ground.set_shader_parameter("clock",4.15)
+    for i in 3: await RenderingServer.frame_post_draw
+    var flowing := root.get_texture().get_image()
+    var sheet_delta := difference(no_drops,flowing,Rect2i(344,2,26,34))
+    var pool_delta := difference(no_drops,flowing,Rect2i(263,88,96,44))
+    print("Water only, waterfall ",sheet_delta,", pool ",pool_delta)
+    check(sheet_delta>6.,"Water descends even with falling particles disabled")
+    check(pool_delta>3.,"The pool moves independently of foam and sunlight")
+    check(difference(no_drops,flowing,Rect2i(266,191,117,48))<.05,"Dry shore stays fixed")
+    # The corners around the hero's hair show the pool behind the sprite.
+    check(difference(no_drops,flowing,Rect2i(316,168,8,32))<.05,"Water stays behind the hero")
+    check(difference(no_drops,flowing,Rect2i(398,113,8,5))<.05,"The exposed boulder stays still")
     var restored := await sample(4.)
     check(wet_view.get_data()==restored.get_data(),"Returning at the same instant restores the spray")
     await sample(7.)
@@ -181,7 +197,7 @@ func verify_water() -> void:
     scene.route.arrive(Vector2(2073,1028),2)
     scene.refresh()
     check(land.next_ring==0 and land.rings[0]==Vector4.ZERO,"Travel clears the pool")
-    check(not scene.spray.visible,"Travel stops Cold Spring particles")
+    check(not scene.spray.visible and not land.paint.get_shader_parameter("spring_active"),"Travel stops the spring layer")
     scene.hud.stick = Vector2(.55,0)
     for i in 40: scene.advance_field(1./30.)
     check(scene.route.point.x>2095,"The quest opens the path to the ford")

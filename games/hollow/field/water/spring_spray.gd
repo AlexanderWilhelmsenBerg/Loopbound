@@ -15,15 +15,21 @@ const SPRAY := Color(.79,.98,1.)
 const CREST := Color(.98,1.,.98)
 
 var clock := -1.
-var surface: Image
+const SURFACE := preload("res://field/water/spring.png")
+const TOP_LEFT := Vector2(2900,780)
+const INK_ORIGIN := Vector2(88,120)
+var surface := SURFACE.get_image()
+var streams := SubViewport.new()
+var ink := Node2D.new()
+var water: ShaderMaterial
 var seeds := PackedVector4Array()
 var density := SubViewport.new()
 var cloud := Node2D.new()
 var kernel := GradientTexture2D.new()
 var light: ShaderMaterial
 
-func setup(material_pass: ShaderMaterial,mask: Image) -> void:
-    surface = mask
+func setup(material_pass: ShaderMaterial,ground: ShaderMaterial) -> void:
+    water = ground
     light = material_pass
     position = IMPACT
     z_index = -1
@@ -32,6 +38,17 @@ func setup(material_pass: ShaderMaterial,mask: Image) -> void:
     random.seed = 6341
     for i in STREAMS+FOAM+PUFFS:
         seeds.append(Vector4(random.randf(),random.randf(),random.randf(),random.randf()))
+
+    # Deposit entrained bubbles and falling streaks behind the moving
+    # surface. The rebounding drops and windblown mist stay in free air.
+    streams.size = Vector2i(176,180)
+    streams.disable_3d = true
+    streams.transparent_bg = true
+    streams.render_target_update_mode = SubViewport.UPDATE_DISABLED
+    add_child(streams)
+    streams.add_child(ink)
+    ink.position = INK_ORIGIN
+    ink.draw.connect(draw_streams)
 
     # Deposit expanding parcels into a small transparent density map. The
     # existing lighting pass illuminates the accumulated mist only once.
@@ -58,10 +75,17 @@ func update_spring(t: float,view: Rect2,field: bool) -> void:
     if active!=visible:
         visible = active
         light.set_shader_parameter("spray_active",active)
+        if active:
+            water.set_shader_parameter("spring_mask",SURFACE)
+            water.set_shader_parameter("stream_ink",streams.get_texture())
+            water.set_shader_parameter("stream_box",Vector4(IMPACT.x-INK_ORIGIN.x,IMPACT.y-INK_ORIGIN.y,streams.size.x,streams.size.y))
+        water.set_shader_parameter("spring_active",active)
         clock = -1.
     if not active or clock==t: return
     clock = t
     density.render_target_update_mode = SubViewport.UPDATE_ONCE
+    streams.render_target_update_mode = SubViewport.UPDATE_ONCE
+    ink.queue_redraw()
     cloud.queue_redraw()
     queue_redraw()
 
@@ -90,20 +114,21 @@ func draw_mist() -> void:
         cloud.draw_texture_rect(kernel,Rect2(p-r,2.*r),false,Color(1,1,1,alpha))
 
 func wet(p: Vector2) -> bool:
-    return surface.get_pixelv(Vector2i(IMPACT+p.round())).g>.7
+    return surface.get_pixelv(Vector2i(IMPACT-TOP_LEFT+p.round())).r>.3
 
-func cascade(seed: Vector4) -> void:
+func cascade(seed: Vector4,falling: bool) -> void:
     var lift := 57.+seed.z*139.
     var airtime := 2.*lift/GRAVITY
     var age := fposmod(clock+seed.w*2.,FALL_TIME+airtime)
     var x := 31.*(seed.x-.5)
     var z := (seed.y-.5)*9.
-    if age<FALL_TIME:
+    if falling!=(age<FALL_TIME): return
+    if falling:
         var speed := INLET+GRAVITY*age
         var depth := INLET*age+.5*GRAVITY*age*age
         var p := Vector2(x+5.*(1.-depth/DROP),depth+z-DROP)
         var streak := Vector2(2. if seed.z>.8 else 1.,roundf(speed*(.009+.019*seed.w)))
-        draw_rect(Rect2(p.round()-Vector2(0,streak.y),streak),Color(SPRAY,.35+.51*seed.y))
+        ink.draw_rect(Rect2(p.round()-Vector2(0,streak.y),streak),Color(SPRAY,.35+.51*seed.y))
         return
     age-=FALL_TIME
     var speed_x := (seed.x-.5)*138.+(seed.w-.5)*110.
@@ -131,17 +156,20 @@ func floating_foam(seed: Vector4) -> void:
     var tail := Vector2(-direction.y,direction.x)*w
     tail.y*=.56
     if not wet(p+tail): return
-    draw_line(p.round()+Vector2.DOWN,(p+tail).round()+Vector2.DOWN,Color(.11,.52,.64,.65*a),1.)
-    draw_line(p.round(),(p+tail).round(),Color(CREST,.93*a),1.)
+    ink.draw_line(p.round()+Vector2.DOWN,(p+tail).round()+Vector2.DOWN,Color(.11,.52,.64,.65*a),1.)
+    ink.draw_line(p.round(),(p+tail).round(),Color(CREST,.93*a),1.)
     if seed.x>.28:
-        draw_rect(Rect2((p+Vector2(1,-1)).round(),Vector2(2,1)),Color(SPRAY,.79*a))
+        ink.draw_rect(Rect2((p+Vector2(1,-1)).round(),Vector2(2,1)),Color(SPRAY,.79*a))
     if seed.z>.48:
         var flake := p+tail*1.5+direction*2.
-        if wet(flake): draw_rect(Rect2(flake.round(),Vector2.ONE),Color(CREST,.84*a))
+        if wet(flake): ink.draw_rect(Rect2(flake.round(),Vector2.ONE),Color(CREST,.84*a))
+
+func draw_streams() -> void:
+    for i in FOAM: floating_foam(seeds[STREAMS+i])
+    for i in STREAMS: cascade(seeds[i],true)
 
 func _draw() -> void:
-    for i in FOAM: floating_foam(seeds[STREAMS+i])
-    for i in STREAMS: cascade(seeds[i])
+    for i in STREAMS: cascade(seeds[i],false)
     for i in PUFFS:
         var seed := seeds[STREAMS+FOAM+i]
         var u := fposmod(clock/(1.1+seed.z*1.3)+seed.y,1.)

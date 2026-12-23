@@ -83,7 +83,7 @@ func _ready() -> void:
     add_child(land)
     add_child(lighting)
     add_child(spray)
-    spray.setup(lighting.material_pass,route.mask)
+    spray.setup(lighting.material_pass,land.paint)
     birds.z_index = 8
     add_child(birds)
     rail.front = true

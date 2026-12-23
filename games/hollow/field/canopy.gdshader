@@ -49,8 +49,13 @@ void fragment(){
     vec2 mask;
     vec3 col=read_floor(UV,mask);
     float t=clock;
+    vec3 layers=vec3(0.);
+    if(hollow && spring_active && covers(vec4(2900.,780.,360.,340.),xy)) {
+        layers=spring_channels(xy);
+        mask.x=step(.01,layers.r+layers.g+layers.b);
+    }
     if(mask.x>.7) {
-        col=water(col,xy);
+        col=water(col,xy,layers);
     } else if (mask.y>.4) {
         vec2 clump=floor(xy/vec2(9.,7.));
         float phase=grain(clump)*6.283;
@@ -63,5 +68,7 @@ void fragment(){
             if(other.y>.35) col=mix(col,displaced,.78);
         }
     }
-    ALBEDO=mask.x>.7?reflected(col,xy):grade(col);
+    // A horizon reflection belongs on the pool, never across the falling sheet.
+    if(layers.g+layers.b>0.) ALBEDO=col;
+    else ALBEDO=mask.x>.7?reflected(col,xy):grade(col);
 }

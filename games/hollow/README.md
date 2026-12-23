@@ -29,6 +29,8 @@ The game saves on important actions, every six seconds while exploring, every se
 
 The first local format stores data in `user://hollow-0.sav` and `user://hollow-1.sav`. These are alternating copies of one journey. A size limit, checksum and version check precede restoring the selected generation. The reader accepts version 1 without companion trail or heading, and refuses to overwrite an incompatible save automatically. New serialized fields need old-record defaults or a versioned migration. Previews use independent state. The autosave test uses disposable paths.
 
+[Watch the new water surface](../../art-previews/hollow/field/surface/Cold-Spring.mp4) or [compare it with the particle build](../../art-previews/hollow/field/surface/Surface-comparison.mp4). The two recordings use identical cameras, game time and actions.
+
 [Watch Cold Spring before and after the particle pass](../../art-previews/hollow/field/spray/Cold-Spring.mp4). Both views use the same Godot camera and field time. The first two shots frame the waterfall for inspection. At 11.5 seconds the game camera shows the flask interaction, followed by a wide shot in moonlight.
 
 [Watch the currents, footfalls and mist](../../art-previews/hollow/field/riverlight/Riverlight.mp4) or [compare daylight and moonlight](../../art-previews/hollow/field/riverlight/README.md). Fill both flasks at Cold Spring and run across Creek Ford to see the surface react.
@@ -265,6 +267,10 @@ The outdoor field camera softens the near and far edges by up to one native pixe
 The four large maps and both optional clearings have [current maps](field/water) at one sample per four ground pixels. Red and green encode the velocity vector and blue controls foam at falls and obstructions. The [water shader](field/water/current.gdshaderinc) crossfades two moving samples to avoid stretched textures. Four temporary rings share the scenery clock and disappear on travel. Only the original water mask can display them. Small trail paintings retain their existing surface animation. Collision, the quest clock and saves are unchanged.
 
 [Cold Spring spray](field/water/spring_spray.gd) uses the scenery clock for gravity-driven water, ballistic splashes, outward foam and rising mist. Gusts move the smaller droplets farther than the heavy spray. A 224 × 144 density texture lets the [lighting pass](field/field_light.gdshader) scatter the current sun or moon through the moving plume. The simulation runs only around Cold Spring in the normal field view. If the waterfall moves, realign the impact point, lip height and spray bounds with the painting. The particle effect never changes the water mask or the game state.
+
+At Cold Spring the [moving surface](field/water/spring.gdshaderinc) sits over the illustration, falling streaks and small bubbles. A 176 × 180 transparent viewport holds those particles. The splash and airborne mist remain in front. Two overlapping strips of original waterfall detail move according to the fall time. Travelling wave crests and refracted light cross the pool. The reflection stays on the pool. This experiment only runs in the field view near Cold Spring.
+
+The [optical mask](field/water/spring.png) fills the gaps around painted highlights. Red, green and blue mark the pool, main drop and upper shelves. To move these edges, change the contours in [bake-spring.gd](../../art-source/hollow/field/bake-spring.gd), then run `godot --headless --path games/hollow --script ../../art-source/hollow/field/bake-spring.gd` and reimport. This leaves the walking mask and terrain heights intact.
 
 After changing riverbanks, waterfall placements, relief or the tree atlas, update the centre lines and spray zones in the [map baker](../../art-source/hollow/field/bake-currents.gd) as needed. Run from the repository root with Godot 4.8 and commit the resulting PNGs with their import settings.
 

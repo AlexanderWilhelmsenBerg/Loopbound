@@ -29,7 +29,9 @@ vec2 streaks(vec2 p,vec2 v,float phase) {
     return vec2(swell(q/vec2(12.,5.)),swell(q/vec2(4.,2.5)));
 }
 
-vec3 water(vec3 paint,vec2 p) {
+#include "res://field/water/spring.gdshaderinc"
+
+vec3 water(vec3 paint,vec2 p,vec3 layers) {
     vec3 data=current_at(p);
     vec2 v=data.rg*2.-1.;
     float speed=length(v);
@@ -51,12 +53,25 @@ vec3 water(vec3 paint,vec2 p) {
         slip+=d/max(radius,1.)*ripple*3.;
         light+=ripple;
     }
-    vec2 other;
-    vec3 shifted=read_floor((p+.5+round(slip))/size_px,other);
-    vec3 col=other.x>.7 ? shifted : paint;
     float foam=smoothstep(.76,.96,crest+data.b*.42)*smoothstep(.04,.52,data.b);
-    float sparkle=smoothstep(.73,.9,crest+.13*wave);
-    col=mix(col,vec3(.85,.98,1.),foam*.87);
-    col+=vec3(.48,.84,.86)*(.41*sparkle+.15*(crest-.5)+.61*max(0.,light));
+    vec3 col;
+    if(layers.g+layers.b>0.) {
+        vec3 sheet=curtain(paint,p,layers.b>0.);
+        if(p.y>944.) {
+            float impact=smoothstep(944.,956.,p.y+5.*(crest-.5));
+            sheet=mix(sheet,pool_surface(paint,p,v,slip,crest,foam),impact);
+        }
+        col=mix(paint,sheet,layers.g+layers.b);
+    } else if(layers.r>0.) {
+        col=mix(paint,pool_surface(paint,p,v,slip,crest,foam),layers.r);
+    } else {
+        vec2 other;
+        vec3 shifted=read_floor((p+.5+round(slip))/size_px,other);
+        col=other.x>.7 ? shifted : paint;
+        float sparkle=smoothstep(.73,.9,crest+.13*wave);
+        col=mix(col,vec3(.85,.98,1.),foam*.87);
+        col+=vec3(.48,.84,.86)*(.41*sparkle+.15*(crest-.5));
+    }
+    col+=vec3(.48,.84,.86)*.61*max(0.,light);
     return col*(1.+.43*min(light,0.));
 }
