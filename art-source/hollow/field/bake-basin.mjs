@@ -1,7 +1,6 @@
 // Cold Spring • finite volume shallow-water fill at the native map resolution.
 // Run with Node and FFmpeg after the optical mask and cascade have been baked.
 import {execFileSync} from "node:child_process";
-import {readFileSync} from "node:fs";
 import {join} from "node:path";
 const dir=process.argv[2] ?? "games/hollow/field/water";
 const {sin,cos,min,max,abs,floor,round,sqrt}=Math;
@@ -200,76 +199,16 @@ for(const i of visible) {
   gravel.set([color>>16,(color>>>8)&255,color&255,255],(i-offset)*4);
 }
 
-// Linear gravity waves on the settled basin. Reflect at each solid
-// face by coupling only open neighbours. Drive three parts of the
-// plunge with staggered samples from the cascade's actual discharge.
-// Only the moving band near the shore needs to be stored.
-const impact=JSON.parse(readFileSync(join(dir,"cascade.gd"),"utf8").split("const IMPACT := ")[1]);
-const poolIds=Int32Array.from(visible.filter(i=>type[i]===1));
-const shore=[], jets=[];
-const setback=array();
-for(let k=0;k<visible.length;k++) {
-  const i=visible[k];
+// Store the shore distance in bed alpha. The moving edge itself comes
+// from Godot's live water field. Opaque texels are always deep.
+for(const i of visible) {
   if(type[i]!==1) continue;
-  const x=i%W,y=floor(i/W)-above;
-  let dist=10;
+  const y=floor(i/W)-above;
+  if(y<172) continue;
+  let distance=10;
   for(let b=-7;b<=7;b++) for(let a=-9;a<=9;a++) {
-    if(!type[i+b*W+a]) dist=min(dist,sqrt(a*a+2.1*b*b));
+    if(!type[i+b*W+a]) distance=min(distance,sqrt(a*a+2.1*b*b));
   }
-  if(dist<9 && y>=172) {
-    setback[i]=dist;
-    shore.push({i,k,energy:0});
-  }
-  for(let j=-1;j<=1;j++) {
-    const r=((x-241-j*13)/6)**2+((y-182-2*j)/3.5)**2;
-    if(r<7) jets.push({i,j,weight:Math.exp(-r)});
-  }
+  if(distance<9) gravel[4*(i-offset)+3]=round(distance*26);
 }
-const height=array(), impulse=array(), neighbourCount=new Uint8Array(N);
-for(const i of poolIds) for(const d of neighbours) if(type[i+d]===1) neighbourCount[i]++;
-const hz=240, period=hz*8, poses=120, stepSize=period/poses;
-const frames=new Float32Array((poses+15)*shore.length);
-for(let t=0;t<period*2+15*stepSize;t++) {
-  const theta=t*2*Math.PI/period;
-  for(const {i,j,weight} of jets) {
-    const force=impact[(floor(t/5)+impact.length+7*j)%impact.length]/1000-1;
-    impulse[i]+=weight*(force+.13*sin(13*theta+j*2)+.08*cos(23*theta-3*j));
-  }
-  for(let n=0;n<poolIds.length;n++) {
-    const i=poolIds[n];
-    const lap=height[i+1]+height[i-1]+height[i-W]+height[i+W]-neighbourCount[i]*height[i];
-    // Courant 0.48. The submerged outlet absorbs part of the returning wave.
-    impulse[i]=.995*impulse[i]+.48*.48*lap;
-  }
-  for(const i of outlet) impulse[i]*=.91;
-  for(let n=0;n<poolIds.length;n++) {
-    const i=poolIds[n];
-    height[i]+=impulse[i];
-  }
-  if(t>=period && t%stepSize===0) {
-    let mean=0;
-    for(const i of poolIds) mean+=height[i]/poolIds.length;
-    const frame=(t-period)/stepSize;
-    for(let q=0;q<shore.length;q++) {
-      const {i}=shore[q], value=height[i]-mean;
-      frames[frame*shore.length+q]=value;
-      if(frame<poses) shore[q].energy+=value*value/poses;
-    }
-  }
-}
-const waves=Buffer.alloc(1920*1920,128);
-for(let q=0;q<shore.length;q++) {
-  const {i,k,energy}=shore[q];
-  if(!(energy>0 && Number.isFinite(energy))) throw Error("Inactive shoreline");
-  for(let f=0;f<poses;f++) {
-    const j=f*shore.length+q;
-    const z=f<15 ? mix(frames[j+poses*shore.length],frames[j],smooth(0,15,f)) : frames[j];
-    const x=192*(f%10)+k%192, y=160*floor(f/10)+floor(k/192);
-    waves[y*1920+x]=round(128+124*Math.tanh(z/(.4+1.42*sqrt(energy))));
-  }
-  // Distance in the bed's alpha channel. Opaque texels are always deep.
-  gravel[4*(i-offset)+3]=round(setback[i]*26);
-}
-console.log("Wash pixels",shore.length);
-save("basin_wash",waves,1920,1920,"gray");
 save("basin_bed",gravel);

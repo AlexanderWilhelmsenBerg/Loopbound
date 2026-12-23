@@ -101,6 +101,7 @@ func run() -> void:
     await verify_fill()
     await verify_shore()
     await verify_spray()
+    await verify_spring_sky()
     await verify_water()
     print("Lighting failures: ",errors)
     quit(1 if errors else 0)
@@ -251,9 +252,12 @@ func verify_shore() -> void:
     var gravel: Image = spray.bed.texture.get_image()
     var moved := 0
     var outside := 0
-    # Advance just the reflected wave field. Keep particles, rays, the
-    # waterfall and the live ripple solver on exactly the same frame.
-    spray.rise.set_shader_parameter("wash_frame",51.)
+    # Give only the shore a later shallow-water field. Hold the rest
+    # of the particles, light and waterfall on the original frame.
+    var surge := preload("res://field/water/spring_flow.gd").new(spray.surface,spray.IMPACT-spray.TOP_LEFT)
+    surge.advance(14.4,[],spray.TOP_LEFT)
+    spray.rise.set_shader_parameter("currents",surge.texture)
+    spray.rise.set_shader_parameter("clock",14.4)
     spray.streams.render_target_update_mode = SubViewport.UPDATE_ONCE
     for i in 3: await RenderingServer.frame_post_draw
     var lap: Image = spray.streams.get_texture().get_image()
@@ -262,6 +266,7 @@ func verify_shore() -> void:
     for i in 3: await RenderingServer.frame_post_draw
     var open: Image = spray.streams.get_texture().get_image()
     spray.bed.show()
+    spray.rise.set_shader_parameter("currents",spray.flow.texture)
     var dark := 0
     for y in range(160,gravel.get_height()):
         for x in gravel.get_width():
@@ -361,6 +366,38 @@ func verify_spray() -> void:
     check(not spray.visible and not light.get_shader_parameter("spray_active"),"No spray in overview")
     check(spray.water_clock==7.,"Overview retains the particle surface")
     scene.overview = false
+
+func verify_spring_sky() -> void:
+    var sky = scene.lighting.sky
+    var position := Vector2(3104,1118)
+    scene.route.arrive(position,0)
+    for time: float in [0.,30.,90.,120.,180.,210.,270.,300.]:
+        var on := await sample(time)
+        var spot: Vector2 = sky.spring_center
+        var overhead: bool = sky.direction.y>.2
+        var night := time>120. and time<300.
+        var offset := Vector2i(spot-scene.lighting.bounds.position)
+        var disc := Rect2i(offset-Vector2i(8,8),Vector2i(16,16))
+        var material: ShaderMaterial = scene.land.paint
+        material.set_shader_parameter("shine",Vector4.ZERO)
+        for i in 3: await RenderingServer.frame_post_draw
+        var off := root.get_texture().get_image()
+        var contrast := difference(on,off,disc)
+        print("Spring sky ",time," center ",spot," contrast ",contrast)
+        if not overhead:
+            check(contrast<.05 and sky.reflection.w==0.,"No disc at the horizon")
+            continue
+        check((sky.sun.y<0.)==night and (sky.reflection.z>.9)==night,"Only the light above the horizon is reflected")
+        check(contrast>18.,"Visible sun and moon on open water")
+        check(difference(on,off,Rect2i(262,197,37,22))<.05,"Reflection stays off the shore")
+        var local := fposmod(time,180.)
+        if local==0.: check(spot.x>3090.,"East before midday or midnight")
+        if local==90.: check(spot.x<3030.,"West after midday or midnight")
+    # The reflection must still cross open water from the west bank.
+    scene.route.arrive(Vector2(2880,970),2)
+    await sample(210.)
+    check(scene.spray.surface.get_pixelv(Vector2i(sky.spring_center-scene.spray.TOP_LEFT)).r>.3,"Moon clears the cliff when viewed from the west")
+    scene.route.arrive(position,0)
 
 func verify_water() -> void:
     var land = scene.land

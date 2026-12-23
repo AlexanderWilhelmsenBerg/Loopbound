@@ -91,4 +91,6 @@ func follow(bounds: Rect2,t: float,sky: RefCounted) -> void:
     tile.position = Vector3(snappedf(p.x,STEP),0,snappedf(p.y,STEP))
     paint.set_shader_parameter("clock",t)
     paint.set_shader_parameter("shine",sky.reflection)
+    if paint.get_shader_parameter("hollow")==true:
+        paint.set_shader_parameter("spring_center",sky.spring_center)
     paint.set_shader_parameter("direction",sky.direction)

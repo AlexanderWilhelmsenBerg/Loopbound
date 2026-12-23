@@ -86,7 +86,8 @@ func setup(material_pass: ShaderMaterial,ground: ShaderMaterial) -> void:
     rise.shader = preload("res://field/water/basin.gdshader")
     rise.set_shader_parameter("basin_cells",CELLS)
     rise.set_shader_parameter("basin_depth",preload("res://field/water/basin_depth.png"))
-    rise.set_shader_parameter("basin_wash",preload("res://field/water/basin_wash.png"))
+    rise.set_shader_parameter("currents",flow.texture)
+    rise.set_shader_parameter("grid",flow.BOX)
     # The waterfall is free to move across the cliff after the lip. Leave
     # rock behind it so that even deep gaps in the curtain reveal stone.
     var cliff := Sprite2D.new()
@@ -192,7 +193,7 @@ func update_spring(t: float,view: Rect2,hollow: bool,field: bool,rings: PackedVe
         return
     if water_clock==t and not changed: return
     rise.set_shader_parameter("seconds",age)
-    rise.set_shader_parameter("wash_frame",fposmod(t,8.)*15.)
+    rise.set_shader_parameter("clock",t)
     water.set_shader_parameter("spring_age",age)
     if water_clock<0.:
         water.set_shader_parameter("spring_mask",SURFACE)

@@ -10,6 +10,7 @@ var dusk := 0.
 var shadow := Vector2.ZERO
 var strength := 0.
 var reflection := Vector4.ZERO
+var spring_center := Vector2.ZERO
 
 func sample(seconds: float,view: Rect2,indoor: bool) -> void:
     var angle := TAU*(seconds/PERIOD+1./6.)
@@ -23,6 +24,10 @@ func sample(seconds: float,view: Rect2,indoor: bool) -> void:
     strength = lerpf(.34,.21,night)*smoothstep(0.,.19,direction.y)
     var glint := view.get_center()+Vector2(158.*direction.x,65.*direction.y-118.)
     reflection = Vector4(glint.x,glint.y,night,smoothstep(.01,.21,direction.y))
+    # Map the same east-to-west arc onto the open strip between the two
+    # spring boulders. Keep some parallax as the player changes banks.
+    var drift := ((glint-Vector2(3070.,950.))*.06).clamp(Vector2(-10,-6),Vector2(10,6))
+    spring_center = Vector2(3070.,1007.)+Vector2(70.*direction.x,17.*direction.y)+drift
     if indoor:
         night = 0.
         dusk = 0.

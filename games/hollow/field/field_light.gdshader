@@ -12,6 +12,7 @@ uniform vec3 sky; // night, twilight, horizontal projection
 uniform vec4 street[8];
 uniform bool overview;
 uniform bool spring;
+uniform vec2 spring_center;
 uniform float mist = 1.0;
 uniform vec2 traveller;
 uniform vec2 partner;
@@ -160,6 +161,14 @@ void fragment() {
         col*=1.-.115*shade_cover*power;
         col+=tint*scatter*.41*power;
         if(spray_active) col=spring_light(col,p,t,gap,vapor,power,tint,clear);
+    }
+    // Canopy shade and night tint should not extinguish a specular
+    // glint. Recover only highlights already present on the water.
+    if(spring && field) {
+        vec2 offset=(p-spring_center)*vec2(1.,.81);
+        float halo=1.-smoothstep(12.,43.,length(offset));
+        float reflected=smoothstep(.75,.95,min(paint.r,paint.g))*halo*(1.-sky.y);
+        col=mix(col,max(col,paint*vec3(1.13,1.06,1.02)),reflected);
     }
     float edge=overview ? 0. : smoothstep(.64,1.42,length(2.*SCREEN_UV-1.));
     // Retain highlight detail in the flowers and fire cores.

@@ -5,9 +5,10 @@ render_mode unshaded;
 // Interpolate in time only. Sampling across the banks would wet the rocks.
 uniform sampler2D basin_cells : filter_nearest, repeat_disable;
 uniform sampler2D basin_depth : filter_nearest, repeat_disable;
-uniform sampler2D basin_wash : filter_nearest, repeat_disable;
+uniform sampler2D currents : filter_linear, repeat_disable;
+uniform vec4 grid;
 uniform float seconds;
-uniform float wash_frame;
+uniform float clock;
 
 ivec2 address(ivec2 slot, int frame) {
     return ivec2(frame%10,frame/10)*ivec2(192,160)+slot;
@@ -32,22 +33,25 @@ vec4 rising(vec3 bed, ivec2 slot) {
     return vec4(color,(1.-wet)*(1.-smoothstep(8.1,9.1,seconds)));
 }
 
-float wave(ivec2 slot, int frame) {
-    return (texelFetch(basin_wash,address(slot,frame%120),0).r*255.-128.)/124.;
-}
-
-vec4 swash(vec4 bed, ivec2 slot, vec2 uv) {
-    // The full basin stays covered even at the trough. Only the thin
-    // leading foam moves inward, by less than one native pixel.
-    int f=int(wash_frame);
-    float a=wave(slot,f);
-    float b=wave(slot,f+1);
-    float z=mix(a,b,fract(wash_frame));
-    float surge=mix(a-wave(slot,f-1+120),b-a,fract(wash_frame));
+vec4 swash(vec4 bed, vec2 uv) {
+    // The same live water heights and velocities move the foam and
+    // reflect the sky. Extend the last wet cell up to the waterline.
+    vec2 at=(uv*vec2(360.,340.)-grid.xy)/grid.zw;
+    vec4 flow=texture(currents,at);
+    float level=(flow.b-.5)/max(.35,flow.a);
+    vec2 speed=(flow.rg-.5)/max(.35,flow.a);
+    // Wind wrinkles the shallow edge locally, including on the far
+    // bank before the plunge's first wave arrives. Advect those small
+    // crests with the same flow that distorts the reflected light.
+    vec2 p=floor(uv*vec2(360.,340.));
+    vec2 q=p+speed*22.;
+    float crosswind=dot(q,vec2(.14,.26))-clock*3.8+sin(q.x*.065+clock*.74);
+    float wind=dot(q,vec2(-.21,.08))+clock*2.6+sin(q.y*.23);
+    float z=clamp(level*4.8+.53*sin(crosswind)+.35*sin(wind),-1.,1.);
+    float surge=clamp(dot(speed,normalize(uv-vec2(.5,.47)))*2.8+.25*cos(crosswind),-.63,.63);
     float shore=bed.a*255./26.;
     float grit=fract(dot(floor(uv*vec2(360.,340.)),vec2(.368,.763)));
     float sand=smoothstep(.61,.85,uv.y);
-    vec2 p=floor(uv*vec2(360.,340.));
     float swirl=sin(p.x*.29+p.y*.23+2.4*z)+.6*cos(p.x*.54-p.y*.64-1.5*z);
     float edge=shore-(.98+.27*sand-.78*z)+.26*(grit-.5)+.25*swirl;
     float rim=1.-smoothstep(.12,1.26,abs(edge));
@@ -63,7 +67,7 @@ void fragment() {
     vec4 front=rising(bed.rgb,slot);
     if(bed.a<.99) {
         float settle=smoothstep(5.9,8.1,seconds);
-        vec4 lap=swash(bed,slot,UV);
+        vec4 lap=swash(bed,UV);
         float w=lap.a*settle;
         float alpha=front.a*(1.-w)+w;
         front=vec4(mix(front.rgb,lap.rgb,w/max(.001,alpha)),alpha);

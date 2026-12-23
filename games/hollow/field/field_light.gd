@@ -60,6 +60,7 @@ func update_light(t: float, view: Rect2, overview: bool, sky_time := -1.) -> voi
     material_pass.set_shader_parameter("street",street)
     var district_lights: Array = LAMPS.get(district,[])
     material_pass.set_shader_parameter("spring",in_hollow)
+    if in_hollow: material_pass.set_shader_parameter("spring_center",sky.spring_center)
     material_pass.set_shader_parameter("exterior",district!="wizard_tower_inner")
     for i in SOURCES.size():
         if not in_hollow:
