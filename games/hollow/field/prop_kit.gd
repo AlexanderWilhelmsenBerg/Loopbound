@@ -115,17 +115,16 @@ func waymark(kind: String) -> void:
         block(-22,35,3,3,17,2,GOLD)
         block(-22,38,3,13,3,2,GOLD)
 
-func roundwood(kind: String) -> void:
-    var keg := kind=="oak-barrel"
-    var r := 13. if keg else 7.
-    var h := 31. if keg else 21.
+func barrel() -> void:
+    var r := 13.
+    var h := 31.
     for i in 12:
         var a := TAU*i/12.
         var turn := Basis(Vector3.UP,a)
         var rim := turn.z*r-Vector3.BACK*r*.65
         cuboid(rim+Vector3.UP*h*.5,Vector3(r*.51,h,3),WOOD[2+i%3],turn)
         for y in [5.,h-5.]:
-            cuboid(rim+turn.z*2+Vector3.UP*y,Vector3((r+2)*.54,3,1.5),IRON if keg else ROPE,turn)
+            cuboid(rim+turn.z*2+Vector3.UP*y,Vector3((r+2)*.54,3,1.5),IRON,turn)
         face(Vector3(0,h,-r*.65),rim+Vector3.UP*h,rim+turn.x*r*.62+Vector3.UP*h,Vector3(0,h,-r*.65),WOOD[4])
     block(0,h,-r*.65,r*1.4,.8,1,WOOD[1])
 
@@ -211,18 +210,19 @@ func grain() -> void:
 func copse(umber: bool) -> void:
     # Dappled cushions follow the ground. The toadstools have separate
     # stalks, gills and three stepped rings of cap colour.
-    for j in 64:
-        var x := rng.randf_range(-23,23)
-        var z := rng.randf_range(-8,8)*(1.-absf(x)*.026)
-        var y := rng.randf_range(1.,4.5)
-        block(x,y*.5,z,rng.randf_range(3.,9.),y,rng.randf_range(3.,7.),
-            [0x354c29,0x506929,0x638435,0x99a72d,0x385d39][j%5])
-        if j%4==0: block(x-1,y,z,2,1,2,0xc1cc51)
+    for j in 39:
+        var x := rng.randf_range(-20.,20.)
+        var z := rng.randf_range(-7.,7.)*(1.-absf(x)*.038)
+        var h := rng.randf_range(.8,2.2)
+        block(x,h*.5,z,rng.randf_range(2.,5.),h,rng.randf_range(2.,4.),
+            [0x354c29,0x506929,0x638435,0x385d39][j%4])
+        if j%5==0: block(x-1.,h,z,1.6,1.,1.8,0xc1cc51)
     for j in 4:
         var x: float = [-8,6,15,-14][j]
-        var h: float = [12,9,6,5][j]
+        var h: float = [14,10,7,6][j]
         var z: float = [-1,2,3,5][j]
-        block(x,h*.47,z,3,h,3,0xe9c797)
+        block(x,h*.47,z-.4,4.5,h,3,0x4c3033)
+        block(x,h*.47,z+.8,3,h,3,0xffde9d)
         block(x,h-1,z,h*.83,2,h*.77,0xffdeb2)
         for i in 3:
             var w := h*(1.06-i*.25)
@@ -356,7 +356,7 @@ func build(kind: String,span := 0.,step := 0.) -> ArrayMesh:
             for i in 9:
                 block(0,43-i*2,4,2+2*(4-abs(i-4)),2,1,0xffcd58)
         "sign","inn","shield","lantern-post": waymark(kind)
-        "oak-barrel","bollard": roundwood(kind)
+        "oak-barrel": barrel()
         "wheat": grain()
         "outcrop": outcrop()
         "banister": balustrade(span,step)
@@ -402,11 +402,6 @@ func build(kind: String,span := 0.,step := 0.) -> ArrayMesh:
                 block(0,135-j*2,20,w-4,2,1,0x772638)
             for j in 12: block(0,124-j*1.6,22,12+maxi(0,j-7)*2.6,2,2,GOLD)
             block(0,102,22,4,4,2,GOLD)
-        "mooring":
-            for i in 14:
-                var sag := 14.*sin(PI*i/14.)
-                var next := 14.*sin(PI*(i+1)/14.)
-                beam(Vector3(-110+i*15.7,18.-sag,0),Vector3(-110+(i+1)*15.7,18.-next,0),2,2,ROPE)
         "patch":
             for i in 4:
                 var y := 9+i*8
@@ -433,16 +428,6 @@ func build(kind: String,span := 0.,step := 0.) -> ArrayMesh:
                 block(x,48+absf(x)*.18,2,17,23,2,c)
                 block(x,39+absf(x)*.18,3,17,2,1,ROPE)
                 block(x,59+absf(x)*.18,4,3,5,1,WOOD[2])
-        "skiff":
-            for i in 19:
-                var x := (i-9)*9
-                var d := 42.-pow(absf(x)/81.,2)*37.
-                block(x,1,0,9,4,d,WOOD[1])
-                for s in [-1,1]:
-                    block(x,7,s*d*.5,10,12,5,WOOD[2])
-                    block(x,13,s*d*.5,10,2,6,WOOD[4])
-            for x in [-38,0,38]: block(x,11,0,10,4,34,WOOD[3])
-            cuboid(Vector3(0,16,0),Vector3(99,2,4),WOOD[4],Basis(Vector3.UP,.34))
         _: push_error("Missing prop "+kind)
     st.index()
     return st.commit()

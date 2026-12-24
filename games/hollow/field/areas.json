@@ -99,7 +99,7 @@
               [39,2011,1162,2139,1319,2200,1450,2295,1848],
               [33,2792,1148,2988,1036,3134,1091,3201,1358,3196,1780,3060,2064,2990,2189]],
     "sites": {"sema":[1752,2023],"maren":[610,2044],"bess":[943,2236],"orren":[1183,1989],"poll":[1788,2355],"serah":[1230,1659],"quarryman":[1728,2591],"watchkeeper":[1447,1668],"miller":[496,2357],"mill_road":[505,2626],"quarry_road":[2222,2574],"witch_road":[218,2226],"bell_road":[2250,2176],"patient":[525,2065],"market":[1112,2384],"repair":[801,1780],"harvest":[510,475],"tavern":[2048,2030],
-              "nell":[782,960],"tavi":[1756,3064],"ada":[2132,2056],"ivo":[388,3125],"rue":[2512,2378],"garran":[1970,1671]},
+              "nell":[782,960],"tavi":[1756,3064],"ada":[2132,2056],"ivo":[366,3104],"rue":[2512,2378],"garran":[1970,1671]},
     "observations": {
       "nell": {"verb":"Talk to Nell","note":"“One for bread, two for seed.” Nell rubs a kernel between finger and thumb. “You can go hungry eating next spring.”"},
       "tavi": {"verb":"Talk to Tavi","note":"Tavi hums to the bay. “She’ll stand all day for my sister’s brush. Wish she’d do the same for me.”"},

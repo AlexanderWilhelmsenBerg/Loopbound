@@ -1,6 +1,8 @@
 extends RefCounted
 ## Only stage props within a margin of the camera. Keep the immutable heel
 ## list indexed by district and cell, and reuse geometry between instances.
+const Quay := preload("res://field/quay.gd")
+const DOCK := ["pier","bollard","mooring","skiff"]
 const Kit := preload("res://field/prop_kit.gd")
 const SHADER := preload("res://field/scenery.gdshader")
 const ATLAS := preload("res://field/places/uprights.png")
@@ -20,7 +22,7 @@ func setup(parent: SubViewport,key: String,mask: Texture2D) -> void:
     parent.add_child(root)
     props = plan.fields.get(key,[]).duplicate()
     preload("res://field/woodland.gd").detail(key,props)
-    for mode in 3:
+    for mode in 4:
         var paint := ShaderMaterial.new()
         paint.shader = SHADER
         paint.set_shader_parameter("cards",ATLAS)
@@ -30,6 +32,7 @@ func setup(parent: SubViewport,key: String,mask: Texture2D) -> void:
             paint.set_shader_parameter("field_size",mask.get_size())
         paint.set_shader_parameter("cutout",mode==1)
         paint.set_shader_parameter("wheat",mode==2)
+        paint.set_shader_parameter("quay",mode==3)
         materials.append(paint)
     for i in props.size():
         var a: Array = props[i]
@@ -63,17 +66,28 @@ func recognise_caps(rank: int) -> void:
 func spawn(i: int) -> MeshInstance3D:
     var a: Array = props[i]
     var kind: String = a[0]
-    var name := kind+str(a[3])+":"+str(a[4]) if kind in ["rail","banister"] else kind
+    var name := kind+str(a[3])+":"+str(a[4]) if kind in ["rail","banister","pier"] else kind
+    if kind=="bollard": name+=str(a[3])
     var upright: bool = plan.atlas.has(kind)
     if not meshes.has(name):
-        if upright: meshes[name] = card(kind)
+        if kind in DOCK:
+            meshes[name] = Quay.new().assemble(a)
+        elif upright: meshes[name] = card(kind)
         elif kind in ["rail","banister"]: meshes[name] = kit.build(kind,a[3],a[4])
         else: meshes[name] = kit.build(kind)
     var node := MeshInstance3D.new()
     node.mesh = meshes[name]
     node.material_override = materials[1 if upright else (2 if kind=="wheat" else 0)]
     node.position = Vector3(a[1],0,a[2])
-    if upright:
+    if kind in DOCK:
+        node.material_override = materials[3]
+        # Shear the upright axis while keeping the entire deck on the
+        # registered ground plane. A pan must never slide a board off a boot.
+        node.basis = Basis(Vector3.RIGHT,Vector3(0,.42,-.84),Vector3.BACK)
+        if kind=="skiff":
+            node.basis = Basis(Vector3.RIGHT,Vector3(0,.62,-.76),Vector3.BACK)*Basis(Vector3.UP,a[4])
+            node.scale *= a[3]
+    elif upright:
         node.rotation.x = -1.42
         node.scale = Vector3(-a[3] if a[6] else a[3],a[4],1.)
     else:
@@ -119,7 +133,9 @@ func follow(bounds: Rect2,t: float,direction: Vector2,night: float) -> void:
 func behind(feet: Vector2) -> bool:
     for i in live:
         var a: Array = props[i]
+        if a[0]=="pier": continue
         var dy: float = a[2]-feet.y
+        if a[0]=="bollard" and dy>17.: continue
         if dy<=1. or dy>260.: continue
         if absf(a[1]-feet.x)>165.: continue
         var box: AABB = live[i].transform*live[i].get_aabb()
@@ -133,7 +149,22 @@ func shadows(canvas: Node2D,bounds: Rect2,sun: Vector2,opacity: float) -> void:
         var p := Vector2(a[1],a[2])
         if not bounds.grow(185).has_point(p): continue
         var kind: String = a[0]
-        if plan.atlas.has(kind):
+        if kind=="pier":
+            var size := Vector2(a[3],a[4])
+            if size.x>size.y:
+                var south := p+Vector2(-size.x*.5,size.y*.5)
+                var end := south+Vector2(size.x,0)
+                var drop := Vector2(0,24)+sun*12.
+                canvas.draw_colored_polygon(PackedVector2Array([south,end,end+drop,south+drop]),Color(.042,.073,.12,.41))
+        elif kind=="bollard":
+            canvas.draw_line(p,p+sun*21.,tint,14.)
+            if a[3]>20.:
+                var toe := p+Vector2(0,a[3]*.84)
+                canvas.draw_line(toe-Vector2(10,0),toe+Vector2(12,0),Color(.06,.13,.19,.74),4.)
+        elif kind=="skiff":
+            var axis := Vector2(54.,0.).rotated(-a[4])*float(a[3])
+            canvas.draw_line(p-axis,p+axis,Color(.03,.07,.15,.55),20.,true)
+        elif plan.atlas.has(kind):
             var uv: Array = plan.atlas[kind]
             canvas.draw_set_transform_matrix(Transform2D(Vector2(-1 if a[6] else 1,0),-sun,p))
             canvas.draw_texture_rect_region(ATLAS,Rect2(-a[3]*.5,-a[5],a[3],a[4]),Rect2(uv[0],uv[1],uv[2],uv[3]),tint)
@@ -143,7 +174,7 @@ func shadows(canvas: Node2D,bounds: Rect2,sun: Vector2,opacity: float) -> void:
             var v := sun*29.
             canvas.draw_line(p-delta+v,p+delta+v,tint,5.)
             for end in [p-delta,p+delta]: canvas.draw_line(end,end+v,tint,7.)
-        elif kind!="wheat" and kind!="skiff":
+        elif kind!="wheat":
             var box: AABB = live[i].get_aabb()
             if kind=="outcrop": box.size *= live[i].scale.abs()
             var u := Vector2(box.size.x*.49,0)

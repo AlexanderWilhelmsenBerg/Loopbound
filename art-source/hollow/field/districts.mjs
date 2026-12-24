@@ -131,6 +131,8 @@ function bake(key,area,journal=false){
     return 1750+sin(y*.012)*72+(y-1490)*.26;
   }
   function channel(y){return orchard?93+sin(y*.022)*8:town?47+6*sin((y-1344)*.017)+125*clamp((y-2804)/210):70;}
+  // Preserve the natural shore even after the crossing and quays are laid.
+  const bankEdge=new Uint8Array(W*H);
   const grass=town?summer:camp?meadow:autumn;
   for(let y=0;y<H;y++){
     const ry=river(y),rw=channel(y);
@@ -156,6 +158,7 @@ function bake(key,area,journal=false){
       if(edge<10)color=mix(shade,color,.16+.84*clamp((edge+116)/126));
       color=light(color,.91+.09*scatter+.09*broad+.055*rand());
       const bank=abs(x-ry)-rw+tuft*7+grain*2;
+      if(bank<14 && (!camp || y>1490))bankEdge[n]=1;
       if(bank<30 && (!camp || y>1490)){
         if(bank<0){
           const ripples=noise(x,y*5,24);
@@ -348,10 +351,27 @@ function bake(key,area,journal=false){
   }
   // Groundcover at the edge of the woods. Cut sprays from the same source
   // crowns so the hedgerows and the canopy share a pixel scale.
-  function scrub(x,y,w,autumnBush=false){
+  // Include the whole projected clump, wind allowance, and a margin
+  // on the shore. Centre-only tests let a hedge straddle a winding bank.
+  const margins=[];
+  function dryVerge(x,y,w,h){
+    const left=floor(x-w/2)-3,right=ceil(x+w/2)+3,top=y-h-3;
+    if(top<0 || left<0 || right>=W || y+4>=H)return false;
+    for(let b=top;b<=y+4;b++) for(let n=b*W+left;n<=b*W+right;n++){
+      if(bankEdge[n] || road[n]>-3)return false;
+    }
+    return true;
+  }
+  function scrub(x,y,w,autumnBush=false,scattered=false){
     const id="crown"+int(0,8);
     const src=pieces[id];
     const tone=autumnBush?gold:fern;
+    if(!dryVerge(x,y,w,ceil(w*.5)))return;
+    if(scattered){
+      // Retain groups but leave breathing room between their centres.
+      if(margins.some(([a,b,d])=>abs(a-x)<(w+d)*.27 && abs(b-y)<(w+d)*.14))return;
+      margins.push([x,y,w]);
+    }
     if(!journal){
       const card=cutout("hedge-"+id+(autumnBush?"-gold":""),80,40,(i,j)=>{
         const dx=i-40,dy=j-39;
@@ -382,8 +402,12 @@ function bake(key,area,journal=false){
   for(let i=0;i<W*H/1330;i++){
     const x=int(40,W-41),y=int(35,H-1),n=y*W+x;
     if(verge[n]>-19 || open[n]<-95 || (mask[n]>>8&255)===255)continue;
-    if(rand()<.12)prop("stone-rubble-cone",x,y,int(43,81)*.01,.5,.16);
-    else scrub(x,y,int(37,90),rand()<.21);
+    if(rand()<.12){
+      const size=int(43,81)*.01;
+      const rubble=pieces["stone-rubble-cone"];
+      if(dryVerge(x,y,ceil(rubble.w*size),ceil(rubble.h*size)))
+        prop("stone-rubble-cone",x,y,size,.5,.16);
+    }else scrub(x,y,int(37,90),rand()<.21,true);
   }
   function house(name,x,y,z=2){prop("new-"+name,x,y,z,.88,.42);}
   function lantern(x,y){prop("lantern-post",x,y,1.7,.32,.11);}
@@ -562,10 +586,15 @@ function bake(key,area,journal=false){
       oval(1188,2764,7,8,cream);oval(1188,2770,10,1,cream);oval(1188,2773,2,2,cream);
     }]);
     fence(451,521,2884);fence(793,1066,2884);fence(1310,1970,2884);
-    // The planks replace water all the way down to the shoe mask.
-    for(const [x1,x2,y1,y2] of [[445,660,3036,3302],[234,468,3064,3146],[312,466,3206,3263]]){
+    // Pier tops and the shoe mask share their exact bounds. Keep the river
+    // flowing below the 3D decks. Only the journal needs flat timber ink.
+    const north=[241,316,389,451], south=[319,385,451];
+    for(const [x1,x2,y1,y2,bents] of [[445,660,3036,3302,[]],[234,444,3064,3146,north],[312,444,3206,3263,south]]){
+      if(!journal)stage.push(["pier",(x1+x2+1)/2,(y1+y2+1)/2,x2-x1+1,y2-y1+1,bents]);
       for(let y=y1;y<=y2;y++)for(let x=x1;x<=x2;x++){
         const wide=x2-x1>y2-y1,u=wide?x:y,v=wide?y:x,n=y*W+x;
+        mask[n]=rgb(255,(mask[n]>>8)&255,0);
+        if(!journal)continue;
         const board=(u+3)%13;
         const edge=y===y2||x===x1;
         const grain=noise(u*1.8,v*.17,3)+noise(u*4,v*.31,6)*.34;
@@ -573,14 +602,18 @@ function bake(key,area,journal=false){
         const seam=(v+floor(u/13)*91)%153;
         pixels[n]=edge||!board||stud||!seam?trunk[0]:board==1?trunk[5]:
           light(stone[3],.75+.19*noise(floor(u/13),v*.12,2)+.10*noise(x,y,4)+.1*grain+(seam===1?.22:0));
-        mask[n]=rgb(255,0,0);
-      }
-      for(const x of [x1+6,x2-6])for(const y of [y1+4,y2-4]){
-        if(x===654&&y===3040)continue; // Keep the apron below the eastern rail clear.
-        stage.push(["bollard",x,y]);mark(x,y,8,6);
       }
     }
-    stage.push(["skiff",331,3181],["skiff",393,3316]);
+    // Bents flank both jetties. Keep the open side at the foot of the stairs.
+    for(const [xs,ys] of [
+      [north,[3069,3141]],[south,[3211,3258]],
+      [[451],[3041]],[[451,654],[3297]]
+    ])for(const x of xs)for(const y of ys){
+      stage.push(["bollard",x,y,x<445?36:10]);
+      mark(x,y,7,5);
+      if(journal){oval(x,y,7,5,trunk[1]);oval(x,y-4,6,4,trunk[4]);}
+    }
+    stage.push(["mooring",346,3069,north],["skiff",253,3210,.79,-.16],["skiff",348,3323,1,.06]);
     pile(492,3055);pile(530,3224);lantern(462,3131);lantern(449,3265);
     stage.push(["bay",1675,3035],["grey",1869,3029],["hitch",1791,2986]);
     mark(1675,3027,38,15);mark(1869,3021,38,15);mark(1791,2982,80,6);
@@ -615,7 +648,7 @@ function bake(key,area,journal=false){
     }
     stage.push(["wash",2512,2355],["wash",2741,2358],["patch",2543,2345],
       ["patch",2670,2526],["patch",2771,2335],["patch",2481,2537],
-      ["watch",1887,1622],["watch",2017,1622],["mooring",350,3068]);
+      ["watch",1887,1622],["watch",2017,1622]);
     for(const [x,y] of [[2334,2282],[2638,2066],[2288,2778],[2218,2972],[838,2980],[714,3169],[1962,3081],[2120,3404],[827,3439],[2836,2699],[2832,1944],[1513,2940],[1130,3308]])
       tree(x,y,int(0,8),rand()<.4?gold:null,.74);
     sign(2310,2167);sign(718,3026);

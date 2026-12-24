@@ -10,6 +10,7 @@ uniform vec2 cast;
 uniform float night;
 uniform bool cutout;
 uniform bool wheat;
+uniform bool quay;
 varying flat float heel;
 varying float height;
 varying vec2 field;
@@ -36,7 +37,16 @@ void vertex() {
         clip.xy*=root.w/660.;
         POSITION=clip;
     } else {
-        POSITION=PROJECTION_MATRIX*MODELVIEW_MATRIX*vec4(VERTEX,1.);
+        if(quay && UV2.x>1.5) {
+            VERTEX.z+=sin(clock*3.+field.x+VERTEX.x*.2)*.7;
+        } else if(quay && UV2.x>.5) {
+            VERTEX.y+=.85*sin(clock*1.7+field.x)+VERTEX.x*.013*cos(clock*1.4+field.x);
+        }
+        vec4 eye=MODELVIEW_MATRIX*vec4(VERTEX,1.);
+        // The pier sits below separately pitched cargo and shoreline props.
+        // Bias only depth so all boards stay registered to the walking plane.
+        if(quay) eye.xyz*=1.10;
+        POSITION=PROJECTION_MATRIX*eye;
     }
 }
 void fragment(){
@@ -71,7 +81,21 @@ void fragment(){
         float incidence=dot(n,normalize(vec3(-cast.x,cast.y,.7)));
         pigment*=.91+.18*incidence;
         if(wheat) pigment*=.72+.33*smoothstep(12.,36.,height);
-        else {
+        else if(quay) {
+            // Broken wood fibres follow each cut. Short raised pins and
+            // bevels are modelled geometry and keep their own highlights.
+            vec2 cut=UV2.y>.5 ? local.zx : local.xz;
+            vec2 q=floor(cut);
+            float vein=q.x+.32*sin(q.y*.19+q.x*.4)+.9*sin(q.y*.052);
+            float band=sin(vein*2.65+1.1*sin(q.y*.12+vein));
+            float streak=fract(sin(dot(floor(q/vec2(1.,7.)),vec2(7.332,14.11)))*458.72);
+            float grain=(.035*band+.07*(streak-.5))*step(-4.,height);
+            grain-=.13*step(.79,band)*step(.69,streak);
+            pigment*=.96+grain;
+            pigment*=mix(.78,1.,smoothstep(-16.,-1.,height));
+            if(UV2.x>1.5) pigment*=.85+.35*sin(clock*3.9+field.x+local.x*.16);
+            pigment=floor(pigment*39.+.5)/39.;
+        } else {
             // Keep grain attached to the timber when a side comes into view.
             vec3 cell=floor(local);
             float streak=sin(cell.y*7.36+cell.z*.7+sin(cell.x*.21+cell.z)*.68);
