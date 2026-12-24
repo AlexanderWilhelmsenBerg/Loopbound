@@ -161,18 +161,13 @@ func elevation() -> float:
 
 func stride() -> float:
     var clip := motion.clip
-    if clip == "Walk":
-        return 26.0/24
-    if clip == "Run":
-        return 45.0/18
+    if clip in ["WalkStart","Walk","Run"]:
+        return Motion.pace(clip=="Run")
     if clip == Motion.IDLE:
         return 0
     var running := clip.begins_with("Run")
     var f := motion.frame if clip.ends_with("Start") else 11 - motion.frame
-    if f < 0:
-        return 0
-    var power := 4 if running else 2
-    return (7.5 if running else 6.5) * (pow((f + 1) / 12.0,power) - pow(f / 12.0,power))
+    return Motion.reach(running,f+1) - Motion.reach(running,f)
 
 # Use the same boot clearance as free movement when stepping up to a prop.
 # Only build a local detour if the bedroll or rocks block the direct line.
@@ -320,7 +315,7 @@ func tick(dt: float, input: Vector2, run: bool) -> String:
         heading_vector = Vector2.UP.rotated(heading*PI/4)
         desired = "Run" if run else "Walk"
     if motion.request != desired:
-        motion.choose(desired)
+        motion.choose_field(desired)
     accumulator += minf(dt,0.1)
     while accumulator >= 1.0 / Motion.FPS:
         accumulator -= 1.0 / Motion.FPS
@@ -341,7 +336,7 @@ func tick(dt: float, input: Vector2, run: bool) -> String:
         # A planted stop has stationary recovery frames. Never freeze
         # these when input resumes after running into a solid object.
         if not blocked or desired == Motion.IDLE or motion.clip.contains("Stop"):
-            motion.advance()
+            motion.advance_field()
         elif motion.clip == Motion.IDLE:
             blocked = false
     return ""

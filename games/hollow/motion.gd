@@ -48,6 +48,50 @@ func begin(name: String) -> void:
     clip = name
     frame = 0
 
+# Distance from the hips to a planted boot along the authored start/stop.
+static func reach(running: bool, tick: int) -> float:
+    return (7.5 if running else 6.5) * pow(maxf(0, tick / 12.0), 4 if running else 2)
+
+static func pace(running: bool) -> float:
+    return 45.0 / 18 if running else 26.0 / 24
+
+# Field movement may resume during a stop or change gait at heel strike.
+# Match the planted foot unless the feet have already come together.
+func resume_field() -> void:
+    if request not in ["Walk", "Run"] or not clip.contains("Stop"):
+        return
+    var lead := reach(clip.begins_with("Run"), 12 - frame)
+    if lead < 1.0:
+        begin(request + "Start")
+        return
+    var right := clip.ends_with("R")
+    var run := request == "Run"
+    begin(request)
+    # Account for ground already covered while braking.
+    frame = maxi(0, roundi((reach(run, 12) - lead) / pace(run)))
+    if right:
+        frame += CLIPS[request] >> 1
+
+func choose_field(command: String) -> void:
+    choose(command)
+    resume_field()
+
+# The authored first step travels 6.5 pixels on a quadratic curve. Sample
+# the poses nearest six equal distances so the planted foot stays put at
+# normal walking speed. The rig viewer still visits all twelve source cels.
+const FIELD_WALK_START := [5, 7, 8, 10, 11, 12]
+
+func advance_field() -> void:
+    var ticks := 1
+    if clip == "WalkStart":
+        for target in FIELD_WALK_START:
+            if target > frame:
+                ticks = target - frame
+                break
+    for i in ticks:
+        advance()
+    resume_field()
+
 func choose(command: String) -> void:
     request = command
     if clip == IDLE:

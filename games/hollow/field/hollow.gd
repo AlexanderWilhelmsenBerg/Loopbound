@@ -406,8 +406,8 @@ func step_wren() -> void:
         wren_heading = posmod(roundi(delta.angle()/(PI/4))+2,8)
     elif route.motion.request==Motion.IDLE and route.point.distance_to(follower)>4:
         wren_heading = posmod(roundi((route.point-follower).angle()/(PI/4))+2,8)
-    if wren_motion.request!=gait: wren_motion.choose(gait)
-    wren_motion.advance()
+    if wren_motion.request!=gait: wren_motion.choose_field(gait)
+    wren_motion.advance_field()
 
 func resident(at: Vector2,row: int,sheet: Texture2D = PEOPLE_SHEET) -> void:
     # Match the Aseprite holds. Keep the blink brief and offset between neighbours.

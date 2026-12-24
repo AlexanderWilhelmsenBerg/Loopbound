@@ -84,6 +84,35 @@ func prop_actions() -> void:
         and r.action.is_empty(),"Leaving the court does not refill the chest")
     check(not Route.new().discoveries.has("chest"),"Fresh visit starts with a closed chest")
 
+func walk_start() -> void:
+    var r := Route.new()
+    for heading in 8:
+        var direction := Vector2.UP.rotated(heading*PI/4)
+        r.arrive(Route.SPAWN,heading)
+        for tick in 6:
+            r.tick(1./30,direction,false)
+            if tick==0:
+                check((r.point-Route.SPAWN).dot(direction)>.95,"Visible first step in heading "+str(heading))
+        check(r.motion.clip=="Walk" and r.motion.frame==0 and absf(r.point.distance_to(Route.SPAWN)-6.5)<.02,
+            "Reach first heel strike in 200 ms in heading "+str(heading))
+    r.arrive(Route.SPAWN,2)
+    for tick in 12: r.tick(1./60,Vector2.RIGHT,false)
+    for tick in 24: r.tick(1./60,Vector2.ZERO,false)
+    var before := r.point
+    for tick in 2: r.tick(1./60,Vector2.LEFT,false)
+    check(before.x-r.point.x>.95 and r.motion.clip=="WalkStart","Walk again during stationary recovery")
+    for contact in [0,12]:
+        for pause in [1,5,7]:
+            r.arrive(Route.SPAWN,6)
+            for tick in 6+contact: r.tick(1./30,Vector2.LEFT,false)
+            var heel := r.point.x-6.5
+            for tick in pause: r.tick(1./30,Vector2.ZERO,false)
+            check(r.motion.clip==("WalkStopL" if contact==0 else "WalkStopR"),"Stop on the leading heel")
+            r.tick(1./30,Vector2.LEFT,false)
+            var offset: float = (r.motion.frame-contact)*13./12.
+            check(r.motion.clip=="Walk" and absf(r.point.x-6.5+offset-heel)<.55,
+                "Keep the planted foot in place after %d braking ticks"%pause)
+
 func controls() -> void:
     var field := Field.instantiate()
     field.start_at_camp = true
@@ -127,7 +156,7 @@ func controls() -> void:
     check(field.hud.speaker=="kestrel","Kestrel narrates the finished search")
     r.arrive(Route.SPAWN,3)
     Input.action_press("ui_left")
-    for i in 36:
+    for i in 30: # First heel strike followed by one complete stride.
         field._process(1.0/30)
     Input.action_release("ui_left")
     for i in 28:
@@ -140,11 +169,17 @@ func controls() -> void:
     field._unhandled_input(tap)
     var drag := InputEventScreenDrag.new()
     drag.index = 3
+    drag.position = Vector2(82,220)
+    field._unhandled_input(drag)
+    var from_touch := r.point
+    field._process(1.0/30)
+    check(r.point.x-from_touch.x>.95 and r.motion.clip=="WalkStart","Short stick drag walks on the first tick")
     drag.position = Vector2(106,220)
     field._unhandled_input(drag)
-    for i in 21:
+    for i in 20:
         field._process(1.0/30)
-    check(r.motion.clip=="Run" and r.heading==2,"Touch starts eastward run")
+    check(r.motion.clip=="Run" and r.heading==2 and r.point.x-from_touch.x>40,
+        "Pushing the stick farther picks up speed without stopping")
     tap.pressed = false
     field._unhandled_input(tap)
     for i in 28:
@@ -361,6 +396,7 @@ func run() -> void:
     for v in VIEWS:
         check(r.can_stand(Vector2(v[1],v[2]),v[0]=="high"),"Invalid camera stop: "+str(v[0]))
     prop_actions()
+    walk_start()
     controls()
     print("Hollow checks complete. Failures: ",errors)
     quit(1 if errors else 0)
