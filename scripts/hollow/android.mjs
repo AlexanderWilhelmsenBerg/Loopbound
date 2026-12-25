@@ -11,7 +11,7 @@ const apk = "Loopbound-Hollow-Godot.apk";
 const adb = (...args) => execFileSync("adb", args, {timeout:90000,maxBuffer:16000000});
 const shell = (...args) => adb("shell", ...args.map(String)).toString().trim();
 assert.equal(shell("getprop","ro.kernel.qemu"),"1","Require an Android emulator");
-assert.equal(shell("pm","path",app),"","Require a clean emulator");
+assert.equal(shell("pm","list","packages",app),"","Require a clean emulator");
 function screen(name) {
   const bytes = adb("exec-out","screencap","-p");
   writeFileSync("device/"+name+".png",bytes);
@@ -43,7 +43,7 @@ function difference(a,b) {
   return pixelmatch(a.data,b.data,null,a.width,a.height,{threshold:.15,includeAA:true})/(a.width*a.height);
 }
 try {
-  console.log(adb("install",apk).toString());
+  console.log(adb("install",process.env.HOLLOW_PREVIOUS ?? apk).toString());
   const title = await launch(-1);
   const {width,height} = title;
   const s = Math.min(width/640,height/360);
@@ -72,7 +72,7 @@ try {
   console.log("Changed after Continue",delta);
   assert(delta<motion && delta<.2,"Continue should restore the walked position");
   assert(shell("pidof",app),"The game exited");
-  console.log("Touch launch, walk, reinstall and Continue passed");
+  console.log("Touch launch, walk, in-place install and Continue passed");
 } finally {
   writeFileSync("device/logcat.txt",adb("logcat","-d","-t","1000"));
 }

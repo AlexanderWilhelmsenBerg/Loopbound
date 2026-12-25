@@ -13,13 +13,13 @@ Choose **New Game**, then pick **Kestrel** or **Wren** by tapping a portrait, or
 
 ## Android playtest
 
-Download **Loopbound-Hollow-Godot.apk** from the summary of a successful **The Hollow • Godot APK** run on [GitHub Actions](https://github.com/AlexanderWilhelmsenBerg/Loopbound/actions). Sign in to GitHub first. The workflow runs on pushes to the field branch and main when the Godot project or the workflow changes. Artifacts expire after 30 days.
+Download **Loopbound-Hollow-Godot.apk** from the summary of a successful **The Hollow • Godot APK** run on [GitHub Actions](https://github.com/AlexanderWilhelmsenBerg/Loopbound/actions). Sign in to GitHub first. The workflow runs on pushes to the field branch and main when the project, its field artwork, journal source or build scripts change. Artifacts expire after 30 days.
 
 The standalone Android game opens in landscape with **New Game** and **Continue**. Drag on the left to move, tap **A** to interact and use the book at the top right to open Skills. When you reopen the game, Continue shows the saved hero, loop and location.
 
-This build targets ARM64 phones and x86-64 emulators. Its application ID is `com.loopbound.hollow.godot`, separate from the earlier Android prototype and BookWave. Each workflow run signs with a fresh test key. Android may require removing a previous Godot playtest before installing a differently signed build. Removing it deletes its app data.
+This build targets ARM64 phones and x86-64 emulators. Its application ID is `com.loopbound.hollow.godot`, separate from the earlier Android prototype and BookWave. Numbered builds now share a persistent playtest certificate. Install a newer build over the previous one to keep your local save. Earlier temporary-key builds have a different certificate. Uninstalling deletes the save. Keep the old install if you still need its progress.
 
-The [export preset](export_presets.cfg) produces an unsigned package. The [workflow](../../.github/workflows/hollow-godot-apk.yml) uses the official Godot 4.8 templates, aligns the APK, signs it and checks the signature, both native libraries and the field data. No signing key belongs in the repository.
+The [export preset](export_presets.cfg) produces an unsigned package. The [workflow](../../.github/workflows/hollow-godot-apk.yml) uses the official Godot 4.8 templates, aligns the APK, signs it and checks the signature, both native libraries and the field data. The [playtest build guide](../../scripts/hollow/README.md) covers art exports, visual comparisons, emulator checks, signing and Firebase delivery.
 
 ## Continue a journey
 
