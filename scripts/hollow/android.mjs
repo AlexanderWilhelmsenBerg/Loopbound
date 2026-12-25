@@ -15,6 +15,11 @@ assert.equal(shell("pm","list","packages",app),"","Require a clean emulator");
 // Android shows a dimming full-screen tutorial the first time any game opens.
 shell("settings","put","secure","immersive_mode_confirmations","confirmed");
 shell("logcat","-c");
+function installedVersion() {
+  const version = shell("dumpsys","package",app).match(/\bversionCode=(\d+)/);
+  assert(version,"Missing Hollow installation");
+  return Number(version[1]);
+}
 function screen(name) {
   const bytes = adb("exec-out","screencap","-p");
   writeFileSync("device/"+name+".png",bytes);
@@ -47,6 +52,7 @@ function difference(a,b) {
 }
 try {
   console.log(adb("install",process.env.HOLLOW_PREVIOUS ?? apk).toString());
+  const before = installedVersion();
   const title = await launch(-1);
   const {width,height} = title;
   const s = Math.min(width/640,height/360);
@@ -67,6 +73,11 @@ try {
   await wait(2000);
   shell("am","force-stop",app);
   console.log(adb("install","-r",apk).toString());
+  const after = installedVersion();
+  console.log("Installed Android versions",before,"to",after);
+  if (process.env.GITHUB_RUN_NUMBER) assert.equal(after, Number(process.env.GITHUB_RUN_NUMBER));
+  if (process.env.HOLLOW_PREVIOUS) assert(after>before, "Expected an Android version upgrade");
+  else assert.equal(after,before);
   await launch(1);
   tap(116,98);
   await wait(6000);
@@ -77,7 +88,10 @@ try {
   assert(shell("pidof",app),"The game exited");
   const errors = shell("logcat","-d","-s","godot:E");
   assert.doesNotMatch(errors,/Program linking failed|SHADER ERROR|SCRIPT ERROR/i);
+  writeFileSync("device/result.json",JSON.stringify({before,after,motion,delta},null,2)+"\n");
   console.log("Touch launch, walk, in-place install and Continue passed");
 } finally {
-  writeFileSync("device/logcat.txt",adb("logcat","-d","-t","1000"));
+  // A disconnected emulator should not hide the original failure.
+  try { writeFileSync("device/logcat.txt",adb("logcat","-d","-t","1000")); }
+  catch (error) { console.warn("Device log unavailable",error.message); }
 }

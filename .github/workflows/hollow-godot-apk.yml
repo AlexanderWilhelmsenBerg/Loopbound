@@ -236,6 +236,7 @@ jobs:
           grep -F "package: name='com.loopbound.hollow.godot'" "$RUNNER_TEMP/previous.txt"
           version=$(sed -n "s/^package: .*versionCode='\([0-9]*\)'.*/\1/p" "$RUNNER_TEMP/previous.txt")
           [[ "$version" =~ ^[0-9]+$ && "$version" -lt "$GITHUB_RUN_NUMBER" ]]
+          echo "Testing Android version $version to $GITHUB_RUN_NUMBER"
           echo "HOLLOW_PREVIOUS=previous/$APK" >> "$GITHUB_ENV"
       - name: Prepare accelerated Android testing
         run: |
@@ -248,6 +249,7 @@ jobs:
           api-level: 34
           arch: x86_64
           target: default
+          ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu lavapipe -no-snapshot -noaudio -no-boot-anim -camera-back none -skin 720x1280
           script: node scripts/hollow/android.mjs
