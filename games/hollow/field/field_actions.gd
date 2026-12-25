@@ -77,6 +77,10 @@ func update(route: Route, wren: Vector2, together: bool) -> void:
             direction = 7 if target.x<route.point.x else 1
         set_pose(leads[0],route.pending.pose,route.projected(),direction,route.action_time,
             int(route.pending.get("variant",0)),target)
+    elif route.search_duration()>0. and route.action!="pack" and route.ritual()=="":
+        # Study the evidence in place. Write has separate painted cells for both leads.
+        var side := 5 if route.heading>=5 else 3
+        set_pose(leads[0],"Write",route.projected(),side,route.action_time)
     elif writing>0.0 and route.action.is_empty():
         var side := 3 if wren.x>route.point.x else 5
         set_pose(leads[0],"Write",route.projected(),side if together else 3,2.0-writing)

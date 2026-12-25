@@ -76,6 +76,8 @@ func finish(r: Route, id: String, until := "") -> bool:
         check(j.current(id)==step,"Unexpected quest order for "+step.id)
         visit(r,step.site)
         if errors: return false
+        var price := r.price(step.site)
+        var start := j.day.minutes
         var note := r.interact()
         if step.has("trial"):
             var answer := int(step.trial.answer)
@@ -85,7 +87,10 @@ func finish(r: Route, id: String, until := "") -> bool:
         if step.id=="path_open":
             check(note=="" and r.action=="","The west gate needs a choice")
             note = r.interact(0)
-        if step.has("pose") or step.id=="path_open":
+        var searching: bool = step.id in Route.Day.SEARCH and step.id!="pack"
+        if searching:
+            check(r.search_duration()>0. and price>1 and j.day.minutes==start,"Wait before charging "+step.id)
+        if step.has("pose") or step.id=="path_open" or searching:
             var area := j.area
             check(not r.action.is_empty() and note.is_empty(),"Action before reward for "+step.id)
             for i in 400:
@@ -97,12 +102,14 @@ func finish(r: Route, id: String, until := "") -> bool:
             for i in 150:
                 if r.performing(): break
                 r.tick(1./60.,Vector2.ZERO,false)
-            for i in 55: r.tick(.025,Vector2.ZERO,false)
+            for i in roundi(Route.SEARCH_TIME/.05): r.tick(.025,Vector2.ZERO,false)
             check(is_equal_approx(r.search_progress(),.5) and not j.facts.has("pack"),"Halfway through search")
             for i in 100:
                 note = r.tick(.025,Vector2.ZERO,false)
                 if r.action.is_empty(): break
             check(r.search_progress()==0 and r.action.is_empty(),"End of search")
+        if step.id in Route.Day.SEARCH:
+            check(is_equal_approx(j.day.minutes,start+price),"Charge the displayed price once for "+step.id)
         check(not note.is_empty() and step.id in j.facts and j.known(id),"No result for "+step.id+" "+note)
         if step.has("to"):
             check(j.area==step.to and r.can_stand(r.point,false),"Arrival after "+step.id)
@@ -110,6 +117,11 @@ func finish(r: Route, id: String, until := "") -> bool:
         count+=1
     check(j.current(id).is_empty(),"Unfinished "+id)
     return true
+
+func wait_search(field: FieldGame) -> void:
+    for n in 110:
+        if field.route.action.is_empty(): break
+        field._process(.05)
 
 func controls() -> void:
     var field := Field.instantiate()
@@ -140,6 +152,7 @@ func controls() -> void:
     check(not field.hud.journal,"Close journal")
     r.arrive(stands.hedge,0)
     field.interact()
+    wait_search(field)
     r.arrive(stands.raid,0)
     field.interact()
     check(field.story.visible and field.story.scene=="raid" and not field.partner.visible,"The abduction interrupts exploration")
@@ -152,6 +165,7 @@ func controls() -> void:
     for site in ["stile","lane","ford","reeds","to_oak","chain","to_hollow"]:
         r.arrive(stands[site],0)
         field.interact()
+        wait_search(field)
         if site in ["chain","to_hollow"]:
             var beat := "drop" if site=="chain" else "enter_hollow"
             check(field.story.visible and field.story.scene==beat and not field.hud.visible,"See "+beat)
@@ -228,7 +242,11 @@ func play() -> void:
     check(not r.interact().is_empty() and "witness" not in r.discoveries,"Cannot end the ritual without proof")
     for site in ["watch","reed_gap","hoof","chalk_gap"]:
         visit(r,site)
-        check(not r.interact().is_empty() and site in r.discoveries,"Track "+site)
+        var note := r.interact()
+        for i in 60:
+            if r.action.is_empty(): break
+            note = r.tick(.1,Vector2.ZERO,false)
+        check(not note.is_empty() and site in r.discoveries,"Track "+site)
     for id in ["scroll_evocation","scroll_manaControl","scroll_magitek","scroll_transmutation","scroll_manaFusion","rescue"]:
         if not finish(r,id): return
     var j := r.journey
@@ -281,6 +299,7 @@ func wren_story() -> void:
     for site in ["hedge","raid","gate","stile","lane","ford","reeds","to_oak","chain","to_hollow"]:
         r.arrive(stands[site],0)
         field.interact()
+        wait_search(field)
         if site=="raid":
             check(field.story.visible and field.story.tile==1 and "Kestrel" in field.story.line,"Alternate abduction")
             field._unhandled_input(tap)
@@ -302,9 +321,10 @@ func wren_story() -> void:
     for site in ["cover","pack","sentry"]:
         visit(r,site)
         field.interact()
-        for i in 120:
+        for i in 180:
             if r.action.is_empty(): break
             field._process(.05)
+        check(r.action.is_empty(),"Complete before travelling on from "+site)
         if site=="pack": check("Kestrel" in field.hud.message,"Follow the right sleeve")
     r.arrive(Route.Gate.STAND,0)
     field.interact()

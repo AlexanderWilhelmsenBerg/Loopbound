@@ -124,6 +124,9 @@ func fieldwork() -> void:
     for site in ["spring","watch","reed_gap","hoof","chalk_gap"]:
         r.arrive(j.sites[site],0)
         r.interact()
+        for n in 50:
+            if r.action.is_empty(): break
+            r.tick(.1,Vector2.ZERO,false)
     check(j.tracking()==4 and j.revealed("chalk_gap"),"Both learned routes")
     check(r.can_stand(Vector2(2750,940),false),"Walk beneath the parted branches")
     r.arrive(Route.PATCH,0)
@@ -161,6 +164,16 @@ func fieldwork() -> void:
     j.day.minutes = j.day.LIMIT-2.
     r.interact(0)
     check(j.learning.sword==0 and not j.day.ending.is_empty(),"No last-second lesson")
+    Preview.setup(scene,4,false)
+    j = r.journey
+    r.arrive(j.sites.watch,0)
+    check(scene.hud.time_label("watch")=="~10.8 min","Show both the live search and the fee in the estimate")
+    j.day.minutes = j.day.LIMIT-6.
+    r.interact()
+    check(r.action=="watch" and r.price("watch")==8,"Known cost before reading the prints")
+    for i in 32: scene._process(.1)
+    check(not j.day.ending.is_empty() and "watch" not in j.facts and "watch" not in j.learning.memory,
+        "The deadline cancels a search before it gives a clue")
     Preview.setup(scene,2,false)
     j = r.journey
     j.day.hp = 2

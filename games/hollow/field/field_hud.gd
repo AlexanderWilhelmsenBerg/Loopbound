@@ -174,8 +174,11 @@ func pointer(event: InputEvent) -> void:
         action.emit()
     elif pos.x<size.x*.56 and pos.y>60 and finger<0:
         finger = id
-        origin = pos
-        stick = Vector2.ZERO
+        # Pressing the visible ring gives a direction immediately. Outside
+        # the pad, retain the floating stick for a thumb anywhere on the left.
+        var pad := Vector2(59,size.y-58)
+        origin = pad if touch and pos.distance_to(pad)<=44. else pos
+        stick = ((pos-origin)/36.).limit_length()
 
 func box(r: Rect2) -> void:
     draw_rect(r.grow(2),Color("11172ac7"))
@@ -246,14 +249,26 @@ func draw_status() -> void:
             draw_rect(Rect2(x,y-3,1,7),Color("0d183951"))
         centered(Vector2(162,y+4),"%d/%d" % [value,stat[1]],PAPER,10)
 
+func time_label(site: String) -> String:
+    var fee := route.price(site)
+    var key: String = route.journey.offers().get(site,{}).get("id",site)
+    var live := Route.Day.duration(key)
+    # The world advances one minute per real second. A walk to the pack,
+    # opening the journal or a slow frame can take longer than this estimate.
+    if live>0. and site not in route.discoveries:
+        return "~%s min"%str(snappedf(fee+live,.1))
+    return "%d min"%fee
+
 func draw_search(mid: Vector2) -> void:
     var ratio := route.search_progress()
-    var width := 164
+    var width := 224
     var x := roundi(mid.x-width*.5)
     var y := roundi(mid.y+85)
     box(Rect2(x-10,y-21,width+20,37))
-    text_at(Vector2(x,y-6),"Searching the pack",GOLD,12)
-    var left := ceili((1.-ratio)*Route.SEARCH_TIME*10.)/10.0
+    var label: String = route.pending.get("verb","")
+    if label.is_empty(): label = "Searching the pack" if route.action=="pack" else route.verb(route.action)
+    text_at(Vector2(x,y-6),label,GOLD,12)
+    var left := ceili((1.-ratio)*route.search_duration()*10.)/10.0
     centered(Vector2(x+width-14,y-6),"%.1f s"%left,PAPER,11)
     draw_rect(Rect2(x-1,y-1,width+2,9),Color("071422"))
     var fill := roundi(width*ratio)
@@ -323,7 +338,9 @@ func _draw() -> void:
         book.position = (mid-Vector2(300,149)).round()
         draw_rect(Rect2(book.position+Vector2(-4,4),Vector2(608,311)),Color("160c09a6"))
         return
-    if route.ritual()!="": return
+    if route.ritual()!="":
+        if route.search_duration()>0.: draw_search(mid+Vector2(0,36))
+        return
     UI.clock(self,size)
     if route.duel:
         UI.combat(self,size)
@@ -362,7 +379,7 @@ func _draw() -> void:
         draw_circle(pad+stick*22,14,Color("ffecb2bb"))
         circle(size-Vector2(48,50),25,INK)
         centered(size-Vector2(48,43),"A",PAPER if not site.is_empty() else MINT,19)
-    if route.performing() and route.action=="pack":
+    if route.search_duration()>0.:
         draw_search(mid)
     elif timeout>0 and speaker in FACES:
         draw_conversation(size)
@@ -374,7 +391,7 @@ func _draw() -> void:
         var baseline := bottom
         if timeout>0: baseline -= 94 if speaker in FACES else 64
         var caption := ("A   " if touch else "E   ")+route.verb(site)
-        if not route.choice(site): caption += "   ·   %d min"%route.price(site)
+        if not route.choice(site): caption += "   ·   "+time_label(site)
         var w := ceilf(ThemeDB.fallback_font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x*.5)+13
         box(Rect2(mid.x-w,baseline-42,2*w,28))
         centered(Vector2(mid.x,baseline-23),caption,GOLD,13)

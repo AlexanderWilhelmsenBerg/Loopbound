@@ -26,7 +26,16 @@ const PEOPLE := {"maren":0,"poll":1,"sema":2,"serah":3,"bess":4,"orren":5,"patie
     "witch":7,"miller":8,"quarryman":9,"ferry":10,"watchkeeper":11,"yew":12,
     "lookout_hand":15,"teamster":16,"captain":17}
 # Ambient actors use heel coordinates, with no quest offer or lead marker.
-const WORKERS := {"cook":18,"bowyer":19,"east_spear":20,"east_shield":21}
+const ROADFOLK := preload("res://field/residents/roadfolk.png")
+const Patrol := preload("res://field/residents/patrol.gd")
+const CAST := {"witch":0,"sema":1,"baker":2,"florist":3,"urchin":4,"fisher":5,"carter":6,
+    "laundress":7,"watchman":8,"stablehand":9,"gleaner":10,"student":11,"brewer":12,
+    "armsman":13,"paymaster":14,"trapper":15,"sawbones":16,"porter":17,"bowyer":18,
+    "east_spear":19,"lookout_hand":20}
+const WORKERS := {"cook":18,"east_shield":21}
+const WALK_ROW := 22
+var patrol: Patrol
+var front_rank := Node2D.new()
 var workers := {}
 var active_area := ""
 var start_at_camp := false
@@ -97,6 +106,9 @@ func _ready() -> void:
     performance.z_index = 3
     add_child(performance)
     add_child(rail)
+    front_rank.z_index = 4
+    add_child(front_rank)
+    front_rank.draw.connect(draw_people.bind(true))
     add_cover(cover,4)
     for i in Route.TREES.size():
         var tree := Sprite2D.new()
@@ -250,6 +262,10 @@ func show_area() -> void:
     workers.clear()
     for worker in route.journey.areas[key].get("workers",{}):
         workers[worker] = route.journey.location(key,route.journey.areas[key].workers[worker])
+    patrol = null
+    if route.journey.areas[key].has("circuit"):
+        patrol = Patrol.new(route.journey.areas[key].circuit,elapsed)
+        workers.scout = patrol.position(elapsed)
     lighting.lanterns.clear()
     if stage: lighting.lanterns = stage.scenery.lamps.duplicate()
     lighting.in_hollow = home
@@ -276,6 +292,7 @@ func show_area() -> void:
             var patch := Sprite2D.new()
             add_cover(patch,1)
             patch.texture = art
+            patch.material.set_shader_parameter("ambient_actor",site in workers)
             patch.material.set_shader_parameter("painted_props",route.journey.ground!=null)
             patch.material.set_shader_parameter("surfaces",route.journey.terrain_mask)
             if stage: patch.material.set_shader_parameter("buildings",stage.plate.texture)
@@ -409,11 +426,34 @@ func step_wren() -> void:
     if wren_motion.request!=gait: wren_motion.choose_field(gait)
     wren_motion.advance_field()
 
-func resident(at: Vector2,row: int,sheet: Texture2D = PEOPLE_SHEET) -> void:
+func resident(at: Vector2,row: int,sheet: Texture2D = PEOPLE_SHEET,canvas: Node2D = self) -> void:
     # Match the Aseprite holds. Keep the blink brief and offset between neighbours.
     var phase := fposmod(elapsed+row*.27,2.)
     var frame := mini(3,int(phase/.38)) if phase<1.52 else (4 if phase<1.62 else 5)
-    companion(at,sheet,Rect2(frame*64,row*64,64,64),Vector2(32,56))
+    companion(at,sheet,Rect2(frame*64,row*64,64,64),Vector2(32,56),canvas)
+
+func draw_people(front: bool) -> void:
+    if route.in_hollow(): return
+    var canvas := front_rank if front else self
+    var book := route.journey
+    var visible_sites: Array = []
+    for site in PEOPLE:
+        if book.regions[site]==book.area and visible_person(site): visible_sites.append(site)
+    if village: visible_sites.append_array(RESIDENTS)
+    visible_sites.append_array(workers.keys())
+    for site in visible_sites:
+        var at := person_position(site)
+        if (at.y>route.point.y)!=front: continue
+        if not overview and not lighting.bounds.grow(66).has_point(at): continue
+        if site=="scout":
+            var rect := Rect2(patrol.frame*64,(WALK_ROW+patrol.heading)*64,64,64)
+            companion(at,ROADFOLK,rect,Vector2(32,56),canvas)
+        elif site in CAST:
+            resident(at,CAST[site],ROADFOLK,canvas)
+        elif site in RESIDENTS:
+            resident(at,RESIDENTS.find(site),VILLAGERS,canvas)
+        else:
+            resident(at,WORKERS[site] if site in workers else PEOPLE[site],PEOPLE_SHEET,canvas)
 
 func draw_trail() -> void:
     var book := route.journey
@@ -429,11 +469,7 @@ func draw_trail() -> void:
                 var cell := Motion.cell(0,4)
                 draw_texture_rect_region(KESTREL,Rect2(-32,-32,64,64),Rect2(Vector2(cell)*64,Vector2(64,64)))
                 draw_set_transform(Vector2.ZERO)
-    for site in PEOPLE:
-        if book.regions[site]!=book.area: continue
-        if visible_person(site): resident(person_position(site),PEOPLE[site])
-    for worker in workers:
-        resident(workers[worker],WORKERS[worker])
+    draw_people(false)
     if lighting.fire!=Vector2.INF:
         flame(lighting.fire,1.24)
     if book.area=="bandit_camp":
@@ -441,8 +477,6 @@ func draw_trail() -> void:
         for x in [1531,1712]:
             flame(Vector2(x,404),.76)
     if village:
-        for row in RESIDENTS.size():
-            resident(person_position(RESIDENTS[row]),row,VILLAGERS)
         flame(village.hearth,.64)
 
 func draw_leads() -> void:
@@ -498,12 +532,18 @@ func refresh() -> void:
         stage.cast_shadows(lighting.cast,lighting.sun_strength)
         stage.follow(focus,extent*2,elapsed,lighting.sky.night)
         if village: lighting.hearth = village.hearth
+    if patrol:
+        workers.scout = patrol.position(elapsed)
+    front_rank.queue_redraw()
     if cover.visible:
         place_cover(cover,p)
         for site in foregrounds:
             var patch: Sprite2D = foregrounds[site]
             patch.visible = visible_person(site)
-            if patch.visible: place_cover(patch,person_position(site))
+            if patch.visible:
+                var at := person_position(site)
+                patch.z_index = 5 if at.y>p.y and site!="wren" else 1
+                place_cover(patch,at)
     if route.in_hollow():
         route.clearings.bind_ground(route.journey,land.paint)
     land.follow(lighting.bounds,elapsed,lighting.sky)
@@ -595,7 +635,9 @@ func advance_field(dt: float) -> void:
                 return
             performance.writing = 0.0
         var pending := route.action
-        show_note(route.tick(dt,direction.limit_length(),running),pending)
+        var beat: String = route.pending.get("id","")
+        var result := route.tick(dt,direction.limit_length(),running)
+        if not present_story(beat,result): show_note(result,pending)
         update_wren(dt)
         if j.area=="orchard_row" and active_area==j.area and not still:
             land.ford_step(0,route.point,j.ground,elapsed)
@@ -651,11 +693,7 @@ func interact() -> void:
     var note := route.interact()
     if site=="spring" and not note.is_empty():
         land.ripple(land.WATERLINE,elapsed,1.45)
-    if step in Story.TILES and step in route.discoveries and not note.is_empty():
-        hud.hide()
-        hud.finger = -1
-        hud.stick = Vector2.ZERO
-        story.display(step,route.journey.player,note)
+    if present_story(step,note):
         refresh()
         return
     if route.has_partner() and active_area==route.journey.area and route.point.distance_to(last_leader)>110:
@@ -664,6 +702,14 @@ func interact() -> void:
     if not route.action.is_empty():
         hud.timeout = 0
     refresh()
+
+func present_story(beat: String, note: String) -> bool:
+    if note.is_empty() or beat not in Story.TILES or beat not in route.discoveries: return false
+    hud.hide()
+    hud.finger = -1
+    hud.stick = Vector2.ZERO
+    story.display(beat,route.journey.player,note)
+    return true
 
 func show_note(note: String, site := "") -> void:
     if not note.is_empty():
@@ -740,7 +786,14 @@ func draw_actor() -> void:
     elif route.performing():
         texture = ACTIONS
         var frame := floori(route.action_time*15)
-        region = action_region(mini(35,frame) if route.action=="pack" else 54+mini(8,frame))
+        if route.action=="pack":
+            # Loop the alternating hands between the bend and the recovery.
+            var left := ceili((Route.SEARCH_TIME-route.action_time)*15.)
+            if left<=9: frame = 36-left
+            elif frame>=9: frame = 9+(frame-9)%18
+            region = action_region(mini(35,frame))
+        else:
+            region = action_region(54+mini(8,frame))
     var shade := Color("26152a57")
     var size := 12 if route.motion.clip == "Run" and route.motion.frame%9>6 else 15
     for j in range(-5,6):
@@ -793,7 +846,7 @@ static func action_region(frame: int) -> Rect2:
 func rummage(tex: Texture2D, src: Rect2) -> void:
     var t := route.action_time
     var pack := route.action=="pack"
-    var end := 2.37 if pack else .85
+    var end := Route.SEARCH_TIME if pack else .85
     var lean := smoothstep(0.,.25,t)*(1.-smoothstep(end-.3,end,t))
     var turn := sin(t*13.) if pack else 1.
     var dip := roundf((9.+absf(turn))*lean)
@@ -816,7 +869,7 @@ func draw_props() -> void:
     var searching := route.performing() and route.action=="pack"
     var opening := route.performing() and route.action=="chest"
     if searching:
-        var flap := mini(5,floori(minf(t-.06,2.30-t)*16))
+        var flap := mini(5,floori(minf(t-.06,Route.SEARCH_TIME-.45-t)*16))
         if flap>=0:
             draw_texture_rect_region(ACTIONS,Rect2(1943,1656,64,64),action_region(36+flap))
     if (opening and t>=4./15) or "chest" in route.discoveries:
@@ -824,7 +877,7 @@ func draw_props() -> void:
         draw_texture_rect_region(ACTIONS,Rect2(1495,417,64,64),action_region(42+lid))
     if not (searching or opening):
         return
-    var rise := t-(1.87 if searching else .74)
+    var rise := t-(Route.SEARCH_TIME-.88 if searching else .74)
     if rise<0:
         return
     var anchor := Vector2(1974,1678) if searching else Vector2(1527,449)

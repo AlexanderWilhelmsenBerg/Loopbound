@@ -27,7 +27,7 @@ static func setup(scene: Node2D, site: int, skilled: bool) -> void:
     j.learning.notice = 0
     j.day.minutes = 0.
     match site:
-        0: r.interact()
+        0: j.complete(j.current("rescue")) # The preview starts after observing the sentry.
         1: r.arrive(Route.BOAR+Vector2(26,18),6)
         2: r.arrive(j.sites.birch+Vector2(14,14),7)
         3: r.arrive(j.sites.reed_gap+Vector2(22,23),7)

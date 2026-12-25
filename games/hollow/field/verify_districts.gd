@@ -29,6 +29,13 @@ func walk(site: String) -> void:
             return
     check(false,"Blocked en route to %s at %s" % [site,r.point])
 
+func investigate() -> String:
+    var note := r.interact()
+    for i in 60:
+        if r.action.is_empty(): break
+        note = r.tick(.1,Vector2.ZERO,false)
+    return note
+
 func chase() -> void:
     r.travel("orchard_row")
     var j := r.journey
@@ -44,7 +51,7 @@ func chase() -> void:
         if site=="ford": check(not r.can_stand(j.sites.reeds,false),"Read the ford before crossing")
         if site=="reeds": check(not r.can_stand(j.sites.to_oak,false),"Read the reeds before climbing")
         var here := r.point
-        check(not r.interact().is_empty(),"Resolve "+site)
+        check(not investigate().is_empty(),"Resolve "+site)
         if site=="baskets":
             check(j.logbook.front().id=="baskets" and not j.offers().has("baskets"),"Remember the baskets once")
         if site=="raid": check(not j.offers().has("baskets"),"No second conversation after the raid")
@@ -108,7 +115,7 @@ func districts() -> void:
     for site in ["lookout_hand","cookfire","captain","tent","cargo","scroll","teamster","slips","manifest","delivery"]:
         walk(site)
         if site in ["lookout_hand","teamster","cargo","captain"]:
-            check(not r.interact().is_empty() and site in j.facts,"Hear or inspect "+site)
+            check(not investigate().is_empty() and site in j.facts,"Hear or inspect "+site)
     check("captain" not in j.offers() and j.district(j.sites.captain)=="Captain’s Court","Hear the captain once inside the court")
     check("orders" not in j.facts and not j.offers().has("delivery"),"Camp flavour does not reveal the commission")
     # Alternate approaches near pointed verges and the gap beside the tents.
@@ -116,6 +123,48 @@ func districts() -> void:
             [Vector2(1270,557),"cookfire"],[Vector2(812,297),"manifest"]]:
         r.arrive(leg[0],0)
         walk(leg[1])
+
+func check_workers(scene: Node2D, expected: int) -> void:
+    check(scene.workers.size()==expected,"Ambient cast on "+scene.active_area)
+    for role in scene.workers:
+        var sheet: Texture2D = scene.ROADFOLK
+        var row: int = scene.CAST.get(role,scene.WALK_ROW)
+        if role in scene.WORKERS:
+            row = scene.WORKERS[role]
+            sheet = scene.PEOPLE_SHEET
+        check((role in scene.CAST or role in scene.WORKERS or role=="scout") and row>=0 and (row+1)*64<=sheet.get_height(),"Worker sprite for "+role)
+        check(scene.foregrounds.has(role) and role not in scene.route.journey.offers(),"Ambient worker "+role)
+        check(scene.route.can_stand(scene.workers[role],false),"Worker stands on ground "+role)
+
+func circuit(scene: Node2D) -> void:
+    var watch: RefCounted = scene.patrol
+    var start: Vector2 = watch.position(scene.elapsed)
+    var previous := start
+    var headings := {}
+    var frames := {}
+    var limit := ceili(watch.length)
+    for n in limit+1:
+        var p: Vector2 = watch.position(scene.elapsed+n/watch.SPEED)
+        # The green channel marks parts of painted props which extend over
+        # walkable ground. Steer clear of tent roofs as well as their bases.
+        var overlap: bool = scene.route.journey.ground.get_pixelv(Vector2i(p.round())).g>0.
+        if overlap or not scene.route.can_stand(p,false) or p.distance_to(previous)>1.01:
+            check(false,"Walk the stockade without clipping or warping at "+str(p))
+            break
+        previous = p
+        headings[watch.heading]=true
+        frames[watch.frame]=true
+    check(previous.distance_to(start)<1.01 and headings.size()==8 and frames.size()==12,"Complete a continuous patrol")
+    var sheet: Image = scene.ROADFOLK.get_image()
+    for d in 8:
+        var unique := {}
+        for f in 12:
+            var cel := sheet.get_region(Rect2i(f*64,(scene.WALK_ROW+d)*64,64,64))
+            check(cel.get_used_rect().size.y>=45,"Visible patrol pose")
+            unique[hash(cel.get_data())]=true
+        check(unique.size()>=8,"Visible stride in direction "+str(d))
+    scene._process(.5)
+    check(scene.workers.scout.distance_to(start)>18 and scene.foregrounds.scout.position==scene.workers.scout.round()-Vector2(0,26),"Cover follows the walking scout")
 
 func cast_and_controls() -> void:
     var scene := Field.instantiate()
@@ -155,23 +204,29 @@ func cast_and_controls() -> void:
     for tick in 30: scene._process(1./30.)
     check(scene.follower==paused,"Journal holds Wren")
     scene.hud.toggle_journal()
+    scene.route.travel("witch_clearing")
+    scene.refresh()
+    check("witch" in scene.CAST and scene.route.can_stand(scene.person_position("witch"),false),"Witch on the cottage step")
+    scene.route.travel("village_bellhollow")
+    scene.refresh()
+    check_workers(scene,11)
     scene.route.travel("bandit_camp")
     scene.route.arrive(scene.route.journey.sites.captain,0)
     scene.refresh()
-    check(scene.workers.size()==4,"Cook, bowyer and east gate watch")
-    for role in scene.workers:
-        var row: int = scene.WORKERS[role]
-        check(row>=0 and (row+1)*64<=scene.PEOPLE_SHEET.get_height(),"Worker sprite for "+role)
-        check(scene.foregrounds.has(role) and role not in scene.route.journey.offers(),"Ambient worker "+role)
-        check(scene.route.can_stand(scene.workers[role],false),"Worker stands on ground "+role)
+    check_workers(scene,10)
+    circuit(scene)
     scene.interact()
     check(scene.hud.speaker=="captain" and scene.foregrounds.has("captain"),"Court encounter and captain art")
     scene.route.arrive(scene.route.journey.sites.cargo,0)
     scene.interact()
+    for i in 70:
+        if scene.route.action.is_empty(): break
+        scene._process(.05)
+    check("cargo" in scene.route.discoveries,"Finish inspecting the crates")
     check(scene.hud.speaker not in scene.hud.FACES,"No portrait carried over on examining crates")
     scene.route.travel("orchard_row")
     scene.refresh()
-    check(scene.workers.is_empty() and not scene.foregrounds.has("cook"),"Workers remain at camp")
+    check(scene.patrol==null and scene.workers.is_empty() and not scene.foregrounds.has("cook"),"Workers remain at camp")
     scene.free()
 
 func run() -> void:

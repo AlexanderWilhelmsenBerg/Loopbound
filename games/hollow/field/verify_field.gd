@@ -150,7 +150,7 @@ func controls() -> void:
     check(field.hud.journal and r.action_time==paused and r.point==Route.STANCES.pack,"Journal pauses search")
     field._unhandled_input(key)
     Input.action_release("ui_left")
-    for i in 80:
+    for i in 130:
         field._process(1.0/30)
     check(r.tracking()==1 and field.hud.timeout>0 and field.hud.message.contains("Wren"),"Result after searching")
     check(field.hud.speaker=="kestrel","Kestrel narrates the finished search")
@@ -186,6 +186,19 @@ func controls() -> void:
         field._process(1.0/30)
     check(field.hud.stick==Vector2.ZERO and r.motion.clip=="Idle","Touch release stops")
     field.hud.touch = true
+    r.arrive(Route.SPAWN,6)
+    var pad_y: float = field.get_viewport_rect().size.y-58
+    for dx in [19.,34.]:
+        r.arrive(Route.SPAWN,6)
+        tap.pressed = true
+        tap.position = Vector2(59.-dx,pad_y)
+        field._unhandled_input(tap)
+        field._process(1./120)
+        check(Route.SPAWN.x-r.point.x>1.,"Touch the visible ring on the first 120 Hz frame without dragging")
+        for i in 3: field._process(1./30)
+        if dx>30: check(r.motion.clip=="Run" and absf(Route.SPAWN.x-r.point.x-7.5)<.02,"Full push launches promptly")
+        tap.pressed = false
+        field._unhandled_input(tap)
     r.discoveries.thorns = true
     r.arrive(Vector2(1487,494),1)
     tap.position = field.get_viewport_rect().size-Vector2(48,50)

@@ -60,6 +60,9 @@ func passage(pair: bool, cast: bool) -> void:
     if not pair:
         check(r.near()=="sentry","Observation before passage")
         key(KEY_E)
+        for n in 100:
+            if r.action.is_empty(): break
+            game._process(DT)
         check(r.near()=="pass" and "sentry" in j.facts,"Observe the sentry")
         key(KEY_E)
         key(KEY_RIGHT)

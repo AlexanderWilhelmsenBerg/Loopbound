@@ -79,15 +79,20 @@ func choose_field(command: String) -> void:
 # The authored first step travels 6.5 pixels on a quadratic curve. Sample
 # the poses nearest six equal distances so the planted foot stays put at
 # normal walking speed. The rig viewer still visits all twelve source cels.
-const FIELD_WALK_START := [5, 7, 8, 10, 11, 12]
+const FIELD_START := {
+    "WalkStart": [5, 7, 8, 10, 11, 12],
+    # Preserve the forward lean, skip the near-stationary run wind-up.
+    "RunStart": [8, 10, 11, 12]
+}
+
+func next_field_frame() -> int:
+    if clip in FIELD_START:
+        for target in FIELD_START[clip]:
+            if target > frame: return target
+    return frame + 1
 
 func advance_field() -> void:
-    var ticks := 1
-    if clip == "WalkStart":
-        for target in FIELD_WALK_START:
-            if target > frame:
-                ticks = target - frame
-                break
+    var ticks := next_field_frame() - frame
     for i in ticks:
         advance()
     resume_field()

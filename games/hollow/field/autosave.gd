@@ -147,7 +147,11 @@ func restore(r: Route, data: Dictionary) -> bool:
             for step in quest.steps:
                 if step.id==data.pending: pending = step.duplicate()
         if pending.is_empty() or pending.site!=data.action: return false
-    elif data.action not in ["","fight","pack","chest"]: return false
+    elif data.action not in ["","fight","pack","chest"]:
+        # An in-flight field observation has a site but no quest step.
+        var site: String = data.action
+        if site not in Route.Day.SEARCH or j.regions.get(site)!=data.area or site in j.facts: return false
+        if site not in Route.SITES and site not in j.areas[data.area].get("observations",{}): return false
     var duel: Route.Duel
     if data.action=="fight":
         if data.fight.get("foe") not in [Route.Duel.SENTRY,Route.Duel.BOAR]: return false

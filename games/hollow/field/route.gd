@@ -7,8 +7,9 @@ const BOAR := Vector2(1794,1940)
 const PATCH := Vector2(1668,1641)
 const Journey := preload("res://field/journey.gd")
 const Gate := preload("res://field/west_gate.gd")
-const RITUAL := {"search_hollow":1.55,"wear_amulet":2.85}
-const SEARCH_TIME := 2.75
+const Day := preload("res://field/practice/day.gd")
+const RITUAL := {"search_hollow":Day.SEARCH.search_hollow[1],"wear_amulet":2.85}
+const SEARCH_TIME := Day.SEARCH.pack[1]
 const Motion := preload("res://motion.gd")
 const MASK := preload("res://field/surfaces.png")
 const SIZE := Vector2(3840, 2304)
@@ -78,8 +79,12 @@ func revisit(area: String) -> bool:
     travel(area)
     return true
 
+func search_duration() -> float:
+    return Day.duration(pending.get("id",action)) if performing() else 0.
+
 func search_progress() -> float:
-    return clampf(action_time/SEARCH_TIME,0,1) if performing() and action=="pack" else 0.0
+    var duration := search_duration()
+    return clampf(action_time/duration,0,1) if duration>0. else 0.0
 
 func tracking() -> int:
     return journey.tracking()
@@ -165,8 +170,11 @@ func stride() -> float:
         return Motion.pace(clip=="Run")
     if clip == Motion.IDLE:
         return 0
+    if clip=="RunStart":
+        var next := motion.next_field_frame()
+        return Motion.reach(true,next)-Motion.reach(true,motion.frame)
     var running := clip.begins_with("Run")
-    var f := motion.frame if clip.ends_with("Start") else 11 - motion.frame
+    var f := 11 - motion.frame
     return Motion.reach(running,f+1) - Motion.reach(running,f)
 
 # Use the same boot clearance as free movement when stepping up to a prop.
@@ -292,16 +300,21 @@ func tick_action(dt: float) -> String:
             journey.complete(pending)
         travel(pending.to)
         return note
+    var duration := search_duration()
+    if duration>0. and action_time<duration: return ""
     if not pending.is_empty():
-        if action_time < RITUAL.get(pending.id,Gate.CAST_TIME): return ""
+        if duration==0. and action_time < RITUAL.get(pending.id,Gate.CAST_TIME): return ""
         var step := pending
         action = ""
         pending = {}
         return complete_step(step)
-    if action_time < (SEARCH_TIME if action=="pack" else 1.65):
+    if action=="chest" and action_time<1.65:
         return ""
     var finished := action
     action = ""
+    if finished not in SITES:
+        var offer: Dictionary = journey.offers().get(finished,{})
+        return observe(finished,offer) if not offer.is_empty() else ""
     return resolve(finished)
 
 func tick(dt: float, input: Vector2, run: bool) -> String:
@@ -314,9 +327,14 @@ func tick(dt: float, input: Vector2, run: bool) -> String:
         heading = posmod(roundi(input.angle() / (PI/4))+2, 8)
         heading_vector = Vector2.UP.rotated(heading*PI/4)
         desired = "Run" if run else "Walk"
+    var launch := motion.clip==Motion.IDLE and desired!=Motion.IDLE
     if motion.request != desired:
         motion.choose_field(desired)
     accumulator += minf(dt,0.1)
+    # Start on the first rendered input frame, even on a 120 Hz phone.
+    # Keep subsequent steps on the regular 30 Hz clock.
+    if launch and dt>0.:
+        accumulator = maxf(accumulator,1.0 / Motion.FPS)
     while accumulator >= 1.0 / Motion.FPS:
         accumulator -= 1.0 / Motion.FPS
         var travel := stride()
@@ -458,7 +476,7 @@ func begin_pass(answer: int) -> String:
     return ""
 
 func complete_step(step: Dictionary) -> String:
-    if not journey.day.spend(price(step.site)): return ""
+    if not journey.day.spend(step_price(step,step.site)): return ""
     journey.complete(step)
     if step.id=="wear_amulet":
         journey.clasp = point
@@ -468,7 +486,9 @@ func complete_step(step: Dictionary) -> String:
 
 func price(site: String) -> int:
     if site=="pass": return journey.day.price("path_open")
-    var step: Dictionary = journey.offers().get(site,{})
+    return step_price(journey.offers().get(site,{}),site)
+
+func step_price(step: Dictionary, site: String) -> int:
     if step.has("to"): return journey.day.price("revisit")
     var id: String = step.get("id",site)
     if id in ["birch","inkcap"] and journey.learning.fungi>=3: return 1
@@ -515,6 +535,23 @@ func study(site: String, answer: int) -> String:
         journey.witness(key,["Compare caps","Ink test","Taste a cap"][answer],note)
     return note
 
+func observe(id: String, step: Dictionary) -> String:
+    if not journey.day.spend(price(id)): return ""
+    var note := journey.cast_text(step.note)
+    journey.witness(id,step.verb,note)
+    return note
+
+func start_task(site: String, step := {}) -> String:
+    # Keep the exact quest offer even at sites that serve more than one quest.
+    motion = Motion.new()
+    motion.choose(Motion.IDLE)
+    blocked = false
+    accumulator = 0.
+    pending = step
+    action = site
+    action_time = 0.
+    return ""
+
 func interact(answer := -1) -> String:
     var id := near()
     if id.is_empty() or not action.is_empty() or not journey.day.ending.is_empty():
@@ -529,10 +566,7 @@ func interact(answer := -1) -> String:
     if id not in SITES:
         var step: Dictionary = journey.offers()[id]
         if not step.has("id"):
-            if not journey.day.spend(price(id)): return ""
-            var note := journey.cast_text(step.note)
-            journey.witness(id,step.verb,note)
-            return note
+            return start_task(id) if id in Day.SEARCH else observe(id,step)
         if not journey.has_all(step.get("needs",[])):
             return step.blocked
         if step.has("trial"):
@@ -540,17 +574,8 @@ func interact(answer := -1) -> String:
             if answer!=step.trial.answer:
                 journey.day.spend(price(id))
                 return step.trial.lesson
-        if step.has("pose") or step.id in RITUAL:
-            # Hold this exact offer until the gesture finishes. Some sites
-            # host multiple discoveries with different prerequisites.
-            motion = Motion.new()
-            motion.choose(Motion.IDLE)
-            blocked = false
-            accumulator = 0
-            pending = step
-            action = id
-            action_time = 0
-            return ""
+        if step.has("pose") or step.id in RITUAL or step.id in Day.SEARCH:
+            return start_task(id,step)
         return complete_step(step)
     if id=="chest" and id in discoveries:
         return "Only dry moss remains. I took the copper wrist guard."
@@ -563,6 +588,8 @@ func interact(answer := -1) -> String:
         approach = path
         action = id
         return ""
+    if id in Day.SEARCH and id not in discoveries and (id!="watch" or "pack" in discoveries):
+        return start_task(id)
     return resolve(id)
 
 func resolve(id: String) -> String:

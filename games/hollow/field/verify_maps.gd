@@ -14,7 +14,11 @@ func check(passed: bool, message: String) -> void:
 
 func use(site: String) -> void:
     check(r.near()==site,"Expected "+site+" at "+str(r.point)+", got "+r.near())
-    check(not r.interact().is_empty(),"No interaction at "+site)
+    var note := r.interact()
+    for n in 60:
+        if r.action.is_empty(): break
+        note = r.tick(.1,Vector2.ZERO,false)
+    check(not note.is_empty(),"No interaction at "+site)
 
 func walk(path: PackedVector2Array) -> void:
     for to in path:

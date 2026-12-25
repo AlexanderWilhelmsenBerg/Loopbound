@@ -89,6 +89,13 @@ func title_and_party() -> void:
     for site in ["hedge","raid"]:
         game.route.arrive(game.route.journey.sites[site],0)
         key(KEY_E)
+        if site=="hedge":
+            for i in 10: game._process(.05)
+            resume()
+            check(game.route.action=="hedge" and "search_hedgerow" not in game.route.discoveries,"Resume partial clue")
+            for i in 60:
+                if game.route.action.is_empty(): break
+                game._process(.05)
     resume()
     check(game.story.scene=="raid" and game.story.tile==1 and "Kestrel" in game.story.line,"Resume the correct kidnapping")
     game._process(.5)
@@ -134,6 +141,15 @@ func binding_and_combat() -> void:
     check(j.learning.fungi==1 and j.learning.drills==1 and j.tracking()==1 and j.logbook.size()==count,"Skills, memory and journal")
     game.route.arrive(Route.Gate.STAND,0)
     key(KEY_E)
+    game._process(.1)
+    resume()
+    j = game.route.journey
+    check(game.route.action=="sentry" and "sentry" not in j.facts,"Resume observation before the gate unlocks")
+    var before_watch := j.day.minutes
+    for i in 60:
+        if game.route.action.is_empty(): break
+        game._process(.05)
+    check("sentry" in j.facts and absf(j.day.minutes-before_watch-12.9)<.06,"Finish the watch exactly once")
     key(KEY_E)
     tap(game.hud.method_box(2).get_center())
     game._process(3.36)
