@@ -12,6 +12,9 @@ const adb = (...args) => execFileSync("adb", args, {timeout:90000,maxBuffer:1600
 const shell = (...args) => adb("shell", ...args.map(String)).toString().trim();
 assert.equal(shell("getprop","ro.kernel.qemu"),"1","Require an Android emulator");
 assert.equal(shell("pm","list","packages",app),"","Require a clean emulator");
+// Android shows a dimming full-screen tutorial the first time any game opens.
+shell("settings","put","secure","immersive_mode_confirmations","confirmed");
+shell("logcat","-c");
 function screen(name) {
   const bytes = adb("exec-out","screencap","-p");
   writeFileSync("device/"+name+".png",bytes);
@@ -31,7 +34,7 @@ function selected(p,side) {
 }
 async function launch(side) {
   shell("monkey","-p",app,"-c","android.intent.category.LAUNCHER",1);
-  for (let attempt=0; attempt<60; attempt++) {
+  for (let attempt=0; attempt<30; attempt++) {
     await wait(1500);
     const frame = screen(side===1 ? "continue" : "new");
     if (selected(frame,side) && !selected(frame,-side)) return frame;
@@ -72,6 +75,8 @@ try {
   console.log("Changed after Continue",delta);
   assert(delta<motion && delta<.2,"Continue should restore the walked position");
   assert(shell("pidof",app),"The game exited");
+  const errors = shell("logcat","-d","-s","godot:E");
+  assert.doesNotMatch(errors,/Program linking failed|SHADER ERROR|SCRIPT ERROR/i);
   console.log("Touch launch, walk, in-place install and Continue passed");
 } finally {
   writeFileSync("device/logcat.txt",adb("logcat","-d","-t","1000"));
