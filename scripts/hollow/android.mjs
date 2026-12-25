@@ -14,6 +14,11 @@ assert.equal(shell("getprop","ro.kernel.qemu"),"1","Require an Android emulator"
 assert.equal(shell("pm","list","packages",app),"","Require a clean emulator");
 // Android shows a dimming full-screen tutorial the first time any game opens.
 shell("settings","put","secure","immersive_mode_confirmations","confirmed");
+// Settle the phone configuration before starting Godot. A tablet layout
+// switch during engine initialization can recreate the activity mid-frame.
+shell("wm","density",320);
+shell("wm","user-rotation","lock",1);
+await wait(4000);
 shell("logcat","-c");
 function installedVersion() {
   const version = shell("dumpsys","package",app).match(/\bversionCode=(\d+)/);
@@ -38,7 +43,9 @@ function selected(p,side) {
   return teal>135;
 }
 async function launch(side) {
-  shell("monkey","-p",app,"-c","android.intent.category.LAUNCHER",1);
+  const started = shell("am","start","-W","-a","android.intent.action.MAIN",
+    "-c","android.intent.category.LAUNCHER","-p",app);
+  assert.match(started,/Status: ok/);
   for (let attempt=0; attempt<30; attempt++) {
     await wait(1500);
     const frame = screen(side===1 ? "continue" : "new");
