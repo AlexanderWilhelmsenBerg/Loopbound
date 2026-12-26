@@ -1,0 +1,788 @@
+[gd_resource type="Resource" script_class="QuestResource" format=3]
+
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_edge.gd" id="1_g0e3v"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_start.gd" id="2_a125s"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_objective.gd" id="3_aq55u"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_condition.gd" id="4_il215"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_end.gd" id="5_8110j"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_node.gd" id="6_sj4n0"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_resource.gd" id="7_jtshx"]
+
+[sub_resource type="Resource" id="Resource_w4xx1"]
+script = ExtResource("2_a125s")
+name = "Find Wren"
+id = "entry"
+graph_editor_position = Vector2(20, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_otltc"]
+script = ExtResource("3_aq55u")
+description = "Head northwest through the break in the orchard fence."
+id = "follow_bandits"
+graph_editor_position = Vector2(510, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_ts3xg"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_w4xx1")
+to = SubResource("Resource_otltc")
+
+[sub_resource type="Resource" id="Resource_wdil2"]
+script = ExtResource("4_il215")
+type = "discovery"
+key = "follow_bandits"
+id = "seen_follow_bandits"
+graph_editor_position = Vector2(510, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_4wwa3"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_wdil2")
+to = SubResource("Resource_otltc")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_2imtr"]
+script = ExtResource("3_aq55u")
+description = "Search the soft ground by the stile uphill."
+id = "old_stile"
+graph_editor_position = Vector2(1000, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_kxh7o"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_otltc")
+to = SubResource("Resource_2imtr")
+
+[sub_resource type="Resource" id="Resource_brbu8"]
+script = ExtResource("4_il215")
+type = "discovery"
+key = "old_stile"
+id = "seen_old_stile"
+graph_editor_position = Vector2(1000, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_ktptu"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_brbu8")
+to = SubResource("Resource_2imtr")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_eqy45"]
+script = ExtResource("3_aq55u")
+description = "Follow the horseshoe prints up to Briar Lane."
+id = "briar"
+graph_editor_position = Vector2(1490, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_ghoyh"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_2imtr")
+to = SubResource("Resource_eqy45")
+
+[sub_resource type="Resource" id="Resource_y4xk7"]
+script = ExtResource("4_il215")
+type = "discovery"
+key = "briar"
+id = "seen_briar"
+graph_editor_position = Vector2(1490, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_stagq"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_y4xk7")
+to = SubResource("Resource_eqy45")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_2xfwj"]
+script = ExtResource("3_aq55u")
+description = "Follow the bridle path east through the briars."
+id = "creek"
+graph_editor_position = Vector2(1980, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_n3e4b"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_eqy45")
+to = SubResource("Resource_2xfwj")
+
+[sub_resource type="Resource" id="Resource_ojr1y"]
+script = ExtResource("4_il215")
+type = "discovery"
+key = "creek"
+id = "seen_creek"
+graph_editor_position = Vector2(1980, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_ub4n8"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_ojr1y")
+to = SubResource("Resource_2xfwj")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_8xtf8"]
+script = ExtResource("3_aq55u")
+description = "Cross the stepping stones. Search the mud by the reeds."
+id = "read_creek_trail"
+graph_editor_position = Vector2(2470, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_u6q5a"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_2xfwj")
+to = SubResource("Resource_8xtf8")
+
+[sub_resource type="Resource" id="Resource_m4h6d"]
+script = ExtResource("4_il215")
+type = "discovery"
+key = "read_creek_trail"
+id = "seen_read_creek_trail"
+graph_editor_position = Vector2(2470, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_s0fj5"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_m4h6d")
+to = SubResource("Resource_8xtf8")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_343xt"]
+script = ExtResource("3_aq55u")
+description = "Follow the horseshoe prints northeast up the high road."
+id = "oak_path"
+graph_editor_position = Vector2(2960, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_qfavw"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_8xtf8")
+to = SubResource("Resource_343xt")
+
+[sub_resource type="Resource" id="Resource_xb0m6"]
+script = ExtResource("4_il215")
+type = "discovery"
+key = "oak_path"
+id = "seen_oak_path"
+graph_editor_position = Vector2(2960, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_h6yi0"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_xb0m6")
+to = SubResource("Resource_343xt")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_s6qfe"]
+script = ExtResource("3_aq55u")
+description = "Search the split trunk beside the high road."
+id = "drop"
+graph_editor_position = Vector2(3450, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_lc182"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_343xt")
+to = SubResource("Resource_s6qfe")
+
+[sub_resource type="Resource" id="Resource_fcdcf"]
+script = ExtResource("4_il215")
+type = "discovery"
+key = "drop"
+id = "seen_drop"
+graph_editor_position = Vector2(3450, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_hhnpi"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_fcdcf")
+to = SubResource("Resource_s6qfe")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_4cvtr"]
+script = ExtResource("3_aq55u")
+description = "Follow the last torch east into the Hollow."
+id = "enter_hollow"
+graph_editor_position = Vector2(3940, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_xm074"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_s6qfe")
+to = SubResource("Resource_4cvtr")
+
+[sub_resource type="Resource" id="Resource_86qrr"]
+script = ExtResource("4_il215")
+type = "discovery"
+key = "enter_hollow"
+id = "seen_enter_hollow"
+graph_editor_position = Vector2(3940, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_4oce1"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_86qrr")
+to = SubResource("Resource_4cvtr")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_donod"]
+script = ExtResource("3_aq55u")
+description = "Search the roots of the Hollow Oak north of camp."
+id = "search_hollow"
+graph_editor_position = Vector2(4430, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_d5j2v"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_4cvtr")
+to = SubResource("Resource_donod")
+
+[sub_resource type="Resource" id="Resource_jxjmf"]
+script = ExtResource("4_il215")
+type = "discovery"
+key = "search_hollow"
+id = "seen_search_hollow"
+graph_editor_position = Vector2(4430, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_kip5a"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_jxjmf")
+to = SubResource("Resource_donod")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_aud2r"]
+script = ExtResource("3_aq55u")
+description = "Fasten the silver clasp by the oak."
+id = "wear_amulet"
+graph_editor_position = Vector2(4920, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_de3xl"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_donod")
+to = SubResource("Resource_aud2r")
+
+[sub_resource type="Resource" id="Resource_hvh0t"]
+script = ExtResource("4_il215")
+type = "discovery"
+key = "wear_amulet"
+id = "seen_wear_amulet"
+graph_editor_position = Vector2(4920, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_ovvhb"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_hvh0t")
+to = SubResource("Resource_aud2r")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_krbcr"]
+script = ExtResource("3_aq55u")
+description = "Hide under the spreading roots on the west side of the Hollow Oak."
+id = "hide"
+graph_editor_position = Vector2(5410, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_yxw1v"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_aud2r")
+to = SubResource("Resource_krbcr")
+
+[sub_resource type="Resource" id="Resource_dyjtt"]
+script = ExtResource("4_il215")
+type = "discovery"
+key = "hide"
+id = "seen_hide"
+graph_editor_position = Vector2(5410, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_frfm6"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_dyjtt")
+to = SubResource("Resource_krbcr")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_1hhts"]
+script = ExtResource("3_aq55u")
+description = "Search the abandoned pack at Ember Camp."
+id = "pack"
+graph_editor_position = Vector2(5900, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_0efqu"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_krbcr")
+to = SubResource("Resource_1hhts")
+
+[sub_resource type="Resource" id="Resource_b0r1k"]
+script = ExtResource("4_il215")
+type = "discovery"
+key = "pack"
+id = "seen_pack"
+graph_editor_position = Vector2(5900, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_o63ii"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_b0r1k")
+to = SubResource("Resource_1hhts")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_lhme8"]
+script = ExtResource("3_aq55u")
+description = "Cross the western rope bridge. Watch the sentry at the gate."
+id = "sentry"
+graph_editor_position = Vector2(6390, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_jplcq"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_1hhts")
+to = SubResource("Resource_lhme8")
+
+[sub_resource type="Resource" id="Resource_y4hyb"]
+script = ExtResource("4_il215")
+type = "discovery"
+key = "sentry"
+id = "seen_sentry"
+graph_editor_position = Vector2(6390, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_ffmca"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_y4hyb")
+to = SubResource("Resource_lhme8")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_8luhx"]
+script = ExtResource("3_aq55u")
+description = "Watch his eyes at the west gate. Sneak past, distract him with Evocation or fight."
+id = "path_open"
+graph_editor_position = Vector2(6880, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_8x18b"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_lhme8")
+to = SubResource("Resource_8luhx")
+
+[sub_resource type="Resource" id="Resource_kngts"]
+script = ExtResource("4_il215")
+type = "discovery"
+key = "path_open"
+id = "seen_path_open"
+graph_editor_position = Vector2(6880, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_a7srr"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_kngts")
+to = SubResource("Resource_8luhx")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_uinmv"]
+script = ExtResource("3_aq55u")
+description = "Trace the riders up the winding cart road."
+id = "patrol"
+graph_editor_position = Vector2(7370, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_bgiw7"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_8luhx")
+to = SubResource("Resource_uinmv")
+
+[sub_resource type="Resource" id="Resource_uff4p"]
+script = ExtResource("4_il215")
+type = "discovery"
+key = "patrol"
+id = "seen_patrol"
+graph_editor_position = Vector2(7370, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_xokn1"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_uff4p")
+to = SubResource("Resource_uinmv")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_3lb5w"]
+script = ExtResource("3_aq55u")
+description = "Take the north fork to Bellhollow. Ask at the watch about quiet footwork."
+id = "town"
+graph_editor_position = Vector2(7860, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_o1h1c"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_uinmv")
+to = SubResource("Resource_3lb5w")
+
+[sub_resource type="Resource" id="Resource_8306k"]
+script = ExtResource("4_il215")
+type = "discovery"
+key = "town"
+id = "seen_town"
+graph_editor_position = Vector2(7860, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_chyjh"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_8306k")
+to = SubResource("Resource_3lb5w")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_rdjbw"]
+script = ExtResource("3_aq55u")
+description = "Ask Serah at the watch yard how to pass the patrol."
+id = "quiet_steps"
+graph_editor_position = Vector2(8350, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_8b5g8"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_3lb5w")
+to = SubResource("Resource_rdjbw")
+
+[sub_resource type="Resource" id="Resource_ive5t"]
+script = ExtResource("4_il215")
+type = "discovery"
+key = "quiet_steps"
+id = "seen_quiet_steps"
+graph_editor_position = Vector2(8350, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_8ddfe"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_ive5t")
+to = SubResource("Resource_rdjbw")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_8u6yh"]
+script = ExtResource("3_aq55u")
+description = "Return to Forest Path. Take the eastern track between patrols."
+id = "infiltrate"
+graph_editor_position = Vector2(8840, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_o4tpd"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_rdjbw")
+to = SubResource("Resource_8u6yh")
+
+[sub_resource type="Resource" id="Resource_w4bs2"]
+script = ExtResource("4_il215")
+type = "discovery"
+key = "infiltrate"
+id = "seen_infiltrate"
+graph_editor_position = Vector2(8840, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_to4lx"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_w4bs2")
+to = SubResource("Resource_8u6yh")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_rusv0"]
+script = ExtResource("3_aq55u")
+description = "Go north past the fire. Check the papers in the captain’s red pavilion."
+id = "orders"
+graph_editor_position = Vector2(9330, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_bt7lt"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_8u6yh")
+to = SubResource("Resource_rusv0")
+
+[sub_resource type="Resource" id="Resource_rryat"]
+script = ExtResource("4_il215")
+type = "discovery"
+key = "orders"
+id = "seen_orders"
+graph_editor_position = Vector2(9330, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_boh3k"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_rryat")
+to = SubResource("Resource_rusv0")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_kmfk8"]
+script = ExtResource("3_aq55u")
+description = "Follow the cart road east to the loading track."
+id = "tower"
+graph_editor_position = Vector2(9820, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_ccibx"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_rusv0")
+to = SubResource("Resource_kmfk8")
+
+[sub_resource type="Resource" id="Resource_vnfd4"]
+script = ExtResource("4_il215")
+type = "discovery"
+key = "tower"
+id = "seen_tower"
+graph_editor_position = Vector2(9820, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_qu7tu"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_vnfd4")
+to = SubResource("Resource_kmfk8")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_w0h65"]
+script = ExtResource("3_aq55u")
+description = "Copy the cuts beside the tower door."
+id = "copy_lock"
+graph_editor_position = Vector2(10310, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_4jg65"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_kmfk8")
+to = SubResource("Resource_w0h65")
+
+[sub_resource type="Resource" id="Resource_bq3wn"]
+script = ExtResource("4_il215")
+type = "discovery"
+key = "copy_lock"
+id = "seen_copy_lock"
+graph_editor_position = Vector2(10310, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_p0sb5"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_bq3wn")
+to = SubResource("Resource_w0h65")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_jh0md"]
+script = ExtResource("3_aq55u")
+description = "Take the rubbing to Sema in Bellhollow."
+id = "counterstroke"
+graph_editor_position = Vector2(10800, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_oxf0c"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_w0h65")
+to = SubResource("Resource_jh0md")
+
+[sub_resource type="Resource" id="Resource_kplq6"]
+script = ExtResource("4_il215")
+type = "discovery"
+key = "counterstroke"
+id = "seen_counterstroke"
+graph_editor_position = Vector2(10800, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_rruxo"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_kplq6")
+to = SubResource("Resource_jh0md")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_fatiy"]
+script = ExtResource("3_aq55u")
+description = "Return to the tower and trace Release at the hinge."
+id = "open_gate"
+graph_editor_position = Vector2(11290, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_1w0lm"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_jh0md")
+to = SubResource("Resource_fatiy")
+
+[sub_resource type="Resource" id="Resource_c42qb"]
+script = ExtResource("4_il215")
+type = "discovery"
+key = "open_gate"
+id = "seen_open_gate"
+graph_editor_position = Vector2(11290, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_ty5cd"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_c42qb")
+to = SubResource("Resource_fatiy")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_v8r8v"]
+script = ExtResource("3_aq55u")
+description = "Inspect the records to the left of the table."
+id = "screening"
+graph_editor_position = Vector2(11780, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_8nxba"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_fatiy")
+to = SubResource("Resource_v8r8v")
+
+[sub_resource type="Resource" id="Resource_6df8u"]
+script = ExtResource("4_il215")
+type = "discovery"
+key = "screening"
+id = "seen_screening"
+graph_editor_position = Vector2(11780, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_ckskr"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_6df8u")
+to = SubResource("Resource_v8r8v")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_u1qgc"]
+script = ExtResource("3_aq55u")
+description = "Look for the authorization beneath the intake sheet."
+id = "authorization"
+graph_editor_position = Vector2(12270, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_dekfg"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_v8r8v")
+to = SubResource("Resource_u1qgc")
+
+[sub_resource type="Resource" id="Resource_7bg5y"]
+script = ExtResource("4_il215")
+type = "discovery"
+key = "authorization"
+id = "seen_authorization"
+graph_editor_position = Vector2(12270, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_qx71q"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_7bg5y")
+to = SubResource("Resource_u1qgc")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_a21if"]
+script = ExtResource("3_aq55u")
+description = "Compare the inlet and the return on the far side of the chamber."
+id = "glyph_copy"
+graph_editor_position = Vector2(12760, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_0fvww"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_u1qgc")
+to = SubResource("Resource_a21if")
+
+[sub_resource type="Resource" id="Resource_wsa2t"]
+script = ExtResource("4_il215")
+type = "discovery"
+key = "glyph_copy"
+id = "seen_glyph_copy"
+graph_editor_position = Vector2(12760, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_j3dk3"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_wsa2t")
+to = SubResource("Resource_a21if")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_acp4s"]
+script = ExtResource("3_aq55u")
+description = "Set a slate witness beside the anchor and braid the two readings."
+id = "witness"
+graph_editor_position = Vector2(13250, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_dpbqd"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_a21if")
+to = SubResource("Resource_acp4s")
+
+[sub_resource type="Resource" id="Resource_7b3v0"]
+script = ExtResource("4_il215")
+type = "discovery"
+key = "witness"
+id = "seen_witness"
+graph_editor_position = Vector2(13250, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_3j10s"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_7b3v0")
+to = SubResource("Resource_acp4s")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_78wnb"]
+script = ExtResource("3_aq55u")
+description = "Bring the split witness to Vane beside the table."
+id = "rescued"
+graph_editor_position = Vector2(13740, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_hbv0f"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_acp4s")
+to = SubResource("Resource_78wnb")
+
+[sub_resource type="Resource" id="Resource_cblpd"]
+script = ExtResource("4_il215")
+type = "discovery"
+key = "rescued"
+id = "seen_rescued"
+graph_editor_position = Vector2(13740, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_f3sgq"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_cblpd")
+to = SubResource("Resource_78wnb")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_aq6vv"]
+script = ExtResource("5_8110j")
+id = "exit"
+graph_editor_position = Vector2(14230, 30)
+graph_editor_size = Vector2(180, 90)
+
+[sub_resource type="Resource" id="Resource_wq1ri"]
+script = ExtResource("1_g0e3v")
+from = SubResource("Resource_78wnb")
+to = SubResource("Resource_aq6vv")
+
+[resource]
+script = ExtResource("7_jtshx")
+nodes = Array[ExtResource("6_sj4n0")]([SubResource("Resource_w4xx1"), SubResource("Resource_otltc"), SubResource("Resource_wdil2"), SubResource("Resource_2imtr"), SubResource("Resource_brbu8"), SubResource("Resource_eqy45"), SubResource("Resource_y4xk7"), SubResource("Resource_2xfwj"), SubResource("Resource_ojr1y"), SubResource("Resource_8xtf8"), SubResource("Resource_m4h6d"), SubResource("Resource_343xt"), SubResource("Resource_xb0m6"), SubResource("Resource_s6qfe"), SubResource("Resource_fcdcf"), SubResource("Resource_4cvtr"), SubResource("Resource_86qrr"), SubResource("Resource_donod"), SubResource("Resource_jxjmf"), SubResource("Resource_aud2r"), SubResource("Resource_hvh0t"), SubResource("Resource_krbcr"), SubResource("Resource_dyjtt"), SubResource("Resource_1hhts"), SubResource("Resource_b0r1k"), SubResource("Resource_lhme8"), SubResource("Resource_y4hyb"), SubResource("Resource_8luhx"), SubResource("Resource_kngts"), SubResource("Resource_uinmv"), SubResource("Resource_uff4p"), SubResource("Resource_3lb5w"), SubResource("Resource_8306k"), SubResource("Resource_rdjbw"), SubResource("Resource_ive5t"), SubResource("Resource_8u6yh"), SubResource("Resource_w4bs2"), SubResource("Resource_rusv0"), SubResource("Resource_rryat"), SubResource("Resource_kmfk8"), SubResource("Resource_vnfd4"), SubResource("Resource_w0h65"), SubResource("Resource_bq3wn"), SubResource("Resource_jh0md"), SubResource("Resource_kplq6"), SubResource("Resource_fatiy"), SubResource("Resource_c42qb"), SubResource("Resource_v8r8v"), SubResource("Resource_6df8u"), SubResource("Resource_u1qgc"), SubResource("Resource_7bg5y"), SubResource("Resource_a21if"), SubResource("Resource_wsa2t"), SubResource("Resource_acp4s"), SubResource("Resource_7b3v0"), SubResource("Resource_78wnb"), SubResource("Resource_cblpd"), SubResource("Resource_aq6vv")])
+edges = Array[ExtResource("1_g0e3v")]([SubResource("Resource_ts3xg"), SubResource("Resource_4wwa3"), SubResource("Resource_kxh7o"), SubResource("Resource_ktptu"), SubResource("Resource_ghoyh"), SubResource("Resource_stagq"), SubResource("Resource_n3e4b"), SubResource("Resource_ub4n8"), SubResource("Resource_u6q5a"), SubResource("Resource_s0fj5"), SubResource("Resource_qfavw"), SubResource("Resource_h6yi0"), SubResource("Resource_lc182"), SubResource("Resource_hhnpi"), SubResource("Resource_xm074"), SubResource("Resource_4oce1"), SubResource("Resource_d5j2v"), SubResource("Resource_kip5a"), SubResource("Resource_de3xl"), SubResource("Resource_ovvhb"), SubResource("Resource_yxw1v"), SubResource("Resource_frfm6"), SubResource("Resource_0efqu"), SubResource("Resource_o63ii"), SubResource("Resource_jplcq"), SubResource("Resource_ffmca"), SubResource("Resource_8x18b"), SubResource("Resource_a7srr"), SubResource("Resource_bgiw7"), SubResource("Resource_xokn1"), SubResource("Resource_o1h1c"), SubResource("Resource_chyjh"), SubResource("Resource_8b5g8"), SubResource("Resource_8ddfe"), SubResource("Resource_o4tpd"), SubResource("Resource_to4lx"), SubResource("Resource_bt7lt"), SubResource("Resource_boh3k"), SubResource("Resource_ccibx"), SubResource("Resource_qu7tu"), SubResource("Resource_4jg65"), SubResource("Resource_p0sb5"), SubResource("Resource_oxf0c"), SubResource("Resource_rruxo"), SubResource("Resource_1w0lm"), SubResource("Resource_ty5cd"), SubResource("Resource_8nxba"), SubResource("Resource_ckskr"), SubResource("Resource_dekfg"), SubResource("Resource_qx71q"), SubResource("Resource_0fvww"), SubResource("Resource_j3dk3"), SubResource("Resource_dpbqd"), SubResource("Resource_3j10s"), SubResource("Resource_hbv0f"), SubResource("Resource_f3sgq"), SubResource("Resource_wq1ri")])

@@ -72,7 +72,35 @@ func skills() -> void:
     l.add_sword(6)
     check(l.rank("sword",{})=="Practised" and Route.Journey.new().learning.sword==0,"Shared definitions, independent progress")
 
+func graph_progression() -> void:
+    # Run the actual Questify manager with disposable instances, independently
+    # of the field's projection, including every discovery condition.
+    var manager = root.get_node("Questify")
+    var j := Route.Journey.new()
+    var query := func(kind, key, value, requester):
+        requester.set_completed(kind=="discovery" and j.facts.get(key,false)==value)
+    manager.condition_query_requested.connect(query)
+    var count := 0
+    for id in j.quests:
+        var graph = load(j.QuestBook.ROOT+id+".tres").instantiate()
+        manager.start_quest(graph)
+        check(graph.name==j.quests[id].title,"Name for "+id)
+        for step in j.quests[id].steps:
+            manager.update_quests()
+            var active: Array = graph.get_active_objectives()
+            check(active.size()==1 and active[0].description==step.goal,"One active objective for "+step.id)
+            check(j.current(id)==step,"Journey matches Questify for "+step.id)
+            j.facts[step.id] = true
+            count+=1
+        manager.update_quests()
+        check(graph.completed and j.current(id).is_empty(),"Complete "+id)
+        manager.clear()
+        for node in graph.nodes: node.set_graph(null)
+    manager.condition_query_requested.disconnect(query)
+    print("Questify graphs: ",j.quests.size(),", objectives: ",count)
+
 func run() -> void:
+    graph_progression()
     skills()
     for role in 2: voices(role)
     print("Authoring checks, failures: ",failures)

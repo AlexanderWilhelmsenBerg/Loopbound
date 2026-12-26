@@ -124,6 +124,10 @@ func trails() -> void:
     check(not r.can_stand(j.sites.waterline,false),"Cached mask cannot reveal the cut")
 
 func _initialize() -> void:
+    # Wait for the Pandora autoload before exercising journal guidance.
+    run.call_deferred()
+
+func run() -> void:
     survey()
     trails()
     print("Map workshop checks: ",errors," failures")

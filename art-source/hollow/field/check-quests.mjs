@@ -1,5 +1,5 @@
 // Compare the independent, playable JRPG adaptations with the incremental journal.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
 const read = path => JSON.parse(readFileSync(new URL("../../../" + path, import.meta.url), "utf8"));
@@ -12,11 +12,13 @@ assert.equal(new Set(sites).size, sites.length, "Duplicate interaction site");
 const steps = Object.values(quests).flatMap(q => q.steps);
 const facts = new Set(steps.map(step => step.id));
 assert.equal(facts.size, steps.length, "Duplicate discovery");
-for (const quest of Object.values(quests)) {
-  assert.ok(quest.title && quest.steps.length);
+// The native Questify checks walk each graph and validate titles, objective
+// text, discovery keys and reachability against the interaction records.
+for (const [key,quest] of Object.entries(quests)) {
+  assert.ok(quest.steps.length && existsSync(new URL("../../../games/hollow/field/quests/"+key+".tres",import.meta.url)),key);
   for (const id of quest.requires ?? []) assert.ok(facts.has(id), id);
   for (const step of quest.steps) {
-    assert.ok(step.verb && step.goal && step.note && sites.includes(step.site), step.id);
+    assert.ok(step.verb && step.note && sites.includes(step.site), step.id);
     if (step.to) assert.ok(areas[step.to], step.to);
     for (const id of step.needs ?? []) assert.ok(facts.has(id) && step.blocked, id);
     if (step.trial) {

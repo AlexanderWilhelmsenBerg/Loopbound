@@ -1,0 +1,140 @@
+[gd_resource type="Resource" script_class="QuestResource" format=3]
+
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_edge.gd" id="1_0qgw3"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_start.gd" id="2_x1muk"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_objective.gd" id="3_fkebq"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_condition.gd" id="4_r1x1j"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_end.gd" id="5_u5n53"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_node.gd" id="6_8kc8c"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_resource.gd" id="7_gftfp"]
+
+[sub_resource type="Resource" id="Resource_wpr6o"]
+script = ExtResource("2_x1muk")
+name = "Below the cart bend"
+id = "entry"
+graph_editor_position = Vector2(20, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_038bv"]
+script = ExtResource("3_fkebq")
+description = "Look for the torn coat below the cart bend."
+id = "bram"
+graph_editor_position = Vector2(510, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_0eo0u"]
+script = ExtResource("1_0qgw3")
+from = SubResource("Resource_wpr6o")
+to = SubResource("Resource_038bv")
+
+[sub_resource type="Resource" id="Resource_f0lsg"]
+script = ExtResource("4_r1x1j")
+type = "discovery"
+key = "bram"
+id = "seen_bram"
+graph_editor_position = Vector2(510, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_pdw8s"]
+script = ExtResource("1_0qgw3")
+from = SubResource("Resource_f0lsg")
+to = SubResource("Resource_038bv")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_1dtvl"]
+script = ExtResource("3_fkebq")
+description = "Use Maren’s dressing on the wound."
+id = "bound_wound"
+graph_editor_position = Vector2(1000, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_xkc27"]
+script = ExtResource("1_0qgw3")
+from = SubResource("Resource_038bv")
+to = SubResource("Resource_1dtvl")
+
+[sub_resource type="Resource" id="Resource_blf28"]
+script = ExtResource("4_r1x1j")
+type = "discovery"
+key = "bound_wound"
+id = "seen_bound_wound"
+graph_editor_position = Vector2(1000, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_qcoke"]
+script = ExtResource("1_0qgw3")
+from = SubResource("Resource_blf28")
+to = SubResource("Resource_1dtvl")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_ych7w"]
+script = ExtResource("3_fkebq")
+description = "Help Toren settle the courier on his cart."
+id = "transport"
+graph_editor_position = Vector2(1490, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_23iup"]
+script = ExtResource("1_0qgw3")
+from = SubResource("Resource_1dtvl")
+to = SubResource("Resource_ych7w")
+
+[sub_resource type="Resource" id="Resource_8v25j"]
+script = ExtResource("4_r1x1j")
+type = "discovery"
+key = "transport"
+id = "seen_transport"
+graph_editor_position = Vector2(1490, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_t0uno"]
+script = ExtResource("1_0qgw3")
+from = SubResource("Resource_8v25j")
+to = SubResource("Resource_ych7w")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_r45a0"]
+script = ExtResource("3_fkebq")
+description = "Check on Bram behind the curtain at Maren’s bench."
+id = "traveler_done"
+graph_editor_position = Vector2(1980, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_iegm6"]
+script = ExtResource("1_0qgw3")
+from = SubResource("Resource_ych7w")
+to = SubResource("Resource_r45a0")
+
+[sub_resource type="Resource" id="Resource_0ts70"]
+script = ExtResource("4_r1x1j")
+type = "discovery"
+key = "traveler_done"
+id = "seen_traveler_done"
+graph_editor_position = Vector2(1980, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_mmj1q"]
+script = ExtResource("1_0qgw3")
+from = SubResource("Resource_0ts70")
+to = SubResource("Resource_r45a0")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_hqopl"]
+script = ExtResource("5_u5n53")
+id = "exit"
+graph_editor_position = Vector2(2470, 30)
+graph_editor_size = Vector2(180, 90)
+
+[sub_resource type="Resource" id="Resource_0oc0g"]
+script = ExtResource("1_0qgw3")
+from = SubResource("Resource_r45a0")
+to = SubResource("Resource_hqopl")
+
+[resource]
+script = ExtResource("7_gftfp")
+nodes = Array[ExtResource("6_8kc8c")]([SubResource("Resource_wpr6o"), SubResource("Resource_038bv"), SubResource("Resource_f0lsg"), SubResource("Resource_1dtvl"), SubResource("Resource_blf28"), SubResource("Resource_ych7w"), SubResource("Resource_8v25j"), SubResource("Resource_r45a0"), SubResource("Resource_0ts70"), SubResource("Resource_hqopl")])
+edges = Array[ExtResource("1_0qgw3")]([SubResource("Resource_0eo0u"), SubResource("Resource_pdw8s"), SubResource("Resource_xkc27"), SubResource("Resource_qcoke"), SubResource("Resource_23iup"), SubResource("Resource_t0uno"), SubResource("Resource_iegm6"), SubResource("Resource_mmj1q"), SubResource("Resource_0oc0g")])

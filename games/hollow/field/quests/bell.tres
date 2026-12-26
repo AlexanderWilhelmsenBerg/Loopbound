@@ -1,0 +1,86 @@
+[gd_resource type="Resource" script_class="QuestResource" format=3]
+
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_edge.gd" id="1_p7475"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_start.gd" id="2_tirl3"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_objective.gd" id="3_xkver"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_condition.gd" id="4_1w0bt"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_end.gd" id="5_3j0ih"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_node.gd" id="6_rifkg"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_resource.gd" id="7_1j3pp"]
+
+[sub_resource type="Resource" id="Resource_fgte5"]
+script = ExtResource("2_tirl3")
+name = "Orren’s storm bell"
+id = "entry"
+graph_editor_position = Vector2(20, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_npaq4"]
+script = ExtResource("3_xkver")
+description = "Speak to Orren at the bell loft."
+id = "bell_lead"
+graph_editor_position = Vector2(510, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_ykws8"]
+script = ExtResource("1_p7475")
+from = SubResource("Resource_fgte5")
+to = SubResource("Resource_npaq4")
+
+[sub_resource type="Resource" id="Resource_8fs0k"]
+script = ExtResource("4_1w0bt")
+type = "discovery"
+key = "bell_lead"
+id = "seen_bell_lead"
+graph_editor_position = Vector2(510, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_olb27"]
+script = ExtResource("1_p7475")
+from = SubResource("Resource_8fs0k")
+to = SubResource("Resource_npaq4")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_udwc0"]
+script = ExtResource("3_xkver")
+description = "Fit Poll’s grooved offcut to the old nail marks."
+id = "bell_done"
+graph_editor_position = Vector2(1000, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_c0whr"]
+script = ExtResource("1_p7475")
+from = SubResource("Resource_npaq4")
+to = SubResource("Resource_udwc0")
+
+[sub_resource type="Resource" id="Resource_my1vj"]
+script = ExtResource("4_1w0bt")
+type = "discovery"
+key = "bell_done"
+id = "seen_bell_done"
+graph_editor_position = Vector2(1000, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_h28s4"]
+script = ExtResource("1_p7475")
+from = SubResource("Resource_my1vj")
+to = SubResource("Resource_udwc0")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_4i0df"]
+script = ExtResource("5_3j0ih")
+id = "exit"
+graph_editor_position = Vector2(1490, 30)
+graph_editor_size = Vector2(180, 90)
+
+[sub_resource type="Resource" id="Resource_lfa6q"]
+script = ExtResource("1_p7475")
+from = SubResource("Resource_udwc0")
+to = SubResource("Resource_4i0df")
+
+[resource]
+script = ExtResource("7_1j3pp")
+nodes = Array[ExtResource("6_rifkg")]([SubResource("Resource_fgte5"), SubResource("Resource_npaq4"), SubResource("Resource_8fs0k"), SubResource("Resource_udwc0"), SubResource("Resource_my1vj"), SubResource("Resource_4i0df")])
+edges = Array[ExtResource("1_p7475")]([SubResource("Resource_ykws8"), SubResource("Resource_olb27"), SubResource("Resource_c0whr"), SubResource("Resource_h28s4"), SubResource("Resource_lfa6q")])

@@ -4,7 +4,8 @@ extends RefCounted
 const HOLLOW := "amulet_hollow"
 const MAP_SIZE := Vector2(1080,720)
 static var areas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://field/areas.json"))
-static var library: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://field/quests.json"))
+const QuestBook := preload("res://field/quest_book.gd")
+static var library := {}
 
 # Story ids stay stable. Only the chosen session changes the cast.
 const HEROES := ["Kestrel","Wren"]
@@ -13,7 +14,10 @@ var hero: String:
     get: return HEROES[player]
 var friend: String:
     get: return HEROES[1-player]
-var quests: Dictionary
+var quests: Dictionary:
+    get:
+        if quests.is_empty(): quests = cast_quests()
+        return quests
 var clasp := Vector2.INF
 
 var day := preload("res://field/practice/day.gd").new()
@@ -39,19 +43,23 @@ var radii: Array[float] = []
 
 func _init(role := 0) -> void:
     player = role
-    quests = library
-    if player==1:
-        quests = library.duplicate(true)
-        for key in ["orchard","rescue"]:
-            var quest: Dictionary = quests[key]
-            quest.title = cast_text(quest.title)
-            for step in quest.steps:
-                for field in ["goal","note","verb"]:
-                    step[field] = cast_text(step[field])
     for key in areas:
         for site in areas[key].sites:
             sites[site] = location(key,areas[key].sites[site])
             regions[site] = key
+
+func cast_quests() -> Dictionary:
+    if library.is_empty(): library = QuestBook.read()
+    if player==1:
+        var book := library.duplicate(true)
+        for key in ["orchard","rescue"]:
+            var quest: Dictionary = book[key]
+            quest.title = cast_text(quest.title)
+            for step in quest.steps:
+                for field in ["goal","note","verb"]:
+                    step[field] = cast_text(step[field])
+        return book
+    return library
 
 func cast_text(line: String) -> String:
     if player==0: return line

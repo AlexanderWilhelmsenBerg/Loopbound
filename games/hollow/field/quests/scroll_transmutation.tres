@@ -1,0 +1,194 @@
+[gd_resource type="Resource" script_class="QuestResource" format=3]
+
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_edge.gd" id="1_55mbc"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_start.gd" id="2_61k48"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_objective.gd" id="3_di4j0"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_condition.gd" id="4_0rvet"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_end.gd" id="5_fflbr"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_node.gd" id="6_tvsn0"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_resource.gd" id="7_2jncw"]
+
+[sub_resource type="Resource" id="Resource_si6dm"]
+script = ExtResource("2_61k48")
+name = "The Slate Quarry"
+id = "entry"
+graph_editor_position = Vector2(20, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_ukomg"]
+script = ExtResource("3_di4j0")
+description = "Inspect the spoiled marker."
+id = "scroll_transmutation_lead"
+graph_editor_position = Vector2(510, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_b8ksm"]
+script = ExtResource("1_55mbc")
+from = SubResource("Resource_si6dm")
+to = SubResource("Resource_ukomg")
+
+[sub_resource type="Resource" id="Resource_kwhbd"]
+script = ExtResource("4_0rvet")
+type = "discovery"
+key = "scroll_transmutation_lead"
+id = "seen_scroll_transmutation_lead"
+graph_editor_position = Vector2(510, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_tmeju"]
+script = ExtResource("1_55mbc")
+from = SubResource("Resource_kwhbd")
+to = SubResource("Resource_ukomg")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_vxs6t"]
+script = ExtResource("3_di4j0")
+description = "Take the path from Bellhollow to The Slate Quarry."
+id = "scroll_transmutation_visit"
+graph_editor_position = Vector2(1000, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_ssbxr"]
+script = ExtResource("1_55mbc")
+from = SubResource("Resource_ukomg")
+to = SubResource("Resource_vxs6t")
+
+[sub_resource type="Resource" id="Resource_4cgr2"]
+script = ExtResource("4_0rvet")
+type = "discovery"
+key = "scroll_transmutation_visit"
+id = "seen_scroll_transmutation_visit"
+graph_editor_position = Vector2(1000, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_3t40w"]
+script = ExtResource("1_55mbc")
+from = SubResource("Resource_4cgr2")
+to = SubResource("Resource_vxs6t")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_ttv5n"]
+script = ExtResource("3_di4j0")
+description = "Read the fractured edge."
+id = "scroll_transmutation_study"
+graph_editor_position = Vector2(1490, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_c67sw"]
+script = ExtResource("1_55mbc")
+from = SubResource("Resource_vxs6t")
+to = SubResource("Resource_ttv5n")
+
+[sub_resource type="Resource" id="Resource_3hpvy"]
+script = ExtResource("4_0rvet")
+type = "discovery"
+key = "scroll_transmutation_study"
+id = "seen_scroll_transmutation_study"
+graph_editor_position = Vector2(1490, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_wfi1r"]
+script = ExtResource("1_55mbc")
+from = SubResource("Resource_3hpvy")
+to = SubResource("Resource_ttv5n")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_dsnjq"]
+script = ExtResource("3_di4j0")
+description = "Pick a pale-veined flake from the west lip of the flooded pit at Crane Cut."
+id = "scroll_transmutation_material"
+graph_editor_position = Vector2(1980, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_edotn"]
+script = ExtResource("1_55mbc")
+from = SubResource("Resource_ttv5n")
+to = SubResource("Resource_dsnjq")
+
+[sub_resource type="Resource" id="Resource_nf54q"]
+script = ExtResource("4_0rvet")
+type = "discovery"
+key = "scroll_transmutation_material"
+id = "seen_scroll_transmutation_material"
+graph_editor_position = Vector2(1980, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_hvwi5"]
+script = ExtResource("1_55mbc")
+from = SubResource("Resource_nf54q")
+to = SubResource("Resource_dsnjq")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_ak7a3"]
+script = ExtResource("3_di4j0")
+description = "Return to Slate Quarry. Cut the sample."
+id = "scroll_transmutation_trial"
+graph_editor_position = Vector2(2470, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_fio7p"]
+script = ExtResource("1_55mbc")
+from = SubResource("Resource_dsnjq")
+to = SubResource("Resource_ak7a3")
+
+[sub_resource type="Resource" id="Resource_un0f1"]
+script = ExtResource("4_0rvet")
+type = "discovery"
+key = "scroll_transmutation_trial"
+id = "seen_scroll_transmutation_trial"
+graph_editor_position = Vector2(2470, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_oekp6"]
+script = ExtResource("1_55mbc")
+from = SubResource("Resource_un0f1")
+to = SubResource("Resource_ak7a3")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_jih48"]
+script = ExtResource("3_di4j0")
+description = "Restore the maker’s mark."
+id = "slate_done"
+graph_editor_position = Vector2(2960, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_sfvvp"]
+script = ExtResource("1_55mbc")
+from = SubResource("Resource_ak7a3")
+to = SubResource("Resource_jih48")
+
+[sub_resource type="Resource" id="Resource_5sk20"]
+script = ExtResource("4_0rvet")
+type = "discovery"
+key = "slate_done"
+id = "seen_slate_done"
+graph_editor_position = Vector2(2960, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_x12yo"]
+script = ExtResource("1_55mbc")
+from = SubResource("Resource_5sk20")
+to = SubResource("Resource_jih48")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_s2pqm"]
+script = ExtResource("5_fflbr")
+id = "exit"
+graph_editor_position = Vector2(3450, 30)
+graph_editor_size = Vector2(180, 90)
+
+[sub_resource type="Resource" id="Resource_wvtu7"]
+script = ExtResource("1_55mbc")
+from = SubResource("Resource_jih48")
+to = SubResource("Resource_s2pqm")
+
+[resource]
+script = ExtResource("7_2jncw")
+nodes = Array[ExtResource("6_tvsn0")]([SubResource("Resource_si6dm"), SubResource("Resource_ukomg"), SubResource("Resource_kwhbd"), SubResource("Resource_vxs6t"), SubResource("Resource_4cgr2"), SubResource("Resource_ttv5n"), SubResource("Resource_3hpvy"), SubResource("Resource_dsnjq"), SubResource("Resource_nf54q"), SubResource("Resource_ak7a3"), SubResource("Resource_un0f1"), SubResource("Resource_jih48"), SubResource("Resource_5sk20"), SubResource("Resource_s2pqm")])
+edges = Array[ExtResource("1_55mbc")]([SubResource("Resource_b8ksm"), SubResource("Resource_tmeju"), SubResource("Resource_ssbxr"), SubResource("Resource_3t40w"), SubResource("Resource_c67sw"), SubResource("Resource_wfi1r"), SubResource("Resource_edotn"), SubResource("Resource_hvwi5"), SubResource("Resource_fio7p"), SubResource("Resource_oekp6"), SubResource("Resource_sfvvp"), SubResource("Resource_x12yo"), SubResource("Resource_wvtu7")])

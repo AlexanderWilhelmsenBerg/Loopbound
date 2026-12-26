@@ -143,6 +143,12 @@ Meet your friend on Orchard Row. Walk east together to the picking baskets for a
 
 The installer applies small compatibility changes to the pinned sources. Dialogic can inspect editor resources during headless export, and Pandora preserves UTF-8 in its release compressor and closes its main screen correctly. CI uses the export hooks without launching the panels. It reads back the skill database from the APK and compares it with the source.
 
+### Editing quests
+
+In the Godot FileSystem dock, open a resource under `field/quests/` in **Questify**. The Start name is the journal title. Objective descriptions supply the compass and journal goals. The order of the connecting edges is the playable order. Use one required objective per step and attach one Boolean condition of type `discovery`, value true. Its key must match a unique step ID in the same quest in `field/quests.json`. Sites, costs, gates, search effects and log entries remain in game content. Preserve existing IDs for saved games.
+
+The game reads these graphs once. It selects the first unwitnessed objective from the current journey, including after a reset or an out-of-order discovery. Leave polling off. The authoring suite also plays each graph through Questify's own manager and compares its active objectives against the field. Branching dialogue and alternate ways through an encounter can share one discovery. This version supports linear quest graphs and checks for broken or extra links.
+
 ### Skills in Pandora
 
 Open **Pandora → Skills**. The journal reads the entity name, training advice, milestones, and stage descriptions from `data.pandora`. The stable keys are `sword`, `tracking` and `fungi`. Changing a cap requires updating the corresponding combat or discovery rules and tests. Sword stages are the three blade tiers and Power Slash. Tracking stage 0 is the orchard lesson, followed by the four Hollow ranks. Mycology uses the recognition count. Each playthrough stores progress separately. Keep the generated category ID file alongside the database.

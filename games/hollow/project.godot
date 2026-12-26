@@ -39,13 +39,19 @@ textures/canvas_textures/default_texture_filter=0
 
 Dialogic="*res://addons/dialogic/Core/DialogicGameHandler.gd"
 Pandora="*res://addons/pandora/api.gd"
+Questify="*res://addons/questify/quest_manager.gd"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/dialogic/plugin.cfg", "res://addons/pandora/plugin.cfg")
+enabled=PackedStringArray("res://addons/dialogic/plugin.cfg", "res://addons/pandora/plugin.cfg", "res://addons/questify/plugin.cfg")
 
 [dialogic]
 
 directories/dch_directory={"Kestrel":"res://field/dialogue/Kestrel.dch","Wren":"res://field/dialogue/Wren.dch"}
 directories/dtl_directory={"Orchard":"res://field/dialogue/Orchard.dtl"}
 variables={"captive":""}
+
+[questify]
+
+general/update_polling=false
+general/update_interval=0.5
