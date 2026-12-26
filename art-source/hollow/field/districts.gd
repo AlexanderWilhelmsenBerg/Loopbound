@@ -64,11 +64,29 @@ func _initialize() -> void:
 
 # Decode the submitted files so a stale painting cannot pass with an updated
 # mask. Compare pixels rather than encoder metadata. Never write in this mode.
-func matches(image: Image, path: String) -> bool:
+func matches(image: Image, path: String, resized := false) -> bool:
     var submitted := Image.load_from_file(path)
     if submitted and submitted.get_size()==image.get_size():
         submitted.convert(image.get_format())
-        if submitted.get_data()==image.get_data(): return true
+        var actual := submitted.get_data()
+        var expected := image.get_data()
+        if actual==expected: return true
+        # The floating-point Lanczos filter can round a channel either way
+        # at a half step on different platforms. Never relax native artwork.
+        if resized:
+            var peak := 0
+            var changed := 0
+            var at := 0
+            for i in actual.size():
+                var difference := absi(actual[i]-expected[i])
+                if difference==0: continue
+                changed += 1
+                if difference>peak:
+                    peak = difference
+                    at = i/3
+            print(path.get_file()," changed channels ",changed,", peak ",peak,
+                " at ",Vector2i(at%image.get_width(),at/image.get_width()))
+            if peak<=1: return true
     push_error("Stale district art at "+path+". Rebuild the district brush exports.")
     return false
 
@@ -90,7 +108,7 @@ func verify_art(dir: String, out: String) -> bool:
             var img := Image.create_from_data(size[0],size[1],false,Image.FORMAT_RGBA8,bytes)
             img.convert(Image.FORMAT_RGB8)
             if journal: img.resize(618,372,Image.INTERPOLATE_LANCZOS)
-            if not matches(img,out+key+("-map.webp" if journal else ".webp")): return false
+            if not matches(img,out+key+("-map.webp" if journal else ".webp"),journal): return false
     var cards := Image.create_from_data(2048,2048,false,Image.FORMAT_RGBA8,FileAccess.get_file_as_bytes(dir+"/uprights.rgba"))
     return matches(cards,out+"uprights.png")
 

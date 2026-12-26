@@ -41,7 +41,7 @@ Shade and moisture are **art decisions**. Use lasting shelter and signs of damp 
 
 ## What stops an APK build
 
-The [Hollow workflow](../../.github/workflows/hollow-godot-apk.yml) runs the [district audit](../../scripts/hollow/placement.mjs) before export. It replays the brush in a temporary folder, including objects painted into the ground. It compares the submitted scenery, collision masks, atlas, ground paintings and journal maps to the replay, then checks the building transforms in the shipping model. A mismatch means the layout and game exports disagree. Rebuild the [districts](README.md) from the edited sources.
+The [Hollow workflow](../../.github/workflows/hollow-godot-apk.yml) runs the [district audit](../../scripts/hollow/placement.mjs) before export. It replays the brush in a temporary folder, including objects painted into the ground. It compares the submitted scenery, collision masks, atlas, ground paintings and journal maps to the replay, then checks the building transforms in the shipping model. Native image pixels must match exactly. Only the resized journal thumbnails allow one colour step per channel for platform rounding. Rebuild the [districts](README.md) from the edited sources.
 
 | Check | Rule |
 | --- | --- |
