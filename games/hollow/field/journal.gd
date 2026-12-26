@@ -227,7 +227,7 @@ func title_of(entry: Variant) -> String:
     if not trial.is_empty(): return entry
     if tab==0: return route.journey.quests[entry].title
     if tab==1: return route.journey.areas[entry].name
-    if tab==3: return route.journey.learning.NAMES[entry]
+    if tab==3: return route.journey.learning.skill(entry).get_entity_name()
     return entry.title
 
 func hollow_center() -> Vector2:
@@ -285,48 +285,39 @@ func skill_page(id: String) -> void:
     var j := route.journey
     var learning := j.learning
     var count := learning.score(id,j.facts)
-    var total: int = learning.LIMITS[id]
-    var effect := ""
-    var next := ""
+    var total: int = learning.limit(id)
+    var skill := learning.skill(id)
+    var stage := count
+    var next: String = skill.get_string("training")
     if id=="fungi":
         Signs.mushroom(self,Vector2(407,140),false,count,3)
         Signs.mushroom(self,Vector2(487,140),true,count,3)
-        effect = ["The caps look alike.","Spots and faint ridges stand out.",
-            "I can tell copper from silver.","I recognise silver gills. Gathering takes one minute.",
-            "I can pick a restorative cap at each patch. It restores 2 HP."][count]
-        next = "Compare unfamiliar caps and test their ink at camp or the river fork." if count<4 else "Look for the dimpled cap. Taste one per patch each loop."
     elif id=="tracking":
         var pursuit := "old_stile" in j.facts and "hide" not in j.facts and count==1
         for i in 4:
             var pos := Vector2(397+i*30,126-(i%2)*13)
             if pursuit: Signs.horseshoe(self,Transform2D(1.1,pos),i==1,2.)
             else: Signs.footprint(self,pos,1.1,2.)
-        effect = ["","I can make out boot prints in soft earth.","Broken twigs give away a hidden crossing.",
-            "Bent reeds stand out along the water.","I can follow pale stone chips through the brush."][count]
         if pursuit:
-            effect = "The rounded end of a horseshoe points the way the rider went."
-            next = "Look for the same chipped rim in fresh mud." if "read_creek_trail" not in j.facts else "Look for other kinds of tracks in soft ground."
+            stage = 0
+            if "read_creek_trail" not in j.facts: next = "Look for the same chipped rim in fresh mud."
         else:
             for site in j.areas[j.HOLLOW].print_order:
                 if not learning.knows(site,j.facts):
                     next = j.areas[j.HOLLOW].clues[site].goal
                     break
-        if next=="": next = "I remember both paths through the trees, even after a reset."
     else:
         var tier := learning.blade_tier()
         for width in [7,4,2]:
             draw_line(Vector2(421,130),Vector2(483,99),[INK,GREEN,GOLD][[7,4,2].find(width)],width)
         draw_line(Vector2(426,115),Vector2(437,135),RED,5)
         draw_circle(Vector2(418,132),4,RED)
-        effect = ["My swing is slow. Once I fight, I’m committed.",
-            "I strike faster and counter when I see an opening.",
-            "I recover quickly. Each cut deals three damage."][tier]
-        if "slash" in learning.memory: effect = "Power Slash is ready. It costs four stamina and two minutes."
-        next = "Drill at the pack or gain practice each time a blow lands."
+        stage = 3 if "slash" in learning.memory else tier
         if count>=8:
             next = "Train with Serah to learn a finishing cut." if "slash" not in learning.memory else "Practise in battle. Each foe teaches up to four times a loop."
-        if count==total: next = "I use Power Slash on my own when the opening comes."
-    paragraph(161,effect,INK,52)
+    if count==total and id!="tracking": next = skill.get_string("mastered")
+    if id=="tracking" and j.revealed("chalk_gap"): next = skill.get_string("mastered")
+    paragraph(161,skill.get_string("stage_%d"%stage),INK,52)
     ink(Vector2(337,215),"Field advice" if count>=total else "How to improve",TITLE,18,GREEN)
     paragraph(234,next,MUTED,53)
 
@@ -370,7 +361,7 @@ func _draw() -> void:
         if tab==3:
             var id: String = items[i]
             var value := j.learning.score(id,j.facts)
-            var full: int = j.learning.LIMITS[id]
+            var full: int = j.learning.limit(id)
             var x := 198
             for k in full:
                 var w := floori(60./full)
@@ -449,7 +440,7 @@ func _draw() -> void:
         draw_map_marks(item,here)
         button("You are here" if here else ("Finish the action" if route.action!="" else "Travel   15 min"),not here and route.action=="")
     elif tab==3:
-        label = "%s    •    %d / %d" % [j.learning.rank(item,j.facts),j.learning.score(item,j.facts),j.learning.LIMITS[item]]
+        label = "%s    •    %d / %d" % [j.learning.rank(item,j.facts),j.learning.score(item,j.facts),j.learning.limit(item)]
         skill_page(item)
     else:
         label = item.place.to_upper()

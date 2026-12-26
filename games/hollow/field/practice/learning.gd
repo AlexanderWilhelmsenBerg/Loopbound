@@ -1,8 +1,8 @@
 extends RefCounted
 ## One instance per play session. No inventory, current HP, clock or quest
 ## completion lives here. Re-reading a sign cannot teach it twice.
-const NAMES := {"sword":"Swordsmanship","tracking":"Tracking","fungi":"Mycology"}
-const LIMITS := {"sword":12,"tracking":4,"fungi":4}
+# Only immutable definitions are shared. All earned progress is per save.
+static var definitions := {}
 const SIGNS := ["old_stile","pack","spring","watch","hoof"]
 const WOODS := ["reed_gap","chalk_gap","thorns"]
 const CAPS := ["birch","test_cap","inkcap"]
@@ -13,6 +13,21 @@ var fungi := 0
 var drills := 0
 var change := ""
 var notice := 0.0
+
+func skill(id: String) -> Resource:
+    if definitions.is_empty():
+        var db = Engine.get_main_loop().root.get_node("Pandora")
+        for entry in db.get_all_entities(db.get_category(PandoraCategories.SKILLS)):
+            var key: String = entry.get_string("key")
+            assert(not key.is_empty() and not definitions.has(key),"Duplicate or missing skill key")
+            definitions[key] = entry
+    return definitions[id]
+
+func limit(id: String) -> int:
+    return skill(id).get_integer("limit")
+
+func progress(id: String, count: int) -> void:
+    report("%s   %d / %d"%[skill(id).get_entity_name(),count,limit(id)])
 
 func knows(id: String, facts: Dictionary) -> bool:
     return id in memory or id in facts
@@ -45,18 +60,18 @@ func score(id: String, facts: Dictionary) -> int:
     return sword
 
 func add_sword(amount: int) -> bool:
-    var next := mini(12 if "slash" in memory else 8,sword+amount)
+    var next := mini(limit("sword") if "slash" in memory else 8,sword+amount)
     if next<=sword: return false
     sword = next
-    report("Swordsmanship   %d / 12"%sword)
+    progress("sword",sword)
     return true
 
 func examine(id: String) -> void:
     if id in memory: return
     memory[id] = true
-    if fungi<4:
+    if fungi<limit("fungi"):
         fungi+=1
-        report("Mycology   %d / 4"%fungi)
+        progress("fungi",fungi)
 
 func witness(id: String, facts: Dictionary) -> void:
     if id in memory: return
@@ -65,7 +80,7 @@ func witness(id: String, facts: Dictionary) -> void:
     elif id in SIGNS:
         var before := tracking(facts)
         memory[id] = true
-        if tracking(facts)>before: report("Tracking   %d / 4"%tracking(facts))
+        if tracking(facts)>before: progress("tracking",tracking(facts))
     elif id in WOODS or id in ["show_form","shift","slash"]:
         memory[id] = true
         if id=="shift": add_sword(4)
@@ -75,6 +90,6 @@ func blade_tier() -> int:
     return 2 if sword>=8 else (1 if sword>=4 else 0)
 
 func rank(id: String, facts: Dictionary) -> String:
-    if score(id,facts)>=LIMITS[id]: return "Intermediate"
-    if score(id,facts)*2>=LIMITS[id]: return "Practised"
+    if score(id,facts)>=limit(id): return "Intermediate"
+    if score(id,facts)>=skill(id).get_integer("practised"): return "Practised"
     return "Beginner"

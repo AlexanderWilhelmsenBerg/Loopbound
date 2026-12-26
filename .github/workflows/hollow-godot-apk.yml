@@ -97,9 +97,8 @@ jobs:
       - name: Install verified Godot extensions
         run: |
           node scripts/hollow/plugins.mjs
-          # This disposable runner needs the runtime autoloads, not editor panels.
-          # Godot 4.8 retains Dialogic's editor dock on headless shutdown.
-          sed -i '/^\[editor_plugins\]$/,/^\[/s/^enabled=.*/enabled=PackedStringArray()/' games/hollow/project.godot
+          # Use both native export hooks without creating editor panels on the runner.
+          sed -i 's|^enabled=PackedStringArray.*|enabled=PackedStringArray("res://addons/field_export/plugin.cfg")|' games/hollow/project.godot
 
       - name: Check art and placement, play all 14 suites and record the tour
         env:
@@ -131,7 +130,9 @@ jobs:
           for file in field/dialogue/Orchard.dtl field/dialogue/Kestrel.dch field/dialogue/Wren.dch field/areas.json field/quests.json field/places/scenery.json field/workshop/anchors.json; do
             unzip -p aligned.apk "assets/$file" | cmp - "games/hollow/$file"
           done
-          unzip -tq aligned.apk assets/project.binary assets/field/hollow.tscn.remap assets/field/practice/duel.gdc assets/field/autosave.gdc
+          unzip -p aligned.apk assets/data.pandora > "$RUNNER_TEMP/skills.pandora"
+          godot --headless --path games/hollow --script "$PWD/scripts/hollow/check-skills.gd" -- "$RUNNER_TEMP/skills.pandora"
+          unzip -tq aligned.apk assets/data.pandora assets/project.binary assets/field/hollow.tscn.remap assets/field/practice/duel.gdc assets/field/autosave.gdc
 
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

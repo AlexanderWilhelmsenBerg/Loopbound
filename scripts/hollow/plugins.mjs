@@ -16,6 +16,7 @@ for (const {name,repo,commit,sha256} of packages) {
     assert(existsSync(join(dir,"plugin.cfg")) && existsSync(join(dir,".revision")) &&
       readFileSync(join(dir,".revision"),"utf8").trim()===commit,
       "Check existing "+dir+" before installing a different revision");
+    adapt(name,dir);
     continue;
   }
   const temp = mkdtempSync(join(root,".install-"));
@@ -30,9 +31,33 @@ for (const {name,repo,commit,sha256} of packages) {
     const source = join(temp,name);
     assert(existsSync(join(source,"plugin.cfg")));
     writeFileSync(join(source,".revision"),commit+"\n");
+    adapt(name,source);
     renameSync(source,dir);
     console.log("Installed",name,commit);
   } finally {
     rmSync(temp,{recursive:true,force:true});
+  }
+}
+
+// Pinned upstream compatibility fixes. Fail on an unexpected source change.
+function adapt(name,dir) {
+  function replace(file,original,updated) {
+    const path = join(dir,file);
+    const text = readFileSync(path,"utf8");
+    if (text.includes(updated)) return;
+    assert(text.includes(original),"Unexpected upstream code in "+file);
+    writeFileSync(path,text.replace(original,updated));
+  }
+  if (name==="dialogic") {
+    // Resource export loads the text highlighter without the visual editor.
+    const util = "Core/DialogicUtil.gd";
+    replace(util,'child.get_node("DialogicPlugin")','child.get_node_or_null("DialogicPlugin")');
+    replace(util,"return get_dialogic_plugin().get_editor_interface().get_editor_scale()",
+      "return get_dialogic_plugin().get_editor_interface().get_editor_scale() if get_dialogic_plugin() else 1.0");
+  }
+  if (name==="pandora") {
+    // The release compressor must preserve apostrophes, accents and translated text.
+    replace("util/compression.gd","char.to_ascii_buffer()","char.to_utf8_buffer()");
+    replace("plugin.gd","remove_control_from_bottom_panel(editor_view)","# Main-screen plugins have no bottom panel to remove.");
   }
 }

@@ -278,7 +278,7 @@ func guide_step(step: Dictionary) -> Dictionary:
     if site.is_empty(): return step
     var hint: Dictionary = areas[HOLLOW].clues[site].duplicate()
     hint.site = site
-    hint.goal += " Tracking %d/4." % tracking()
+    hint.goal += " %s %d/%d." % [learning.skill("tracking").get_entity_name(),tracking(),learning.limit("tracking")]
     return hint
 
 func target() -> Dictionary:

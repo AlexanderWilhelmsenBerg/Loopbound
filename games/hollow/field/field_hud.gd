@@ -253,7 +253,7 @@ const METERS := [
 func draw_status() -> void:
     box(Rect2(12,12,174,83))
     draw_string(TITLE,Vector2(22,30),location(),HORIZONTAL_ALIGNMENT_LEFT,154,18,GOLD)
-    text_at(Vector2(22,43),"Tracking %d/4    Water %d" % [route.tracking(),2 if "spring" in route.discoveries else 0],PAPER,10)
+    text_at(Vector2(22,43),"%s %d/%d    Water %d" % [route.journey.learning.skill("tracking").get_entity_name(),route.tracking(),route.journey.learning.limit("tracking"),2 if "spring" in route.discoveries else 0],PAPER,10)
     draw_rect(Rect2(21,48,156,1),Color("527278"))
     for i in METERS.size():
         var stat: Array = METERS[i]

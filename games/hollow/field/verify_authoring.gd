@@ -56,7 +56,24 @@ func voices(role: int) -> void:
     check(Dialogue.waking(game.route.journey)=="wake","New game clears memories")
     game.free()
 
+func skills() -> void:
+    var j := Route.Journey.new()
+    var limits := {"sword":12,"tracking":4,"fungi":4}
+    var l := j.learning
+    for id in limits:
+        var skill := l.skill(id)
+        check(not skill.get_entity_name().is_empty() and l.limit(id)==limits[id],"Skill and gameplay cap agree: "+id)
+        check(skill.get_integer("practised") in range(1,l.limit(id)),"Valid milestone")
+        for property in ["training","mastered"]:
+            check(not skill.get_string(property).is_empty(),"Missing journal advice")
+        for i in (4 if id=="sword" else 5):
+            check(not skill.get_string("stage_%d"%i).is_empty(),"Missing journal stage")
+    check(l.definitions.size()==limits.size(),"One entity per skill")
+    l.add_sword(6)
+    check(l.rank("sword",{})=="Practised" and Route.Journey.new().learning.sword==0,"Shared definitions, independent progress")
+
 func run() -> void:
+    skills()
     for role in 2: voices(role)
     print("Authoring checks, failures: ",failures)
     quit(1 if failures else 0)

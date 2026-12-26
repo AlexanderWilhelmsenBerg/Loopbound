@@ -141,6 +141,12 @@ Meet your friend on Orchard Row. Walk east together to the picking baskets for a
 
 [See the pursuit before and after each search](../../art-previews/hollow/field/tracking.png). After the kidnapping, follow the riders through the gate. Walk up to the Old Stile for a short Tracking tip from the playable hero. Use **A** or **E** to search. Follow the rounded ends of the horseshoe prints up to Briar Lane and down to the ford. The marks stop at the water. Cross the stepping stones and search by the reeds for the same chipped shoe. Follow it along the high road to the broken branch.
 
+The installer applies small compatibility changes to the pinned sources. Dialogic can inspect editor resources during headless export, and Pandora preserves UTF-8 in its release compressor and closes its main screen correctly. CI uses the export hooks without launching the panels. It reads back the skill database from the APK and compares it with the source.
+
+### Skills in Pandora
+
+Open **Pandora → Skills**. The journal reads the entity name, training advice, milestones, and stage descriptions from `data.pandora`. The stable keys are `sword`, `tracking` and `fungi`. Changing a cap requires updating the corresponding combat or discovery rules and tests. Sword stages are the three blade tiers and Power Slash. Tracking stage 0 is the orchard lesson, followed by the four Hollow ranks. Mycology uses the recognition count. Each playthrough stores progress separately. Keep the generated category ID file alongside the database.
+
 ### Dialogue in the field
 
 Open **Dialogic → Orchard**. Each label pairs the playable hero with an encounter. The field uses Dialogic's character resources, native text events, translation keys and variable substitution. Limit these short field exchanges to labels and spoken lines. The game draws its own portraits, advances automatically, and lets you tap a reply or press A/E between interactions. The clock keeps moving. The quest notes are short journal summaries. Editing a spoken line only requires editing the timeline.
