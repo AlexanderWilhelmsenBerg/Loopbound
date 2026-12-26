@@ -22,7 +22,7 @@ for (const [key,quest] of Object.entries(quests)) {
     if (step.to) assert.ok(areas[step.to], step.to);
     for (const id of step.needs ?? []) assert.ok(facts.has(id) && step.blocked, id);
     if (step.trial) {
-      assert.ok(quest.steps.slice(0, quest.steps.indexOf(step)).some(s => s.id === step.trial.clue));
+      assert.ok(quest.steps.some(s => s.id === step.trial.clue));
       assert.ok(step.trial.options[step.trial.answer] && step.trial.lesson, step.id);
     }
   }

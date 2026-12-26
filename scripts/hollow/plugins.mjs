@@ -48,7 +48,13 @@ function adapt(name,dir) {
     assert(text.includes(original),"Unexpected upstream code in "+file);
     writeFileSync(path,text.replace(original,updated));
   }
+  // Avoid allocating editor docks when Godot is only importing or exporting.
+  const screen = "func _has_main_screen() -> bool:\n\treturn ";
+  replace("plugin.gd",screen+(name==="pandora" ? "Engine.is_editor_hint()" : "true"),
+    screen+'DisplayServer.get_name() != "headless"');
   if (name==="dialogic") {
+    replace("plugin.gd","editor_view = MainPanel.instantiate()",
+      'if DisplayServer.get_name() == "headless":\n\t\tadd_export_plugin(load(EDITOR_EXPORT_PLUGIN).new())\n\t\treturn\n\teditor_view = MainPanel.instantiate()');
     // Resource export loads the text highlighter without the visual editor.
     const util = "Core/DialogicUtil.gd";
     replace(util,'child.get_node("DialogicPlugin")','child.get_node_or_null("DialogicPlugin")');
@@ -56,6 +62,8 @@ function adapt(name,dir) {
       "return get_dialogic_plugin().get_editor_interface().get_editor_scale() if get_dialogic_plugin() else 1.0");
   }
   if (name==="pandora") {
+    replace("plugin.gd","if Engine.is_editor_hint():\n\t\t\teditor_view = PandoraEditor.instantiate()",
+      'if Engine.is_editor_hint() and DisplayServer.get_name() != "headless":\n\t\t\teditor_view = PandoraEditor.instantiate()');
     // The release compressor must preserve apostrophes, accents and translated text.
     replace("util/compression.gd","char.to_ascii_buffer()","char.to_utf8_buffer()");
     replace("plugin.gd","remove_control_from_bottom_panel(editor_view)","# Main-screen plugins have no bottom panel to remove.");

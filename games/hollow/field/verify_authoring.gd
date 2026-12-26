@@ -72,9 +72,24 @@ func skills() -> void:
     l.add_sword(6)
     check(l.rank("sword",{})=="Practised" and Route.Journey.new().learning.sword==0,"Shared definitions, independent progress")
 
+func valid_order(steps: Array) -> bool:
+    var pending := {}
+    for step in steps: pending[step.id] = true
+    var seen := {}
+    for step in steps:
+        if step.has("trial") and step.trial.clue not in seen: return false
+        for required in step.get("needs",[]):
+            if required in pending: return false
+        pending.erase(step.id)
+        seen[step.id] = true
+    return true
+
 func graph_progression() -> void:
     # Run the actual Questify manager with disposable instances, independently
     # of the field's projection, including every discovery condition.
+    var later := {"id":"study"}
+    check(not valid_order([{"id":"test","trial":{"clue":"study"}},later]),"Reject trial before its clue")
+    check(not valid_order([{"id":"test","needs":["study"]},later]),"Reject a blocked prerequisite")
     var manager = root.get_node("Questify")
     var j := Route.Journey.new()
     var query := func(kind, key, value, requester):
@@ -83,6 +98,7 @@ func graph_progression() -> void:
     var count := 0
     for id in j.quests:
         var graph = load(j.QuestBook.ROOT+id+".tres").instantiate()
+        check(valid_order(j.quests[id].steps),"Prerequisites must precede their steps in the graph: "+id)
         manager.start_quest(graph)
         check(graph.name==j.quests[id].title,"Name for "+id)
         for step in j.quests[id].steps:

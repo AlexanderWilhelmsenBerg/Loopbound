@@ -86,7 +86,7 @@ func title_and_party() -> void:
     check(game.route.journey.day.minutes==saved_time and game.route.point==at,"Resume at the exact minute and position")
     check(game.route.has_partner() and game.follower==other,"Restore the party")
     check(not trail.is_empty() and game.wren_path==trail,"Keep the companion path between floors")
-    for site in ["hedge","raid"]:
+    for site in ["baskets","hedge","raid"]:
         game.route.arrive(game.route.journey.sites[site],0)
         key(KEY_E)
         if site=="hedge":
@@ -97,6 +97,7 @@ func title_and_party() -> void:
                 if game.route.action.is_empty(): break
                 game._process(.05)
     resume()
+    check("baskets" in game.route.discoveries,"The optional crow exchange survives Continue")
     check(game.story.scene=="raid" and game.story.tile==1 and "Kestrel" in game.story.line,"Resume the correct kidnapping")
     game._process(.5)
     key(KEY_E)
@@ -179,8 +180,11 @@ func binding_and_combat() -> void:
     resume()
     check(game.route.journey.day.hp==0 and game.route.journey.day.ending!="","Death survives exit")
     key(KEY_E)
+    check("crow" in game.hud.message and game.hud.speaker=="wren","Wren recalls the lookout after dying")
     resume()
     j = game.route.journey
+    check(game.hud.Conversations.waking(j)=="crows" and "baskets" not in j.facts and "sentry" not in j.facts,
+        "Dialogue memory survives Continue without completing the new encounter")
     check(j.learning.loops==1 and j.learning.sword==4 and j.learning.fungi==1 and j.day.hp==6,"Waking carries practice exactly once")
     check(j.day.anchored and game.route.point==oak and "pack" not in j.facts and j.current("rescue").id=="hide","Bound instead of orchard")
     for step in j.quests.rescue.steps:

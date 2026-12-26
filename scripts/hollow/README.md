@@ -4,10 +4,14 @@ Open [The Hollow • Godot APK](https://github.com/AlexanderWilhelmsenBerg/Loopb
 
 The [workflow](../../.github/workflows/hollow-godot-apk.yml) runs on relevant pushes to `codex/hollow-field` and `main`. Manual dispatch becomes available once the workflow is on the default branch. The incremental web game and BookWave use their own workflows.
 
+## Godot add-ons
+
+Run `node scripts/hollow/plugins.mjs` before the first import in a new checkout. The installer requires curl and tar, verifies the pinned archives and installs the three editor add-ons locally. The [authoring guide](../../games/hollow/README.md#editing-quests) describes the supported Questify graphs, Pandora skill fields and Dialogic timeline. On the disposable runner the editor uses only their export hooks. The authoring suite runs all three runtimes. The Android export checks the graphs and timeline, then decompresses the packaged skill database and compares it to the source.
+
 ## Review a change
 
 1. The build caches only downloaded Godot archives. It verifies both checksums on every run, including cache hits. It regenerates the roadfolk sheet, checks the art manifest and checks quest coverage and Bellhollow layout.
-2. Godot imports the project. The [placement check](../../games/hollow/asset-placement.md#what-stops-an-apk-build) replays the district brush and compares the committed masks, scenery, buildings and story pins. Look in `review/logs/placement.log` for the offending map, asset and coordinates. Godot runs nine headless suites and renders the architecture, world, lighting and water suites under Xvfb with Mesa. The tour drives the real field camera at 15 fps, with a fixed clock for each shot. Movie Maker and FFmpeg produce a short silent preview.
+2. Godot imports the project. The [placement check](../../games/hollow/asset-placement.md#what-stops-an-apk-build) replays the district brush and compares the committed masks, scenery, buildings and story pins. Look in `review/logs/placement.log` for the offending map, asset and coordinates. Godot runs ten headless suites and renders the architecture, world, lighting and water suites under Xvfb with Mesa. The tour drives the real field camera at 15 fps, with a fixed clock for each shot. Movie Maker and FFmpeg produce a short silent preview.
 3. Pixelmatch compares 640 × 360 frames with [reviewed references](reference). Each view has a limit in the report. Character and market views allow 0.12% changed pixels. The spring allows 1.25% to account for differences in water rendering. Inspect the red difference pixels, animation and sprite details even when a view passes. Driver noise and antialiasing can change a few pixels. The comparison cannot judge whether an intentional change looks better.
 4. If a change is intentional, replace only the affected PNGs in `scripts/hollow/reference` with the reviewed frames from the run. Include the change in the same PR. CI never rewrites references.
 5. The signing job checks the certificate fingerprint. A clean Android emulator starts a new game, picks a hero, walks using the touch pad, backgrounds the app, installs the update and selects Continue. It checks the screen against the position after walking. When a retained earlier successful build is available it verifies the earlier package, version and certificate and starts with that build. The first run or an expired predecessor uses a same-version reinstall. Check the run summary for the mode.
@@ -15,6 +19,7 @@ The [workflow](../../.github/workflows/hollow-godot-apk.yml) runs on relevant pu
 For a Linux replay use Node 22.23.2, Godot 4.8, Xvfb, Mesa, xauth, FFmpeg and a clean checkout. Run from the repository root.
 
 ```sh
+node scripts/hollow/plugins.mjs
 npm ci --prefix scripts/hollow --ignore-scripts --no-audit --no-fund
 export RUNNER_TEMP="$(mktemp -d)"
 export GITHUB_STEP_SUMMARY="$RUNNER_TEMP/checks.md"
