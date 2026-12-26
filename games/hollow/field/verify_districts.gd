@@ -105,7 +105,7 @@ func districts() -> void:
     check(not j.offers().has("delivery") and not j.visited.has("wizard_tower_outer"),"No tower reveal just for arriving")
     for wall in [Vector2(289,836),Vector2(2126,880),Vector2(972,176),Vector2(1436,1486),
             Vector2(1326,422),Vector2(1916,461),Vector2(1470,611),Vector2(1740,611),
-            Vector2(402,954),Vector2(1574,1102),Vector2(494,1080)]:
+            Vector2(368,895),Vector2(1574,1102),Vector2(494,1080)]:
         check(not r.can_stand(wall,false),"Solid camp footprint at %s"%wall)
     for gate in [Vector2(289,1023),Vector2(2126,674),Vector2(1606,611)]:
         check(r.can_stand(gate,false),"Open passage at %s"%gate)

@@ -19,6 +19,7 @@ func _initialize() -> void:
             save_pixels(dir,"crown"+str(i),tree,sizes)
         var f := FileAccess.open(dir+"/sizes.json",FileAccess.WRITE)
         f.store_string(JSON.stringify(sizes))
+        print("District sources exported: ", sizes.size())
     else:
         var layouts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://field/areas.json"))
         for key in layouts:

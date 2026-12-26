@@ -3,7 +3,7 @@ extends Node2D
 ## teaching colonies within reach of the camp and bank prompts. Other
 ## clumps are scenery and use the same Mycology recognition stages.
 ## Each row is root x/y and offset x/y in ground pixels.
-const CAMP := [1663,1601,-29,1]
+const CAMP := [1663,1595,-29,7]
 const VERGES := {
     "amulet_hollow":[CAMP,[2507,1696,32,5],[1617,1851,-24,12],[1328,1378,23,12],
         [1956,1568,23,7],[3307,1214,-26,12],[1641,642,20,14],[1356,967,-23,11],
@@ -28,7 +28,7 @@ const CAMP_GILLS := CAMP_BED + Vector2(-7, 2)
 const CAMP_SPOTS := CAMP_BED + Vector2(9, 4)
 
 const COPPICE := {
-    "amulet_hollow":[[2194,1808],[1617,1851],[1328,1378],[1956,1568],[3307,1214],[1641,642],[1356,967],[1663,1601],[1810,2139],[2847,1490],[2507,1696]],
+    "amulet_hollow":[[2194,1808],[1617,1851],[1328,1378],[1956,1568],[3307,1214],[1641,642],[1356,967],[1663,1595],[1810,2139],[2847,1490],[2507,1696]],
     "forest_path":[[175,669],[475,604],[97,397],[789,493],[925,365],[454,101]],
     "charcoal_ring":[[191,656],[36,448],[272,177],[813,581],[965,467]],
     "bell_relay":[[119,601],[424,653],[78,276],[481,167]],

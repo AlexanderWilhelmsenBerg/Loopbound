@@ -238,7 +238,11 @@ func person_position(site: String) -> Vector2:
     if site in workers: return workers[site]
     if site=="wren":
         return follower if "walk_with_wren" in route.discoveries else route.journey.sites.wren
-    return route.journey.sites[site]-Vector2(0,21)
+    # Bank and doorway clearances vary. Keep the prompt on the walking lane.
+    var j := route.journey
+    var offsets: Dictionary = j.areas[j.area].get("actor_offsets",{})
+    var delta: Array = offsets.get(site,[0,-21])
+    return j.sites[site]+Vector2(delta[0],delta[1])
 
 # Large maps have a shoe mask plus the front edge of each painted object.
 # Instantiate just the current map. The Hollow keeps its native dual surfaces.

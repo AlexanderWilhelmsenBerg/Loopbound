@@ -9,6 +9,8 @@ on:
       - scripts/hollow/**
       - art-source/hollow/field/**
       - src/content/journal-authoring.json
+      - src/ui/art/village/*.png
+      - src/ui/art/locations/*.png
       - .github/workflows/hollow-godot-apk.yml
 
 permissions:
@@ -37,6 +39,11 @@ jobs:
             /src/content/journal-authoring.json
             /art-source/hollow/field/*.mjs
             /art-source/hollow/field/bellhollow.json
+            /art-source/hollow/field/districts.gd
+            /art-source/hollow/field/map-workshop/layout.json
+            /art-source/hollow/field/stockade/*.png
+            /src/ui/art/village/*.png
+            /src/ui/art/locations/*.png
             /art-source/hollow/field/export-actions.lua
             /art-source/hollow/field/ensemble/*.aseprite
             /art-source/hollow/field/ensemble/action-studio/
@@ -87,7 +94,7 @@ jobs:
           export/android/android_sdk_path = "$ANDROID_HOME"
           EOF
 
-      - name: Check art, play all 13 suites and record the tour
+      - name: Check art and placement, play all 13 suites and record the tour
         env:
           LIBGL_ALWAYS_SOFTWARE: "true"
         run: xvfb-run -a -s "-screen 0 1440x900x24" bash scripts/hollow/verify.sh

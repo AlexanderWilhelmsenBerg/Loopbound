@@ -283,16 +283,76 @@ func planting(area: String) -> void:
                 if Vector2(p).distance_to(site)<reaches[site]: found = true
             check(found,"Visible specimens within study range at "+str(site))
 
+func has_approach(site: String,p: Vector2) -> bool:
+    var r := field.route
+    if r.can_stand(p,false): return true
+    if not r.in_hollow() or site not in r.SITES: return false
+    # A solid pack, altar or locked gate has its own interaction radius.
+    var reach: float = r.SITES[site][1]
+    for radius in range(4,int(reach),4):
+        for i in 16:
+            if r.can_stand(p+Vector2.from_angle(TAU*i/16.)*radius,false): return true
+    return false
+
+# Validate the same live map and actor positions used by the game, including
+# areas without a 3D stage. Use the fully discovered state in this pass.
+func field_positions(area: String) -> void:
+    var r := field.route
+    var j := r.journey
+    var size := r.SIZE if r.in_hollow() else j.extent
+    var bounds := Rect2(Vector2.ZERO,size)
+    var label := " in "+area+" at "
+    check(bounds.has_point(r.point) and r.can_stand(r.point,false),"Spawn"+label+str(r.point))
+    for site in j.areas[area].sites:
+        var p: Vector2 = j.sites[site]
+        check(bounds.has_point(p) and has_approach(site,p),"Approach to "+site+label+str(p))
+    var occupied := {}
+    for id in j.areas[area].get("actor_offsets",{}):
+        check(id in field.foregrounds,"Unknown actor offset "+id+" in "+area)
+    for id in field.foregrounds:
+        var at := field.person_position(id)
+        if id in j.areas[area].sites:
+            check(at.distance_to(j.sites[id])<=36.,"Actor too far from interaction "+id+label+str(at))
+        check(bounds.has_point(at) and r.can_stand(at,false),"Footing for "+id+label+str(at))
+        for other in occupied:
+            var offset := (at-Vector2(occupied[other])).abs()
+            check(offset.x>=16 or offset.y>=9,id+" overlaps "+other+label+str(at))
+        occupied[id] = at
+    for pin in Controller.Props.rows.get(area,[]):
+        var at := Vector2i(pin[1],pin[2])
+        # Fish sit on the jetty over the river. Shore reeds and glassleaf
+        # belong at the waterline. Other quest props need a dry base.
+        if pin[0] not in ["fish","rush","glass"]:
+            check(dry(Rect2i(at-Vector2i(4,2),Vector2i(9,5)),1),pin[0]+" in water"+label+str(at))
+    if r.in_hollow():
+        for site in r.SITES:
+            var point: Vector2 = r.SITES[site][0]
+            check(bounds.has_point(point) and has_approach(site,point),"Action "+site+label+str(point))
+        for trunk in r.TREES:
+            check(off_road(area,trunk,Vector2(12,5)),"Tree in path"+label+str(trunk))
+            check(dry(Rect2i(Vector2i(trunk)-Vector2i(14,6),Vector2i(29,13)),1),"Tree in water"+label+str(trunk))
+        for id in r.STANCES:
+            check(r.can_stand(r.STANCES[id],false),"Blocked action "+id+label+str(r.STANCES[id]))
+    for pos in Grove.COPPICE.get(area,[]):
+        var trunk := Vector2(pos[0],pos[1])
+        check(off_road(area,trunk,Vector2(12,5)),"Coppice in path"+label+str(trunk))
+    print("Placement ",area," | sites ",j.areas[area].sites.size()," | people ",occupied.size(),
+        " | scenery ",field.stage.scenery.props.size() if field.stage else 0)
+
 func woods() -> void:
     var r := field.route
     r.discoveries.pack = true
     r.discoveries.thorns = true
+    for fact in ["follow_bandits","old_stile","briar","creek","read_creek_trail","oak_path","drop",
+            "spring","watch","reed_gap","hoof","chalk_gap"]:
+        r.discoveries[fact] = true
     for area in r.journey.areas:
         r.travel(area)
         field.elapsed = 5.
         field.refresh()
         await RenderingServer.frame_post_draw
         check(field.land.grid.subdivide_depth>8 and field.land.grid.subdivide_width>8,"Terrain mesh in "+area)
+        field_positions(area)
         if field.stage: planting(area)
         if area not in Grove.VERGES: continue
         check(field.stage!=null and field.cover.visible,"Active depth layer in "+area)

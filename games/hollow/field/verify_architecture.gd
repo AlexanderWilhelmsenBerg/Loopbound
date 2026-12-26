@@ -97,10 +97,10 @@ func run() -> void:
     await process_frame
     await process_frame
     check(field.village==null and window.get_ref()==null,"No town viewport on the orchard road")
-    check(not r.can_stand(Vector2(772,1428),false),"Orchard bench remains solid")
+    check(not r.can_stand(Vector2(770,1416),false),"Orchard bench remains solid")
     r.travel("bandit_camp")
     field.refresh()
-    check(not r.can_stand(Vector2(1101,869),false),"Cookfire bench remains solid")
+    check(not r.can_stand(Vector2(1073,821),false),"Cookfire bench remains solid")
     r.travel("village_bellhollow")
     field.refresh()
     check(field.village!=null and field.village.houses.get_child_count()==48,"Re-enter Bellhollow")

@@ -10,8 +10,8 @@
 
 | Ground position | Purpose |
 | --- | --- |
-| Tree foot `(1663, 1601)` | Anchors the group and shelters it under the crown |
-| Bed centre `(1634, 1602)` | An offset of 29 pixels left and one down keeps the caps clear of the trunk |
+| Tree foot `(1663, 1595)` | Anchors the group and shelters it under the crown |
+| Bed centre `(1634, 1602)` | An offset of 29 pixels left and seven down keeps the caps clear of the trunk |
 | Study point `(1665, 1630)` | Walkable ground within reach of both stems |
 | Fork `(1668, 1641)` | Stays open for travel and still brings up the study prompt |
 
@@ -39,9 +39,36 @@
 
 Shade and moisture are **art decisions**. Use lasting shelter and signs of damp ground. A passing shadow alone is a poor reason to place a colony. The game moves the light during the day and has no soil moisture simulation. A dry-ground check means the bed is above water. It can still look damp.
 
-## Authoring and checks
+## What stops an APK build
 
-Use ground pixels, increasing east and south. Measure from the trunk at soil level. In the [woodland list](field/woodland.gd), a row is `[root_x, root_y, dx, dy]`. For example, Ember Camp uses `[1663, 1601, -29, 1]`. Start about 20–28 pixels from a root. If a bed crowds a path, try the other side of the tree, choose another tree or leave it out.
+The [Hollow workflow](../../.github/workflows/hollow-godot-apk.yml) runs the [district audit](../../scripts/hollow/placement.mjs) before export. It replays the brush in a temporary folder, including objects painted into the ground. It compares the submitted scenery and collision masks to the replay, then checks the building transforms in the shipping model. A mismatch means the layout and game exports disagree. Rebuild the [districts](README.md) from the edited sources.
+
+| Check | Rule |
+| --- | --- |
+| Roads | Use the full painted road width for trees, bushes, wheat, seats, cargo, signs and loose equipment. Check furniture footprints against the walking lane. For fixed structures that frame a street, protect the lane at their supports or centres and check access in Godot. |
+| Water | Ground props need land under their feet. Cargo over water needs a deck. Boats need an open berth. Check bank rocks, bridge rails, moorings and piles according to their use. |
+| Buildings and farms | Keep an approach outside the sill, stairs between their rails, moving grain away from fences, and solid objects registered on the walking mask. |
+| Quest props | Keep Blender pins and their story conditions in sync with the [layout](../../art-source/hollow/field/map-workshop/layout.json). Check for missing or extra props, including multiple instances of one sprite. |
+| Characters | Keep a walkable approach and a distinct place for the actor to stand. Use `actor_offsets` in [areas.json](field/areas.json) for a narrow bank or doorway. Offsets are in ground pixels from the conversation site. Check the full patrol against painted objects as well as solid ground. |
+
+The [Godot world check](field/verify_world.gd) visits every entry in the area list, including the tower interior and quarry where there is no scenery layer. It checks starting points, interaction positions, actors, woodland roots and site approaches. The journey and district tests exercise the routes in story order. When a moved solid covers an old save position, Continue chooses nearby clear ground on the district guide grid, respecting story locks. The save format is unchanged.
+
+For a failed build open **Hollow-review → logs**. Read `placement.log` for district geometry, `world.log` for game positions and `districts.log` for roads and patrols. Reproduce the district check from the repository root in PowerShell. It writes only to a new temporary directory.
+
+```powershell
+npm ci --prefix scripts/hollow --ignore-scripts
+$scratch = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid()))).FullName
+$brush = (Resolve-Path art-source/hollow/field/districts.gd).Path
+godot --headless --path games/hollow --script $brush -- $scratch $PWD sources
+node art-source/hollow/field/districts.mjs $scratch --audit
+node scripts/hollow/placement.mjs $scratch
+```
+
+When you add a staged prop, define its ground contact in `contacts()` and add a failing example in `rejectionTests()`. Give painted props a footprint in the district brush. Use the [review gallery](../../scripts/hollow/README.md) to check the result at native scale. The tests cannot identify individual objects inside a single background painting, judge artistic intent or guarantee visibility from every camera position.
+
+## Mushroom authoring and checks
+
+Use ground pixels, increasing east and south. Measure from the trunk at soil level. In the [woodland list](field/woodland.gd), a row is `[root_x, root_y, dx, dy]`. For example, Ember Camp uses `[1663, 1595, -29, 7]`. Start about 20–28 pixels from a root. If a bed crowds a path, try the other side of the tree, choose another tree or leave it out.
 
 - **Scenery** uses the woodland list and [district brush](../../art-source/hollow/field/districts.mjs). The [prop kit](field/prop_kit.gd) builds the moss and caps. See the [Bellhollow layout notes](../../art-source/hollow/field/district-studies.md) for streets and structures.
 - **Study sites** also use [interaction points](field/route.gd). The [camp sprites](field/practice/signs.gd) share the moss bed so a second set of caps does not appear there. At the river, keep the two painted specimens beside the fallen birch. Move those pins in the [field atlas](../../art-source/hollow/field/map-workshop/README.md) and re-export them.

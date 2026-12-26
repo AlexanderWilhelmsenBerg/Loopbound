@@ -23,6 +23,18 @@ check() {
 
 echo '## Godot field checks' >> "$GITHUB_STEP_SUMMARY"
 check import 'loading_editor_layout' --headless --import
+
+# Replay the district brush in scratch space. Never overwrite the submitted
+# assets, even if their collisions or the exported positions are stale.
+scratch=$(mktemp -d "$RUNNER_TEMP/placement.XXXXXXXX")
+check sources 'District sources exported:' --headless \
+  --script "$PWD/art-source/hollow/field/districts.gd" -- "$scratch" "$PWD" sources
+{
+  node art-source/hollow/field/districts.mjs "$scratch" --audit
+  node scripts/hollow/placement.mjs "$scratch"
+} 2>&1 | tee review/logs/placement.log
+echo '- Passed district placement and export checks' >> "$GITHUB_STEP_SUMMARY"
+
 check motion 'Motion: 8 headings' --headless --script res://verify.gd
 check studio 'Action studio checked' --headless --script res://action_studio/verify.gd
 for suite in journey autosave practice field maps districts actions; do

@@ -80,6 +80,7 @@ export function dressWards(ctx){
   function bloom(x,y,w){
     for(let i=0;i<w;i++){
       const a=x+round((i-w/2)*2.2),b=y+round(5*sin(i*13+x));
+      if(!ctx.dryVerge(a,b,10,8))continue;
       oval(a,b,5,3,summer[2]);oval(a,b-3,4,2,summer[i%2?5:4]);
       if(i%2){
         oval(a,b-6,3,2,i%3?red:petal);
@@ -108,11 +109,11 @@ export function dressWards(ctx){
   }
 
   // The court stair frames the bell. Colour and detail stay on its shoulders.
-  for(const x of [1065,1255]){
-    prop("stone-planter",x,1985,1.26);
+  for(const [x,px,py,lamp] of [[1065,1065,1985,1070],[1255,1279,1988,1264]]){
+    prop("stone-planter",px,py,1.26);
     stage.push(["pennon",x,2037]);
     mark(x,2037,6,5);
-    lantern(x,2097);
+    lantern(lamp,2061);
   }
   paving(1160,1975,63,27,true);
   // The well is an island with an uninterrupted cart lane to its north.
@@ -130,6 +131,7 @@ export function dressWards(ctx){
   // the side of the bed and the front of every house available on foot.
   function garden(x,y,rows){
     const w=60,h=rows*9+8;
+    ctx.baked.push(["garden",x,y+h,w,h*2]);
     region(x,y,w,h,(a,b,n,dx,dy)=>{
       const rim=abs(dx)>w-5||abs(dy)>h-4;
       pixels[n]=light(rim?trunk[4]:trunk[2],1+.21*noise(a,b,4)+.1*sin(b*.35));
@@ -146,8 +148,8 @@ export function dressWards(ctx){
     }
     fence(x-w-8,x+w+8,y-h-9);
   }
-  garden(1938,471,3);garden(2375,498,3);garden(2167,851,3);
-  garden(2380,2472,2);garden(1316,381,3);
+  garden(2240,516,3);garden(2167,851,3);
+  garden(2452,2646,2);garden(1363,207,3);
   for(const [x,y] of [[2115,399],[2205,677],[2414,926],[1804,1205],[2975,983],[1128,434]]){
     paving(x,y,41,19);
     bloom(x-59,y,14);bloom(x+56,y-5,12);
@@ -176,8 +178,7 @@ export function dressWards(ctx){
       dot(x,y+j,c);
     }
   }
-  for(const [x,y] of [[2444,2355],[2580,2355],[2673,2358],[2809,2358]])mark(x,y,4,4);
-  for(const [x,y] of [[2446,2527],[2547,2376],[2339,681],[2157,440]])box(x,y,"oak-barrel");
+  for(const [x,y] of [[2445,2519],[2526,2428],[2339,681],[2146,466]])box(x,y,"oak-barrel");
   fence(579,655,3140);
   // Coil rope on the landward edge, never in the line from stairs to skiff.
   for(const [x,y] of [[491,3265],[533,3268],[634,3242]]){

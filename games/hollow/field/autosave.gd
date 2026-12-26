@@ -106,6 +106,27 @@ func load_game(r: Route) -> bool:
     if damaged: message = "Could not read the autosave."
     return false
 
+# A new district export can put a solid prop over a saved heel position.
+# Prefer the nearest safe guide cell. Respect live story gates even though
+# the navigation grid is built from the ungated walking mask.
+static func resume_point(r: Route, saved: Vector2) -> Vector2:
+    var j := r.journey
+    if not j.ground or r.can_stand(saved,false): return saved
+    var grid := j.guide.grid
+    var best := r.point # Arrival point if there is no clear ground nearby.
+    var distance := INF
+    var centre := Vector2i(saved/j.guide.CELL)
+    for y in range(-10,11):
+        for x in range(-10,11):
+            var cell := centre+Vector2i(x,y)
+            if not grid.is_in_boundsv(cell) or grid.is_point_solid(cell): continue
+            var p := grid.get_point_position(cell)
+            var d := saved.distance_squared_to(p)
+            if d<distance and r.can_stand(p,false):
+                distance = d
+                best = p
+    return best
+
 func restore(r: Route, data: Dictionary) -> bool:
     # Populate a fresh journey before attaching it to the live field. All
     # terrain, offers and animation resources come from current game content.
@@ -159,7 +180,7 @@ func restore(r: Route, data: Dictionary) -> bool:
         if not apply(duel,TURN,data.fight): return false
     r.journey = j
     r.travel(data.area)
-    r.arrive(data.point,data.heading)
+    r.arrive(resume_point(r,data.point),data.heading)
     r.upper = data.upper
     r.action = data.action
     r.action_time = data.elapsed

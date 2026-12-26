@@ -230,7 +230,24 @@ func recovery() -> void:
     game.free()
     for n in 2: DirAccess.remove_absolute(s.slot(n))
 
+func moved_furniture() -> void:
+    var r := Route.new()
+    r.travel("bandit_camp")
+    var old := Vector2(1073,821)
+    r.arrive(old,2)
+    r.journey.day.minutes = 97.
+    r.journey.learning.fungi = 3
+    check(not r.can_stand(old,false),"The moved bench covers a former standing place")
+    var save := Save.new(prefix+"-furniture")
+    check(save.store_game(r,"",Vector2.INF,false,0,[]),"Save an older district position")
+    var resumed := Route.new()
+    check(save.load_game(resumed) and resumed.journey.area=="bandit_camp","Continue at camp")
+    check(resumed.can_stand(resumed.point,false) and resumed.point.distance_to(old)<50.,"Step clear of the bench")
+    check(resumed.journey.day.minutes==97. and resumed.journey.learning.fungi==3,"Keep the clock and recognition")
+    DirAccess.remove_absolute(save.slot(save.generation))
+
 func run() -> void:
+    moved_furniture()
     title_and_party()
     if not errors: binding_and_combat()
     recovery()
