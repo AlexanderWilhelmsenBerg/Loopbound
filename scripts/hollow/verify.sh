@@ -33,6 +33,8 @@ check sources 'District sources exported:' --headless \
   node art-source/hollow/field/districts.mjs "$scratch" --audit
   node scripts/hollow/placement.mjs "$scratch"
 } 2>&1 | tee review/logs/placement.log
+check paintings 'District paintings, journal maps and atlas verified' --headless \
+  --script "$PWD/art-source/hollow/field/districts.gd" -- "$scratch" "$PWD" verify
 echo '- Passed district placement and export checks' >> "$GITHUB_STEP_SUMMARY"
 
 check motion 'Motion: 8 headings' --headless --script res://verify.gd

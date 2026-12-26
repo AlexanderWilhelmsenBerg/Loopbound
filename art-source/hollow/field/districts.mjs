@@ -844,5 +844,5 @@ function bake(key,area,journal=false){
 }
 for(const [key,area] of Object.entries(areas))if(area.size)bake(key,area);
 if(audit)writeFileSync(join(dir,"contacts.json"),JSON.stringify(contacts));
-else for(const [key,area] of Object.entries(areas))if(area.size)bake(key,area,true);
+for(const [key,area] of Object.entries(areas))if(area.size)bake(key,area,true);
 exportScenery(dir);

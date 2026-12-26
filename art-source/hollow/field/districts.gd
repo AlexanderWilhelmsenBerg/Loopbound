@@ -7,7 +7,12 @@ func _initialize() -> void:
     var art: String = args[1]+"/src/ui/art/"
     var out: String = args[1]+"/games/hollow/field/places/"
     var sizes := {}
-    if args[2]=="sources":
+    if args[2]=="verify":
+        if not verify_art(dir,out):
+            quit(1)
+            return
+        print("District paintings, journal maps and atlas verified")
+    elif args[2]=="sources":
         for source in [art+"village",art+"locations",args[1]+"/art-source/hollow/field/stockade"]:
             for file in DirAccess.get_files_at(source):
                 if file.ends_with(".png"):
@@ -20,7 +25,7 @@ func _initialize() -> void:
         var f := FileAccess.open(dir+"/sizes.json",FileAccess.WRITE)
         f.store_string(JSON.stringify(sizes))
         print("District sources exported: ", sizes.size())
-    else:
+    elif args[2]=="pack":
         var layouts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://field/areas.json"))
         for key in layouts:
             if not layouts[key].has("size"): continue
@@ -51,7 +56,44 @@ func _initialize() -> void:
             quit(1)
             return
         print("Finished three districts")
+    else:
+        push_error("Expected sources, pack or verify")
+        quit(1)
+        return
     quit()
+
+# Decode the submitted files so a stale painting cannot pass with an updated
+# mask. Compare pixels rather than encoder metadata. Never write in this mode.
+func matches(image: Image, path: String) -> bool:
+    var submitted := Image.load_from_file(path)
+    if submitted and submitted.get_size()==image.get_size():
+        submitted.convert(image.get_format())
+        if submitted.get_data()==image.get_data(): return true
+    push_error("Stale district art at "+path+". Rebuild the district brush exports.")
+    return false
+
+func verify_art(dir: String, out: String) -> bool:
+    var layouts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://field/areas.json"))
+    for key in layouts:
+        if not layouts[key].has("size"): continue
+        var size: Array = layouts[key].size
+        if key=="village_bellhollow":
+            var relief := Image.create_from_data(int(size[0]/4),int(size[1]/4),false,Image.FORMAT_L8,
+                FileAccess.get_file_as_bytes(dir+"/"+key+".height"))
+            if not matches(relief,out+key+"-height.png"): return false
+        for journal in [false,true]:
+            var file := dir+"/"+str(key)+(".journal" if journal else ".rgba")
+            var bytes := FileAccess.get_file_as_bytes(file)
+            if bytes.size()!=size[0]*size[1]*4:
+                push_error("Missing or incomplete brush output "+file)
+                return false
+            var img := Image.create_from_data(size[0],size[1],false,Image.FORMAT_RGBA8,bytes)
+            img.convert(Image.FORMAT_RGB8)
+            if journal: img.resize(618,372,Image.INTERPOLATE_LANCZOS)
+            if not matches(img,out+key+("-map.webp" if journal else ".webp")): return false
+    var cards := Image.create_from_data(2048,2048,false,Image.FORMAT_RGBA8,FileAccess.get_file_as_bytes(dir+"/uprights.rgba"))
+    return matches(cards,out+"uprights.png")
+
 
 func save_pixels(dir: String, key: String, source: Image, sizes: Dictionary) -> void:
     source.convert(Image.FORMAT_RGBA8)

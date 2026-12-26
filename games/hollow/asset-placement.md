@@ -41,7 +41,7 @@ Shade and moisture are **art decisions**. Use lasting shelter and signs of damp 
 
 ## What stops an APK build
 
-The [Hollow workflow](../../.github/workflows/hollow-godot-apk.yml) runs the [district audit](../../scripts/hollow/placement.mjs) before export. It replays the brush in a temporary folder, including objects painted into the ground. It compares the submitted scenery and collision masks to the replay, then checks the building transforms in the shipping model. A mismatch means the layout and game exports disagree. Rebuild the [districts](README.md) from the edited sources.
+The [Hollow workflow](../../.github/workflows/hollow-godot-apk.yml) runs the [district audit](../../scripts/hollow/placement.mjs) before export. It replays the brush in a temporary folder, including objects painted into the ground. It compares the submitted scenery, collision masks, atlas, ground paintings and journal maps to the replay, then checks the building transforms in the shipping model. A mismatch means the layout and game exports disagree. Rebuild the [districts](README.md) from the edited sources.
 
 | Check | Rule |
 | --- | --- |
@@ -53,7 +53,7 @@ The [Hollow workflow](../../.github/workflows/hollow-godot-apk.yml) runs the [di
 
 The [Godot world check](field/verify_world.gd) visits every entry in the area list, including the tower interior and quarry where there is no scenery layer. It checks starting points, interaction positions, actors, woodland roots and site approaches. The journey and district tests exercise the routes in story order. When a moved solid covers an old save position, Continue chooses nearby clear ground on the district guide grid, respecting story locks. The save format is unchanged.
 
-For a failed build open **Hollow-review → logs**. Read `placement.log` for district geometry, `world.log` for game positions and `districts.log` for roads and patrols. Reproduce the district check from the repository root in PowerShell. It writes only to a new temporary directory.
+For a failed build open **Hollow-review → logs**. Read `paintings.log` for stale artwork, `placement.log` for district geometry, `world.log` for game positions and `districts.log` for roads and patrols. Reproduce the district check from the repository root in PowerShell. It writes only to a new temporary directory.
 
 ```powershell
 npm ci --prefix scripts/hollow --ignore-scripts
@@ -62,6 +62,7 @@ $brush = (Resolve-Path art-source/hollow/field/districts.gd).Path
 godot --headless --path games/hollow --script $brush -- $scratch $PWD sources
 node art-source/hollow/field/districts.mjs $scratch --audit
 node scripts/hollow/placement.mjs $scratch
+godot --headless --path games/hollow --script $brush -- $scratch $PWD verify
 ```
 
 When you add a staged prop, define its ground contact in `contacts()` and add a failing example in `rejectionTests()`. Give painted props a footprint in the district brush. Use the [review gallery](../../scripts/hollow/README.md) to check the result at native scale. The tests cannot identify individual objects inside a single background painting, judge artistic intent or guarantee visibility from every camera position.
