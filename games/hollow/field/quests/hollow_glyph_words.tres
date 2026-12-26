@@ -1,0 +1,167 @@
+[gd_resource type="Resource" script_class="QuestResource" format=3]
+
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_edge.gd" id="1_pjkpd"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_start.gd" id="2_t4mwp"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_objective.gd" id="3_ea2qn"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_condition.gd" id="4_fkxcw"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_end.gd" id="5_vm2yr"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_node.gd" id="6_k8by5"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_resource.gd" id="7_japyn"]
+
+[sub_resource type="Resource" id="Resource_3h2hl"]
+script = ExtResource("2_t4mwp")
+name = "Words in the Hollow stone"
+id = "entry"
+graph_editor_position = Vector2(20, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_pujtu"]
+script = ExtResource("3_ea2qn")
+description = "Read the print by Cold Spring and fill both flasks."
+id = "spring"
+graph_editor_position = Vector2(510, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_gqng1"]
+script = ExtResource("1_pjkpd")
+from = SubResource("Resource_3h2hl")
+to = SubResource("Resource_pujtu")
+
+[sub_resource type="Resource" id="Resource_i4xg5"]
+script = ExtResource("4_fkxcw")
+type = "discovery"
+key = "spring"
+id = "seen_spring"
+graph_editor_position = Vector2(510, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_qxqr1"]
+script = ExtResource("1_pjkpd")
+from = SubResource("Resource_i4xg5")
+to = SubResource("Resource_pujtu")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_u54sy"]
+script = ExtResource("3_ea2qn")
+description = "Use both prints to follow the thorn trail northwest of the oak."
+id = "thorns"
+graph_editor_position = Vector2(1000, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_40pba"]
+script = ExtResource("1_pjkpd")
+from = SubResource("Resource_pujtu")
+to = SubResource("Resource_u54sy")
+
+[sub_resource type="Resource" id="Resource_hgbs1"]
+script = ExtResource("4_fkxcw")
+type = "discovery"
+key = "thorns"
+id = "seen_thorns"
+graph_editor_position = Vector2(1000, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_pycfi"]
+script = ExtResource("1_pjkpd")
+from = SubResource("Resource_hgbs1")
+to = SubResource("Resource_u54sy")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_cfv66"]
+script = ExtResource("3_ea2qn")
+description = "Test the joining stroke on the broken stone east of the mosaic."
+id = "join"
+graph_editor_position = Vector2(1490, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_2onyd"]
+script = ExtResource("1_pjkpd")
+from = SubResource("Resource_u54sy")
+to = SubResource("Resource_cfv66")
+
+[sub_resource type="Resource" id="Resource_f26sy"]
+script = ExtResource("4_fkxcw")
+type = "discovery"
+key = "join"
+id = "seen_join"
+graph_editor_position = Vector2(1490, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_224d3"]
+script = ExtResource("1_pjkpd")
+from = SubResource("Resource_f26sy")
+to = SubResource("Resource_cfv66")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_plppa"]
+script = ExtResource("3_ea2qn")
+description = "Use spring water on the central mosaic."
+id = "hold"
+graph_editor_position = Vector2(1980, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_0ia7s"]
+script = ExtResource("1_pjkpd")
+from = SubResource("Resource_cfv66")
+to = SubResource("Resource_plppa")
+
+[sub_resource type="Resource" id="Resource_jla4m"]
+script = ExtResource("4_fkxcw")
+type = "discovery"
+key = "hold"
+id = "seen_hold"
+graph_editor_position = Vector2(1980, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_eavg1"]
+script = ExtResource("1_pjkpd")
+from = SubResource("Resource_jla4m")
+to = SubResource("Resource_plppa")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_7fu8m"]
+script = ExtResource("3_ea2qn")
+description = "Climb the stairs and read the far side of the altar."
+id = "release"
+graph_editor_position = Vector2(2470, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_hb574"]
+script = ExtResource("1_pjkpd")
+from = SubResource("Resource_plppa")
+to = SubResource("Resource_7fu8m")
+
+[sub_resource type="Resource" id="Resource_s880n"]
+script = ExtResource("4_fkxcw")
+type = "discovery"
+key = "release"
+id = "seen_release"
+graph_editor_position = Vector2(2470, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_ml5j3"]
+script = ExtResource("1_pjkpd")
+from = SubResource("Resource_s880n")
+to = SubResource("Resource_7fu8m")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_u2wv1"]
+script = ExtResource("5_vm2yr")
+id = "exit"
+graph_editor_position = Vector2(2960, 30)
+graph_editor_size = Vector2(180, 90)
+
+[sub_resource type="Resource" id="Resource_jrvfm"]
+script = ExtResource("1_pjkpd")
+from = SubResource("Resource_7fu8m")
+to = SubResource("Resource_u2wv1")
+
+[resource]
+script = ExtResource("7_japyn")
+nodes = Array[ExtResource("6_k8by5")]([SubResource("Resource_3h2hl"), SubResource("Resource_pujtu"), SubResource("Resource_i4xg5"), SubResource("Resource_u54sy"), SubResource("Resource_hgbs1"), SubResource("Resource_cfv66"), SubResource("Resource_f26sy"), SubResource("Resource_plppa"), SubResource("Resource_jla4m"), SubResource("Resource_7fu8m"), SubResource("Resource_s880n"), SubResource("Resource_u2wv1")])
+edges = Array[ExtResource("1_pjkpd")]([SubResource("Resource_gqng1"), SubResource("Resource_qxqr1"), SubResource("Resource_40pba"), SubResource("Resource_pycfi"), SubResource("Resource_2onyd"), SubResource("Resource_224d3"), SubResource("Resource_0ia7s"), SubResource("Resource_eavg1"), SubResource("Resource_hb574"), SubResource("Resource_ml5j3"), SubResource("Resource_jrvfm")])

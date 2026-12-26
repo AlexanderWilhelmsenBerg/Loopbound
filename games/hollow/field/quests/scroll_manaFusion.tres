@@ -1,0 +1,194 @@
+[gd_resource type="Resource" script_class="QuestResource" format=3]
+
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_edge.gd" id="1_d5qjd"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_start.gd" id="2_nitqs"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_objective.gd" id="3_5ulfv"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_condition.gd" id="4_l5q2w"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_end.gd" id="5_f81iu"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_node.gd" id="6_egpir"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_resource.gd" id="7_irtki"]
+
+[sub_resource type="Resource" id="Resource_1u262"]
+script = ExtResource("2_nitqs")
+name = "The Charcoal Ring"
+id = "entry"
+graph_editor_position = Vector2(20, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_oa0au"]
+script = ExtResource("3_5ulfv")
+description = "Compare the stolen margins."
+id = "scroll_manaFusion_lead"
+graph_editor_position = Vector2(510, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_mhlkc"]
+script = ExtResource("1_d5qjd")
+from = SubResource("Resource_1u262")
+to = SubResource("Resource_oa0au")
+
+[sub_resource type="Resource" id="Resource_36vvk"]
+script = ExtResource("4_l5q2w")
+type = "discovery"
+key = "scroll_manaFusion_lead"
+id = "seen_scroll_manaFusion_lead"
+graph_editor_position = Vector2(510, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_ek1o6"]
+script = ExtResource("1_d5qjd")
+from = SubResource("Resource_36vvk")
+to = SubResource("Resource_oa0au")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_ahhxf"]
+script = ExtResource("3_5ulfv")
+description = "Take the path from Forest Path to The Charcoal Ring."
+id = "scroll_manaFusion_visit"
+graph_editor_position = Vector2(1000, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_bv1xs"]
+script = ExtResource("1_d5qjd")
+from = SubResource("Resource_oa0au")
+to = SubResource("Resource_ahhxf")
+
+[sub_resource type="Resource" id="Resource_uoc1w"]
+script = ExtResource("4_l5q2w")
+type = "discovery"
+key = "scroll_manaFusion_visit"
+id = "seen_scroll_manaFusion_visit"
+graph_editor_position = Vector2(1000, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_wc6ig"]
+script = ExtResource("1_d5qjd")
+from = SubResource("Resource_uoc1w")
+to = SubResource("Resource_ahhxf")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_faucg"]
+script = ExtResource("3_5ulfv")
+description = "Read the witness marks."
+id = "scroll_manaFusion_study"
+graph_editor_position = Vector2(1490, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_7873i"]
+script = ExtResource("1_d5qjd")
+from = SubResource("Resource_ahhxf")
+to = SubResource("Resource_faucg")
+
+[sub_resource type="Resource" id="Resource_axljg"]
+script = ExtResource("4_l5q2w")
+type = "discovery"
+key = "scroll_manaFusion_study"
+id = "seen_scroll_manaFusion_study"
+graph_editor_position = Vector2(1490, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_v10h1"]
+script = ExtResource("1_d5qjd")
+from = SubResource("Resource_axljg")
+to = SubResource("Resource_faucg")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_xhjj7"]
+script = ExtResource("3_5ulfv")
+description = "Gather witness slips at the bandit camp."
+id = "scroll_manaFusion_material"
+graph_editor_position = Vector2(1980, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_mly3o"]
+script = ExtResource("1_d5qjd")
+from = SubResource("Resource_faucg")
+to = SubResource("Resource_xhjj7")
+
+[sub_resource type="Resource" id="Resource_ykv2q"]
+script = ExtResource("4_l5q2w")
+type = "discovery"
+key = "scroll_manaFusion_material"
+id = "seen_scroll_manaFusion_material"
+graph_editor_position = Vector2(1980, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_p2848"]
+script = ExtResource("1_d5qjd")
+from = SubResource("Resource_ykv2q")
+to = SubResource("Resource_xhjj7")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_byolf"]
+script = ExtResource("3_5ulfv")
+description = "Return to Charcoal Ring. Braid the two workings."
+id = "scroll_manaFusion_trial"
+graph_editor_position = Vector2(2470, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_evtep"]
+script = ExtResource("1_d5qjd")
+from = SubResource("Resource_xhjj7")
+to = SubResource("Resource_byolf")
+
+[sub_resource type="Resource" id="Resource_3gyoi"]
+script = ExtResource("4_l5q2w")
+type = "discovery"
+key = "scroll_manaFusion_trial"
+id = "seen_scroll_manaFusion_trial"
+graph_editor_position = Vector2(2470, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_cewbw"]
+script = ExtResource("1_d5qjd")
+from = SubResource("Resource_3gyoi")
+to = SubResource("Resource_byolf")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_ah7vd"]
+script = ExtResource("3_5ulfv")
+description = "Hold the double braid."
+id = "fusion_done"
+graph_editor_position = Vector2(2960, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_gw7vw"]
+script = ExtResource("1_d5qjd")
+from = SubResource("Resource_byolf")
+to = SubResource("Resource_ah7vd")
+
+[sub_resource type="Resource" id="Resource_xprjf"]
+script = ExtResource("4_l5q2w")
+type = "discovery"
+key = "fusion_done"
+id = "seen_fusion_done"
+graph_editor_position = Vector2(2960, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_ep5il"]
+script = ExtResource("1_d5qjd")
+from = SubResource("Resource_xprjf")
+to = SubResource("Resource_ah7vd")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_bvbsr"]
+script = ExtResource("5_f81iu")
+id = "exit"
+graph_editor_position = Vector2(3450, 30)
+graph_editor_size = Vector2(180, 90)
+
+[sub_resource type="Resource" id="Resource_ir67l"]
+script = ExtResource("1_d5qjd")
+from = SubResource("Resource_ah7vd")
+to = SubResource("Resource_bvbsr")
+
+[resource]
+script = ExtResource("7_irtki")
+nodes = Array[ExtResource("6_egpir")]([SubResource("Resource_1u262"), SubResource("Resource_oa0au"), SubResource("Resource_36vvk"), SubResource("Resource_ahhxf"), SubResource("Resource_uoc1w"), SubResource("Resource_faucg"), SubResource("Resource_axljg"), SubResource("Resource_xhjj7"), SubResource("Resource_ykv2q"), SubResource("Resource_byolf"), SubResource("Resource_3gyoi"), SubResource("Resource_ah7vd"), SubResource("Resource_xprjf"), SubResource("Resource_bvbsr")])
+edges = Array[ExtResource("1_d5qjd")]([SubResource("Resource_mhlkc"), SubResource("Resource_ek1o6"), SubResource("Resource_bv1xs"), SubResource("Resource_wc6ig"), SubResource("Resource_7873i"), SubResource("Resource_v10h1"), SubResource("Resource_mly3o"), SubResource("Resource_p2848"), SubResource("Resource_evtep"), SubResource("Resource_cewbw"), SubResource("Resource_gw7vw"), SubResource("Resource_ep5il"), SubResource("Resource_ir67l")])

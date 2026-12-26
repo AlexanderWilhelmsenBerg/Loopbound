@@ -1,0 +1,194 @@
+[gd_resource type="Resource" script_class="QuestResource" format=3]
+
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_edge.gd" id="1_wd8h5"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_start.gd" id="2_jx2mr"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_objective.gd" id="3_sl12j"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_condition.gd" id="4_7382x"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_end.gd" id="5_xab0j"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_node.gd" id="6_x1m0x"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_resource.gd" id="7_36itq"]
+
+[sub_resource type="Resource" id="Resource_5mus3"]
+script = ExtResource("2_jx2mr")
+name = "Old Mill"
+id = "entry"
+graph_editor_position = Vector2(20, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_acqic"]
+script = ExtResource("3_sl12j")
+description = "Ask about the wheel."
+id = "scroll_manaControl_lead"
+graph_editor_position = Vector2(510, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_booa7"]
+script = ExtResource("1_wd8h5")
+from = SubResource("Resource_5mus3")
+to = SubResource("Resource_acqic")
+
+[sub_resource type="Resource" id="Resource_v5tvv"]
+script = ExtResource("4_7382x")
+type = "discovery"
+key = "scroll_manaControl_lead"
+id = "seen_scroll_manaControl_lead"
+graph_editor_position = Vector2(510, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_235vv"]
+script = ExtResource("1_wd8h5")
+from = SubResource("Resource_v5tvv")
+to = SubResource("Resource_acqic")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_srlp4"]
+script = ExtResource("3_sl12j")
+description = "Take the path from Bellhollow to Old Mill."
+id = "scroll_manaControl_visit"
+graph_editor_position = Vector2(1000, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_lgp0t"]
+script = ExtResource("1_wd8h5")
+from = SubResource("Resource_acqic")
+to = SubResource("Resource_srlp4")
+
+[sub_resource type="Resource" id="Resource_gsccm"]
+script = ExtResource("4_7382x")
+type = "discovery"
+key = "scroll_manaControl_visit"
+id = "seen_scroll_manaControl_visit"
+graph_editor_position = Vector2(1000, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_cmgkt"]
+script = ExtResource("1_wd8h5")
+from = SubResource("Resource_gsccm")
+to = SubResource("Resource_srlp4")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_1s7b1"]
+script = ExtResource("3_sl12j")
+description = "Trace both channels."
+id = "scroll_manaControl_study"
+graph_editor_position = Vector2(1490, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_b044b"]
+script = ExtResource("1_wd8h5")
+from = SubResource("Resource_srlp4")
+to = SubResource("Resource_1s7b1")
+
+[sub_resource type="Resource" id="Resource_khn2u"]
+script = ExtResource("4_7382x")
+type = "discovery"
+key = "scroll_manaControl_study"
+id = "seen_scroll_manaControl_study"
+graph_editor_position = Vector2(1490, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_dbyfr"]
+script = ExtResource("1_wd8h5")
+from = SubResource("Resource_khn2u")
+to = SubResource("Resource_1s7b1")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_xfp4j"]
+script = ExtResource("3_sl12j")
+description = "Cut a dry wedge from the fallen bough on the west side of Willow Mere."
+id = "scroll_manaControl_material"
+graph_editor_position = Vector2(1980, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_jrmy1"]
+script = ExtResource("1_wd8h5")
+from = SubResource("Resource_1s7b1")
+to = SubResource("Resource_xfp4j")
+
+[sub_resource type="Resource" id="Resource_axq7f"]
+script = ExtResource("4_7382x")
+type = "discovery"
+key = "scroll_manaControl_material"
+id = "seen_scroll_manaControl_material"
+graph_editor_position = Vector2(1980, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_jm6eq"]
+script = ExtResource("1_wd8h5")
+from = SubResource("Resource_axq7f")
+to = SubResource("Resource_xfp4j")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_urx7a"]
+script = ExtResource("3_sl12j")
+description = "Return to Old Mill. Set the willow wedge."
+id = "scroll_manaControl_trial"
+graph_editor_position = Vector2(2470, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_5aytq"]
+script = ExtResource("1_wd8h5")
+from = SubResource("Resource_xfp4j")
+to = SubResource("Resource_urx7a")
+
+[sub_resource type="Resource" id="Resource_4jnv5"]
+script = ExtResource("4_7382x")
+type = "discovery"
+key = "scroll_manaControl_trial"
+id = "seen_scroll_manaControl_trial"
+graph_editor_position = Vector2(2470, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_xvb1c"]
+script = ExtResource("1_wd8h5")
+from = SubResource("Resource_4jnv5")
+to = SubResource("Resource_urx7a")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_8v1pd"]
+script = ExtResource("3_sl12j")
+description = "Measure a full circuit."
+id = "mill_done"
+graph_editor_position = Vector2(2960, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_8w3ao"]
+script = ExtResource("1_wd8h5")
+from = SubResource("Resource_urx7a")
+to = SubResource("Resource_8v1pd")
+
+[sub_resource type="Resource" id="Resource_sr21i"]
+script = ExtResource("4_7382x")
+type = "discovery"
+key = "mill_done"
+id = "seen_mill_done"
+graph_editor_position = Vector2(2960, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_s1buh"]
+script = ExtResource("1_wd8h5")
+from = SubResource("Resource_sr21i")
+to = SubResource("Resource_8v1pd")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_460uq"]
+script = ExtResource("5_xab0j")
+id = "exit"
+graph_editor_position = Vector2(3450, 30)
+graph_editor_size = Vector2(180, 90)
+
+[sub_resource type="Resource" id="Resource_5vm8p"]
+script = ExtResource("1_wd8h5")
+from = SubResource("Resource_8v1pd")
+to = SubResource("Resource_460uq")
+
+[resource]
+script = ExtResource("7_36itq")
+nodes = Array[ExtResource("6_x1m0x")]([SubResource("Resource_5mus3"), SubResource("Resource_acqic"), SubResource("Resource_v5tvv"), SubResource("Resource_srlp4"), SubResource("Resource_gsccm"), SubResource("Resource_1s7b1"), SubResource("Resource_khn2u"), SubResource("Resource_xfp4j"), SubResource("Resource_axq7f"), SubResource("Resource_urx7a"), SubResource("Resource_4jnv5"), SubResource("Resource_8v1pd"), SubResource("Resource_sr21i"), SubResource("Resource_460uq")])
+edges = Array[ExtResource("1_wd8h5")]([SubResource("Resource_booa7"), SubResource("Resource_235vv"), SubResource("Resource_lgp0t"), SubResource("Resource_cmgkt"), SubResource("Resource_b044b"), SubResource("Resource_dbyfr"), SubResource("Resource_jrmy1"), SubResource("Resource_jm6eq"), SubResource("Resource_5aytq"), SubResource("Resource_xvb1c"), SubResource("Resource_8w3ao"), SubResource("Resource_s1buh"), SubResource("Resource_5vm8p")])

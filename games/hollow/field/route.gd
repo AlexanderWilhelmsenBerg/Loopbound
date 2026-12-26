@@ -1,0 +1,633 @@
+extends RefCounted
+## Coordinates on the field are the point between Kestrel's heels. On the
+## trestle the same plan position has two independently connected floors.
+
+const Duel := preload("res://field/practice/duel.gd")
+const BOAR := Vector2(1794,1940)
+# Walkable approach to the root bed. The specimen art lives in woodland.gd.
+const PATCH := Vector2(1665,1630)
+const CAMP_REACH := 47.
+const BANK_REACH := 49.
+const Journey := preload("res://field/journey.gd")
+const Gate := preload("res://field/west_gate.gd")
+const Day := preload("res://field/practice/day.gd")
+const RITUAL := {"search_hollow":Day.SEARCH.search_hollow[1],"wear_amulet":2.85}
+const SEARCH_TIME := Day.SEARCH.pack[1]
+const Motion := preload("res://motion.gd")
+const MASK := preload("res://field/surfaces.png")
+const SIZE := Vector2(3840, 2304)
+const SPAWN := Vector2(1910, 1755)
+const Forest := preload("res://field/forest.gd")
+const TREES := Forest.ROOTS
+const DECK := Rect2(2250, 1338, 462, 44)
+const HEIGHT := 68.0
+const COURT_EDGE := 747.0
+const STANCES := {"pack": Vector2(1967,1739), "chest": Vector2(1502,486)}
+const SITES := {
+    "pack": [Vector2(1966,1715), 82.0, "Search the pack"],
+    "spring": [Vector2(3104,1118), 52.0, "Fill both flasks"],
+    "oak": [Vector2(1930,1262), 54.0, "Listen at the oak"],
+    "thorns": [Vector2(1568,794), 52.0, "Inspect the thorns"],
+    "watch": [Vector2(1157,1140), 60.0, "Read the boot prints"],
+    "sentry": [Gate.POST, 62.0, "Observe the sentry"],
+    "altar": [Vector2(1144,320), 62.0, "Study the ember"],
+    "chest": [Vector2(1523,467), 57.0, "Open the chest"],
+    "return": [Vector2(1098,718), 50.0, "Return through the thorns"],
+    "lookout": [Vector2(1728,2084), 52.0, "Look across the gorge"]
+}
+const FEET := [Vector2.ZERO, Vector2(-9,0), Vector2(9,0), Vector2(0,5), Vector2(0,-5),
+    Vector2(-6,-4), Vector2(6,-4), Vector2(-6,4), Vector2(6,4)]
+
+const Clearings := preload("res://field/workshop/clearings.gd")
+var clearings := Clearings.new()
+var mask: Image = MASK.get_image()
+var motion := Motion.new()
+var point := SPAWN
+var upper := false
+var heading := 3
+var heading_vector := Vector2.ZERO
+var journey := Journey.new()
+var discoveries: Dictionary:
+    get: return journey.facts
+    set(value): journey.facts = value
+var accumulator := 0.0
+var blocked := false
+var party_step: Callable
+var action := ""
+var pending: Dictionary = {}
+var duel: Duel
+var gate: Gate
+var action_time := 0.0
+var approach := PackedVector2Array()
+var distance_run := 0.0
+
+func _init() -> void:
+    motion.choose(Motion.IDLE)
+
+func in_hollow() -> bool:
+    return journey.area==Journey.HOLLOW
+
+func has_partner() -> bool:
+    if journey.area=="orchard_row":
+        return "walk_with_wren" in discoveries and "raid" not in discoveries
+    return "rescued" in discoveries and journey.area in [Journey.HOLLOW,"forest_path","wizard_tower_inner"]
+
+func travel(area: String) -> void:
+    arrive(journey.enter(area),0)
+
+func revisit(area: String) -> bool:
+    if not action.is_empty() or area==journey.area or area not in journey.visited:
+        return false
+    if not journey.day.spend(journey.day.price("revisit")): return false
+    travel(area)
+    return true
+
+func search_duration() -> float:
+    return Day.duration(pending.get("id",action)) if performing() else 0.
+
+func search_progress() -> float:
+    var duration := search_duration()
+    return clampf(action_time/duration,0,1) if duration>0. else 0.0
+
+func tracking() -> int:
+    return journey.tracking()
+
+static func in_court(p: Vector2) -> bool:
+    return p.x<2000 and p.y<COURT_EDGE
+
+func can_stand(p: Vector2, deck: bool) -> bool:
+    if not in_hollow():
+        return not deck and journey.on_path(p)
+    if p.x < 10 or p.x >= SIZE.x-10 or p.y < 6 or p.y >= SIZE.y-6:
+        return false
+    if p.x < 1128 and p.y > 850 and not discoveries.has("pack"):
+        return false
+    if in_court(p) and not discoveries.has("thorns"):
+        return false
+    # The base shoe mask extends under the overhanging trees. Only the
+    # discovered trail paints that shaded lip as open road.
+    if p.y<992 and p.y>904 and p.x>2640 and p.x<2900:
+        var verge := 992.-clampf((p.x-2752.)*.34,0.,22.)
+        if p.y<verge and not journey.revealed("reed_gap"): return false
+    if deck:
+        return DECK.has_point(p)
+    for tree in TREES:
+        if absf(p.x-tree.x)<30 and absf(p.y-tree.y)<13:
+            return false
+    for offset in FEET:
+        var boot: Vector2 = (p + offset).round()
+        if mask.get_pixelv(Vector2i(boot)).r<.5 and not clearings.walkable(journey,boot):
+            return false
+    return true
+
+func next_floor(from: Vector2, deck: bool, to: Vector2) -> bool:
+    if not DECK.has_point(to):
+        return false
+    return deck or from.x < DECK.position.x or from.x >= DECK.end.x
+
+func try_step(delta: Vector2) -> bool:
+    if delta.is_zero_approx():
+        return false
+    var to := point + delta
+    var destination := next_floor(point, upper, to)
+    if upper and not destination and to.x >= DECK.position.x and to.x < DECK.end.x:
+        return false
+    if not can_stand(to, destination):
+        return false
+    if party_step.is_valid() and not party_step.call(to,destination): return false
+    upper = destination
+    point = to
+    return true
+
+func move(delta: Vector2) -> bool:
+    var moved := false
+    var steps := maxi(1, ceili(delta.length()/1.5))
+    var v := delta / steps
+    for i in steps:
+        if try_step(v) or try_step(Vector2(v.x,0)) or try_step(Vector2(0,v.y)):
+            moved = true
+    return moved
+
+static func sag(x: float) -> float:
+    return roundf(9 * sin(PI * (x - DECK.position.x) / DECK.size.x))
+
+func projected() -> Vector2:
+    return point + Vector2.DOWN * sag(point.x) if upper else point
+
+func elevation() -> float:
+    if not in_hollow(): return journey.elevation_at(point)
+    if upper:
+        return HEIGHT - sag(point.x)
+    if in_court(point) and point.y < 640:
+        return 84 * clampf((480 - point.y)/119,0,1)
+    if point.x < 656:
+        return 64 * clampf((1112 - point.y)/96,0,1)
+    if point.x >= 2250 and point.x <= 2712:
+        return 0
+    var bank := clampf((point.x - 1990)/235,0,1) if point.x < 2250 else clampf((2950 - point.x)/220,0,1)
+    return bank * HEIGHT * clampf(1 - (absf(point.y-1360)-50)/150,0,1)
+
+func stride() -> float:
+    var clip := motion.clip
+    if clip in ["WalkStart","Walk","Run"]:
+        return Motion.pace(clip=="Run")
+    if clip == Motion.IDLE:
+        return 0
+    if clip=="RunStart":
+        var next := motion.next_field_frame()
+        return Motion.reach(true,next)-Motion.reach(true,motion.frame)
+    var running := clip.begins_with("Run")
+    var f := 11 - motion.frame
+    return Motion.reach(running,f+1) - Motion.reach(running,f)
+
+# Use the same boot clearance as free movement when stepping up to a prop.
+# Only build a local detour if the bedroll or rocks block the direct line.
+func segment(a: Vector2, b: Vector2) -> PackedVector2Array:
+    var samples := PackedVector2Array()
+    var steps := maxi(1,ceili(a.distance_to(b)/1.25))
+    for i in range(1,steps+1):
+        var p := a.lerp(b,float(i)/steps)
+        if not can_stand(p,false):
+            return PackedVector2Array()
+        samples.append(p)
+    return samples
+
+func approach_path(goal: Vector2) -> PackedVector2Array:
+    var direct := segment(point,goal)
+    if not direct.is_empty():
+        return direct
+    var grid := AStarGrid2D.new()
+    grid.cell_size = Vector2(3,3)
+    grid.offset = goal
+    # Enclose both prompt radii and allow room on either side of the roll.
+    grid.region = Rect2i(-32,-38,65,62)
+    grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+    grid.update()
+    var start := Vector2i.ZERO
+    var nearest := 8.0
+    for y in range(grid.region.position.y,grid.region.end.y):
+        for x in range(grid.region.position.x,grid.region.end.x):
+            var cell := Vector2i(x,y)
+            var spot := grid.get_point_position(cell)
+            if not can_stand(spot,false) or not can_stand(spot+Vector2(1,1),false) \
+                    or not can_stand(spot-Vector2(1,1),false):
+                grid.set_point_solid(cell)
+            elif point.distance_to(spot)<nearest and not segment(point,spot).is_empty():
+                start = cell
+                nearest = point.distance_to(spot)
+    if nearest==8.0:
+        return PackedVector2Array()
+    var cells := grid.get_point_path(start,Vector2i.ZERO)
+    var trail := PackedVector2Array()
+    var from := point
+    var next := 0
+    while next<cells.size():
+        var i := cells.size()-1
+        var leg := segment(from,cells[i])
+        while i>next and leg.is_empty():
+            i -= 1
+            leg = segment(from,cells[i])
+        if leg.is_empty():
+            return PackedVector2Array()
+        from = cells[i]
+        trail.append_array(leg)
+        next = i+1
+    return trail
+
+func performing() -> bool:
+    return not action.is_empty() and approach.is_empty()
+
+func rewind() -> void:
+    var previous := journey
+    journey = Journey.new(previous.player)
+    journey.learning = previous.learning
+    journey.learning.notice=0.
+    if previous.bound():
+        journey.learning.loops+=1
+        journey.restore_binding(previous)
+        travel(Journey.HOLLOW)
+        arrive(journey.clasp,4)
+    else:
+        travel("orchard_row")
+
+func ritual() -> String:
+    var beat: String = pending.get("id","")
+    return beat if beat in RITUAL else ""
+
+func battle(foe: String) -> void:
+    arrive(point,heading)
+    duel = Duel.new(foe)
+    action = "fight"
+
+func exchange(dt: float) -> String:
+    while dt>0 and journey.day.ending.is_empty():
+        var step := minf(dt,1./60)
+        duel.step(step,journey)
+        dt-=step
+    if duel.result.is_empty() or not journey.day.ending.is_empty(): return ""
+    if duel.finish<.8: return ""
+    var encounter := duel
+    arrive(point,heading)
+    if encounter.foe==Duel.BOAR:
+        var note := "The boar bolts into the trees. The ridge is quiet."
+        journey.witness("boar","Clear the ridge",note)
+        return note
+    var step := pass_step().duplicate()
+    step.note = step.crossing.fight_note
+    var note := complete_step(step)
+    if journey.day.ending.is_empty(): discoveries.sentry_defeated = true
+    return note
+
+func tick_action(dt: float) -> String:
+    if not approach.is_empty():
+        # Follow the exact samples checked above, even at low frame rates.
+        accumulator += dt
+        while accumulator>=1.0/60 and not approach.is_empty():
+            accumulator -= 1.0/60
+            var to := approach[-1]
+            heading = posmod(roundi((to-point).angle()/(PI/4))+2,8)
+            distance_run += point.distance_to(to)
+            point = to
+            approach.resize(approach.size()-1)
+        if approach.is_empty():
+            accumulator = 0.0
+            heading = 1 if action=="chest" else 0
+        return ""
+    action_time += dt
+    if gate:
+        if action_time < gate.duration(): return ""
+        var replay: bool = pending.id in discoveries
+        var note: String = pending.crossing.return_note if replay else pending.note
+        if not journey.day.spend(journey.day.price(pending.id)): return ""
+        if not replay:
+            journey.complete(pending)
+        travel(pending.to)
+        return note
+    var duration := search_duration()
+    if duration>0. and action_time<duration: return ""
+    if not pending.is_empty():
+        if duration==0. and action_time < RITUAL.get(pending.id,Gate.CAST_TIME): return ""
+        var step := pending
+        action = ""
+        pending = {}
+        return complete_step(step)
+    if action=="chest" and action_time<1.65:
+        return ""
+    var finished := action
+    action = ""
+    if finished not in SITES:
+        var offer: Dictionary = journey.offers().get(finished,{})
+        return observe(finished,offer) if not offer.is_empty() else ""
+    return resolve(finished)
+
+func tick(dt: float, input: Vector2, run: bool) -> String:
+    if not journey.day.ending.is_empty(): return ""
+    if duel: return exchange(dt)
+    if not action.is_empty():
+        return tick_action(minf(dt,0.1))
+    var desired := Motion.IDLE
+    if input.length() > 0.22:
+        heading = posmod(roundi(input.angle() / (PI/4))+2, 8)
+        heading_vector = Vector2.UP.rotated(heading*PI/4)
+        desired = "Run" if run else "Walk"
+    var launch := motion.clip==Motion.IDLE and desired!=Motion.IDLE
+    if motion.request != desired:
+        motion.choose_field(desired)
+    accumulator += minf(dt,0.1)
+    # Start on the first rendered input frame, even on a 120 Hz phone.
+    # Keep subsequent steps on the regular 30 Hz clock.
+    if launch and dt>0.:
+        accumulator = maxf(accumulator,1.0 / Motion.FPS)
+    while accumulator >= 1.0 / Motion.FPS:
+        accumulator -= 1.0 / Motion.FPS
+        var travel := stride()
+        if travel > 0.0001:
+            # The charge for an uphill step includes the vertical rise.
+            var old_height := elevation()
+            var before := point
+            var was_upper := upper
+            var step := heading_vector * travel
+            var moved := move(step)
+            var rise := absf(elevation()-old_height)
+            if moved and rise > 0.1 and not upper and not was_upper:
+                point = before
+                upper = was_upper
+                moved = move(step * travel / sqrt(travel*travel+rise*rise))
+            blocked = not moved
+        # A planted stop has stationary recovery frames. Never freeze
+        # these when input resumes after running into a solid object.
+        if not blocked or desired == Motion.IDLE or motion.clip.contains("Stop"):
+            motion.advance_field()
+        elif motion.clip == Motion.IDLE:
+            blocked = false
+    return ""
+
+func sprite_pose() -> int:
+    if not approach.is_empty():
+        return Motion.offset("Run")+int(distance_run/2.5)%Motion.CLIPS.Run
+    return Motion.offset("WalkStart") if blocked else motion.pose()
+
+# The standalone camp fixture has no journey. In the adventure these two
+# props also belong to the chase and must wait for their story beats.
+func site_available(id: String) -> bool:
+    if journey.visited.is_empty() or id not in ["pack","sentry"] or id in discoveries:
+        return true
+    return journey.available("rescue") and journey.current("rescue").get("site")==id
+
+func near() -> String:
+    var closest := ""
+    var reach := 49.0
+    for id in journey.offers():
+        if id in SITES:
+            continue
+        var dist := point.distance_to(journey.sites[id])
+        if dist<reach:
+            closest = id
+            reach = dist
+    if not closest.is_empty() or not in_hollow():
+        return closest
+    if not journey.visited.is_empty():
+        if point.distance_to(PATCH)<CAMP_REACH: return "camp_caps"
+        if point.distance_to(journey.sites.birch)<BANK_REACH: return "bank_caps"
+        if "pack" in discoveries and "boar" not in discoveries and point.distance_to(BOAR)<55: return "boar"
+    if "sentry" in discoveries and (point.distance_to(journey.sites["pass"])<49 \
+            or point.distance_to(Gate.POST)<=SITES.sentry[1]) \
+            and ("path_open" in discoveries or "pass" in journey.offers()):
+        return "pass"
+    for id in SITES:
+        if point.distance_to(SITES[id][0]) <= SITES[id][1] and site_available(id):
+            return id
+    return ""
+
+func verb(id: String) -> String:
+    if id=="pass": return "Take the forest road" if "sentry_defeated" in discoveries else pass_step().verb
+    if id=="boar": return "Face the wild boar"
+    if id=="pack" and id in discoveries: return "Practise at camp"
+    if id.ends_with("_caps"):
+        return "Study the mushrooms" if journey.learning.fungi<3 else "Compare the two caps"
+    if id not in SITES:
+        return journey.offers()[id].verb
+    if id == "thorns" and tracking() >= 2:
+        return "Slip beneath the vines"
+    if id=="chest" and id in discoveries:
+        return "Inspect the open chest"
+    if discoveries.has(id):
+        return "Examine" if id != "return" else "Return through the thorns"
+    return SITES[id][2]
+
+func arrive(p: Vector2, direction: int) -> void:
+    action = ""
+    duel = null
+    gate = null
+    pending = {}
+    approach.clear()
+    action_time = 0.0
+    distance_run = 0.0
+    point = p
+    heading = direction
+    accumulator = 0
+    heading_vector = Vector2.ZERO
+    upper = false
+    motion = Motion.new()
+    motion.choose(Motion.IDLE)
+    blocked = false
+
+func trial() -> Dictionary:
+    if not action.is_empty(): return {}
+    return journey.offers().get(near(),{}).get("trial",{})
+
+func pass_step() -> Dictionary:
+    for step in journey.quests.rescue.steps:
+        if step.site=="pass": return step
+    return {}
+
+# The same map anchor guides the projectile, flame and local light.
+func fire_position(aim := false) -> Vector2:
+    var fire: Dictionary = Journey.areas[journey.area].get("fire",{})
+    if not fire.is_empty():
+        var casting: bool = pending.get("id")==fire.lit_by
+        if (casting and (aim or action_time>=1.20)) or (not aim and fire.lit_by in discoveries):
+            return Journey.location(journey.area,fire.at)
+    return Vector2.INF
+
+func can_cast() -> bool:
+    for mark in pass_step().crossing.sources:
+        if mark in discoveries: return true
+    return false
+
+func begin_pass(answer: int) -> String:
+    if answer not in [0,1,2] or not in_hollow() or "sentry" not in discoveries \
+            or near()!="pass" or not action.is_empty():
+        return ""
+    if "sentry_defeated" in discoveries: return ""
+    if answer==2:
+        battle(Duel.SENTRY)
+        return ""
+    if answer==1 and not can_cast():
+        return pass_step().crossing.hint
+    var path := approach_path(Gate.STAND)
+    if path.is_empty():
+        return "I need a little room on the road."
+    arrive(point,heading)
+    action = "pass"
+    gate = Gate.new(answer==1,"rescued" in discoveries)
+    pending = pass_step().duplicate()
+    if gate.magic:
+        pending.note = pending.crossing.cast_note
+    path.reverse()
+    approach = path
+    return ""
+
+func complete_step(step: Dictionary) -> String:
+    if not journey.day.spend(step_price(step,step.site)): return ""
+    journey.complete(step)
+    if step.id=="wear_amulet":
+        journey.clasp = point
+    if step.has("to"):
+        travel(step.to)
+    return step.note
+
+func price(site: String) -> int:
+    if site=="pass": return journey.day.price("path_open")
+    return step_price(journey.offers().get(site,{}),site)
+
+func step_price(step: Dictionary, site: String) -> int:
+    if step.has("to"): return journey.day.price("revisit")
+    var id: String = step.get("id",site)
+    if id in ["birch","inkcap"] and journey.learning.fungi>=3: return 1
+    return journey.day.price(id)
+
+func choice(site: String) -> bool:
+    if site=="pass": return "sentry_defeated" not in discoveries
+    return site in ["camp_caps","bank_caps","boar"] or (site=="pack" and site in discoveries)
+
+func study(site: String, answer: int) -> String:
+    var skill := journey.learning
+    var day := journey.day
+    if answer<0 or answer>2: return ""
+    if site=="pack":
+        if answer==1: return journey.cast_text(field_note("pack"))
+        if answer!=0: return ""
+        if skill.drills>=2 or skill.sword>=8:
+            return "I know this drill. I need a live opponent."
+        if not day.spend(day.price("drill")): return ""
+        skill.drills+=1
+        skill.add_sword(2)
+        return "I practise the cut until my wrist steadies. A boar roots along the south ridge."
+    if site=="boar":
+        if answer==0: battle(Duel.BOAR)
+        return ""
+    var kind: String = ["inspect","ink","taste"][answer]
+    var key := site+"_"+kind
+    if key in discoveries: return "I’ve already tried that here."
+    if not day.spend(day.price(kind)): return ""
+    var note := ""
+    if answer==0:
+        note = "Two kinds grow together. One cap dips in the middle."
+    elif answer==1:
+        note = "Only the ribbed cap leaves a dark stroke on the page."
+    elif skill.fungi==4:
+        day.hp = mini(day.MAX_HP,day.hp+2)
+        note = "I recognise the dimpled cap. A little strength returns."
+    else:
+        skill.examine(key)
+        day.wound(2,"The bitter cap ended this loop")
+        note = "My tongue stings. I sketch the cap while I can."
+    if day.ending.is_empty():
+        skill.examine(key)
+        journey.witness(key,["Compare caps","Ink test","Taste a cap"][answer],note)
+    return note
+
+func observe(id: String, step: Dictionary) -> String:
+    if not journey.day.spend(price(id)): return ""
+    var note := journey.cast_text(step.note)
+    journey.witness(id,step.verb,note)
+    return note
+
+func start_task(site: String, step := {}) -> String:
+    # Keep the exact quest offer even at sites that serve more than one quest.
+    motion = Motion.new()
+    motion.choose(Motion.IDLE)
+    blocked = false
+    accumulator = 0.
+    pending = step
+    action = site
+    action_time = 0.
+    return ""
+
+func interact(answer := -1) -> String:
+    var id := near()
+    if id.is_empty() or not action.is_empty() or not journey.day.ending.is_empty():
+        return ""
+    if id=="pass":
+        if "sentry_defeated" in discoveries and answer==-1:
+            if not journey.day.spend(journey.day.price("path_open")): return ""
+            travel(pass_step().to)
+            return pass_step().crossing.return_note
+        return begin_pass(answer)
+    if choice(id): return study(id,answer)
+    if id not in SITES:
+        var step: Dictionary = journey.offers()[id]
+        if not step.has("id"):
+            return start_task(id) if id in Day.SEARCH else observe(id,step)
+        if not journey.has_all(step.get("needs",[])):
+            return step.blocked
+        if step.has("trial"):
+            if answer<0: return ""
+            if answer!=step.trial.answer:
+                journey.day.spend(price(id))
+                return step.trial.lesson
+        if step.has("pose") or step.id in RITUAL or step.id in Day.SEARCH:
+            return start_task(id,step)
+        return complete_step(step)
+    if id=="chest" and id in discoveries:
+        return "Only dry moss remains. I took the copper wrist guard."
+    if id in STANCES and not discoveries.has(id):
+        var path := approach_path(STANCES[id])
+        if path.is_empty():
+            return "I need to get closer to the front."
+        arrive(point,heading)
+        path.reverse()
+        approach = path
+        action = id
+        return ""
+    if id in Day.SEARCH and id not in discoveries and (id!="watch" or "pack" in discoveries):
+        return start_task(id)
+    return resolve(id)
+
+func resolve(id: String) -> String:
+    if id == "thorns" and tracking() < 2:
+        return "The stems are woven tight. Tracking %d / 2. Look for marks at camp and Cold Spring." % tracking()
+    if id == "watch" and not discoveries.has("pack"):
+        return "Too many tracks. The pack by the campfire might tell me which boots to follow."
+    if not journey.day.spend(price(id)): return ""
+    var note := journey.cast_text(field_note(id))
+    if not note.is_empty():
+        journey.witness(id,SITES[id][2],note)
+    return note
+
+func field_note(id: String) -> String:
+    match id:
+        "pack":
+            return "Wren’s torn sleeve and a short sword. Heavy boots went west. A bare heel turned east towards water."
+        "spring":
+            return "Both flasks are full. The same crooked toe left a mark in the mud. Bent stems lead northwest."
+        "oak":
+            return "A slow pulse in the wood. My amulet beats in time with it." if "wear_amulet" in discoveries else "The roots stir under my hand."
+        "watch":
+            return "The sentry looks away when the bridge creaks. The prints have reed seeds in the heels. Look west of Cold Spring."
+        "sentry":
+            return "The bridge creaks. He glances towards the falls. I can slip past when he turns."
+        "thorns":
+            arrive(Vector2(1116,692),0)
+            return "A thread catches on the lowest thorn. I lift the vine and find a stone path."
+        "return":
+            arrive(Vector2(1572,832),4)
+            return "Back on the trail. The oak lies to the southeast."
+        "altar":
+            return "A blue ember winds around my fingers. The torches at the gate flicker in my mind."
+        "chest":
+            return "I brush aside the dry moss and take a copper wrist guard."
+        "lookout":
+            return "Far below the ridge, two branches of the river wind into the mist."
+    return ""

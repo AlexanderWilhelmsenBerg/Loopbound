@@ -1,0 +1,18 @@
+{
+  "art-source/hollow/field/roadfolk.mjs": "f9abbab75b9f64ce0d73f02f6c7896c74f824c8a928b6139a23651c18a4044fe",
+  "art-source/hollow/field/export-actions.lua": "e4842c42e2df935bf30dd3bc0781dddacbac383611d298991d4e67e7c8df6d0f",
+  "art-source/hollow/field/ensemble/Interactions.aseprite": "49ce526e04d3756b9d109ee50c121a0b5a1b65b07c650f2a42196199cf7f2702",
+  "art-source/hollow/field/ensemble/Kestrel.aseprite": "66d511814642848e875096eaffb665991d30d5261b007b9a814228aa82b81328",
+  "art-source/hollow/field/ensemble/action-studio/Kestrel-actions.aseprite": "50593bea362c6f57f0fa3bd8dd7b74f2f82667fa14d618e67c031a4c7f2ea598",
+  "art-source/hollow/field/ensemble/Wren.aseprite": "3beef8e60365c31857cde40db5e795716d1c936bc5ed71da6f062eac336a61ae",
+  "art-source/hollow/field/ensemble/action-studio/Wren-actions.aseprite": "35a757dab65745a2121684b983b31166216f9b4b52fcf4f39f95c75f32a2b462",
+  "art-source/hollow/field/ensemble/action-studio/Action-Library.blend": "186f78dcab5d26746ca0aac5294cfc56a49cfce95cedb61d27e76193f52ea814",
+  "art-source/hollow/field/ensemble/action-studio/paint_actions.lua": "06d207f1f83a6edd38747d8d889e7695141f6068029943b0c5fe5970a35bcdf5",
+  "art-source/hollow/field/ensemble/action-studio/pose_library.py": "4ea05f5b90e9f2a3dd0c1885c53b27d083c679f0be02d65f974385e0e314007d",
+  "games/hollow/field/residents/roadfolk.png": "4bc5bb12237a24e423922aa7ca178299ec20010d37d721f8bd0406743e51ef53",
+  "games/hollow/field/actions.png": "4061054b2b4ad28a04c82f4c76076d63daa05505fa030747ad638b2509a98219",
+  "games/hollow/action_studio/kestrel.png": "3742a11b5f275bf8c9fc46c15be311217c328b21a4724149708ec33dc384ff21",
+  "games/hollow/action_studio/kestrel-hands.json": "d1ee3aad7d2cb590d0c7c88a9e3ee89b47ed4677bf7e27e33bb414d697caaf7f",
+  "games/hollow/action_studio/wren.png": "854e4e67cfa97dfc449f7777e7e3aff9edf1c279f30ac7eafdf769b32c067a1e",
+  "games/hollow/action_studio/wren-hands.json": "d1ee3aad7d2cb590d0c7c88a9e3ee89b47ed4677bf7e27e33bb414d697caaf7f"
+}

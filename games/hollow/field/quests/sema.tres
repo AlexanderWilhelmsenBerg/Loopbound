@@ -1,0 +1,194 @@
+[gd_resource type="Resource" script_class="QuestResource" format=3]
+
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_edge.gd" id="1_28c1r"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_start.gd" id="2_iseve"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_objective.gd" id="3_fgxoo"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_condition.gd" id="4_yxkcx"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_end.gd" id="5_pt6sc"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_node.gd" id="6_wvo37"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_resource.gd" id="7_cqs6p"]
+
+[sub_resource type="Resource" id="Resource_3gl70"]
+script = ExtResource("2_iseve")
+name = "Sema’s inkcap"
+id = "entry"
+graph_editor_position = Vector2(20, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_p6xwo"]
+script = ExtResource("3_fgxoo")
+description = "Meet Sema at the archive."
+id = "sema_lead"
+graph_editor_position = Vector2(510, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_4lhm3"]
+script = ExtResource("1_28c1r")
+from = SubResource("Resource_3gl70")
+to = SubResource("Resource_p6xwo")
+
+[sub_resource type="Resource" id="Resource_0xe30"]
+script = ExtResource("4_yxkcx")
+type = "discovery"
+key = "sema_lead"
+id = "seen_sema_lead"
+graph_editor_position = Vector2(510, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_ofpkk"]
+script = ExtResource("1_28c1r")
+from = SubResource("Resource_0xe30")
+to = SubResource("Resource_p6xwo")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_l5we7"]
+script = ExtResource("3_fgxoo")
+description = "Find the fallen birch at the river fork southwest of Cold Spring."
+id = "birch"
+graph_editor_position = Vector2(1000, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_7w6ek"]
+script = ExtResource("1_28c1r")
+from = SubResource("Resource_p6xwo")
+to = SubResource("Resource_l5we7")
+
+[sub_resource type="Resource" id="Resource_pxenj"]
+script = ExtResource("4_yxkcx")
+type = "discovery"
+key = "birch"
+id = "seen_birch"
+graph_editor_position = Vector2(1000, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_ysjtq"]
+script = ExtResource("1_28c1r")
+from = SubResource("Resource_pxenj")
+to = SubResource("Resource_l5we7")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_llxx7"]
+script = ExtResource("3_fgxoo")
+description = "Show Sema the dimpled mushroom."
+id = "test_cap"
+graph_editor_position = Vector2(1490, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_fspwe"]
+script = ExtResource("1_28c1r")
+from = SubResource("Resource_l5we7")
+to = SubResource("Resource_llxx7")
+
+[sub_resource type="Resource" id="Resource_suv37"]
+script = ExtResource("4_yxkcx")
+type = "discovery"
+key = "test_cap"
+id = "seen_test_cap"
+graph_editor_position = Vector2(1490, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_cwere"]
+script = ExtResource("1_28c1r")
+from = SubResource("Resource_suv37")
+to = SubResource("Resource_llxx7")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_0o860"]
+script = ExtResource("3_fgxoo")
+description = "Return to the damp bank and gather a pale-ribbed inkcap."
+id = "inkcap"
+graph_editor_position = Vector2(1980, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_n4rh2"]
+script = ExtResource("1_28c1r")
+from = SubResource("Resource_llxx7")
+to = SubResource("Resource_0o860")
+
+[sub_resource type="Resource" id="Resource_uialt"]
+script = ExtResource("4_yxkcx")
+type = "discovery"
+key = "inkcap"
+id = "seen_inkcap"
+graph_editor_position = Vector2(1980, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_28w6b"]
+script = ExtResource("1_28c1r")
+from = SubResource("Resource_uialt")
+to = SubResource("Resource_0o860")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_4cbwi"]
+script = ExtResource("3_fgxoo")
+description = "Bring the inkcap back to Sema."
+id = "cabinet"
+graph_editor_position = Vector2(2470, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_0tcd4"]
+script = ExtResource("1_28c1r")
+from = SubResource("Resource_0o860")
+to = SubResource("Resource_4cbwi")
+
+[sub_resource type="Resource" id="Resource_l7x8y"]
+script = ExtResource("4_yxkcx")
+type = "discovery"
+key = "cabinet"
+id = "seen_cabinet"
+graph_editor_position = Vector2(2470, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_qtod2"]
+script = ExtResource("1_28c1r")
+from = SubResource("Resource_l7x8y")
+to = SubResource("Resource_4cbwi")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_o6e0p"]
+script = ExtResource("3_fgxoo")
+description = "Open Sema’s cabinet and study the repair mark."
+id = "glyph_foundation"
+graph_editor_position = Vector2(2960, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_6dqb2"]
+script = ExtResource("1_28c1r")
+from = SubResource("Resource_4cbwi")
+to = SubResource("Resource_o6e0p")
+
+[sub_resource type="Resource" id="Resource_pltb0"]
+script = ExtResource("4_yxkcx")
+type = "discovery"
+key = "glyph_foundation"
+id = "seen_glyph_foundation"
+graph_editor_position = Vector2(2960, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_reb3u"]
+script = ExtResource("1_28c1r")
+from = SubResource("Resource_pltb0")
+to = SubResource("Resource_o6e0p")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_4740u"]
+script = ExtResource("5_pt6sc")
+id = "exit"
+graph_editor_position = Vector2(3450, 30)
+graph_editor_size = Vector2(180, 90)
+
+[sub_resource type="Resource" id="Resource_x0t3r"]
+script = ExtResource("1_28c1r")
+from = SubResource("Resource_o6e0p")
+to = SubResource("Resource_4740u")
+
+[resource]
+script = ExtResource("7_cqs6p")
+nodes = Array[ExtResource("6_wvo37")]([SubResource("Resource_3gl70"), SubResource("Resource_p6xwo"), SubResource("Resource_0xe30"), SubResource("Resource_l5we7"), SubResource("Resource_pxenj"), SubResource("Resource_llxx7"), SubResource("Resource_suv37"), SubResource("Resource_0o860"), SubResource("Resource_uialt"), SubResource("Resource_4cbwi"), SubResource("Resource_l7x8y"), SubResource("Resource_o6e0p"), SubResource("Resource_pltb0"), SubResource("Resource_4740u")])
+edges = Array[ExtResource("1_28c1r")]([SubResource("Resource_4lhm3"), SubResource("Resource_ofpkk"), SubResource("Resource_7w6ek"), SubResource("Resource_ysjtq"), SubResource("Resource_fspwe"), SubResource("Resource_cwere"), SubResource("Resource_n4rh2"), SubResource("Resource_28w6b"), SubResource("Resource_0tcd4"), SubResource("Resource_qtod2"), SubResource("Resource_6dqb2"), SubResource("Resource_reb3u"), SubResource("Resource_x0t3r")])

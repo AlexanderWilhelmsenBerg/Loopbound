@@ -1,0 +1,194 @@
+{
+  "orchard_row": {
+    "name": "Orchard Road", "spawn": [711,1495],
+    "size": [3840,1872],
+    "roads": [[63,765,1690,790,1580,710,1495,632,1440,521,1382,495,1300,405,1250,313,1178,306,1092,353,1016,438,969,500,879,581,801,763,746,914,767,1058,720,1155,705],
+              [49,710,1495,894,1456,1035,1386,1140,1390,1238,1468,1234,1582,1040,1618,790,1580],
+              [42,495,1300,679,1294,875,1285,1035,1386],
+              [56,1155,705,1317,678,1450,722,1514,832,1597,893,1731,931,1831,1060,1978,1088,2050,1034],
+              [36,1317,678,1363,557,1504,489,1646,518,1794,670,1731,931],
+              [27,2050,1034,2116,1015,2192,1000,2270,975,2335,952],
+              [55,2335,952,2385,943,2507,914,2620,830,2666,720,2730,662,2850,620,2970,559,3060,480,3190,425,3340,411,3490,357,3635,326,3695,298],
+              [41,2385,943,2476,1086,2600,1160,2752,1125,2890,965,2934,820,2850,620],
+              [39,2666,720,2554,643,2505,563,2542,502]],
+    "sites": {"wren":[683,1466],"hedge":[495,1300],"raid":[313,1178],"gate":[353,1016],"stile":[500,879],"lane":[1155,705],"ford":[1978,1088],"reeds":[2385,943],"to_oak":[2850,620],"chain":[3190,425],"to_hollow":[3635,326],"baskets":[1140,1390],"briar_post":[1504,489],"pool":[2542,502]},
+    "horseshoes": {
+      "old_stile":["stile","lane"], "briar":["lane","ford"],
+      "read_creek_trail":["reeds","to_oak"], "oak_path":["to_oak","chain"]
+    },
+    "observations": {
+      "baskets": {"verb":"Count the crows","need":"walk_with_wren","until":"raid","note":"Wren and I counted four crows. Three stole apples while the fourth kept watch."},
+      "briar_post": {"verb":"Read the notches","note":"Every notch marks a cartload. The last one cuts across a fresh smear of saddle grease."},
+      "pool": {"verb":"Inspect the old ford","note":"A row of stones ends in deep water. A carter scratched an arrow downstream, towards the shallows."}
+    }
+  },
+  "amulet_hollow": {
+    "name": "The Hollow", "spawn": [1880,1510],
+    "roads": [],
+    "sites": {"moss":[1930,1292],"cover":[1856,1349],"pass":[450,976],"birch":[2583,1686],"seep":[3074,1450],"waterline":[3522,1673],"stone":[1144,519],"slate":[1314,552],"spring_bank":[3020,1130],"pack":[1966,1715],"spring":[3104,1118],"thorns":[1568,794],"altar":[1144,320],"sentry":[450,951],"rune":[1144,342],"watch":[1157,1140],"reed_gap":[2742,1014],"willow":[2783,613],"hoof":[3066,561],"chalk_gap":[2885,1626]},
+    "trails": {
+      "reed_gap":{"name":"Willow Mere","rank":3,"patch":"mere","origin":[2540,295],"size":[768,746],"landmark":"willow"},
+      "chalk_gap":{"name":"Crane Cut","rank":4,"patch":"cut","origin":[2832,1390],"size":[1000,512],"landmark":"waterline"}
+    },
+    "observations": {
+      "reed_gap":{"verb":"Part the reeds","note":"The rushes spring back behind me. A path runs north to Willow Mere. Something has come down to drink."},
+      "hoof":{"need":"reed_gap","verb":"Read the split hoofprints","note":"One hoof drags. Pale grit fills the cleft. I can follow those chips east from the bend south of Cold Spring."},
+      "chalk_gap":{"verb":"Follow the chalk chips","note":"An old cart track runs east to Crane Cut. The flooded pit has exposed a white seam along its western lip."}
+    },
+    "print_order":["pack","spring","watch","reed_gap","hoof","chalk_gap"],
+    "clues": {
+      "pack":{"verb":"Search the pack","goal":"Find the torn sleeve at Ember Camp. Look for tracks in the ash."},
+      "spring":{"verb":"Read the spring print","goal":"Fill both flasks and check the wet tracks at Cold Spring."},
+      "watch":{"verb":"Read the boot prints","goal":"Read the boot prints at the east end of the rope bridge."},
+      "reed_gap":{"verb":"Part the reeds","goal":"Follow the north bank west of Cold Spring. Look for bent reeds."},
+      "hoof":{"verb":"Read the split hoofprints","goal":"Find the drinking place on the south shore of Willow Mere."},
+      "chalk_gap":{"verb":"Follow the chalk chips","goal":"Search the bend below Cold Spring for pale chips in the grass."}
+    }
+  },
+  "forest_path": {
+    "name": "Forest Path", "spawn": [22,213],
+    "roads": [[7,11,225,39,201,60,191,108,178,122,163,115,143,122,132,154,123,169,108,162,97,146,86,149,77,172,63,197,59,207,56,222,56,234,54,258,62,281,57,310,64,348,48],
+              [6,258,62,261,44,255,24,262,10]],
+    "sites": {"yew":[88,184],"alder":[145,126],"roots":[150,81],"cart":[116,155],"patrol":[222,56],"village":[261,13],"camp":[344,49],"ridge":[165,98],"ring":[292,60]}
+  },
+  "village_bellhollow": {
+    "name": "Bellhollow", "actor_offsets": {"miller":[-12,-14]}, "spawn": [1188,2701],
+    "workers": {"baker":[1094,2308],"florist":[1312,2448],"urchin":[1002,2384],"fisher":[549,3188],"carter":[1115,2745],"laundress":[2700,2377],"watchman":[1935,1694],"stablehand":[1808,3018],"gleaner":[689,805],"student":[1688,2044],"brewer":[1960,2046]},
+    "size": [3456,3600],
+    "roads": [[84,1188,2844,1188,2676,1110,2554,1112,2384,1124,2235,1160,2107,1160,1998,1210,1979,1220,1798,1210,1653],
+              [74,218,2226,450,2230,621,2210,837,2217,1124,2235,1350,2239,1555,2202,1770,2195,2042,2217,2250,2176],
+              [70,505,2626,605,2528,778,2491,966,2537,1110,2554,1380,2538,1586,2595,1802,2595,2017,2539,2222,2574],
+              [65,450,2230,511,2058,517,1884,669,1777,802,1778,1016,1823,1220,1798,1435,1795,1662,1808,1840,1854,2070,1837,2142,1909],
+              [57,511,2058,683,2042,861,2047,974,2102,1160,2113,1360,2102,1462,2002,1662,2016,1840,2022,2042,2020,2142,1909],
+              [54,450,2230,461,2352,605,2528],
+              [48,837,2217,852,2352,778,2491],
+              [56,966,2537,957,2390,967,2239,940,2087,1016,1823],
+              [61,1350,2239,1350,2387,1380,2538],
+              [59,1662,1808,1662,2016,1555,2202,1586,2345,1586,2595],
+              [65,1840,1854,1840,2022,1770,2195,1805,2352,1802,2595],
+              [57,2042,2020,2042,2217,2017,2539],
+              [60,852,2352,957,2390,1112,2384,1350,2387,1586,2345,1805,2352,2017,2374],
+              [53,461,2352,685,2356,852,2352],
+              [42,517,1884,365,1907,289,1990,218,2226],
+              [49,1380,2538,1417,2715,1282,2754,1188,2788],
+              [42,605,2528,755,2669,986,2710,1188,2676],
+              [44,802,1778,865,1643,1025,1643,1210,1653,1464,1658,1662,1808],
+              [36,710,2650,645,2739,645,2805,741,2842,890,2842,1041,2850,1188,2835],
+              [39,1802,2595,1800,2718,1833,2785,1941,2800],
+              [52,1188,2844,1188,3007,1210,3154,1200,3372,1523,3386,1992,3354,2224,3250],
+              [48,1188,3007,981,3044,832,3051,768,2958,740,2800],
+              [46,832,3051,910,3150,896,3358,960,3385,1200,3372],
+              [54,1188,3007,1492,3013,1748,2994,2014,3005,2224,3094,2224,3250],
+              [48,2224,3094,2362,2880,2340,2680,2222,2574],
+              [55,2250,2176,2460,2213,2720,2196,2900,2178,2990,2189],
+              [43,2222,2574,2408,2554,2642,2574,2860,2542,2900,2178],
+              [29,2408,2554,2404,2388,2512,2378,2600,2406,2738,2388,2884,2395],
+              [30,2600,2406,2602,2205],
+              [37,2222,2574,2204,2365,2250,2176],
+              [46,1662,1808,1756,1669,1970,1671,2150,1699,2295,1848,2250,2176],
+              [42,2295,1848,2556,1822,2739,1886,2720,2196],
+              [44,505,2626,567,2777,645,2805],
+              [54,645,2805,602,2870,602,3070,493,3101,312,3101],
+              [36,493,3101,484,3268,626,3296,738,3338,896,3358],
+              [55,865,1643,790,1549,757,1468,783,1377,904,1269,907,1106,859,1029,734,984,679,885,706,761,732,695,732,603,811,522,974,469,1146,480,1367,522],
+              [43,811,522,644,498,501,463,383,515,323,694,340,964,465,1019,734,984],
+              [43,811,522,867,395,889,264,999,204,1177,202,1321,309,1367,522],
+              [44,783,1377,560,1401,434,1361,332,1241,340,964],
+              [43,859,1029,1026,1008,1213,1005,1418,954,1545,805,1524,653,1367,522],
+              [47,1756,1669,1740,1549,1668,1414,1584,1297,1547,1155,1418,954],
+              [47,904,1269,1098,1295,1374,1294,1584,1297,1832,1275,2011,1162,2224,1103,2373,976,2351,804,2205,726,1945,755,1740,861,1545,805],
+              [38,1945,755,1856,606,1901,453,2072,403,2321,436,2475,581,2624,679,2690,866,2620,985,2373,976],
+              [39,1945,755,2054,675,2054,512,2072,403],
+              [32,2054,675,1946,655,1856,606],
+              [43,2620,985,2792,1148,2800,1403,2739,1886],
+              [39,2011,1162,2139,1319,2200,1450,2295,1848],
+              [33,2792,1148,2988,1036,3134,1091,3201,1358,3196,1780,3060,2064,2990,2189]],
+    "sites": {"sema":[1752,2023],"maren":[610,2044],"bess":[943,2236],"orren":[1183,1989],"poll":[1788,2355],"serah":[1230,1659],"quarryman":[1728,2591],"watchkeeper":[1447,1668],"miller":[496,2357],"mill_road":[505,2626],"quarry_road":[2222,2574],"witch_road":[218,2226],"bell_road":[2250,2176],"patient":[525,2065],"market":[1112,2384],"repair":[801,1780],"harvest":[510,475],"tavern":[2048,2030],
+              "nell":[782,960],"tavi":[1756,3064],"ada":[2132,2056],"ivo":[366,3104],"rue":[2512,2378],"garran":[1970,1671]},
+    "observations": {
+      "nell": {"verb":"Talk to Nell","note":"“One for bread, two for seed.” Nell rubs a kernel between finger and thumb. “You can go hungry eating next spring.”"},
+      "tavi": {"verb":"Talk to Tavi","note":"Tavi hums to the bay. “She’ll stand all day for my sister’s brush. Wish she’d do the same for me.”"},
+      "ada": {"verb":"Talk to Ada","note":"“Still porridge with the burnt sugar?” Ada sets another place by the door of the Copper Bell. “There’s always somebody late.”"},
+      "ivo": {"verb":"Talk to Ivo","note":"“The current’s never stolen a boat from me.” Ivo tests the knot a second time. “Borrowed one once.”"},
+      "rue": {"verb":"Talk to Rue","note":"“Rag Row, they call it. We call it Swallow Lane.” Rue turns a patched cuff inside out. A tiny blue swallow skims the seam."},
+      "garran": {"verb":"Talk to Garran","note":"“Six lamps. Two flasks. Three bones.” Garran strikes out the last line. A wet nose pokes through the barrack gate."},
+      "market": {"verb":"Read the market board","note":"Northwest for grain. North for the watch. Southwest for Mill Quay. South Gate for horses. The Copper Bell stands east of Sema’s books."},
+      "repair": {"verb":"Read the brass plaque","note":"“After the winter storm, with timber paid for by Aldous Vane.” A child has polished the letters with a thumb."},
+      "harvest": {"verb":"Look over the carts","note":"A sheaf of grain lies on the orchard crates. The straw still smells faintly of apples."},
+      "tavern": {"verb":"Listen at the inn","note":"An old mason remembers a lamp answering the bells during the storm. He raises his cup to the man who kept it lit."}
+    }
+  },
+  "bandit_camp": {
+    "name": "Bandit Camp", "spawn": [193,1033],
+    "size": [2400,1620],
+    "roads": [[69,128,1050,300,1008,438,902,548,834,704,810,860,879,1060,911,1200,972,1394,927,1555,816,1730,764,1906,782,2090,707,2222,630],
+              [57,438,902,425,685,496,574,679,507,861,532,1070,571,1247,534,1292,676,1398,735,1555,816],
+              [56,300,1008,409,1186,640,1297,866,1311,1050,1250,1200,1163,1200,972],
+              [59,1050,1250,1284,1291,1448,1250,1650,1158,1840,1204,1999,1151,2101,974,2090,707],
+              [68,860,879,945,752,1084,696,1243,693,1398,735,1555,816],
+              [47,679,507,748,628,704,810,649,1002,640,1297],
+              [50,1070,571,1084,696],
+              [52,1630,427,1606,607,1555,816,1574,989,1650,1158],
+              [40,496,574,567,376,812,297,982,339,1070,571],
+              [46,1840,1204,1843,1376,1577,1400,1448,1250]],
+    "workers": {"cook":[1130,835],"bowyer":[1004,605],"east_spear":[2033,610],"east_shield":[2042,744],"armsman":[576,658],"paymaster":[1505,501],"trapper":[949,310],"sawbones":[1658,895],"porter":[1852,1143]},
+    "circuit": [[384,1032],[384,947],[422,909],[422,900],[470,852],[479,843],[479,743],[456,712],[456,640],[360,544],[368,480],[368,470],[426,412],[550,412],[604,358],[604,256],[652,208],[1168,208],[1272,312],[1272,656],[1280,664],[1800,664],[1800,832],[2088,832],[2088,1152],[1992,1248],[1976,1248],[1929,1248],[1906,1225],[1791,1225],[1784,1232],[1680,1232],[1592,1320],[1528,1256],[1136,1256],[1088,1208],[960,1208],[960,1168],[864,1072],[820,1072],[820,1097],[788,1129],[775,1129],[739,1165],[673,1165],[649,1189],[649,1215],[608,1256],[548,1256],[444,1152],[384,1152]],
+    "sites": {"tent":[1630,427],"captain":[1786,476],"scroll":[679,507],"slips":[1650,1158],"delivery":[2222,630],"cookfire":[1200,963],"lookout_hand":[548,834],"teamster":[866,1311],"manifest":[1906,782],"cargo":[812,297]},
+    "observations": {
+      "captain": {"verb":"Overhear the captain","note":"“Two at the east gate. If the cart comes back empty, wake me. If it comes back loaded, run.”"},
+      "cookfire": {"verb":"Check the supper pot","note":"Four bowls scraped clean. A fifth serving sits untouched beside a small pair of cut bindings."},
+      "lookout_hand": {"verb":"Listen to the lookout","note":"“I was paid to watch the road. What they put in the cart is their business.”"},
+      "teamster": {"verb":"Listen behind the cart","note":"“You said the fee would save a thousand lives. Why tie her hands, then?” Nobody answers."},
+      "manifest": {"verb":"Read the loading tally","note":"The same seal is pressed into the wax on every crate. The matching dispatch book belongs in the red pavilion."},
+      "cargo": {"verb":"Inspect the stolen crates","note":"Someone planed off the orchard marks. A curled strip of wood still bears half an apple."}
+    }
+  },
+  "wizard_tower_outer": {
+    "name": "Tower Approach", "spawn": [180,216],
+    "roads": [[14,180,224,175,193,184,165,189,148,191,130],
+              [9,190,150,143,153,96,144,79,119,99,108],
+              [9,190,150,229,151,280,134]],
+    "sites": {"lock":[191,132],"study":[98,108],"hinge":[167,150]}
+  },
+  "wizard_tower_inner": {
+    "name": "Ritual Chamber", "spawn": [179,202],
+    "roads": [[14,179,217,179,172,180,151,243,153,251,136,247,81,180,78,112,84,107,125,116,150,179,153]],
+    "sites": {"vane":[246,135],"anchor":[179,151],"records":[112,96],"rings":[243,83]}
+  },
+  "ridge_beacon": {
+    "name": "Ridge Beacon", "spawn": [23,207],
+    "roads": [[7,12,214,38,201,50,163,68,148,126,146,159,138,176,126,184,116,178,92,176,81,193,71,226,73,248,72,254,71]],
+    "fire": {"at":[224,31],"lit_by":"beacon_done"},
+    "sites": {"beacon":[226,71],"vane_arm":[251,70]}
+  },
+  "old_mill": {
+    "name": "Old Mill", "spawn": [339,101],
+    "roads": [[7,349,99,320,104,297,115,259,119,230,130,210,136,180,136,172,140],
+              [6,229,130,244,148,259,156]],
+    "sites": {"wheel":[172,140],"race":[214,135]}
+  },
+  "bell_relay": {
+    "name": "Birch Bell Relay", "actor_offsets": {"ferry":[10,-14]}, "spawn": [22,139],
+    "roads": [[7,11,139,60,145,98,153,132,178,176,182,202,179,224,164,246,162,308,162],
+              [6,99,153,110,129,112,117],
+              [5,223,164,213,138,223,109,218,84]],
+    "sites": {"ferry":[245,162],"relay":[113,120]}
+  },
+  "slate_quarry": {
+    "name": "Slate Quarry", "spawn": [63,210],
+    "roads": [[6,59,212,77,200,93,192,105,178,98,154,122,137,157,125,181,120,195,136,208,152,242,156]],
+    "sites": {"marker":[155,125],"bench":[210,152]}
+  },
+  "charcoal_ring": {
+    "name": "Charcoal Ring", "spawn": [33,209],
+    "roads": [[9,24,226,54,176,67,154,89,145,101,124,142,125,176,121,218,111,241,104],
+              [7,90,146,106,167,119,184]],
+    "sites": {"seal":[178,121],"rack":[107,165]}
+  },
+  "witch_clearing": {
+    "name": "Witch’s Clearing", "spawn": [169,209],
+    "roads": [[8,169,228,170,186,164,175,110,154,102,136,105,117,133,107,185,102,222,106,247,119,254,146,243,161,202,170,171,183],
+              [8,221,106,237,90,240,77]],
+    "sites": {"witch":[236,90],"hare":[248,120]}
+  }
+}

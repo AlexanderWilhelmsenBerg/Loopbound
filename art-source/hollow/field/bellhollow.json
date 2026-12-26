@@ -1,0 +1,29 @@
+{
+  "buildings": [
+    ["west-watermill",491,2331,1.82], ["maren-cottage",651,1999,1.74],
+    ["moss-cottage",462,1831,1.45], ["west-cottage",712,1724,1.9],
+    ["south-cottage",986,1587,1.6], ["bell-loft",1172,1929,2.48],
+    ["laneway-cottage",1347,1936,1.66], ["north-cottage",1592,1610,1.85],
+    ["study-hall",1760,1965,1.98], ["tavern",2070,1958,1.72],
+    ["lane-townhouse",1499,2166,1.45], ["east-cottage",1977,2156,1.42],
+    ["cooperage",1682,2529,1.71], ["south-workshop",1995,2492,1.66],
+    ["laneway-cottage",765,2178,1.66], ["north-cottage",595,2479,1.44],
+    ["west-cottage",886,2651,1.7], ["east-cottage",1562,2757,1.7],
+    ["moss-cottage",1941,2749,1.53], ["poll-smithy",1770,2305,1.75],
+    ["harvest-barn",795,2799,1.36],
+    ["study-hall",1955,1615,2.24], ["north-cottage",2210,1639,1.66],
+    ["south-workshop",2450,1798,1.66], ["cooperage",2652,1795,1.66],
+    ["lane-townhouse",2413,2135,1.76], ["moss-cottage",2540,2127,1.38],
+    ["east-cottage",2786,2134,1.57], ["south-workshop",2498,2337,1.38],
+    ["laneway-cottage",2690,2345,1.53], ["cooperage",2802,2333,1.39],
+    ["moss-cottage",2519,2529,1.38], ["south-cottage",2685,2517,1.27],
+    ["lane-townhouse",2799,2514,1.33], ["west-cottage",2533,2778,1.52],
+    ["harvest-barn",1770,2964,1.7], ["maren-cottage",946,3006,1.44],
+    ["cooperage",774,3225,1.52], ["moss-cottage",2106,3225,1.53],
+    ["harvest-barn",549,403,2.07], ["moss-cottage",1128,416,1.75],
+    ["west-cottage",1251,935,1.57], ["south-workshop",525,1333,1.72],
+    ["laneway-cottage",1804,1189,1.66], ["cooperage",2205,655,1.83],
+    ["maren-cottage",2115,379,1.61], ["north-cottage",2414,908,1.7],
+    ["west-cottage",2975,963,1.67]
+  ]
+}

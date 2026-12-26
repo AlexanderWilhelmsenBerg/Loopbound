@@ -1,0 +1,194 @@
+[gd_resource type="Resource" script_class="QuestResource" format=3]
+
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_edge.gd" id="1_6gpjy"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_start.gd" id="2_2mch8"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_objective.gd" id="3_8cw4n"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_condition.gd" id="4_r0tm4"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_end.gd" id="5_3invd"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_node.gd" id="6_768pp"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_resource.gd" id="7_7hkxb"]
+
+[sub_resource type="Resource" id="Resource_an7gx"]
+script = ExtResource("2_2mch8")
+name = "Witch's Clearing"
+id = "entry"
+graph_editor_position = Vector2(20, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_tt81p"]
+script = ExtResource("3_8cw4n")
+description = "Ask about the green thread."
+id = "scroll_life_lead"
+graph_editor_position = Vector2(510, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_huidw"]
+script = ExtResource("1_6gpjy")
+from = SubResource("Resource_an7gx")
+to = SubResource("Resource_tt81p")
+
+[sub_resource type="Resource" id="Resource_ovhw4"]
+script = ExtResource("4_r0tm4")
+type = "discovery"
+key = "scroll_life_lead"
+id = "seen_scroll_life_lead"
+graph_editor_position = Vector2(510, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_rv2op"]
+script = ExtResource("1_6gpjy")
+from = SubResource("Resource_ovhw4")
+to = SubResource("Resource_tt81p")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_ijwx6"]
+script = ExtResource("3_8cw4n")
+description = "Take the path from Bellhollow to Witch's Clearing."
+id = "scroll_life_visit"
+graph_editor_position = Vector2(1000, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_0xk27"]
+script = ExtResource("1_6gpjy")
+from = SubResource("Resource_tt81p")
+to = SubResource("Resource_ijwx6")
+
+[sub_resource type="Resource" id="Resource_grbga"]
+script = ExtResource("4_r0tm4")
+type = "discovery"
+key = "scroll_life_visit"
+id = "seen_scroll_life_visit"
+graph_editor_position = Vector2(1000, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_l6ey3"]
+script = ExtResource("1_6gpjy")
+from = SubResource("Resource_grbga")
+to = SubResource("Resource_ijwx6")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_aylx2"]
+script = ExtResource("3_8cw4n")
+description = "Watch the hare."
+id = "scroll_life_study"
+graph_editor_position = Vector2(1490, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_rj5r7"]
+script = ExtResource("1_6gpjy")
+from = SubResource("Resource_ijwx6")
+to = SubResource("Resource_aylx2")
+
+[sub_resource type="Resource" id="Resource_xgpe6"]
+script = ExtResource("4_r0tm4")
+type = "discovery"
+key = "scroll_life_study"
+id = "seen_scroll_life_study"
+graph_editor_position = Vector2(1490, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_q03yl"]
+script = ExtResource("1_6gpjy")
+from = SubResource("Resource_xgpe6")
+to = SubResource("Resource_aylx2")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_cahpu"]
+script = ExtResource("3_8cw4n")
+description = "Lift a fresh pulse-root on the southwest bank of Cold Spring."
+id = "scroll_life_material"
+graph_editor_position = Vector2(1980, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_cqp74"]
+script = ExtResource("1_6gpjy")
+from = SubResource("Resource_aylx2")
+to = SubResource("Resource_cahpu")
+
+[sub_resource type="Resource" id="Resource_vhphf"]
+script = ExtResource("4_r0tm4")
+type = "discovery"
+key = "scroll_life_material"
+id = "seen_scroll_life_material"
+graph_editor_position = Vector2(1980, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_s561v"]
+script = ExtResource("1_6gpjy")
+from = SubResource("Resource_vhphf")
+to = SubResource("Resource_cahpu")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_q7o5i"]
+script = ExtResource("3_8cw4n")
+description = "Return to Witch’s Clearing. Untie the thread."
+id = "scroll_life_trial"
+graph_editor_position = Vector2(2470, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_3gqob"]
+script = ExtResource("1_6gpjy")
+from = SubResource("Resource_cahpu")
+to = SubResource("Resource_q7o5i")
+
+[sub_resource type="Resource" id="Resource_lpqit"]
+script = ExtResource("4_r0tm4")
+type = "discovery"
+key = "scroll_life_trial"
+id = "seen_scroll_life_trial"
+graph_editor_position = Vector2(2470, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_v82e2"]
+script = ExtResource("1_6gpjy")
+from = SubResource("Resource_lpqit")
+to = SubResource("Resource_q7o5i")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_rfrwi"]
+script = ExtResource("3_8cw4n")
+description = "Read the living thread."
+id = "life_done"
+graph_editor_position = Vector2(2960, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_sjwqt"]
+script = ExtResource("1_6gpjy")
+from = SubResource("Resource_q7o5i")
+to = SubResource("Resource_rfrwi")
+
+[sub_resource type="Resource" id="Resource_7ja2o"]
+script = ExtResource("4_r0tm4")
+type = "discovery"
+key = "life_done"
+id = "seen_life_done"
+graph_editor_position = Vector2(2960, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_1s2ah"]
+script = ExtResource("1_6gpjy")
+from = SubResource("Resource_7ja2o")
+to = SubResource("Resource_rfrwi")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_sif51"]
+script = ExtResource("5_3invd")
+id = "exit"
+graph_editor_position = Vector2(3450, 30)
+graph_editor_size = Vector2(180, 90)
+
+[sub_resource type="Resource" id="Resource_0naqx"]
+script = ExtResource("1_6gpjy")
+from = SubResource("Resource_rfrwi")
+to = SubResource("Resource_sif51")
+
+[resource]
+script = ExtResource("7_7hkxb")
+nodes = Array[ExtResource("6_768pp")]([SubResource("Resource_an7gx"), SubResource("Resource_tt81p"), SubResource("Resource_ovhw4"), SubResource("Resource_ijwx6"), SubResource("Resource_grbga"), SubResource("Resource_aylx2"), SubResource("Resource_xgpe6"), SubResource("Resource_cahpu"), SubResource("Resource_vhphf"), SubResource("Resource_q7o5i"), SubResource("Resource_lpqit"), SubResource("Resource_rfrwi"), SubResource("Resource_7ja2o"), SubResource("Resource_sif51")])
+edges = Array[ExtResource("1_6gpjy")]([SubResource("Resource_huidw"), SubResource("Resource_rv2op"), SubResource("Resource_0xk27"), SubResource("Resource_l6ey3"), SubResource("Resource_rj5r7"), SubResource("Resource_q03yl"), SubResource("Resource_cqp74"), SubResource("Resource_s561v"), SubResource("Resource_3gqob"), SubResource("Resource_v82e2"), SubResource("Resource_sjwqt"), SubResource("Resource_1s2ah"), SubResource("Resource_0naqx")])

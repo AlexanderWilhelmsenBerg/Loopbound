@@ -1,0 +1,140 @@
+[gd_resource type="Resource" script_class="QuestResource" format=3]
+
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_edge.gd" id="1_wjrib"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_start.gd" id="2_rxkih"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_objective.gd" id="3_saqor"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_condition.gd" id="4_67bb7"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_end.gd" id="5_3cv40"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_node.gd" id="6_7oll5"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_resource.gd" id="7_rskfg"]
+
+[sub_resource type="Resource" id="Resource_kccc7"]
+script = ExtResource("2_rxkih")
+name = "Bess’s charcoal"
+id = "entry"
+graph_editor_position = Vector2(20, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_cbndi"]
+script = ExtResource("3_saqor")
+description = "Ask Bess about the missing load."
+id = "bess_lead"
+graph_editor_position = Vector2(510, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_6bjd0"]
+script = ExtResource("1_wjrib")
+from = SubResource("Resource_kccc7")
+to = SubResource("Resource_cbndi")
+
+[sub_resource type="Resource" id="Resource_hgs8k"]
+script = ExtResource("4_67bb7")
+type = "discovery"
+key = "bess_lead"
+id = "seen_bess_lead"
+graph_editor_position = Vector2(510, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_xtwf8"]
+script = ExtResource("1_wjrib")
+from = SubResource("Resource_hgs8k")
+to = SubResource("Resource_cbndi")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_7h71b"]
+script = ExtResource("3_saqor")
+description = "Check the dust near the cart on Forest Path."
+id = "charcoal_sign"
+graph_editor_position = Vector2(1000, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_7a0mk"]
+script = ExtResource("1_wjrib")
+from = SubResource("Resource_cbndi")
+to = SubResource("Resource_7h71b")
+
+[sub_resource type="Resource" id="Resource_3skwc"]
+script = ExtResource("4_67bb7")
+type = "discovery"
+key = "charcoal_sign"
+id = "seen_charcoal_sign"
+graph_editor_position = Vector2(1000, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_33hrv"]
+script = ExtResource("1_wjrib")
+from = SubResource("Resource_3skwc")
+to = SubResource("Resource_7h71b")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_3w7ug"]
+script = ExtResource("3_saqor")
+description = "Follow the charcoal dust up to the alder shelf."
+id = "sack"
+graph_editor_position = Vector2(1490, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_yvgc7"]
+script = ExtResource("1_wjrib")
+from = SubResource("Resource_7h71b")
+to = SubResource("Resource_3w7ug")
+
+[sub_resource type="Resource" id="Resource_4fg86"]
+script = ExtResource("4_67bb7")
+type = "discovery"
+key = "sack"
+id = "seen_sack"
+graph_editor_position = Vector2(1490, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_extig"]
+script = ExtResource("1_wjrib")
+from = SubResource("Resource_4fg86")
+to = SubResource("Resource_3w7ug")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_ih2gf"]
+script = ExtResource("3_saqor")
+description = "Take the sack to Poll in Bellhollow."
+id = "charcoal_done"
+graph_editor_position = Vector2(1980, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_w05xn"]
+script = ExtResource("1_wjrib")
+from = SubResource("Resource_3w7ug")
+to = SubResource("Resource_ih2gf")
+
+[sub_resource type="Resource" id="Resource_33qec"]
+script = ExtResource("4_67bb7")
+type = "discovery"
+key = "charcoal_done"
+id = "seen_charcoal_done"
+graph_editor_position = Vector2(1980, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_y08l8"]
+script = ExtResource("1_wjrib")
+from = SubResource("Resource_33qec")
+to = SubResource("Resource_ih2gf")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_grjx4"]
+script = ExtResource("5_3cv40")
+id = "exit"
+graph_editor_position = Vector2(2470, 30)
+graph_editor_size = Vector2(180, 90)
+
+[sub_resource type="Resource" id="Resource_earo0"]
+script = ExtResource("1_wjrib")
+from = SubResource("Resource_ih2gf")
+to = SubResource("Resource_grjx4")
+
+[resource]
+script = ExtResource("7_rskfg")
+nodes = Array[ExtResource("6_7oll5")]([SubResource("Resource_kccc7"), SubResource("Resource_cbndi"), SubResource("Resource_hgs8k"), SubResource("Resource_7h71b"), SubResource("Resource_3skwc"), SubResource("Resource_3w7ug"), SubResource("Resource_4fg86"), SubResource("Resource_ih2gf"), SubResource("Resource_33qec"), SubResource("Resource_grjx4")])
+edges = Array[ExtResource("1_wjrib")]([SubResource("Resource_6bjd0"), SubResource("Resource_xtwf8"), SubResource("Resource_7a0mk"), SubResource("Resource_33hrv"), SubResource("Resource_yvgc7"), SubResource("Resource_extig"), SubResource("Resource_w05xn"), SubResource("Resource_y08l8"), SubResource("Resource_earo0")])

@@ -1,0 +1,236 @@
+{
+	"_entity_data": {
+		"_categories": [
+			{
+				"_category_id": "",
+				"_icon_color": "ffffff00",
+				"_id": "1",
+				"_index": 0,
+				"_name": "Skills"
+			}
+		],
+		"_entities": [
+			{
+				"_category_id": "1",
+				"_icon_color": "ffffff00",
+				"_id": "12",
+				"_index": 0,
+				"_name": "Swordsmanship",
+				"_property_overrides": {
+					"key": {
+						"type": "string",
+						"value": "sword"
+					},
+					"limit": {
+						"type": "int",
+						"value": 12
+					},
+					"mastered": {
+						"type": "string",
+						"value": "I use Power Slash on my own when the opening comes."
+					},
+					"practised": {
+						"type": "int",
+						"value": 6
+					},
+					"stage_0": {
+						"type": "string",
+						"value": "My swing is slow. Once I fight, I’m committed."
+					},
+					"stage_1": {
+						"type": "string",
+						"value": "I strike faster and counter when I see an opening."
+					},
+					"stage_2": {
+						"type": "string",
+						"value": "I recover quickly. Each cut deals three damage."
+					},
+					"stage_3": {
+						"type": "string",
+						"value": "Power Slash is ready. It costs four stamina and two minutes."
+					},
+					"training": {
+						"type": "string",
+						"value": "Drill at the pack or gain practice each time a blow lands."
+					}
+				}
+			},
+			{
+				"_category_id": "1",
+				"_icon_color": "ffffff00",
+				"_id": "13",
+				"_index": 0,
+				"_name": "Tracking",
+				"_property_overrides": {
+					"key": {
+						"type": "string",
+						"value": "tracking"
+					},
+					"limit": {
+						"type": "int",
+						"value": 4
+					},
+					"mastered": {
+						"type": "string",
+						"value": "I remember both paths through the trees, even after a reset."
+					},
+					"practised": {
+						"type": "int",
+						"value": 2
+					},
+					"stage_0": {
+						"type": "string",
+						"value": "The rounded end of a horseshoe points the way the rider went."
+					},
+					"stage_1": {
+						"type": "string",
+						"value": "I can make out boot prints in soft earth."
+					},
+					"stage_2": {
+						"type": "string",
+						"value": "Broken twigs give away a hidden crossing."
+					},
+					"stage_3": {
+						"type": "string",
+						"value": "Bent reeds stand out along the water."
+					},
+					"stage_4": {
+						"type": "string",
+						"value": "I can follow pale stone chips through the brush."
+					},
+					"training": {
+						"type": "string",
+						"value": "Look for other kinds of tracks in soft ground."
+					}
+				}
+			},
+			{
+				"_category_id": "1",
+				"_icon_color": "ffffff00",
+				"_id": "14",
+				"_index": 0,
+				"_name": "Mycology",
+				"_property_overrides": {
+					"key": {
+						"type": "string",
+						"value": "fungi"
+					},
+					"limit": {
+						"type": "int",
+						"value": 4
+					},
+					"mastered": {
+						"type": "string",
+						"value": "Look for the dimpled cap. Taste one per patch each loop."
+					},
+					"practised": {
+						"type": "int",
+						"value": 2
+					},
+					"stage_0": {
+						"type": "string",
+						"value": "The caps look alike."
+					},
+					"stage_1": {
+						"type": "string",
+						"value": "Spots and faint ridges stand out."
+					},
+					"stage_2": {
+						"type": "string",
+						"value": "I can tell copper from silver."
+					},
+					"stage_3": {
+						"type": "string",
+						"value": "I recognise silver gills. Gathering takes one minute."
+					},
+					"stage_4": {
+						"type": "string",
+						"value": "I can pick a restorative cap at each patch. It restores 2 HP."
+					},
+					"training": {
+						"type": "string",
+						"value": "Compare unfamiliar caps and test their ink at camp or the river fork."
+					}
+				}
+			}
+		],
+		"_properties": [
+			{
+				"_category_id": "1",
+				"_default_value": "",
+				"_id": "2",
+				"_name": "key",
+				"_type": "string"
+			},
+			{
+				"_category_id": "1",
+				"_default_value": 0,
+				"_id": "3",
+				"_name": "limit",
+				"_type": "int"
+			},
+			{
+				"_category_id": "1",
+				"_default_value": 0,
+				"_id": "4",
+				"_name": "practised",
+				"_type": "int"
+			},
+			{
+				"_category_id": "1",
+				"_default_value": "",
+				"_id": "5",
+				"_name": "training",
+				"_type": "string"
+			},
+			{
+				"_category_id": "1",
+				"_default_value": "",
+				"_id": "6",
+				"_name": "mastered",
+				"_type": "string"
+			},
+			{
+				"_category_id": "1",
+				"_default_value": "",
+				"_id": "7",
+				"_name": "stage_0",
+				"_type": "string"
+			},
+			{
+				"_category_id": "1",
+				"_default_value": "",
+				"_id": "8",
+				"_name": "stage_1",
+				"_type": "string"
+			},
+			{
+				"_category_id": "1",
+				"_default_value": "",
+				"_id": "9",
+				"_name": "stage_2",
+				"_type": "string"
+			},
+			{
+				"_category_id": "1",
+				"_default_value": "",
+				"_id": "10",
+				"_name": "stage_3",
+				"_type": "string"
+			},
+			{
+				"_category_id": "1",
+				"_default_value": "",
+				"_id": "11",
+				"_name": "stage_4",
+				"_type": "string"
+			}
+		]
+	},
+	"_id_generator": {
+		"_ids_by_context": {
+			"default": 14
+		}
+	},
+	"_version": 1
+}

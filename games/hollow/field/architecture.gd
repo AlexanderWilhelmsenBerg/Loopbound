@@ -1,0 +1,108 @@
+extends Node2D
+## A perspective window onto the houses, registered to the painted ground.
+## Each house is pitched about its front sill. That line stays exactly
+## DISTANCE from the lens, one world pixel per texel. The eaves come toward
+## the viewer and the back wall recedes, revealing the ends on a pan.
+const DISTANCE := 660.0
+const DEPTH := .64
+const TILT := -acos(DEPTH)
+const JOINERY := preload("res://field/joinery.gdshader")
+var scenery := preload("res://field/scenery.gd").new()
+var view := SubViewport.new()
+var lens := Camera3D.new()
+var houses: Node3D
+var paint := ShaderMaterial.new()
+var plate := Sprite2D.new()
+var footprints: Array[AABB] = []
+var shadow_points: Array[PackedVector3Array] = []
+var forge: MeshInstance3D
+var hearth := Vector2.ZERO
+var sun := Vector2.ZERO
+var opacity := 0.
+var bounds := Rect2()
+
+func setup(mask: Texture2D,area := "village_bellhollow") -> void:
+    view.transparent_bg = true
+    view.own_world_3d = true
+    view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    view.handle_input_locally = false
+    add_child(view)
+    lens.rotation.x = -PI/2
+    view.add_child(lens)
+    plate.centered = false
+    plate.texture = view.get_texture()
+    plate.material = ShaderMaterial.new()
+    plate.material.shader = preload("res://field/ink.gdshader")
+    add_child(plate)
+    scenery.setup(view,area,mask)
+    if area!="village_bellhollow": return
+    houses = load("res://field/places/bellhollow.glb").instantiate()
+    view.add_child(houses)
+    paint.shader = JOINERY
+    paint.set_shader_parameter("surfaces",mask)
+    paint.set_shader_parameter("field_size",mask.get_size())
+    var material: StandardMaterial3D = houses.get_child(0).mesh.surface_get_material(0)
+    paint.set_shader_parameter("atlas",material.albedo_texture)
+    for house: MeshInstance3D in houses.get_children():
+        if house.name.begins_with("poll-smithy"): forge = house
+        house.material_override = paint
+        footprints.append(house.transform * house.get_aabb())
+        var corners := {}
+        for v: Vector3 in house.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+            var point := house.transform * v
+            point.z *= DEPTH
+            corners[point.round()] = true
+        shadow_points.append(PackedVector3Array(corners.keys()))
+        house.position.z *= DEPTH
+        house.rotate_x(TILT)
+
+func follow(focus: Vector2, size: Vector2, t := 0., night := 0.) -> void:
+    if Vector2i(size)!=view.size:
+        view.size = Vector2i(size)
+        lens.set_perspective(rad_to_deg(2*atan(size.y*.5/DISTANCE)),10.,DISTANCE+400.)
+    bounds = Rect2((focus-size*.5).floor(),size)
+    var center := bounds.get_center()
+    lens.position = Vector3(center.x,DISTANCE,center.y)
+    plate.position = bounds.position
+    scenery.follow(bounds,t,sun,night)
+    if not houses: return
+    paint.set_shader_parameter("corner",bounds.position)
+    paint.set_shader_parameter("cast",sun)
+    paint.set_shader_parameter("night",night)
+    # Local pixel in the smithy elevation, just inside the firebox.
+    hearth = (bounds.position+lens.unproject_position(forge.to_global(Vector3(-2,22,0)))).round()
+
+func cast_shadows(direction: Vector2, strength: float) -> void:
+    sun = direction
+    opacity = strength
+    queue_redraw()
+
+# Reapply only the portion of the roof over an actor's cell, at the same
+# opacity as the existing tree cover. The viewport supplies the exact outline.
+func behind(feet: Vector2) -> bool:
+    var roof := false
+    for i in footprints.size():
+        var box := footprints[i]
+        var sill: float = houses.get_child(i).position.z
+        if feet.x<box.position.x-14 or feet.x>box.end.x+14: continue
+        if feet.y>=sill:
+            if feet.y<sill+59: return scenery.behind(feet)
+            continue
+        if feet.y>=box.position.z*DEPTH-box.size.y: roof = true
+    return roof or scenery.behind(feet)
+
+func _draw() -> void:
+    if opacity<=.001: return
+    scenery.shadows(self,bounds,sun,opacity)
+    # Project the actual ridges, gables and chimney caps onto the street.
+    for i in footprints.size():
+        var box := footprints[i]
+        var corner := Vector2(box.position.x,box.position.z*DEPTH)
+        var size := Vector2(box.size.x,box.size.z*DEPTH)
+        if not bounds.grow(box.size.y).intersects(Rect2(corner,size)): continue
+        var points := PackedVector2Array()
+        for p in shadow_points[i]:
+            points.append(Vector2(p.x,p.z)+sun*p.y)
+        var outline := Geometry2D.convex_hull(points)
+        outline.resize(outline.size()-1) # The hull repeats the first vertex.
+        draw_colored_polygon(outline,Color(.075,.07,.16,opacity))
