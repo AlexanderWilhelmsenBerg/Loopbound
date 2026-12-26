@@ -4,7 +4,10 @@ extends RefCounted
 
 const Duel := preload("res://field/practice/duel.gd")
 const BOAR := Vector2(1794,1940)
-const PATCH := Vector2(1668,1641)
+# Walkable approach to the root bed. The specimen art lives in woodland.gd.
+const PATCH := Vector2(1665,1630)
+const CAMP_REACH := 47.
+const BANK_REACH := 49.
 const Journey := preload("res://field/journey.gd")
 const Gate := preload("res://field/west_gate.gd")
 const Day := preload("res://field/practice/day.gd")
@@ -384,8 +387,8 @@ func near() -> String:
     if not closest.is_empty() or not in_hollow():
         return closest
     if not journey.visited.is_empty():
-        if point.distance_to(PATCH)<47: return "camp_caps"
-        if point.distance_to(journey.sites.birch)<49: return "bank_caps"
+        if point.distance_to(PATCH)<CAMP_REACH: return "camp_caps"
+        if point.distance_to(journey.sites.birch)<BANK_REACH: return "bank_caps"
         if "pack" in discoveries and "boar" not in discoveries and point.distance_to(BOAR)<55: return "boar"
     if "sentry" in discoveries and (point.distance_to(journey.sites["pass"])<49 \
             or point.distance_to(Gate.POST)<=SITES.sentry[1]) \

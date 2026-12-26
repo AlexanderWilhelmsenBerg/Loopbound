@@ -1,6 +1,7 @@
 extends RefCounted
 ## Hand-pixelled field marks. Use the same silhouettes on the page and
 ## in the world. The novice sees the patches but can't distinguish species.
+const Grove := preload("res://field/woodland.gd")
 const INK := Color("302039")
 const CAP := [
     "     ###     ",
@@ -128,9 +129,9 @@ static func field(c: Node2D, route: RefCounted, view: Rect2, t: float) -> void:
     if rank>=3: trail(c,view,Vector2(2642,1096),Vector2(2742,1014),rank)
     if rank>=4: trail(c,view,Vector2(2770,1588),Vector2(2885,1626),rank)
     if j.visited.is_empty(): return
-    if view.has_point(route.PATCH):
-        mushroom(c,route.PATCH-Vector2(9,0),true,j.learning.fungi)
-        mushroom(c,route.PATCH+Vector2(6,2),false,j.learning.fungi)
+    if view.has_point(Grove.CAMP_BED):
+        mushroom(c,Grove.CAMP_GILLS,true,j.learning.fungi)
+        mushroom(c,Grove.CAMP_SPOTS,false,j.learning.fungi)
     if "pack" in j.facts and "boar" not in j.facts and view.has_point(route.BOAR):
         var tex := boar()
         var p: Vector2 = route.BOAR

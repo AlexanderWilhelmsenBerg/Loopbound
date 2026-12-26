@@ -181,10 +181,10 @@ func quay() -> void:
 
 # Use the actual water samples loaded by the field. Check projected shrub
 # extents, including wind allowance, rather than just the shadow centre.
-func dry(box: Rect2i) -> bool:
+func dry(box: Rect2i, step := 2) -> bool:
     var water := field.land.rivers
-    for y in range(box.position.y,box.end.y,2):
-        for x in range(box.position.x,box.end.x,2):
+    for y in range(box.position.y,box.end.y,step):
+        for x in range(box.position.x,box.end.x,step):
             var p := Vector2i(x,y)
             if x<0 or y<0 or x>=water.extent.x or y>=water.extent.y: continue
             if water.terrain:
@@ -194,7 +194,24 @@ func dry(box: Rect2i) -> bool:
                 if pixel.r+pixel.g>.05: return false
     return true
 
-func off_road(area: String,p: Vector2) -> bool:
+# Normalise the Hollow's named polylines and the other fields' flat lists
+# into ground pixels. A path width in roads.json is already a radius.
+var hollow_roads: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://field/roads.json"))
+
+func clear_of_segment(p: Vector2, half_size: Vector2, a: Vector2, b: Vector2, radius: float) -> bool:
+    var delta := p-Geometry2D.get_closest_point_to_segment(p,a,b)
+    # Project the whole footprint onto the direction away from the path.
+    # Include four pixels for the irregular painted verge.
+    return delta.length() >= radius+half_size.dot(delta.normalized().abs())+4.
+
+func off_road(area: String, p: Vector2, half_size: Vector2) -> bool:
+    if area==field.route.journey.HOLLOW:
+        for road in hollow_roads.values():
+            for i in range(1,road.size()-1):
+                var a := Vector2(road[i][0],road[i][1])
+                var b := Vector2(road[i+1][0],road[i+1][1])
+                if not clear_of_segment(p,half_size,a,b,road[0]): return false
+        return true
     var map: Dictionary = field.route.journey.areas[area]
     var scale := 1. if map.has("size") else 3.
     for road in map.get("roads",[]):
@@ -202,10 +219,36 @@ func off_road(area: String,p: Vector2) -> bool:
         for i in range(1,road.size()-2,2):
             var start := Vector2(road[i],road[i+1])*scale
             var end := Vector2(road[i+2],road[i+3])*scale
-            var near := Geometry2D.get_closest_point_to_segment(p,start,end)
-            var margin := ((p-near).abs()-Vector2(21,9)).max(Vector2.ZERO)
-            if margin.length()<width: return false
+            if not clear_of_segment(p,half_size,start,end,width): return false
     return true
+
+func check_bed(area: String, at: Vector2i, extent: Vector2i) -> void:
+    var label := " in "+area+str(at)
+    var box := Rect2i(at-extent,extent*2+Vector2i.ONE)
+    check(Rect2i(Vector2i.ZERO,Vector2i(field.land.rivers.extent)).encloses(box),"Bed inside map"+label)
+    check(off_road(area,Vector2(at),Vector2(extent)),"Mushrooms outside the lane"+label)
+    check(dry(box,1),"Mushrooms on land"+label)
+
+func check_specimen(at: Vector2, anchor: Vector2, approach: Vector2, reach: float) -> void:
+    var label := " at "+str(at)
+    check(at.distance_to(anchor)<=17., "Cap beside moss or fallen birch"+label)
+    check(at.distance_to(approach)<reach, "Cap within reach"+label)
+    check_bed(field.route.journey.HOLLOW,Vector2i(at),Vector2i(8,4))
+
+func study_sites() -> void:
+    var r := field.route
+    # The original sprites used the player's standing position at this junction.
+    check(not off_road(r.journey.HOLLOW,Vector2(1668,1641),Vector2.ZERO),"Camp junction is a road")
+    check(r.can_stand(r.PATCH,false) and r.can_stand(r.journey.sites.birch,false),"Walkable approach to both beds")
+    for stem in [Grove.CAMP_GILLS,Grove.CAMP_SPOTS]:
+        check_specimen(stem,Grove.CAMP_BED,r.PATCH,r.CAMP_REACH)
+    var pins := {}
+    for pin in Controller.Props.rows[r.journey.HOLLOW]:
+        if pin[0] in ["log","cap","gills"]: pins[pin[0]] = Vector2(pin[1],pin[2])
+    check(pins.size()==3,"Both Mycology specimens and their fallen birch")
+    if pins.size()==3:
+        for key in ["cap","gills"]:
+            check_specimen(pins[key],pins.log,r.journey.sites.birch,r.BANK_REACH)
 
 func planting(area: String) -> void:
     var trees := {}
@@ -219,19 +262,25 @@ func planting(area: String) -> void:
         if kind.begins_with("crown") or kind.begins_with("tree-"):
             trees[p] = true
             check(dry(Rect2i(p-Vector2i(16,6),Vector2i(33,13))),"Trunk on land in "+area+str(p))
-        if kind in ["chanterelle","flycap"]:
-            caps[p] = true
-            check(off_road(area,p),"Mushrooms outside the lane in "+area+str(p))
-            check(dry(Rect2i(p-Vector2i(23,9),Vector2i(47,19))),"Moss beside dry roots in "+area+str(p))
-    for row in Grove.VERGES.get(area,[]):
+        if kind in ["chanterelle","flycap","study-moss"]:
+            check(not caps.has(p),"Distinct mushroom beds in "+area+str(p))
+            caps[p] = kind
+            check_bed(area,p,Vector2i(23,9))
+    var rows: Array = Grove.VERGES.get(area,[])
+    check(caps.size()==rows.size(),"All mushroom beds have a parent in "+area)
+    for row in rows:
         var root_pos := Vector2i(row[0],row[1])
         var at := root_pos+Vector2i(row[2],row[3])
-        check(trees.has(root_pos) and caps.has(at) and root_pos.distance_to(at)<51.,"Tree-linked mushrooms in "+area+str(at))
+        check(trees.has(root_pos) and caps.has(at) and root_pos.distance_to(at)<=33.,"Tree-linked mushrooms in "+area+str(at))
     if area=="amulet_hollow":
-        for site in [field.route.PATCH,field.route.journey.sites.birch]:
+        study_sites()
+        check(caps.get(Vector2i(Grove.CAMP_BED))=="study-moss","One moss bed for the painted pair")
+        var r := field.route
+        var reaches := {r.PATCH:r.CAMP_REACH,r.journey.sites.birch:r.BANK_REACH}
+        for site in reaches:
             var found := false
             for p in caps:
-                if Vector2(p).distance_to(site)<47.: found = true
+                if Vector2(p).distance_to(site)<reaches[site]: found = true
             check(found,"Visible specimens within study range at "+str(site))
 
 func woods() -> void:

@@ -207,9 +207,8 @@ func grain() -> void:
         face(p-Vector3.BACK*2,p+Vector3.BACK*2,ear+v*2,ear,0xffdf75)
         face(ear-u*2,ear+u,ear+v*2,ear+v*3,0xffeb93)
 
-func copse(umber: bool) -> void:
-    # Dappled cushions follow the ground. The toadstools have separate
-    # stalks, gills and three stepped rings of cap colour.
+func moss() -> void:
+    # Dappled ground beneath both the painted and modelled caps.
     for j in 39:
         var x := rng.randf_range(-20.,20.)
         var z := rng.randf_range(-7.,7.)*(1.-absf(x)*.038)
@@ -217,6 +216,9 @@ func copse(umber: bool) -> void:
         block(x,h*.5,z,rng.randf_range(2.,5.),h,rng.randf_range(2.,4.),
             [0x354c29,0x506929,0x638435,0x385d39][j%4])
         if j%5==0: block(x-1.,h,z,1.6,1.,1.8,0xc1cc51)
+
+func copse(umber: bool) -> void:
+    moss()
     for j in 4:
         var x: float = [-8,6,15,-14][j]
         var h: float = [14,10,7,6][j]
@@ -360,6 +362,7 @@ func build(kind: String,span := 0.,step := 0.) -> ArrayMesh:
         "wheat": grain()
         "outcrop": outcrop()
         "banister": balustrade(span,step)
+        "study-moss": moss()
         "chanterelle","flycap": copse(kind=="chanterelle")
         "grey","bay": horse(kind=="grey")
         "shipping-crate":

@@ -129,6 +129,8 @@ func fieldwork() -> void:
             r.tick(.1,Vector2.ZERO,false)
     check(j.tracking()==4 and j.revealed("chalk_gap"),"Both learned routes")
     check(r.can_stand(Vector2(2750,940),false),"Walk beneath the parted branches")
+    r.arrive(Vector2(1668,1641),0)
+    check(r.near()=="camp_caps","A save at the old junction still reaches the patch")
     r.arrive(Route.PATCH,0)
     check(r.near()=="camp_caps" and r.can_stand(r.point,false),"Camp specimens")
     scene.refresh()
