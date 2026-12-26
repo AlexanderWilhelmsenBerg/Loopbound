@@ -164,6 +164,9 @@ func controls() -> void:
     check(r.journey.area=="orchard_row" and r.point.distance_to(stands.gate)<1,"The gate does not cut to another map")
     for site in ["stile","lane","ford","reeds","to_oak","chain","to_hollow"]:
         r.arrive(stands[site],0)
+        field._process(.05)
+        if site in ["stile","reeds"]:
+            check(field.hud.topic=="Tracking" and field.hud.speaker=="kestrel","Kestrel teaches Tracking on arrival")
         field.interact()
         wait_search(field)
         if site in ["chain","to_hollow"]:
@@ -298,8 +301,14 @@ func wren_story() -> void:
         check((field.partner.z_index>field.avatar.z_index)==(sign==1),"Sort both sprites by feet")
     for site in ["hedge","raid","gate","stile","lane","ford","reeds","to_oak","chain","to_hollow"]:
         r.arrive(stands[site],0)
+        field._process(.05)
+        if site in ["stile","reeds"]:
+            check(field.hud.topic=="Tracking" and field.hud.speaker=="wren","Wren teaches Tracking on arrival")
+            if site=="stile": check("Kestrel" in field.hud.message,"Name the captive, not the speaker")
         field.interact()
         wait_search(field)
+        if site in ["stile","reeds"]:
+            check(field.hud.speaker=="wren" and field.hud.topic=="" and "horseshoe" in field.hud.message,"Wren reads the horseshoes")
         if site=="raid":
             check(field.story.visible and field.story.tile==1 and "Kestrel" in field.story.line,"Alternate abduction")
             field._unhandled_input(tap)

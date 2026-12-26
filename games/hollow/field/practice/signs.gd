@@ -91,6 +91,42 @@ static func mushroom(c: Node2D, p: Vector2, gills: bool, skill: int, scale := 1)
         for pt in [Vector2(3,3),Vector2(8,2),Vector2(6,4),Vector2(10,4)]:
             c.draw_rect(Rect2(start+pt*scale,Vector2(2*scale,scale)),Color("ffffcd"))
 
+# Rounded toe points in the direction of travel. A missing piece on
+# the outside of one shoe identifies the same mount across the creek.
+const SHOE := [
+    "   ddddd   ",
+    "  ddddddd  ",
+    " ddduuuddd ",
+    " ddh   udd ",
+    "ddh     udd",
+    "ddh     udd",
+    "ddh     udd",
+    " ddh   udd ",
+    " ddh   udd ",
+    " hhh   hhh "]
+const SOIL := {"d":"552d28","u":"ad6237","h":"ffe292"}
+
+static func horseshoe(c: Node2D, mark: Transform2D, chipped: bool, scale := 1.) -> void:
+    var tex: Texture2D
+    if chipped:
+        if "chipped" not in cache:
+            var rows := SHOE.duplicate()
+            for row in [4,5]: rows[row] = "ddh        "
+            sprite("chipped",rows,SOIL)
+        tex = cache.chipped
+    else:
+        tex = sprite("shoe",SHOE,SOIL)
+    c.draw_set_transform(mark.origin,mark.get_rotation(),Vector2.ONE*scale)
+    c.draw_texture(tex,Vector2(-5,-5))
+    c.draw_set_transform(Vector2.ZERO)
+
+static func pursuit(c: Node2D, j: RefCounted, view: Rect2) -> void:
+    for id in j.horseshoes:
+        var marks: Array = j.visible_marks(id)
+        for i in marks.size():
+            if view.has_point(marks[i].origin):
+                horseshoe(c,marks[i],i%4==1)
+
 static func footprint(c: Node2D, at: Vector2, heading: float, scale := 1.) -> void:
     c.draw_set_transform(at,heading,Vector2.ONE*scale)
     for off in [1,0]:
@@ -122,7 +158,7 @@ static func trail(c: Node2D, view: Rect2, start: Vector2, end: Vector2, skill: i
 static func field(c: Node2D, route: RefCounted, view: Rect2, t: float) -> void:
     var j = route.journey
     var rank: int = j.tracking()
-    if rank:
+    if j.learning.hollow_prints(j.facts)>0:
         trail(c,view,Vector2(1925,1748),Vector2(1804,1774),rank)
         trail(c,view,Vector2(2718,1621),Vector2(2610,1687),rank)
     if rank>=2: trail(c,view,Vector2(1228,1156),Vector2(1120,1128),rank)

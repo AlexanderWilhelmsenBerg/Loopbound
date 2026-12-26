@@ -29,6 +29,7 @@ const FACES := {
 }
 const PROSE := preload("res://field/type/CrimsonText-SemiBold.ttf")
 var speaker := ""
+var topic := ""
 var message := ""
 var timeout := 0.0
 var touch := false
@@ -320,7 +321,8 @@ func draw_conversation(size: Vector2) -> void:
     box(Rect2(x,y,width,86))
     draw_rect(Rect2(x+5,y+5,76,76),GOLD)
     draw_texture_rect_region(atlas,Rect2(x+6,y+6,74,74),Rect2(face[1]*source,0,source,source))
-    draw_string(TITLE,Vector2(x+92,y+21),face[2],HORIZONTAL_ALIGNMENT_LEFT,width-102,17,GOLD)
+    var heading: String = face[2] if topic.is_empty() else face[2]+"   ·   "+topic
+    draw_string(TITLE,Vector2(x+92,y+21),heading,HORIZONTAL_ALIGNMENT_LEFT,width-102,17,GOLD)
     draw_multiline_string(PROSE,Vector2(x+92,y+39),message,HORIZONTAL_ALIGNMENT_LEFT,width-103,14,3,PAPER)
 
 func _draw() -> void:

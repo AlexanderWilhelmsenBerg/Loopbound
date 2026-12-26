@@ -30,7 +30,7 @@ func walk(site: String) -> void:
     check(false,"Blocked en route to %s at %s" % [site,r.point])
 
 func investigate() -> String:
-    var note := r.interact()
+    var note := r.interact() if r.action.is_empty() else ""
     for i in 60:
         if r.action.is_empty(): break
         note = r.tick(.1,Vector2.ZERO,false)
@@ -43,6 +43,10 @@ func chase() -> void:
     check(j.extent==Vector2(3840,1872),"Contiguous approach")
     check(not r.can_stand(j.sites.stile,false) and not r.can_stand(j.sites.chain,false),"Fenced until raid")
     check(not j.offers().has("baskets"),"Only Wren knows the crow story")
+    check(j.tracking_tip(j.sites.stile)=="" and j.tracking()==0,"No lesson before the raid")
+    check(j.horseshoes.size()==4,"Both banks have authored pursuit routes")
+    for id in j.horseshoes:
+        check(j.visible_marks(id).is_empty(),"Undiscovered tracks at "+id)
     for site in ["wren","baskets","hedge","raid","gate","stile","lane","briar_post","ford",
             "reeds","pool","to_oak","chain","to_hollow"]:
         if errors: return
@@ -51,12 +55,36 @@ func chase() -> void:
         if site=="ford": check(not r.can_stand(j.sites.reeds,false),"Read the ford before crossing")
         if site=="reeds": check(not r.can_stand(j.sites.to_oak,false),"Read the reeds before climbing")
         var here := r.point
+        var id: String = j.offers()[site].get("id","")
+        if site in ["stile","reeds"]:
+            var hint := j.tracking_tip(here)
+            check(not hint.is_empty() and j.tracking_tip(here)=="","One hint per search")
+            if site=="stile": check("Wren" in hint,"Kestrel follows Wren")
+            check(j.visible_marks(id).is_empty(),"Search before spotting horseshoes")
+            r.interact()
+            r.tick(.1,Vector2.ZERO,false)
+            check(r.action==site and j.visible_marks(id).is_empty(),"No marks mid-search")
         check(not investigate().is_empty(),"Resolve "+site)
+        if id in j.horseshoes:
+            var marks := j.visible_marks(id)
+            check(marks.size()>8 and j.tracking()==1 and j.learning.entries(j.facts)==["tracking"],"Read the trail at "+id)
+            var span: Array = j.areas[j.area].horseshoes[id]
+            var start: Vector2 = j.sites[span[0]]
+            var end: Vector2 = j.sites[span[1]]
+            if marks.size()>1:
+                check(marks.front().origin.distance_to(start)<48 and marks.back().origin.distance_to(end)<56,"Connect "+id)
+            for mark in marks:
+                var p: Vector2 = mark.origin
+                check(j.on_path(p) and field.get_pixelv(Vector2i(p)).g<=.7,"Print on open dry ground at %s"%p)
+                check(p.x<2050 or p.x>2335,"No tracks across the stepping stones")
+            if site=="stile": check(j.visible_marks("read_creek_trail").is_empty(),"No hint across the creek")
         if site=="baskets":
             check(j.logbook.front().id=="baskets" and not j.offers().has("baskets"),"Remember the baskets once")
         if site=="raid": check(not j.offers().has("baskets"),"No second conversation after the raid")
         if site!="to_hollow":
             check(field==j.ground and r.point==here,"No load or warp at "+site)
+    check(j.horseshoes.is_empty(),"Pursuit marks stay on Orchard Road")
+    check(j.tracking()==1 and j.learning.hollow_prints(j.facts)==0,"No boot clues from the horseshoe lesson")
     check(r.in_hollow() and j.visited==["orchard_row","amulet_hollow"],"Single boundary into the Hollow")
 
 func districts() -> void:

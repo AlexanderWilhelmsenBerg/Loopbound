@@ -102,11 +102,26 @@ func title_and_party() -> void:
     key(KEY_E)
     check(not game.story.visible and not game.route.has_partner(),"Resume the chase")
 
+func trail_search() -> void:
+    for site in ["gate","stile"]:
+        game.route.arrive(game.route.journey.sites[site],1)
+        key(KEY_E)
+    game._process(.1)
+    resume()
+    check(game.route.action=="stile" and game.route.journey.visible_marks("old_stile").is_empty(),"Resume an unfinished search without tracks")
+    for n in 45: game._process(.05)
+    resume()
+    var j := game.route.journey
+    check(j.tracking()==1 and not j.visible_marks("old_stile").is_empty(),"Continue with the discovered trail")
+    check(j.visible_marks("briar").is_empty() and j.tracking_tip(j.sites.stile)=="","No repeated lesson or future tracks")
+    j.learning.memory.erase("old_stile")
+    check(j.tracking()==1,"Older saves can infer the lesson from the finished quest step")
+
 func binding_and_combat() -> void:
     var j := game.route.journey
     for step in j.quests.rescue.steps:
         if step.id=="search_hollow": break
-        j.complete(step)
+        if step.id not in j.facts: j.complete(step)
     game.route.travel(j.HOLLOW)
     var oak: Vector2 = j.sites.moss+Vector2(8,24)
     game.route.arrive(oak,4)
@@ -249,6 +264,7 @@ func moved_furniture() -> void:
 func run() -> void:
     moved_furniture()
     title_and_party()
+    if not errors: trail_search()
     if not errors: binding_and_combat()
     recovery()
     print("Autosave checks: ",checks,", failures: ",errors)

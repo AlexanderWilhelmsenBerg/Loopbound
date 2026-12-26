@@ -28,6 +28,8 @@ var extent := MAP_SIZE
 var area := HOLLOW
 var visited: Array[String] = []
 var facts := {}
+var horseshoes := {}
+var last_tip := ""
 var tracked := "orchard"
 var logbook: Array[Dictionary] = []
 var sites := {}
@@ -79,6 +81,7 @@ func enter(key: String) -> Vector2:
     area = key
     if not key in visited:
         visited.append(key)
+    horseshoes.clear()
     paths.clear()
     radii.clear()
     terrain_mask = null
@@ -94,6 +97,9 @@ func enter(key: String) -> Vector2:
         terrain_mask = load("res://field/places/"+key+"-mask.png")
         ground = terrain_mask.get_image()
         extent = terrain_mask.get_size()
+        for id in areas[key].get("horseshoes",{}):
+            var span: Array = areas[key].horseshoes[id]
+            horseshoes[id] = shoe_marks(areas[key].roads,sites[span[0]],sites[span[1]])
         guide.build(ground)
         return location(key,areas[key].spawn)
     for road in areas[key].roads:
@@ -146,6 +152,41 @@ func district(p: Vector2) -> String:
         if p.x>1810: return "Loading Track"
         if p.y>1100: return "Supply Yard"
     return areas[area].name
+
+# Follow a section of the actual road, including its bends. Bake the
+# alternating left and right prints once, independent of quest progress.
+func shoe_marks(roads: Array, start: Vector2, end: Vector2) -> Array[Transform2D]:
+    var marks: Array[Transform2D] = []
+    for road in roads:
+        var path := Curve2D.new()
+        for i in range(1,road.size(),2):
+            var p := Vector2(road[i],road[i+1])
+            if path.point_count==0 and p!=start: continue
+            path.add_point(p)
+            if p!=end: continue
+            var length := path.get_baked_length()
+            var d := 22.
+            while d<length-15.:
+                var axis := path.sample_baked(d-5).direction_to(path.sample_baked(d+5))
+                var side := 6 if marks.size()%2 else -6
+                var spot := (path.sample_baked(d)+axis.orthogonal()*side).round()
+                var mask := ground.get_pixelv(Vector2i(spot))
+                if mask.r>.5 and mask.g<=.7:
+                    marks.append(Transform2D(axis.angle()+PI*.5,spot))
+                d += 21. if marks.size()%2 else 34.
+            return marks
+    return marks
+
+func visible_marks(id: String) -> Array:
+    return horseshoes.get(id,[]) if id in facts else []
+
+func tracking_tip(point: Vector2) -> String:
+    if area!="orchard_row" or not available("rescue"): return ""
+    var step := current("rescue")
+    if not step.has("tracking_tip") or last_tip==step.id: return ""
+    if point.distance_to(sites[step.site])>105.: return ""
+    last_tip = step.id
+    return cast_text(step.tracking_tip)
 
 func open_trail(p: Vector2) -> bool:
     if area!="orchard_row": return true

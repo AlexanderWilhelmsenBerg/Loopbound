@@ -12,6 +12,10 @@
               [41,2385,943,2476,1086,2600,1160,2752,1125,2890,965,2934,820,2850,620],
               [39,2666,720,2554,643,2505,563,2542,502]],
     "sites": {"wren":[683,1466],"hedge":[495,1300],"raid":[313,1178],"gate":[353,1016],"stile":[500,879],"lane":[1155,705],"ford":[1978,1088],"reeds":[2385,943],"to_oak":[2850,620],"chain":[3190,425],"to_hollow":[3635,326],"baskets":[1140,1390],"briar_post":[1504,489],"pool":[2542,502]},
+    "horseshoes": {
+      "old_stile":["stile","lane"], "briar":["lane","ford"],
+      "read_creek_trail":["reeds","to_oak"], "oak_path":["to_oak","chain"]
+    },
     "observations": {
       "baskets": {"verb":"Count the crows","need":"walk_with_wren","until":"raid","note":"“Four crows,” Wren says. “Leave three apples out and watch. The fourth one always waits for its share.”"},
       "briar_post": {"verb":"Read the notches","note":"Every notch marks a cartload. The last one cuts across a fresh smear of saddle grease."},

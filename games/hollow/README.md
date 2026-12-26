@@ -62,7 +62,7 @@ Press **K** or open **J → Skills**. Entries appear as your character finds a w
 | Skill | First practice | What changes |
 | --- | --- | --- |
 | Swordsmanship | Search the pack. Return for two half-hour drills or fight the boar on the trail south. | A cut takes 1.72 seconds at first, 1.18 at four marks and 0.86 at eight. Damage rises from one to three. At four marks the hero can parry and riposte automatically. Each enemy can teach four exchanges per loop. New attack speeds take effect in the next fight. Serah’s watch course teaches Power Slash and opens the final four marks. |
-| Tracking | Find the ash print at camp and the wet one at Cold Spring. Read the boots by the bridge. | Boot marks and broken twigs lead to the thorn passage and the reeds. Follow the split hoof in Willow Mere to read the chalk trail. Knowing a trail survives a reset. Supplies and quest finds must be collected again. |
+| Tracking | Search the Old Stile for the first rank. To reach rank 2, find both the ash print at camp and the wet one at Cold Spring. Read the boots by the bridge. | Boot marks and broken twigs lead to the thorn passage and the reeds. Follow the split hoof in Willow Mere to read the chalk trail. Knowing a trail survives a reset. Supplies and quest finds must be collected again. |
 | Mycology | Look west of the pack and beside the fallen birch at the river fork. Inspect, make an ink test or risk a taste. Sema’s lessons also count. | Grey silhouettes gain spots, colour and gills. Each new observation counts once. At three marks, Sema’s specimens take one minute to gather. At four, a taste restores two HP once per patch per loop. Earlier tastes cost two HP and can be fatal. |
 
 [Watch the witch, the market, a camp patrol and a search](../../art-previews/hollow/field/roadfolk/Watch.mp4). On a phone, press the visible pad in the direction you want to move, or drag elsewhere on the left. The first movement happens on the first input frame. A full push keeps the lean into the run and reaches the first footfall in four movement ticks.
@@ -137,7 +137,11 @@ godot --headless --path games/hollow --script res://action_studio/verify.gd
 
 ## Follow the riders
 
-Meet your friend on Orchard Row. Walk east together to the picking baskets for an optional conversation before following the marker west to the hedge. Orchard Row, the Old Stile, Briar Lane, Creek Ford and Fallen Oak share a continuous 3,840 × 1,872 landscape. The compass follows the path around obstacles. Look for broken reeds on the far bank and check the broken branch under the oak before you enter the Hollow.
+Meet your friend on Orchard Row. Walk east together to the picking baskets for an optional conversation before following the marker west to the hedge. Orchard Row, the Old Stile, Briar Lane, Creek Ford and Fallen Oak share a continuous 3,840 × 1,872 landscape. The compass follows the path around obstacles.
+
+[See the pursuit before and after each search](../../art-previews/hollow/field/tracking.png). After the kidnapping, follow the riders through the gate. Walk up to the Old Stile for a short Tracking tip from the playable hero. Use **A** or **E** to search. Follow the rounded ends of the horseshoe prints up to Briar Lane and down to the ford. The marks stop at the water. Cross the stepping stones and search by the reeds for the same chipped shoe. Follow it along the high road to the broken branch.
+
+To author another pursuit segment on Orchard Road, add a discovery ID and a pair of site names to `horseshoes` in `field/areas.json`. The sites must lie on the same road in travel order. Split trails at water. Add an optional `tracking_tip` to the corresponding rescue step in `field/quests.json`. The lesson appears on approach and the marks use the existing discovery in the save. The district test walks both banks and checks that the prints appear on open, dry ground.
 
 ![Kestrel crossing Creek Ford](../../art-previews/hollow/field/ford.png)
 

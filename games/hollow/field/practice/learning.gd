@@ -3,7 +3,7 @@ extends RefCounted
 ## completion lives here. Re-reading a sign cannot teach it twice.
 const NAMES := {"sword":"Swordsmanship","tracking":"Tracking","fungi":"Mycology"}
 const LIMITS := {"sword":12,"tracking":4,"fungi":4}
-const SIGNS := ["pack","spring","watch","hoof"]
+const SIGNS := ["old_stile","pack","spring","watch","hoof"]
 const WOODS := ["reed_gap","chalk_gap","thorns"]
 const CAPS := ["birch","test_cap","inkcap"]
 var loops := 0
@@ -17,8 +17,14 @@ var notice := 0.0
 func knows(id: String, facts: Dictionary) -> bool:
     return id in memory or id in facts
 
+func hollow_prints(facts: Dictionary) -> int:
+    return int(knows("pack",facts))+int(knows("spring",facts))
+
 func tracking(facts: Dictionary) -> int:
-    var prints := int(knows("pack",facts))+int(knows("spring",facts))
+    var prints := hollow_prints(facts)
+    # The orchard teaches the first rank. The Hollow still requires both
+    # local prints, even if the player learned to read tracks on the chase.
+    if prints==0: return int(knows("old_stile",facts))
     if prints<2 or not knows("watch",facts): return prints
     return 3+int(knows("hoof",facts) and knows("reed_gap",facts))
 

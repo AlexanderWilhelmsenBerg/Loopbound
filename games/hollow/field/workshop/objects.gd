@@ -23,7 +23,7 @@ static func paint(canvas: Node2D, journey: RefCounted, sky: Node2D, taking := ""
                 if present(row,journey.facts):
                     Signs.mushroom(canvas,at,row[0]=="gills",journey.learning.fungi)
                 continue
-            if row[0]=="track" and journey.tracking()<1: continue
+            if row[0]=="track" and journey.learning.hollow_prints(journey.facts)==0: continue
             if row[0]=="rush" and (journey.tracking()<3 or journey.revealed("reed_gap")): continue
             if row[0]=="chips" and journey.tracking()<4: continue
             if row[0]=="hoof" and not journey.revealed("reed_gap"): continue

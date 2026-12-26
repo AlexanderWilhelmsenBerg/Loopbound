@@ -462,6 +462,7 @@ func draw_people(front: bool) -> void:
 func draw_trail() -> void:
     var book := route.journey
     var data := book.facts
+    Signs.pursuit(self,book,lighting.bounds.grow(10))
     if book.area=="wizard_tower_inner":
         resident(Vector2(724,384),13)
         if "rescued" not in data:
@@ -641,7 +642,15 @@ func advance_field(dt: float) -> void:
         var pending := route.action
         var beat: String = route.pending.get("id","")
         var result := route.tick(dt,direction.limit_length(),running)
-        if not present_story(beat,result): show_note(result,pending)
+        if not present_story(beat,result):
+            show_note(result,pending)
+            if result.is_empty() and route.action.is_empty():
+                var tip := j.tracking_tip(route.point)
+                if not tip.is_empty():
+                    hud.speaker = j.hero.to_lower()
+                    hud.message = tip
+                    hud.topic = "Tracking"
+                    hud.timeout = 6.
         update_wren(dt)
         if j.area=="orchard_row" and active_area==j.area and not still:
             land.ford_step(0,route.point,j.ground,elapsed)
@@ -717,8 +726,9 @@ func present_story(beat: String, note: String) -> bool:
 
 func show_note(note: String, site := "") -> void:
     if not note.is_empty():
+        hud.topic = ""
         hud.speaker = route.journey.friend.to_lower() if site in ["wren","baskets","hedge"] else site
-        if site in ["pack","chest","oak","watch","spring","thorns"]:
+        if site in ["stile","reeds","pack","chest","oak","watch","spring","thorns"]:
             hud.speaker = route.journey.hero.to_lower()
         hud.message = note
         hud.timeout = 4.5

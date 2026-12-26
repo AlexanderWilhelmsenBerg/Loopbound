@@ -296,13 +296,21 @@ func skill_page(id: String) -> void:
             "I can pick a restorative cap at each patch. It restores 2 HP."][count]
         next = "Compare unfamiliar caps and test their ink at camp or the river fork." if count<4 else "Look for the dimpled cap. Taste one per patch each loop."
     elif id=="tracking":
-        for i in 4: Signs.footprint(self,Vector2(397+i*30,126-(i%2)*13),1.1,2.)
+        var pursuit := "old_stile" in j.facts and "hide" not in j.facts and count==1
+        for i in 4:
+            var pos := Vector2(397+i*30,126-(i%2)*13)
+            if pursuit: Signs.horseshoe(self,Transform2D(1.1,pos),i==1,2.)
+            else: Signs.footprint(self,pos,1.1,2.)
         effect = ["","I can make out boot prints in soft earth.","Broken twigs give away a hidden crossing.",
             "Bent reeds stand out along the water.","I can follow pale stone chips through the brush."][count]
-        for site in j.areas[j.HOLLOW].print_order:
-            if not learning.knows(site,j.facts):
-                next = j.areas[j.HOLLOW].clues[site].goal
-                break
+        if pursuit:
+            effect = "The rounded end of a horseshoe points the way the rider went."
+            next = "Look for the same chipped rim in fresh mud." if "read_creek_trail" not in j.facts else "Look for other kinds of tracks in soft ground."
+        else:
+            for site in j.areas[j.HOLLOW].print_order:
+                if not learning.knows(site,j.facts):
+                    next = j.areas[j.HOLLOW].clues[site].goal
+                    break
         if next=="": next = "I remember both paths through the trees, even after a reset."
     else:
         var tier := learning.blade_tier()
