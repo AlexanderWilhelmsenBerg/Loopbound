@@ -63,6 +63,9 @@ func bound() -> bool:
 func restore_binding(previous: RefCounted) -> void:
     # Restore only the authored prelude, never the old inventory, encounters,
     # rescue or subsequent quest outcomes. The new body has a fresh clock.
+    # A save from before dialogue memory may only have these as witnessed facts.
+    for id in ["baskets","sentry"]:
+        if id in previous.facts: learning.memory[id] = true
     clasp = previous.clasp if previous.clasp!=Vector2.INF else sites.moss
     day.bind_amulet()
     visited.append("orchard_row")
@@ -186,7 +189,7 @@ func tracking_tip(point: Vector2) -> String:
     if not step.has("tracking_tip") or last_tip==step.id: return ""
     if point.distance_to(sites[step.site])>105.: return ""
     last_tip = step.id
-    return cast_text(step.tracking_tip)
+    return step.tracking_tip
 
 func open_trail(p: Vector2) -> bool:
     if area!="orchard_row": return true

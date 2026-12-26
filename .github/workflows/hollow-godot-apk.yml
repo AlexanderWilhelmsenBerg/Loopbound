@@ -94,7 +94,14 @@ jobs:
           export/android/android_sdk_path = "$ANDROID_HOME"
           EOF
 
-      - name: Check art and placement, play all 13 suites and record the tour
+      - name: Install verified Godot extensions
+        run: |
+          node scripts/hollow/plugins.mjs
+          # This disposable runner needs the runtime autoloads, not editor panels.
+          # Godot 4.8 retains Dialogic's editor dock on headless shutdown.
+          sed -i '/^\[editor_plugins\]$/,/^\[/s/^enabled=.*/enabled=PackedStringArray()/' games/hollow/project.godot
+
+      - name: Check art and placement, play all 14 suites and record the tour
         env:
           LIBGL_ALWAYS_SOFTWARE: "true"
         run: xvfb-run -a -s "-screen 0 1440x900x24" bash scripts/hollow/verify.sh
@@ -121,7 +128,7 @@ jobs:
           for abi in arm64-v8a x86_64; do
             unzip -tq aligned.apk "lib/$abi/libgodot_android.so"
           done
-          for file in field/areas.json field/quests.json field/places/scenery.json field/workshop/anchors.json; do
+          for file in field/dialogue/Orchard.dtl field/dialogue/Kestrel.dch field/dialogue/Wren.dch field/areas.json field/quests.json field/places/scenery.json field/workshop/anchors.json; do
             unzip -p aligned.apk "assets/$file" | cmp - "games/hollow/$file"
           done
           unzip -tq aligned.apk assets/project.binary assets/field/hollow.tscn.remap assets/field/practice/duel.gdc assets/field/autosave.gdc

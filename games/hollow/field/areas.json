@@ -17,7 +17,7 @@
       "read_creek_trail":["reeds","to_oak"], "oak_path":["to_oak","chain"]
     },
     "observations": {
-      "baskets": {"verb":"Count the crows","need":"walk_with_wren","until":"raid","note":"“Four crows,” Wren says. “Leave three apples out and watch. The fourth one always waits for its share.”"},
+      "baskets": {"verb":"Count the crows","need":"walk_with_wren","until":"raid","note":"Wren and I counted four crows. Three stole apples while the fourth kept watch."},
       "briar_post": {"verb":"Read the notches","note":"Every notch marks a cartload. The last one cuts across a fresh smear of saddle grease."},
       "pool": {"verb":"Inspect the old ford","note":"A row of stones ends in deep water. A carter scratched an arrow downstream, towards the shallows."}
     }

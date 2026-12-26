@@ -2,8 +2,8 @@
   "orchard": {
     "title": "An evening at the orchard",
     "steps": [
-      {"id":"walk_with_wren","site":"wren","verb":"Walk with Wren","goal":"Meet Wren by the apple trees.","note":"“Look first,” Wren says. “Then pick.” She leads me up the path to the hedge."},
-      {"id":"search_hedgerow","site":"hedge","verb":"Part the hedgerow","goal":"Follow the bend to the herbs by the hedge.","note":"A bank of herbs was hiding in plain sight. Wren laughs at the green stains on my hands."},
+      {"id":"walk_with_wren","site":"wren","verb":"Walk with Wren","goal":"Meet Wren by the apple trees.","note":"Wren and I picked through the fallen apples. She leads me up the path to the hedge."},
+      {"id":"search_hedgerow","site":"hedge","verb":"Part the hedgerow","goal":"Follow the bend to the herbs by the hedge.","note":"The herbs stained my hands green. We heard strange horses by the bells."},
       {"id":"raid","site":"raid","verb":"Follow the sound of hooves","goal":"Walk west with Wren towards the bells.","note":"Riders burst through the hedge. One hauls Wren onto his saddle. Their torches dip beyond the gate."}
     ]
   },
@@ -12,10 +12,10 @@
     "requires": ["raid"],
     "steps": [
       {"id":"follow_bandits","site":"gate","verb":"Follow the riders","goal":"Head northwest through the break in the orchard fence.","note":"The last torch goes out at the bend. There’s a gap in the hedge uphill."},
-      {"id":"old_stile","site":"stile","verb":"Search by the stile","goal":"Search the soft ground by the stile uphill.","note":"Fresh horseshoe prints! One rim’s chipped. The rounded ends point uphill to Briar Lane.","tracking_tip":"Wren’s on one of those horses. If I search the soft ground by the stile, I can follow their prints."},
+      {"id":"old_stile","site":"stile","verb":"Search by the stile","goal":"Search the soft ground by the stile uphill.","note":"Fresh horseshoe prints! One rim’s chipped. The rounded ends point uphill to Briar Lane.","tracking_tip":"stile"},
       {"id":"briar","site":"lane","verb":"Take Briar Lane","goal":"Follow the horseshoe prints up to Briar Lane.","note":"That chipped shoe again. They took the lower road towards the ford."},
       {"id":"creek","site":"ford","verb":"Descend to the ford","goal":"Follow the bridle path east through the briars.","note":"The prints stop at the water. Where did they climb out?"},
-      {"id":"read_creek_trail","site":"reeds","verb":"Search the far bank","goal":"Cross the stepping stones. Search the mud by the reeds.","note":"The same nick in the horseshoe print! They trampled the reeds and took the high road.","tracking_tip":"Hooves sink into wet mud. I’ll look for that chipped shoe where they climbed out."},
+      {"id":"read_creek_trail","site":"reeds","verb":"Search the far bank","goal":"Cross the stepping stones. Search the mud by the reeds.","note":"The same nick in the horseshoe print! They trampled the reeds and took the high road.","tracking_tip":"reeds"},
       {"id":"oak_path","site":"to_oak","verb":"Follow the hoofprints","goal":"Follow the horseshoe prints northeast up the high road.","note":"The last rider ducks beneath a low branch."},
       {"id":"drop","site":"chain","verb":"Check the broken branch","goal":"Search the split trunk beside the high road.","note":"A rider ducks too late. A branch catches the chain at his neck. A silver pendant spins away into the trees."},
       {"id":"enter_hollow","site":"to_hollow","verb":"Enter the Hollow","goal":"Follow the last torch east into the Hollow.","note":"The riders vanish. Something glints at the roots of the great oak to the north.","to":"amulet_hollow"},

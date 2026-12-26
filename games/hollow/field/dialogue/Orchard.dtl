@@ -1,0 +1,58 @@
+label Kestrel_meet
+Wren: Look first, then pick. See the little hole by the stem?
+Kestrel: I was saving that one for you.
+Wren: Then you can keep the worm. Come see what’s growing by the hedge.
+
+label Wren_meet
+Kestrel: I picked you the reddest one. It’s only got one little hole.
+Wren: Then the worm got there first. Come on, I saw something by the hedge.
+
+label Kestrel_baskets
+Wren: Count the crows. Three stealing apples, one up there keeping watch.
+Kestrel: How do you know it’s keeping watch?
+Wren: Look where it’s looking. At us, not the apples.
+
+label Wren_baskets
+Kestrel: Four crows. Three eating our apples, one too proud to come down.
+Wren: Look where the fourth one’s looking.
+Kestrel: Right at us. A lookout.
+
+label Kestrel_hedge
+Wren: Mind the stems. That green stain lasts a week.
+Kestrel: You could have told me before I picked them.
+Wren: Quiet. Those aren’t our horses.
+
+label Wren_hedge
+Kestrel: Your hands are green all the way to the elbows.
+Wren: Here. Hold these while I… Wait. Do you hear hooves?
+Kestrel: Coming fast. By the bells.
+
+label Kestrel_stile
+Kestrel: They took {captive} uphill. If I search the soft ground by the stile, I can follow their prints.
+
+label Wren_stile
+Wren: Hold on, {captive}. Horses leave deep prints. I’ll search the soft earth by the stile.
+
+label Kestrel_reeds
+Kestrel: No prints on stone. I’ll search the mud where the horses climbed out for that chipped shoe.
+
+label Wren_reeds
+Wren: The water washed the trail away. I’ll look for that chipped rim in the mud by the reeds.
+
+label Kestrel_wake
+Kestrel: The clasp. I’m back under the oak. I know where to hide.
+
+label Wren_wake
+Wren: The clasp just clicked. The same hooves… Quick, under the roots.
+
+label Kestrel_lookout
+Kestrel: The sentry looked towards the falls when the bridge creaked. I’ll watch his eyes this time.
+
+label Wren_lookout
+Wren: When the boards creak, the sentry looks towards the falls. That’s my moment.
+
+label Kestrel_crows
+Kestrel: Wren and those four crows. Watch the lookout. The sentry turns at the creak of the bridge.
+
+label Wren_crows
+Wren: Just like that fourth crow, Kestrel. Watch his eyes. When the bridge creaks, he looks away.

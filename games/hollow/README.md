@@ -2,7 +2,7 @@
 
 ![Kestrel and Wren with the Bellhollow neighbours](../../art-previews/hollow/field/ensemble/green.png)
 
-Open `games/hollow/project.godot` in Godot 4.8 and press F5. To play from a fresh checkout, run the following from the repository root.
+From a fresh checkout, run `node scripts/hollow/plugins.mjs` in the repository root before opening `games/hollow/project.godot` in Godot 4.8. Press F5 to play. The installer uses curl and tar, checks each pinned source archive against its SHA-256 digest and leaves existing installations alone. The APK includes the runtime data and works offline. For command-line play, run the following after installation.
 
 ```sh
 godot --headless --path games/hollow --import
@@ -141,7 +141,13 @@ Meet your friend on Orchard Row. Walk east together to the picking baskets for a
 
 [See the pursuit before and after each search](../../art-previews/hollow/field/tracking.png). After the kidnapping, follow the riders through the gate. Walk up to the Old Stile for a short Tracking tip from the playable hero. Use **A** or **E** to search. Follow the rounded ends of the horseshoe prints up to Briar Lane and down to the ford. The marks stop at the water. Cross the stepping stones and search by the reeds for the same chipped shoe. Follow it along the high road to the broken branch.
 
-To author another pursuit segment on Orchard Road, add a discovery ID and a pair of site names to `horseshoes` in `field/areas.json`. The sites must lie on the same road in travel order. Split trails at water. Add an optional `tracking_tip` to the corresponding rescue step in `field/quests.json`. The lesson appears on approach and the marks use the existing discovery in the save. The district test walks both banks and checks that the prints appear on open, dry ground.
+### Dialogue in the field
+
+Open **Dialogic → Orchard**. Each label pairs the playable hero with an encounter. The field uses Dialogic's character resources, native text events, translation keys and variable substitution. Limit these short field exchanges to labels and spoken lines. The game draws its own portraits, advances automatically, and lets you tap a reply or press A/E between interactions. The clock keeps moving. The quest notes are short journal summaries. Editing a spoken line only requires editing the timeline.
+
+Try the baskets before the kidnapping. Watch the sentry and reset at the amulet. The hero can remember the fourth crow on waking. Skip the baskets and only the sentry's tell is remembered. These memories are separate from current quest facts. Existing saves can use witnessed events on their next reset. The HUD does not store a second save or reload an interrupted line.
+
+To author another pursuit segment on Orchard Road, add a discovery ID and a pair of site names to `horseshoes` in `field/areas.json`. The sites must lie on the same road in travel order. Split trails at water. Add an optional `tracking_tip` label suffix with matching Dialogic labels for both heroes to the corresponding rescue step in `field/quests.json`. The lesson appears on approach and the marks use the existing discovery in the save. The district test walks both banks and checks that the prints appear on open, dry ground.
 
 ![Kestrel crossing Creek Ford](../../art-previews/hollow/field/ford.png)
 

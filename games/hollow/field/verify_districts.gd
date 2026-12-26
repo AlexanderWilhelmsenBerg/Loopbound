@@ -59,7 +59,7 @@ func chase() -> void:
         if site in ["stile","reeds"]:
             var hint := j.tracking_tip(here)
             check(not hint.is_empty() and j.tracking_tip(here)=="","One hint per search")
-            if site=="stile": check("Wren" in hint,"Kestrel follows Wren")
+            check(hint==site,"Select the Dialogic lesson at "+site)
             check(j.visible_marks(id).is_empty(),"Search before spotting horseshoes")
             r.interact()
             r.tick(.1,Vector2.ZERO,false)

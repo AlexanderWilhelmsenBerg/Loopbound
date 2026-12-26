@@ -1,0 +1,62 @@
+extends SceneTree
+## Run against the same native resources and autoloads as the Android game.
+const Field := preload("res://field/hollow.tscn")
+const Route := preload("res://field/route.gd")
+const Dialogue := preload("res://field/dialogue/conversations.gd")
+var failures := 0
+
+func _initialize() -> void:
+    run.call_deferred()
+
+func check(ok: bool, what: String) -> void:
+    if not ok:
+        push_error(what)
+        failures+=1
+
+func voices(role: int) -> void:
+    var game := Field.instantiate()
+    root.add_child(game)
+    game.set_process(false)
+    game.choose_hero(role)
+    var j: Route.Journey = game.route.journey
+    for scene in ["meet","baskets","hedge","stile","reeds","wake","lookout","crows"]:
+        var lines := Dialogue.lines(j,scene)
+        check(not lines.is_empty(),j.hero+" missing "+scene)
+        var speaker := j.friend if scene in ["meet","baskets","hedge"] else j.hero
+        check(lines[0][0]==speaker.to_lower(),"First speaker in "+scene)
+        for line in lines:
+            check(line[0] in game.hud.FACES and not "<NOT FOUND>" in line[1],"Resolved speaker and text")
+        if scene=="stile": check(j.friend in lines[0][1],"Name the missing friend")
+    game.interact()
+    check(game.hud.speaker==j.friend.to_lower(),"Friend opens the conversation")
+    var time := j.day.minutes
+    game.advance_field(4.6)
+    check(game.hud.speaker==j.hero.to_lower() and j.day.minutes>time,"Reply without freezing time")
+    game.route.arrive(j.sites.baskets,2)
+    game.interact()
+    var tap := InputEventScreenTouch.new()
+    tap.pressed = true
+    var size: Vector2 = game.hud.get_viewport_rect().size
+    tap.position = Vector2(size.x/2,size.y-65)
+    game.hud.pointer(tap)
+    check("baskets" in j.facts and game.hud.speaker==j.hero.to_lower(),"Tap through the crow exchange")
+    j.facts.wear_amulet = true
+    game.wake()
+    j = game.route.journey
+    check(Dialogue.waking(j)=="wake" and "baskets" not in j.facts,"No premature sentry knowledge")
+    j.facts.sentry = true
+    game.wake()
+    j = game.route.journey
+    check("crow" in game.hud.message and game.hud.speaker==j.hero.to_lower(),"Remember the orchard on waking")
+    check("sentry" not in j.facts and "rescued" not in j.facts,"World events are reset")
+    var other := Route.Journey.new(role)
+    other.learning.memory.sentry = true
+    check(Dialogue.waking(other)=="lookout","No reference to missed dialogue")
+    game.choose_hero(1-role)
+    check(Dialogue.waking(game.route.journey)=="wake","New game clears memories")
+    game.free()
+
+func run() -> void:
+    for role in 2: voices(role)
+    print("Authoring checks, failures: ",failures)
+    quit(1 if failures else 0)

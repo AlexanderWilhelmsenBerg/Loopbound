@@ -632,7 +632,7 @@ func advance_field(dt: float) -> void:
         if hud.stick.length()>.18:
             direction = hud.stick
         var running := Input.is_key_pressed(KEY_SHIFT) or hud.stick.length()>.75 or Input.is_action_pressed("field_run")
-        hud.timeout = maxf(0,hud.timeout-dt)
+        hud.tick_message(dt)
         if performance.writing>0.0:
             if direction.length()<=0.22:
                 performance.writing = maxf(0.0,performance.writing-dt)
@@ -647,10 +647,7 @@ func advance_field(dt: float) -> void:
             if result.is_empty() and route.action.is_empty():
                 var tip := j.tracking_tip(route.point)
                 if not tip.is_empty():
-                    hud.speaker = j.hero.to_lower()
-                    hud.message = tip
-                    hud.topic = "Tracking"
-                    hud.timeout = 6.
+                    hud.converse(tip,"Tracking")
         update_wren(dt)
         if j.area=="orchard_row" and active_area==j.area and not still:
             land.ford_step(0,route.point,j.ground,elapsed)
@@ -677,7 +674,7 @@ func wake() -> void:
     end_loop()
     if route.journey.bound():
         waking = 1.5
-        show_note("The clasp clicks. I know where to hide.","moss")
+        hud.converse(hud.Conversations.waking(route.journey))
         refresh()
 
 func start_pass(method: int) -> void:
@@ -690,6 +687,9 @@ func interact() -> void:
         return
     if not route.action.is_empty() or hud.choosing: return
     performance.writing = 0.0
+    if hud.timeout>0 and not hud.replies.is_empty() and route.near()=="":
+        hud.next_reply()
+        return
     if route.choice(route.near()):
         hud.offer_pass()
         refresh()
@@ -726,8 +726,12 @@ func present_story(beat: String, note: String) -> bool:
 
 func show_note(note: String, site := "") -> void:
     if not note.is_empty():
+        if route.journey.area=="orchard_row" and site in ["wren","baskets","hedge"]:
+            hud.converse("meet" if site=="wren" else site)
+            return
+        hud.replies.clear()
         hud.topic = ""
-        hud.speaker = route.journey.friend.to_lower() if site in ["wren","baskets","hedge"] else site
+        hud.speaker = site
         if site in ["stile","reeds","pack","chest","oak","watch","spring","thorns"]:
             hud.speaker = route.journey.hero.to_lower()
         hud.message = note

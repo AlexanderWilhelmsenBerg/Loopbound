@@ -30,6 +30,8 @@ const FACES := {
 const PROSE := preload("res://field/type/CrimsonText-SemiBold.ttf")
 var speaker := ""
 var topic := ""
+var replies := []
+const Conversations := preload("res://field/dialogue/conversations.gd")
 var message := ""
 var timeout := 0.0
 var touch := false
@@ -43,6 +45,26 @@ func _ready() -> void:
     add_child(book)
     book.hide()
     book.closed.connect(toggle_journal)
+
+func converse(scene: String, subject := "") -> void:
+    replies = Conversations.lines(route.journey,scene)
+    topic = subject
+    next_reply()
+
+func next_reply() -> void:
+    if replies.is_empty():
+        timeout = 0.
+        return
+    var line: Array = replies.pop_front()
+    speaker = line[0]
+    message = line[1]
+    timeout = 6. if topic!="" else 4.5
+    queue_redraw()
+
+func tick_message(dt: float) -> void:
+    if timeout<=0.: return
+    timeout = maxf(0.,timeout-dt)
+    if timeout==0. and not replies.is_empty(): next_reply()
 
 func handle_book(event: InputEvent) -> bool:
     return book.input(event)
@@ -171,6 +193,8 @@ func pointer(event: InputEvent) -> void:
             stick = Vector2.ZERO
     elif journal or (pos.x>size.x-64 and pos.y<61):
         toggle_journal()
+    elif timeout>0. and not replies.is_empty() and pos.y>=size.y-98 and absf(pos.x-size.x/2)<minf(221,size.x/2-103):
+        next_reply()
     elif pos.distance_to(size-Vector2(48,50))<40 or (pos.y>size.y-50 and absf(pos.x-size.x/2)<118):
         action.emit()
     elif pos.x<size.x*.56 and pos.y>60 and finger<0:
@@ -323,6 +347,8 @@ func draw_conversation(size: Vector2) -> void:
     draw_texture_rect_region(atlas,Rect2(x+6,y+6,74,74),Rect2(face[1]*source,0,source,source))
     var heading: String = face[2] if topic.is_empty() else face[2]+"   ·   "+topic
     draw_string(TITLE,Vector2(x+92,y+21),heading,HORIZONTAL_ALIGNMENT_LEFT,width-102,17,GOLD)
+    if not replies.is_empty():
+        draw_string(TITLE,Vector2(x+width-26,y+21),"»",HORIZONTAL_ALIGNMENT_LEFT,20,18,GOLD)
     draw_multiline_string(PROSE,Vector2(x+92,y+39),message,HORIZONTAL_ALIGNMENT_LEFT,width-103,14,3,PAPER)
 
 func _draw() -> void:

@@ -287,7 +287,7 @@ func wren_story() -> void:
     r.arrive(start,0)
     field.interact()
     field._process(.05)
-    check(r.has_partner() and field.hud.speaker=="kestrel" and "He leads" in field.hud.message,"Kestrel joins")
+    check(r.has_partner() and field.hud.speaker=="kestrel" and "reddest" in field.hud.message,"Kestrel joins")
     check(field.performance.leads[0].person==1 and field.performance.leads[1].person==0,"Swap action sprites too")
     var direction := start.direction_to(other)
     for n in 33:
