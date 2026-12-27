@@ -1,12 +1,22 @@
 # The price of a second chance
 
-## Keen Senses
+## Focus, mana and the watch yard
+
+Agent 40 owns this cross-lane change. Agent 50 checks that both heroes can bind the stone, learn from the witch and face a harder guard without losing prior saves. The field clock and deadline stay intact. Increase the minutes for work and investigations without extending real-time holds. Retain routes around the guard.
+
+Keep Toren’s existing lesson and timers under the name Focus. Before Magic Sense the hero has zero MP and no meter. The witch reveals two MP. Completing the Old Mill circuit teaches one Mana Control rank per loop, even if the lesson comes later. Each of four ranks adds two MP. Old saves retain their witch lesson and a completed circuit in the current loop counts once. Spell quest requirements stay intact.
+
+Skills show continuous bars and exact totals. A hero can keep two Swordsmanship marks each loop across practice, combat and the watch shift. Continue preserves the allowance. The first straight win should take several lives, even with Serah’s technique. Old totals are never reduced. Verify the early losses, first win and mastery in play.
+
+Check Serah and her neighbours beside Nell and the leads. Keep working street animations. For both heroes, draw the pickup and clasp in sprite poses, let a little green light escape as the stone slips under the scarf, then hide it.
+
+## Focus
 
 Toren teaches a short burst of attention with his first Tracking lesson. The hero can remember it on future loops. The first sentry crossing must be possible by watching the guard, even before that lesson. Learned Magic Sense adds traces at eligible sites. Neither highlighting a clue nor using the ability should advance a quest.
 
 Agent 40 owns this cross-lane change. Use the existing passage, hunting, patrol and save systems. The movement and perception rules decide detection whether the overlay is visible or hidden. Agent 50 checks a manual crossing, an alarm, hunting by sight and sound, cooldown, older saves and both touch and controller play.
 
-**Reading a trail.** Keen Senses uses Toren’s existing lesson memories. The first lesson grants three seconds of focus followed by a twelve-second cooldown. His advanced lesson gives five and nine. The timer uses active play seconds, so spending ten field minutes with one tap cannot skip a cooldown. Both portions survive Continue. A new loop starts ready. Earlier saves that remember Toren already qualify.
+**Reading a trail.** Focus uses Toren’s existing lesson memories. The first lesson grants three seconds of focus followed by a twelve-second cooldown. His advanced lesson gives five and nine. The timer uses active play seconds, so spending ten field minutes with one tap cannot skip a cooldown. Both portions survive Continue. A new loop starts ready. Earlier saves that remember Toren already qualify.
 
 **Information.** Use the eye button, Q or right shoulder. Real discoveries still leave ordinary physical evidence. The ability highlights prints and broken twigs at the current Tracking rank, the scout’s recent footsteps and the watch’s next turn. At a fork it highlights a known or already studied sign, including uncertain ones. The correct exit stays unknown until learned. The witch’s amulet lesson adds a diamond over an eligible nearby current. A pulse never pays a reading cost, advances a skill or unlocks a route.
 
@@ -22,9 +32,9 @@ Players should be able to read the ground, predict turns and pass the camp witho
 
 **Practice and field use.** Read the patrol tracks to discover Sneaking. In Quiet steps, choose a patch of moss or flat stone and place the foot when the moving prints are between the white marks. A hard landing and a noisy surface give different feedback. Slow down changes the timing cue. Serah’s first footwork lesson gives one mark and raises the practice limit from four to twelve. A close, silent step within 88 pixels of a guard earns a mark once per guard per loop. The camp offers practice at the risk of losing the rest of that loop.
 
-**Exposure.** The red-hooded scout follows the circuit. Five sentries turn every 3.8 seconds on staggered shifts. During Keen Senses a dashed line warns of the next facing for the final 0.75 seconds. Each fan ends at the terrain collision mask. The same polygon tests the hero’s heels, including while stationary or reading. The dashed circle shows the reach of the next footfall. Loose paths add 12 pixels. Crouching reduces the base radius from 77 walking or 116 running to 33 minus 1.5 per mark. Speed rises from 76% of walking pace to 100%. Wait in cover to let a patrol pass. Contact within 13 pixels and unobstructed sight always count.
+**Exposure.** The red-hooded scout follows the circuit. Five sentries turn every 3.8 seconds on staggered shifts. During Focus a dashed line warns of the next facing for the final 0.75 seconds. Each fan ends at the terrain collision mask. The same polygon tests the hero’s heels, including while stationary or reading. The dashed circle shows the reach of the next footfall. Loose paths add 12 pixels. Crouching reduces the base radius from 77 walking or 116 running to 33 minus 1.5 per mark. Speed rises from 76% of walking pace to 100%. Wait in cover to let a patrol pass. Contact within 13 pixels and unobstructed sight always count.
 
-**Act I.** A bandit has 16 HP and hits for three, against the sentry’s nine HP and two damage. Each of the first four alarms teaches the opening, buying 0.14 seconds apiece on later encounters. A skilled swordsman with Power Slash can eventually bring down one bandit. That victory qualifies the foe for Parry. More guards arrive after the kill and overwhelm the hero before they can move or claim a quest reward. The covered path and delivery trail remain playable on a fresh lesson. The sentry’s bridge encounter is separate.
+**Act I.** A bandit has 16 HP and hits for three, against the sentry’s 13 HP and two damage. Each of the first four alarms teaches the opening, buying 0.14 seconds apiece on later encounters. A skilled swordsman with Power Slash can eventually bring down one bandit. That victory qualifies the foe for Parry. More guards arrive after the kill and overwhelm the hero before they can move or claim a quest reward. The covered path and delivery trail remain playable on a fresh lesson. The sentry’s bridge encounter is separate.
 
 **Continue.** Store the phase of the watch, stance and credited guards in current facts. Store the footwork marks, mastered drills and familiar openings in learning memory. Resuming an alarm continues the exchange. Older saves with patrol or Serah facts unlock the corresponding journal entry. For an older save already in camp, including an unfinished search, choose a safe starting shift at the same point. Use the west gate only when no shift gives five safe seconds. In that case an unfinished field search is cancelled without charging its completion cost.
 
@@ -38,11 +48,11 @@ After binding the amulet, open **Skills → Train**. Earn two hits in three roun
 
 | Lesson | Decision | Minutes | Credit and teacher |
 | --- | --- | ---: | --- |
-| Quiet steps | Time a footfall on moss or flat stone. | 10 | Two marks per pass. Serah raises the limit from four to twelve. |
-| Measure | Cut when the sack crosses between the stakes. | 30 | Two sword marks up to eight. Serah opens the last four with Power Slash. |
-| The broken trail | Match the missing piece on a damaged horseshoe. | 12 | Two trail marks. Toren raises the limit from six to 24, then to 72 after a sighting. |
-| Two heartbeats | Follow the slow ring through the fast pulse. | 8 | The witch unlocks Magic Sense. Each pass adds one rank up to four. Actual currents still need to be found. |
-| Turn the point | Deflect the spear between the stakes. | 20 | One Parry mark. Serah raises the limit from six to 16 with the form lesson and to 24 with Power Slash. |
+| Quiet steps | Time a footfall on moss or flat stone. | 15 | Two marks per pass. Serah raises the limit from four to twelve. |
+| Measure | Cut when the sack crosses between the stakes. | 45 | One sword mark, shared limit of two per loop. Serah opens the last four with Power Slash. |
+| The broken trail | Match the missing piece on a damaged horseshoe. | 18 | Two trail marks. Toren raises the limit from six to 24, then to 72 after a sighting. |
+| Two heartbeats | Follow the slow ring through the fast pulse. | 12 | The witch unlocks Magic Sense. Each pass adds one rank up to four. Actual currents still need to be found. |
+| Turn the point | Deflect the spear between the stakes. | 30 | One Parry mark. Serah raises the limit from six to 16 with the form lesson and to 24 with Power Slash. |
 
 Each new Toren lesson at Bellhollow’s market board costs five minutes. Tracking 2, one successful print exercise and the first lesson reveal the entrance southwest of the pack. Each animal has a fixed sequence of eight three-way forks. Studying costs two minutes once per visit to a fork. A remembered correct turn is marked. A failed exit is crossed out. Otherwise a clue is reliable from seven trail marks at the first fork, rising by three per fork. Each field rank above two counts as three extra marks for reading clues.
 
@@ -141,13 +151,13 @@ The plain cut keeps the nine original cels for both heroes. Slow down preparatio
 
 | Starting marks | Seconds per ordinary cut at the gate | Extra game minutes per cut | Direct fight from full health |
 | ---: | ---: | ---: | --- |
-| 0 | 4.50 | 7 | Three cuts. The sentry has 6 HP left. |
-| 2 | 3.25 | 5 | Four cuts. He has 5 HP left. |
-| 4 | 3.04 | 3 | Four stronger cuts. He has 1 HP left. |
-| 6 | 1.80 | 2 | Five ordinary cuts win after two thrusts. |
-| 8 | 0.86 | 1 | Three clean cuts win after one thrust. |
+| 0 | 4.50 | 7 | Three cuts. The sentry has 10 HP left. |
+| 2 | 3.25 | 5 | Four cuts. He has 9 HP left. |
+| 4 | 3.04 | 4 | Four stronger cuts. He has 5 HP left. |
+| 6 | 1.80 | 2 | Seven ordinary cuts win after two thrusts. |
+| 8 | 0.86 | 1 | Five clean cuts win after one thrust. |
 
-These results assume a plain sword without Power Slash. Each unblocked thrust costs 2 HP. Defeat comes in roughly 12.4 real seconds. Each attempt teaches up to two marks. A fight begun with fewer than 6 marks can end in defeat even if it teaches the sixth. Camp drills and the boar give a route to an earlier victory. Continue keeps the saved swing, including the speed and ordinary cut price of a pre-update fight.
+These results assume a plain sword without Power Slash. Each unblocked thrust costs 2 HP. Defeat comes in roughly 12.4 real seconds. Combat, the watch shift and lessons share two marks per loop. A fight begun with fewer than 6 marks can end in defeat even if it teaches the sixth. Camp drills and the boar give a route to an earlier victory. Continue keeps the saved swing, including the health of an injured guard. The next ordinary cut uses the current price.
 
 ### Further training ideas
 

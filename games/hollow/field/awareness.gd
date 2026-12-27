@@ -1,5 +1,5 @@
 extends RefCounted
-## Perception works continuously. Keen Senses only reveals information.
+## Perception works continuously. Focus only reveals information.
 const STATE := "keen_senses"
 const FIRST := Vector2(3,12)
 const ADVANCED := Vector2(5,9)
@@ -87,7 +87,7 @@ static func badge(c: Node2D, j: RefCounted, rect: Rect2, touch: bool) -> void:
     var status := "Ready" if touch else "Q  /  RB"
     if on: status="Active  %ds"%ceili(t.x)
     elif t.y>0.: status="Rest  %ds"%ceili(t.y)
-    c.draw_string(ThemeDB.fallback_font,rect.position+Vector2(28,20),"Keen Senses",HORIZONTAL_ALIGNMENT_CENTER,86,12,ink)
+    c.draw_string(ThemeDB.fallback_font,rect.position+Vector2(28,20),"Focus",HORIZONTAL_ALIGNMENT_CENTER,86,12,ink)
     c.draw_string(ThemeDB.fallback_font,rect.position+Vector2(0,37),status,HORIZONTAL_ALIGNMENT_CENTER,116,12,ink)
     if on or t.y>0.:
         var span := duration(j)

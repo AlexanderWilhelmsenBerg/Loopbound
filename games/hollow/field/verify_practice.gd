@@ -50,12 +50,12 @@ func novice() -> void:
     for k in [KEY_J,KEY_R,KEY_ESCAPE,KEY_E]: key(k)
     check(not scene.hud.journal and r.duel.strikes==0,"Fight proceeds without commands")
     scene._process(.86)
-    check(r.duel.health==9 and j.learning.sword==0 and r.duel.strikes==1,"Slow first wind-up")
+    check(r.duel.health==13 and j.learning.sword==0 and r.duel.strikes==1,"Slow first wind-up")
     check(is_equal_approx(j.day.minutes,start+9.86),"Pay seven minutes once at commitment")
     scene._process(1.68)
     check(r.duel.blade_frame() in [8,9] and not r.duel.power and j.learning.sword==0,"Plain cut, no credit on the backswing")
     scene._process(.11)
-    check(r.duel.health==8 and j.learning.sword==1 and r.duel.blade_frame()==10,"Credit on the contact frame")
+    check(r.duel.health==12 and j.learning.sword==1 and r.duel.blade_frame()==10,"Credit on the contact frame")
     scene._process(2.)
     check(j.day.hp==4,"Automatic exchange hurts a novice")
     scene._process(7.95)
@@ -115,14 +115,14 @@ func gate_progression(role: int, fps: int) -> void:
                     aligned = aligned and Spear.pose(d)==12
                 rest-=delta
         var label := "%d marks, %d FPS"%[attempt*2,fps]
-        check(aligned and d.health==[6,5,1,0,0][attempt],"Contacts and sentry health at "+label)
+        check(aligned and d.health==[10,9,5,0,0][attempt],"Contacts and sentry health at "+label)
         check(j.day.minutes<previous,"Quicker route at "+label)
         previous = j.day.minutes
         check(j.learning.sword==mini(8,2*attempt+2),"Bounded practice at "+label)
         if attempt<3:
             check(impacts==3 and j.day.hp==0 and spent>12.,"Three lethal thrusts at "+label)
         else:
-            check(d.result=="victory" and not parried and (j.day.hp==2 if attempt==3 else spent<3.),"Win before learning that foe’s parry at "+label)
+            check(d.result=="victory" and not parried and (j.day.hp==2 if attempt==3 else spent<5.),"Win before learning that foe’s parry at "+label)
         var next := Route.Journey.new(role)
         next.learning = j.learning
         j = next
@@ -134,8 +134,8 @@ func trained() -> void:
     key(KEY_RIGHT)
     key(KEY_E)
     scene._process(1.04)
-    check(r.duel.health==3 and j.learning.sword==11 and r.duel.power,"Automatic Power Slash")
-    scene._process(1.9)
+    check(r.duel.health==7 and j.learning.sword==11 and r.duel.power,"Automatic Power Slash")
+    scene._process(4.4)
     check(not r.duel and j.area=="forest_path" and "path_open" in j.facts,"Power Slash takes gate")
     check(j.logbook[0].note==r.pass_step().crossing.fight_note,"Log the correct method")
     check("weak_bow" in j.facts and "hunting" in j.learning.entries(j.facts),"Claim the sentry’s bow and reveal Hunting")
@@ -155,7 +155,7 @@ func trained() -> void:
     key(KEY_ESCAPE)
     check(r.duel and j.learning.sword==1 and j.exchanges.boar==1,"No retreat farming")
     scene._process(8.)
-    check("boar" in j.facts and r.near()!="boar" and j.learning.sword==4,"One boar per loop")
+    check("boar" in j.facts and r.near()!="boar" and j.learning.sword==2,"One boar per loop")
 
 func fieldwork() -> void:
     Preview.setup(scene,4,false)
@@ -172,7 +172,7 @@ func fieldwork() -> void:
             scene.exercises.cooldown = 0.
             key(KEY_E)
         key(KEY_E)
-    check(learn.sword==4 and j.day.minutes==start+60,"Two camp drills")
+    check(learn.sword==2 and j.day.minutes==start+90,"Two camp drills")
     check("reed_gap" not in j.offers() and not j.revealed("reed_gap"),"No ghost trail")
     check(not r.can_stand(Vector2(2750,940),false),"Unopened tree line stops the boots")
     for site in ["spring","watch","reed_gap","hoof","chalk_gap"]:
@@ -225,10 +225,10 @@ func fieldwork() -> void:
     Preview.setup(scene,4,false)
     j = r.journey
     r.arrive(j.sites.watch,0)
-    check(scene.hud.time_label("watch")=="~10.8 min","Show both the live search and the fee in the estimate")
+    check(scene.hud.time_label("watch")=="~14.8 min","Show both the live search and the fee in the estimate")
     j.day.minutes = j.day.LIMIT-6.
     r.interact()
-    check(r.action=="watch" and r.price("watch")==8,"Known cost before reading the prints")
+    check(r.action=="watch" and r.price("watch")==12,"Known cost before reading the prints")
     for i in 32: scene._process(.1)
     check(not j.day.ending.is_empty() and "watch" not in j.facts and "watch" not in j.learning.memory,
         "The deadline cancels a search before it gives a clue")
@@ -246,6 +246,7 @@ func amulet(role: int) -> void:
     var book = scene.hud.book
     key(KEY_J)
     check(book.tab_count()==4 and Route.Amulet.pages(r).is_empty(),"Keep the amulet hidden before the clasp")
+    check(j.learning.mana()==0 and "mana_control" not in j.learning.entries(j.facts),"Zero mana and no control before the witch")
     key(KEY_ESCAPE)
     r.travel(j.HOLLOW)
     r.arrive(j.sites.moss,4)
@@ -294,6 +295,7 @@ func amulet(role: int) -> void:
         check("amulet_"+npc in j.facts and j.day.minutes==before+Route.Amulet.book.contacts[npc].price,"One paid conversation with "+npc)
         check(Route.Amulet.use(r,npc,true)=="","No repeated charge")
     check("magic_sense" in j.learning.entries(j.facts) and "scroll_life_study" not in j.facts,"Independent lesson")
+    check(j.learning.mana()==2 and "mana_control" in j.learning.entries(j.facts),"The witch reveals mana")
     r.travel(j.HOLLOW)
     r.arrive(j.sites.spring,0)
     scene.refresh()
@@ -350,10 +352,11 @@ func training() -> void:
     j.witness("quiet_steps","Serah","")
     check(Lessons.quiet_limit(m)==12 and Lessons.quiet(m)==1,"Serah teaches once and opens advanced practice")
     for id in ["sword","tracking","magic_sense","parry","sneaking"]:
-        for n in 3:
+        for n in (2 if id=="sword" else 3):
             key(KEY_K)
             var row: int = book.items.find(id)
-            tap(book.position+Vector2(105,97+33*row))
+            if row>=book.ROWS: tap(book.position+Vector2(239,265))
+            tap(book.position+Vector2(105,97+33*(row%book.ROWS)))
             tap(book.position+book.BUTTON.get_center())
             check(e.visible and e.mode=="course" and e.course==id,"Open "+id+" on touch")
             if not e.visible: return
@@ -380,7 +383,8 @@ func training() -> void:
                 check(Lessons.wins(m,id)==n+1,"Manual mastery "+id)
             check(e.mode=="result" and j.day.minutes==before+Lessons.book.courses[id].fee,"One price "+id)
             press(0)
-    check(j.learning.sword==6 and Lessons.trail_xp(m)==6 and Lessons.parry(m)==3 and Route.Amulet.sense(m)==4,"Manual and automatic practice teach real skills")
+    check(not Lessons.begin(j,"sword",true) and not j.train_blade(),"No more marks this loop through Auto or combat")
+    check(j.learning.sword==2 and Lessons.trail_xp(m)==6 and Lessons.parry(m)==3 and Route.Amulet.sense(m)==4,"Manual and automatic practice teach real skills")
     check(Lessons.quiet(m)==7,"Manual and automatic practice teach quieter steps")
     check(not Lessons.begin(j,"tracking",true),"Training cap before Toren")
     check(j.tracking()==1 and not Lessons.ready(j),"No drill can discover the wet print")
@@ -692,7 +696,7 @@ func senses() -> void:
     check(Route.Sense.clock(j)==Vector2(5,9),"Advanced lesson lasts longer and recharges faster")
     r.travel(j.HOLLOW)
     r.arrive(j.sites.spring,0)
-    check(Route.Amulet.signal_site(r)=="","Keen Senses cannot grant magic")
+    check(Route.Amulet.signal_site(r)=="","Focus cannot grant magic")
     m.amulet_witch=true
     check(Route.Amulet.signal_site(r)=="spring" and "pulse_spring" not in m,"A magic trace does not complete the reading")
 
@@ -754,9 +758,40 @@ func wary_quarry() -> void:
         e.tick(.8)
         press(0)
 
+func skill_loops() -> void:
+    var j := Route.Journey.new()
+    j.learning.memory.passed_sword = 2
+    j.learning.memory.pack = true
+    for lap in 6:
+        j.facts.wear_amulet = true
+        j.day.bind_amulet()
+        j.witness("mill_done","Circuit","")
+        j.witness("mill_done","Circuit","")
+        if lap==0:
+            check(j.learning.mana()==0,"Studying the wheel alone reveals no mana")
+            j.learning.memory.amulet_witch=true
+        check(j.learning.mana()==mini(10,4+lap*2),"One circuit per loop to ten MP")
+        j.witness("shift","Shift","")
+        j.witness("slash","Lesson","")
+        check(Lessons.begin(j,"sword",true),"One Auto lesson after a shift")
+        Lessons.finish(j,true)
+        var before := j.day.minutes
+        check(not Lessons.begin(j,"sword",true) and before==j.day.minutes,"A capped Auto lesson costs nothing")
+        var guard := Route.Duel.new("sentry")
+        for tick in 900:
+            if guard.result!="" or j.day.hp==0: break
+            guard.step(1./60.,j)
+        if lap<2: check(j.day.hp==0,"Even Serah’s lesson cannot skip early defeats")
+        if lap==2: check(guard.result=="victory","A trained hero can win on the third loop")
+        check(j.learning.sword==2*(lap+1),"Watch, Auto and combat share two marks")
+        var next := Route.Journey.new()
+        next.learning = j.learning
+        j = next
+
 func run() -> void:
     root.add_child(scene)
     scene.set_process(false)
+    skill_loops()
     novice()
     gate_progression(0,30)
     gate_progression(1,120)

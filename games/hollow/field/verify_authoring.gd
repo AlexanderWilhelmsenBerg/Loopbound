@@ -86,7 +86,7 @@ func skills() -> void:
         check(entry.has("note") or entry.has_all(["ending","last"]),"Conversation outcome at "+site)
     for site in stone.readings:
         check(j.regions.has(site) and stone.readings[site].has_all(["title","note"]),"Pulse at "+site)
-    var limits := {"sword":12,"tracking":4,"fungi":4,"magic_sense":4,"parry":24,"hunting":12,"sneaking":12}
+    var limits := {"sword":12,"tracking":4,"fungi":4,"magic_sense":4,"mana_control":4,"parry":24,"hunting":12,"sneaking":12}
     var l := j.learning
     for id in limits:
         var skill := l.skill(id)
@@ -97,7 +97,7 @@ func skills() -> void:
         for i in (4 if id=="sword" else 5):
             check(not skill.get_string("stage_%d"%i).is_empty(),"Missing journal stage")
     check(l.definitions.size()==limits.size(),"One entity per skill")
-    l.add_sword(6)
+    l.sword=6
     check(l.rank("sword",{})=="Practised" and Route.Journey.new().learning.sword==0,"Shared definitions, independent progress")
 
 func valid_order(steps: Array) -> bool:

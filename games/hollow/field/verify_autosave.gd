@@ -166,7 +166,7 @@ func binding_and_combat() -> void:
     for i in 60:
         if game.route.action.is_empty(): break
         game._process(.05)
-    check("sentry" in j.facts and absf(j.day.minutes-before_watch-12.9)<.06,"Finish the watch exactly once")
+    check("sentry" in j.facts and absf(j.day.minutes-before_watch-17.9)<.06,"Finish the watch exactly once")
     key(KEY_E)
     tap(game.hud.method_box(2).get_center())
     game._process(2.1)
@@ -181,6 +181,7 @@ func binding_and_combat() -> void:
     var after := game.route.duel
     check(after and j.day.hp==2 and after.health==before.health and after.time==before.time and after.landed==before.landed,"Resume combat between blows")
     check(j.exchanges.sentry==2 and j.learning.sword==2 and j.day.minutes==time,"No practice or time duplication")
+    check(j.blade_remaining()==0 and not j.train_blade(),"Continue keeps the shared sword allowance")
     game._process(6.)
     resume()
     check(game.route.journey.day.hp==0 and game.route.journey.day.ending!="","Death survives exit")
@@ -193,6 +194,7 @@ func binding_and_combat() -> void:
     check(game.hud.Conversations.waking(j)=="crows" and "baskets" not in j.facts and "sentry" not in j.facts,
         "Dialogue memory survives Continue without completing the new encounter")
     check(j.learning.loops==1 and j.learning.sword==2 and j.learning.fungi==1 and j.day.hp==6,"Waking carries practice exactly once")
+    check(j.blade_remaining()==2,"Waking renews the allowance")
     check(j.day.anchored and game.route.point==oak and "pack" not in j.facts and j.current("rescue").id=="hide","Bound instead of orchard")
     for step in j.quests.rescue.steps:
         if step.id=="path_open": break
@@ -343,11 +345,15 @@ func amulet_memory() -> void:
     r.discoveries.wear_amulet = true
     r.arrive(r.journey.sites.witch,0)
     Route.Amulet.use(r,"witch",false)
+    # A prior build recorded the wheel in current facts alone.
+    r.journey.facts.mill_done=true
     Route.Amulet.use(r,"remove",true)
     var resumed := Route.new()
     check(store.store_game(r,"",Vector2.INF,false,0,[]) and store.load_game(resumed),"Continue after unfastening")
     check(resumed.journey.day.hp==0 and resumed.journey.day.ending==Route.Amulet.book.remove.ending,"No escaping a confirmed removal")
+    check(resumed.journey.learning.mana()==4,"Repair the current circuit on an older save")
     resumed.rewind()
+    check(resumed.journey.learning.mana()==4 and "mill_done" not in resumed.journey.facts,"Keep capacity but reset the wheel")
     check(resumed.journey.learning.score("magic_sense",{})==1 and "amulet_remove" in resumed.journey.learning.memory,"Retained focus after Continue")
     check(resumed.point==Route.SPAWN and resumed.journey.day.hp==6 and resumed.journey.day.minutes==0.,"Clasp restored once")
     DirAccess.remove_absolute(store.slot(store.generation))
@@ -366,6 +372,7 @@ func previous_swing() -> void:
     r.duel.strikes = 1
     r.duel.swinging = true
     r.duel.age = .7
+    r.duel.health = 9 # Pre-update sentry already in flight
     r.duel.span = 1.72
     r.duel.incoming = 2.15
     var resumed := Route.new()
@@ -403,7 +410,7 @@ func field_lessons() -> void:
     session.hits = 1
     var resumed := Route.new()
     var ok := store.store_game(r,"",Vector2.INF,false,0,[]) and store.load_game(resumed)
-    check(ok and resumed.journey.facts.get(Route.Lessons.SESSION)==session and resumed.journey.day.minutes==12.,"Keep the paid round, score and pattern")
+    check(ok and resumed.journey.facts.get(Route.Lessons.SESSION)==session and resumed.journey.day.minutes==18.,"Keep the paid round, score and pattern")
     if not ok: return
     var j := resumed.journey
     check("won_sentry" in j.learning.memory and "won_boar" not in j.learning.memory,"A legacy victory counts only for that opponent")
@@ -417,7 +424,7 @@ func field_lessons() -> void:
     check(ok and after.journey.facts.get(Route.Lessons.HUNT)==j.facts[Route.Lessons.HUNT],"Continue at the second fork")
     if ok:
         var restored := after.journey
-        check(hint!="" and Route.Lessons.read_tracks(restored)==hint and restored.day.minutes==18.,"Reading a restored sign is free")
+        check(hint!="" and Route.Lessons.read_tracks(restored)==hint and restored.day.minutes==24.,"Reading a restored sign is free")
         after.rewind()
         check(Route.Lessons.HUNT not in after.journey.facts and Route.Lessons.trail_xp(after.journey.learning.memory)==3,"Rewind keeps the route learned, not the current fork")
     for i in 2: DirAccess.remove_absolute(store.slot(store.generation-i))
@@ -452,7 +459,7 @@ func glade_hunt() -> void:
     Route.Hunt.move(r.journey)
     Route.Hunt.tick(r,.25)
     r=save_hunt(store,r,"stalk")
-    check(Route.Sense.clock(r.journey)==Vector2(0,9.5) and not Route.Sense.use(r.journey),"Continue does not reset Keen Senses cooldown")
+    check(Route.Sense.clock(r.journey)==Vector2(0,9.5) and not Route.Sense.use(r.journey),"Continue does not reset Focus cooldown")
     Route.Hunt.tick(r,.4)
     Route.Hunt.draw_bow(r.journey)
     Route.Hunt.tick(r,.62)

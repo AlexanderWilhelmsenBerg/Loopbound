@@ -6,7 +6,7 @@ const BOAR_RHYTHM := [1.72,1.18,FAST_CUT]
 # One entry per two sword marks. The span is already stored in battle saves.
 const GATE_RHYTHM := [
     {"seconds":4.50,"minutes":7}, {"seconds":3.25,"minutes":5},
-    {"seconds":3.04,"minutes":3}, {"seconds":1.80,"minutes":2},
+    {"seconds":3.04,"minutes":4}, {"seconds":1.80,"minutes":2},
     {"seconds":FAST_CUT,"minutes":1}
 ]
 const SENTRY := "sentry"
@@ -41,7 +41,7 @@ var guarding := false
 
 func _init(kind: String) -> void:
     foe = kind
-    maximum = {SENTRY:9,BOAR:5,"fox":3,"hare":1,BANDIT:16}[kind]
+    maximum = {SENTRY:13,BOAR:5,"fox":3,"hare":1,BANDIT:16}[kind]
     health = maximum
     if kind==BANDIT:
         incoming=.94
@@ -94,7 +94,7 @@ func hit(j: RefCounted, damage: int, words: String) -> void:
     var used: int = j.exchanges.get(foe,0)
     if used<(2 if foe in [SENTRY,BANDIT] else 4):
         j.exchanges[foe] = used+1
-        j.learning.add_sword(1)
+        j.train_blade()
     if health==0:
         result = "victory"
         var m: Dictionary = j.learning.memory
@@ -112,7 +112,10 @@ func begin_swing(j: RefCounted) -> void:
     if strikes==0:
         tier = j.learning.blade_tier()
         span = gate_span(j.learning.sword) if foe in [SENTRY,BANDIT] else BOAR_RHYTHM[tier]
-    power = "slash" in j.learning.memory and strikes%3==0 and stamina>=4
+    # At the gate even Serah's technique needs the footing of six marks.
+    # Use the encounter's locked tempo, never marks just won mid-swing.
+    var steady := foe!=SENTRY or span<=gate_span(6)
+    power = steady and "slash" in j.learning.memory and strikes%3==0 and stamina>=4
     # The saved span locks an exchange's pace even when the next contact
     # teaches another rank. Only Serah's advanced stance varies by swing.
     if tier==2: span = FAST_CUT*(1.38 if power else 1.)

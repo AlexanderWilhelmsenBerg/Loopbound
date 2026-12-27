@@ -155,20 +155,25 @@ func methods() -> Array:
         "pack": return ["Sword drill","Read clue","Tracking" if route.tracking()>0 else "","Back"]
         _:
             var taste := "+2 HP" if route.journey.learning.fungi==4 else "−2 HP"
-            return ["Inspect   4 min","Ink test   8 min","Taste  "+taste,"Back"]
+            var day := route.journey.day
+            return ["Inspect   %d min"%day.price("inspect"),"Ink test   %d min"%day.price("ink"),"Taste  "+taste,"Back"]
 
 func draw_pass(size: Vector2) -> void:
     var site := route.near()
     var skill := route.journey.learning
     var labels := methods()
     box(Rect2(size.x/2-274,size.y-112,548,106))
-    var words := "Observe both caps. Tasting takes 2 min and can end the loop."
-    if skill.fungi==4: words = "I know which cap to eat. Taste once per patch for 2 HP in 2 min."
+    var taste := route.journey.day.price("taste")
+    var words := "Observe both caps. Tasting takes %d min and can end the loop."%taste
+    if skill.fungi==4: words = "I know which cap to eat. Taste once per patch for 2 HP in %d min."%taste
     if site=="pass":
         var price := Route.Duel.gate_price(Route.Duel.gate_span(skill.sword))
-        words = "Sneak or cast for 5 min. Fight to the death  ·  %d min per cut."%price
-        if method==0: words="Wait for the creak. Move past him quietly or fight if caught.   ·   5 min"
-        if method==2: words = "No retreat. Win his weak bow. Each cut costs %d min plus fight time."%price
+        var crossing := route.price(site)
+        words = "Cast for %d min. Slip past while he shields his eyes."%crossing
+        if method==0: words="Wait for the creak. Move past him quietly or fight if caught.   ·   %d min"%crossing
+        if method==2:
+            words = "No retreat. Win his weak bow. Each cut costs %d min plus fight time."%price
+            if skill.sword<6: words = "Likely fatal. No retreat. Learn up to two marks per loop.   ·   %d min per cut"%price
         if method==1 and not route.can_cast(): words = route.pass_step().crossing.hint
     elif site=="boar":
         words = "The boar will charge. Fight automatically until victory or defeat."
@@ -267,21 +272,24 @@ func circle(p: Vector2, r: float, color: Color) -> void:
     draw_circle(p,r+1,GOLD)
     draw_circle(p,r,color)
 
-# MP remains a placeholder. Stamina is per exchange.
+# MP becomes visible when the witch teaches Magic Sense.
 const METERS := [
     ["HP",6,Color("e55259"),Color("ffae87"),["0110110","1111111","1111111","1111111","0111110","0011100","0001000"]],
-    ["MP",4,Color("5499ef"),Color("9de9ff"),["0001000","0011100","0111110","0111110","1111111","0111110","0011100"]],
+    ["MP",0,Color("5499ef"),Color("9de9ff"),["0001000","0011100","0111110","0111110","1111111","0111110","0011100"]],
     ["Stamina",10,Color("51bf91"),Color("bef386"),["0001111","0011110","0111100","1111110","0001100","0011000","0110000"]]
 ]
 
 func draw_status() -> void:
-    box(Rect2(12,12,174,83))
+    var mp := route.journey.learning.mana()
+    box(Rect2(12,12,174,83 if mp>0 else 69))
     draw_string(TITLE,Vector2(22,30),location(),HORIZONTAL_ALIGNMENT_LEFT,154,18,GOLD)
     text_at(Vector2(22,43),"%s %d/%d    Water %d" % [route.journey.learning.skill("tracking").get_entity_name(),route.tracking(),route.journey.learning.limit("tracking"),2 if "spring" in route.discoveries else 0],PAPER,10)
     draw_rect(Rect2(21,48,156,1),Color("527278"))
     for i in METERS.size():
         var stat: Array = METERS[i]
-        var y := 57+i*14
+        var maximum: int = mp if i==1 else stat[1]
+        if maximum==0: continue
+        var y := 57+(i-int(i==2 and mp==0))*14
         var glyph: Array = stat[4]
         for row in glyph.size():
             for col in 7:
@@ -289,14 +297,14 @@ func draw_status() -> void:
                     draw_rect(Rect2(22+col,y-3+row,1,1),stat[3] if row<3 else stat[2])
         text_at(Vector2(34,y+4),stat[0],PAPER,10)
         draw_rect(Rect2(79,y-4,64,9),Color("091224"))
-        var value: int = route.journey.day.hp if i==0 else stat[1]
-        var width := roundi(62.*value/stat[1])
+        var value: int = route.journey.day.hp if i==0 else maximum
+        var width := roundi(62.*value/maximum)
         draw_rect(Rect2(80,y-3,width,7),stat[2].darkened(.4))
         draw_rect(Rect2(80,y-3,width,5),stat[2])
         draw_rect(Rect2(80,y-3,width,1),stat[3])
         for x in [95,111,126]:
             draw_rect(Rect2(x,y-3,1,7),Color("0d183951"))
-        centered(Vector2(162,y+4),"%d/%d" % [value,stat[1]],PAPER,10)
+        centered(Vector2(162,y+4),"%d/%d" % [value,maximum],PAPER,10)
 
 func time_label(site: String) -> String:
     var fee := route.price(site)

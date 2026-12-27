@@ -116,7 +116,9 @@ static func combat(c: Node2D, size: Vector2) -> void:
         c.centered(Vector2(mid,82),d.feedback,PALE,13)
     var y := size.y-49
     c.box(Rect2(mid-181,y,362,37))
-    c.text_at(Vector2(mid-167,y+23),"Swordsmanship   %d / 12"%j.learning.sword,GOLD,12)
+    var cap: int = j.learning.limit("sword")
+    c.text_at(Vector2(mid-167,y+16),"Swordsmanship   %d / %d"%[j.learning.sword,cap],GOLD,12)
+    meter(c,Vector2(mid-167,y+23),float(j.learning.sword)/cap,GOLD,143)
     c.draw_rect(Rect2(mid-8,y+8,1,21),Color("48636c"))
     var move := "Ready"
     if d.result!="": move = "More guards!" if d.foe==Duel.BANDIT else "Victory"

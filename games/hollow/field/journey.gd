@@ -349,9 +349,24 @@ func offers() -> Dictionary:
     Life.opportunities(self,result)
     return result
 
+const BLADE_PER_LOOP := 2
+
+func blade_remaining() -> int:
+    var cap := learning.limit("sword") if "slash" in learning.memory else 8
+    return maxi(0,mini(cap-learning.sword,BLADE_PER_LOOP-int(exchanges.get("blade",0))))
+
+func train_blade() -> bool:
+    if blade_remaining()==0: return false
+    exchanges.blade = int(exchanges.get("blade",0))+1
+    learning.sword+=1
+    learning.progress("sword",learning.sword)
+    return true
+
 func witness(id: String, heading: String, note: String) -> void:
     learning.witness(id,facts)
     if not facts.has(id):
+        if id=="shift": train_blade()
+        if id=="mill_done": learning.study_circuit()
         if id=="wear_amulet": day.bind_amulet()
         logbook.push_front({"id":id,"title":heading,"note":note,"place":areas[area].name})
     facts[id] = true

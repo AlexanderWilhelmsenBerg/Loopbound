@@ -53,7 +53,7 @@ static func talk(j: RefCounted) -> String:
     if not j.day.spend(STUDY): return ""
     m[key] = true
     j.witness(key,"Toren’s lesson",reply)
-    j.learning.report("Keen Senses improved" if key=="toren_master" else "Keen Senses learned")
+    j.learning.report("Focus improved" if key=="toren_master" else "Focus learned")
     return reply
 
 static func parry_limit(m: Dictionary) -> int:
@@ -94,7 +94,7 @@ static func at_limit(j: RefCounted, id: String) -> bool:
     var l = j.learning
     var m: Dictionary = l.memory
     match id:
-        "sword": return l.sword>=(12 if "slash" in m else 8)
+        "sword": return j.blade_remaining()==0
         "tracking": return trail_xp(m)>=trail_limit(m)
         "parry": return parry(m)>=parry_limit(m)
         "sneaking": return quiet(m)>=quiet_limit(m)
@@ -106,9 +106,13 @@ static func advice(j: RefCounted, id: String) -> String:
     match id:
         "sneaking":
             if "quiet_steps" not in m: return "Ask Serah about footwork at Bellhollow’s watch yard."
-            if "toren" in m: return "Keen Senses reveals sight lines. Keep your steps outside earshot."
+            if "toren" in m: return "Focus reveals sight lines. Keep your steps outside earshot."
             return "Crouch for quieter steps. The watch can still see you."
-        "sword": return "Serah can teach Power Slash in the watch yard." if "slash" not in m else "Serah’s course is complete."
+        "sword":
+            if j.learning.sword>=8 and "slash" not in m: return "Learn Power Slash from Serah to train past eight marks."
+            if j.learning.sword>=j.learning.limit(id): return "The course is complete."
+            if j.blade_remaining()==0: return "Two marks earned. I can learn more next loop."
+            return "One mark per lesson or hit. %d left this loop."%j.blade_remaining()
         "tracking":
             if "toren" not in m: return "Find Toren at Bellhollow’s market board."
             if "toren_master" not in m and "quarry_seen" in m: return "Return to Toren for the advanced lesson."
@@ -144,7 +148,7 @@ static func finish(j: RefCounted, auto_run := false) -> String:
         match id:
             "sword":
                 l.drills+=1
-                l.add_sword(2)
+                j.train_blade()
                 message = "Swordsmanship   %d / 12"%l.sword
             "tracking":
                 add_trail(m,2)

@@ -51,7 +51,7 @@
 					},
 					"training": {
 						"type": "string",
-						"value": "Drill at the pack or gain practice each time a blow lands."
+						"value": "Two marks per loop. Power Slash needs six at the gate."
 					}
 				}
 			},
@@ -258,6 +258,25 @@
 					"stage_3": {"type":"string","value":"My crouched steps carry less on loose paths."},
 					"stage_4": {"type":"string","value":"I can move quickly and quietly behind the watch."}
 				}
+			},
+			{
+				"_category_id": "1",
+				"_icon_color": "ffffff00",
+				"_id": "19",
+				"_index": 7,
+				"_name": "Mana Control",
+				"_property_overrides": {
+					"key": {"type":"string","value":"mana_control"},
+					"limit": {"type":"int","value":4},
+					"practised": {"type":"int","value":2},
+					"training": {"type":"string","value":"Ask the miller about the wheel. Trace a full circuit at the Old Mill."},
+					"mastered": {"type":"string","value":"Even when the wheel stops, I can keep the current turning."},
+					"stage_0": {"type":"string","value":"I can feel mana slipping through my fingers."},
+					"stage_1": {"type":"string","value":"The mill taught me where to let the current turn."},
+					"stage_2": {"type":"string","value":"Each breath draws the current back."},
+					"stage_3": {"type":"string","value":"I can hold the current through a missed beat."},
+					"stage_4": {"type":"string","value":"The current turns as steadily as my pulse."}
+				}
 			}
 		],
 		"_properties": [
@@ -335,7 +354,7 @@
 	},
 	"_id_generator": {
 		"_ids_by_context": {
-			"default": 16
+			"default": 20
 		}
 	},
 	"_version": 1

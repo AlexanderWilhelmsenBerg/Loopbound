@@ -1,10 +1,10 @@
 {
   "courses": {
-    "sneaking": {"name":"Quiet steps", "fee":10, "guide":"Tap moss or flat stone when the footprints pass between the lines."},
-    "sword": {"name":"Measure", "fee":30, "guide":"Strike when the swinging sack passes between the two stakes.", "action":"Cut"},
-    "tracking": {"name":"The broken trail", "fee":12, "guide":"Match the damaged horseshoe. Look for the missing piece."},
-    "magic_sense": {"name":"Two heartbeats", "fee":8, "guide":"Tap as the slow green ring meets the gold circle. Ignore the quick beat.", "action":"Listen"},
-    "parry": {"name":"Turn the point", "fee":20, "guide":"Turn the spear aside as its point enters the two stakes.", "action":"Parry"}
+    "sneaking": {"name":"Quiet steps", "fee":15, "guide":"Tap moss or flat stone when the footprints pass between the lines."},
+    "sword": {"name":"Measure", "fee":45, "guide":"Strike when the swinging sack passes between the two stakes.", "action":"Cut"},
+    "tracking": {"name":"The broken trail", "fee":18, "guide":"Match the damaged horseshoe. Look for the missing piece."},
+    "magic_sense": {"name":"Two heartbeats", "fee":12, "guide":"Tap as the slow green ring meets the gold circle. Ignore the quick beat.", "action":"Listen"},
+    "parry": {"name":"Turn the point", "fee":30, "guide":"Turn the spear aside as its point enters the two stakes.", "action":"Parry"}
   },
   "alarm": {
     "caught":"Caught by the watch",
@@ -15,8 +15,8 @@
     "shot":"I shot from cover at %d m. I held the weak bow high to allow for the drop."
   },
   "toren": {
-    "intro":"Breathe out. Tap Keen Senses. For three seconds, tracks shine and you’ll see where eyes can reach. Give it twelve seconds to rest.",
-    "return":"You found the glade. Follow one breath longer. Keen Senses lasts five seconds now and needs nine to rest. Watch the ears before you step.",
+    "intro":"Breathe out. Tap Focus. For three seconds, tracks shine and you’ll see where eyes can reach. Give it twelve seconds to rest.",
+    "return":"You found the glade. Follow one breath longer. Focus lasts five seconds now and needs nine to rest. Watch the ears before you step.",
     "ready":"Follow the prints southwest of the pack. If a trail doubles back, remember which exit fooled you. The same animal takes the same turns.",
     "locked":"Compare the camp and spring prints. Pass The broken trail in Skills. Then look southwest of the pack."
   },

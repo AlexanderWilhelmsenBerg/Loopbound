@@ -306,6 +306,15 @@ func draw_map_marks(area: String, here: bool) -> void:
                 draw_colored_polygon(PackedVector2Array([pos+Vector2.UP*w,pos+Vector2.LEFT*w,
                     pos+Vector2.DOWN*w,pos+Vector2.RIGHT*w]),INK if w==5 else Color("ffe385"))
 
+func progress_bar(at: Vector2, width: int, value: int, full: int) -> void:
+    draw_rect(Rect2(at-Vector2.ONE,Vector2(width+2,9)),INK)
+    draw_rect(Rect2(at,Vector2(width,7)),Color("b89568"))
+    var fill := roundi(float(width)*value/full)
+    if fill>0:
+        draw_rect(Rect2(at,Vector2(fill,7)),GREEN)
+        draw_rect(Rect2(at,Vector2(fill,2)),Color("699765"))
+        draw_rect(Rect2(at+Vector2(fill-1,0),Vector2(1,7)),GOLD)
+
 func skill_page(id: String) -> void:
     var j := route.journey
     var learning := j.learning
@@ -339,6 +348,9 @@ func skill_page(id: String) -> void:
         stage=floori(count/3.)
         ink(Vector2(449,123),"Quiet steps",TITLE,22,GREEN,218,true)
         next = Route.Lessons.advice(j,id)
+    elif id=="mana_control":
+        ink(Vector2(448,126),"%d MP   ·   +2 each rank"%learning.mana(),TITLE,20,GREEN,218,true)
+        if "mill_done" in j.facts: next = "I’ve traced this circuit. Study the mill again next loop."
     elif id=="magic_sense":
         seal(Vector2(448,119))
     elif id=="fungi":
@@ -364,9 +376,8 @@ func skill_page(id: String) -> void:
             draw_line(Vector2(421,130),Vector2(483,99),[INK,GREEN,GOLD][[7,4,2].find(width)],width)
         draw_line(Vector2(426,115),Vector2(437,135),RED,5)
         draw_circle(Vector2(418,132),4,RED)
-        stage = 3 if "slash" in learning.memory else tier
-        if count>=8:
-            next = "Train with Serah to learn a finishing cut." if "slash" not in learning.memory else "The boar falls in one blow. The sentry can teach me two."
+        stage = 3 if "slash" in learning.memory and count>=6 else tier
+        next = Route.Lessons.advice(j,id)
     if count==total and id!="tracking": next = skill.get_string("mastered")
     if id=="tracking" and j.revealed("chalk_gap"): next = skill.get_string("mastered")
     if Route.Lessons.eligible(j,id):
@@ -376,7 +387,7 @@ func skill_page(id: String) -> void:
             if Route.Sense.learned(j):
                 var span := Route.Sense.duration(j)
                 var timing := "%ds   ·   %ds rest"%[span.x,span.y]
-                ink(Vector2(448,185),"Keen Senses   "+timing,TITLE,15,GREEN,225,true)
+                ink(Vector2(448,185),"Focus   "+timing,TITLE,15,GREEN,225,true)
             next = Route.Lessons.advice(j,id) if count>=2 else next
         else:
             paragraph(155,skill.get_string("stage_%d"%stage),INK,35)
@@ -438,13 +449,7 @@ func _draw() -> void:
             var id: String = items[i]
             var value := j.learning.score(id,j.facts)
             var full: int = j.learning.limit(id)
-            var x := 198
-            if id=="parry":
-                full = 12
-                value = ceili(value*.5)
-            for k in full:
-                var w := floori(60./full)
-                draw_rect(Rect2(x+w*k,y+13,w-1,6),GREEN if k<value else Color("ac855b"))
+            progress_bar(Vector2(193,y+11),70,value,full)
         if i!=first+ROWS-1: draw_line(Vector2(41,y+32),Vector2(268,y+32),Color("86492655"))
     if tab==4:
         if items.size()<=4:
@@ -532,6 +537,7 @@ func _draw() -> void:
     elif tab==3:
         label = "%s    •    %d / %d" % [j.learning.rank(item,j.facts),j.learning.score(item,j.facts),j.learning.limit(item)]
         skill_page(item)
+        progress_bar(Vector2(338,84),221,j.learning.score(item,j.facts),j.learning.limit(item))
         if Route.Lessons.eligible(j,item): button("Train" if route.action=="" else "Finish action",route.action=="")
     elif tab==4:
         label = item.label
@@ -549,7 +555,7 @@ func _draw() -> void:
         paragraph(119,item.note,INK,82)
     ink(Vector2(448,43),label,BODY,13,MUTED,213,true)
     ink(Vector2(448,74),title_of(item) if trial.is_empty() else trial.prompt,TITLE,25,RED,231,true)
-    rule(336,85,225)
+    if tab!=3: rule(336,85,225)
     var controls := "Tap a tab or entry" if touch else "← →  Tabs     ↑ ↓  Select     E  Choose"
     if tab==3: controls = "Tap a skill to read" if touch else "↑ ↓  Select     E  Train    Esc  Close"
     if tab==4 and confirming: controls = "Close the book to cancel" if touch else "Esc  Cancel      E  Confirm"

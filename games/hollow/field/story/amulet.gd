@@ -62,7 +62,7 @@ static func pages(r: RefCounted) -> Array:
         if LESSON in memory:
             help = "I can listen through the stone now. I can still ask about its history when I stand near someone."
             if Sense.learned(j):
-                help = "With Keen Senses I see a green diamond above the closest current I can feel. I can listen to it through the stone."
+                help = "With Focus I see a green diamond above the closest current I can feel. I can listen to it through the stone."
         elif "amulet_maren" in memory: help = "Maren heard two pulses. She told me to seek the woman in the clearing."
         entries.append({"title":"Seek help","note":help,"label":"A QUESTION"})
     if LESSON in memory:

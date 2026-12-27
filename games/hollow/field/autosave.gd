@@ -170,6 +170,16 @@ func restore(r: Route, data: Dictionary) -> bool:
             j.learning.memory["won_"+foe] = true
     j.tracked = data.tracked
     j.exchanges = data.exchanges
+    # Pre-allowance saves have individual encounter counts but no drill ledger.
+    if "blade" not in j.exchanges:
+        var earned := int("shift" in j.facts)
+        for foe in ["sentry","bandit","boar","hare","fox"]:
+            earned+=int(j.exchanges.get(foe,0))
+        j.exchanges.blade = clampi(earned,0,j.BLADE_PER_LOOP)
+    if j.exchanges.blade not in range(j.BLADE_PER_LOOP+1): return false
+    if "mill_done" in j.facts and "mana_control" not in j.learning.memory:
+        j.learning.memory.mana_control = 1
+    if j.learning.memory.get("mana_control",0) not in range(5): return false
     j.clasp = data.clasp
     j.day.anchored = j.bound()
     if not Route.Lessons.valid_session(j,data.action) or not Route.Hunt.valid(j,data.fight): return false

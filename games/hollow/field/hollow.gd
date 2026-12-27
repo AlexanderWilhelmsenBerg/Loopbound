@@ -18,6 +18,9 @@ var guard_turn := preload("res://field/guard_turn.gd").sheet()
 var village: Architecture
 var stage: Architecture
 const VILLAGERS := preload("res://field/residents/villagers.png")
+const NEIGHBOURS := preload("res://field/residents/neighbours.png")
+const NEIGHBOUR_ROW := {"serah":0,"maren":1,"poll":2,"sema":3,"bess":4,"orren":5,
+    "patient":6,"yew":6,"miller":7,"quarryman":8,"watchkeeper":9,"toren":10,"witch":11}
 const RESIDENTS := ["nell","tavi","ada","ivo","rue","garran"]
 var street_walks: Texture2D
 const PEOPLE_SHEET := preload("res://field/places/people.png")
@@ -476,8 +479,8 @@ func draw_people(front: bool) -> void:
             var index: int = RESIDENTS.find(site) if site in RESIDENTS else RESIDENTS.size()+CAST[site]-CAST.baker
             var cell := Vector2((index%4)*8+pose.frame,floori(index/4.)*8+pose.heading)
             companion(at,street_walks,Rect2(cell*64,Vector2(64,64)),Vector2(32,56),canvas)
-        elif site=="toren":
-            resident(at,CAST.trapper,ROADFOLK,canvas)
+        elif site in NEIGHBOUR_ROW:
+            resident(at,NEIGHBOUR_ROW[site],NEIGHBOURS,canvas)
         elif route.watch and site in route.watch.posts:
             if route.duel: continue
             var guard: Dictionary = route.watch.posts[site]
@@ -919,8 +922,11 @@ func draw_actor() -> void:
     var role := route.journey.player
     var texture: Texture2D = Actor.FIELD[role]
     var beat := route.ritual()
+    var progress := 0.
     if beat!="":
-        region = Rect2(Vector2(Motion.cell(0,4))*64,Vector2(64,64))
+        progress=route.action_time/float(Route.RITUAL[beat])
+        texture = Pendant.CLASP
+        region = Rect2(64*Pendant.pose(beat=="wear_amulet",progress),64*role,64,64)
     elif route.crouched():
         texture = Actor.ACTIONS[role]
         var frame := int(route.watch.stride/2.8)%16 if route.watch.stepping else 0
@@ -944,16 +950,11 @@ func draw_actor() -> void:
         var wide := roundi(size*sqrt(1-j*j/30.0))
         avatar.draw_rect(Rect2(-wide,j+1,wide*2,1),shade)
     lighting.cast_shadows(avatar,Vector2.ZERO,avatar.position,texture,region,Vector2(32,56))
-    if beat!="":
-        Pendant.act(avatar,texture,region,beat=="wear_amulet",route.action_time/float(Route.RITUAL[beat]))
-        return
-    if role==1 and route.performing():
+    if beat=="" and role==1 and route.performing():
         rummage(texture,region)
         return
     avatar.draw_texture_rect_region(texture,Rect2(-32,-56,64,64),region)
-    if route.journey.bound() and route.action=="":
-        if waking>0. and route.heading==4: Pendant.jewel(avatar,Vector2(0,-22),waking*.54)
-        else: Pendant.worn(avatar,route.heading,elapsed)
+    if beat!="": Pendant.glimmer(avatar,beat=="wear_amulet",progress)
 
 func flame(p: Vector2, scale_px: float) -> void:
     var frame := floorf(elapsed*14)

@@ -52,7 +52,9 @@ func entries(facts: Dictionary) -> Array:
     if tracking(facts)>0: result.append("tracking")
     if knows("patrol",facts) or knows("quiet_steps",facts) or Lessons.quiet(memory)>0: result.append("sneaking")
     if fungi>0: result.append("fungi")
-    if Amulet.sense(memory)>0: result.append("magic_sense")
+    if Amulet.sense(memory)>0:
+        result.append("magic_sense")
+        result.append("mana_control")
     if Lessons.veteran(memory): result.append("parry")
     if "quarry_seen" in memory or "found_bow" in memory: result.append("hunting")
     return result
@@ -66,16 +68,20 @@ func score(id: String, facts: Dictionary) -> int:
     if id=="sneaking": return Lessons.quiet(memory)
     if id=="fungi": return fungi
     if id=="magic_sense": return Amulet.sense(memory)
+    if id=="mana_control": return int(memory.get("mana_control",0))
     if id=="parry": return Lessons.parry(memory)
     if id=="hunting": return Hunt.mark(memory)
     return sword
 
-func add_sword(amount: int) -> bool:
-    var next := mini(limit("sword") if "slash" in memory else 8,sword+amount)
-    if next<=sword: return false
-    sword = next
-    progress("sword",sword)
-    return true
+func mana() -> int:
+    if Amulet.sense(memory)==0: return 0
+    return 2+2*int(memory.get("mana_control",0))
+
+func study_circuit() -> void:
+    var rank := int(memory.get("mana_control",0))
+    if rank>=limit("mana_control"): return
+    memory.mana_control = rank+1
+    if mana()>0: progress("mana_control",rank+1)
 
 func examine(id: String) -> void:
     if id in memory: return
@@ -97,7 +103,6 @@ func witness(id: String, facts: Dictionary) -> void:
         if id=="quiet_steps":
             Lessons.teach_steps(memory,1)
             progress("sneaking",Lessons.quiet(memory))
-        if id=="shift": add_sword(4)
         if id=="slash": report("Power Slash learned")
 
 func blade_tier() -> int:

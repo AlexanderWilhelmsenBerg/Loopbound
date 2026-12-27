@@ -9,20 +9,20 @@ const MAX_HP := 6
 # Minutes charged on completion and seconds of visible investigation.
 # The world clock still runs while the hero examines the evidence.
 const SEARCH := {
-    "search_hedgerow":[7,2.6], "old_stile":[5,2.0], "read_creek_trail":[8,3.0],
-    "drop":[6,2.4], "search_hollow":[10,3.2], "pack":[12,4.0],
-    "watch":[8,2.8], "sentry":[10,3.0], "hoof":[9,3.0], "patrol":[12,3.5],
-    "orders":[20,4.5], "manifest":[8,2.8], "cargo":[10,3.2], "cookfire":[5,2.0],
-    "briar_post":[4,1.8], "pool":[6,2.2], "charcoal_sign":[8,2.8], "bram":[7,2.5],
-    "screening":[12,3.0], "authorization":[18,4.0], "scroll_manaFusion_lead":[12,3.5]
+    "search_hedgerow":[11,2.6], "old_stile":[8,2.0], "read_creek_trail":[12,3.0],
+    "drop":[9,2.4], "search_hollow":[15,3.2], "pack":[18,4.0],
+    "watch":[12,2.8], "sentry":[15,3.0], "hoof":[14,3.0], "patrol":[18,3.5],
+    "orders":[30,4.5], "manifest":[12,2.8], "cargo":[15,3.2], "cookfire":[8,2.0],
+    "briar_post":[6,1.8], "pool":[9,2.2], "charcoal_sign":[12,2.8], "bram":[11,2.5],
+    "screening":[18,3.0], "authorization":[27,4.0], "scroll_manaFusion_lead":[18,3.5]
 }
-const WORK := {"revisit":15,"drill":30,"inspect":4,"ink":8,"taste":2,"spring":3,"reed_gap":5,"chalk_gap":5,
-    "shift":45,"show_form":10,"slash":15,"test_cap":10,"birch":5,"inkcap":3,
-    "path_open":5,"chest":3,"thorns":5,"altar":8,"join":10,"hold":10,"release":10,
-    "repair":4,"market":3,"harvest":6,"tavern":8,"lookout_hand":5,"teamster":6,"captain":8,
-    "oak":4,"lookout":5,"copy_lock":10,"counterstroke":8,"glyph_copy":10,"glyph_foundation":15,
-    "scroll_life_study":8,"scroll_magitek_study":10,"scroll_transmutation_study":8,
-    "scroll_manaControl_study":10,"scroll_evocation_study":8,"scroll_manaFusion_study":12}
+const WORK := {"revisit":15,"drill":45,"inspect":6,"ink":12,"taste":3,"spring":5,"reed_gap":8,"chalk_gap":8,
+    "shift":68,"show_form":15,"slash":23,"test_cap":15,"birch":8,"inkcap":5,
+    "path_open":8,"chest":5,"thorns":8,"altar":12,"join":15,"hold":15,"release":15,
+    "repair":6,"market":5,"harvest":9,"tavern":12,"lookout_hand":8,"teamster":9,"captain":12,
+    "oak":6,"lookout":8,"copy_lock":15,"counterstroke":12,"glyph_copy":15,"glyph_foundation":23,
+    "scroll_life_study":12,"scroll_magitek_study":15,"scroll_transmutation_study":12,
+    "scroll_manaControl_study":15,"scroll_evocation_study":12,"scroll_manaFusion_study":18}
 
 static func duration(id: String) -> float:
     return SEARCH[id][1] if id in SEARCH else 0.
@@ -55,4 +55,4 @@ func phase() -> float:
     return fposmod(START+minutes,DAY)/DAY
 
 func price(id: String) -> int:
-    return SEARCH[id][0] if id in SEARCH else WORK.get(id,1)
+    return SEARCH[id][0] if id in SEARCH else WORK.get(id,5)
