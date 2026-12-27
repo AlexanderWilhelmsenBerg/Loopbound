@@ -4,6 +4,7 @@ extends RefCounted
 # Only immutable definitions are shared. All earned progress is per save.
 static var definitions := {}
 const Amulet := preload("res://field/story/amulet.gd")
+const Lessons := preload("res://field/practice/lessons.gd")
 const SIGNS := ["old_stile","pack","spring","watch","hoof"]
 const WOODS := ["reed_gap","chalk_gap","thorns"]
 const CAPS := ["birch","test_cap","inkcap"]
@@ -50,6 +51,7 @@ func entries(facts: Dictionary) -> Array:
     if tracking(facts)>0: result.append("tracking")
     if fungi>0: result.append("fungi")
     if Amulet.sense(memory)>0: result.append("magic_sense")
+    if Lessons.veteran(memory): result.append("parry")
     return result
 
 func report(line: String) -> void:
@@ -60,6 +62,7 @@ func score(id: String, facts: Dictionary) -> int:
     if id=="tracking": return tracking(facts)
     if id=="fungi": return fungi
     if id=="magic_sense": return Amulet.sense(memory)
+    if id=="parry": return Lessons.parry(memory)
     return sword
 
 func add_sword(amount: int) -> bool:
@@ -93,6 +96,12 @@ func blade_tier() -> int:
     return 2 if sword>=8 else (1 if sword>=4 else 0)
 
 func rank(id: String, facts: Dictionary) -> String:
+    if id=="parry":
+        var points := Lessons.parry(memory)
+        if points>=24: return "Grandmaster"
+        if points>=16: return "Master"
+        if points>=6: return "Intermediate"
+        return "Beginner"
     if score(id,facts)>=limit(id): return "Intermediate"
     if score(id,facts)>=skill(id).get_integer("practised"): return "Practised"
     return "Beginner"

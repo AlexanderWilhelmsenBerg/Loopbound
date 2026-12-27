@@ -95,9 +95,17 @@ Press **K** or open **J → Skills**. Entries appear as your character finds a w
 
 | Skill | First practice | What changes |
 | --- | --- | --- |
-| Swordsmanship | Search the pack. Return for two half-hour drills or fight the boar on the trail south. | At the gate a plain cut starts at 4.50 seconds and drops to 0.86 by eight marks. Damage rises from one to three. At four marks the hero can parry if ready for an incoming blow. The sentry teaches up to two marks per loop and the boar up to four. New timing takes effect in the next fight. Serah’s course teaches Power Slash and opens the final four marks. |
+| Swordsmanship | Search the pack. Practise timing with the swinging sack or fight the boar on the trail south. | At the gate a plain cut starts at 4.50 seconds and drops to 0.86 by eight marks. Damage rises from one to three. The sentry teaches up to two marks per loop and the boar up to four. New timing takes effect in the next fight. Serah’s course teaches Power Slash and opens the final four marks. |
 | Tracking | Search the Old Stile for the first rank. To reach rank 2, find both the ash print at camp and the wet one at Cold Spring. Read the boots by the bridge. | Boot marks and broken twigs lead to the thorn passage and the reeds. Follow the split hoof in Willow Mere to read the chalk trail. Knowing a trail survives a reset. Supplies and quest finds must be collected again. |
 | Mycology | Look west of the pack and beside the fallen birch at the river fork. Inspect, make an ink test or risk a taste. Sema’s lessons also count. | Grey silhouettes gain spots, colour and gills. Each new observation counts once. At three marks, Sema’s specimens take one minute to gather. At four, a taste restores two HP once per patch per loop. Earlier tastes cost two HP and can be fatal. |
+| Magic Sense | Show the amulet to the witch. Follow the slow pulse or read a new current. | Each rank increases the range of detection. Each location still has its own discovery. |
+| Parry | Beat the sentry or boar. Train against a spear. | Against a foe you have beaten, a successful automatic parry prevents the hit and triggers a riposte. The chance rises to 12.5% at six marks, then to 49% at 24. Show Serah your form to pass six and learn Power Slash to pass 16. |
+
+**Practise on a phone.** After binding the amulet, open **Journal → Skills**, tap a discovered skill and choose **Train**. Hit two of three targets in two separate lessons to unlock **Auto** for that drill. Each tap of Auto buys one completed lesson at the regular price. Timed drills offer **Slow down**. The clock continues while you play. Continue restores a paid round and the same clue at a fork.
+
+**Find Hazel Glade.** Speak to Toren by the market board in Bellhollow. Compare the prints at the abandoned pack and Cold Spring for Tracking 2, then pass **The broken trail** once. These steps work in any order. Head southwest from the pack and examine the bent hazel. Choose boar, hare or fox. Tap **Track** for a clue or pick one of three paths. Faint tracks can mislead you. A wrong path sends you back to the entrance, where you can try again. The eight forks lead to a clearing. Tap the grass to move or **Look closer** to read the animal’s sign, then return to Toren for the advanced lesson.
+
+See [practice costs, teacher limits and trail rewards](field-systems.md#training-and-the-hidden-hunt).
 
 [Watch the witch, the market, a camp patrol and a search](../../art-previews/hollow/field/roadfolk/Watch.mp4). On a phone, press the visible pad in the direction you want to move, or drag elsewhere on the left. The first movement happens on the first input frame. A full push keeps the lean into the run and reaches the first footfall in four movement ticks.
 
@@ -105,7 +113,7 @@ The prompt estimates the total game minutes for an investigation, including the 
 
 A loop opens at ten in the morning and lasts 48 game hours. One real second advances one game minute, including time spent reading or making choices. Tasks charge their displayed minutes on completion and sword moves at commitment. Ordinary area changes take 15 extra minutes. Crossing the west gate adds five. Running out of time cancels unfinished work. Judge the hour from the direction of the shadows, sunset and moonlight. From loop four a sun or crescent moves along a two-day line. The orange sections are daylight.
 
-Choose **Fight** to commit to automatic battle until victory or defeat. **Sneak past** and **Evocation** remain separate options at the gate. Your hero cuts, defends when trained and uses Power Slash once learned. A plain cut at the gate costs 7, 5, 3, 2 or 1 game minutes at 0, 2, 4, 6 or 8 marks respectively. The boar keeps its one-minute cut price. Power Slash costs two minutes. The field clock also advances during the encounter. The sentry strikes every four seconds. The boar charges every 3.45. Each unblocked hit takes two of your six HP. MP is still a placeholder.
+Choose **Fight** to commit to automatic battle until victory or defeat. **Sneak past** and **Evocation** remain separate options at the gate. Your hero cuts, can parry familiar foes and uses Power Slash once learned. A plain cut at the gate costs 7, 5, 3, 2 or 1 game minutes at 0, 2, 4, 6 or 8 marks respectively. The boar keeps its one-minute cut price. Power Slash costs two minutes. The field clock also advances during the encounter. After the introduction the sentry strikes at 1.10, 6.55 and 12 seconds. The boar charges at 1.45, 5.90 and 10.35 seconds. Each unblocked hit takes two of your six HP. MP is still a placeholder.
 
 ### Try both versions of Kestrel
 
@@ -185,7 +193,7 @@ The game reads these graphs once. It selects the first unwitnessed objective fro
 
 ### Skills in Pandora
 
-Open **Pandora → Skills**. The journal reads the entity name, training advice, milestones, and stage descriptions from `data.pandora`. The stable keys are `sword`, `tracking`, `fungi` and `magic_sense`. Changing a cap requires updating the corresponding combat or discovery rules and tests. Sword stages are the three blade tiers and Power Slash. Tracking stage 0 is the orchard lesson, followed by the four Hollow ranks. Mycology uses the recognition count. Magic Sense counts the witch's lesson and distinct readings up to four. Each playthrough stores progress separately. Keep the generated category ID file alongside the database.
+Open **Pandora → Skills**. The journal reads the entity name, training advice, milestones, and stage descriptions from `data.pandora`. The stable keys are `sword`, `tracking`, `fungi`, `magic_sense` and `parry`. Changing a cap requires updating the corresponding combat or discovery rules and tests. Sword stages are the three blade tiers and Power Slash. Tracking stage 0 is the orchard lesson, followed by the four Hollow ranks. Mycology uses the recognition count. Magic Sense counts the witch’s lesson, completed drills and distinct readings up to four. Parry unlocks after a victory. Edit drill fees, instructions, Toren’s dialogue and quarry paths in [lessons.json](field/practice/lessons.json). Each animal needs eight choices indexed from zero for the left path. Each playthrough stores progress separately. Keep the generated category ID file alongside the database.
 
 ### Dialogue in the field
 

@@ -179,7 +179,7 @@ func binding_and_combat() -> void:
     resume()
     j = game.route.journey
     var after := game.route.duel
-    check(after and j.day.hp==4 and after.health==before.health and after.time==before.time and after.landed==before.landed,"Resume combat between blows")
+    check(after and j.day.hp==2 and after.health==before.health and after.time==before.time and after.landed==before.landed,"Resume combat between blows")
     check(j.exchanges.sentry==2 and j.learning.sword==2 and j.day.minutes==time,"No practice or time duplication")
     game._process(6.)
     resume()
@@ -374,7 +374,46 @@ func previous_swing() -> void:
             "Show a legacy 2.85-second thrust even before the new four-second interval")
     DirAccess.remove_absolute(store.slot(store.generation))
 
+func field_lessons() -> void:
+    var store := Save.new(prefix+"-trail")
+    var r := Route.new()
+    r.travel(r.journey.HOLLOW)
+    r.arrive(Route.Lessons.MOUTH,0)
+    r.journey.clasp = Route.SPAWN
+    r.journey.day.bind_amulet()
+    r.discoveries.wear_amulet = true
+    var m := r.journey.learning.memory
+    m.toren = true
+    m.pack = true
+    m.spring = true
+    m.passed_tracking = 1
+    r.journey.facts.sentry_defeated = true
+    check(Route.Lessons.begin(r.journey,"tracking",false),"Begin a paid lesson")
+    var session: Dictionary = r.journey.facts[Route.Lessons.SESSION]
+    session.round = 1
+    session.hits = 1
+    var resumed := Route.new()
+    var ok := store.store_game(r,"",Vector2.INF,false,0,[]) and store.load_game(resumed)
+    check(ok and resumed.journey.facts.get(Route.Lessons.SESSION)==session and resumed.journey.day.minutes==12.,"Keep the paid round, score and pattern")
+    if not ok: return
+    var j := resumed.journey
+    check("won_sentry" in j.learning.memory and "won_boar" not in j.learning.memory,"A legacy victory counts only for that opponent")
+    j.facts.erase(Route.Lessons.SESSION)
+    check(Route.Lessons.begin_hunt(j,2),"Follow the fox")
+    Route.Lessons.choose_path(j,1)
+    var hint := Route.Lessons.read_tracks(j)
+    var after := Route.new()
+    ok = store.store_game(resumed,"",Vector2.INF,false,0,[]) and store.load_game(after)
+    check(ok and after.journey.facts.get(Route.Lessons.HUNT)==j.facts[Route.Lessons.HUNT],"Continue at the second fork")
+    if ok:
+        var restored := after.journey
+        check(hint!="" and Route.Lessons.read_tracks(restored)==hint and restored.day.minutes==18.,"Reading a restored sign is free")
+        after.rewind()
+        check(Route.Lessons.HUNT not in after.journey.facts and Route.Lessons.trail_xp(after.journey.learning.memory)==3,"Rewind keeps the route learned, not the current fork")
+    for i in 2: DirAccess.remove_absolute(store.slot(store.generation-i))
+
 func run() -> void:
+    field_lessons()
     previous_swing()
     amulet_memory()
     walking_neighbour()

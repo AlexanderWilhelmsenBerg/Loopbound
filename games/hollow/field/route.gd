@@ -3,6 +3,7 @@ extends RefCounted
 ## trestle the same plan position has two independently connected floors.
 
 const Duel := preload("res://field/practice/duel.gd")
+const Lessons := preload("res://field/practice/lessons.gd")
 const BOAR := Vector2(1794,1940)
 # Walkable approach to the root bed. The specimen art lives in woodland.gd.
 const PATCH := Vector2(1665,1630)
@@ -385,8 +386,11 @@ func near() -> String:
         if dist<reach:
             closest = id
             reach = dist
+    if journey.area=="village_bellhollow" and journey.bound() and point.distance_to(Lessons.MARKET)<44.:
+        if closest=="" or (closest=="market" and point.distance_to(Lessons.MARKET)<reach): return "toren"
     if not closest.is_empty() or not in_hollow():
         return closest
+    if Lessons.ready(journey) and point.distance_to(Lessons.MOUTH)<44.: return "hazel"
     if not journey.visited.is_empty():
         if point.distance_to(PATCH)<CAMP_REACH: return "camp_caps"
         if point.distance_to(journey.sites.birch)<BANK_REACH: return "bank_caps"
@@ -401,6 +405,8 @@ func near() -> String:
     return ""
 
 func verb(id: String) -> String:
+    if id=="toren": return "Talk to Toren"
+    if id=="hazel": return "Follow the animal tracks"
     if id=="pass": return "Take the forest road" if "sentry_defeated" in discoveries else pass_step().verb
     if id=="boar": return "Face the wild boar"
     if id=="pack" and id in discoveries: return "Practise at camp"
@@ -489,6 +495,10 @@ func complete_step(step: Dictionary) -> String:
     return step.note
 
 func price(site: String) -> int:
+    if site=="toren":
+        var m := journey.learning.memory
+        return Lessons.STUDY if "toren" not in m or ("quarry_seen" in m and "toren_master" not in m) else 0
+    if site=="hazel": return 0
     if site=="pass": return journey.day.price("path_open")
     return step_price(journey.offers().get(site,{}),site)
 
@@ -509,13 +519,7 @@ func study(site: String, answer: int) -> String:
     if answer<0 or answer>2: return ""
     if site=="pack":
         if answer==1: return journey.cast_text(field_note("pack"))
-        if answer!=0: return ""
-        if skill.drills>=2 or skill.sword>=8:
-            return "I know this drill. I need a live opponent."
-        if not day.spend(day.price("drill")): return ""
-        skill.drills+=1
-        skill.add_sword(2)
-        return "I practise the cut until my wrist steadies. A boar roots along the south ridge."
+        return "Use Skills to practise Swordsmanship or Tracking."
     if site=="boar":
         if answer==0: battle(Duel.BOAR)
         return ""
@@ -561,6 +565,8 @@ func interact(answer := -1) -> String:
     var id := near()
     if id.is_empty() or not action.is_empty() or not journey.day.ending.is_empty():
         return ""
+    if id=="toren": return Lessons.talk(journey)
+    if id=="hazel": return ""
     if id=="pass":
         if "sentry_defeated" in discoveries and answer==-1:
             if not journey.day.spend(journey.day.price("path_open")): return ""

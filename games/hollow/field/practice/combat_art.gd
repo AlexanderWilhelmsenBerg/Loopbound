@@ -68,7 +68,7 @@ func fighter(d: Duel, feet: Vector2, distance: float) -> void:
 
 func arrival(d: Duel) -> float:
     var ago := d.interval-d.incoming
-    if ago<.37 and d.time>d.interval: return 1.-smoothstep(.04,.37,ago)
+    if ago<.37 and d.time>d.INTRO+.37: return 1.-smoothstep(.04,.37,ago)
     return smoothstep(.20,0.,d.incoming)
 
 func opponent(d: Duel, feet: Vector2, pose: int) -> void:

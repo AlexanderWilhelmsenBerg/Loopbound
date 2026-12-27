@@ -156,10 +156,16 @@ func restore(r: Route, data: Dictionary) -> bool:
         if record is not Dictionary or not record.has_all(["id","note","title","place"]): return false
         j.logbook.append(record)
     j.facts = data.facts
+    # Pre-training saves can prove an actual victory in this loop. A
+    # sneaked or magically opened gate alone never qualifies.
+    for foe in ["boar","sentry"]:
+        if ("sentry_defeated" if foe=="sentry" else "boar") in j.facts:
+            j.learning.memory["won_"+foe] = true
     j.tracked = data.tracked
     j.exchanges = data.exchanges
     j.clasp = data.clasp
     j.day.anchored = j.bound()
+    if not Route.Lessons.valid_session(j,data.action): return false
     if j.bound() and not j.clasp.is_finite(): return false
     if data.scene!="" and (data.scene not in Story.TILES or j.logbook.is_empty() or j.logbook.front().id!=data.scene): return false
     var pending := {}

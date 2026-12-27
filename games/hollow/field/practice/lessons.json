@@ -1,0 +1,20 @@
+{
+  "courses": {
+    "sword": {"name":"Measure", "fee":30, "guide":"Strike when the swinging sack passes between the two stakes.", "action":"Cut"},
+    "tracking": {"name":"The broken trail", "fee":12, "guide":"Match the damaged horseshoe. Look for the missing piece."},
+    "magic_sense": {"name":"Two heartbeats", "fee":8, "guide":"Tap as the slow green ring meets the gold circle. Ignore the quick beat.", "action":"Listen"},
+    "parry": {"name":"Turn the point", "fee":20, "guide":"Turn the spear aside as its point enters the two stakes.", "action":"Parry"}
+  },
+  "toren": {
+    "intro":"The boot prints stop at camp. Look southwest of the pack for a bent hazel. Compare both Hollow prints and practise the broken shoe first.",
+    "return":"You followed it all the way in? Good. See how the outside edge crumbles? That's where it turned. Try the other trails now.",
+    "ready":"Follow the prints southwest of the pack. If a trail doubles back, remember which exit fooled you. The same animal takes the same turns.",
+    "locked":"Compare the camp and spring prints. Pass The broken trail in Skills. Then look southwest of the pack."
+  },
+  "forks":["Bent hazel","The old snare","Split stone","Two sisters","Fallen pine","Foxglove bank","Crow's perch","Last light"],
+  "animals":[
+    {"id":"boar","name":"Wild boar","sign":"A broad split hoof","path":[0,2,1,1,2,0,2,1],"note":"The boar turns the turf in strips. I can see the two small marks its dewclaws leave behind."},
+    {"id":"hare","name":"Wood hare","sign":"Long paired tracks","path":[2,1,0,2,0,1,1,0],"note":"The long tracks land ahead of the little ones. I had the direction of the leap backwards."},
+    {"id":"fox","name":"Red fox","sign":"A narrow paw print","path":[1,0,2,0,1,2,0,2],"note":"The fox sets a hind paw in the print of its forepaw. Even running, it leaves a single line."}
+  ]
+}

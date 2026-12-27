@@ -10,6 +10,7 @@ const GATE_RHYTHM := [
     {"seconds":FAST_CUT,"minutes":1}
 ]
 const SENTRY := "sentry"
+const Lessons := preload("res://field/practice/lessons.gd")
 const BOAR := "boar"
 # Original sword cels 28..36. Frame 32 is the first extended edge.
 const CONTACT := .495
@@ -41,8 +42,10 @@ func _init(kind: String) -> void:
     foe = kind
     maximum = 9 if kind==SENTRY else 5
     health = maximum
-    interval = 4. if kind==SENTRY else 3.45
-    incoming = interval
+    # The foe opens early enough for a repeat duel to use Parry. Leave
+    # the lethal third hit at the existing 12.0 / 10.35 second marks.
+    incoming = 1.10 if kind==SENTRY else 1.45
+    interval = ((12. if kind==SENTRY else 10.35)-incoming)*.5
 
 func say(words: String) -> void:
     feedback = words
@@ -87,7 +90,16 @@ func hit(j: RefCounted, damage: int, words: String) -> void:
     if used<(2 if foe==SENTRY else 4):
         j.exchanges[foe] = used+1
         j.learning.add_sword(1)
-    if health==0: result = "victory"
+    if health==0:
+        result = "victory"
+        var m: Dictionary = j.learning.memory
+        if "won_"+foe not in m: Lessons.teach_parry(m)
+        m["won_"+foe] = true
+
+func parry_chance(j: RefCounted) -> float:
+    var m: Dictionary = j.learning.memory
+    if "won_"+foe not in m: return 0.
+    return Lessons.chance(Lessons.parry(m))
 
 func begin_swing(j: RefCounted) -> void:
     # Practice is credited on contact. Adopt a newly learned stance from
@@ -95,8 +107,6 @@ func begin_swing(j: RefCounted) -> void:
     if strikes==0:
         tier = j.learning.blade_tier()
         span = gate_span(j.learning.sword) if foe==SENTRY else BOAR_RHYTHM[tier]
-    guarding = tier>0 and incoming<=.48
-    if guarding: return
     power = "slash" in j.learning.memory and strikes%3==0 and stamina>=4
     # The saved span locks an exchange's pace even when the next contact
     # teaches another rank. Only Serah's advanced stance varies by swing.
@@ -119,12 +129,17 @@ func step(dt: float, j: RefCounted) -> void:
         finish+=dt
         return
     if time<INTRO: return
+    # Cross the tell exactly once. The saved guarding flag carries the
+    # result through Continue. No rolls per rendered frame or per cut.
+    if incoming>.32 and incoming-dt<=.32:
+        var chance := parry_chance(j)
+        guarding = chance>0. and randf()<chance
     incoming-=dt
     if not swinging:
         stamina=minf(10.,stamina+dt*2.)
-        if counter<=0.: begin_swing(j)
+        if counter<=0. and not guarding: begin_swing(j)
     if j.day.ending!="": return
-    if swinging:
+    if swinging and not guarding and counter<=0.:
         age+=dt
         if not landed and age>=span*CONTACT:
             landed = true
@@ -132,10 +147,12 @@ func step(dt: float, j: RefCounted) -> void:
         if age>=span: swinging = false
     if incoming<=0. and health>0:
         incoming+=interval
-        if guarding:
-            guarding=false
+        var deflected := guarding and parry_chance(j)>0.
+        guarding = false
+        if deflected:
             counter=.36
-            hit(j,tier,"Riposte")
+            Lessons.teach_parry(j.learning.memory)
+            hit(j,maxi(1,tier),"Riposte")
         else:
             hurt=.32
             j.day.wound(2,"The sentry struck me down" if foe==SENTRY else "The boar caught me")

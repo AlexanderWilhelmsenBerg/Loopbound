@@ -4,6 +4,8 @@ const Preview := preload("res://field/practice_preview.gd")
 const Route := Preview.Route
 const Signs := preload("res://field/practice/signs.gd")
 const Spear := preload("res://field/practice/spear.gd")
+const Lessons := Route.Lessons
+const Drills := preload("res://field/practice/drills.gd")
 var scene := Preview.Field.instantiate()
 var r: Route = scene.route
 var errors := 0
@@ -119,7 +121,7 @@ func gate_progression(role: int, fps: int) -> void:
         if attempt<3:
             check(impacts==3 and j.day.hp==0 and spent>12.,"Three lethal thrusts at "+label)
         else:
-            check(d.result=="victory" and j.day.hp==6 and (parried if attempt==3 else spent<3.),"Trained win at "+label)
+            check(d.result=="victory" and not parried and (j.day.hp==2 if attempt==3 else spent<3.),"Win before learning that foe’s parry at "+label)
         var next := Route.Journey.new(role)
         next.learning = j.learning
         j = next
@@ -158,8 +160,15 @@ func fieldwork() -> void:
     var j := r.journey
     var learn := j.learning
     var start := j.day.minutes
-    for i in 3:
+    for i in 2:
         key(KEY_E)
+        key(KEY_E)
+        check(scene.exercises.visible and scene.exercises.mode=="course","Camp opens Measure")
+        key(KEY_E)
+        for n in 3:
+            scene.exercises.elapsed = PI*.5/(2.55+n*.31)
+            scene.exercises.cooldown = 0.
+            key(KEY_E)
         key(KEY_E)
     check(learn.sword==4 and j.day.minutes==start+60,"Two camp drills")
     check("reed_gap" not in j.offers() and not j.revealed("reed_gap"),"No ghost trail")
@@ -207,7 +216,9 @@ func fieldwork() -> void:
     Preview.setup(scene,4,false)
     j = r.journey
     j.day.minutes = j.day.LIMIT-2.
-    r.interact(0)
+    key(KEY_E)
+    key(KEY_E)
+    key(KEY_E)
     check(j.learning.sword==0 and not j.day.ending.is_empty(),"No last-second lesson")
     Preview.setup(scene,4,false)
     j = r.journey
@@ -318,6 +329,139 @@ func amulet(role: int) -> void:
     j.day.minutes = j.day.LIMIT-1.
     check(Route.Amulet.use(r,"witch",false)=="" and j.day.ending!="" and "amulet_witch" not in j.facts,"Deadline before lesson")
 
+func press(index: int) -> void:
+    var e = scene.exercises
+    tap(e.position+e.buttons()[index][0].get_center())
+
+func training() -> void:
+    Preview.setup(scene,4,false)
+    var j := r.journey
+    var e = scene.exercises
+    var m := j.learning.memory
+    var book = scene.hud.book
+    check(not Lessons.eligible(j,"magic_sense") and not Lessons.eligible(j,"parry"),"No lesson without the witch or a victory")
+    m.amulet_witch=true
+    m.won_boar=true
+    for id in ["sword","tracking","magic_sense","parry"]:
+        for n in 3:
+            key(KEY_K)
+            var row: int = book.items.find(id)
+            tap(book.position+Vector2(105,97+33*row))
+            tap(book.position+book.BUTTON.get_center())
+            check(e.visible and e.mode=="course" and e.course==id,"Open "+id+" on touch")
+            if not e.visible: return
+            var before := j.day.minutes
+            press(1)
+            if n<2:
+                check(e.mode=="course" and j.day.minutes==before,"No free auto lesson")
+                press(0)
+                check(e.mode=="drill" and Lessons.SESSION in j.facts,"Paid practice")
+                if id!="tracking":
+                    press(1)
+                    check(e.slow,"Slower tempo available")
+                for k in 3:
+                    var state: Dictionary = j.facts[Lessons.SESSION]
+                    var hit := Drills.target(state) if id=="tracking" else 0
+                    e.tick(e.cooldown+PI*.5/(2.55+k*.31)/(.43 if e.slow else 1.))
+                    press(hit)
+                    if k==0:
+                        press(hit)
+                        check(state.round==1,"No extra hit during recovery")
+                check(Lessons.wins(m,id)==n+1,"Manual mastery "+id)
+            check(e.mode=="result" and j.day.minutes==before+Lessons.book.courses[id].fee,"One price "+id)
+            press(0)
+    check(j.learning.sword==6 and Lessons.trail_xp(m)==6 and Lessons.parry(m)==3 and Route.Amulet.sense(m)==4,"Manual and automatic practice teach real skills")
+    check(not Lessons.begin(j,"tracking",true),"Training cap before Toren")
+    check(j.tracking()==1 and not Lessons.ready(j),"No drill can discover the wet print")
+    r.travel("village_bellhollow")
+    r.arrive(Lessons.MARKET,0)
+    check(r.can_stand(r.point,false) and r.near()=="toren","Meet Toren at the market")
+    key(KEY_E)
+    check("toren" in m and not Lessons.ready(j),"The teacher alone cannot reveal the entrance")
+    r.travel(j.HOLLOW)
+    r.arrive(Lessons.MOUTH,0)
+    check(r.near()!="hazel","Hidden until rank two")
+    m.spring=true
+    check(r.near()=="hazel" and r.can_stand(r.point,false),"Hidden trail on reachable ground")
+    var old := Lessons.trail_xp(m)
+    for n in 2:
+        key(KEY_E)
+        press(0)
+        press(3)
+        check("Maybe middle" in j.facts[Lessons.HUNT].hint if n==0 else "middle" not in j.facts[Lessons.HUNT].hint,"A faint clue can mislead once")
+        press(1)
+        check(not e.visible and r.near()=="hazel" and Lessons.HUNT not in j.facts,"Lost trail returns to the Hollow")
+        check(Lessons.trail_xp(m)==old+1,"One mark per distinct mistake")
+    for animal in 3:
+        key(KEY_E)
+        press(animal)
+        var trail: Dictionary = Lessons.book.animals[animal]
+        for n in Lessons.FORKS:
+            e.tick(.6)
+            var s: Dictionary = j.facts[Lessons.HUNT]
+            var cost := j.day.minutes
+            press(3)
+            press(3)
+            check(s.fork==n and j.day.minutes==cost+Lessons.READ,"Study fork once")
+            press(trail.path[n])
+            check(s.fork==n+1 and j.day.minutes==cost+Lessons.READ+Lessons.STEP,"Take fork "+str(n))
+            check(e.visible_trail().fork==n,"Leave through the chosen path before changing scenery")
+            if n==0 and animal==0: check(Lessons.trail_xp(m)==old+4,"Three marks for finding the trail")
+        check("sighting_"+trail.id in j.facts and "seen_"+trail.id in m,"Right quarry at the clearing")
+        e.tick(.6)
+        press(0)
+        e.tick(1.4)
+        check(e.glade_point.x==347.,"Walk up to the animal")
+        press(1)
+        if animal==0:
+            check(Lessons.trail_xp(m)==24,"Stop at the mentor cap")
+            # A second animal can be sighted before returning to town.
+            Lessons.begin_hunt(j,1)
+            for direction in Lessons.book.animals[1].path:
+                Lessons.choose_path(j,direction)
+            check("seen_hare" in m and Lessons.trail_xp(m)==24,"Remember the animal even when no more marks can be earned")
+            j.facts.erase(Lessons.HUNT)
+            r.travel("village_bellhollow")
+            r.arrive(Lessons.MARKET,0)
+            key(KEY_E)
+            check("toren_master" in m and Lessons.trail_limit(m)==72,"Toren’s second lesson")
+            r.travel(j.HOLLOW)
+            r.arrive(Lessons.MOUTH,0)
+    check(Lessons.trail_xp(m)==72 and not Lessons.begin(j,"tracking",true),"Revisiting the hare after Toren teaches the outstanding marks up to the cap")
+    key(KEY_E)
+    press(1)
+    j.day.minutes = j.day.LIMIT-1.
+    press(2)
+    check(j.day.ending!="" and not e.visible,"Deadline interrupts the trail")
+    scene.wake()
+    check(Lessons.HUNT not in r.journey.facts and Lessons.ready(r.journey),"Only lessons follow the reset")
+
+func defence() -> void:
+    var j := Route.Journey.new()
+    var m := j.learning.memory
+    var d := Route.Duel.new("sentry")
+    for n in 30: Lessons.teach_parry(m)
+    check(Lessons.parry(m)==6 and d.parry_chance(j)==0.,"No auto parry before a win")
+    m.won_boar=true
+    check(Route.Duel.new("boar").parry_chance(j)==.125 and d.parry_chance(j)==0.,"Victory applies only to the matching foe")
+    m.show_form=true
+    for n in 30: Lessons.teach_parry(m)
+    check(Lessons.parry(m)==16,"First watch lesson cap")
+    m.slash=true
+    for n in 30: Lessons.teach_parry(m)
+    check(Lessons.parry(m)==24 and is_equal_approx(Lessons.chance(24),.49),"Grandmaster ceiling")
+    for n in 24: check(Lessons.chance(n+1)>Lessons.chance(n),"Rising odds")
+    d.time=1.4
+    d.incoming=.01
+    d.guarding=true
+    d.step(.016,j)
+    check(j.day.hp==4,"Legacy guard cannot parry an unbeaten foe")
+    m.won_sentry=true
+    d.incoming=.01
+    d.guarding=true
+    d.step(.016,j)
+    check(j.day.hp==4 and d.counter>0. and Spear.pose(d)==29,"A successful parry deflects and counters")
+
 func run() -> void:
     root.add_child(scene)
     scene.set_process(false)
@@ -327,5 +471,7 @@ func run() -> void:
     trained()
     fieldwork()
     for role in 2: amulet(role)
+    training()
+    defence()
     print("Skill and clock checks: ",checks,", failures: ",errors)
     quit(1 if errors else 0)

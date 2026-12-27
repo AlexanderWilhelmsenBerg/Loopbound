@@ -39,7 +39,7 @@
 					},
 					"stage_1": {
 						"type": "string",
-						"value": "I strike faster and counter when I see an opening."
+						"value": "My cuts land faster and strike harder."
 					},
 					"stage_2": {
 						"type": "string",
@@ -201,6 +201,25 @@
 						"value": "Find green rings. Use Amulet in the journal to read a new current."
 					}
 				}
+			},
+			{
+				"_category_id": "1",
+				"_icon_color": "ffffff00",
+				"_id": "16",
+				"_index": 4,
+				"_name": "Parry",
+				"_property_overrides": {
+					"key": {"type":"string","value":"parry"},
+					"limit": {"type":"int","value":24},
+					"practised": {"type":"int","value":6},
+					"training": {"type":"string","value":"Practise turning the point. Show Serah your form for higher ranks."},
+					"mastered": {"type":"string","value":"I can turn aside 49% of attacks from foes I have beaten."},
+					"stage_0": {"type":"string","value":"A familiar stance gives me a chance to turn the point."},
+					"stage_1": {"type":"string","value":"Six marks give me a one in eight chance."},
+					"stage_2": {"type":"string","value":"Serah taught me how to redirect an attack."},
+					"stage_3": {"type":"string","value":"I recognise a thrust by the shift of weight."},
+					"stage_4": {"type":"string","value":"Grandmaster. Every familiar attack has a 49% chance."}
+				}
 			}
 		],
 		"_properties": [
@@ -278,7 +297,7 @@
 	},
 	"_id_generator": {
 		"_ids_by_context": {
-			"default": 15
+			"default": 16
 		}
 	},
 	"_version": 1

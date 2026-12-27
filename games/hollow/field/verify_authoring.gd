@@ -58,6 +58,19 @@ func voices(role: int) -> void:
 
 func skills() -> void:
     var j := Route.Journey.new()
+    var training := Route.Lessons.book
+    check(training.forks.size()==Route.Lessons.FORKS and training.animals.size()==3,"One sign for every fork and three quarry cards")
+    var ids := []
+    var routes := []
+    for animal in training.animals:
+        check(animal.has_all(["id","name","sign","note","path"]) and animal.id not in ids,"Unique quarry with a journal entry")
+        check(animal.path.size()==Route.Lessons.FORKS and animal.path not in routes,"Every quarry takes its own complete trail")
+        for exit in animal.path: check(exit==0 or exit==1 or exit==2,"Trail leads to a visible exit")
+        ids.append(animal.id)
+        routes.append(animal.path)
+    for id in ["sword","tracking","magic_sense","parry"]:
+        var course: Dictionary = training.courses[id]
+        check(course.has_all(["name","fee","guide"]) and course.fee>0 and (id=="tracking" or course.has("action")),"Playable training for "+id)
     var stone := Route.Amulet.book
     for site in stone.contacts:
         var entry: Dictionary = stone.contacts[site]
@@ -65,7 +78,7 @@ func skills() -> void:
         check(entry.has("note") or entry.has_all(["ending","last"]),"Conversation outcome at "+site)
     for site in stone.readings:
         check(j.regions.has(site) and stone.readings[site].has_all(["title","note"]),"Pulse at "+site)
-    var limits := {"sword":12,"tracking":4,"fungi":4,"magic_sense":4}
+    var limits := {"sword":12,"tracking":4,"fungi":4,"magic_sense":4,"parry":24}
     var l := j.learning
     for id in limits:
         var skill := l.skill(id)

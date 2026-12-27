@@ -152,9 +152,7 @@ func methods() -> Array:
     match route.near():
         "pass": return route.pass_step().crossing.methods+["Back"]
         "boar": return ["Fight","","","Back"]
-        "pack":
-            var skill := route.journey.learning
-            return ["Drill   30 min" if skill.drills<2 and skill.sword<8 else "Drills done","Read clue","","Back"]
+        "pack": return ["Sword drill","Read clue","Tracking" if route.tracking()>0 else "","Back"]
         _:
             var taste := "+2 HP" if route.journey.learning.fungi==4 else "−2 HP"
             return ["Inspect   4 min","Ink test   8 min","Taste  "+taste,"Back"]
@@ -174,8 +172,7 @@ func draw_pass(size: Vector2) -> void:
     elif site=="boar":
         words = "The boar will charge. Fight automatically until victory or defeat."
     elif site=="pack":
-        words = "Two drills at camp. The boar on the south ridge will test my guard."
-        if skill.drills>=2 or skill.sword>=8: words = "Drills complete. A live opponent can teach me more."
+        words = "Practise at camp. Ask Toren at the market about animal tracks."
     if method==3: words = "Return to the Hollow."
     centered(Vector2(size.x/2,size.y-88),words,PAPER,12)
     for i in 4:
@@ -447,7 +444,7 @@ func _draw() -> void:
         var baseline := bottom
         if timeout>0: baseline -= 94 if speaker in FACES else 64
         var caption := ("A   " if touch else "E   ")+route.verb(site)
-        if not route.choice(site): caption += "   ·   "+time_label(site)
+        if not route.choice(site) and route.price(site)>0: caption += "   ·   "+time_label(site)
         var w := ceilf(ThemeDB.fallback_font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x*.5)+13
         box(Rect2(mid.x-w,baseline-42,2*w,28))
         centered(Vector2(mid.x,baseline-23),caption,GOLD,13)

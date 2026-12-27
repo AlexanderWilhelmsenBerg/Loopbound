@@ -63,6 +63,7 @@ var deck := Crossing.new()
 var rail := Crossing.new()
 var avatar := Node2D.new()
 var hud := HUD.new()
+var exercises := preload("res://field/practice/exercises.gd").new()
 const Story := preload("res://field/story/interlude.gd")
 const Pendant := preload("res://field/story/pendant.gd")
 const Actor := preload("res://action_studio/actor.gd")
@@ -132,6 +133,13 @@ func _ready() -> void:
     layer.layer = 2
     add_child(layer)
     layer.add_child(hud)
+    layer.add_child(exercises)
+    exercises.setup(self)
+    exercises.closed.connect(func(note: String):
+        show_note(note)
+        refresh()
+        checkpoint())
+    hud.book.train.connect(func(id: String): exercises.open("course",id))
     layer.add_child(story)
     story.hide()
     story.picked.connect(choose_hero)
@@ -176,6 +184,7 @@ func continue_game() -> void:
         story.display(saves.beat,route.journey.player,route.journey.logbook.front().note)
     else:
         resume_field()
+        exercises.resume()
 
 func checkpoint() -> void:
     if not playing or not saves: return
@@ -201,6 +210,7 @@ func _exit_tree() -> void:
     checkpoint()
 
 func choose_hero(role: int) -> void:
+    exercises.hide()
     # The title requires confirmation before it offers a replacement hero.
     if saves: saves.incompatible = false
     playing = true
@@ -237,6 +247,7 @@ func visible_person(site: String) -> bool:
     return true
 
 func person_position(site: String) -> Vector2:
+    if site=="toren": return Route.Lessons.MARKET
     if village and site in route.journey.Streets.trips: return route.journey.spot(site)
     if site in workers: return workers[site]
     if site=="wren":
@@ -448,6 +459,7 @@ func draw_people(front: bool) -> void:
     for site in PEOPLE:
         if book.regions[site]==book.area and visible_person(site): visible_sites.append(site)
     if village: visible_sites.append_array(RESIDENTS)
+    if village and book.bound(): visible_sites.append("toren")
     visible_sites.append_array(workers.keys())
     if village:
         visible_sites.sort_custom(func(a,b): return person_position(a).y<person_position(b).y)
@@ -461,6 +473,8 @@ func draw_people(front: bool) -> void:
             var index: int = RESIDENTS.find(site) if site in RESIDENTS else RESIDENTS.size()+CAST[site]-CAST.baker
             var cell := Vector2((index%4)*8+pose.frame,floori(index/4.)*8+pose.heading)
             companion(at,street_walks,Rect2(cell*64,Vector2(64,64)),Vector2(32,56),canvas)
+        elif site=="toren":
+            resident(at,CAST.trapper,ROADFOLK,canvas)
         elif site=="scout":
             var rect := Rect2(patrol.frame*64,(WALK_ROW+patrol.heading)*64,64,64)
             companion(at,ROADFOLK,rect,Vector2(32,56),canvas)
@@ -639,6 +653,9 @@ func advance_field(dt: float) -> void:
     j.learning.notice = maxf(0.,j.learning.notice-dt)
     if not still:
         elapsed += dt
+    if exercises.visible:
+        exercises.tick(dt)
+        return
     if not hud.journal and not hud.choosing:
         var direction := Input.get_vector("ui_left","ui_right","ui_up","ui_down")
         direction += Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),
@@ -670,6 +687,7 @@ func advance_field(dt: float) -> void:
     else: refresh()
 
 func end_loop() -> void:
+    exercises.hide()
     story.hide()
     hud.show()
     hud.journal = false
@@ -702,6 +720,9 @@ func use_amulet(id: String, confirmed: bool) -> void:
     refresh()
 
 func start_pass(method: int) -> void:
+    if route.near()=="pack" and method in [0,2]:
+        exercises.open("course","sword" if method==0 else "tracking")
+        return
     show_note(route.interact(method),"pass")
     refresh()
 
@@ -713,6 +734,9 @@ func interact() -> void:
     performance.writing = 0.0
     if hud.advancing(route.near()):
         hud.next_reply()
+        return
+    if route.near()=="hazel":
+        exercises.open("quarry")
         return
     if route.choice(route.near()):
         hud.offer_pass()
@@ -772,6 +796,11 @@ func show_note(note: String, site := "") -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
     if suspended or (unfocused and playing) or demo: return
+    # Exercises also save partial rounds that change neither facts.size()
+    # nor the clock. Let the activity own that checkpoint, once per tap.
+    if exercises.visible:
+        exercises.handle(event)
+        return
     var j := route.journey
     var count := j.facts.size()
     var area := j.area
@@ -963,6 +992,11 @@ func _draw() -> void:
         draw_trail()
         return
     draw_props()
+    if Route.Lessons.ready(route.journey):
+        var opening := Route.Lessons.MOUTH
+        for n in 5:
+            Signs.footprint(self,opening+Vector2(11*n,-8*n+4*(n%2)),2.3,1.)
+        glint(opening-Vector2(0,22))
     if not route.duel:
         Signs.field(self,route,lighting.bounds.grow(42),elapsed)
     var p := route.point

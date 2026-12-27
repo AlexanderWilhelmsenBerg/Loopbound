@@ -1,5 +1,26 @@
 # The price of a second chance
 
+## Training and the hidden hunt
+
+Story (10) places Toren by the market board. Gameplay (20) separates practice from route knowledge and requires a past victory before an automatic parry. Design (30) gives the three exercises and every trail decision large touch targets, keyboard and pad equivalents. Implementation (40, cross-lane) uses the existing journal, field clock, memory and current facts. Review (50) checks real input, capped learning, mentor gates, eight forks, encounter eligibility, deadline and Continue.
+
+Two successful manual lessons unlock automatic practice for the same fee. Errors teach less than successes. Discovery of existing Hollow landmarks still needs their actual prints. A lost trail returns to the Hollow, retaining what the player learned. The quarry and current fork belong to the current loop. A cleared trail cannot authorize a parry against an enemy the hero has never beaten.
+
+After binding the amulet, open **Skills → Train**. Earn two hits in three rounds to pass. Pass twice to unlock **Auto** for that drill. Each automatic session grants one lesson for the same upfront fee. Manual replays at the cap still count toward mastery. Auto stops at the current teacher limit. The field clock runs throughout. Timed drills offer a slower pulse.
+
+| Lesson | Decision | Minutes | Credit and teacher |
+| --- | --- | ---: | --- |
+| Measure | Cut when the sack crosses between the stakes. | 30 | Two sword marks up to eight. Serah opens the last four with Power Slash. |
+| The broken trail | Match the missing piece on a damaged horseshoe. | 12 | Two trail marks. Toren raises the limit from six to 24, then to 72 after a sighting. |
+| Two heartbeats | Follow the slow ring through the fast pulse. | 8 | The witch unlocks Magic Sense. Each pass adds one rank up to four. Actual currents still need to be found. |
+| Turn the point | Deflect the spear between the stakes. | 20 | One Parry mark. Serah raises the limit from six to 16 with the form lesson and to 24 with Power Slash. |
+
+Each new Toren lesson at Bellhollow’s market board costs five minutes. Tracking 2, one successful print exercise and the first lesson reveal the entrance southwest of the pack. Each animal has a fixed sequence of eight three-way forks. Studying costs two minutes once per visit to a fork. A remembered correct turn is marked. A failed exit is crossed out. Otherwise a clue is reliable from seven trail marks at the first fork, rising by three per fork. Each field rank above two counts as three extra marks for reading clues.
+
+Taking a path costs four minutes. The first wrong choice of a particular exit teaches one mark and returns the hero to the Hollow. A correct exit teaches three and advances the hunt. Choices made at the limit remain recognisable. Revisit them after the next lesson to earn the uncredited remainder. The final clearing records a boar, hare or fox sighting. Observing the animal confers no combat victory.
+
+Each first victory against a particular opponent, successful deflection or passed Parry lesson teaches one Parry mark. The chance climbs linearly from zero to 12.5% at six marks and then to 49% at 24. Roll once on each incoming attack from a defeated foe and carry that decision through Continue. An old save can establish eligibility from a recorded victory in the current loop. Sneaking or casting at the gate never establishes a victory.
+
 ## Scope and acceptance
 
 Story (10) owns what each hero can infer when the clasp clicks again. Gameplay (20) keeps the 48-hour limit and the saved anchor. Design (30) makes dangerous decisions explicit on touch, keyboard and pad. Implementation (40, cross-lane) extends the existing journal, Dialogic, Pandora and journey. Review (50) checks both heroes, old saves, repeat deaths, travel, conversations, story gates and the Android layout.
@@ -22,7 +43,7 @@ Run `node art-source/hollow/field/check-quests.mjs` at repository root to compar
 
 ### Eight field skills
 
-The [incremental skill guide](../../src/content/journalSkills.ts) names eight. Four have ranks in the Godot Skills tab, including Magic Sense in this build. The right column is a design proposal. It describes what the player should see and how to practise.
+The [incremental skill guide](../../src/content/journalSkills.ts) names eight. Four have ranks in the Godot Skills tab, and the JRPG adds Parry as a fifth. The right column is a design proposal. It describes what the player should see and how to practise.
 
 | Skill | Playable now | Proposed field rule |
 | --- | --- | --- |
@@ -39,7 +60,7 @@ Keep discovery, practice and efficiency separate. Write the first clue only afte
 
 ### A hunt in the Hollow
 
-Start with the existing boar. Later a hare can leave paired marks by brush and a deer can cross a stream at dusk. Give each animal a route that follows navigable terrain, a window on the shared clock and a response to being disturbed. Remember what the hero learned on earlier loops. Recreate the animal at reset.
+Hazel Glade currently lets you observe three species. A possible extension would give each animal a window on the shared clock and a reaction to being disturbed. A deer might cross a stream at dusk. Remember the hero’s observations on earlier loops and recreate the animal at reset.
 
 1. **Find the sign.** Tracking reveals a split print and which way the mud was kicked. A skilled tracker can tell that the trail is fresh.
 2. **Predict the crossing.** Hunting connects that sign to a wallow. Show a likely time window. A better hunter narrows it and spots a usable hide.
@@ -75,7 +96,7 @@ Keep the lesson and readings in existing saved memory, the local conversations i
 
 The west sentry should teach the limits of a plain cut. Use the original hero cels and a dedicated, two-handed spear sequence. Read his weight shift before the point lands. Mechanical contact, the extended weapon, feedback and hit reaction must agree. Early attempts should cost meaningful loop time and end in real HP loss. There is no scripted loss. A hero who already drilled or fought the boar can get ahead. Keep Fight automatic, with no retreat, and leave the two other gate routes available.
 
-Gameplay (20) owns cadence and practice. Design (30) owns the silhouettes and impact cues. Implementation (40, cross-lane) uses the existing duel, clock, art and checkpoint. Review (50) checks first attempts, trained victories, both heroes, old saves in mid-swing, the boar and the unchanged gate alternatives. Training mini-games remain proposals.
+Gameplay (20) owns cadence and practice. Design (30) owns the silhouettes and impact cues. Implementation (40, cross-lane) uses the existing duel, clock, art and checkpoint. Review (50) checks first attempts, trained victories, both heroes, old saves in mid-swing, the boar and the unchanged gate alternatives.
 
 The plain cut keeps the nine original cels for both heroes. Slow down preparation and recovery while keeping the cutting edge quick. The guard’s combat sheet is built once from [spear poses](field/practice/spear.gd) using the field guard’s palette, helmet and boots. The spear arm, free hand, point, torso and feet move together. Align the extended sword, the thrust and the deflected spear with their respective hits. The final thrust briefly stays on screen before the amulet answers.
 
@@ -84,14 +105,14 @@ The plain cut keeps the nine original cels for both heroes. Slow down preparatio
 | 0 | 4.50 | 7 | Three cuts. The sentry has 6 HP left. |
 | 2 | 3.25 | 5 | Four cuts. He has 5 HP left. |
 | 4 | 3.04 | 3 | Four stronger cuts. He has 1 HP left. |
-| 6 | 1.80 | 2 | Recover in time to turn the spear aside and win. |
-| 8 | 0.86 | 1 | Three clean cuts win before the first thrust. |
+| 6 | 1.80 | 2 | Five ordinary cuts win after two thrusts. |
+| 8 | 0.86 | 1 | Three clean cuts win after one thrust. |
 
 These results assume a plain sword without Power Slash. Each unblocked thrust costs 2 HP. Defeat comes in roughly 12.4 real seconds. Each attempt teaches up to two marks. A fight begun with fewer than 6 marks can end in defeat even if it teaches the sixth. Camp drills and the boar give a route to an earlier victory. Continue keeps the saved swing, including the speed and ordinary cut price of a pre-update fight.
 
-### Training mini-games to try next
+### Further training ideas
 
-These are proposals. Let the player practise the same decision they will use outside training. Use short rounds, one thumb, an untimed alternative and a clear explanation of a miss. Practice should spend the advertised time once. An imperfect attempt can teach a clue. A good one earns the normal drill progress. After demonstrating a lesson, allow the same paid drill without replaying the exercise. Never require a reflex test to progress.
+The [implemented exercises](#training-and-the-hidden-hunt) grew out of the following design sketches. The table includes ideas for further lessons and alternatives.
 
 | Skill | Introductory exercise | Advanced exercise |
 | --- | --- | --- |
@@ -104,7 +125,7 @@ These are proposals. Let the player practise the same decision they will use out
 | Alchemy | **Trail dressing.** Order crushing, steeping and binding using Maren’s notes. | **Save the batch.** Read the foam and steam to decide whether to cool, stir or strain with limited ingredients. |
 | Magic Sense | **Two hearts.** Tap the slower pulse interleaved with your heartbeat. In untimed mode, choose the matching wave. | **Find the current.** Listen at two positions, then place a pin where the two bearings meet. |
 
-Build Measure, At the fork and Two hearts first. All three can reuse authored art and clues. For the seven schools, extend the same controls with a different goal. Hold a steady rhythm for Mana Control, connect strokes for Glyphs, aim through a gap for Evocation, isolate a patient’s pulse for Life, route a signal for Magitek, follow the grain for Transmutation and align two different rhythms for Mana Fusion.
+For the seven schools, extend the same controls with a different goal. Hold a steady rhythm for Mana Control, connect strokes for Glyphs, aim through a gap for Evocation, isolate a patient’s pulse for Life, route a signal for Magitek, follow the grain for Transmutation and align two different rhythms for Mana Fusion.
 
 ## Proposed turn-based Swordsmanship encounter
 

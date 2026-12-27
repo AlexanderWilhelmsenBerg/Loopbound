@@ -8,7 +8,7 @@ const FOCUS_TIME := 3
 
 static func sense(memory: Dictionary) -> int:
     if LESSON not in memory: return 0
-    var n := 1
+    var n := 1+clampi(int(memory.get("focus_drills",0)),0,3)
     for site in book.readings:
         if PREFIX+site in memory: n+=1
     return mini(4,n)
