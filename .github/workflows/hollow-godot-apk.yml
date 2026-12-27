@@ -127,7 +127,7 @@ jobs:
           for abi in arm64-v8a x86_64; do
             unzip -tq aligned.apk "lib/$abi/libgodot_android.so"
           done
-          for file in field/dialogue/Orchard.dtl field/dialogue/Kestrel.dch field/dialogue/Wren.dch field/areas.json field/quests.json field/places/scenery.json field/workshop/anchors.json; do
+          for file in field/dialogue/Orchard.dtl field/dialogue/Road.dtl field/dialogue/Kestrel.dch field/dialogue/Wren.dch field/areas.json field/quests.json field/local_life.json field/places/scenery.json field/workshop/anchors.json; do
             unzip -p aligned.apk "assets/$file" | cmp - "games/hollow/$file"
           done
           for graph in games/hollow/field/quests/*.tres; do
@@ -136,7 +136,6 @@ jobs:
           unzip -p aligned.apk assets/data.pandora > "$RUNNER_TEMP/skills.pandora"
           godot --headless --path games/hollow --script "$PWD/scripts/hollow/check-skills.gd" -- "$RUNNER_TEMP/skills.pandora"
           unzip -tq aligned.apk assets/data.pandora assets/project.binary assets/field/hollow.tscn.remap assets/field/practice/duel.gdc assets/field/autosave.gdc
-
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -287,7 +286,6 @@ jobs:
           archive: false
           if-no-files-found: error
           retention-days: 30
-
 
       - name: Link the tested playtest
         env:
