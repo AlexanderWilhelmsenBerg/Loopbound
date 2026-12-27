@@ -180,6 +180,8 @@ func binding_and_combat() -> void:
     resume()
     check(game.route.journey.day.hp==0 and game.route.journey.day.ending!="","Death survives exit")
     key(KEY_E)
+    check("I died" in game.hud.message and game.hud.speaker=="wren","Wren questions the first return")
+    game.hud.next_reply()
     check("crow" in game.hud.message and game.hud.speaker=="wren","Wren recalls the lookout after dying")
     resume()
     j = game.route.journey
@@ -318,7 +320,26 @@ func walking_neighbour() -> void:
     check(resumed.journey.spot("nell")==resumed.journey.sites.nell-Vector2(0,21),"Reset returns Nell to the field")
     DirAccess.remove_absolute(store.slot(store.generation))
 
+func amulet_memory() -> void:
+    var store := Save.new(prefix+"-amulet")
+    var r := Route.new()
+    r.travel("witch_clearing")
+    r.journey.clasp = Route.SPAWN
+    r.journey.day.bind_amulet()
+    r.discoveries.wear_amulet = true
+    r.arrive(r.journey.sites.witch,0)
+    Route.Amulet.use(r,"witch",false)
+    Route.Amulet.use(r,"remove",true)
+    var resumed := Route.new()
+    check(store.store_game(r,"",Vector2.INF,false,0,[]) and store.load_game(resumed),"Continue after unfastening")
+    check(resumed.journey.day.hp==0 and resumed.journey.day.ending==Route.Amulet.book.remove.ending,"No escaping a confirmed removal")
+    resumed.rewind()
+    check(resumed.journey.learning.score("magic_sense",{})==1 and "amulet_remove" in resumed.journey.learning.memory,"Retained focus after Continue")
+    check(resumed.point==Route.SPAWN and resumed.journey.day.hp==6 and resumed.journey.day.minutes==0.,"Clasp restored once")
+    DirAccess.remove_absolute(store.slot(store.generation))
+
 func run() -> void:
+    amulet_memory()
     walking_neighbour()
     village_memory()
     moved_furniture()

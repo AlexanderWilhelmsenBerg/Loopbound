@@ -10,7 +10,10 @@ const MUTED := Color("68432b")
 const RED := Color("873124")
 const GREEN := Color("205249")
 const GOLD := Color("efce88")
-const TABS := ["Quests","Places","Notes","Skills"]
+const TABS := ["Quests","Places","Notes","Skills","Amulet"]
+const PENDANT := preload("res://field/story/pendant.gd")
+var confirming := false
+signal amulet_used(id: String, confirmed: bool)
 const Signs := preload("res://field/practice/signs.gd")
 const Actor := preload("res://action_studio/actor.gd")
 var writers: Array[Actor] = []
@@ -63,19 +66,24 @@ func open_trial(choice: Dictionary) -> void:
     items = trial.options
     select(0)
 
+func tab_count() -> int:
+    return TABS.size() if route.journey.bound() else TABS.size()-1
+
 func change_tab(which: int) -> void:
     if not trial.is_empty(): return
-    tab = posmod(which,TABS.size())
+    tab = posmod(which,tab_count())
     var j := route.journey
     match tab:
         0: items = j.entries()
         1: items = j.visited.duplicate()
         2: items = j.logbook.duplicate()
         3: items = j.learning.entries(j.facts)
+        4: items = Route.Amulet.pages(route)
     var key := j.following() if tab==0 else j.area
     select(maxi(0,items.find(key)) if tab!=2 else 0)
 
 func select(which: int) -> void:
+    confirming = false
     index = clampi(which,0,maxi(0,items.size()-1))
     var pair := route.has_partner()
     for i in writers.size():
@@ -101,6 +109,15 @@ func confirm() -> void:
         route.journey.tracked = items[index]
     elif tab==1:
         if not route.revisit(items[index]): return
+    elif tab==4:
+        var entry: Dictionary = items[index]
+        if entry.get("action","")=="" or route.action!="": return
+        if entry.get("danger",false) and not confirming:
+            confirming = true
+            queue_redraw()
+            return
+        amulet_used.emit(entry.action,confirming)
+        return
     else:
         return
     closed.emit()
@@ -143,7 +160,7 @@ func input(event: InputEvent) -> bool:
         var p: Vector2 = event.position-position
         if Rect2(545,-16,48,50).has_point(p):
             closed.emit()
-        elif p.x>=34 and p.x<34+84*TABS.size() and p.y<37:
+        elif p.x>=34 and p.x<34+84*tab_count() and p.y<37:
             change_tab(floori((p.x-34)/84))
         elif p.x>=27 and p.x<=282 and p.y>=82 and p.y<247:
             var row := floori((p.y-82)/33)
@@ -293,7 +310,9 @@ func skill_page(id: String) -> void:
     var skill := learning.skill(id)
     var stage := count
     var next: String = skill.get_string("training")
-    if id=="fungi":
+    if id=="magic_sense":
+        seal(Vector2(448,119))
+    elif id=="fungi":
         Signs.mushroom(self,Vector2(407,140),false,count,3)
         Signs.mushroom(self,Vector2(487,140),true,count,3)
     elif id=="tracking":
@@ -325,10 +344,21 @@ func skill_page(id: String) -> void:
     ink(Vector2(337,215),"Field advice" if count>=total else "How to improve",TITLE,18,GREEN)
     paragraph(234,next,MUTED,53)
 
+func seal(p: Vector2) -> void:
+    for radius in [18,21]:
+        draw_arc(p,radius,0,TAU,36,MUTED,1)
+    for i in 8:
+        var ray := Vector2.from_angle(i*PI/4)
+        draw_line(p+ray*15,p+ray*25,GREEN,2)
+    draw_circle(p,13,INK)
+    draw_circle(p,11,GOLD)
+    draw_circle(p,9,GREEN)
+    PENDANT.jewel(self,p,1.)
+
 func _draw() -> void:
     if route==null: return
     var j := route.journey
-    for i in (TABS.size() if trial.is_empty() else 0):
+    for i in (tab_count() if trial.is_empty() else 0):
         var patch := Rect2(34+i*84,-10,81,41)
         draw_rect(patch.grow(1),INK)
         draw_rect(patch,RED if i==tab else Color("503528"))
@@ -346,7 +376,7 @@ func _draw() -> void:
     draw_circle(Vector2(569,8),16,RED)
     draw_arc(Vector2(569,8),13,0,TAU,32,GOLD,1.0)
     for dir in [-1,1]: draw_line(Vector2(564,8+dir*5),Vector2(574,8-dir*5),GOLD,2)
-    ink(Vector2(152,66),["Quest journal","Travel ledger","Field notes","Skills"][tab] if trial.is_empty() else "Choose a method",TITLE,28,RED,235,true)
+    ink(Vector2(152,66),["Quest journal","Travel ledger","Field notes","Skills","The green stone"][tab] if trial.is_empty() else "Choose a method",TITLE,28,RED,235,true)
     rule(45,75,218)
     var first := floori(float(index)/ROWS)*ROWS
     for i in range(first,mini(items.size(),first+ROWS)):
@@ -371,7 +401,18 @@ func _draw() -> void:
                 var w := floori(60./full)
                 draw_rect(Rect2(x+w*k,y+13,w-1,6),GREEN if k<value else Color("ac855b"))
         if i!=first+ROWS-1: draw_line(Vector2(41,y+32),Vector2(268,y+32),Color("86492655"))
-    if tab==3:
+    if tab==4:
+        if items.size()<=4:
+            var drop := 214 if items.size()==3 else 229
+            for side in [-1,1]:
+                for link in 17:
+                    var f := float(link)/16.
+                    var point := Vector2(155+side*(16+f*70),drop-5-(18 if items.size()==3 else 6)*f*f)
+                    draw_circle(point.round(),2.3,MUTED)
+                    draw_circle(point.round(),1.2,GOLD)
+            if items.size()==3: seal(Vector2(155,drop))
+            else: PENDANT.jewel(self,Vector2(155,drop),1.)
+    elif tab==3:
         ink(Vector2(154,213),"Practice survives a reset.",TITLE,18,GREEN,220,true)
         ink(Vector2(154,234),"Time still passes as I read.",BODY,15,MUTED,220,true)
     elif items.size()-first<=2:
@@ -446,6 +487,17 @@ func _draw() -> void:
     elif tab==3:
         label = "%s    •    %d / %d" % [j.learning.rank(item,j.facts),j.learning.score(item,j.facts),j.learning.limit(item)]
         skill_page(item)
+    elif tab==4:
+        label = item.label
+        paragraph(111,item.note,INK,104)
+        if item.get("action","")!="":
+            var caption := "Listen" if item.action=="focus" else "Ask"
+            if item.get("danger",false):
+                caption = "Confirm" if confirming else "Consider"
+                ink(Vector2(448,222),"Confirm to end this life" if confirming else "Risk of death",TITLE,16,RED,215,true)
+            button("Finish the action" if route.action!="" else "%s   ·   %d min"%[caption,item.price],route.action=="")
+        elif index==0:
+            ink(Vector2(448,243),"Worn  ·  Silver and green stone",BODY,15,MUTED,219,true)
     else:
         label = item.place.to_upper()
         paragraph(119,item.note,INK,82)
@@ -454,5 +506,6 @@ func _draw() -> void:
     rule(336,85,225)
     var controls := "Tap a tab or entry" if touch else "← →  Tabs     ↑ ↓  Select     E  Choose"
     if tab==3: controls = "Tap a skill to read" if touch else "↑ ↓  Select       Esc  Close"
+    if tab==4 and confirming: controls = "Close the book to cancel" if touch else "Esc  Cancel      E  Confirm"
     if not trial.is_empty(): controls = "Tap a method, then try it" if touch else "↑ ↓  Select      E  Try      Esc  Leave"
     ink(Vector2(449,283),controls,BODY,13,MUTED,216,true)

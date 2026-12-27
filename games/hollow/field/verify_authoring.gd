@@ -19,7 +19,7 @@ func voices(role: int) -> void:
     game.set_process(false)
     game.choose_hero(role)
     var j: Route.Journey = game.route.journey
-    for scene in ["meet","baskets","hedge","stile","reeds","wake","lookout","crows","seeds","lookout_pips","recognise","supper","answer","again"]:
+    for scene in ["meet","baskets","hedge","stile","reeds","first_return","wake","lookout","crows","seeds","lookout_pips","recognise","supper","answer","again"]:
         var lines := Dialogue.lines(j,scene)
         check(not lines.is_empty(),j.hero+" missing "+scene)
         var speaker := j.friend if scene in ["meet","baskets","hedge","supper"] else j.hero
@@ -58,7 +58,14 @@ func voices(role: int) -> void:
 
 func skills() -> void:
     var j := Route.Journey.new()
-    var limits := {"sword":12,"tracking":4,"fungi":4}
+    var stone := Route.Amulet.book
+    for site in stone.contacts:
+        var entry: Dictionary = stone.contacts[site]
+        check(j.regions.has(site) and entry.price>0 and entry.has_all(["prompt","title"]),"Amulet conversation at "+site)
+        check(entry.has("note") or entry.has_all(["ending","last"]),"Conversation outcome at "+site)
+    for site in stone.readings:
+        check(j.regions.has(site) and stone.readings[site].has_all(["title","note"]),"Pulse at "+site)
+    var limits := {"sword":12,"tracking":4,"fungi":4,"magic_sense":4}
     var l := j.learning
     for id in limits:
         var skill := l.skill(id)

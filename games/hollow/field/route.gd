@@ -9,6 +9,7 @@ const PATCH := Vector2(1665,1630)
 const CAMP_REACH := 47.
 const BANK_REACH := 49.
 const Journey := preload("res://field/journey.gd")
+const Amulet := preload("res://field/story/amulet.gd")
 const Gate := preload("res://field/west_gate.gd")
 const Day := preload("res://field/practice/day.gd")
 const RITUAL := {"search_hollow":Day.SEARCH.search_hollow[1],"wear_amulet":2.85}

@@ -2,6 +2,16 @@
 
 Read the [worldbuilding rules](worldbuilding.md) before adding a place, encounter or quest.
 
+### The amulet and the first return
+
+[Watch both heroes return](../../art-previews/hollow/field/amulet-return.mp4) in staged Godot scenes. [Read the skill audit and proposed combat rules](field-systems.md).
+
+After the clasp clicks, open the fifth journal tab. Stand near Maren, Sema or the witch and open **Amulet** to ask for help. After the witch's lesson, look for green rings. Read a current with **Amulet → Magic Sense**. Each new source takes three game minutes. Reading the spring leaves the flasks empty.
+
+**Unfasten it** and **Show Vane** each require confirmation and end this life. The second choice appears near Vane after finding the signed order and before the rescue. Giving him proof remains a separate field interaction. Close the journal to cancel a warning. During the death animation choose **Skip & wake** or press E or pad A. Once the summary appears, tap anywhere to wake. Only the first return begins with a question. Later memories still depend on what the hero witnessed.
+
+Edit [the stone's conversations and readings](field/story/amulet.json) using existing site IDs. A contact can require one current fact and be closed by another. Use a positive price and either a reply or the ending and last line. Never offer a lethal action in the ordinary quest slot. The amulet page is derived from existing facts, memories and completed returns. Old saves need no new fields. Run the practice, actions, authoring and autosave suites for changes here.
+
 ### A living Bellhollow
 
 [Watch a day on the streets](../../art-previews/hollow/field/bellhollow-walks.mp4). Four six-second excerpts show Nell descending the Northfields steps, Rue arriving at Well Market, Ivo leaving Mill Quay and the supper crowd outside the Copper Bell. The clock jumps between excerpts. Each walk plays at game speed.
@@ -175,7 +185,7 @@ The game reads these graphs once. It selects the first unwitnessed objective fro
 
 ### Skills in Pandora
 
-Open **Pandora → Skills**. The journal reads the entity name, training advice, milestones, and stage descriptions from `data.pandora`. The stable keys are `sword`, `tracking` and `fungi`. Changing a cap requires updating the corresponding combat or discovery rules and tests. Sword stages are the three blade tiers and Power Slash. Tracking stage 0 is the orchard lesson, followed by the four Hollow ranks. Mycology uses the recognition count. Each playthrough stores progress separately. Keep the generated category ID file alongside the database.
+Open **Pandora → Skills**. The journal reads the entity name, training advice, milestones, and stage descriptions from `data.pandora`. The stable keys are `sword`, `tracking`, `fungi` and `magic_sense`. Changing a cap requires updating the corresponding combat or discovery rules and tests. Sword stages are the three blade tiers and Power Slash. Tracking stage 0 is the orchard lesson, followed by the four Hollow ranks. Mycology uses the recognition count. Magic Sense counts the witch's lesson and distinct readings up to four. Each playthrough stores progress separately. Keep the generated category ID file alongside the database.
 
 ### Dialogue in the field
 
@@ -248,7 +258,7 @@ Press **J** or **M**, or tap the book. Switch tabs with **Left / Right**, choose
 
 ![The parchment quest journal](../../art-previews/hollow/field/journal.png)
 
-The Godot adventure adapts all 15 quest lines in the incremental journal into 96 exploration objectives across 13 maps. Field duels, autosave and the three skills are playable. Equipment effects remain outside this prototype. The web and Bookwave versions keep their own rules and saves.
+The Godot adventure adapts all 15 quest lines in the incremental journal into 96 exploration objectives across 13 maps. Four skills have playable ranks. General equipment, school aptitude and the other four skill tracks remain outside this prototype. The web and Bookwave versions keep their own rules and saves.
 
 ### Authoring and checks
 

@@ -342,6 +342,9 @@ func wren_story() -> void:
     field._process(9.5)
     check(j.day.hp==0 and not j.day.ending.is_empty(),"Wren fights automatically")
     field._unhandled_input(tap)
+    check(r.journey==j and j.day.hp==0,"A lingering tap on Fight cannot dismiss the death animation")
+    field._process(2.4)
+    field._unhandled_input(tap)
     j = r.journey
     check(r.point==clasp and r.in_hollow() and j.bound() and j.hero=="Wren" and j.day.hp==6,"Reset at the exact clasp position")
     check(not r.has_partner() and j.current("rescue").id=="hide" and "pack" not in j.facts and "sentry" not in j.facts,"Resume the hunt without the pack")

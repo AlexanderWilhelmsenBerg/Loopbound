@@ -31,6 +31,7 @@ const PROSE := preload("res://field/type/CrimsonText-SemiBold.ttf")
 var speaker := ""
 var topic := ""
 var replies := []
+var death_age := 0.
 const Conversations := preload("res://field/dialogue/conversations.gd")
 const Handcart := preload("res://field/handcart.gd")
 var message := ""
@@ -52,6 +53,14 @@ func converse(scene: String, subject := "") -> void:
     topic = subject
     next_reply()
 
+func return_to_oak() -> void:
+    var j := route.journey
+    topic = "The Hollow"
+    replies = Conversations.lines(j,Conversations.waking(j))
+    if j.learning.loops==1:
+        replies = Conversations.lines(j,"first_return")+replies
+    next_reply()
+
 func next_reply() -> void:
     if replies.is_empty():
         timeout = 0.
@@ -68,7 +77,7 @@ func tick_message(dt: float) -> void:
     if timeout==0. and not replies.is_empty(): next_reply()
 
 func advancing(site: String) -> bool:
-    return timeout>0. and not replies.is_empty() and (site=="" or (topic=="Copper Bell" and site=="ada"))
+    return timeout>0. and not replies.is_empty() and (site=="" or topic=="The Hollow" or (topic=="Copper Bell" and site=="ada"))
 
 func handle_book(event: InputEvent) -> bool:
     return book.input(event)
@@ -84,7 +93,7 @@ func toggle_journal() -> void:
         book.open(route,touch)
     elif book.tab==1:
         timeout = 0
-    elif book.trial.is_empty() and route.action.is_empty():
+    elif book.tab!=4 and book.trial.is_empty() and route.action.is_empty():
         written.emit()
     queue_redraw()
     stick = Vector2.ZERO
@@ -393,6 +402,11 @@ func _draw() -> void:
         centered(Vector2(99,122),route.journey.learning.change,GOLD,12)
     elif timeout<=0 and route.action.is_empty():
         var cue := Route.Journey.Life.nearby(route.journey,route.point)
+        var contact := Route.Amulet.contact(route)
+        if contact!="" and "amulet_"+contact not in route.discoveries:
+            cue = "Journal  ·  Amulet"
+        elif Route.Amulet.signal_site(route)!="":
+            cue = "Amulet  ·  A pulse"
         if not cue.is_empty():
             box(Rect2(12,100,174,24))
             centered(Vector2(99,116),cue,PAPER,12)

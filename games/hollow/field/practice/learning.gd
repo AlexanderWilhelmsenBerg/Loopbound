@@ -3,6 +3,7 @@ extends RefCounted
 ## completion lives here. Re-reading a sign cannot teach it twice.
 # Only immutable definitions are shared. All earned progress is per save.
 static var definitions := {}
+const Amulet := preload("res://field/story/amulet.gd")
 const SIGNS := ["old_stile","pack","spring","watch","hoof"]
 const WOODS := ["reed_gap","chalk_gap","thorns"]
 const CAPS := ["birch","test_cap","inkcap"]
@@ -48,6 +49,7 @@ func entries(facts: Dictionary) -> Array:
     if sword>0 or knows("pack",facts) or "show_form" in memory: result.append("sword")
     if tracking(facts)>0: result.append("tracking")
     if fungi>0: result.append("fungi")
+    if Amulet.sense(memory)>0: result.append("magic_sense")
     return result
 
 func report(line: String) -> void:
@@ -57,6 +59,7 @@ func report(line: String) -> void:
 func score(id: String, facts: Dictionary) -> int:
     if id=="tracking": return tracking(facts)
     if id=="fungi": return fungi
+    if id=="magic_sense": return Amulet.sense(memory)
     return sword
 
 func add_sword(amount: int) -> bool:

@@ -1,0 +1,46 @@
+{
+  "worn": "Tarnished silver. A green stone warm against my ribs. The rider dropped it and rode on without looking back.",
+  "returned": "I was dying. Then the clasp clicked under the oak again. Even the hoofbeats came in the same order. I remember both times.",
+  "removed": "I opened the clasp. My heart stopped before the chain hit the ground. When I woke, the silver was whole.",
+  "taken": "Vane pulled the chain free. I died in his hands. Back under the oak, the amulet was already fastened.",
+  "help": "Stand near someone who might understand the stone, then open this page. A healer might know why it beats.",
+  "contacts": {
+    "maren": {
+      "title":"Ask Maren", "price":3,
+      "prompt":"Let Maren feel the pulse in the stone while I hold the clasp.",
+      "note":"“Two beats,” Maren whispers. “Yours, and one I can’t find in your wrist. Keep it fastened. Ask the woman in the clearing about the second.”"
+    },
+    "sema": {
+      "title":"Ask Sema", "price":4,
+      "prompt":"Show Sema the setting. Perhaps someone drew it in an old book.",
+      "note":"Sema traces a silver curl. “The patient stone. My grandmother said it kept the lessons the world forgot. I thought she meant a book.”"
+    },
+    "witch": {
+      "title":"Ask the witch", "price":8,
+      "prompt":"Ask her to separate the throb of the stone from my heartbeat.",
+      "note":"“Feel your wrist. Now the stone. What beats between them?” A green ring trembles on the water. “Take that trick to Cold Spring. Follow the pulse.”",
+      "again":"“You've done this before,” she says, watching my fingers. “When the ring shows, use the stone as a focus. Try a different current each time.”"
+    },
+    "vane": {
+      "title":"Show Vane", "price":1, "need":"authorization", "unless":"rescued",
+      "prompt":"“That rhythm could steady the current. Let me try it.” Vane reaches for the clasp. I could die if he opens it.",
+      "ending":"Vane tore the stone away",
+      "last":"“Just for a moment.” His fingers close around the chain."
+    }
+  },
+  "remove": {
+    "title":"Unfasten it", "price":1,
+    "prompt":"When I ease the hook back, my pulse falters. Opening the clasp could kill me. I can still let go.",
+    "ending":"I opened the clasp",
+    "last":"The little hook slips free. My heart misses a beat."
+  },
+  "readings": {
+    "spring":{"title":"Cold Spring","note":"The falling water makes a thousand sounds. Beneath them, one slow beat travels upstream."},
+    "altar":{"title":"The altar","need":"thorns","note":"The chip in the stone is cold. A thread of heat still runs along its inner edge."},
+    "lock":{"title":"The tower ward","note":"My fingers go numb where the two strokes cross. The return feels stronger than the first pull."},
+    "wheel":{"title":"The mill wheel","note":"The stones miss a turn. A pulse on the rim keeps going, even when the timber sticks."},
+    "beacon":{"title":"Ridge Beacon","note":"A spark runs down the wick towards my hand. The flame would run the other way."},
+    "relay":{"title":"The relay","note":"The metal hums under my palm a moment before the air begins to move."},
+    "rings":{"title":"The rings","need":"screening","note":"There are two pulls here. For an instant they meet and I feel nothing at all."}
+  }
+}

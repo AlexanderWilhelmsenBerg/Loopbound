@@ -145,8 +145,8 @@ func journal() -> void:
     var here := r.point
     var second: Vector2 = game.follower
     key(KEY_J)
-    key(KEY_LEFT)
-    key(KEY_LEFT)
+    key(KEY_RIGHT)
+    key(KEY_RIGHT)
     await advance(38,"notes")
     check(screen.journal and screen.book.tab==2 and screen.book.writers[1].visible,"Two writing poses in Notes")
     check(r.point==here and game.follower==second,"Notes pause field movement")

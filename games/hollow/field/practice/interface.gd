@@ -7,6 +7,8 @@ const PALE := Color("fff5df")
 const NIGHT := Color("14223b")
 const TITLE := preload("res://field/type/Almendra-Bold.ttf")
 const Duel := preload("res://field/practice/duel.gd")
+const Pendant := preload("res://field/story/pendant.gd")
+const Amulet := preload("res://field/story/amulet.gd")
 
 static func clock(c: Node2D, size: Vector2, compact := false) -> void:
     var j = c.route.journey
@@ -44,15 +46,31 @@ static func clock(c: Node2D, size: Vector2, compact := false) -> void:
         c.draw_circle(p,5,GOLD)
         c.draw_circle(p,3,PALE)
 
+static func skip_box(size: Vector2) -> Rect2:
+    return Rect2(size.x-144,12,132,40)
+
 static func ending(c: Node2D, size: Vector2) -> void:
     var j = c.route.journey
     var p := (size*.5).round()
+    if j.bound() and c.death_age<Pendant.RETURN_TIME:
+        Pendant.parting(c,size,j.player,c.death_age)
+        var skip := skip_box(size)
+        c.box(skip)
+        c.centered(skip.get_center()+Vector2(0,5),"Skip & wake" if c.touch else "E / A   Skip & wake",GOLD,13)
+        var last: String = j.day.ending
+        if "amulet_remove" in j.facts: last = Amulet.book.remove.last
+        if "amulet_vane" in j.facts: last = Amulet.book.contacts.vane.last
+        c.centered(p+Vector2(0,119),last,PALE,13)
+        return
     c.draw_rect(Rect2(Vector2.ZERO,size),Color("0b1122c8"))
     c.box(Rect2(p-Vector2(205,96),Vector2(410,192)))
     c.centered(p-Vector2(0,67),"L O O P    %d"%(j.learning.loops+1),SEA,12)
     c.draw_string(TITLE,p-Vector2(195,32),j.day.ending,HORIZONTAL_ALIGNMENT_CENTER,390,26,GOLD)
     c.centered(p-Vector2(0,4),"Lessons remembered",PALE,13)
-    c.centered(p+Vector2(0,18),"Sword  %d      Tracking  %d      Mycology  %d"%[j.learning.sword,j.tracking(),j.learning.fungi],SEA,14)
+    var lessons := "Sword  %d    Tracking  %d    Mycology  %d"%[j.learning.sword,j.tracking(),j.learning.fungi]
+    var sense := Amulet.sense(j.learning.memory)
+    if sense>0: lessons+="    Magic Sense  %d"%sense
+    c.centered(p+Vector2(0,18),lessons,SEA,13)
     var hint := "I can read the hours now." if j.learning.loops+1==j.day.REVEAL else ("The amulet calls me back to the oak." if j.bound() else "I will wake in the orchard.")
     c.centered(p+Vector2(0,40),hint,PALE,12)
     c.centered(p+Vector2(0,73),"Tap to wake" if c.touch else ("E   ·   Wake at the oak" if j.bound() else "E   ·   Wake in the orchard"),GOLD,15)

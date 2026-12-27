@@ -39,6 +39,12 @@ Kestrel: No prints on stone. I’ll search the mud where the horses climbed out 
 label Wren_reeds
 Wren: The water washed the trail away. I’ll look for that chipped rim in the mud by the reeds.
 
+label Kestrel_first_return
+Kestrel: What happened? I was dying. Why am I holding the clasp again?
+
+label Wren_first_return
+Wren: That hoofbeat… I heard it before. I died. How am I back under this oak?
+
 label Kestrel_wake
 Kestrel: The clasp. I’m back under the oak. I know where to hide.
 

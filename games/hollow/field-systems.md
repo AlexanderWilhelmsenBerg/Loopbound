@@ -1,0 +1,96 @@
+# The price of a second chance
+
+## Scope and acceptance
+
+Story (10) owns what each hero can infer when the clasp clicks again. Gameplay (20) keeps the 48-hour limit and the saved anchor. Design (30) makes dangerous decisions explicit on touch, keyboard and pad. Implementation (40, cross-lane) extends the existing journal, Dialogic, Pandora and journey. Review (50) checks both heroes, old saves, repeat deaths, travel, conversations, story gates and the Android layout.
+
+This pass gives the amulet a page after binding, a visible death and a first return. The player can risk opening the clasp or showing it to Vane. Maren, Sema and the witch can help. The witch teaches Magic Sense. A new reading survives death, while the physical encounter and the local person's knowledge reset. No topic may spend time or grant a reward on merely opening it. Removing the amulet and Vane's intervention must be voluntary and leave the ordinary rescue accessible.
+
+The skill and combat proposals below are design work. Keep the existing duel and save format while evaluating them. The incremental game and Bookwave keep their own rules.
+
+## What is in Godot
+
+The incremental journal and [field quests](field/quests.json) share **15 quest IDs**. Their Godot versions have **96 playable objectives across 13 areas**. This is journal coverage. The incremental action lists, training economies, alternate solutions and timing can still differ.
+
+| Thread | Godot quests |
+| --- | --- |
+| Main story | Orchard, rescue |
+| Neighbours and lessons | Sema, Hollow glyph words, charcoal, bell, traveller, Maren, Serah’s sword course |
+| Scrolls | Life, Evocation, Mana Control, Magitek, Transmutation, Mana Fusion |
+
+Run `node art-source/hollow/field/check-quests.mjs` at repository root to compare IDs and validate references. Run Godot’s `field/verify_authoring.gd` to check Questify and Pandora, then `field/verify_journey.gd` for the playable route. Matching names alone cannot test an action.
+
+### Eight field skills
+
+The [incremental skill guide](../../src/content/journalSkills.ts) names eight. Four have ranks in the Godot Skills tab, including Magic Sense in this build. The right column is a design proposal. It describes what the player should see and how to practise.
+
+| Skill | Playable now | Proposed field rule |
+| --- | --- | --- |
+| Swordsmanship | 12 marks. Fight the sentry or boar, drill at camp and study with Serah. Attacks resolve automatically. | A clean contact or correct counter teaches timing. Recover sooner and telegraph a new stance at 4 and 8. Serah teaches a committed Power Slash for an exposed target. |
+| Tracking | 4 ranks. Learn at the stile, compare the pack and spring prints, then read the watch and hoof trails. | First see a disturbance, then direction, then freshness. Show bent reeds, tread shapes and broken twigs in the world. New evidence and Toren’s exercises teach the skill. Rechecking one mark gives no new credit. |
+| Mycology | 4 marks. Inspect, ink-test or taste. Silhouettes gain spots, colour and gills. A premature taste can kill. | Keep a sketch per species. Comparing a new cap with Maren adds a distinguishing feature. Charge time for a safe test. Familiar kinds can be picked quickly. Recognising one species cannot guarantee another is safe. |
+| Magic Sense | 4 ranks. Ask the witch about the stone. Focus on a distinct current to improve detection range. | At later ranks reveal direction and rhythm with a pulse and a written clue. Attunement locates a working. The school still teaches the solution. |
+| Sneaking | The gate and camp have stealth routes. No independent rank. | Brandon teaches the first crossing. Grass, gravel, shadow and a patrol’s facing determine exposure. A successful new crossing teaches quieter steps. Show the next safe gap in the patrol before commitment. |
+| Hunting | The boar is a combat encounter. There is no ranked stalk or ambush yet. | Toren teaches animal routines and sight lines. Practise by predicting a crossing, taking cover and landing an ambush. A sword kill alone trains the sword. |
+| Herbology | Maren’s plants and cuts are objectives. No independent rank. | Identify by leaf edge and habitat. Practise a correct cut on a fresh plant. Better cuts leave viable roots, improve usable yield and shorten gathering. Restock plants on reset. |
+| Alchemy | Maren teaches a dressing. No independent rank. | Practise preparing a real batch at a bench. A learned recipe survives. Ingredients and dressings belong to this loop. Mastery shortens preparation and cuts waste. Field dressing remains a learned technique. |
+
+Keep discovery, practice and efficiency separate. Write the first clue only after witnessing it. Show how to practise, what changed and what the next lesson would help with. Let the player compare a known safe method against a faster risky one. Preserve the fixed catastrophe deadline. Neither visiting a screen nor repeating a free input grants progress.
+
+### A hunt in the Hollow
+
+Start with the existing boar. Later a hare can leave paired marks by brush and a deer can cross a stream at dusk. Give each animal a route that follows navigable terrain, a window on the shared clock and a response to being disturbed. Remember what the hero learned on earlier loops. Recreate the animal at reset.
+
+1. **Find the sign.** Tracking reveals a split print and which way the mud was kicked. A skilled tracker can tell that the trail is fresh.
+2. **Predict the crossing.** Hunting connects that sign to a wallow. Show a likely time window. A better hunter narrows it and spots a usable hide.
+3. **Choose an approach.** Approach openly to start Swordsmanship combat now. Or use Sneaking to get behind a fallen trunk. Check the sight line from the shooting position, including terrain height, trunks and rocks. A concealed approach costs time and can spook the quarry.
+4. **Decide before committing.** Show the wait in minutes, ammunition, likely opening damage and risk. Let the player leave before committing. A confirmed wait advances the world, including patrols and the deadline. The player never has to sit through the wait.
+5. **Resolve the ambush.** A clean shot may end the hunt. A wounded boar can charge with its remaining health. A startled hare can flee. Award each skill only for what was actually done. Cap practice per encounter. A failed attempt can still teach a field sign.
+
+The [ground blinds in theHunter](https://callofthewild.thehunter.com/en/dlc/tents-and-ground-blinds) make concealment and shooting angles matter. In the Hollow, authored cover lets the player learn useful places and return earlier next loop.
+
+### Seven magic schools
+
+The existing glyph words and six scroll trials are the starting points. Separate school progression is proposed. Award practice for solving a different working or doing a paid lesson. Use the same pose with separate effects so intensity, shape and range can communicate mastery.
+
+| School | Existing lesson | Proposed use and improvement |
+| --- | --- | --- |
+| Mana Control | Divert the mill’s return flow | Steady a blue pulse. Hold a current longer for less effort. |
+| Glyphs | Join, hold and release at the ruins | Trace a chosen green sign. Chain familiar strokes with shorter preparation. |
+| Evocation | Aim the beacon and learn the gate shortcut | Choose a spark for a mechanism or a slower projectile for force. Practice reduces wind-up. |
+| Life | Follow the hare’s pulse | Hover briefly and match the patient’s rhythm. Stabilise a wound faster. |
+| Magitek | Isolate the ferry contact | Read and reroute a circuit. Learn which devices share a return. |
+| Transmutation | Cut the sample across the seam | Recognise the grain, then alter a suitable material with less waste. |
+| Mana Fusion | Braid two workings at the seal | Combine two known effects. Better timing reduces the cost of keeping them together. |
+
+## The stone in the current build
+
+Once bound, open **Journal → Amulet** near Maren (3 minutes), Sema (4) or the witch (8). Confirming a topic pays its price once per loop. Reading the journal still consumes ordinary field time. The witch’s lesson grants rank 1. Seven authored currents can each be read once for 3 minutes. The first three distinct readings after the lesson raise the rank to 4. Detection range is 76 plus 42 map units per rank. Reading Cold Spring leaves the water objective untouched.
+
+Unfastening the clasp and letting Vane handle it each require a separate confirmation and cost one minute. Vane needs the signed order and is unavailable after the rescue. The proof interaction stays safe. The death scene lasts 2.25 seconds and spends no loop time. The first return to the oak gives the chosen hero a question. Later loops remember the danger. The speakers start each loop with their own memories reset.
+
+Keep the lesson and readings in existing saved memory, the local conversations in current facts and the rank derived from memory. Continue must restore a pending death before waking exactly once. See [the authored topics](field/story/amulet.json) and [the staged Godot capture](../../art-previews/hollow/field/amulet-return.mp4).
+
+## Proposed Swordsmanship encounter
+
+[Download the standalone sentry study](../../art-previews/hollow/field/sentry-study.html) and open it in a browser. Choose a tier to restart. This is a balance test using a Godot still, independent of the APK and its saves.
+
+**Pause for decisions. Pay for commitments.** One command represents an exchange of footwork, feints and attacks. Keep the field running at one game minute per second. In battle, suspend that automatic advance. Leave the player as long as needed to read the next threat. On confirmation advance the same world clock to each event in order. Apply only the elapsed difference. A 6-minute cut interrupted by a hit at minute 5 costs 6 minutes overall if the hero survives, or 5 if the hit kills. Animations add zero. The catastrophe takes priority even over a killing blow.
+
+Before combat keep the gate’s Fight, Sneak and Evocation routes and communicate the commitment. Once fighting, there is no retreat. Show enemy intent, damage and minutes until contact beside each move’s duration and effect. Relative durations work before the hero has learned to read the absolute clock. Keep the field’s later sun indicator unlock. For eventual Godot integration, save a resolved decision boundary including intent, HP, bonus and practice credit. Continue must never reapply the last exchange.
+
+### Sentry test values
+
+Start at 6 HP facing 9 HP. A thrust lands at minute 5 for 2 damage. A sweep follows at 11 for 3. They alternate every 6 minutes. The hero wins ties. An earlier fatal hit cancels a pending attack.
+
+| Marks | Cut (minutes / damage) | Lunge (minutes / damage) | Example win | Minutes | HP left |
+| --- | --- | --- | --- | ---: | ---: |
+| 0 | 6 / 1 | 8 / 2 | Lunge, Brace, Lunge, Brace, Cut | 29 | 2 |
+| 4 | 4 / 2 | 7 / 4 | Lunge, Brace, Cut | 15 | 4 |
+| 8 | 2 / 3 | 5 / 6 | Cut, Cut, Cut | 6 | 4 |
+
+**Brace** appears as a usable command only against a sweep. It waits until impact, prevents the hit, ripostes for 1 and adds 2 to the next attack. It consumes the opening. The following thrust forces a different choice. A beginner repeating Cut dies at minute 17. With experience, an expert can save a decision by choosing Lunge and Cut for 7 minutes. The study resolves every sequence in at most five decisions. These values test pacing, not the final balance.
+
+Lock the starting sword tier for one fight. Keep the four-contact teaching limit per opponent per loop. An actual riposte can count once. Keep camp and Serah as deliberate alternatives. Test time saved against Sneak and Evocation before adopting the numbers. If a known fight becomes routine, offer the learned sequence with its full cost and risk visible before committing.
+
+The [Octopath Traveler II combat guide](https://vulkk.com/2023/02/24/how-combat-works-in-octopath-traveler-2-beginners-guide/) illustrates visible turn order. The [Star Renegades developers](https://store.steampowered.com/news/posts/?appgroupname=Star+Renegades&appids=651670&enddate=1557064827) explain planning responses around enemy actions on a timeline. [Into the Breach](https://store.steampowered.com/app/590380/Into_the_Breach/) shows how much strategy comes from knowing an attack in advance. The sentry combines these ideas with Loopbound’s own clock.

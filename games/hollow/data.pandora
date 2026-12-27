@@ -152,6 +152,55 @@
 						"value": "Compare unfamiliar caps and test their ink at camp or the river fork."
 					}
 				}
+			},
+			{
+				"_category_id": "1",
+				"_icon_color": "ffffff00",
+				"_id": "15",
+				"_index": 3,
+				"_name": "Magic Sense",
+				"_property_overrides": {
+					"key": {
+						"type": "string",
+						"value": "magic_sense"
+					},
+					"limit": {
+						"type": "int",
+						"value": 4
+					},
+					"mastered": {
+						"type": "string",
+						"value": "I can still record new currents. Familiar ones give no more practice."
+					},
+					"practised": {
+						"type": "int",
+						"value": 2
+					},
+					"stage_0": {
+						"type": "string",
+						"value": "The stone beats against my ribs."
+					},
+					"stage_1": {
+						"type": "string",
+						"value": "I can separate my heartbeat from the pulse in the stone."
+					},
+					"stage_2": {
+						"type": "string",
+						"value": "I hear currents farther away, even through the sound of water."
+					},
+					"stage_3": {
+						"type": "string",
+						"value": "The stone answers from across a clearing."
+					},
+					"stage_4": {
+						"type": "string",
+						"value": "I can follow the pulse from the far side of the road."
+					},
+					"training": {
+						"type": "string",
+						"value": "Find green rings. Use Amulet in the journal to read a new current."
+					}
+				}
 			}
 		],
 		"_properties": [
@@ -229,7 +278,7 @@
 	},
 	"_id_generator": {
 		"_ids_by_context": {
-			"default": 14
+			"default": 15
 		}
 	},
 	"_version": 1

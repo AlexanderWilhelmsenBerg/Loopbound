@@ -142,6 +142,7 @@ func _ready() -> void:
     hud.passage.connect(start_pass)
     hud.written.connect(func(): performance.writing = 2.0)
     hud.book.attempted.connect(show_note)
+    hud.book.amulet_used.connect(use_amulet)
     hud.route = route
     hud.touch = DisplayServer.is_touchscreen_available() or "--touch" in OS.get_cmdline_user_args()
     # Test tools and checkpoint scenes instantiate the field as a child.
@@ -629,7 +630,8 @@ func advance_field(dt: float) -> void:
     waking = maxf(0.,waking-dt)
     if not j.day.ending.is_empty():
         if hud.journal or hud.choosing: end_loop()
-        else: hud.queue_redraw()
+        hud.death_age+=dt
+        hud.queue_redraw()
         return
     if not j.day.spend(dt):
         end_loop()
@@ -676,6 +678,7 @@ func end_loop() -> void:
     hud.stick = Vector2.ZERO
     hud.finger = -1
     hud.timeout = 0
+    hud.death_age = 0.
     performance.writing = 0.
     refresh()
 
@@ -686,8 +689,17 @@ func wake() -> void:
     end_loop()
     if route.journey.bound():
         waking = 1.5
-        hud.converse(hud.Conversations.waking(route.journey))
+        hud.return_to_oak()
         refresh()
+
+func use_amulet(id: String, confirmed: bool) -> void:
+    var note := Route.Amulet.use(route,id,confirmed)
+    if route.journey.day.ending!="":
+        end_loop()
+        return
+    hud.toggle_journal()
+    show_note(note,id)
+    refresh()
 
 func start_pass(method: int) -> void:
     show_note(route.interact(method),"pass")
@@ -783,6 +795,9 @@ func handle_input(event: InputEvent) -> void:
         elif event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_A:
             wake()
         elif (event is InputEventScreenTouch or event is InputEventMouseButton) and event.pressed and event.device!=InputEvent.DEVICE_ID_EMULATION:
+            if event is InputEventMouseButton and event.button_index!=MOUSE_BUTTON_LEFT: return
+            if route.journey.bound() and hud.death_age<Pendant.RETURN_TIME:
+                if not HUD.UI.skip_box(get_viewport_rect().size).has_point(event.position): return
             wake()
         return
     if route.duel or route.ritual()!="": return
@@ -931,6 +946,16 @@ func draw_props() -> void:
         draw_rect(Rect2(spark.round()-Vector2(0,w),Vector2(1,2*w+1)),Color("fff6c0"))
 
 func _draw() -> void:
+    var source := Route.Amulet.signal_site(route)
+    if source!="":
+        var center: Vector2 = route.journey.sites[source]
+        for ring in 2:
+            var phase := fposmod(elapsed*.74+ring*.5,1.)
+            var radius := 6.+phase*18.
+            var color := Color(.45,1.,.77,1.-phase)
+            for i in 32:
+                var p := Vector2.from_angle(i*TAU/32.)*Vector2(radius,radius*.5)
+                draw_rect(Rect2(center+p.round(),Vector2(2,2)),color)
     Props.paint(self,route.journey,lighting,"amulet" if route.ritual()=="search_hollow" else "")
     if not overview and not route.gate and not route.duel and route.ritual()=="":
         draw_leads()
