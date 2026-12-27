@@ -19,10 +19,10 @@ func voices(role: int) -> void:
     game.set_process(false)
     game.choose_hero(role)
     var j: Route.Journey = game.route.journey
-    for scene in ["meet","baskets","hedge","stile","reeds","wake","lookout","crows"]:
+    for scene in ["meet","baskets","hedge","stile","reeds","wake","lookout","crows","seeds","lookout_pips","recognise","supper","answer","again"]:
         var lines := Dialogue.lines(j,scene)
         check(not lines.is_empty(),j.hero+" missing "+scene)
-        var speaker := j.friend if scene in ["meet","baskets","hedge"] else j.hero
+        var speaker := j.friend if scene in ["meet","baskets","hedge","supper"] else j.hero
         check(lines[0][0]==speaker.to_lower(),"First speaker in "+scene)
         for line in lines:
             check(line[0] in game.hud.FACES and not "<NOT FOUND>" in line[1],"Resolved speaker and text")
@@ -115,9 +115,117 @@ func graph_progression() -> void:
     manager.condition_query_requested.disconnect(query)
     print("Questify graphs: ",j.quests.size(),", objectives: ",count)
 
+func village() -> void:
+    var r := Route.new()
+    for moment in Route.Journey.Life.book.moments:
+        if moment.has("scene"):
+            for hero in Route.Journey.HEROES:
+                Dialogue.index_orchard()
+                check(Dialogue.exchanges.has(hero+"_"+moment.scene),"Missing encounter for "+hero+" at "+moment.site)
+    r.travel("village_bellhollow")
+    var j := r.journey
+    j.facts.ivo = true
+    r.arrive(j.sites.ivo,0)
+    for hour in [22,23,0,1,2,23]:
+        j.day.minutes = fposmod(hour*60.-j.day.START,j.day.DAY)
+        var active: bool = hour in [23,0,1]
+        check((r.near()=="ivo")==active,"Night unloading at "+str(hour))
+        check((j.Life.nearby(j,r.point)!="")==active,"Visible before asking at "+str(hour))
+    var start := j.day.minutes
+    check("axle" in r.interact() and j.day.minutes==start+3 and r.near()=="","One conversation per loop")
+    check("night_delivery" in j.facts and "orders" not in j.facts,"No route discovery through rumours")
+    j.facts.ada = true
+    j.facts.scroll_manaControl_visit = true
+    r.arrive(j.sites.ada,0)
+    check("porridge" in r.interact().to_lower(),"Wet grain affects the inn")
+    j.facts.mill_done = true
+    check("loaf" in r.interact() and "short_loaf" in j.facts,"Dry grain changes the same visit")
+    r.arrive(j.sites.orren,0)
+    check("storm_lamp" not in j.facts and j.offers().orren.id=="bell_lead","The storm story needs evidence")
+    j.facts.repair = true
+    j.facts.tavern = true
+    check(j.offers().orren.id=="bell_lead","Quest priority over local stories")
+    j.facts.bell_lead = true
+    check("charcoal" in r.interact() and "bell_done" not in j.facts,"A locked repair is still locked")
+    j.facts.charcoal_done = true
+    r.interact()
+    check("Vane" in r.interact() and "storm_lamp" in j.facts,"The mason and plaque lead to Orren")
+    check("screening" not in j.facts,"Reputation does not expose the ritual")
+    r.arrive(j.sites.tavi,0)
+    j.facts.tavi = true
+    j.facts.read_creek_trail = true
+    j.day.minutes = 400.
+    check(r.near()=="","Seeing a bank alone cannot identify the shoe")
+    j.facts.old_stile = true
+    check("nick" in r.interact(),"A tracker's conversation")
+
+func journey_home(role: int, clear: bool) -> void:
+    var game := Field.instantiate()
+    root.add_child(game)
+    game.set_process(false)
+    game.choose_hero(role)
+    var r: Route = game.route
+    var j := r.journey
+    j.day.bind_amulet()
+    j.clasp = Route.SPAWN
+    j.facts = {"wear_amulet":true,"bess_lead":true,"bram":true,"dressing":true}
+    if clear: j.facts.bell_done = true
+    r.travel("forest_path")
+    r.arrive(j.sites.yew,0)
+    game.refresh()
+    game.interact()
+    check("bound_wound" in j.facts and ("cap" in game.hud.message)==clear,"Hint on binding the wound")
+    j.tracked = "traveler"
+    check(j.target().verb==r.verb("yew"),"The compass agrees with the offered route")
+    var fee := 10 if clear else 20
+    check(game.hud.time_label("yew")=="%d min"%fee,"Show the actual cart cost")
+    var before := j.day.minutes
+    game.interact()
+    var outcome := "road_signal" if clear else "wagon_delay"
+    check(j.day.minutes==before+fee and j.area=="village_bellhollow" and outcome in j.facts,"Bram reaches Maren on either road")
+    check(game.hud.topic=="transport" and game.hud.message==j.logbook.front().note,"Travel strip and journal agree")
+    j.facts.bell_done = true
+    check(("road_signal" in j.facts)==clear,"Late repairs cannot change history")
+    r.travel("bandit_camp")
+    j.facts.cookfire = true
+    r.arrive(j.sites.cookfire,0)
+    game.refresh()
+    game.interact()
+    check("four_seeds" in j.facts and "orders" not in j.facts and game.hud.speaker==j.hero.to_lower(),"Look under the bowl without opening the road")
+    check("pips" in game.hud.message and "crow" not in game.hud.message,"No basket knowledge required")
+    r.travel("village_bellhollow")
+    j.facts.ada = true
+    r.arrive(j.sites.ada,0)
+    game.refresh()
+    check(not r.has_partner() and r.near()=="","No early reunion")
+    j.facts.rescued = true
+    game.place_follower()
+    game.interact()
+    check(r.has_partner() and "extra_place" in j.facts and game.hud.topic=="Copper Bell" and "pips" in game.hud.message,"Share the discovery over supper")
+    game.wake()
+    j = r.journey
+    check(not r.has_partner() and "bell_done" not in j.facts and outcome in j.learning.memory,"The village resets, the signal is remembered")
+    check("four_seeds" in j.learning.memory and "extra_place" in j.learning.memory,"Separate memories for the clue and the reunion")
+    r.travel("village_bellhollow")
+    r.arrive(j.sites.orren,0)
+    check(("cap" in r.interact())==clear,"Ask about the route actually experienced")
+    check("bell_done" not in j.facts,"Knowledge cannot mend today's bell")
+    check("pips" in Dialogue.lines(j,"seeds")[0][1],"The returning hero knows where to look")
+    check(Dialogue.lines(j,"supper").size()>=2,"Return to the table")
+    j.learning.memory.erase("four_seeds")
+    j.facts.four_seeds = true
+    check("pips" in Dialogue.lines(j,"supper")[0][1],"A first clue takes priority over a previous supper")
+    j.learning.memory.baskets = true
+    j.learning.memory.four_seeds = true
+    check("crows" in Dialogue.lines(j,"seeds")[0][1],"Connect a remembered basket story to the clue")
+    game.free()
+
 func run() -> void:
     graph_progression()
     skills()
-    for role in 2: voices(role)
+    village()
+    for role in 2:
+        voices(role)
+        for repaired in [false,true]: journey_home(role,repaired)
     print("Authoring checks, failures: ",failures)
     quit(1 if failures else 0)

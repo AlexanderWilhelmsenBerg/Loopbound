@@ -70,7 +70,7 @@ func in_hollow() -> bool:
 func has_partner() -> bool:
     if journey.area=="orchard_row":
         return "walk_with_wren" in discoveries and "raid" not in discoveries
-    return "rescued" in discoveries and journey.area in [Journey.HOLLOW,"forest_path","wizard_tower_inner"]
+    return "rescued" in discoveries and journey.area in [Journey.HOLLOW,"forest_path","wizard_tower_inner","village_bellhollow"]
 
 func travel(area: String) -> void:
     arrive(journey.enter(area),0)
@@ -492,6 +492,7 @@ func price(site: String) -> int:
     return step_price(journey.offers().get(site,{}),site)
 
 func step_price(step: Dictionary, site: String) -> int:
+    if step.has("minutes"): return int(step.minutes)
     if step.has("to"): return journey.day.price("revisit")
     var id: String = step.get("id",site)
     if id in ["birch","inkcap"] and journey.learning.fungi>=3: return 1
@@ -539,9 +540,9 @@ func study(site: String, answer: int) -> String:
     return note
 
 func observe(id: String, step: Dictionary) -> String:
-    if not journey.day.spend(price(id)): return ""
+    if not journey.day.spend(step_price(step,id)): return ""
     var note := journey.cast_text(step.note)
-    journey.witness(id,step.verb,note)
+    journey.witness(step.get("key",id),step.verb,note)
     return note
 
 func start_task(site: String, step := {}) -> String:
@@ -569,7 +570,7 @@ func interact(answer := -1) -> String:
     if id not in SITES:
         var step: Dictionary = journey.offers()[id]
         if not step.has("id"):
-            return start_task(id) if id in Day.SEARCH else observe(id,step)
+            return start_task(id) if id in Day.SEARCH and not step.has("key") else observe(id,step)
         if not journey.has_all(step.get("needs",[])):
             return step.blocked
         if step.has("trial"):

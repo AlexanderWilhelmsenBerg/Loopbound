@@ -1,5 +1,25 @@
 # The Hollow
 
+Read the [worldbuilding rules](worldbuilding.md) before adding a place, encounter or quest.
+
+### A living Bellhollow
+
+[Compare both routes and the two friends in the field](../../art-previews/hollow/field/living-road.png). These are staged checkpoints rendered by Godot with touch prompts.
+
+Ask Bess about the cart. Learn Maren’s dressing, check below the split yew and bind Bram’s wound. The cost at the cart is 20 minutes. Recover Bess’s charcoal, take it to Poll and fit Orren’s rope guide before the trip to see what two strokes of the bell can do. Ask Orren about his work on a later loop. The road and bell reset even when the hero remembers the signal.
+
+Watch for a short line under the status panel when you approach someone at work. Try the stables in the morning, the changing watch in the afternoon or Mill Quay after dark. Speak again after an introduction or when circumstances change. A new conversation records a note. Busy quest sites finish their regular business first. Visit Nell or Ada before and after fixing the mill. Look under the bowl after inspecting the cookfire in camp. After rescuing your friend, return together to Ada at the Copper Bell.
+
+### Authoring local stories
+
+In [local_life.json](field/local_life.json), each moment uses an existing site, a unique key, a verb, a positive minute cost and a journal note. The first eligible unread entry at a free site wins. An optional cue is visible nearby without conferring knowledge. Use hours as local start and exclusive end, wrapping at midnight. A moment can be witnessed once per loop. Need and unless check current facts. Remember requires a witnessed memory carried across a reset. Tracking and fungi are minimum skill levels.
+
+Outcomes select the first matching variant of a quest step. Keep the original objective and prerequisites. A signal records the actual branch on completion. Only listed memories carry over at the amulet. Never infer a previous trip from a later repair. Build 29 saves without these new observations remain valid. Quest and note pages read the recorded outcome.
+
+For a conversation, set scene and add both hero labels to [Road](field/dialogue/Road.dtl). Keep the journal summary intelligible if the player walks away. Run `node art-source/hollow/field/check-quests.mjs` and the Godot authoring, journey and autosave suites. Test the missed route before making a conversation a prerequisite.
+
+### Setup
+
 ![Kestrel and Wren with the Bellhollow neighbours](../../art-previews/hollow/field/ensemble/green.png)
 
 From a fresh checkout, run `node scripts/hollow/plugins.mjs` in the repository root before opening `games/hollow/project.godot` in Godot 4.8. Press F5 to play. The installer uses curl and tar, checks each pinned source archive against its SHA-256 digest and leaves existing installations alone. The APK includes the runtime data and works offline. For command-line play, run the following after installation.

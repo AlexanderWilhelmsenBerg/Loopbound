@@ -48,7 +48,7 @@ enabled=PackedStringArray("res://addons/dialogic/plugin.cfg", "res://addons/pand
 [dialogic]
 
 directories/dch_directory={"Kestrel":"res://field/dialogue/Kestrel.dch","Wren":"res://field/dialogue/Wren.dch"}
-directories/dtl_directory={"Orchard":"res://field/dialogue/Orchard.dtl"}
+directories/dtl_directory={"Orchard":"res://field/dialogue/Orchard.dtl","Road":"res://field/dialogue/Road.dtl"}
 variables={"captive":""}
 
 [questify]

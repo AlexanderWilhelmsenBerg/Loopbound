@@ -1,0 +1,87 @@
+{
+  "memories": ["baskets", "sentry", "road_signal", "wagon_delay", "four_seeds", "storm_lamp", "extra_place"],
+  "outcomes": {
+    "transport": [
+      {"need":["bell_done"], "verb":"Signal the bell loft", "minutes":10, "signal":"road_signal",
+        "note":"Toren waves his cap. Two strokes carry past the bend. The wagons pull in before they see us. Bram reaches Maren in ten minutes."},
+      {"signal":"wagon_delay"}
+    ],
+    "bound_wound": [
+      {"need":["bell_done"], "note":"The bleeding slows. Toren puts his cap in my hand. “Up high, when we reach the rise. Orren will see.”"},
+      {"note":"The bleeding slows. Toren brings the handcart. “Twenty minutes with the wagons in the way. Half that if Orren’s bell could reach the bend.”"}
+    ],
+    "bell_lead": [
+      {"remember":"road_signal", "note":"I ask if he can see a cap from the rise. Orren squints. “You know Toren’s signal? Help Poll get his charcoal. I need a new guide.”"},
+      {"remember":"wagon_delay", "note":"I ask about the cart bend. “Used to clear it with two strokes. Get Poll his charcoal and he can cut me a guide.”"}
+    ],
+    "bell_done": [
+      {"need":["transport"], "note":"The new guide holds. The drivers pull in at the test strokes. Too late for our trip with Bram, but the next cart will get through."},
+      {"note":"Two strokes. The wagons draw in at the bend. “If Toren waves his cap, I ring,” Orren says. “No one should have to carry a patient on foot.”"}
+    ],
+    "traveler_done": [
+      {"need":["road_signal"], "note":"“Thought I heard the bell in my sleep.” Bram checks his letters. “My cousin Nella, in Ashcourt. Tell her the bag got here with its owner.”"}
+    ],
+    "sema_lead": [
+      {"fungi":3, "note":"Sema points to the ink stain on my thumb. “Silver-gill. Bring a fresh one from the birch below Cold Spring and we can open the cabinet.”"}
+    ],
+    "screening": [
+      {"need":["storm_lamp"], "note":"Aldous Vane. The man who kept the storm lamp lit chose Wren as a living anchor. The returning current will run through my friend."}
+    ]
+  },
+  "moments": [
+    {"key":"extra_place","site":"ada","need":["rescued"],"cue":"Two places by the fire","verb":"Share a late supper","minutes":12,"scene":"supper",
+      "note":"Ada finds a second spoon. Wren and I share the burnt sugar at the bottom of the pot. For a little while we stay put."},
+    {"key":"seed_pledge","site":"nell","need":["scroll_manaControl_visit"],"unless":["mill_done"],"cue":"Wet sacks on the cart","verb":"Ask about the wet grain","minutes":2,
+      "note":"“I’ll spare Ada a sack for porridge. That one with the red cord stays. Sow it in spring or we all go hungry.”"},
+    {"key":"dry_grain","site":"nell","need":["mill_done"],"cue":"A flour cart returns","verb":"Watch the flour cart","minutes":2,
+      "note":"A dry sack comes back from the mill. Nell ties the red cord around her seed grain and sends the flour down to Ada."},
+    {"key":"short_loaf","site":"ada","need":["scroll_manaControl_visit"],"unless":["mill_done"],"cue":"Steam from the pot","verb":"Ask about the empty shelf","minutes":2,
+      "note":"“No flour till the miller dries his sacks. Porridge tonight. Nell sent enough for the whole lane.”"},
+    {"key":"first_loaf","site":"ada","need":["mill_done"],"cue":"The smell of bread","verb":"Break the first loaf","minutes":2,
+      "note":"Ada cuts two heels off a warm loaf. “One for the miller. One for whoever kept his grain dry. I believe that’s you.”"},
+    {"key":"tavi_shoe","site":"tavi","need":["read_creek_trail"],"tracking":1,"verb":"Draw the chipped shoe","minutes":3,
+      "note":"“That nick? A bay came through with a shoe like that. The rider paid to keep the old iron. Said he had a long road.”"},
+    {"key":"blue_thread","site":"rue","need":["pack"],"verb":"Show the torn sleeve","minutes":2,
+      "note":"Rue picks out a blue stitch. “Mine. I put a bird in each cuff. Your friend asked for one with its wings open.”"},
+    {"key":"four_seeds","site":"cookfire","need":["cookfire"],"verb":"Look under the bowl","minutes":3,"scene":"seeds",
+      "note":"Three apple pips together, one apart, pressed into the fat beneath the fifth bowl. Wren left a sign."},
+    {"key":"second_watch","site":"garran","need":["four_seeds","patrol"],"verb":"Compare watch signals","minutes":2,
+      "note":"Garran shifts the fourth pip away from the others. “A lookout. The one to watch is always a little way off.”"},
+    {"key":"storm_lamp","site":"orren","need":["repair","tavern"],"verb":"Ask who kept the lamp lit","minutes":3,
+      "note":"“Vane kept that lamp burning till we’d counted every child back across the bridge. Cut up his own shutters for kindling.”"},
+    {"key":"lamp_question","site":"maren","remember":"storm_lamp","unless":["storm_lamp"],"verb":"Ask about the storm lamp","minutes":2,
+      "note":"“You’ve been listening to the old masons, have you? Vane saved a good many lives in that storm. My mother’s among them.”"},
+    {"key":"her_mother","site":"maren","need":["storm_lamp"],"verb":"Ask Maren about Vane","minutes":2,
+      "note":"“He stayed three nights with my mother. I still fold a dressing the way he taught me. That’s the man I knew.”"},
+    {"key":"high_water","site":"ivo","need":["scroll_magitek_lead"],"unless":["relay_done"],"cue":"A dry water mark","verb":"Check the tide mark","minutes":2,
+      "note":"Ivo taps a dry nail above the river. “That’s a flood. What we heard was the ferryman asking for a boat.”"},
+    {"key":"one_hammer","site":"ivo","need":["relay_done"],"cue":"A single ferry chime","verb":"Hear the ferry call","minutes":1,
+      "note":"A single hammer answers upstream. Ivo lets the mooring rope slide. This time nobody runs for the high steps."},
+    {"key":"ashcourt_bag","site":"patient","need":["traveler_done"],"verb":"Ask about Ashcourt","minutes":3,
+      "note":"Bram rubs wax into the flap. “Nella can spot my patchwork from across the square. She’ll mend it and charge me for the lesson.”"},
+    {"key":"ink_bed","site":"sema","need":["cabinet"],"fungi":3,"verb":"Compare the ink stains","minutes":2,
+      "note":"Sema holds the page up. A dark rib for each gill. I can tell which side of a damp trunk she picked from."},
+    {"key":"orchard_freight","site":"harvest","need":["cargo"],"verb":"Compare the apple brands","minutes":3,
+      "note":"Same split in the branding iron. Someone sent our old fruit crates out to the stockade and scraped away the mark."},
+    {"key":"seed_rows","site":"nell","hours":[6,10],"cue":"Nell counts seed","verb":"Count seed with Nell","minutes":2,
+      "note":"Nell counts seed into little twists of cloth. One packet goes in her pocket. “For the bare strip behind Rue’s house.”"},
+    {"key":"morning_carts","site":"tavi","hours":[10,12],"cue":"Hooves on cobbles","verb":"Watch the orchard carts","minutes":2,
+      "note":"The bays lean into their collars. Tavi hums under his breath until the last apple cart has rattled past."},
+    {"key":"forge_orders","site":"poll","hours":[11,14],"cue":"Hammer on iron","verb":"Read the forge queue","minutes":2,
+      "note":"Six ploughshares on the bench. A space left clear by the anvil. “Orren gets first call if the storm bell needs work.”"},
+    {"key":"market_rush","site":"rue","hours":[12,16],"cue":"The market fills","verb":"Watch Rue work the crowd","minutes":2,
+      "note":"Two quick stitches close a purse cut open in the crush. Rue waves the owner on. “Settle up after harvest.”"},
+    {"key":"wheel_watch","site":"miller","hours":[14,18],"need":["scroll_manaControl_lead"],"unless":["mill_done"],"cue":"A faltering wheel","verb":"Count the wheel turns","minutes":2,
+      "note":"The miller taps three beats on the rail and stops. On the fourth, water leaps the lip of the return."},
+    {"key":"changing_watch","site":"garran","hours":[16,18],"cue":"Changing of the watch","verb":"Watch the relief arrive","minutes":2,
+      "note":"Garran counts six lamps in and six out. A scrap of meat changes hands behind his back. The dog knows the hour."},
+    {"key":"closing_stalls","site":"nell","hours":[18,20],"cue":"Shutters closing","verb":"Help stack empty baskets","minutes":2,
+      "note":"The market shutters come down. Nell passes the bruised apples to a girl from Swallow Lane. “Best ones for baking.”"},
+    {"key":"inn_evening","site":"ada","hours":[20,23],"cue":"Supper at the Bell","verb":"Join the supper crowd","minutes":3,
+      "note":"“Make a little room.” Ada slips a bowl to a woman from Swallow Lane. Nobody at the long table asks for a coin."},
+    {"key":"night_delivery","site":"ivo","hours":[23,2],"cue":"A muffled axle","verb":"Listen below the quay","minutes":3,
+      "note":"A cart runs down to the water with sacking tied round its rims. Ivo listens. “Still haven’t thought to grease that axle.”"},
+    {"key":"last_lamp","site":"garran","hours":[2,6],"cue":"The last street lamp","verb":"Follow the last lamp","minutes":2,
+      "note":"The street falls quiet. Garran leaves a stub of candle by the steps. “For anyone coming back from the river.”"}
+  ]
+}

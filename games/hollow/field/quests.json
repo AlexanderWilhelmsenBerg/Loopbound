@@ -79,7 +79,7 @@
     "steps": [
       {"id":"bram","site":"yew","verb":"Look below the cart bend","note":"A courier lies beneath the split yew. Toren can carry him if I bind the wound first."},
       {"id":"bound_wound","site":"yew","verb":"Bind Bram’s wound","note":"The bleeding slows. Toren wheels the cart into place.","needs":["dressing"],"blocked":"Ask Maren in Bellhollow how to make a trail dressing."},
-      {"id":"transport","site":"yew","verb":"Help Toren lift Bram","note":"We take Bram to Maren’s bench in Bellhollow.","to":"village_bellhollow"},
+      {"id":"transport","site":"yew","verb":"Take the busy lane","minutes":20,"note":"Toren walks ahead, shouting the wagons off the road. At Maren’s door he can barely speak. “We used to have a bell for that.”","to":"village_bellhollow"},
       {"id":"traveler_done","site":"patient","verb":"Check on Bram","note":"Bram wakes and asks me to find Nella in Ashcourt. He tells me how to introduce myself."}
     ]
   },

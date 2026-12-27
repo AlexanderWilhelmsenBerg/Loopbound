@@ -28,3 +28,37 @@ for (const [key,quest] of Object.entries(quests)) {
   }
 }
 console.log(`Matched ${reference.length} quests, ${steps.length} objectives and ${Object.keys(areas).length} areas.`);
+
+// A local story may offer a different trip or line without completing a
+// Questify objective. A misspelled prerequisite would silently hide it.
+const life = read("games/hollow/field/local_life.json");
+const known = new Set([...facts, ...Object.values(areas).flatMap(area => Object.keys(area.observations ?? {}))]);
+function register(id) {
+  assert.match(id, /^[a-z][a-z0-9_]+$/);
+  assert(!known.has(id) && !sites.includes(id), "Discovery already used: " + id);
+  known.add(id);
+}
+for (const moment of life.moments) {
+  register(moment.key);
+  assert(sites.includes(moment.site) && moment.verb && moment.note && moment.minutes, moment.key);
+}
+for (const [step, branches] of Object.entries(life.outcomes)) {
+  assert(facts.has(step) && branches.length, step);
+  for (const branch of branches) if (branch.signal) register(branch.signal);
+}
+for (const id of life.memories) assert(known.has(id), "Unknown memory " + id);
+for (const rule of [...life.moments, ...Object.values(life.outcomes).flat()]) {
+  const label = rule.key ?? rule.note ?? rule.signal;
+  for (const id of [...(rule.need ?? []), ...(rule.unless ?? [])]) {
+    assert(known.has(id) && id !== rule.key, "Unknown or circular condition " + id);
+  }
+  if (rule.remember) assert(life.memories.includes(rule.remember), label);
+  if (rule.hours) {
+    assert(rule.hours.length === 2 && rule.hours[0] !== rule.hours[1], label);
+    for (const hour of rule.hours) assert(Number.isInteger(hour) && hour >= 0 && hour < 24, label);
+  }
+}
+for (const rule of [...steps, ...life.moments, ...Object.values(life.outcomes).flat()]) {
+  if ("minutes" in rule) assert(Number.isInteger(rule.minutes) && rule.minutes > 0, rule.id ?? rule.key ?? rule.signal);
+}
+console.log("Local stories checked:", life.moments.length, "encounters and", life.memories.length, "memories.");

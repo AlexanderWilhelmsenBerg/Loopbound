@@ -1,0 +1,51 @@
+label Kestrel_seeds
+Kestrel: Apple pips, pressed into the fat. Three together. One on its own.
+Kestrel: Wren used to leave me little pictures like this under my plate.
+
+label Wren_seeds
+Wren: Kestrel did this. He always saves the pips to make a picture.
+Wren: Three here. One further off. What did you see?
+
+label Kestrel_lookout_pips
+Kestrel: Three eating. One keeping watch. The crows in the orchard!
+Kestrel: You left me a warning, Wren.
+
+label Wren_lookout_pips
+Wren: Three together and the fourth a little way off. Our crows.
+Wren: You spotted the lookout, Kestrel. So will I.
+
+label Kestrel_recognise
+Kestrel: I knew where to look this time. All four pips, just as Wren left them.
+
+label Wren_recognise
+Wren: There you are. Four pips. I could draw that little picture with my eyes shut now.
+
+label Kestrel_supper
+Wren: Do we have to go anywhere just now?
+Kestrel: We could stay for the porridge.
+Wren: Good. Give me the spoon with the long handle. I want the burnt sugar at the bottom.
+
+label Wren_supper
+Kestrel: You’re watching the door.
+Wren: I keep thinking I should be running.
+Kestrel: Well, I’m staying for the burnt sugar. Sit with me?
+
+label Kestrel_answer
+Kestrel: I found the apple pips under your bowl.
+Wren: I had to eat the whole apple without swallowing one.
+Kestrel: Did you know I’d see them?
+Wren: No. I hoped.
+
+label Wren_answer
+Wren: Four pips under a bowl. You saw the lookout.
+Kestrel: I thought if I kept looking for things to show you, you’d be there when I turned round.
+Wren: I’m here now.
+
+label Kestrel_again
+Kestrel: Here. The spoon with the long handle.
+Wren: How did you know I wanted that one?
+Kestrel: I pay attention sometimes.
+
+label Wren_again
+Wren: I’m staying for the burnt sugar. Sit with me?
+Kestrel: That’s exactly what I was going to ask you.

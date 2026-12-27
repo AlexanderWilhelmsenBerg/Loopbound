@@ -166,7 +166,7 @@ func restore(r: Route, data: Dictionary) -> bool:
     if data.pending!="":
         for quest in j.quests.values():
             for step in quest.steps:
-                if step.id==data.pending: pending = step.duplicate()
+                if step.id==data.pending: pending = j.Life.outcome(j,step).duplicate()
         if pending.is_empty() or pending.site!=data.action: return false
     elif data.action not in ["","fight","pack","chest"]:
         # An in-flight field observation has a site but no quest step.

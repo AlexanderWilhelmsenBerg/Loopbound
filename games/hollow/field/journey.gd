@@ -5,6 +5,7 @@ const HOLLOW := "amulet_hollow"
 const MAP_SIZE := Vector2(1080,720)
 static var areas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://field/areas.json"))
 const QuestBook := preload("res://field/quest_book.gd")
+const Life := preload("res://field/local_life.gd")
 static var library := {}
 
 # Story ids stay stable. Only the chosen session changes the cast.
@@ -72,7 +73,7 @@ func restore_binding(previous: RefCounted) -> void:
     # Restore only the authored prelude, never the old inventory, encounters,
     # rescue or subsequent quest outcomes. The new body has a fresh clock.
     # A save from before dialogue memory may only have these as witnessed facts.
-    for id in ["baskets","sentry"]:
+    for id in Life.book.memories:
         if id in previous.facts: learning.memory[id] = true
     clasp = previous.clasp if previous.clasp!=Vector2.INF else sites.moss
     day.bind_amulet()
@@ -291,7 +292,7 @@ func guide_step(step: Dictionary) -> Dictionary:
 
 func target() -> Dictionary:
     var id := following()
-    return guide_step(current(id)) if id!="" else {}
+    return guide_step(Life.outcome(self,current(id))) if id!="" else {}
 
 func instruction(step: Dictionary) -> String:
     if step.is_empty():
@@ -321,7 +322,7 @@ func offers() -> Dictionary:
             var previous_ready := has_all(result[step.site].get("needs",[]))
             if (previous_ready and not ready) or (previous_ready==ready and id!=following()):
                 continue
-        result[step.site] = step
+        result[step.site] = Life.outcome(self,step)
     for site in areas[area].get("observations",{}):
         var place: Dictionary = areas[area].observations[site]
         if area==HOLLOW and site in areas[HOLLOW].trails and tracking()<areas[HOLLOW].trails[site].rank:
@@ -332,6 +333,7 @@ func offers() -> Dictionary:
         elif place.has("need") and not place.need in facts: continue
         if place.has("until") and place.until in facts: continue
         if site not in facts: result[site] = place
+    Life.opportunities(self,result)
     return result
 
 func witness(id: String, heading: String, note: String) -> void:
@@ -343,6 +345,8 @@ func witness(id: String, heading: String, note: String) -> void:
 
 func complete(step: Dictionary) -> void:
     witness(step.id,step.verb,step.note)
+    # Record the actual outcome. Repairing the bell later cannot rewrite a trip.
+    if step.has("signal_id"): facts[step.signal_id] = true
     for id in quests:
         if quests[id].steps[0].id==step.id and not current(id).is_empty():
             tracked = id

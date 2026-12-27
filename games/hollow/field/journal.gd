@@ -404,7 +404,7 @@ func _draw() -> void:
         if cursor>0:
             var previous: Dictionary = steps[cursor-1]
             var note: String = previous.note
-            if previous.has("crossing"):
+            if previous.has("crossing") or previous.id in j.Life.book.outcomes:
                 for record in j.logbook:
                     if record.id==previous.id:
                         note = record.note

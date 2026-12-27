@@ -265,7 +265,40 @@ func moved_furniture() -> void:
     check(resumed.journey.day.minutes==97. and resumed.journey.learning.fungi==3,"Keep the clock and recognition")
     DirAccess.remove_absolute(save.slot(save.generation))
 
+func village_memory() -> void:
+    var store := Save.new(prefix+"-village")
+    var r := Route.new()
+    r.travel("forest_path")
+    r.journey.clasp = Route.SPAWN
+    r.journey.day.bind_amulet()
+    r.discoveries = {"wear_amulet":true,"bell_done":true,"bram":true,"bess_lead":true,"bound_wound":true}
+    r.arrive(r.journey.sites.yew,0)
+    r.interact()
+    check(store.store_game(r,"",Vector2.INF,false,0,[]),"Save today's bell and Bram")
+    var resumed := Route.new()
+    check(store.load_game(resumed) and resumed.journey.day.minutes==10 and "road_signal" in resumed.discoveries,"Continue the actual cart trip")
+    resumed.rewind()
+    check(store.store_game(resumed,"",Vector2.INF,false,0,[]),"Save after the reset")
+    check(store.load_game(r) and "road_signal" in r.journey.learning.memory and "bell_done" not in r.discoveries and "transport" not in r.discoveries,"Continue with knowledge only")
+    r.travel("wizard_tower_inner")
+    for step in r.journey.quests.rescue.steps:
+        if step.id=="screening": break
+        r.discoveries[step.id] = true
+    r.discoveries.storm_lamp = true
+    r.arrive(r.journey.sites.records,0)
+    r.interact()
+    for i in 10: r.tick(.1,Vector2.ZERO,false)
+    check(r.action=="records" and "storm lamp" in r.pending.note,"Search the record after hearing Orren's account")
+    check(store.store_game(r,"",Vector2.INF,false,0,[]) and store.load_game(resumed),"Resume during the tower search")
+    var result := ""
+    for i in 22:
+        if resumed.action.is_empty(): break
+        result = resumed.tick(.1,Vector2.ZERO,false)
+    check("storm lamp" in result and resumed.journey.logbook.front().note==result,"The record keeps the same meaning after Continue")
+    for i in 2: DirAccess.remove_absolute(store.slot(i))
+
 func run() -> void:
+    village_memory()
     moved_furniture()
     title_and_party()
     if not errors: trail_search()

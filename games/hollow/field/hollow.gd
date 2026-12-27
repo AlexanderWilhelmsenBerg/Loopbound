@@ -687,7 +687,7 @@ func interact() -> void:
         return
     if not route.action.is_empty() or hud.choosing: return
     performance.writing = 0.0
-    if hud.timeout>0 and not hud.replies.is_empty() and route.near()=="":
+    if hud.advancing(route.near()):
         hud.next_reply()
         return
     if route.choice(route.near()):
@@ -702,7 +702,8 @@ func interact() -> void:
         return
     # A successful encounter can remove the offer or change areas immediately.
     var site := route.near()
-    var step: String = route.journey.offers().get(site,{}).get("id","")
+    var offer: Dictionary = route.journey.offers().get(site,{})
+    var step: String = offer.get("id","")
     var note := route.interact()
     if site=="spring" and not note.is_empty():
         land.ripple(land.WATERLINE,elapsed,1.45)
@@ -711,7 +712,15 @@ func interact() -> void:
         return
     if route.has_partner() and active_area==route.journey.area and route.point.distance_to(last_leader)>110:
         place_follower()
-    show_note(note,site)
+    if offer.has("scene") and offer.key in route.discoveries and not note.is_empty():
+        hud.converse(offer.scene,"Copper Bell" if offer.scene=="supper" else "The cookfire")
+    else:
+        show_note(note,site)
+        if step=="transport" and step in route.discoveries and not note.is_empty():
+            hud.topic = step
+            hud.timeout = 5.5
+        if step in ["transport","bell_done"] and step in route.discoveries and "bell_done" in route.discoveries:
+            HUD.Handcart.ring(self)
     if not route.action.is_empty():
         hud.timeout = 0
     refresh()

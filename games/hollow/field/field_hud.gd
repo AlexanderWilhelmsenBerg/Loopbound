@@ -32,6 +32,7 @@ var speaker := ""
 var topic := ""
 var replies := []
 const Conversations := preload("res://field/dialogue/conversations.gd")
+const Handcart := preload("res://field/handcart.gd")
 var message := ""
 var timeout := 0.0
 var touch := false
@@ -65,6 +66,9 @@ func tick_message(dt: float) -> void:
     if timeout<=0.: return
     timeout = maxf(0.,timeout-dt)
     if timeout==0. and not replies.is_empty(): next_reply()
+
+func advancing(site: String) -> bool:
+    return timeout>0. and not replies.is_empty() and (site=="" or (topic=="Copper Bell" and site=="ada"))
 
 func handle_book(event: InputEvent) -> bool:
     return book.input(event)
@@ -276,7 +280,8 @@ func draw_status() -> void:
 
 func time_label(site: String) -> String:
     var fee := route.price(site)
-    var key: String = route.journey.offers().get(site,{}).get("id",site)
+    var step: Dictionary = route.journey.offers().get(site,{})
+    var key: String = step.get("key",step.get("id",site))
     var live := Route.Day.duration(key)
     # The world advances one minute per real second. A walk to the pack,
     # opening the journal or a slow frame can take longer than this estimate.
@@ -386,6 +391,11 @@ func _draw() -> void:
     if route.journey.learning.notice>0:
         box(Rect2(12,104,174,26))
         centered(Vector2(99,122),route.journey.learning.change,GOLD,12)
+    elif timeout<=0 and route.action.is_empty():
+        var cue := Route.Journey.Life.nearby(route.journey,route.point)
+        if not cue.is_empty():
+            box(Rect2(12,100,174,24))
+            centered(Vector2(99,116),cue,PAPER,12)
     var b := Vector2(right-31,31)
     circle(b,18,INK)
     for side in [-1,1]:
@@ -413,9 +423,11 @@ func _draw() -> void:
         draw_conversation(size)
     elif timeout>0:
         var x := minf(195,mid.x-97)
+        if topic=="transport":
+            Handcart.draw(self,Vector2(mid.x,bottom-72),5.5-timeout,"road_signal" in route.discoveries)
         box(Rect2(mid.x-x,bottom-68,x*2,56))
         draw_multiline_string(ThemeDB.fallback_font,Vector2(mid.x-x+10,bottom-50),message,HORIZONTAL_ALIGNMENT_LEFT,x*2-20,12,3,PAPER)
-    if not site.is_empty() and (timeout<=0 or site in route.journey.offers()):
+    if not site.is_empty() and not advancing(site) and (timeout<=0 or site in route.journey.offers()):
         var baseline := bottom
         if timeout>0: baseline -= 94 if speaker in FACES else 64
         var caption := ("A   " if touch else "E   ")+route.verb(site)
