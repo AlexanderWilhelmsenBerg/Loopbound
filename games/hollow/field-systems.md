@@ -43,7 +43,7 @@ Run `node art-source/hollow/field/check-quests.mjs` at repository root to compar
 
 ### Eight field skills
 
-The [incremental skill guide](../../src/content/journalSkills.ts) names eight. Four have ranks in the Godot Skills tab, and the JRPG adds Parry as a fifth. The right column is a design proposal. It describes what the player should see and how to practise.
+The [incremental skill guide](../../src/content/journalSkills.ts) names eight. Five have ranks in the Godot Skills tab, and the JRPG adds Parry as a sixth. The right column is a design proposal. It describes what the player should see and how to practise.
 
 | Skill | Playable now | Proposed field rule |
 | --- | --- | --- |
@@ -52,7 +52,7 @@ The [incremental skill guide](../../src/content/journalSkills.ts) names eight. F
 | Mycology | 4 marks. Inspect, ink-test or taste. Silhouettes gain spots, colour and gills. A premature taste can kill. | Keep a sketch per species. Comparing a new cap with Maren adds a distinguishing feature. Charge time for a safe test. Familiar kinds can be picked quickly. Recognising one species cannot guarantee another is safe. |
 | Magic Sense | 4 ranks. Ask the witch about the stone. Focus on a distinct current to improve detection range. | At later ranks reveal direction and rhythm with a pulse and a written clue. Attunement locates a working. The school still teaches the solution. |
 | Sneaking | The gate and camp have stealth routes. No independent rank. | Brandon teaches the first crossing. Grass, gravel, shadow and a patrol’s facing determine exposure. A successful new crossing teaches quieter steps. Show the next safe gap in the patrol before commitment. |
-| Hunting | The boar is a combat encounter. There is no ranked stalk or ambush yet. | Toren teaches animal routines and sight lines. Practise by predicting a crossing, taking cover and landing an ambush. A sword kill alone trains the sword. |
+| Hunting | 12 marks. Stalk a boar, hare or fox. Hunt from cover with the weak bow. | Toren teaches animal routines and sight lines. Practise by predicting a crossing, taking cover and landing an ambush. A sword kill alone trains the sword. |
 | Herbology | Maren’s plants and cuts are objectives. No independent rank. | Identify by leaf edge and habitat. Practise a correct cut on a fresh plant. Better cuts leave viable roots, improve usable yield and shorten gathering. Restock plants on reset. |
 | Alchemy | Maren teaches a dressing. No independent rank. | Practise preparing a real batch at a bench. A learned recipe survives. Ingredients and dressings belong to this loop. Mastery shortens preparation and cuts waste. Field dressing remains a learned technique. |
 
@@ -60,7 +60,17 @@ Keep discovery, practice and efficiency separate. Write the first clue only afte
 
 ### A hunt in the Hollow
 
-Hazel Glade currently lets you observe three species. A possible extension would give each animal a window on the shared clock and a reaction to being disturbed. A deer might cross a stream at dusk. Remember the hero’s observations on earlier loops and recreate the animal at reset.
+After eight forks, keep the observation and offer a sword fight or a stalk. The sentry drops a weak bow after a physical victory. It belongs to this loop. Hunting practice stays with the hero and Toren teaches the advanced technique. The time spent under cover comes from the same 48 hours as travel and fighting.
+
+Acceptance for the Godot implementation (Agent 40, cross-lane) covers both heroes, three species, the real sword contact animation, attention tells, escape, moving red sight, range-dependent arrow drop, one result per encounter, a saved shot in flight, and a build 35 save. Agent 50 reviews the field and the upgrade. Keep the ridge encounter and incremental game separate.
+
+The first approach costs one minute per step. Moving through a watch spooks the animal. The feeding interval grows with Hunting. Draw from cover, set the offset by dragging, and commit one minute to shoot. The clock also runs in real time. Each approach allows one arrow. There's no separate ammunition inventory. At 30 m/s the arrow reaches the animal after 0.5, 0.7 or 0.9 seconds. The game projects gravity at 18 pixels per metre for roughly 22, 43 or 72 pixels of drop. Only the nontransparent part of the animated sprite at impact counts.
+
+Per species per loop a failed stalk or miss earns up to one mark. A successful shot brings the total to three. Hunting stops at six until the advanced lesson, then at twelve. An arrow awards no Swordsmanship or Parry. A sword fight uses the existing exchange timing, hit costs and HP. Each species can be taken once by either method in a loop. The boar on the ridge remains a separate encounter. The title screen can resume a stalk, aim, projectile, sword fight or outcome.
+
+Old saves with a recorded sentry defeat gain the weak bow for that life. Saved knowledge alone cannot give the next hero a bow. No reset carries equipment or a half-finished hunt across the amulet binding.
+
+Earlier design sketches follow.
 
 1. **Find the sign.** Tracking reveals a split print and which way the mud was kicked. A skilled tracker can tell that the trail is fresh.
 2. **Predict the crossing.** Hunting connects that sign to a wallow. Show a likely time window. A better hunter narrows it and spots a usable hide.

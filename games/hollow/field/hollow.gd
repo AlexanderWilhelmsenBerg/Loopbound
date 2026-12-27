@@ -526,7 +526,7 @@ func refresh() -> void:
     var p := route.projected().round()
     var crossing := route.gate!=null and route.performing()
     var zoom := 2.0 if crossing else 1.0
-    if route.duel: zoom = 2.65
+    if route.field_battle(): zoom = 2.65
     var beat := route.ritual()
     if beat!="":
         var progress := route.action_time/float(Route.RITUAL[beat])
@@ -542,9 +542,9 @@ func refresh() -> void:
     if crossing:
         var progress := smoothstep(route.gate.crossing_time(0),route.gate.duration(),route.action_time)
         focus = Vector2(450,roundf(929 - 52*progress))
-    if route.duel:
+    if route.field_battle():
         focus = (Route.BOAR if route.duel.foe=="boar" else Vector2(450,947))-Vector2(0,21)
-    combat.visible = route.duel!=null
+    combat.visible = route.field_battle()
     combat.queue_redraw()
     avatar.visible = not combat.visible
     camera.position = focus
@@ -1016,6 +1016,11 @@ func _draw() -> void:
             var row := 0 if route.gate.magic else 1
             companion(guarding,guard_turn,Rect2(col*64,row*64,64,64),Vector2(32,56))
         else:
+            var limb := PackedVector2Array([Vector2(10,-47),Vector2(17,-39),Vector2(19,-28),Vector2(16,-19),Vector2(9,-10)])
+            for i in limb.size(): limb[i]+=guarding
+            draw_line(limb[0],limb[-1],Color("ffe8b0"),1.)
+            draw_polyline(limb,Color("221323"),3.)
+            draw_polyline(limb,Color("e29951"),1.)
             resident(guarding,14)
     if overview or route.gate or route.duel or route.ritual()!="":
         return

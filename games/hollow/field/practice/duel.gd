@@ -40,7 +40,7 @@ var guarding := false
 
 func _init(kind: String) -> void:
     foe = kind
-    maximum = 9 if kind==SENTRY else 5
+    maximum = {SENTRY:9,BOAR:5,"fox":3,"hare":1}[kind]
     health = maximum
     # The foe opens early enough for a repeat duel to use Parry. Leave
     # the lethal third hit at the existing 12.0 / 10.35 second marks.
@@ -93,7 +93,7 @@ func hit(j: RefCounted, damage: int, words: String) -> void:
     if health==0:
         result = "victory"
         var m: Dictionary = j.learning.memory
-        if "won_"+foe not in m: Lessons.teach_parry(m)
+        if foe!="hare" and "won_"+foe not in m: Lessons.teach_parry(m)
         m["won_"+foe] = true
 
 func parry_chance(j: RefCounted) -> float:
@@ -155,5 +155,7 @@ func step(dt: float, j: RefCounted) -> void:
             hit(j,maxi(1,tier),"Riposte")
         else:
             hurt=.32
-            j.day.wound(2,"The sentry struck me down" if foe==SENTRY else "The boar caught me")
-            say("Hit   −2 HP")
+            var damage := 1 if foe=="fox" else 2
+            var cause := "The sentry struck me down" if foe==SENTRY else "The boar caught me"
+            j.day.wound(damage,"The fox caught me" if foe=="fox" else cause)
+            say("Hit   −%d HP"%damage)

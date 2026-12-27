@@ -86,8 +86,50 @@ static func hero(c: Node2D, role: int, foot: Vector2, direction: int, walk: bool
     shade(c,foot,15.)
     c.draw_texture_rect_region(Actor.FIELD[role],Rect2(foot.round()-Vector2(32,56),Vector2(64,64)),Rect2(Vector2(cell)*64,Vector2(64,64)))
 
+static func texture(i: int) -> Texture2D:
+    return Signs.boar() if i==0 else Signs.sprite("hazel"+str(i),HARE if i==1 else FOX,FUR)
+
+static var faces := {}
+
+static func closeup(i: int, t: float) -> Texture2D:
+    # Refine the same pixel clusters at twice the field resolution. Cache
+    # the resting face, blink and ear flick for each species.
+    var phase := fposmod(t+i*.57,3.4)
+    var blink := phase>3.23
+    var listen := phase>1.38 and phase<1.62
+    var key := i*3+int(blink)+2*int(listen)
+    if faces.has(key): return faces[key]
+    var source := texture(i).get_image()
+    var size := source.get_size()
+    var image := Image.create(size.x*2,size.y*2,false,Image.FORMAT_RGBA8)
+    for y in size.y:
+        for x in size.x:
+            var ink := source.get_pixel(x,y)
+            var up := source.get_pixel(x,maxi(y-1,0))
+            var down := source.get_pixel(x,mini(y+1,size.y-1))
+            var left := source.get_pixel(maxi(x-1,0),y)
+            var right := source.get_pixel(mini(x+1,size.x-1),y)
+            for k in 4:
+                var edge := left if k%2==0 else right
+                var vertical := up if k<2 else down
+                var col := edge if edge==vertical and left!=right and up!=down else ink
+                if col.a==0.: continue
+                if k<2 and col!=up and col.v>.42: col=col.lightened(.14)
+                if k>1 and col!=down: col=col.darkened(.14)
+                var pixel := Vector2i(2*x+k%2,2*y+(k>>1))
+                if listen and pixel.y<([6,9,6][i]) and pixel.x<size.x+4: pixel.x+=1
+                image.set_pixelv(pixel,col)
+    var eye: Vector2i = [Vector2i(15,19),Vector2i(12,15),Vector2i(12,9)][i]
+    var detail := ["aabb","####","aabb"] if blink else ["a##b","####","#h##","a#gb"]
+    for y in detail.size():
+        for x in 4:
+            var color: String = {"#":"1d1021","a":"894237","b":"562937","h":"fffadb","g":"d89249"}[detail[y][x]]
+            image.set_pixelv(eye+Vector2i(x-1,y-1),Color(color))
+    faces[key]=ImageTexture.create_from_image(image)
+    return faces[key]
+
 static func animal(c: Node2D, i: int, pos: Vector2, t: float, small := false) -> void:
-    var tex := Signs.boar() if i==0 else Signs.sprite("hazel"+str(i),HARE if i==1 else FOX,FUR)
+    var tex := texture(i)
     var scale := 2 if small else 3
     var size := tex.get_size()*scale
     var jump := 0. if small else roundf(maxf(0.,sin(t*3.))*3.)

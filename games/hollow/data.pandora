@@ -220,6 +220,25 @@
 					"stage_3": {"type":"string","value":"I recognise a thrust by the shift of weight."},
 					"stage_4": {"type":"string","value":"Grandmaster. Every familiar attack has a 49% chance."}
 				}
+			},
+			{
+				"_category_id": "1",
+				"_icon_color": "ffffff00",
+				"_id": "17",
+				"_index": 5,
+				"_name": "Hunting",
+				"_property_overrides": {
+					"key": {"type":"string","value":"hunting"},
+					"limit": {"type":"int","value":12},
+					"practised": {"type":"int","value":4},
+					"training": {"type":"string","value":"Step while it feeds. Stop behind brush before it looks up. Aim higher at longer range."},
+					"mastered": {"type":"string","value":"My hands are steady. I still need to judge the distance."},
+					"stage_0": {"type":"string","value":"The bow shakes as I draw. I need cover."},
+					"stage_1": {"type":"string","value":"Each stalk steadies my hands a little."},
+					"stage_2": {"type":"string","value":"I can read the ears before it looks up."},
+					"stage_3": {"type":"string","value":"I can hold the bow steady from farther back."},
+					"stage_4": {"type":"string","value":"My breathing barely moves my sight."}
+				}
 			}
 		],
 		"_properties": [

@@ -133,6 +133,7 @@ func passage(pair: bool, cast: bool) -> void:
         await record(label)
     check(crossed and saw_cast==cast and saw_flare==cast,"Complete choreography")
     check(j.area=="forest_path" and "path_open" in j.facts and r.action=="","Forest arrival")
+    check("weak_bow" not in j.facts,"Bypassing the sentry leaves the bow with him")
     check(j.logbook.size()==entries+int(not pair),"One entry per discovery")
     check(screen.finger==-1 and screen.stick.is_zero_approx(),"No retained touch after crossing")
     check(r.has_partner()==pair and game.camera.zoom==Vector2.ONE,"Restore view and party")

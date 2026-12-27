@@ -5,6 +5,7 @@ extends RefCounted
 static var definitions := {}
 const Amulet := preload("res://field/story/amulet.gd")
 const Lessons := preload("res://field/practice/lessons.gd")
+const Hunt := preload("res://field/practice/hunt.gd")
 const SIGNS := ["old_stile","pack","spring","watch","hoof"]
 const WOODS := ["reed_gap","chalk_gap","thorns"]
 const CAPS := ["birch","test_cap","inkcap"]
@@ -52,6 +53,7 @@ func entries(facts: Dictionary) -> Array:
     if fungi>0: result.append("fungi")
     if Amulet.sense(memory)>0: result.append("magic_sense")
     if Lessons.veteran(memory): result.append("parry")
+    if "quarry_seen" in memory or "found_bow" in memory: result.append("hunting")
     return result
 
 func report(line: String) -> void:
@@ -63,6 +65,7 @@ func score(id: String, facts: Dictionary) -> int:
     if id=="fungi": return fungi
     if id=="magic_sense": return Amulet.sense(memory)
     if id=="parry": return Lessons.parry(memory)
+    if id=="hunting": return Hunt.mark(memory)
     return sword
 
 func add_sword(amount: int) -> bool:

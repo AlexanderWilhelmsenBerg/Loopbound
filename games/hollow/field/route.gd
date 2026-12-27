@@ -4,6 +4,7 @@ extends RefCounted
 
 const Duel := preload("res://field/practice/duel.gd")
 const Lessons := preload("res://field/practice/lessons.gd")
+const Hunt := preload("res://field/practice/hunt.gd")
 const BOAR := Vector2(1794,1940)
 # Walkable approach to the root bed. The specimen art lives in woodland.gd.
 const PATCH := Vector2(1665,1630)
@@ -256,6 +257,9 @@ func ritual() -> String:
     var beat: String = pending.get("id","")
     return beat if beat in RITUAL else ""
 
+func field_battle() -> bool:
+    return duel!=null and Lessons.HUNT not in journey.facts
+
 func battle(foe: String) -> void:
     arrive(point,heading)
     duel = Duel.new(foe)
@@ -270,6 +274,9 @@ func exchange(dt: float) -> String:
     if duel.finish<.8: return ""
     var encounter := duel
     arrive(point,heading)
+    if journey.facts.get(Lessons.HUNT,{}).get("phase")=="melee":
+        Hunt.finish(journey,"sword")
+        return ""
     if encounter.foe==Duel.BOAR:
         var note := "The boar bolts into the trees. The ridge is quiet."
         journey.witness("boar","Clear the ridge",note)
@@ -277,7 +284,10 @@ func exchange(dt: float) -> String:
     var step := pass_step().duplicate()
     step.note = step.crossing.fight_note
     var note := complete_step(step)
-    if journey.day.ending.is_empty(): discoveries.sentry_defeated = true
+    if journey.day.ending.is_empty():
+        discoveries.sentry_defeated = true
+        discoveries.weak_bow = true
+        journey.learning.memory.found_bow = true
     return note
 
 func tick_action(dt: float) -> String:

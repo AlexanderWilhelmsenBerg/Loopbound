@@ -55,7 +55,7 @@ static func ending(c: Node2D, size: Vector2) -> void:
     if j.bound() and c.death_age<Pendant.RETURN_TIME:
         # Show the exact fatal pose briefly before the stone takes over.
         # The clock has stopped and there are no more simulation steps.
-        var fatal: bool = c.route.duel!=null and j.day.hp==0
+        var fatal: bool = c.route.field_battle() and j.day.hp==0
         if not fatal or c.death_age>=.14: Pendant.parting(c,size,j.player,c.death_age)
         var skip := skip_box(size)
         c.box(skip)

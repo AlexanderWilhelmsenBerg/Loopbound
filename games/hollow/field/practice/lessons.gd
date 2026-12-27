@@ -18,14 +18,14 @@ static func trail_limit(m: Dictionary) -> int:
 static func valid_session(j: RefCounted, action: String) -> bool:
     var f: Dictionary = j.facts
     if HUNT not in f and SESSION not in f: return true
-    if action!="" or not j.bound() or (HUNT in f and SESSION in f): return false
+    if not j.bound() or (HUNT in f and SESSION in f): return false
     if HUNT in f:
         var h = f[HUNT]
-        return h is Dictionary and j.area==j.HOLLOW and ready(j) \
+        return h is Dictionary and action==("fight" if h.get("phase")=="melee" else "") and j.area==j.HOLLOW and ready(j) \
             and h.get("animal") in range(book.animals.size()) and h.get("fork") in range(FORKS+1) \
             and h.get("last") in range(4) and h.get("hint") is String
     var s = f[SESSION]
-    return s is Dictionary and s.get("id") in book.courses and s.get("round") in range(3) \
+    return action=="" and s is Dictionary and s.get("id") in book.courses and s.get("round") in range(3) \
         and s.get("seed") is int and s.get("hits") in range(s.round+1)
 
 static func trail_xp(m: Dictionary) -> int:
@@ -67,7 +67,7 @@ static func chance(points: int) -> float:
     return lerpf(.125,.49,clampf((points-6)/18.,0.,1.))
 
 static func veteran(m: Dictionary) -> bool:
-    return "won_sentry" in m or "won_boar" in m
+    return "won_sentry" in m or "won_boar" in m or "won_fox" in m
 
 static func teach_parry(m: Dictionary) -> void:
     m.parry = mini(parry(m)+1,parry_limit(m))
@@ -145,6 +145,7 @@ static func finish(j: RefCounted, auto_run := false) -> String:
 
 static func begin_hunt(j: RefCounted, animal: int) -> bool:
     if animal<0 or animal>=book.animals.size() or not ready(j) or j.area!=j.HOLLOW: return false
+    if "hunted_"+book.animals[animal].id in j.facts: return false
     if HUNT in j.facts or SESSION in j.facts or j.day.ending!="": return false
     j.facts[HUNT] = {"animal":animal,"fork":0,"hint":"","last":0}
     return true

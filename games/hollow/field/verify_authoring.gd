@@ -78,7 +78,7 @@ func skills() -> void:
         check(entry.has("note") or entry.has_all(["ending","last"]),"Conversation outcome at "+site)
     for site in stone.readings:
         check(j.regions.has(site) and stone.readings[site].has_all(["title","note"]),"Pulse at "+site)
-    var limits := {"sword":12,"tracking":4,"fungi":4,"magic_sense":4,"parry":24}
+    var limits := {"sword":12,"tracking":4,"fungi":4,"magic_sense":4,"parry":24,"hunting":12}
     var l := j.learning
     for id in limits:
         var skill := l.skill(id)

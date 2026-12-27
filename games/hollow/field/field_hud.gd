@@ -167,7 +167,7 @@ func draw_pass(size: Vector2) -> void:
     if site=="pass":
         var price := Route.Duel.gate_price(Route.Duel.gate_span(skill.sword))
         words = "Sneak or cast for 5 min. Fight to the death  ·  %d min per cut."%price
-        if method==2 and skill.sword<6: words = "He is faster. No retreat. Each cut costs %d min plus fight time."%price
+        if method==2: words = "No retreat. Win his weak bow. Each cut costs %d min plus fight time."%price
         if method==1 and not route.can_cast(): words = route.pass_step().crossing.hint
     elif site=="boar":
         words = "The boar will charge. Fight automatically until victory or defeat."

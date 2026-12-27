@@ -398,6 +398,7 @@ func field_lessons() -> void:
     if not ok: return
     var j := resumed.journey
     check("won_sentry" in j.learning.memory and "won_boar" not in j.learning.memory,"A legacy victory counts only for that opponent")
+    check("weak_bow" in j.facts and "found_bow" in j.learning.memory,"Upgrade an existing sentry victory to include the bow")
     j.facts.erase(Route.Lessons.SESSION)
     check(Route.Lessons.begin_hunt(j,2),"Follow the fox")
     Route.Lessons.choose_path(j,1)
@@ -412,7 +413,59 @@ func field_lessons() -> void:
         check(Route.Lessons.HUNT not in after.journey.facts and Route.Lessons.trail_xp(after.journey.learning.memory)==3,"Rewind keeps the route learned, not the current fork")
     for i in 2: DirAccess.remove_absolute(store.slot(store.generation-i))
 
+func save_hunt(store: Save, r: Route, phase: String) -> Route:
+    var resumed := Route.new()
+    var ok := store.store_game(r,"",Vector2.INF,false,0,[]) and store.load_game(resumed)
+    check(ok and resumed.journey.facts[Route.Lessons.HUNT].get("phase","")==phase and resumed.journey.day.minutes==r.journey.day.minutes,"Resume without charging again at "+phase)
+    return resumed if ok else r
+
+func glade_hunt() -> void:
+    var store := Save.new(prefix+"-hunt")
+    var r := Route.new()
+    r.travel(r.journey.HOLLOW)
+    r.arrive(Route.Lessons.MOUTH,0)
+    r.journey.clasp = Route.SPAWN
+    r.journey.day.bind_amulet()
+    r.discoveries.wear_amulet = true
+    r.discoveries.path_open = true
+    r.journey.learning.memory.merge({"toren":true,"spring":true,"pack":true,"passed_tracking":1})
+    var hunt := Route.Lessons.HUNT
+    Route.Lessons.begin_hunt(r.journey,2)
+    r.discoveries[hunt].fork=8
+    r=save_hunt(store,r,"")
+    check(not Route.Hunt.start(r,false),"An open gate without victory supplies no bow")
+    r.discoveries.weak_bow=true
+    Route.Hunt.start(r,false)
+    Route.Hunt.move(r.journey)
+    Route.Hunt.tick(r,.25)
+    r=save_hunt(store,r,"stalk")
+    Route.Hunt.tick(r,.4)
+    Route.Hunt.draw_bow(r.journey)
+    Route.Hunt.tick(r,.62)
+    var s: Dictionary=r.discoveries[hunt]
+    s.aim=Vector2(320,116)-Route.Hunt.drift(s.age,r.journey.learning.memory)
+    r=save_hunt(store,r,"aim")
+    Route.Hunt.loose(r.journey)
+    Route.Hunt.tick(r,.45)
+    r=save_hunt(store,r,"flight")
+    check(r.discoveries[hunt].shot==Vector2(320,116) and not Route.Hunt.taken(r.journey,2),"Arrow remains in flight at saved aim")
+    Route.Hunt.tick(r,.5)
+    r=save_hunt(store,r,"result")
+    Route.Hunt.tick(r,1.)
+    check(Route.Hunt.taken(r.journey,2) and r.journey.learning.memory.hunting==3 and r.journey.day.minutes==2.,"Collect one hit and one reward")
+    r.discoveries.erase(hunt)
+    Route.Lessons.begin_hunt(r.journey,1)
+    r.discoveries[hunt].fork=8
+    Route.Hunt.start(r,true)
+    Route.Hunt.tick(r,.52)
+    r=save_hunt(store,r,"melee")
+    check(r.duel and r.duel.foe=="hare" and r.duel.swinging,"Continue the same sword attack")
+    Route.Hunt.tick(r,2.)
+    check(Route.Hunt.taken(r.journey,1) and not r.duel and r.journey.area==r.journey.HOLLOW,"A resumed glade win stays out of the west gate")
+    for i in 2: DirAccess.remove_absolute(store.slot(store.generation-i))
+
 func run() -> void:
+    glade_hunt()
     field_lessons()
     previous_swing()
     amulet_memory()

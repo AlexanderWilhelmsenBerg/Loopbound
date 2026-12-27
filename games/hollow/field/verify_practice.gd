@@ -5,6 +5,7 @@ const Route := Preview.Route
 const Signs := preload("res://field/practice/signs.gd")
 const Spear := preload("res://field/practice/spear.gd")
 const Lessons := Route.Lessons
+const Hunt := Route.Hunt
 const Drills := preload("res://field/practice/drills.gd")
 var scene := Preview.Field.instantiate()
 var r: Route = scene.route
@@ -137,6 +138,7 @@ func trained() -> void:
     scene._process(1.9)
     check(not r.duel and j.area=="forest_path" and "path_open" in j.facts,"Power Slash takes gate")
     check(j.logbook[0].note==r.pass_step().crossing.fight_note,"Log the correct method")
+    check("weak_bow" in j.facts and "hunting" in j.learning.entries(j.facts),"Claim the sentry’s bow and reveal Hunting")
     r.revisit(j.HOLLOW)
     r.arrive(Route.Gate.STAND,0)
     check(not r.choice(r.near()) and r.near()=="pass","Defeated guard stays gone")
@@ -462,6 +464,116 @@ func defence() -> void:
     d.step(.016,j)
     check(j.day.hp==4 and d.counter>0. and Spear.pose(d)==29,"A successful parry deflects and counters")
 
+func clearing(i: int, bow: bool, role := 0) -> Dictionary:
+    Preview.setup(scene,4,false)
+    var j := r.journey
+    j.player=role
+    j.clasp=Route.SPAWN
+    j.learning.memory.merge({"spring":true,"toren":true,"passed_tracking":1})
+    if bow: j.facts.weak_bow=true
+    r.arrive(Lessons.MOUTH,0)
+    check(Lessons.begin_hunt(j,i),"Choose a quarry")
+    for turn in Lessons.book.animals[i].path: Lessons.choose_path(j,turn)
+    scene.exercises.resume()
+    return j.facts[Lessons.HUNT]
+
+func drag_sight(to: Vector2) -> void:
+    var e = scene.exercises
+    var s: Dictionary = r.journey.facts[Lessons.HUNT]
+    var drag := InputEventScreenDrag.new()
+    drag.relative = to-Hunt.dot(s,r.journey.learning.memory)
+    tap(e.position+Vector2(117,152))
+    scene._unhandled_input(drag)
+    check(Hunt.dot(s,r.journey.learning.memory).distance_to(to)<1.5,"Thumb drag moves the displayed sight")
+
+func hunting() -> void:
+    var e = scene.exercises
+    check(Hunt.drift(.42,{}).length()>Hunt.drift(.42,{"hunting":12}).length()*10,"Unsteady novice and steady experienced hunter")
+    for i in 3:
+        var s := clearing(i,false,i%2)
+        var j := r.journey
+        var beast := Hunt.animal(s)
+        j.learning.memory.won_sentry=true
+        press(3)
+        check(not s.has("phase") and not Hunt.start(r,false),"Remembered victory cannot supply a physical bow")
+        press(2)
+        key(KEY_ESCAPE)
+        check(e.visible and r.duel and r.duel.foe==beast.id,"Sword attack commits to the correct animal")
+        for frame in 600:
+            scene._process(1./30.)
+            if s.phase=="result": break
+        check(s.get("reason")=="sword" and not r.duel and j.learning.sword>0 and Hunt.taken(j,i),"Win with Swordsmanship")
+        check(Hunt.mark(j.learning.memory)==0 and "boar" not in j.facts,"Sword victory keeps the ridge encounter independent")
+        e.tick(.85)
+        press(0)
+        check(not Lessons.begin_hunt(j,i),"One animal of that species per loop")
+        s=clearing(i,true,1-i%2)
+        j=r.journey
+        press(3)
+        press(1)
+        check(s.phase=="stalk","Cannot draw in the open")
+        for n in i+1:
+            press(0)
+            press(0)
+            e.tick(.61)
+            check(s.cover==n+1,"One step per press")
+        press(1)
+        check(s.phase=="aim" and Hunt.RANGE[s.cover]==27-i*6,"Shoot from a different hide")
+        e.tick(.62)
+        var time := Hunt.flight(s)
+        var drop := .5*9.81*time*time*18.
+        drag_sight(Hunt.CENTRE-Vector2.DOWN*drop)
+        var sight := Hunt.dot(s,j.learning.memory)
+        var cost := j.day.minutes
+        press(0)
+        key(KEY_ESCAPE)
+        check(e.visible and s.phase=="flight" and s.shot==sight and j.day.minutes==cost+1,"Lock the red dot at release, no cancellation")
+        check(Hunt.arrow(s,time).distance_to(sight+Vector2.DOWN*drop)<.01,"Flight matches gravity at the indicated range")
+        e.tick(time*.5)
+        check(s.phase=="flight" and not Hunt.taken(j,i),"No credit before impact")
+        e.tick(time*.52)
+        check(s.reason=="hit" and Hunt.taken(j,i) and Hunt.mark(j.learning.memory)==3 and j.learning.sword==0,"Compensated arrow strikes the animal")
+        check("won_"+beast.id not in j.learning.memory,"A shot never teaches automatic parrying")
+        e.tick(.9)
+        press(0)
+        r.rewind()
+        check("weak_bow" not in r.discoveries and not Hunt.taken(r.journey,i) and Hunt.mark(r.journey.learning.memory)==3,"Hunting survives rewind, equipment and prey reset")
+    for wait in [2.44,3.1]:
+        var s := clearing(0,true)
+        press(3)
+        e.tick(wait)
+        press(0)
+        e.tick(1.)
+        check(s.get("reason")=="seen" and s.credit==1 and not Hunt.taken(r.journey,0),"Moving into or during a watch spooks the quarry")
+        press(0)
+    var state := clearing(1,true)
+    press(3)
+    press(0)
+    e.tick(.68)
+    press(1)
+    drag_sight(Hunt.CENTRE)
+    press(0)
+    e.tick(1.)
+    check(state.reason=="miss" and state.credit==1 and not Hunt.taken(r.journey,1),"A long, flat shot falls short")
+    e.tick(1.)
+    press(0)
+    state=clearing(2,false)
+    r.journey.day.hp=1
+    press(2)
+    scene._process(2.)
+    check(r.journey.day.hp==0 and not scene.combat.visible and not e.visible and not r.field_battle(),"A fatal fox attack never shows the gate duel")
+    scene.wake()
+    state=clearing(2,true)
+    press(3)
+    press(0)
+    e.tick(.61)
+    press(1)
+    press(0)
+    r.journey.day.minutes=r.journey.day.LIMIT-.05
+    scene._process(.1)
+    check(not e.visible and not Hunt.taken(r.journey,2) and Hunt.mark(r.journey.learning.memory)==0,"Catastrophe interrupts an arrow in flight")
+    scene.wake()
+
 func run() -> void:
     root.add_child(scene)
     scene.set_process(false)
@@ -473,5 +585,6 @@ func run() -> void:
     for role in 2: amulet(role)
     training()
     defence()
+    hunting()
     print("Skill and clock checks: ",checks,", failures: ",errors)
     quit(1 if errors else 0)

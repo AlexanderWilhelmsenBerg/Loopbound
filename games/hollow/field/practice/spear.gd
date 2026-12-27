@@ -139,6 +139,14 @@ static func weapon(page: Image, grip: Vector2i, axis: Vector2, front: Vector2i) 
     for hand in [front,grip]:
         Guard.ink(page,hand-Vector2i(3,2),GRIP)
 
+static func shortbow(cell: Image, body: Vector2i) -> void:
+    var arc := [Vector2i(10,-48),Vector2i(17,-40),Vector2i(19,-30),Vector2i(17,-20),Vector2i(9,-9)]
+    line(cell,body+arc[0],body+arc[-1],1,LIGHT)
+    for width in [3,1]:
+        for i in 4:
+            line(cell,body+arc[i],body+arc[i+1],width,INK if width==3 else Color("dc9048"))
+    line(cell,body+Vector2i(18,-33),body+Vector2i(18,-27),2,TRIM)
+
 static func sheet() -> Texture2D:
     if atlas: return atlas
     var page := Image.create(SIZE.x*8,SIZE.y*4,false,Image.FORMAT_RGBA8)
@@ -150,6 +158,7 @@ static func sheet() -> Texture2D:
         var grip := PIVOT+Vector2i(p[4],p[5])
         var axis := Vector2.from_angle(PI+deg_to_rad(p[6]))
         var front := grip+Vector2i((axis*17).round())
+        shortbow(cell,body)
         leg(cell,body+Vector2i(4,-16),PIVOT+Vector2i(8+p[3],-1),false)
         leg(cell,body+Vector2i(-5,-16),PIVOT+Vector2i(-7-p[3],0),true)
         arm(cell,body+Vector2i(-5,-28),front+Vector2i(5,5),front)

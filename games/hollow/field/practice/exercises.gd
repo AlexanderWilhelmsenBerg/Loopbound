@@ -4,6 +4,8 @@ extends Node2D
 const Lessons := preload("res://field/practice/lessons.gd")
 const Art := preload("res://field/practice/glade.gd")
 const Drill := preload("res://field/practice/drills.gd")
+const Hunt := preload("res://field/practice/hunt.gd")
+const Blind := preload("res://field/practice/hunt_view.gd")
 const TITLE := preload("res://field/type/Almendra-Bold.ttf")
 const GOLD := Color("ffda88")
 const PAPER := Color("fff3cf")
@@ -29,6 +31,7 @@ var hint := ""
 var glade_point := Vector2(220,228)
 var glade_goal := glade_point
 var previous_prints := {}
+var aiming_finger := -1
 
 func setup(owner_field: Node2D) -> void:
     field = owner_field
@@ -44,6 +47,7 @@ func setup(owner_field: Node2D) -> void:
     hide()
 
 func open(page: String, id := "") -> void:
+    aiming_finger = -1
     course = id
     mode = page
     slow = false
@@ -75,6 +79,7 @@ func resume() -> void:
 
 func close(note := "") -> void:
     var facts: Dictionary = field.route.journey.facts
+    if facts.get(Lessons.HUNT,{}).get("phase") in Hunt.LOCKED: return
     facts.erase(Lessons.SESSION)
     facts.erase(Lessons.HUNT)
     hide()
@@ -94,7 +99,19 @@ func tick(dt: float) -> void:
     cooldown = maxf(0.,cooldown-dt)
     var state := visible_trail()
     var fork: int = state.get("fork",0)
-    if fork==Lessons.FORKS: glade_point=glade_point.move_toward(glade_goal,dt*116.)
+    if fork==Lessons.FORKS:
+        if not state.has("phase"):
+            glade_point=glade_point.move_toward(glade_goal,dt*116.)
+        elif dt>0.:
+            if state.phase=="aim":
+                var direction := Input.get_vector("ui_left","ui_right","ui_up","ui_down")
+                state.aim = (state.aim+direction*dt*115.).clamp(Hunt.AIM_AREA.position,Hunt.AIM_AREA.end)
+            if Hunt.tick(field.route,dt):
+                focus = 0
+                field.checkpoint()
+            if field.route.journey.day.ending!="":
+                field.end_loop()
+                return
     var mat: ShaderMaterial = floor_sprite.material
     mat.set_shader_parameter("fork",mode=="hunt" and fork<Lessons.FORKS)
     mat.set_shader_parameter("bend",sin(fork*2.)*14.)
@@ -120,12 +137,13 @@ func buttons() -> Array:
                 result.append([Rect2(213,292,214,51),Lessons.book.courses[course].action])
                 result.append([Rect2(458,292,149,51),"Normal speed" if slow else "Slow down"])
         "quarry":
-            for i in 3: result.append([Rect2(27+i*199,247,185,52),Lessons.book.animals[i].name])
+            for i in 3:
+                var taken := Hunt.taken(j,i)
+                result.append([Rect2(27+i*199,247,185,52),"Taken this loop" if taken else Lessons.book.animals[i].name,not taken])
         "hunt":
             var s := visible_trail()
             if s.fork==Lessons.FORKS:
-                result.append([Rect2(110,296,200,50),"Look closer"])
-                result.append([Rect2(330,296,200,50),"Return to the Hollow"])
+                return Blind.buttons(j,s)
             else:
                 for i in 3: result.append([Rect2(13+154*i,295,146,50),Lessons.DIRECTIONS[i]+"  ·  4 min"])
                 result.append([Rect2(477,295,150,50),"Track  ·  2 min" if s.hint=="" else "Read",s.hint==""])
@@ -134,6 +152,9 @@ func buttons() -> Array:
 
 func handle(event: InputEvent) -> void:
     if not visible: return
+    var trail := visible_trail()
+    if trail.get("phase") in Hunt.LOCKED: return
+    if trail.get("phase")=="aim" and aim_input(event,trail): return
     var options := buttons()
     var index := -1
     var direction := 0
@@ -155,10 +176,10 @@ func handle(event: InputEvent) -> void:
             for i in 3:
                 if absf(p.x-119-199*i)<90.: index=i
         if mode=="hunt":
-            if options.size()==4:
+            if trail.fork<Lessons.FORKS:
                 for i in 3:
                     if p.distance_to(Art.EXITS[i])<50.: index=i
-            elif p.y>90 and p.y<248:
+            elif not trail.has("phase") and p.y>90 and p.y<248:
                 glade_goal = p.clamp(Vector2(156,157),Vector2(347,237))
                 return
     elif event is InputEventKey or event is InputEventJoypadButton:
@@ -184,6 +205,44 @@ func handle(event: InputEvent) -> void:
     if field.route.journey.day.ending!="": field.end_loop()
     else: tick(0.)
     field.checkpoint()
+
+func aim_input(event: InputEvent, state: Dictionary) -> bool:
+    # Relative movement lets the thumb stay beside the animal. A different
+    # finger can release the arrow without pulling the sight onto the button.
+    if event.device==InputEvent.DEVICE_ID_EMULATION: return false
+    if event is InputEventScreenTouch or event is InputEventMouseButton:
+        if event is InputEventMouseButton and event.button_index!=MOUSE_BUTTON_LEFT: return false
+        var finger: int = event.index if event is InputEventScreenTouch else 99
+        if not event.pressed and finger==aiming_finger: aiming_finger=-1
+        if event.pressed and Rect2(0,75,640,211).has_point(event.position-position):
+            aiming_finger=finger
+            return true
+    if event is InputEventScreenDrag or event is InputEventMouseMotion:
+        if aiming_finger==(event.index if event is InputEventScreenDrag else 99):
+            state.aim=(state.aim+event.relative).clamp(Hunt.AIM_AREA.position,Hunt.AIM_AREA.end)
+            queue_redraw()
+        return true
+    if event is InputEventKey and event.keycode in [KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT]: return true
+    if event is InputEventJoypadButton and event.button_index in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN]: return true
+    return false
+
+func clearing_action(j: RefCounted, s: Dictionary, index: int) -> void:
+    focus = 0
+    match s.get("phase",""):
+        "":
+            if index==0:
+                glade_goal = Vector2(347,206)
+                focus = 1
+            elif index==1: close("I can tell Toren what I saw in Hazel Glade.")
+            else: Hunt.start(field.route,index==2)
+        "stalk":
+            if index==0: Hunt.move(j)
+            else: Hunt.draw_bow(j)
+            if s.phase=="stalk" and s.cover==3: focus=1
+        "aim":
+            aiming_finger=-1
+            Hunt.loose(j)
+        "result": close()
 
 func choose(index: int) -> void:
     var j = field.route.journey
@@ -225,11 +284,7 @@ func choose(index: int) -> void:
         "hunt":
             var s: Dictionary = j.facts[Lessons.HUNT]
             if s.fork==Lessons.FORKS:
-                if index==0:
-                    glade_goal = Vector2(347,206)
-                    focus = 1
-                else:
-                    close("I can tell Toren what I saw in Hazel Glade.")
+                clearing_action(j,s,index)
             elif index==3:
                 Lessons.read_tracks(j)
                 focus = 1
@@ -305,10 +360,14 @@ func draw_hunt(j: RefCounted, t: float) -> void:
     var m: Dictionary = j.learning.memory
     var beast: Dictionary = Lessons.book.animals[s.animal]
     if s.fork==Lessons.FORKS:
+        if s.has("phase"):
+            Blind.draw(self,field.route,s)
+            return
         var moving := glade_point!=glade_goal
         var direction := posmod(roundi((glade_goal-glade_point).angle()/(PI/4.))+2,8) if moving else 2
         var close_up := glade_point.distance_to(Vector2(408,202))<88.
-        heading("Hazel Glade     ·     "+beast.name,"Sighting added to your journal   ·   Tap the grass to move")
+        var equipment := "Weak bow ready   ·   Stalk from cover" if "weak_bow" in j.facts else "Defeat the sentry to take his weak bow"
+        heading("Hazel Glade     ·     "+beast.name,equipment)
         Art.hero(self,j.player,glade_point,direction,moving,t)
         Art.animal(self,s.animal,Vector2(408,202),t)
         panel(Rect2(36,241,568,46))
@@ -342,5 +401,6 @@ func _draw() -> void:
         var disabled: bool = b.size()>2 and not b[2]
         panel(rect,GOLD if focus==i else Color("8b8776"),Color("184d4a") if focus==i and not disabled else DARK)
         label(rect.get_center().x,rect.get_center().y+6,b[1],16,Color("b2b9bc") if disabled else PAPER,rect.size.x-8)
-    panel(EXIT)
-    label(EXIT.get_center().x,37,"Exit",15,GOLD,55)
+    if visible_trail().get("phase") not in Hunt.LOCKED:
+        panel(EXIT)
+        label(EXIT.get_center().x,37,"Exit",15,GOLD,55)

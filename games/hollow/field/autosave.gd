@@ -156,6 +156,9 @@ func restore(r: Route, data: Dictionary) -> bool:
         if record is not Dictionary or not record.has_all(["id","note","title","place"]): return false
         j.logbook.append(record)
     j.facts = data.facts
+    if "sentry_defeated" in j.facts:
+        j.facts.weak_bow = true
+        j.learning.memory.found_bow = true
     # Pre-training saves can prove an actual victory in this loop. A
     # sneaked or magically opened gate alone never qualifies.
     for foe in ["boar","sentry"]:
@@ -165,7 +168,7 @@ func restore(r: Route, data: Dictionary) -> bool:
     j.exchanges = data.exchanges
     j.clasp = data.clasp
     j.day.anchored = j.bound()
-    if not Route.Lessons.valid_session(j,data.action): return false
+    if not Route.Lessons.valid_session(j,data.action) or not Route.Hunt.valid(j,data.fight): return false
     if j.bound() and not j.clasp.is_finite(): return false
     if data.scene!="" and (data.scene not in Story.TILES or j.logbook.is_empty() or j.logbook.front().id!=data.scene): return false
     var pending := {}
@@ -181,7 +184,7 @@ func restore(r: Route, data: Dictionary) -> bool:
         if site not in Route.SITES and site not in j.areas[data.area].get("observations",{}): return false
     var duel: Route.Duel
     if data.action=="fight":
-        if data.fight.get("foe") not in [Route.Duel.SENTRY,Route.Duel.BOAR]: return false
+        if Route.Lessons.HUNT not in j.facts and data.fight.get("foe") not in [Route.Duel.SENTRY,Route.Duel.BOAR]: return false
         duel = Route.Duel.new(data.fight.foe)
         if not apply(duel,TURN,data.fight): return false
     r.journey = j

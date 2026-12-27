@@ -314,12 +314,23 @@ func skill_page(id: String) -> void:
     var skill := learning.skill(id)
     var stage := count
     var next: String = skill.get_string("training")
+    if id=="hunting":
+        var bow := "Weak bow   ·   Equipped" if "weak_bow" in j.facts else "No bow this loop"
+        ink(Vector2(449,123),bow,TITLE,21,GREEN,224,true)
+        paragraph(144,skill.get_string("stage_%d"%floori(count/3.)),INK,47)
+        if count==total: next = skill.get_string("mastered")
+        elif count>=Route.Hunt.limit(learning.memory): next = "Tell Toren about the glade to learn a steadier draw."
+        elif "weak_bow" not in j.facts: next = "The sentry carries a short bow. Defeat him to claim it."
+        elif "quarry_seen" not in learning.memory: next = Route.Lessons.advice(j,"tracking")
+        paragraph(201,next,MUTED,74)
+        return
     if id=="parry":
         var m := learning.memory
         ink(Vector2(449,123),"%.2f%%  ·  Auto parry"%(Route.Lessons.chance(count)*100.),TITLE,22,GREEN,215,true)
         var foes := []
         if "won_sentry" in m: foes.append("sentry")
         if "won_boar" in m: foes.append("boar")
+        if "won_fox" in m: foes.append("fox")
         paragraph(151,"Only against foes I have beaten  ·  "+", ".join(foes)+".",INK,36)
         paragraph(198,Route.Lessons.advice(j,id),MUTED,32)
         return
