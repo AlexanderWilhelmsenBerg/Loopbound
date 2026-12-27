@@ -68,7 +68,7 @@ func town() -> void:
     for v in [Vector2(1080,2886),Vector2(3002,2244),Vector2(970,788),Vector2(1675,3027),Vector2(330,2974)]:
         check(not r.can_stand(v,false),"Solid pillar, field, horse or river at "+str(v))
     for site in field.RESIDENTS:
-        var p: Vector2 = r.journey.sites[site]
+        var p := r.journey.spot(site)
         r.arrive(p,0)
         field.refresh()
         check(r.near()==site and r.can_stand(field.person_position(site),false),"Meet "+site)
@@ -312,7 +312,7 @@ func field_positions(area: String) -> void:
     for id in field.foregrounds:
         var at := field.person_position(id)
         if id in j.areas[area].sites:
-            check(at.distance_to(j.sites[id])<=36.,"Actor too far from interaction "+id+label+str(at))
+            check(at.distance_to(j.spot(id))<=36.,"Actor too far from interaction "+id+label+str(at))
         check(bounds.has_point(at) and r.can_stand(at,false),"Footing for "+id+label+str(at))
         for other in occupied:
             var offset := (at-Vector2(occupied[other])).abs()

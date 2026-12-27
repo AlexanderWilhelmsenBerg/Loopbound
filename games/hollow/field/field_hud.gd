@@ -315,7 +315,7 @@ func draw_guide(size: Vector2) -> void:
     var area := j.aim_area(goal)
     var here := area==j.area
     var label: String = goal.verb if here else ("Places  ·  "+j.areas[area].name)
-    var destination: Vector2 = j.sites[goal.site]
+    var destination := j.spot(goal.site)
     if here and route.in_hollow():
         var in_court := Route.in_court(route.point)
         if in_court != Route.in_court(destination):

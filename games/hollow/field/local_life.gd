@@ -5,6 +5,10 @@ static var book: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("r
 static var districts := {}
 
 static func matches(j: RefCounted, rule: Dictionary) -> bool:
+    if rule.has("stops"):
+        if j.area!=j.Streets.TOWN or rule.site not in j.Streets.trips: return false
+        j.streets.update(j.day)
+        if j.streets.poses[rule.site].stop not in rule.stops: return false
     if rule.has("hours"):
         var hour := floori(j.day.phase()*24.)
         var start: int = rule.hours[0]
@@ -52,7 +56,7 @@ static func nearby(j: RefCounted, point: Vector2) -> String:
     var cue := ""
     for moment in districts.get(j.area,[]):
         if not moment.has("cue"): continue
-        var distance := point.distance_squared_to(j.sites[moment.site])
+        var distance := point.distance_squared_to(j.spot(moment.site))
         if distance>=nearest or not matches(j,moment): continue
         nearest = distance
         cue = moment.cue

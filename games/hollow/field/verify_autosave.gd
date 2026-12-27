@@ -297,7 +297,29 @@ func village_memory() -> void:
     check("storm lamp" in result and resumed.journey.logbook.front().note==result,"The record keeps the same meaning after Continue")
     for i in 2: DirAccess.remove_absolute(store.slot(i))
 
+func walking_neighbour() -> void:
+    var store := Save.new(prefix+"-street")
+    var r := Route.new()
+    r.travel("village_bellhollow")
+    r.journey.day.bind_amulet()
+    r.journey.clasp = Route.SPAWN
+    r.discoveries = {"wear_amulet":true}
+    r.journey.day.minutes = 1450.25
+    var at := r.journey.spot("nell")
+    r.arrive(at,2)
+    check(r.near()=="nell" and r.journey.streets.poses.nell.heading>=0,"Meet Nell on the second morning")
+    check(store.store_game(r,"",Vector2.INF,false,0,[]),"Save mid-stride")
+    var resumed := Route.new()
+    check(store.load_game(resumed) and resumed.journey.spot("nell")==at and resumed.near()=="nell","Continue mid-stride")
+    resumed.journey.day.spend(1.)
+    check(resumed.journey.spot("nell").distance_to(at)>30,"Nell carries on walking")
+    resumed.rewind()
+    resumed.travel("village_bellhollow")
+    check(resumed.journey.spot("nell")==resumed.journey.sites.nell-Vector2(0,21),"Reset returns Nell to the field")
+    DirAccess.remove_absolute(store.slot(store.generation))
+
 func run() -> void:
+    walking_neighbour()
     village_memory()
     moved_furniture()
     title_and_party()

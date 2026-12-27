@@ -19,6 +19,7 @@ var village: Architecture
 var stage: Architecture
 const VILLAGERS := preload("res://field/residents/villagers.png")
 const RESIDENTS := ["nell","tavi","ada","ivo","rue","garran"]
+var street_walks: Texture2D
 const PEOPLE_SHEET := preload("res://field/places/people.png")
 const WREN := preload("res://field/places/wren.png")
 const WREN_PRONE := preload("res://field/places/wren-prone.png")
@@ -235,6 +236,7 @@ func visible_person(site: String) -> bool:
     return true
 
 func person_position(site: String) -> Vector2:
+    if village and site in route.journey.Streets.trips: return route.journey.spot(site)
     if site in workers: return workers[site]
     if site=="wren":
         return follower if "walk_with_wren" in route.discoveries else route.journey.sites.wren
@@ -250,6 +252,7 @@ func show_area() -> void:
     var key := route.journey.area
     var home := route.in_hollow()
     active_area = key
+    street_walks = load("res://field/residents/walks.png") if key==Route.Journey.Streets.TOWN else null
     performance.writing = 0.0
     if stage:
         cover.material.set_shader_parameter("buildings",null)
@@ -445,11 +448,19 @@ func draw_people(front: bool) -> void:
         if book.regions[site]==book.area and visible_person(site): visible_sites.append(site)
     if village: visible_sites.append_array(RESIDENTS)
     visible_sites.append_array(workers.keys())
+    if village:
+        visible_sites.sort_custom(func(a,b): return person_position(a).y<person_position(b).y)
     for site in visible_sites:
         var at := person_position(site)
         if (at.y>route.point.y)!=front: continue
         if not overview and not lighting.bounds.grow(66).has_point(at): continue
-        if site=="scout":
+        if village and site in book.streets.poses and book.streets.poses[site].heading>=0:
+            var pose: Dictionary = book.streets.poses[site]
+            # Six neighbours, then the Bellhollow rows from the roadfolk sheet.
+            var index: int = RESIDENTS.find(site) if site in RESIDENTS else RESIDENTS.size()+CAST[site]-CAST.baker
+            var cell := Vector2((index%4)*8+pose.frame,floori(index/4.)*8+pose.heading)
+            companion(at,street_walks,Rect2(cell*64,Vector2(64,64)),Vector2(32,56),canvas)
+        elif site=="scout":
             var rect := Rect2(patrol.frame*64,(WALK_ROW+patrol.heading)*64,64,64)
             companion(at,ROADFOLK,rect,Vector2(32,56),canvas)
         elif site in CAST:
@@ -486,11 +497,12 @@ func draw_trail() -> void:
 
 func draw_leads() -> void:
     for site in route.journey.offers():
-        if site in Route.SITES or not route.journey.open_trail(route.journey.sites[site]): continue
-        var p: Vector2 = route.journey.sites[site]
+        if site in Route.SITES: continue
+        var p := route.journey.spot(site)
+        if not route.journey.open_trail(p): continue
         if route.in_hollow() and Route.in_court(p) and not Route.in_court(route.point):
             continue
-        var height := 65 if site in ["vane","wren"] else (82 if site in PEOPLE or site in RESIDENTS else 35)
+        var height := 65 if site in ["vane","wren"] or site in RESIDENTS else (82 if site in PEOPLE else 35)
         glint(p-Vector2(0,height))
 
 func refresh() -> void:
@@ -529,7 +541,7 @@ func refresh() -> void:
     var goal := route.journey.target()
     var marker := Vector2(-9000,-9000)
     if not goal.is_empty() and route.journey.aim_area(goal)==active_area:
-        marker = route.journey.sites[goal.site]-Vector2(0,30)
+        marker = route.journey.spot(goal.site)-Vector2(0,30)
     lighting.material_pass.set_shader_parameter("marker",marker)
     lighting.update_light(elapsed,Rect2((focus-extent).floor(),extent*2),overview,solar)
     if stage:

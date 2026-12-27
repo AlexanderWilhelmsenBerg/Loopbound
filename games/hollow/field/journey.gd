@@ -6,6 +6,8 @@ const MAP_SIZE := Vector2(1080,720)
 static var areas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://field/areas.json"))
 const QuestBook := preload("res://field/quest_book.gd")
 const Life := preload("res://field/local_life.gd")
+const Streets := preload("res://field/residents/streets.gd")
+var streets := Streets.new()
 static var library := {}
 
 # Story ids stay stable. Only the chosen session changes the cast.
@@ -89,6 +91,14 @@ func restore_binding(previous: RefCounted) -> void:
 static func location(key: String, pos: Array) -> Vector2:
     return Vector2(pos[0],pos[1]) * (1 if key==HOLLOW or areas[key].has("size") else 3)
 
+# Authored sites stay fixed. A neighbour's conversation and map pin travel
+# with their feet, even between a time charge and the next rendered frame.
+func spot(site: String) -> Vector2:
+    if area==Streets.TOWN and site in Streets.trips:
+        streets.update(day)
+        return streets.poses[site].at
+    return sites[site]
+
 func enter(key: String) -> Vector2:
     area = key
     if not key in visited:
@@ -108,6 +118,9 @@ func enter(key: String) -> Vector2:
     if areas[key].has("size"):
         terrain_mask = load("res://field/places/"+key+"-mask.png")
         ground = terrain_mask.get_image()
+        if key==Streets.TOWN:
+            Streets.build(areas[key],ground)
+            streets.update(day)
         extent = terrain_mask.get_size()
         for id in areas[key].get("horseshoes",{}):
             var span: Array = areas[key].horseshoes[id]

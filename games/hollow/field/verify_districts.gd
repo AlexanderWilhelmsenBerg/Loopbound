@@ -152,6 +152,98 @@ func districts() -> void:
         r.arrive(leg[0],0)
         walk(leg[1])
 
+func painted(roads: Array, p: Vector2) -> bool:
+    for road in roads:
+        for i in range(1,road.size()-2,2):
+            var a := Vector2(road[i],road[i+1])
+            var b := Vector2(road[i+2],road[i+3])
+            if p.distance_to(Geometry2D.get_closest_point_to_segment(p,a,b))<=road[0]*.66+1.:
+                return true
+    return false
+
+func street_life(scene: Node2D) -> void:
+    var route: Route = scene.route
+    var j := route.journey
+    var town: Dictionary = j.areas[j.area]
+    var cast: Array = scene.RESIDENTS+town.workers.keys()
+    var sheet: Image = scene.street_walks.get_image()
+    var count := 0
+    var checked := {}
+    check(j.Streets.trips.size()==cast.size(),"Schedule for each mobile neighbour")
+    for id in cast:
+        var legs: Array = j.Streets.trips.get(id,[])
+        check(not legs.is_empty(),"Missing route for "+id)
+        var places := {}
+        for i in legs.size():
+            var leg: Dictionary = legs[i]
+            var next: Dictionary = legs[(i+1)%legs.size()]
+            var path: PackedVector2Array = leg.path
+            var gap: int = posmod(next.start-leg.start,1440)
+            var speed: float = j.Streets.schedules[id].speed
+            check(leg.start>=0 and leg.start<1440 and (i==0 or legs[i-1].start<leg.start),"Departure order "+id)
+            check(speed>0 and leg.lengths[-1]<gap*speed,"Time to arrive before next departure "+id)
+            check(path[-1]==next.path[0],"Continuous trip including overnight "+id)
+            places[leg.stop] = path[-1]
+            for n in range(1,path.size()):
+                var a := path[n-1]
+                var b := path[n]
+                var approach := n==1 or n==path.size()-1
+                check(a.distance_to(b)<=(96 if approach else 32),"Short walk to the street "+id)
+                var edge := Vector4(a.x,a.y,b.x,b.y)
+                if edge in checked: continue
+                checked[edge] = true
+                if not approach:
+                    check(painted(town.roads,a) and painted(town.roads,(a+b)*.5) and painted(town.roads,b),
+                        "Off the street "+id+" "+str(edge))
+                # Sample independently of the pathfinder using player collision.
+                var steps := ceili(a.distance_to(b)*3.)
+                for k in steps+1:
+                    if not route.can_stand(a.lerp(b,float(k)/steps),false):
+                        check(false,"Blocked footstep "+id+" "+str(edge))
+                        break
+            count+=1
+        check(places.has_all(["home","work","market","inn"]),"All four destinations "+id)
+        var index: int = scene.RESIDENTS.find(id) if id in scene.RESIDENTS else scene.RESIDENTS.size()+scene.CAST[id]-scene.CAST.baker
+        for d in 8:
+            var images := {}
+            for f in 8:
+                var cell := Vector2i((index%4)*8+f,floori(index/4.)*8+d)
+                var cel := sheet.get_region(Rect2i(cell*64,Vector2i(64,64)))
+                check(cel.get_used_rect().size.y>=38,"Empty stride for "+id)
+                images[hash(cel.get_data())] = true
+            check(images.size()>=5,"Walking poses for "+id+" in direction "+str(d))
+    for moment in j.Life.book.moments:
+        if not moment.has("stops"): continue
+        check(moment.site in cast and moment.stops.size()>0,"Resident for "+moment.key)
+        for stop in moment.stops:
+            check(stop in ["home","work","market","inn"],"Stop for "+moment.key)
+    for pair in [["nell",6,10,"work"],["tavi",10,12,"work"],["rue",12,16,"market"],
+            ["garran",16,18,"work"],["nell",18,20,"market"],["ada",20,23,"work"],
+            ["ivo",23,26,"work"],["garran",2,6,"work"]]:
+        for minute in range(pair[1]*60,pair[2]*60):
+            j.day.minutes = fposmod(minute-j.day.START,j.day.DAY)
+            j.streets.update(j.day)
+            if j.streets.poses[pair[0]].stop!=pair[3]:
+                check(false,"Missing at work for the scheduled encounter "+str(pair))
+                break
+    j.day.minutes = 99.
+    route.arrive(j.spot("rue"),0)
+    scene.refresh()
+    check(route.near()=="rue" and scene.person_position("rue")==route.point,"Catch Rue in transit")
+    check(scene.foregrounds.rue.position==route.point.round()-Vector2(0,26),"Foreground travels with Rue")
+    route.arrive(j.sites.rue,0)
+    check(route.near()!="rue","Empty workshop cannot speak")
+    j.day.spend(30.)
+    route.arrive(j.spot("rue"),0)
+    check(route.near()=="rue" and j.Life.nearby(j,route.point)=="The market fills","Meet Rue at market after time passes")
+    j.facts.rescued = true
+    j.facts.ada = true
+    check("ada" not in j.offers(),"No supper while Ada shops")
+    j.facts.erase("rescued")
+    j.facts.erase("ada")
+    j.day.minutes = 0.
+    print("Bellhollow: ",cast.size()," walkers, ",count," trips, ",checked.size()," street segments")
+
 func check_workers(scene: Node2D, expected: int) -> void:
     check(scene.workers.size()==expected,"Ambient cast on "+scene.active_area)
     for role in scene.workers:
@@ -238,6 +330,7 @@ func cast_and_controls() -> void:
     scene.route.travel("village_bellhollow")
     scene.refresh()
     check_workers(scene,11)
+    street_life(scene)
     scene.route.travel("bandit_camp")
     scene.route.arrive(scene.route.journey.sites.captain,0)
     scene.refresh()

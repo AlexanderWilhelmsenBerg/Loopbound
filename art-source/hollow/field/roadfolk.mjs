@@ -2,7 +2,8 @@
 // Feet share the leads' (32,56) pivot. Rows 0..21 are idle cels, followed by
 // the scout's walk in the field compass order N, NE, E, SE, S, SW, W, NW.
 import { deflateSync, crc32 } from 'node:zlib'
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 
 const roles = [
   // role, cloth, secondary, hair, skin, silhouette, prop, facing left
@@ -42,16 +43,31 @@ const ramps = {
 for(const key in ramps) ramps[key]=ramps[key].split(' ').map(s=>parseInt(s,16))
 const {flax,iron,russet:hide,wheat:gold,sea,jade,rose,rust,mist,cocoa}=ramps
 const ink=0x191224, white=0xffedc6
-const cols=12, size=64, width=cols*size, height=(roles.length+8)*size
+// In walk mode, eight compass rows by eight steps per person, four across.
+// Use the finished six Aseprite silhouettes for the forward-facing walks.
+const walking=process.argv[3]==='--walk'
+const neighbours=[
+  ['nell','russet','flax','ginger','honey','braid',''],
+  ['tavi','sea','russet','cocoa','honey','crop',''],
+  ['ada','iris','flax','cocoa','honey','bun',''],
+  ['ivo','russet','sea','cocoa','clay','cap',''],
+  ['rue','sea','rust','cocoa','honey','crop',''],
+  ['garran','iron','flax','cocoa','clay','helm',''],
+]
+const walkers=[...neighbours,...roles.slice(2,13)]
+const locals=walking ? createRequire(new URL('../../../scripts/hollow/art.mjs',import.meta.url))('pngjs')
+  .PNG.sync.read(readFileSync('games/hollow/field/residents/villagers.png')) : null
+const cols=walking?32:12, size=64, width=cols*size
+const height=(walking?8*Math.ceil(walkers.length/4):roles.length+8)*size
 const data=Buffer.alloc((4*width+1)*height)
 const round=Math.round
 function paint(row,col,role,heading=3) {
   const [name,main,trim,hair,face,cut,item,flip]=role
   const c=ramps[main], t=ramps[trim], h=ramps[hair], s=ramps[face]
-  const walk=name==='scout', back=heading<2, side=heading===2, front=heading===4
+  const walk=walking||name==='scout', back=heading<2, side=heading===2, front=heading===4
   const witch=cut==='witch', child=name==='urchin', old=hair==='mist', hood=cut==='hood'
   const skirt=witch || ['bun','braid','kerchief'].includes(cut)
-  const blink=!walk&&col===4, beat=walk?col*Math.PI/6:0
+  const blink=!walk&&col===4, beat=walking?(col%8)*Math.PI/4:walk?col*Math.PI/6:0
   const step=Math.cos(beat), stride=walk?round(step*6):0
   const lift=walk?round(Math.abs(Math.sin(beat))*2):+(col===2 || col===3)
   let y0=0
@@ -101,6 +117,8 @@ function paint(row,col,role,heading=3) {
     dot(x+1,ankle,gold[3])
   }
   y0=(child?5:0)-lift
+  const local=walking?neighbours.findIndex(r=>r[0]===name):-1
+  const boots=local>=0&&!back?pixels.map(row=>row.slice()):null
   if(skirt){
     const hem=child?47:52
     poly(ink,24,30,40,30,44,hem-2,40,hem,23,hem,20,hem-3)
@@ -269,7 +287,7 @@ function paint(row,col,role,heading=3) {
   if(item==='sword'){
     line(22,40,12,24,iron[2],3);line(23,40,12,24,iron[4]);line(16,39,24,34,gold[3],2);grip=[23,40]
   }
-  if(['book','flagon','bread','flowers','sheaf','fish','linen','sack','apple','bottle'].includes(item)){
+  if(!back&&['book','flagon','bread','flowers','sheaf','fish','linen','sack','apple','bottle'].includes(item)){
     grip=[28,39]
     if(item==='book'){
       poly(ink,26,31,35,33,44,31,43,41,35,44,27,41)
@@ -296,10 +314,37 @@ function paint(row,col,role,heading=3) {
     }
   }
   hand(...grip,false)
+  if(walking&&back){
+    // Back of the head and loose cloth turn with the stride.
+    if(cut!=='helm'&&cut!=='cap'&&cut!=='kerchief'){
+      disc(31,17,10,9,h[1]);disc(30,15,9,7,h[2]);line(24,14,32,9,h[3],2)
+      line(26,19,34,15,h[3]);line(34,20,38,17,h[2],2)
+      if(heading===1)bar(41,18,2,4,s[2])
+    }
+    if(name==='rue'||name==='ivo'){
+      const p=name==='rue'?rust:sea
+      line(23,26,41,26,p[2],4);line(24,26,39,26,p[4])
+      line(24,27,15+swing,33,p[2],3);line(16+swing,33,20,31,p[3])
+    }
+    if(name==='garran'){bar(20,13,24,4,iron[1]);bar(21,14,23,1,gold[2])}
+  }
+  if(boots){
+    for(let y=0;y<size;y++)pixels[y].set(boots[y])
+    // Keep the basket, tray, scarf and other signature details together.
+    // The forward shoulder leads in profile and the skirt follows the step.
+    const hem=[49,44,51,44,44,45][local]
+    for(let y=1;y<=hem;y++)for(let x=1;x<63;x++){
+      const i=((local*64+y)*locals.width+x)*4
+      if(!locals.data[i+3])continue
+      const u=side?round(32+(x-32)*.88)+(y<31?2:1):x
+      const sway=y>38?round(swing*(y-38)/16):0
+      dot(u+sway,y,locals.data.readUInt32BE(i)>>>8)
+    }
+  }
   // One-pixel plum contour. Never soften a diagonal by interpolation.
   for(let y=1;y<size-1;y++)for(let x=1;x<size-1;x++){
     let v=pixels[y][x]
-    if(!v && (pixels[y-1][x]||pixels[y+1][x]||pixels[y][x-1]||pixels[y][x+1]))v=ink
+    if(!v && (!boots||y>=42) && (pixels[y-1][x]||pixels[y+1][x]||pixels[y][x-1]||pixels[y][x+1]))v=ink
     if(v){
       const px=flip?63-x:x
       const offset=(row*size+y)*(4*width+1)+1+(col*size+px)*4
@@ -307,11 +352,19 @@ function paint(row,col,role,heading=3) {
     }
   }
 }
-for(let i=0;i<roles.length;i++)for(let f=0;f<6;f++)paint(i,f,roles[i])
-for(let d=0;d<8;d++)for(let f=0;f<12;f++){
-  const role=roles.at(-1).slice()
-  role[7]=d>4
-  paint(roles.length+d,f,role,Math.min(d,8-d))
+if(walking){
+  for(const [i,person] of walkers.entries())for(let d=0;d<8;d++)for(let f=0;f<8;f++){
+    const role=person.slice()
+    role[7]=d>4
+    paint(Math.floor(i/4)*8+d,i%4*8+f,role,Math.min(d,8-d))
+  }
+}else{
+  for(let i=0;i<roles.length;i++)for(let f=0;f<6;f++)paint(i,f,roles[i])
+  for(let d=0;d<8;d++)for(let f=0;f<12;f++){
+    const role=roles.at(-1).slice()
+    role[7]=d>4
+    paint(roles.length+d,f,role,Math.min(d,8-d))
+  }
 }
 function int32(n){const b=Buffer.alloc(4);b.writeUInt32BE(n);return b}
 function chunk(tag,value){

@@ -380,7 +380,7 @@ func near() -> String:
     for id in journey.offers():
         if id in SITES:
             continue
-        var dist := point.distance_to(journey.sites[id])
+        var dist := point.distance_to(journey.spot(id))
         if dist<reach:
             closest = id
             reach = dist

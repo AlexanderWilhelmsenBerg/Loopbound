@@ -125,6 +125,15 @@ func village() -> void:
     r.travel("village_bellhollow")
     var j := r.journey
     j.facts.ivo = true
+    j.facts.scroll_magitek_lead = true
+    for repaired in [false,true]:
+        if repaired: j.facts.relay_done = true
+        j.day.minutes = 570.
+        check(j.spot("ivo").distance_to(j.sites.tavern)<160. and "ivo" not in j.offers(),"No river errands at supper")
+        j.day.minutes = 480.
+        check(j.offers().ivo.key==("one_hammer" if repaired else "high_water"),"Ivo knows the tide at the quay")
+    j.facts.erase("scroll_magitek_lead")
+    j.facts.erase("relay_done")
     r.arrive(j.sites.ivo,0)
     for hour in [22,23,0,1,2,23]:
         j.day.minutes = fposmod(hour*60.-j.day.START,j.day.DAY)
@@ -151,10 +160,10 @@ func village() -> void:
     r.interact()
     check("Vane" in r.interact() and "storm_lamp" in j.facts,"The mason and plaque lead to Orren")
     check("screening" not in j.facts,"Reputation does not expose the ritual")
-    r.arrive(j.sites.tavi,0)
     j.facts.tavi = true
     j.facts.read_creek_trail = true
     j.day.minutes = 400.
+    r.arrive(j.spot("tavi"),0)
     check(r.near()=="","Seeing a bank alone cannot identify the shoe")
     j.facts.old_stile = true
     check("nick" in r.interact(),"A tracker's conversation")
@@ -195,7 +204,7 @@ func journey_home(role: int, clear: bool) -> void:
     check("pips" in game.hud.message and "crow" not in game.hud.message,"No basket knowledge required")
     r.travel("village_bellhollow")
     j.facts.ada = true
-    r.arrive(j.sites.ada,0)
+    r.arrive(j.spot("ada"),0)
     game.refresh()
     check(not r.has_partner() and r.near()=="","No early reunion")
     j.facts.rescued = true

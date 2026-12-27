@@ -17,14 +17,16 @@ const run = (bin, ...args) => execFileSync(bin, args, { stdio: "inherit", window
 const scratch = mkdtempSync(join(resolve(process.argv[3] ?? tmpdir()), "hollow-art-"));
 console.log("Art output", scratch);
 const people = "field/residents/roadfolk.png";
-const outputs = [people, "field/actions.png", ...["kestrel", "wren"].flatMap(name =>
+const walks = "field/residents/walks.png";
+const outputs = [people, walks, "field/actions.png", ...["kestrel", "wren"].flatMap(name =>
   ["action_studio/" + name + ".png", "action_studio/" + name + "-hands.json"])];
-const inputs = [art+"/roadfolk.mjs", art+"/export-actions.lua", art+"/ensemble/Interactions.aseprite",
+const inputs = [art+"/roadfolk.mjs",game+"field/residents/villagers.png", art+"/export-actions.lua", art+"/ensemble/Interactions.aseprite",
   ...["Kestrel", "Wren"].flatMap(n => [art+"/ensemble/"+n+".aseprite", studio+"/"+n+"-actions.aseprite"]),
   studio+"/Action-Library.blend", studio+"/paint_actions.lua", studio+"/pose_library.py"];
 const file = key => join(scratch, key);
 for (const folder of ["field/residents","action_studio"]) mkdirSync(file(folder), {recursive:true});
 run(process.execPath, art+"/roadfolk.mjs", file(people));
+run(process.execPath, art+"/roadfolk.mjs", file(walks), "--walk");
 if (mode !== "check") {
   const ase = process.env.ASEPRITE ?? "aseprite";
   const blender = process.env.BLENDER ?? "blender";
@@ -56,7 +58,7 @@ function content(path) {
 const digest = path => createHash("sha256").update(content(path)).digest("hex");
 const paths = [...inputs, ...outputs.map(key => game+key)];
 const manifest = () => Object.fromEntries(paths.map(p => [p, digest(p)]));
-for (const key of mode === "check" ? [people] : outputs) {
+for (const key of mode === "check" ? [people, walks] : outputs) {
   const hash = digest(file(key));
   if (mode !== "update") assert.equal(hash, digest(game+key), "Re-export "+key);
 }

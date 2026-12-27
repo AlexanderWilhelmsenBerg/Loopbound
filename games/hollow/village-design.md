@@ -2,6 +2,22 @@
 
 Agent 00 sets the scope. Story and visual design own the following residents and staging. Agent 40 owns the field implementation across art, travel and rendering. Agent 50 checks the playable routes and visual evidence independently. Changes belong to the Godot game. Leave the incremental game, save rules, story gates and rewards alone.
 
+## A day on foot
+
+Let the player learn a neighbour's route and meet them on the way. Story and gameplay (10, 20) keep the six neighbours' hours and the workers' occupations. Ada hosts supper, Rue takes her sewing to market, and Ivo returns for the night delivery. Keep quest services at their work sites and Bram at the sickbed. Use outdoor thresholds for homes and the Copper Bell.
+
+Implementation (40, cross-lane) uses the field clock for both feet and prompts. No extra timer, save data, travel fee or quest prerequisite. Design (30) keeps walking poses, shadows, depth, journal marks and local cues together. Independent review (50) checks complete paths against the streets and collision mask, timed encounters, a midnight crossing, Continue, a fresh loop and the Android build.
+
+### Writing a route
+
+Edit [the daily rounds](field/residents/day.json). Each of the six neighbours and eleven background workers has a `home` doorstep, a `market` pitch and an `inn` gathering point in field pixels. The original heel in [areas.json](field/areas.json) is `work`. Give different people space to stand. Homes and the inn are exterior locations. The miller, teachers, healers and other quest services keep their posts so a lesson or repair still happens at the right equipment.
+
+Write departures in ascending 24-hour time. For instance, `[1105,"market"]` means leave at 11:05 and walk to market at `speed` field pixels per game minute. The final destination carries over into the next morning. Put a resident in place before a timed story opens. Ivo stays on the quay through midnight. Use `stops` in [local_life.json](field/local_life.json) when an encounter requires a particular place. Ordinary introductions follow the speaker. Use `journey.spot(id)` for a live prompt and `journey.sites[id]` for a fixed landmark.
+
+The first visit builds a shared street graph. It samples the painted lanes every 24 pixels or less, connects clear neighbours within 32 pixels and checks the foot and four surrounding points against the player mask. Keep doorsteps within a clear 96-pixel approach. The Northfields landing needs a turn around the rail. Leave a missing connection as a build failure. Never draw a direct path through a wall. Each frame uses the saved daylight clock and distance along the path. The routes repeat across midnight, resets restore the original morning and Continue needs no new save fields.
+
+Run the Godot district, authoring, world and autosave checks after editing. The district check traverses every segment, checks painted widths, arrival times, occupied stops and walking cels. Regenerate the eight-direction sheet with `node art-source/hollow/field/roadfolk.mjs games/hollow/field/residents/walks.png --walk` from the project root after installing the locked packages in `scripts/hollow`. Keep the six named rows in the order of `RESIDENTS`, then the worker rows from baker through brewer. Review the art manifest and compare the market and quay captures before accepting a new reference.
+
 ## People before costumes
 
 - **Nell, the grain grower**, counts out seed by touch and is proud of a straight furrow. She keeps seed back even in a poor year. Give her straw-blond plaits, a tawny mantle, green sleeves and a little seed bag.

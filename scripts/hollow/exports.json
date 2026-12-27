@@ -1,5 +1,6 @@
 {
-  "art-source/hollow/field/roadfolk.mjs": "f9abbab75b9f64ce0d73f02f6c7896c74f824c8a928b6139a23651c18a4044fe",
+  "art-source/hollow/field/roadfolk.mjs": "5c33480c898b91b2f496ec0858e2011f78c87b818a45b3de57c75523954b241a",
+  "games/hollow/field/residents/villagers.png": "59899406f276b372b4e3ab00e7fd377fe29cc7aad9ec695cbbcaf94ddf88111c",
   "art-source/hollow/field/export-actions.lua": "e4842c42e2df935bf30dd3bc0781dddacbac383611d298991d4e67e7c8df6d0f",
   "art-source/hollow/field/ensemble/Interactions.aseprite": "49ce526e04d3756b9d109ee50c121a0b5a1b65b07c650f2a42196199cf7f2702",
   "art-source/hollow/field/ensemble/Kestrel.aseprite": "66d511814642848e875096eaffb665991d30d5261b007b9a814228aa82b81328",
@@ -10,6 +11,7 @@
   "art-source/hollow/field/ensemble/action-studio/paint_actions.lua": "06d207f1f83a6edd38747d8d889e7695141f6068029943b0c5fe5970a35bcdf5",
   "art-source/hollow/field/ensemble/action-studio/pose_library.py": "4ea05f5b90e9f2a3dd0c1885c53b27d083c679f0be02d65f974385e0e314007d",
   "games/hollow/field/residents/roadfolk.png": "4bc5bb12237a24e423922aa7ca178299ec20010d37d721f8bd0406743e51ef53",
+  "games/hollow/field/residents/walks.png": "19e62228d5852296583efad001f8b717d2eff17a0782b0804c1c95e040ad26c2",
   "games/hollow/field/actions.png": "4061054b2b4ad28a04c82f4c76076d63daa05505fa030747ad638b2509a98219",
   "games/hollow/action_studio/kestrel.png": "3742a11b5f275bf8c9fc46c15be311217c328b21a4724149708ec33dc384ff21",
   "games/hollow/action_studio/kestrel-hands.json": "d1ee3aad7d2cb590d0c7c88a9e3ee89b47ed4677bf7e27e33bb414d697caaf7f",

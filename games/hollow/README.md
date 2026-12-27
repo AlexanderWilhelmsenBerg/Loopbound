@@ -4,6 +4,10 @@ Read the [worldbuilding rules](worldbuilding.md) before adding a place, encounte
 
 ### A living Bellhollow
 
+[Watch a day on the streets](../../art-previews/hollow/field/bellhollow-walks.mp4). Four six-second excerpts show Nell descending the Northfields steps, Rue arriving at Well Market, Ivo leaving Mill Quay and the supper crowd outside the Copper Bell. The clock jumps between excerpts. Each walk plays at game speed.
+
+Follow Nell down from the wheat terraces just after ten. At midday, look for Rue beside the grain stall. After dark, head east to Ada for supper. You can speak to neighbours on the way. Their diamonds and journal pins travel with them. A shared meal needs a table, so catch Ada back at the inn. After eleven, try the quay again.
+
 [Compare both routes and the two friends in the field](../../art-previews/hollow/field/living-road.png). These are staged checkpoints rendered by Godot with touch prompts.
 
 Ask Bess about the cart. Learn Maren’s dressing, check below the split yew and bind Bram’s wound. The cost at the cart is 20 minutes. Recover Bess’s charcoal, take it to Poll and fit Orren’s rope guide before the trip to see what two strokes of the bell can do. Ask Orren about his work on a later loop. The road and bell reset even when the hero remembers the signal.

@@ -46,6 +46,8 @@ func _ready() -> void:
         writers.append(writer)
 
 func _process(_dt: float) -> void:
+    if visible and tab==1 and route and route.journey.area==Route.Journey.Streets.TOWN:
+        queue_redraw()
     for writer in writers:
         writer.playing = writer.is_visible_in_tree()
 
@@ -255,9 +257,10 @@ func draw_map_marks(area: String, here: bool) -> void:
     var goal := j.target()
     var marks := {}
     if not goal.is_empty() and j.aim_area(goal)==area:
-        marks[goal.site] = j.sites[goal.site]
-        if here and j.ground and route.point.distance_to(j.sites[goal.site])>47:
-            j.guide.update(route.point,j.sites[goal.site])
+        var destination := j.spot(goal.site)
+        marks[goal.site] = destination
+        if here and j.ground and route.point.distance_to(destination)>47:
+            j.guide.update(route.point,destination)
             for i in range(0,j.guide.leg.size(),4):
                 var waypoint := j.guide.leg[i]
                 if not world.has_point(waypoint) or not j.open_trail(waypoint): continue
@@ -266,7 +269,8 @@ func draw_map_marks(area: String, here: bool) -> void:
                 draw_circle(dot,.75,GOLD)
     if here:
         for site in j.offers():
-            if j.open_trail(j.sites[site]): marks[site] = j.sites[site]
+            var at := j.spot(site)
+            if j.open_trail(at): marks[site] = at
         marks["hero"] = route.point
     for key in marks:
         var p: Vector2 = marks[key]
