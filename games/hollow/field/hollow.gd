@@ -125,7 +125,7 @@ func _ready() -> void:
         tree.material = leaves
         add_child(tree)
         branches.append(tree)
-    combat.setup(route,lighting,guard_turn)
+    combat.setup(route,lighting)
     add_child(combat)
     add_child(camera)
     var layer := CanvasLayer.new()

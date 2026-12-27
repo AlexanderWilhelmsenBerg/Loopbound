@@ -337,7 +337,7 @@ func skill_page(id: String) -> void:
         draw_circle(Vector2(418,132),4,RED)
         stage = 3 if "slash" in learning.memory else tier
         if count>=8:
-            next = "Train with Serah to learn a finishing cut." if "slash" not in learning.memory else "Practise in battle. Each foe teaches up to four times a loop."
+            next = "Train with Serah to learn a finishing cut." if "slash" not in learning.memory else "The boar falls in one blow. The sentry can teach me two."
     if count==total and id!="tracking": next = skill.get_string("mastered")
     if id=="tracking" and j.revealed("chalk_gap"): next = skill.get_string("mastered")
     paragraph(161,skill.get_string("stage_%d"%stage),INK,52)

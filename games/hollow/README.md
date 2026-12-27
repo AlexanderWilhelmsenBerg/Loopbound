@@ -89,13 +89,13 @@ The [interlude atlas](field/story/memory.png) was generated with built-in ImageG
 
 ## Skills and the running clock
 
-[Earlier study of skill levels and lighting](../../art-previews/hollow/field/skills/learning.mp4). The earlier study shows the old manual battle controls. Only the last camp view accelerates the sky.
+[Watch Kestrel’s first fight, Wren’s riposte and Serah’s Power Slash](../../art-previews/hollow/field/swordplay.mp4). These are staged encounters rendered in Godot. The [earlier study of skill levels and lighting](../../art-previews/hollow/field/skills/learning.mp4) shows the old manual battle controls.
 
 Press **K** or open **J → Skills**. Entries appear as your character finds a weapon, reads signs or studies mushrooms. The selected page explains the current effect and what to try next. Practice and recognition survive death and closing the game. Items, objectives and locations from after the binding reset on waking. Choose New Game on the title screen to start over.
 
 | Skill | First practice | What changes |
 | --- | --- | --- |
-| Swordsmanship | Search the pack. Return for two half-hour drills or fight the boar on the trail south. | A cut takes 1.72 seconds at first, 1.18 at four marks and 0.86 at eight. Damage rises from one to three. At four marks the hero can parry and riposte automatically. Each enemy can teach four exchanges per loop. New attack speeds take effect in the next fight. Serah’s watch course teaches Power Slash and opens the final four marks. |
+| Swordsmanship | Search the pack. Return for two half-hour drills or fight the boar on the trail south. | At the gate a plain cut starts at 4.50 seconds and drops to 0.86 by eight marks. Damage rises from one to three. At four marks the hero can parry if ready for an incoming blow. The sentry teaches up to two marks per loop and the boar up to four. New timing takes effect in the next fight. Serah’s course teaches Power Slash and opens the final four marks. |
 | Tracking | Search the Old Stile for the first rank. To reach rank 2, find both the ash print at camp and the wet one at Cold Spring. Read the boots by the bridge. | Boot marks and broken twigs lead to the thorn passage and the reeds. Follow the split hoof in Willow Mere to read the chalk trail. Knowing a trail survives a reset. Supplies and quest finds must be collected again. |
 | Mycology | Look west of the pack and beside the fallen birch at the river fork. Inspect, make an ink test or risk a taste. Sema’s lessons also count. | Grey silhouettes gain spots, colour and gills. Each new observation counts once. At three marks, Sema’s specimens take one minute to gather. At four, a taste restores two HP once per patch per loop. Earlier tastes cost two HP and can be fatal. |
 
@@ -105,7 +105,7 @@ The prompt estimates the total game minutes for an investigation, including the 
 
 A loop opens at ten in the morning and lasts 48 game hours. One real second advances one game minute, including time spent reading or making choices. Tasks charge their displayed minutes on completion and sword moves at commitment. Ordinary area changes take 15 extra minutes. Crossing the west gate adds five. Running out of time cancels unfinished work. Judge the hour from the direction of the shadows, sunset and moonlight. From loop four a sun or crescent moves along a two-day line. The orange sections are daylight.
 
-Choose **Fight** to commit to automatic battle until victory or defeat. **Sneak past** and **Evocation** remain separate options at the gate. Your hero swings, defends when trained, and uses Power Slash once learned. Normal swings cost one game minute and Power Slash costs two. The sentry strikes every 2.85 seconds. The boar charges every 3.45. Each unblocked hit takes two of your six HP. MP is still a placeholder.
+Choose **Fight** to commit to automatic battle until victory or defeat. **Sneak past** and **Evocation** remain separate options at the gate. Your hero cuts, defends when trained and uses Power Slash once learned. A plain cut at the gate costs 7, 5, 3, 2 or 1 game minutes at 0, 2, 4, 6 or 8 marks respectively. The boar keeps its one-minute cut price. Power Slash costs two minutes. The field clock also advances during the encounter. The sentry strikes every four seconds. The boar charges every 3.45. Each unblocked hit takes two of your six HP. MP is still a placeholder.
 
 ### Try both versions of Kestrel
 

@@ -339,7 +339,7 @@ func wren_story() -> void:
     field.interact()
     tap.position = field.hud.method_box(2).get_center()
     field._unhandled_input(tap)
-    field._process(9.5)
+    field._process(12.6)
     check(j.day.hp==0 and not j.day.ending.is_empty(),"Wren fights automatically")
     field._unhandled_input(tap)
     check(r.journey==j and j.day.hp==0,"A lingering tap on Fight cannot dismiss the death animation")
@@ -348,7 +348,7 @@ func wren_story() -> void:
     j = r.journey
     check(r.point==clasp and r.in_hollow() and j.bound() and j.hero=="Wren" and j.day.hp==6,"Reset at the exact clasp position")
     check(not r.has_partner() and j.current("rescue").id=="hide" and "pack" not in j.facts and "sentry" not in j.facts,"Resume the hunt without the pack")
-    check(j.logbook.front().id=="wear_amulet" and j.learning.sword==4,"Prelude and practice preserved")
+    check(j.logbook.front().id=="wear_amulet" and j.learning.sword==2,"Prelude and practice preserved")
     check(Route.Journey.new().quests.rescue.title=="Find Wren","Role choice stays session-local")
     var path := field.saves.path
     field.free()

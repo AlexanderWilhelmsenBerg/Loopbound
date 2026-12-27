@@ -4,6 +4,7 @@ const Field := preload("res://field/hollow.tscn")
 const Game := preload("res://field/hollow.gd")
 const Route := Game.Route
 const Save := Game.Autosave
+const Spear := preload("res://field/practice/spear.gd")
 var prefix := "user://autosave-test-%d-%d"%[OS.get_process_id(),Time.get_ticks_usec()]
 var game: Game
 var errors := 0
@@ -168,7 +169,11 @@ func binding_and_combat() -> void:
     check("sentry" in j.facts and absf(j.day.minutes-before_watch-12.9)<.06,"Finish the watch exactly once")
     key(KEY_E)
     tap(game.hud.method_box(2).get_center())
-    game._process(3.36)
+    game._process(2.1)
+    resume()
+    j = game.route.journey
+    check(game.route.duel.span==4.5 and not game.route.duel.landed and j.learning.sword==0,"Resume before the first cut lands")
+    game._process(5.26)
     var before := game.route.duel
     var time := j.day.minutes
     resume()
@@ -187,7 +192,7 @@ func binding_and_combat() -> void:
     j = game.route.journey
     check(game.hud.Conversations.waking(j)=="crows" and "baskets" not in j.facts and "sentry" not in j.facts,
         "Dialogue memory survives Continue without completing the new encounter")
-    check(j.learning.loops==1 and j.learning.sword==4 and j.learning.fungi==1 and j.day.hp==6,"Waking carries practice exactly once")
+    check(j.learning.loops==1 and j.learning.sword==2 and j.learning.fungi==1 and j.day.hp==6,"Waking carries practice exactly once")
     check(j.day.anchored and game.route.point==oak and "pack" not in j.facts and j.current("rescue").id=="hide","Bound instead of orchard")
     for step in j.quests.rescue.steps:
         if step.id=="path_open": break
@@ -338,7 +343,39 @@ func amulet_memory() -> void:
     check(resumed.point==Route.SPAWN and resumed.journey.day.hp==6 and resumed.journey.day.minutes==0.,"Clasp restored once")
     DirAccess.remove_absolute(store.slot(store.generation))
 
+func previous_swing() -> void:
+    # Build 33 could save a novice in the middle of a 1.72 second cut.
+    var store := Save.new(prefix+"-swing")
+    var r := Route.new()
+    r.travel(r.journey.HOLLOW)
+    r.arrive(Route.Gate.STAND,0)
+    r.journey.day.bind_amulet()
+    r.journey.clasp = Route.SPAWN
+    r.discoveries.wear_amulet = true
+    r.battle(Route.Duel.SENTRY)
+    r.duel.time = 1.1
+    r.duel.strikes = 1
+    r.duel.swinging = true
+    r.duel.age = .7
+    r.duel.span = 1.72
+    r.duel.incoming = 2.15
+    var resumed := Route.new()
+    var ok := store.store_game(r,"",Vector2.INF,false,0,[]) and store.load_game(resumed)
+    check(ok and resumed.duel.span==1.72,"Keep the old attack in flight")
+    if ok:
+        resumed.exchange(.18)
+        check(resumed.duel.health==8 and resumed.journey.day.minutes==0. and resumed.journey.learning.sword==1,
+            "An old cut lands without paying again")
+        resumed.exchange(.9)
+        check(resumed.duel.strikes==2 and resumed.journey.day.minutes==1. and resumed.duel.health==8,
+            "Finish the legacy fight with its original cut price")
+        resumed.exchange(1.10)
+        check(resumed.journey.day.hp==4 and Spear.pose(resumed.duel)==12,
+            "Show a legacy 2.85-second thrust even before the new four-second interval")
+    DirAccess.remove_absolute(store.slot(store.generation))
+
 func run() -> void:
+    previous_swing()
     amulet_memory()
     walking_neighbour()
     village_memory()

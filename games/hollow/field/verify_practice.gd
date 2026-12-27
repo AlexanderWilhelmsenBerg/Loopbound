@@ -3,6 +3,7 @@ extends SceneTree
 const Preview := preload("res://field/practice_preview.gd")
 const Route := Preview.Route
 const Signs := preload("res://field/practice/signs.gd")
+const Spear := preload("res://field/practice/spear.gd")
 var scene := Preview.Field.instantiate()
 var r: Route = scene.route
 var errors := 0
@@ -47,17 +48,19 @@ func novice() -> void:
     check(not scene.hud.journal and r.duel.strikes==0,"Fight proceeds without commands")
     scene._process(.86)
     check(r.duel.health==9 and j.learning.sword==0 and r.duel.strikes==1,"Slow first wind-up")
-    check(is_equal_approx(j.day.minutes,start+3.86),"Charge once at commitment")
-    scene._process(.43)
+    check(is_equal_approx(j.day.minutes,start+9.86),"Pay seven minutes once at commitment")
+    scene._process(1.68)
+    check(r.duel.blade_frame() in [8,9] and not r.duel.power and j.learning.sword==0,"Plain cut, no credit on the backswing")
+    scene._process(.11)
     check(r.duel.health==8 and j.learning.sword==1 and r.duel.blade_frame()==10,"Credit on the contact frame")
     scene._process(2.)
     check(j.day.hp==4,"Automatic exchange hurts a novice")
-    scene._process(5.9)
+    scene._process(7.95)
     check(j.day.hp==0 and not j.day.ending.is_empty() and "path_open" not in j.facts,"Defeat")
     key(KEY_E)
     j = r.journey
     check(r.in_hollow() and j.bound() and j.current("rescue").id=="hide" and j.day.hp==6 and j.day.minutes==0.,"Fresh body at the clasp")
-    check(j.learning.sword==4 and j.tracking()==1 and j.learning.loops==1 and not r.duel,"Memory survives defeat")
+    check(j.learning.sword==2 and j.tracking()==1 and j.learning.loops==1 and not r.duel,"Memory survives defeat")
     for n in 2:
         j.day.minutes = j.day.LIMIT-.1
         scene._process(.2)
@@ -80,6 +83,46 @@ func novice() -> void:
     key(KEY_ENTER)
     scene._process(.01)
     check(not scene.hud.book.visible and not j.day.ending.is_empty() and r.in_hollow(),"Travel cannot cover expiry or overspend")
+
+func gate_progression(role: int, fps: int) -> void:
+    var j := Route.Journey.new(role)
+    var dt := 1./fps
+    var previous := INF
+    for attempt in 5:
+        var d := Route.Duel.new(Route.Duel.SENTRY)
+        j.day.bind_amulet()
+        var parried := false
+        var impacts := 0
+        var spent := 0.
+        var aligned := true
+        while d.result=="" and j.day.hp>0 and spent<15.:
+            j.day.spend(dt)
+            spent+=dt
+            var rest := dt
+            while rest>0. and j.day.hp>0:
+                var delta := minf(rest,1./60.)
+                var hp := j.day.hp
+                var health := d.health
+                d.step(delta,j)
+                if d.health<health:
+                    aligned = aligned and d.blade_frame()==10 and not d.power
+                    if d.counter>0.: parried = Spear.pose(d)==29
+                if hp>j.day.hp:
+                    impacts+=1
+                    aligned = aligned and Spear.pose(d)==12
+                rest-=delta
+        var label := "%d marks, %d FPS"%[attempt*2,fps]
+        check(aligned and d.health==[6,5,1,0,0][attempt],"Contacts and sentry health at "+label)
+        check(j.day.minutes<previous,"Quicker route at "+label)
+        previous = j.day.minutes
+        check(j.learning.sword==mini(8,2*attempt+2),"Bounded practice at "+label)
+        if attempt<3:
+            check(impacts==3 and j.day.hp==0 and spent>12.,"Three lethal thrusts at "+label)
+        else:
+            check(d.result=="victory" and j.day.hp==6 and (parried if attempt==3 else spent<3.),"Trained win at "+label)
+        var next := Route.Journey.new(role)
+        next.learning = j.learning
+        j = next
 
 func trained() -> void:
     Preview.setup(scene,0,true)
@@ -279,6 +322,8 @@ func run() -> void:
     root.add_child(scene)
     scene.set_process(false)
     novice()
+    gate_progression(0,30)
+    gate_progression(1,120)
     trained()
     fieldwork()
     for role in 2: amulet(role)

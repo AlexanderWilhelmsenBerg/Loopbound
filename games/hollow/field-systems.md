@@ -71,7 +71,42 @@ Unfastening the clasp and letting Vane handle it each require a separate confirm
 
 Keep the lesson and readings in existing saved memory, the local conversations in current facts and the rank derived from memory. Continue must restore a pending death before waking exactly once. See [the authored topics](field/story/amulet.json) and [the staged Godot capture](../../art-previews/hollow/field/amulet-return.mp4).
 
-## Proposed Swordsmanship encounter
+## Swordplay in the current build
+
+The west sentry should teach the limits of a plain cut. Use the original hero cels and a dedicated, two-handed spear sequence. Read his weight shift before the point lands. Mechanical contact, the extended weapon, feedback and hit reaction must agree. Early attempts should cost meaningful loop time and end in real HP loss. There is no scripted loss. A hero who already drilled or fought the boar can get ahead. Keep Fight automatic, with no retreat, and leave the two other gate routes available.
+
+Gameplay (20) owns cadence and practice. Design (30) owns the silhouettes and impact cues. Implementation (40, cross-lane) uses the existing duel, clock, art and checkpoint. Review (50) checks first attempts, trained victories, both heroes, old saves in mid-swing, the boar and the unchanged gate alternatives. Training mini-games remain proposals.
+
+The plain cut keeps the nine original cels for both heroes. Slow down preparation and recovery while keeping the cutting edge quick. The guard’s combat sheet is built once from [spear poses](field/practice/spear.gd) using the field guard’s palette, helmet and boots. The spear arm, free hand, point, torso and feet move together. Align the extended sword, the thrust and the deflected spear with their respective hits. The final thrust briefly stays on screen before the amulet answers.
+
+| Starting marks | Seconds per ordinary cut at the gate | Extra game minutes per cut | Direct fight from full health |
+| ---: | ---: | ---: | --- |
+| 0 | 4.50 | 7 | Three cuts. The sentry has 6 HP left. |
+| 2 | 3.25 | 5 | Four cuts. He has 5 HP left. |
+| 4 | 3.04 | 3 | Four stronger cuts. He has 1 HP left. |
+| 6 | 1.80 | 2 | Recover in time to turn the spear aside and win. |
+| 8 | 0.86 | 1 | Three clean cuts win before the first thrust. |
+
+These results assume a plain sword without Power Slash. Each unblocked thrust costs 2 HP. Defeat comes in roughly 12.4 real seconds. Each attempt teaches up to two marks. A fight begun with fewer than 6 marks can end in defeat even if it teaches the sixth. Camp drills and the boar give a route to an earlier victory. Continue keeps the saved swing, including the speed and ordinary cut price of a pre-update fight.
+
+### Training mini-games to try next
+
+These are proposals. Let the player practise the same decision they will use outside training. Use short rounds, one thumb, an untimed alternative and a clear explanation of a miss. Practice should spend the advertised time once. An imperfect attempt can teach a clue. A good one earns the normal drill progress. After demonstrating a lesson, allow the same paid drill without replaying the exercise. Never require a reflex test to progress.
+
+| Skill | Introductory exercise | Advanced exercise |
+| --- | --- | --- |
+| Swordsmanship | **Measure.** At camp, step into range as a practice target swings past. A chalk mark shows whether the tip fell short or the hilt hit first. | **Read the spear.** Serah shifts her weight and sometimes feints. Decide when to turn the point aside. Watch a replay showing the opening. |
+| Tracking | **At the fork.** Tap the next print that shares the chipped rim of the rider’s shoe. | **After rain.** Reconstruct the order of two overlapping trails from crushed grass and puddles. |
+| Hunting | **The wallow.** Choose a hide using the boar’s likely route and wind direction. Grass and drifting leaves show which way your scent travels. | **One arrow.** Choose when to shoot as the animal crosses gaps between trunks. Waiting costs minutes and the quarry can leave. |
+| Sneaking | **Quiet steps.** Plot three steps that avoid twigs, gravel and exposed ground. | **Bell watch.** Use the sentry’s head turn and the masking noise of the bell to choose a crossing window. |
+| Mycology | **Look beneath.** Turn a cap over and match its gills and stem to a journal sketch. | **Which test?** Choose one spore or ink test to separate two lookalikes. The lesson explains the decisive feature. |
+| Herbology | **Find the pair.** Compare leaf veins and edges with Maren’s pressed specimen. | **Leave the root.** Choose a cut that keeps enough stem for regrowth and yields a usable sprig. |
+| Alchemy | **Trail dressing.** Order crushing, steeping and binding using Maren’s notes. | **Save the batch.** Read the foam and steam to decide whether to cool, stir or strain with limited ingredients. |
+| Magic Sense | **Two hearts.** Tap the slower pulse interleaved with your heartbeat. In untimed mode, choose the matching wave. | **Find the current.** Listen at two positions, then place a pin where the two bearings meet. |
+
+Build Measure, At the fork and Two hearts first. All three can reuse authored art and clues. For the seven schools, extend the same controls with a different goal. Hold a steady rhythm for Mana Control, connect strokes for Glyphs, aim through a gap for Evocation, isolate a patient’s pulse for Life, route a signal for Magitek, follow the grain for Transmutation and align two different rhythms for Mana Fusion.
+
+## Proposed turn-based Swordsmanship encounter
 
 [Download the standalone sentry study](../../art-previews/hollow/field/sentry-study.html) and open it in a browser. Choose a tier to restart. This is a balance test using a Godot still, independent of the APK and its saves.
 

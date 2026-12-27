@@ -1,11 +1,17 @@
 extends RefCounted
 ## The gate choice commits the encounter. The simulation owns timing and
 ## animation contact, so a tap or a stalled render cannot add another hit.
-const RHYTHM := [1.72,1.18,.86]
+const FAST_CUT := .86
+const BOAR_RHYTHM := [1.72,1.18,FAST_CUT]
+# One entry per two sword marks. The span is already stored in battle saves.
+const GATE_RHYTHM := [
+    {"seconds":4.50,"minutes":7}, {"seconds":3.25,"minutes":5},
+    {"seconds":3.04,"minutes":3}, {"seconds":1.80,"minutes":2},
+    {"seconds":FAST_CUT,"minutes":1}
+]
 const SENTRY := "sentry"
 const BOAR := "boar"
 # Original sword cels 28..36. Frame 32 is the first extended edge.
-const SWING := [175,110,135,75,60,80,110,120,135]
 const CONTACT := .495
 const INTRO := .40
 var foe: String
@@ -35,20 +41,42 @@ func _init(kind: String) -> void:
     foe = kind
     maximum = 9 if kind==SENTRY else 5
     health = maximum
-    interval = 2.85 if kind==SENTRY else 3.45
+    interval = 4. if kind==SENTRY else 3.45
     incoming = interval
 
 func say(words: String) -> void:
     feedback = words
     linger = .72
 
+static func gate_span(marks: int) -> float:
+    return GATE_RHYTHM[clampi(floori(marks/2.),0,GATE_RHYTHM.size()-1)].seconds
+
+static func gate_price(seconds: float) -> int:
+    for tempo in GATE_RHYTHM:
+        if is_equal_approx(seconds,tempo.seconds): return tempo.minutes
+    return 1 # Previously saved swings used the old one-minute charge.
+
+# Stretch preparation and balance recovery, never the cutting edge. Zero is
+# the instant the simulator credits contact, including the trained riposte.
+func blade_time() -> float:
+    if result!="": return finish
+    if counter>0.: return .36-counter
+    if guarding: return -incoming
+    if swinging: return (age-span*CONTACT)/minf(span,1.)
+    return -1.
+
 func blade_frame() -> int:
-    if finish>.34: return 15
-    if not swinging: return int(time*5)%6
-    var ms := age*1000./span
-    for i in SWING.size():
-        ms-=SWING[i]
-        if ms<0: return 6+i
+    var t := blade_time()
+    if result!="" and t>.40: return 15
+    if t < -CONTACT or t>=1.-CONTACT: return int(time*5)%6
+    if t < -.32: return 6
+    if t < -.21: return 7
+    if t < -.075: return 8
+    if t < 0.: return 9
+    if t < .06: return 10
+    if t < .14: return 11
+    if t < .25: return 12
+    if t < .37: return 13
     return 14
 
 func hit(j: RefCounted, damage: int, words: String) -> void:
@@ -56,7 +84,7 @@ func hit(j: RefCounted, damage: int, words: String) -> void:
     health = maxi(0,health-damage)
     say(words+"   −%d"%damage)
     var used: int = j.exchanges.get(foe,0)
-    if used<4:
+    if used<(2 if foe==SENTRY else 4):
         j.exchanges[foe] = used+1
         j.learning.add_sword(1)
     if health==0: result = "victory"
@@ -64,13 +92,18 @@ func hit(j: RefCounted, damage: int, words: String) -> void:
 func begin_swing(j: RefCounted) -> void:
     # Practice is credited on contact. Adopt a newly learned stance from
     # the next encounter so its speed stays consistent for this fight.
-    if strikes==0: tier = j.learning.blade_tier()
+    if strikes==0:
+        tier = j.learning.blade_tier()
+        span = gate_span(j.learning.sword) if foe==SENTRY else BOAR_RHYTHM[tier]
     guarding = tier>0 and incoming<=.48
     if guarding: return
     power = "slash" in j.learning.memory and strikes%3==0 and stamina>=4
-    if stamina<1 or not j.day.spend(2 if power else 1): return
+    # The saved span locks an exchange's pace even when the next contact
+    # teaches another rank. Only Serah's advanced stance varies by swing.
+    if tier==2: span = FAST_CUT*(1.38 if power else 1.)
+    var cost := 2 if power else (gate_price(span) if foe==SENTRY else 1)
+    if stamina<1 or not j.day.spend(cost): return
     stamina-=4 if power else 1
-    span = RHYTHM[tier]*(1.38 if power else 1.)
     age = 0.
     swinging = true
     landed = false
@@ -95,7 +128,7 @@ func step(dt: float, j: RefCounted) -> void:
         age+=dt
         if not landed and age>=span*CONTACT:
             landed = true
-            hit(j,(4 if power else 1)+tier,"Power Slash" if power else "Strike")
+            hit(j,(4 if power else 1)+tier,"Power Slash" if power else "Cut")
         if age>=span: swinging = false
     if incoming<=0. and health>0:
         incoming+=interval

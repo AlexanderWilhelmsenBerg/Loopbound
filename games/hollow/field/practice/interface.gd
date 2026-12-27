@@ -53,7 +53,10 @@ static func ending(c: Node2D, size: Vector2) -> void:
     var j = c.route.journey
     var p := (size*.5).round()
     if j.bound() and c.death_age<Pendant.RETURN_TIME:
-        Pendant.parting(c,size,j.player,c.death_age)
+        # Show the exact fatal pose briefly before the stone takes over.
+        # The clock has stopped and there are no more simulation steps.
+        var fatal: bool = c.route.duel!=null and j.day.hp==0
+        if not fatal or c.death_age>=.14: Pendant.parting(c,size,j.player,c.death_age)
         var skip := skip_box(size)
         c.box(skip)
         c.centered(skip.get_center()+Vector2(0,5),"Skip & wake" if c.touch else "E / A   Skip & wake",GOLD,13)
@@ -112,4 +115,13 @@ static func combat(c: Node2D, size: Vector2) -> void:
     c.box(Rect2(mid-181,y,362,37))
     c.text_at(Vector2(mid-167,y+23),"Swordsmanship   %d / 12"%j.learning.sword,GOLD,12)
     c.draw_rect(Rect2(mid-8,y+8,1,21),Color("48636c"))
-    c.centered(Vector2(mid+83,y+23),"Victory" if d.result!="" else "Auto battle",SEA,13)
+    var move := "Ready"
+    if d.result!="": move = "Victory"
+    elif d.counter>0.: move = "Riposte"
+    elif d.guarding: move = "Parry"
+    elif d.swinging:
+        if d.landed: move = "Recovering"
+        else:
+            var name := "Power Slash" if d.power else "Cut"
+            move = "%s   ·   %.1f s"%[name,maxf(0.,d.span*d.CONTACT-d.age)]
+    c.centered(Vector2(mid+83,y+23),move,SEA,13)
