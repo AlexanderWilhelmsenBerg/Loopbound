@@ -3,6 +3,11 @@ extends RefCounted
 ## bow, spent practice and quarry in this life, and Hunting in memory.
 const L := preload("res://field/practice/lessons.gd")
 const Art := preload("res://field/practice/glade.gd")
+const Sense := preload("res://field/awareness.gd")
+const STOPS := [Vector2(112,244),Vector2(182,206),Vector2(259,230),Vector2(332,197)]
+const QUARRY := Vector2(454,193)
+const LOOK := Vector2(408,202)
+const START := Vector2(220,228)
 const RANGE := [33,27,21,15]
 const STEP := .58
 const FLIGHT_SPEED := 30.
@@ -26,6 +31,8 @@ static func taken(j: RefCounted, i: int) -> bool:
 
 static func valid(j: RefCounted, fight: Dictionary) -> bool:
     var s: Dictionary = j.facts.get(L.HUNT,{})
+    if "look" in s and (s.look is not Vector2 or not s.look.is_finite() or s.get("age") is not float or not is_finite(s.age)): return false
+    if "quiet" in s and s.quiet is not bool: return false
     if not s.has("phase"): return true # Includes old saves in the clearing.
     if s.phase is not String: return false
     var phase: String = s.phase
@@ -33,10 +40,10 @@ static func valid(j: RefCounted, fight: Dictionary) -> bool:
     if s.get("age") is not float or not is_finite(s.age) or s.age<0.: return false
     if phase=="melee": return fight.get("foe")==animal(s).id
     if phase=="result":
-        if s.get("credit") is not int or s.get("reason") not in ["sword","hit","miss","seen"]: return false
-        if s.reason in ["sword","seen"]: return true
+        if s.get("credit") is not int or s.get("reason") not in ["sword","hit","miss","seen","heard"]: return false
+        if s.reason in ["sword","seen","heard"]: return true
     if "weak_bow" not in j.facts or s.get("cover") not in range(4): return false
-    if phase=="stalk": return s.get("move") is float and s.move>=0. and s.move<=STEP and (s.move==0. or s.cover<3)
+    if phase=="stalk": return s.get("move") is float and s.move>=0. and s.move<=stride(s) and (s.move==0. or s.cover<3)
     if s.cover==0 or s.get("aim") is not Vector2 or not s.aim.is_finite(): return false
     return phase=="aim" or (s.get("shot") is Vector2 and s.shot.is_finite() and s.get("release") is float and is_finite(s.release))
 
@@ -45,19 +52,21 @@ static func start(r: RefCounted, sword: bool) -> bool:
     var s: Dictionary = j.facts.get(L.HUNT,{})
     if s.get("fork")!=L.FORKS or s.has("phase") or j.day.ending!="" or taken(j,s.animal): return false
     if not sword and "weak_bow" not in j.facts: return false
-    s.age = 0.
+    if sword: s.age = 0.
+    elif "age" not in s: s.age=0.
     if sword:
         s.phase = "melee"
         r.battle(animal(s).id)
     else:
         s.phase = "stalk"
+        s.quiet = true
         s.cover = 0
         s.move = 0.
     return true
 
 static func finish(j: RefCounted, reason: String) -> void:
     var s: Dictionary = j.facts[L.HUNT]
-    if s.phase=="result" or j.day.ending!="": return
+    if s.get("phase")=="result" or j.day.ending!="": return
     var beast := animal(s)
     var m: Dictionary = j.learning.memory
     var success := reason in ["hit","sword"]
@@ -79,13 +88,55 @@ static func finish(j: RefCounted, reason: String) -> void:
 
 static func attention(s: Dictionary, m: Dictionary, ago := 0.) -> float:
     # Positive while feeding. The last fraction is a warning to stay put.
-    return 2.65+mark(m)*.075-fposmod(s.age-ago,4.8)
+    return 2.65+mark(m)*.075-fposmod(s.get("age",0.)-ago,4.8)
+
+static func stride(s: Dictionary) -> float:
+    return STEP if s.get("quiet",true) else .32
+
+static func feet(s: Dictionary) -> Vector2:
+    var p: Vector2 = STOPS[s.cover]
+    if s.move>0.: p=p.lerp(STOPS[s.cover+1],1.-s.move/stride(s))
+    return p
+
+static func sound(s: Dictionary, m: Dictionary) -> float:
+    # Convert field footfalls to the glade's zoom. A hare can hear a
+    # slightly more distant step than a boar.
+    return Sense.noise(L.quiet(m),s.get("quiet",true),false,false)*[3.,3.45,3.25][s.animal]
+
+static func sight(at: Vector2, alert: bool) -> PackedVector2Array:
+    return Sense.fan(at,PI if alert else 0.,370. if alert else 95.,.37)
+
+static func notice(s: Dictionary, m: Dictionary, p: Vector2, alert: bool, moving: bool, observing := false) -> String:
+    var at := LOOK if observing else QUARRY
+    if Sense.sees(sight(at,alert),p): return "seen"
+    if moving and p.distance_to(at)<sound(s,m)*(.49 if observing else 1.): return "heard"
+    return ""
+
+static func observe(j: RefCounted, s: Dictionary, goal: Vector2, dt: float) -> Vector2:
+    # The edge of the woods is safe. A closer look leaves that cover,
+    # even for a traveller who has no bow.
+    var p: Vector2 = s.get("look",START)
+    var m: Dictionary = j.learning.memory
+    if not s.has("age"): s.age=0.
+    while dt>0.:
+        var delta := minf(dt,.04)
+        s.age+=delta
+        dt-=delta
+        var next := p.move_toward(goal,delta*116.)
+        var reason := notice(s,m,next,attention(s,m)<=0.,p!=next,true) if next.x>248. else ""
+        p=next
+        if reason!="":
+            finish(j,reason)
+            break
+    s.look=p
+    return p
 
 static func move(j: RefCounted) -> void:
     var s: Dictionary = j.facts[L.HUNT]
     if s.phase!="stalk" or s.cover>=3 or s.move>0. or not j.day.spend(1.): return
-    if attention(s,j.learning.memory)<=0.: finish(j,"seen")
-    else: s.move = STEP
+    s.move=stride(s)
+    var reason := notice(s,j.learning.memory,feet(s),attention(s,j.learning.memory)<=0.,true)
+    if reason!="": finish(j,reason)
 
 static func draw_bow(j: RefCounted) -> void:
     var s: Dictionary = j.facts[L.HUNT]
@@ -144,13 +195,22 @@ static func tick(r: RefCounted, dt: float) -> bool:
         "melee": r.exchange(dt)
         "stalk":
             if s.move>0.:
-                # Test the actual end of the movement even if a frame stalls.
-                var overlap: float = dt-s.move
-                var left := attention(s,j.learning.memory,dt)
-                if left<=minf(dt,s.move): finish(j,"seen")
-                elif overlap>=0.:
+                # Test the entire exposed interval, including the last
+                # footfall before the brush conceals the hunter again.
+                var m: Dictionary = j.learning.memory
+                var duration := minf(dt,s.move)
+                var left := attention(s,m,dt)
+                var p := feet(s).lerp(STOPS[s.cover+1],duration/s.move)
+                var reason := notice(s,m,p,left<=duration,true)
+                if reason!="": finish(j,reason)
+                elif dt>=s.move:
                     s.cover+=1
                     s.move=0.
+                    var key: String = "quiet_"+animal(s).id
+                    if s.get("quiet",true) and key not in j.exchanges and L.quiet(m)<L.quiet_limit(m):
+                        j.exchanges[key]=1
+                        L.teach_steps(m,1)
+                        j.learning.progress("sneaking",L.quiet(m))
                     return true
                 else: s.move-=dt
         "flight":

@@ -4,6 +4,7 @@ extends RefCounted
 
 const Duel := preload("res://field/practice/duel.gd")
 const Watch := preload("res://field/residents/camp_watch.gd")
+const Sense := preload("res://field/awareness.gd")
 var watch: Watch
 const Lessons := preload("res://field/practice/lessons.gd")
 const Hunt := preload("res://field/practice/hunt.gd")
@@ -321,7 +322,10 @@ func exchange(dt: float) -> String:
         journey.learning.memory.found_bow = true
     return note
 
-func tick_action(dt: float) -> String:
+func manual_gate() -> bool:
+    return gate!=null and not gate.magic and performing()
+
+func tick_action(dt: float, input := Vector2.ZERO) -> String:
     if not approach.is_empty():
         # Follow the exact samples checked above, even at low frame rates.
         accumulator += dt
@@ -336,14 +340,37 @@ func tick_action(dt: float) -> String:
             accumulator = 0.0
             heading = 1 if action=="chest" else 0
         return ""
-    action_time += dt
+    if manual_gate():
+        # Subdivide long frames at the bridge turn and test every footfall.
+        var remaining := dt
+        while remaining>0.:
+            var slice := minf(remaining,1./60.)
+            action_time+=slice
+            remaining-=slice
+            var result := gate.sneak(journey,action_time,slice,input)
+            if result=="": continue
+            if result!="clear":
+                discoveries.erase(Gate.STEPS)
+                battle(Duel.SENTRY)
+                duel.say(result+"   ·   The sentry turns!")
+                duel.linger=1.6
+                return ""
+            break
+        if gate.steps.at.y>Gate.EXIT.y: return ""
+    else: action_time += dt
     if gate:
-        if action_time < gate.duration(): return ""
+        if gate.magic and action_time < gate.duration(): return ""
         var replay: bool = pending.id in discoveries
         var note: String = pending.crossing.return_note if replay else pending.note
         if not journey.day.spend(journey.day.price(pending.id)): return ""
         if not replay:
             journey.complete(pending)
+        if not gate.magic:
+            discoveries.erase(Gate.STEPS)
+            var m := journey.learning.memory
+            if not replay and Lessons.quiet(m)<Lessons.quiet_limit(m):
+                Lessons.teach_steps(m,1)
+                journey.learning.progress("sneaking",Lessons.quiet(m))
         travel(pending.to)
         return note
     var duration := search_duration()
@@ -371,7 +398,7 @@ func tick(dt: float, input: Vector2, run: bool) -> String:
         if duel: return ""
         if watch.state.quiet: run=false
     if not action.is_empty():
-        return tick_action(minf(dt,0.1))
+        return tick_action(minf(dt,0.1),input)
     var desired := Motion.IDLE
     if input.length() > 0.22:
         heading = posmod(roundi(input.angle() / (PI/4))+2, 8)
@@ -527,6 +554,7 @@ func begin_pass(answer: int) -> String:
     arrive(point,heading)
     action = "pass"
     gate = Gate.new(answer==1,"rescued" in discoveries)
+    gate.prepare(journey)
     pending = pass_step().duplicate()
     if gate.magic:
         pending.note = pending.crossing.cast_note

@@ -53,6 +53,7 @@ static func talk(j: RefCounted) -> String:
     if not j.day.spend(STUDY): return ""
     m[key] = true
     j.witness(key,"Toren’s lesson",reply)
+    j.learning.report("Keen Senses improved" if key=="toren_master" else "Keen Senses learned")
     return reply
 
 static func parry_limit(m: Dictionary) -> int:
@@ -105,6 +106,7 @@ static func advice(j: RefCounted, id: String) -> String:
     match id:
         "sneaking":
             if "quiet_steps" not in m: return "Ask Serah about footwork at Bellhollow’s watch yard."
+            if "toren" in m: return "Keen Senses reveals sight lines. Keep your steps outside earshot."
             return "Crouch for quieter steps. The watch can still see you."
         "sword": return "Serah can teach Power Slash in the watch yard." if "slash" not in m else "Serah’s course is complete."
         "tracking":

@@ -3,6 +3,7 @@ extends RefCounted
 ## never competes with the normal quest offer at a person's feet.
 static var book: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://field/story/amulet.json"))
 const LESSON := "amulet_witch"
+const Sense := preload("res://field/awareness.gd")
 const PREFIX := "pulse_"
 const FOCUS_TIME := 3
 
@@ -58,7 +59,10 @@ static func pages(r: RefCounted) -> Array:
             "action":"" if known else who,"price":talk.price,"danger":talk.has("ending")})
     else:
         var help: String = book.help
-        if LESSON in memory: help = "I can listen through the stone now. I can still ask about its history when I stand near someone."
+        if LESSON in memory:
+            help = "I can listen through the stone now. I can still ask about its history when I stand near someone."
+            if Sense.learned(j):
+                help = "With Keen Senses I see a green diamond above the closest current I can feel. I can listen to it through the stone."
         elif "amulet_maren" in memory: help = "Maren heard two pulses. She told me to seek the woman in the clearing."
         entries.append({"title":"Seek help","note":help,"label":"A QUESTION"})
     if LESSON in memory:

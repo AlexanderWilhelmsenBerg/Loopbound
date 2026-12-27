@@ -39,6 +39,12 @@ func set_pose(lead: Actor, pose: String, at: Vector2, heading: int, t: float, va
 
 func cross(lead: Actor, gate: Gate, time: float, who: int) -> void:
     var at := gate.heels(who,time)
+    if not gate.magic:
+        var direction: int = gate.steps.heading if who==0 else 0
+        var gait := "Sneak" if gate.steps.quiet else "Walk"
+        set_pose(lead,gait,at,direction,gate.steps.distance/39. if gate.moving else 0.)
+        clip_door(lead,at)
+        return
     var cast := time - gate.cast_start(who)
     var step := time - gate.crossing_time(who)
     if gate.magic and cast>=0 and cast<Gate.CAST_TIME:
@@ -51,6 +57,9 @@ func cross(lead: Actor, gate: Gate, time: float, who: int) -> void:
             if who==1: direction = 7
             elif gate.magic: direction = 1
         set_pose(lead,"Sneak",at,direction,maxf(0,step))
+    clip_door(lead,at)
+
+func clip_door(lead: Actor, at: Vector2) -> void:
     # Reuse the painted lintel as the foreground. Clip the passing sprite
     # against its underside rather than painting a second copy of the beam.
     var top := maxf(0.0,Gate.LINTEL - (lead.position.y + lead.body.position.y))

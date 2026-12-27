@@ -4,8 +4,9 @@ extends RefCounted
 const Patrol := preload("res://field/residents/patrol.gd")
 const Lessons := preload("res://field/practice/lessons.gd")
 const CAMP := "bandit_camp"
+const Sense := preload("res://field/awareness.gd")
 const STATE := "camp_watch"
-const HALF := PI*.19
+const HALF := Sense.HALF
 const TURN := 3.8
 const RAYS := 36
 const STILL := 13.
@@ -110,12 +111,10 @@ func on_gravel(point: Vector2) -> bool:
 func sound(j: RefCounted, point: Vector2, running: bool) -> void:
     gravel=on_gravel(point)
     var quiet := Lessons.quiet(j.learning.memory)
-    radius=116. if running else 77.
-    if state.quiet: radius=33.-quiet*1.5
-    if gravel: radius+=12.
+    radius=Sense.noise(quiet,state.quiet,running,gravel)
 
 func sees(post: Dictionary, point: Vector2) -> bool:
-    return Geometry2D.is_point_in_polygon(point,post.cone)
+    return Sense.sees(post.cone,point)
 
 func check(j: RefCounted, p: Vector2, travelled: float, running: bool) -> String:
     if travelled>0.:
@@ -155,14 +154,14 @@ func advance(j: RefCounted, point: Vector2, dt: float) -> String:
         if reason!="": return reason
     return ""
 
-func draw(c: Node2D, point: Vector2, bounds: Rect2) -> void:
+func draw(c: Node2D, point: Vector2, bounds: Rect2, focused: bool) -> void:
+    Sense.ring(c,point,radius,state.quiet,stepping)
+    if not focused: return
     for post in posts.values():
         var at: Vector2=post.at
         if not bounds.grow(post.rule.range).has_point(at): continue
         var fan: PackedVector2Array = post.cone
-        c.draw_colored_polygon(fan,Color("f2602d60"))
-        c.draw_polyline(fan,Color("ffe09bea"),1.75)
-        c.draw_line(fan[-1],at,Color("ffe09bea"),1.75)
+        Sense.draw_fan(c,fan)
         var dir := Vector2.UP.rotated(post.heading*PI/4.)
         var normal := dir.orthogonal()
         var tip := at+dir*29.
@@ -171,6 +170,3 @@ func draw(c: Node2D, point: Vector2, bounds: Rect2) -> void:
             var next := Vector2.UP.rotated(post.turn*PI/4.)
             var reach := open_distance(at,next,86)
             if reach>12.: c.draw_dashed_line(at,at+next*reach,Color("fff0af"),2.,6.)
-    var ink := Color("a5fcdfd0") if state.quiet else Color("ffdb86d0")
-    for i in 20:
-        c.draw_arc(point,radius,i*TAU/20.,(i+.7)*TAU/20.,4,ink if stepping else Color(ink,.42),1.5)

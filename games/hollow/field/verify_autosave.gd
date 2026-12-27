@@ -203,7 +203,16 @@ func binding_and_combat() -> void:
     game._process(.04)
     resume()
     check(game.route.gate and game.route.pending.id=="path_open","Gate crossing resumed")
-    for n in 130: game._process(.075)
+    for n in 40: game._process(.075)
+    check(game.route.manual_gate() and game.route.gate.steps.at==Route.Gate.STAND,"Continue does not walk through the sentry")
+    game.hud.stick=Vector2.UP
+    for n in 21: game._process(.075)
+    var halfway: Vector2=game.route.gate.steps.at
+    game.checkpoint()
+    resume()
+    check(game.route.gate and game.route.gate.steps.at==halfway and halfway.y<Route.Gate.POST.y,"Continue on the far side of the sentry")
+    game.hud.stick=Vector2.UP
+    for n in 65: game._process(.075)
     check(game.route.journey.area=="forest_path","Crossing reaches the forest")
     resume()
     check(game.route.journey.area=="forest_path" and game.route.journey.visited.has(j.HOLLOW),"Visits and destination restored")
@@ -430,15 +439,20 @@ func glade_hunt() -> void:
     r.discoveries.path_open = true
     r.journey.learning.memory.merge({"toren":true,"spring":true,"pack":true,"passed_tracking":1})
     var hunt := Route.Lessons.HUNT
+    Route.Sense.use(r.journey)
+    Route.Sense.tick(r.journey,1.5)
     Route.Lessons.begin_hunt(r.journey,2)
     r.discoveries[hunt].fork=8
     r=save_hunt(store,r,"")
+    check(Route.Sense.clock(r.journey)==Vector2(1.5,12),"Preserve an active glimpse on Continue")
+    Route.Sense.tick(r.journey,4.)
     check(not Route.Hunt.start(r,false),"An open gate without victory supplies no bow")
     r.discoveries.weak_bow=true
     Route.Hunt.start(r,false)
     Route.Hunt.move(r.journey)
     Route.Hunt.tick(r,.25)
     r=save_hunt(store,r,"stalk")
+    check(Route.Sense.clock(r.journey)==Vector2(0,9.5) and not Route.Sense.use(r.journey),"Continue does not reset Keen Senses cooldown")
     Route.Hunt.tick(r,.4)
     Route.Hunt.draw_bow(r.journey)
     Route.Hunt.tick(r,.62)

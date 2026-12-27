@@ -96,13 +96,26 @@ func passage(pair: bool, cast: bool) -> void:
     touch.pressed = true
     game._unhandled_input(touch)
     check(screen.finger==-1,"Ignore stick during the approach")
+    if not cast and folder=="":
+        for n in 600: game._process(DT)
+        check(r.manual_gate() and r.gate.steps.at==Gate.STAND and not r.duel,"Both can wait through two complete patrol cycles")
+        if not r.gate: return
     var crossed := false
     var saw_cast := false
     var saw_flare := false
     var seen := {}
+    var moved := false
     for i in 230:
         check(not r.revisit("orchard_row") and r.interact()=="","No interruptions")
         check(("path_open" in j.facts)==pair and j.logbook.size()==entries,"No early credit")
+        if not cast and r.manual_gate() and fposmod(r.action_time,Gate.CYCLE)>=2.9 and r.gate.east(r.action_time) and not moved:
+            check(r.gate.steps.at==Gate.STAND,"A distracted sentry cannot move the player")
+            touch.position=Vector2(59,game.get_viewport_rect().size.y-89)
+            touch.pressed=true
+            game.hud.touch=true
+            game._unhandled_input(touch)
+            check(screen.stick.y<-.7,"Hold the stick to sneak through")
+            moved=true
         game._process(DT)
         if not r.gate: break
         if not r.performing(): continue
@@ -114,7 +127,7 @@ func passage(pair: bool, cast: bool) -> void:
             if lead.pose=="Evocation":
                 check(cast and lead.spells.size()==1 and lead.spells[0].target+lead.position==Gate.BRAZIER,"Aimed cast")
                 if who==int(pair): saw_cast = true
-            elif t>r.gate.crossing_time(who):
+            elif (cast and t>r.gate.crossing_time(who)) or (not cast and moved):
                 check(lead.pose=="Sneak" and lead.spells.is_empty(),"Sneak after cast")
                 if who==int(pair) and lead.position.y<Gate.POST.y-20: crossed = true
                 check(lead.position.distance_to(r.gate.guard(t))>18,"Clear the guard")

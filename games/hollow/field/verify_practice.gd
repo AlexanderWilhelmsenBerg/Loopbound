@@ -659,6 +659,101 @@ func watch() -> void:
         r.rewind()
         check(r.watch==null and Route.Watch.STATE not in r.discoveries and Lessons.quiet(r.journey.learning.memory)==12,"Rewind clears only the camp state")
 
+func senses() -> void:
+    Preview.setup(scene,4,false)
+    var j := r.journey
+    var m := j.learning.memory
+    var eye := Route.Sense.button(scene.get_viewport_rect().size).get_center()
+    key(KEY_Q)
+    check(not Route.Sense.active(j) and Route.Sense.STATE not in j.facts,"No overlay before Toren")
+    r.travel("village_bellhollow")
+    r.arrive(Lessons.MARKET,0)
+    key(KEY_E)
+    check(Route.Sense.learned(j) and not Route.Sense.active(j),"Learn at the market without starting the clock")
+    tap(eye)
+    check(Route.Sense.active(j) and Route.Sense.clock(j)==Vector2(3,12),"Short first glimpse")
+    scene._process(2.)
+    key(KEY_Q)
+    check(Route.Sense.clock(j)==Vector2(1,12),"Cannot refresh an active glimpse")
+    scene._process(2.)
+    tap(eye)
+    check(not Route.Sense.active(j) and Route.Sense.clock(j)==Vector2(0,11),"Cooldown consumes only time after the glimpse")
+    scene._process(11.)
+    button(JOY_BUTTON_RIGHT_SHOULDER)
+    check(Route.Sense.active(j),"Controller can reactivate after rest")
+    r.rewind()
+    j=r.journey
+    check(Route.Sense.learned(j) and Route.Sense.clock(j)==Vector2.ZERO,"Remember Toren, clear the current pulse")
+    m.quarry_seen=true
+    r.travel("village_bellhollow")
+    r.arrive(Lessons.MARKET,0)
+    key(KEY_E)
+    key(KEY_Q)
+    check(Route.Sense.clock(j)==Vector2(5,9),"Advanced lesson lasts longer and recharges faster")
+    r.travel(j.HOLLOW)
+    r.arrive(j.sites.spring,0)
+    check(Route.Amulet.signal_site(r)=="","Keen Senses cannot grant magic")
+    m.amulet_witch=true
+    check(Route.Amulet.signal_site(r)=="spring" and "pulse_spring" not in m,"A magic trace does not complete the reading")
+
+func gate_alarm() -> void:
+    for focused in [false,true]:
+        Preview.setup(scene,0,false)
+        var j := r.journey
+        j.player=int(focused)
+        if focused: j.learning.memory.toren=true
+        tap(scene.hud.method_box(0).get_center())
+        scene._process(.05)
+        key(KEY_Q)
+        check(Route.Sense.active(j)==focused,"The sentry can be studied after Toren")
+        scene.hud.stick=Vector2.UP
+        for n in 25:
+            scene._process(1./30.)
+            if r.duel: break
+        check(r.duel and r.duel.foe==Route.Duel.SENTRY and r.duel.feedback.begins_with("Heard"),"Rushing the sentry starts the existing duel")
+        check("path_open" not in j.facts and Route.Gate.STEPS not in j.facts and "weak_bow" not in j.facts,"An alarm cannot grant the passage or bow")
+    Preview.setup(scene,0,false)
+    var j := r.journey
+    j.learning.memory.quiet_steps=true
+    j.learning.memory.sneaking=12
+    key(KEY_E)
+    scene._process(.04)
+    scene.hud.stick=Vector2.LEFT
+    for n in 15: scene._process(1./30.)
+    scene.hud.stick=Vector2.UP
+    for n in 25:
+        scene._process(1./30.)
+        if r.duel: break
+    check(r.duel and r.duel.feedback.begins_with("Spotted"),"An unseen cone catches even a master on his blind approach")
+
+func wary_quarry() -> void:
+    var e=scene.exercises
+    for species in 3:
+        var s := clearing(species,true,species%2)
+        var j := r.journey
+        var m := j.learning.memory
+        press(3)
+        tap(e.position+e.EYE.get_center())
+        check(Route.Sense.active(j) and s.cover==0 and s.move==0.,"Touch glimpse does not move the hunter")
+        tap(e.position+Hunt.STOPS[1])
+        e.tick(.6)
+        check(s.cover==1 and Lessons.quiet(m)==1,"Reach a hide, practise Sneaking")
+        e.tick(2.6)
+        check(s.phase=="stalk" and Hunt.attention(s,m)<0.,"Brush conceals a stationary hunter")
+        e.tick(1.7)
+        key(KEY_C)
+        press(0)
+        e.tick(.4)
+        check(s.get("reason")=="heard" and not Hunt.taken(j,species),"An exposed footfall can spook feeding quarry")
+        e.tick(.8)
+        press(0)
+        s=clearing(species,false)
+        press(0)
+        e.tick(3.1)
+        check(s.get("reason")=="seen" and not Hunt.taken(r.journey,species),"An exposed observer is visible without a bow")
+        e.tick(.8)
+        press(0)
+
 func run() -> void:
     root.add_child(scene)
     scene.set_process(false)
@@ -673,5 +768,8 @@ func run() -> void:
     hunting()
     crossing()
     watch()
+    senses()
+    gate_alarm()
+    wary_quarry()
     print("Skill and clock checks: ",checks,", failures: ",errors)
     quit(1 if errors else 0)

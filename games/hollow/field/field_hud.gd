@@ -167,6 +167,7 @@ func draw_pass(size: Vector2) -> void:
     if site=="pass":
         var price := Route.Duel.gate_price(Route.Duel.gate_span(skill.sword))
         words = "Sneak or cast for 5 min. Fight to the death  ·  %d min per cut."%price
+        if method==0: words="Wait for the creak. Move past him quietly or fight if caught.   ·   5 min"
         if method==2: words = "No retreat. Win his weak bow. Each cut costs %d min plus fight time."%price
         if method==1 and not route.can_cast(): words = route.pass_step().crossing.hint
     elif site=="boar":
@@ -400,6 +401,15 @@ func _draw() -> void:
     if choosing:
         draw_pass(size)
         return
+    if route.action=="" or route.manual_gate():
+        if Route.Sense.active(route.journey): Route.Sense.edges(self,size)
+        if Route.Sense.learned(route.journey): Route.Sense.badge(self,route.journey,Route.Sense.button(size),touch)
+    if route.manual_gate():
+        box(Rect2(mid.x-154,bottom-42,308,33))
+        centered(Vector2(mid.x,bottom-20),route.gate.cue(route.action_time),GOLD,15)
+        draw_stance(route.gate.steps.quiet,"West gate")
+        if touch: draw_stick(bottom)
+        return
     if route.performing() and route.gate:
         return
     draw_status()
@@ -429,23 +439,9 @@ func _draw() -> void:
             draw_rect(Rect2(b+Vector2(dx+2,y),Vector2(5,1)),GOLD)
     var site := route.near() if route.action.is_empty() else ""
     if route.watch and route.action=="":
-        var rect := steps_button()
-        box(rect)
-        var pos := rect.get_center()
-        var quiet := route.crouched()
-        centered(pos-Vector2(0,3),("C  " if not touch else "")+("Sneak  ✓" if quiet else "Sneak  ○"),MINT if quiet else PAPER,14)
-        centered(pos+Vector2(0,15),"Loose ground" if route.watch.gravel else "Soft ground",GOLD,11)
+        draw_stance(route.crouched(),"Loose ground" if route.watch.gravel else "Soft ground")
     if touch or finger>=0:
-        var pad := origin if finger>=0 else Vector2(59,bottom-58)
-        draw_circle(pad,36,Color("10213591"))
-        draw_arc(pad,35,0,TAU,64,Color("ffebbaaf"),1.5)
-        for i in 8:
-            var axis := Vector2.UP.rotated(i*PI/4)
-            var side := axis.orthogonal()*3
-            var tip := pad+axis*31
-            var base := pad+axis*26
-            draw_colored_polygon(PackedVector2Array([base-side,tip,base+side]),Color("fff1c2bf"))
-        draw_circle(pad+stick*22,14,Color("ffecb2bb"))
+        draw_stick(bottom)
         circle(size-Vector2(48,50),25,INK)
         centered(size-Vector2(48,43),"A",PAPER if not site.is_empty() else MINT,19)
     if route.search_duration()>0.:
@@ -466,3 +462,22 @@ func _draw() -> void:
         var w := ceilf(ThemeDB.fallback_font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x*.5)+13
         box(Rect2(mid.x-w,baseline-42,2*w,28))
         centered(Vector2(mid.x,baseline-23),caption,GOLD,13)
+
+func draw_stance(quiet: bool, terrain: String) -> void:
+    var rect := steps_button()
+    box(rect)
+    var pos := rect.get_center()
+    centered(pos-Vector2(0,3),("C  " if not touch else "")+("Sneak  ✓" if quiet else "Sneak  ○"),MINT if quiet else PAPER,14)
+    centered(pos+Vector2(0,15),terrain,GOLD,11)
+
+func draw_stick(bottom: float) -> void:
+    var pad := origin if finger>=0 else Vector2(59,bottom-58)
+    draw_circle(pad,36,Color("10213591"))
+    draw_arc(pad,35,0,TAU,64,Color("ffebbaaf"),1.5)
+    for i in 8:
+        var axis := Vector2.UP.rotated(i*PI/4)
+        var side := axis.orthogonal()*3
+        var tip := pad+axis*31
+        var base := pad+axis*26
+        draw_colored_polygon(PackedVector2Array([base-side,tip,base+side]),Color("fff1c2bf"))
+    draw_circle(pad+stick*22,14,Color("ffecb2bb"))

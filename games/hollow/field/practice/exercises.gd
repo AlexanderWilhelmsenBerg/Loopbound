@@ -12,6 +12,7 @@ const PAPER := Color("fff3cf")
 const MINT := Color("9af0cb")
 const DARK := Color("0d1a2bee")
 const EXIT := Rect2(566,10,62,43)
+const EYE := Rect2(6,84,116,47)
 const WIDTH := 640.
 signal closed(message: String)
 var field
@@ -56,7 +57,7 @@ func open(page: String, id := "") -> void:
     cooldown = 0.
     feedback = ""
     hint = ""
-    glade_point = Vector2(220,228)
+    glade_point = field.route.journey.facts.get(Lessons.HUNT,{}).get("look",Hunt.START)
     glade_goal = glade_point
     var hud = field.hud
     hud.journal = false
@@ -101,7 +102,8 @@ func tick(dt: float) -> void:
     var fork: int = state.get("fork",0)
     if fork==Lessons.FORKS:
         if not state.has("phase"):
-            glade_point=glade_point.move_toward(glade_goal,dt*116.)
+            glade_point=Hunt.observe(field.route.journey,state,glade_goal,dt)
+            if state.has("phase"): field.checkpoint()
         elif dt>0.:
             if state.phase=="aim":
                 var direction := Input.get_vector("ui_left","ui_right","ui_up","ui_down")
@@ -158,6 +160,17 @@ func handle(event: InputEvent) -> void:
     if not visible: return
     var trail := visible_trail()
     if trail.get("phase") in Hunt.LOCKED: return
+    if mode=="hunt" and trail.get("phase","") in ["","stalk"]:
+        if Hunt.Sense.pressed(event,Rect2(position+EYE.position,EYE.size)):
+            if Hunt.Sense.use(field.route.journey):
+                queue_redraw()
+                field.checkpoint()
+            return
+        if trail.get("phase")=="stalk" and field.hud.steps_input(event) and (event is InputEventKey or event is InputEventJoypadButton):
+            clearing_action(field.route.journey,trail,2)
+            field.checkpoint()
+            queue_redraw()
+            return
     if trail.get("phase")=="aim" and aim_input(event,trail): return
     var options := buttons()
     var index := -1
@@ -180,7 +193,9 @@ func handle(event: InputEvent) -> void:
             for i in 3:
                 if absf(p.x-119-199*i)<90.: index=i
         if mode=="hunt":
-            if trail.fork<Lessons.FORKS:
+            if trail.get("phase")=="stalk" and trail.cover<3:
+                if p.distance_to(Hunt.STOPS[trail.cover+1])<34.: index=0
+            elif trail.fork<Lessons.FORKS:
                 for i in 3:
                     if p.distance_to(Art.EXITS[i])<50.: index=i
             elif not trail.has("phase") and p.y>90 and p.y<248:
@@ -242,7 +257,8 @@ func clearing_action(j: RefCounted, s: Dictionary, index: int) -> void:
             else: Hunt.start(field.route,index==2)
         "stalk":
             if index==0: Hunt.move(j)
-            else: Hunt.draw_bow(j)
+            elif index==1: Hunt.draw_bow(j)
+            elif s.move==0. and s.cover<3: s.quiet=not s.get("quiet",true)
             if s.phase=="stalk" and s.cover==3: focus=1
         "aim":
             aiming_finger=-1
@@ -382,16 +398,23 @@ func draw_hunt(j: RefCounted, t: float) -> void:
         var direction := posmod(roundi((glade_goal-glade_point).angle()/(PI/4.))+2,8) if moving else 2
         var close_up := glade_point.distance_to(Vector2(408,202))<88.
         var equipment := "Weak bow ready   ·   Stalk from cover" if "weak_bow" in j.facts else "Defeat the sentry to take his weak bow"
-        heading("Hazel Glade     ·     "+beast.name,equipment)
+        var alert := Hunt.attention(s,m)<=0.
+        if glade_point.x>248.: equipment="Exposed   ·   Return to the brush before it turns"
+        if Hunt.Sense.active(j):
+            Hunt.Sense.draw_fan(self,Hunt.sight(Hunt.LOOK,alert))
+            Hunt.Sense.ring(self,glade_point,Hunt.sound(s,m)*.49,true,moving)
         Art.hero(self,j.player,glade_point,direction,moving,t)
-        Art.animal(self,s.animal,Vector2(408,202),t)
+        Blind.quarry(self,s,Hunt.LOOK,alert)
+        heading("Hazel Glade     ·     "+beast.name,equipment)
+        panel(Rect2(346,85,124,28))
+        label(408,104,"Watching" if alert else ("Ears up" if Hunt.attention(s,m)<.65 else "Feeding"),14,GOLD if alert else MINT,120)
         panel(Rect2(36,241,568,46))
         if close_up:
             draw_multiline_string(ThemeDB.fallback_font,Vector2(49,260),beast.note,HORIZONTAL_ALIGNMENT_CENTER,542,14,2,PAPER)
         else:
             label(320,270,"+%d Tracking   ·   %s"%[s.last,"Return to Toren for a lesson" if "toren_master" not in m else "The trail is yours"],15,MINT)
         return
-    Art.trail(self,s,m)
+    Art.trail(self,s,m,Hunt.Sense.active(j))
     var pos: Vector2 = Art.START
     if cooldown>0.:
         pos=pos.lerp(Art.EXITS[leave_dir],1.-cooldown/.52)
@@ -419,3 +442,6 @@ func _draw() -> void:
     if visible_trail().get("phase") not in Hunt.LOCKED:
         panel(EXIT)
         label(EXIT.get_center().x,37,"Exit",15,GOLD,55)
+    if mode=="hunt" and visible_trail().get("phase","") in ["","stalk"] and Hunt.Sense.learned(j):
+        if Hunt.Sense.active(j): Hunt.Sense.edges(self,get_viewport_rect().size,-position)
+        Hunt.Sense.badge(self,j,EYE,field.hud.touch)

@@ -7,13 +7,14 @@ const GOLD := Color("ffdc8a")
 const PALE := Color("fff2d0")
 const GREEN := Color("96f9ce")
 const INK := Color("140f20")
-const STOPS := [Vector2(112,244),Vector2(182,206),Vector2(259,230),Vector2(332,197)]
+const STOPS := Hunt.STOPS
 
 static func buttons(j: RefCounted, s: Dictionary) -> Array:
     match s.get("phase",""):
         "stalk":
-            return [[Rect2(88,295,224,52),"Step  ·  1 min" if s.cover<3 else "Last hide",s.cover<3 and s.move==0.],
-                [Rect2(328,295,224,52),"Draw bow" if s.cover else "Reach cover",s.cover>0 and s.move==0.]]
+            return [[Rect2(16,295,188,52),"Step  ·  1 min" if s.cover<3 else "Last hide",s.cover<3 and s.move==0.],
+                [Rect2(219,295,195,52),"Draw bow" if s.cover else "Reach cover",s.cover>0 and s.move==0.],
+                [Rect2(429,295,195,52),"Sneak  ✓" if s.get("quiet",true) else "Walk  ·  Louder",s.cover<3 and s.move==0.]]
         "aim": return [[Rect2(392,292,225,55),"Shoot  ·  1 min"]]
         "result": return [[Rect2(205,295,230,52),"Return to the Hollow",s.age>=.6]]
         "": return [[Rect2(12,295,135,52),"Look closer"],[Rect2(153,295,122,52),"Leave"],
@@ -40,27 +41,38 @@ static func stalk(c: Node2D, j: RefCounted, s: Dictionary) -> void:
     var quiet := Hunt.attention(s,j.learning.memory)
     var alert := quiet<=0.
     var moving: bool = s.move>0.
-    var p: Vector2 = STOPS[s.cover]
-    if moving: p=p.lerp(STOPS[s.cover+1],1.-s.move/Hunt.STEP)
+    var p := Hunt.feet(s)
     var frame := int(s.age*10.)%16 if moving else 0
-    var foot := Vector2(454,193)
-    var cue := "Feeding   ·   Step now" if quiet>Hunt.STEP else ("Watching   ·   Stay still" if alert else "Ears up   ·   Wait")
-    c.heading("Hunting     ·     "+Hunt.animal(s).name,"Move while it feeds. Draw from cover or risk a closer shot.")
+    var foot := Hunt.QUARRY
+    var cue := "Feeding   ·   Step now" if quiet>Hunt.stride(s) else ("Watching   ·   Stay still" if alert else "Ears up   ·   Wait")
+    if s.cover==3: cue="In cover   ·   Draw bow"
+    elif not s.get("quiet",true) and foot.distance_to(STOPS[s.cover+1])<Hunt.sound(s,j.learning.memory): cue="Too loud   ·   Sneak"
+    if Hunt.Sense.active(j):
+        Hunt.Sense.draw_fan(c,Hunt.sight(foot,alert))
+        for n in 5:
+            var at := foot+Vector2(17+n*16,17+(n%2)*6)
+            Art.print_mark(c,at,s.animal,GOLD)
+            Hunt.Sense.shimmer(c,at,s.age)
+    Hunt.Sense.ring(c,p,Hunt.sound(s,j.learning.memory),s.get("quiet",true),moving)
     Art.shade(c,p,16)
     c.draw_texture_rect_region(Art.Actor.ACTIONS[j.player],Rect2(p.round()-Vector2(32,56),Vector2(64,64)),Rect2(frame*64,128,64,64))
     for i in range(1,4):
         var hide_at: Vector2 = STOPS[i]
         bush(c,hide_at+Vector2(0,5),i,.48)
         if i==s.cover+1: c.label(hide_at.x,hide_at.y-43,"▼",16,GOLD,42)
-    Art.animal(c,s.animal,foot,s.age if not alert else 0.)
+    quarry(c,s,foot,alert)
+    c.heading("Hunting     ·     "+Hunt.animal(s).name,"Step while it feeds. Brush hides you. Keep your sound ring clear.")
     var left := quiet if not alert else quiet+2.15
     var mark := GREEN if quiet>Hunt.STEP else GOLD
     c.panel(Rect2(375,82,158,28))
-    c.label(454,101,"!" if alert else ("Feeding" if quiet>Hunt.STEP else "Ears up"),14,mark,150)
+    c.label(454,101,"Watching" if alert else ("Feeding" if quiet>Hunt.stride(s) else "Ears up"),14,mark,150)
     c.draw_rect(Rect2(375,111,158,4),INK)
     c.draw_rect(Rect2(375,111,158.*clampf(left/(2.15 if alert else 2.65+Hunt.mark(j.learning.memory)*.075),0.,1.),4),mark)
     c.panel(Rect2(63,249,514,35))
     c.label(320,272,"Cover  %d / 3     ·     %d m     ·     %s"%[s.cover,Hunt.RANGE[s.cover],cue],16,mark,500)
+
+static func quarry(c: Node2D, s: Dictionary, foot: Vector2, alert: bool) -> void:
+    Art.animal(c,s.animal,foot,0. if alert else s.get("age",0.),false,not alert)
 
 static func dot(c: Node2D, p: Vector2) -> void:
     for delta in [Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT,Vector2.UP]:
@@ -146,8 +158,10 @@ static func outcome(c: Node2D, j: RefCounted, s: Dictionary) -> void:
         c.draw_arc(end,4.+s.age*75.,0.,TAU,24,GREEN if s.reason=="hit" else GOLD,2.)
         return
     var caught: bool = s.reason in ["hit","sword"]
-    var title: String = {"sword":"Sword victory","hit":"Clean shot","seen":"Spotted","miss":"Missed"}[s.reason]
+    var title: String = {"sword":"Sword victory","hit":"Clean shot","seen":"Spotted","heard":"Heard","miss":"Missed"}[s.reason]
     var tip := "Hunt recorded in your notes." if caught else "It fled. Pick up the trail again in the Hollow."
+    if s.reason=="heard": tip="It heard a footfall and fled. Sneak to keep the sound ring clear."
+    if s.reason=="seen": tip="It saw you and fled. Wait behind brush until it turns away."
     if s.reason=="miss":
         var hit := Hunt.arrow(s,Hunt.flight(s))
         var rect := Hunt.target(s,s.release+Hunt.flight(s))

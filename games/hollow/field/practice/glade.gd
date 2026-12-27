@@ -128,13 +128,17 @@ static func closeup(i: int, t: float) -> Texture2D:
     faces[key]=ImageTexture.create_from_image(image)
     return faces[key]
 
-static func animal(c: Node2D, i: int, pos: Vector2, t: float, small := false) -> void:
+static func animal(c: Node2D, i: int, pos: Vector2, t: float, small := false, away := false) -> void:
     var tex := texture(i)
     var scale := 2 if small else 3
     var size := tex.get_size()*scale
     var jump := 0. if small else roundf(maxf(0.,sin(t*3.))*3.)
     shade(c,pos,size.x*.42)
+    if away:
+        c.draw_set_transform(pos,0.,Vector2(-1,1))
+        pos=Vector2.ZERO
     c.draw_texture_rect(tex,Rect2(pos-Vector2(size.x*.5,size.y+jump),size),false)
+    if away: c.draw_set_transform(Vector2.ZERO)
 
 static func print_mark(c: Node2D, p: Vector2, which: int, tint: Color) -> void:
     if which==2:
@@ -146,7 +150,7 @@ static func print_mark(c: Node2D, p: Vector2, which: int, tint: Color) -> void:
             c.draw_rect(Rect2(p+Vector2(side*3,-5),Vector2(3,8 if which==0 else 11)),tint)
             c.draw_rect(Rect2(p+Vector2(side*3,7),Vector2(2,2)),tint)
 
-static func trail(c: Node2D, state: Dictionary, m: Dictionary) -> void:
+static func trail(c: Node2D, state: Dictionary, m: Dictionary, focused := false) -> void:
     var key := Roads.track_key(state)
     var answer: int = Roads.book.animals[state.animal].path[state.fork]
     for i in 3:
@@ -155,7 +159,15 @@ static func trail(c: Node2D, state: Dictionary, m: Dictionary) -> void:
         var wrong := key+"_"+str(i) in m
         for k in 3:
             var foot := START.lerp(exit,.36+.15*k)+Vector2(4 if k%2 else -4,0)
-            print_mark(c,foot.round(),state.animal,Color("fff0a4") if known else Color("65332ebc"))
+            # Light a remembered or studied clue, never the answer to
+            # an unread fork. Faint signs can still mislead the hunter.
+            var studied: bool = state.hint.to_lower().contains(Roads.DIRECTIONS[i].to_lower())
+            var tint := Color("fff0a4") if known else Color("65332ebc")
+            if focused and not wrong:
+                tint=Color("94ffe3") if studied or known else Color("ebb375")
+                print_mark(c,foot.round()+Vector2(0,2),state.animal,INK)
+                if studied or known: Signs.Sense.shimmer(c,foot,c.elapsed)
+            print_mark(c,foot.round(),state.animal,tint)
         c.draw_circle(exit,17,Color("122336"))
         c.draw_arc(exit,16,0,TAU,28,Color("f9cc84"),2)
         c.draw_string(ThemeDB.fallback_font,exit+Vector2(-14,6),"×" if wrong else ("✓" if known else str(i+1)),HORIZONTAL_ALIGNMENT_CENTER,28,17,Color("fff5cd"))

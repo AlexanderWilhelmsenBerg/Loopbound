@@ -20,12 +20,13 @@ func _init(points: Array, now: float) -> void:
         length += path[i].distance_to(path[i+1])
         ends.append(length)
 
-func position(now: float) -> Vector2:
+func position(now: float, animate := true) -> Vector2:
     var travelled := maxf(0.,now-start)*SPEED
     var d := fposmod(travelled,length)
     var i := mini(ends.bsearch(d),ends.size()-1)
     var offset := d-(ends[i-1] if i else 0.)
     var direction := path[i].direction_to(path[i+1])
-    heading = posmod(roundi(direction.angle()/(PI/4))+2,DIRECTIONS)
-    frame = floori(travelled*CELLS/STRIDE)%CELLS
+    if animate:
+        heading = posmod(roundi(direction.angle()/(PI/4))+2,DIRECTIONS)
+        frame = floori(travelled*CELLS/STRIDE)%CELLS
     return path[i]+direction*offset

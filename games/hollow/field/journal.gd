@@ -373,6 +373,10 @@ func skill_page(id: String) -> void:
         if id=="tracking":
             var m := learning.memory
             ink(Vector2(448,165),"Trail marks   %d / %d"%[Route.Lessons.trail_xp(m),Route.Lessons.trail_limit(m)],TITLE,17,GREEN,221,true)
+            if Route.Sense.learned(j):
+                var span := Route.Sense.duration(j)
+                var timing := "%ds   ·   %ds rest"%[span.x,span.y]
+                ink(Vector2(448,185),"Keen Senses   "+timing,TITLE,15,GREEN,225,true)
             next = Route.Lessons.advice(j,id) if count>=2 else next
         else:
             paragraph(155,skill.get_string("stage_%d"%stage),INK,35)

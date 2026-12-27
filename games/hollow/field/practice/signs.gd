@@ -2,6 +2,7 @@ extends RefCounted
 ## Hand-pixelled field marks. Use the same silhouettes on the page and
 ## in the world. The novice sees the patches but can't distinguish species.
 const Grove := preload("res://field/woodland.gd")
+const Sense := preload("res://field/awareness.gd")
 const INK := Color("302039")
 const CAP := [
     "     ###     ",
@@ -126,6 +127,7 @@ static func pursuit(c: Node2D, j: RefCounted, view: Rect2) -> void:
         for i in marks.size():
             if view.has_point(marks[i].origin):
                 horseshoe(c,marks[i],i%4==1)
+                if Sense.active(j): Sense.shimmer(c,marks[i].origin,c.elapsed)
 
 static func footprint(c: Node2D, at: Vector2, heading: float, scale := 1.) -> void:
     c.draw_set_transform(at,heading,Vector2.ONE*scale)
@@ -154,6 +156,7 @@ static func trail(c: Node2D, view: Rect2, start: Vector2, end: Vector2, skill: i
         if not view.has_point(spot): continue
         if i==5: broken_twig(c,spot)
         else: footprint(c,spot,vec.angle()+PI*.5)
+        if Sense.active(c.route.journey): Sense.shimmer(c,spot,c.elapsed)
 
 static func field(c: Node2D, route: RefCounted, view: Rect2, t: float) -> void:
     var j = route.journey

@@ -549,7 +549,10 @@ func refresh() -> void:
     var focus := (p-Vector2(0,30)).clamp(edge, size-edge).round()
     if crossing:
         var progress := smoothstep(route.gate.crossing_time(0),route.gate.duration(),route.action_time)
+        if route.manual_gate():
+            progress=clampf((Route.Gate.STAND.y-route.gate.steps.at.y)/145.,0.,1.)
         focus = Vector2(450,roundf(929 - 52*progress))
+        if route.manual_gate(): focus.y+=roundf(14.*(1.-progress))
     if route.field_battle():
         focus = route.combat_center()-Vector2(0,21)
     combat.visible = route.field_battle()
@@ -660,6 +663,7 @@ func advance_field(dt: float) -> void:
     if not j.day.spend(dt):
         end_loop()
         return
+    Route.Sense.tick(j,dt)
     j.learning.notice = maxf(0.,j.learning.notice-dt)
     if not still:
         elapsed += dt
@@ -693,6 +697,9 @@ func advance_field(dt: float) -> void:
         var pending := route.action
         var beat: String = route.pending.get("id","")
         var result := route.tick(dt,direction.limit_length(),running)
+        if pending=="pass" and route.gate==null:
+            hud.stick=Vector2.ZERO
+            hud.finger=-1
         if route.duel and route.duel.foe==Route.Duel.BANDIT and pending!="fight":
             stop_for_alarm()
         if not present_story(beat,result):
@@ -866,7 +873,19 @@ func handle_input(event: InputEvent) -> void:
     if hud.choosing:
         hud.pass_input(event)
         return
+    if not hud.journal and (route.action=="" or route.manual_gate()) and Route.Sense.pressed(event,Route.Sense.button(get_viewport_rect().size)):
+        if Route.Sense.use(route.journey):
+            refresh()
+            checkpoint()
+        return
     if route.gate:
+        if route.manual_gate():
+            if hud.steps_input(event):
+                route.gate.steps.quiet=not route.gate.steps.quiet
+                checkpoint()
+            elif event is InputEventScreenTouch or event is InputEventScreenDrag or event is InputEventMouseButton or event is InputEventMouseMotion:
+                if event is InputEventScreenDrag or event is InputEventMouseMotion or not event.pressed or (event.position.x<get_viewport_rect().size.x*.56 and event.position.y>60):
+                    hud.pointer(event)
         return
     if hud.journal and hud.handle_book(event):
         refresh()
@@ -1017,9 +1036,11 @@ func draw_props() -> void:
         draw_rect(Rect2(spark.round()-Vector2(0,w),Vector2(1,2*w+1)),Color("fff6c0"))
 
 func _draw() -> void:
+    var focused := Route.Sense.active(route.journey)
     var source := Route.Amulet.signal_site(route)
     if source!="":
         var center: Vector2 = route.journey.sites[source]
+        if focused: Route.Sense.shimmer(self,center,elapsed,true)
         for ring in 2:
             var phase := fposmod(elapsed*.74+ring*.5,1.)
             var radius := 6.+phase*18.
@@ -1032,14 +1053,26 @@ func _draw() -> void:
         draw_leads()
     if not route.in_hollow():
         if route.watch and not route.duel and not overview:
-            route.watch.draw(self,route.point,lighting.bounds)
+            route.watch.draw(self,route.point,lighting.bounds,focused)
+            if focused:
+                var scout := route.watch.patrol
+                for i in range(1,8):
+                    var time: float = route.watch.state.time-i*.37
+                    if time<0.: break
+                    var mark := scout.position(time,false)
+                    if not lighting.bounds.has_point(mark): continue
+                    var direction := mark.direction_to(scout.position(time+.03,false))
+                    Signs.footprint(self,mark,direction.angle()+PI*.5)
+                    Route.Sense.shimmer(self,mark,elapsed)
         draw_trail()
         return
     draw_props()
     if Route.Lessons.ready(route.journey):
         var opening := Route.Lessons.MOUTH
         for n in 5:
-            Signs.footprint(self,opening+Vector2(11*n,-8*n+4*(n%2)),2.3,1.)
+            var print_at := opening+Vector2(11*n,-8*n+4*(n%2))
+            Signs.footprint(self,print_at,2.3,1.)
+            if focused: Route.Sense.shimmer(self,print_at,elapsed)
         glint(opening-Vector2(0,22))
     if not route.duel:
         Signs.field(self,route,lighting.bounds.grow(42),elapsed)
@@ -1055,7 +1088,14 @@ func _draw() -> void:
         if route.gate and route.performing():
             guarding = route.gate.guard(route.action_time)
         var stride := route.gate.guard_stride(route.action_time) if route.gate and route.performing() else 0.0
-        if stride>0:
+        if route.manual_gate():
+            var gate := route.gate
+            if focused: Route.Sense.draw_fan(self,gate.sight(route.action_time))
+            Route.Sense.ring(self,gate.steps.at,gate.radius,gate.steps.quiet,gate.moving)
+            var col := floori(stride*16)%8
+            var row := 1 if gate.east(route.action_time) else 0
+            companion(guarding,guard_turn,Rect2(col*64,row*64,64,64),Vector2(32,56))
+        elif stride>0:
             var col := floori(stride*16)%8
             var row := 0 if route.gate.magic else 1
             companion(guarding,guard_turn,Rect2(col*64,row*64,64,64),Vector2(32,56))

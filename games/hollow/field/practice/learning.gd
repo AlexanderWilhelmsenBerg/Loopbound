@@ -50,7 +50,7 @@ func entries(facts: Dictionary) -> Array:
     var result := []
     if sword>0 or knows("pack",facts) or "show_form" in memory: result.append("sword")
     if tracking(facts)>0: result.append("tracking")
-    if knows("patrol",facts) or knows("quiet_steps",facts): result.append("sneaking")
+    if knows("patrol",facts) or knows("quiet_steps",facts) or Lessons.quiet(memory)>0: result.append("sneaking")
     if fungi>0: result.append("fungi")
     if Amulet.sense(memory)>0: result.append("magic_sense")
     if Lessons.veteran(memory): result.append("parry")

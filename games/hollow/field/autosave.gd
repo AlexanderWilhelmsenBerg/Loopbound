@@ -157,6 +157,7 @@ func restore(r: Route, data: Dictionary) -> bool:
         j.logbook.append(record)
     j.facts = data.facts
     if not Route.Watch.valid(j.facts): return false
+    if not Route.Sense.valid(j.facts) or not Route.Gate.valid(j,data.action,data.cast): return false
     for key in ["patrol","quiet_steps"]:
         if key in j.facts: j.learning.memory[key]=true
     if "sentry_defeated" in j.facts:
@@ -213,6 +214,7 @@ func restore(r: Route, data: Dictionary) -> bool:
     if relocated and r.action!="": r.arrive(entry,data.heading)
     if r.action=="pass":
         r.gate = Route.Gate.new(data.cast,r.has_partner())
+        r.gate.prepare(j)
         if data.cast: r.pending.note = r.pending.crossing.cast_note
     companion = data.partner
     upper = data.deck

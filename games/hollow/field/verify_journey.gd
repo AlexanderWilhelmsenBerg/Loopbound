@@ -95,7 +95,8 @@ func finish(r: Route, id: String, until := "") -> bool:
             check(not r.action.is_empty() and note.is_empty(),"Action before reward for "+step.id)
             for i in 400:
                 check(j.area==area and not step.id in j.facts,"No early resolution for "+step.id)
-                note = r.tick(.025,Vector2.ZERO,false)
+                var direction := Vector2.UP if r.manual_gate() and r.action_time>=2.9 else Vector2.ZERO
+                note = r.tick(.025,direction,false)
                 if r.action.is_empty(): break
         if step.id=="pack":
             check(r.search_progress()==0 and not r.revisit("orchard_row"),"No progress or travel during approach")
