@@ -50,6 +50,7 @@ func entries(facts: Dictionary) -> Array:
     var result := []
     if sword>0 or knows("pack",facts) or "show_form" in memory: result.append("sword")
     if tracking(facts)>0: result.append("tracking")
+    if knows("patrol",facts) or knows("quiet_steps",facts): result.append("sneaking")
     if fungi>0: result.append("fungi")
     if Amulet.sense(memory)>0: result.append("magic_sense")
     if Lessons.veteran(memory): result.append("parry")
@@ -62,6 +63,7 @@ func report(line: String) -> void:
 
 func score(id: String, facts: Dictionary) -> int:
     if id=="tracking": return tracking(facts)
+    if id=="sneaking": return Lessons.quiet(memory)
     if id=="fungi": return fungi
     if id=="magic_sense": return Amulet.sense(memory)
     if id=="parry": return Lessons.parry(memory)
@@ -90,8 +92,11 @@ func witness(id: String, facts: Dictionary) -> void:
         var before := tracking(facts)
         memory[id] = true
         if tracking(facts)>before: progress("tracking",tracking(facts))
-    elif id in WOODS or id in ["show_form","shift","slash"]:
+    elif id in WOODS or id in ["show_form","shift","slash","patrol","quiet_steps"]:
         memory[id] = true
+        if id=="quiet_steps":
+            Lessons.teach_steps(memory,1)
+            progress("sneaking",Lessons.quiet(memory))
         if id=="shift": add_sword(4)
         if id=="slash": report("Power Slash learned")
 

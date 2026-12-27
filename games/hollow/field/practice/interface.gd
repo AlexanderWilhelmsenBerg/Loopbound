@@ -75,6 +75,8 @@ static func ending(c: Node2D, size: Vector2) -> void:
     if sense>0: lessons+="    Magic Sense  %d"%sense
     c.centered(p+Vector2(0,18),lessons,SEA,13)
     var hint := "I can read the hours now." if j.learning.loops+1==j.day.REVEAL else ("The amulet calls me back to the oak." if j.bound() else "I will wake in the orchard.")
+    if c.route.duel and c.route.duel.foe==Duel.BANDIT:
+        hint = "Their opening   %d / 4   ·   I need a quiet way in."%int(j.learning.memory.get("bandit_reads",0))
     c.centered(p+Vector2(0,40),hint,PALE,12)
     c.centered(p+Vector2(0,73),"Tap to wake" if c.touch else ("E   ·   Wake at the oak" if j.bound() else "E   ·   Wake in the orchard"),GOLD,15)
 
@@ -101,10 +103,11 @@ static func combat(c: Node2D, size: Vector2) -> void:
     c.text_at(Vector2(22,61),"Stamina    %d / 10"%floori(d.stamina),SEA,11)
     meter(c,Vector2(22,68),d.stamina/10.,SEA)
     var danger := d.incoming<.68 and d.health>0
-    c.draw_string(TITLE,Vector2(x+10,32),"Sentry" if d.foe==Duel.SENTRY else "Wild boar",HORIZONTAL_ALIGNMENT_LEFT,112,20,GOLD)
+    var enemy := "Bandit" if d.foe==Duel.BANDIT else ("Sentry" if d.foe==Duel.SENTRY else "Wild boar")
+    c.draw_string(TITLE,Vector2(x+10,32),enemy,HORIZONTAL_ALIGNMENT_LEFT,112,20,GOLD)
     c.text_at(Vector2(x+121,31),"%d / %d"%[d.health,d.maximum],PALE,12)
     meter(c,Vector2(x+10,39),float(d.health)/d.maximum,RED)
-    var cue := ("Spear thrust" if d.foe==Duel.SENTRY else "Charge")+"     %.1f s"%d.incoming
+    var cue := ("Charge" if d.foe==Duel.BOAR else "Spear thrust")+"     %.1f s"%d.incoming
     c.text_at(Vector2(x+10,61),"Defeated" if d.health==0 else cue,RED if danger else PALE,11)
     meter(c,Vector2(x+10,68),1.-d.incoming/d.interval,RED if danger else GOLD)
     if d.linger>0:
@@ -116,7 +119,7 @@ static func combat(c: Node2D, size: Vector2) -> void:
     c.text_at(Vector2(mid-167,y+23),"Swordsmanship   %d / 12"%j.learning.sword,GOLD,12)
     c.draw_rect(Rect2(mid-8,y+8,1,21),Color("48636c"))
     var move := "Ready"
-    if d.result!="": move = "Victory"
+    if d.result!="": move = "More guards!" if d.foe==Duel.BANDIT else "Victory"
     elif d.counter>0.: move = "Riposte"
     elif d.guarding: move = "Parry"
     elif d.swinging:

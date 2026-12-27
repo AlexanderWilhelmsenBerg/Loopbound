@@ -67,7 +67,16 @@ static func chance(points: int) -> float:
     return lerpf(.125,.49,clampf((points-6)/18.,0.,1.))
 
 static func veteran(m: Dictionary) -> bool:
-    return "won_sentry" in m or "won_boar" in m or "won_fox" in m
+    return "won_sentry" in m or "won_boar" in m or "won_fox" in m or "won_bandit" in m
+
+static func quiet_limit(m: Dictionary) -> int:
+    return 12 if "quiet_steps" in m else 4
+
+static func quiet(m: Dictionary) -> int:
+    return clampi(int(m.get("sneaking",0)),0,quiet_limit(m))
+
+static func teach_steps(m: Dictionary, amount: int) -> void:
+    m.sneaking = mini(quiet_limit(m),quiet(m)+amount)
 
 static func teach_parry(m: Dictionary) -> void:
     m.parry = mini(parry(m)+1,parry_limit(m))
@@ -87,12 +96,16 @@ static func at_limit(j: RefCounted, id: String) -> bool:
         "sword": return l.sword>=(12 if "slash" in m else 8)
         "tracking": return trail_xp(m)>=trail_limit(m)
         "parry": return parry(m)>=parry_limit(m)
+        "sneaking": return quiet(m)>=quiet_limit(m)
         "magic_sense": return l.score(id,j.facts)>=l.limit(id)
     return true
 
 static func advice(j: RefCounted, id: String) -> String:
     var m: Dictionary = j.learning.memory
     match id:
+        "sneaking":
+            if "quiet_steps" not in m: return "Ask Serah about footwork at Bellhollow’s watch yard."
+            return "Crouch for quieter steps. The watch can still see you."
         "sword": return "Serah can teach Power Slash in the watch yard." if "slash" not in m else "Serah’s course is complete."
         "tracking":
             if "toren" not in m: return "Find Toren at Bellhollow’s market board."
@@ -140,6 +153,9 @@ static func finish(j: RefCounted, auto_run := false) -> String:
             "parry":
                 teach_parry(m)
                 message = "Parry   %.2f%% against known foes"%(chance(parry(m))*100.)
+            "sneaking":
+                teach_steps(m,2)
+                message = "Sneaking   %d / %d"%[quiet(m),quiet_limit(m)]
     else: message = "Practice limit reached."
     return message+("   ·   Auto unlocked" if first else "")
 

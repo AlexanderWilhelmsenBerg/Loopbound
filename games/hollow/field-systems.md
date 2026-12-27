@@ -1,5 +1,19 @@
 # The price of a second chance
 
+## Quiet steps and the camp watch
+
+Story (10) builds on the patrol tracks and Serah’s footwork lesson. Gameplay (20) makes careful steps quieter, keeps line of sight decisive and closes the route by force in Act I. Design (30) puts the foot placement choices and crouch toggle on touch, keyboard and pad. Agent 40 owns both simulation and presentation. Agent 50 checks the rescue route, both heroes, save compatibility, warning cues and combat outcomes.
+
+Players should be able to read the ground, predict turns and pass the camp without a kill. Early duels teach why a frontal attack fails. With training and experience the hero can beat one guard. Reinforcements still cut the attempt short. A reset keeps practice and knowledge, while positions and the camp alarm belong to this life.
+
+**Practice and field use.** Read the patrol tracks to discover Sneaking. In Quiet steps, choose a patch of moss or flat stone and place the foot when the moving prints are between the white marks. A hard landing and a noisy surface give different feedback. Slow down changes the timing cue. Serah’s first footwork lesson gives one mark and raises the practice limit from four to twelve. A close, silent step within 88 pixels of a guard earns a mark once per guard per loop. The camp offers practice at the risk of losing the rest of that loop.
+
+**Exposure.** The red-hooded scout follows the circuit. Five sentries turn every 3.8 seconds on staggered shifts. A dashed line warns of the next facing for the final 0.75 seconds. Each fan ends at the terrain collision mask. The same polygon tests the hero’s heels, including while stationary or reading. The dashed circle shows the reach of the next footfall. Loose paths add 12 pixels. Crouching reduces the base radius from 77 walking or 116 running to 33 minus 1.5 per mark. Speed rises from 76% of walking pace to 100%. Wait in cover to let a patrol pass. Contact within 13 pixels and unobstructed sight always count.
+
+**Act I.** A bandit has 16 HP and hits for three, against the sentry’s nine HP and two damage. Each of the first four alarms teaches the opening, buying 0.14 seconds apiece on later encounters. A skilled swordsman with Power Slash can eventually bring down one bandit. That victory qualifies the foe for Parry. More guards arrive after the kill and overwhelm the hero before they can move or claim a quest reward. The covered path and delivery trail remain playable on a fresh lesson. The sentry’s bridge encounter is separate.
+
+**Continue.** Store the phase of the watch, stance and credited guards in current facts. Store the footwork marks, mastered drills and familiar openings in learning memory. Resuming an alarm continues the exchange. Older saves with patrol or Serah facts unlock the corresponding journal entry. For an older save already in camp, including an unfinished search, choose a safe starting shift at the same point. Use the west gate only when no shift gives five safe seconds. In that case an unfinished field search is cancelled without charging its completion cost.
+
 ## Training and the hidden hunt
 
 Story (10) places Toren by the market board. Gameplay (20) separates practice from route knowledge and requires a past victory before an automatic parry. Design (30) gives the three exercises and every trail decision large touch targets, keyboard and pad equivalents. Implementation (40, cross-lane) uses the existing journal, field clock, memory and current facts. Review (50) checks real input, capped learning, mentor gates, eight forks, encounter eligibility, deadline and Continue.
@@ -10,6 +24,7 @@ After binding the amulet, open **Skills → Train**. Earn two hits in three roun
 
 | Lesson | Decision | Minutes | Credit and teacher |
 | --- | --- | ---: | --- |
+| Quiet steps | Time a footfall on moss or flat stone. | 10 | Two marks per pass. Serah raises the limit from four to twelve. |
 | Measure | Cut when the sack crosses between the stakes. | 30 | Two sword marks up to eight. Serah opens the last four with Power Slash. |
 | The broken trail | Match the missing piece on a damaged horseshoe. | 12 | Two trail marks. Toren raises the limit from six to 24, then to 72 after a sighting. |
 | Two heartbeats | Follow the slow ring through the fast pulse. | 8 | The witch unlocks Magic Sense. Each pass adds one rank up to four. Actual currents still need to be found. |
@@ -51,7 +66,7 @@ The [incremental skill guide](../../src/content/journalSkills.ts) names eight. F
 | Tracking | 4 ranks. Learn at the stile, compare the pack and spring prints, then read the watch and hoof trails. | First see a disturbance, then direction, then freshness. Show bent reeds, tread shapes and broken twigs in the world. New evidence and Toren’s exercises teach the skill. Rechecking one mark gives no new credit. |
 | Mycology | 4 marks. Inspect, ink-test or taste. Silhouettes gain spots, colour and gills. A premature taste can kill. | Keep a sketch per species. Comparing a new cap with Maren adds a distinguishing feature. Charge time for a safe test. Familiar kinds can be picked quickly. Recognising one species cannot guarantee another is safe. |
 | Magic Sense | 4 ranks. Ask the witch about the stone. Focus on a distinct current to improve detection range. | At later ranks reveal direction and rhythm with a pulse and a written clue. Attunement locates a working. The school still teaches the solution. |
-| Sneaking | The gate and camp have stealth routes. No independent rank. | Brandon teaches the first crossing. Grass, gravel, shadow and a patrol’s facing determine exposure. A successful new crossing teaches quieter steps. Show the next safe gap in the patrol before commitment. |
+| Sneaking | Quiet steps, twelve marks and a teacher gate. Crouch to reduce noise and watch for the scout and five turning guards. | Extend masking noise to other crossings. |
 | Hunting | 12 marks. Stalk a boar, hare or fox. Hunt from cover with the weak bow. | Toren teaches animal routines and sight lines. Practise by predicting a crossing, taking cover and landing an ambush. A sword kill alone trains the sword. |
 | Herbology | Maren’s plants and cuts are objectives. No independent rank. | Identify by leaf edge and habitat. Practise a correct cut on a fresh plant. Better cuts leave viable roots, improve usable yield and shorten gathering. Restock plants on reset. |
 | Alchemy | Maren teaches a dressing. No independent rank. | Practise preparing a real batch at a bench. A learned recipe survives. Ingredients and dressings belong to this loop. Mastery shortens preparation and cuts waste. Field dressing remains a learned technique. |
@@ -129,7 +144,7 @@ The [implemented exercises](#training-and-the-hidden-hunt) grew out of the follo
 | Swordsmanship | **Measure.** At camp, step into range as a practice target swings past. A chalk mark shows whether the tip fell short or the hilt hit first. | **Read the spear.** Serah shifts her weight and sometimes feints. Decide when to turn the point aside. Watch a replay showing the opening. |
 | Tracking | **At the fork.** Tap the next print that shares the chipped rim of the rider’s shoe. | **After rain.** Reconstruct the order of two overlapping trails from crushed grass and puddles. |
 | Hunting | **The wallow.** Choose a hide using the boar’s likely route and wind direction. Grass and drifting leaves show which way your scent travels. | **One arrow.** Choose when to shoot as the animal crosses gaps between trunks. Waiting costs minutes and the quarry can leave. |
-| Sneaking | **Quiet steps.** Plot three steps that avoid twigs, gravel and exposed ground. | **Bell watch.** Use the sentry’s head turn and the masking noise of the bell to choose a crossing window. |
+| Sneaking | **Quiet steps.** Time three steps on quiet ground. | **Camp watch.** Cross behind a guard without entering the fan or bringing the sound ring to their feet. |
 | Mycology | **Look beneath.** Turn a cap over and match its gills and stem to a journal sketch. | **Which test?** Choose one spore or ink test to separate two lookalikes. The lesson explains the decisive feature. |
 | Herbology | **Find the pair.** Compare leaf veins and edges with Maren’s pressed specimen. | **Leave the root.** Choose a cut that keeps enough stem for regrowth and yields a usable sprig. |
 | Alchemy | **Trail dressing.** Order crushing, steeping and binding using Maren’s notes. | **Save the batch.** Read the foam and steam to decide whether to cool, stir or strain with limited ingredients. |

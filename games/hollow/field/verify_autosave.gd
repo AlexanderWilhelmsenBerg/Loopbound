@@ -464,7 +464,47 @@ func glade_hunt() -> void:
     check(Route.Hunt.taken(r.journey,1) and not r.duel and r.journey.area==r.journey.HOLLOW,"A resumed glade win stays out of the west gate")
     for i in 2: DirAccess.remove_absolute(store.slot(store.generation-i))
 
+func camp_watch() -> void:
+    var store := Save.new(prefix+"-watch")
+    var r := Route.new()
+    r.journey.clasp=Route.SPAWN
+    r.journey.day.bind_amulet()
+    r.discoveries.wear_amulet=true
+    r.discoveries.quiet_steps=true
+    r.travel(Route.Watch.CAMP)
+    # Before this feature the lesson had no separate skill entry.
+    r.discoveries.erase(Route.Watch.STATE)
+    r.arrive(Vector2(384,980),0)
+    var prior := Route.new()
+    var ok := store.store_game(r,"",Vector2.INF,false,0,[]) and store.load_game(prior)
+    check(ok and prior.watch!=null and Route.Lessons.eligible(prior.journey,"sneaking"),"Rebuild the watch and lesson from an older camp save")
+    if not ok: return
+    check(prior.point==r.point and prior.watch.advance(prior.journey,prior.point,3.)=="","Avoid an immediate alarm when continuing an old save inside the new patrol")
+    r.arrive(Vector2(1906,782),2)
+    r.start_task("manifest")
+    r.action_time=.5
+    var reading := Route.new()
+    ok=store.store_game(r,"",Vector2.INF,false,0,[]) and store.load_game(reading)
+    check(ok and reading.action=="manifest" and reading.point==r.point,"Keep the older wagon search in place")
+    if ok:
+        for step in 26: reading.tick(.1,Vector2.ZERO,false)
+        check("manifest" in reading.discoveries and not reading.duel,"Finish the old search without an immediate alarm")
+    prior.toggle_steps()
+    prior.watch.advance(prior.journey,prior.point,2.31)
+    prior.watch.state.passed.armsman=true
+    var next := Route.new()
+    ok=store.store_game(prior,"",Vector2.INF,false,0,[]) and store.load_game(next)
+    check(ok and next.watch.state==prior.watch.state and next.watch.posts.scout.at==prior.watch.posts.scout.at,"Continue keeps watch phase, stance and credited posts")
+    if not ok: return
+    next.alarm("Heard")
+    next.exchange(.83)
+    var fight := Route.new()
+    ok=store.store_game(next,"",Vector2.INF,false,0,[]) and store.load_game(fight)
+    check(ok and fight.duel and fight.duel.foe==Route.Duel.BANDIT and fight.duel.incoming==next.duel.incoming and fight.journey.learning.memory.bandit_reads==1,"Continue the same alarm without teaching it twice")
+    for i in 2: DirAccess.remove_absolute(store.slot(store.generation-i))
+
 func run() -> void:
+    camp_watch()
     glade_hunt()
     field_lessons()
     previous_swing()

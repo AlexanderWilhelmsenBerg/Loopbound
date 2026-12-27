@@ -239,6 +239,25 @@
 					"stage_3": {"type":"string","value":"I can hold the bow steady from farther back."},
 					"stage_4": {"type":"string","value":"My breathing barely moves my sight."}
 				}
+			},
+			{
+				"_category_id": "1",
+				"_icon_color": "ffffff00",
+				"_id": "18",
+				"_index": 6,
+				"_name": "Sneaking",
+				"_property_overrides": {
+					"key": {"type":"string","value":"sneaking"},
+					"limit": {"type":"int","value":12},
+					"practised": {"type":"int","value":4},
+					"training": {"type":"string","value":"Practise Quiet steps. Slip behind a guard on soft ground."},
+					"mastered": {"type":"string","value":"My feet are quiet. I still have to stay out of sight."},
+					"stage_0": {"type":"string","value":"The ring around my feet shows how far a step carries."},
+					"stage_1": {"type":"string","value":"I can test the ground before committing my weight."},
+					"stage_2": {"type":"string","value":"I can slip behind a guard on the verge."},
+					"stage_3": {"type":"string","value":"My crouched steps carry less on loose paths."},
+					"stage_4": {"type":"string","value":"I can move quickly and quietly behind the watch."}
+				}
 			}
 		],
 		"_properties": [

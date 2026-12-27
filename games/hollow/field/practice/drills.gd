@@ -13,11 +13,73 @@ static func wave(seconds: float, round_index: int) -> float:
     return cos(seconds*(2.55+round_index*.31))
 
 static func target(state: Dictionary) -> int:
+    if state.id=="sneaking": return posmod(hash([state.seed,state.round]),3)
     return posmod(int(state.seed)+state.round*2,3)
 
 static func good(state: Dictionary, t: float, choice: int) -> bool:
+    if state.id=="sneaking": return choice==target(state) and planted(wave(t,state.round))
     if state.id=="tracking": return choice==target(state)
     return absf(wave(t,state.round))<=.33
+
+static func planted(phase: float) -> bool:
+    return absf(phase)<=.58
+
+const GROUND := ["Moss","Flat stone","Loose gravel","Dry twigs"]
+
+static func surface(state: Dictionary, lane: int) -> int:
+    var variant := posmod(state.round+int(state.seed),2)
+    var distance := posmod(lane-target(state),3)
+    return variant if distance==0 else 2+posmod(distance+variant,2)
+
+static func foothold(c: Node2D, p: Vector2, kind: int) -> void:
+    c.draw_circle(p+Vector2(0,3),52,DARK)
+    c.draw_circle(p,51,Color("d8aa61"))
+    c.draw_circle(p,48,Color("503d32"))
+    c.draw_circle(p,45,Color("786044"))
+    var rng := RandomNumberGenerator.new()
+    rng.seed=91+kind
+    for k in 47:
+        var spot := p+(Vector2.from_angle(k*2.4)*sqrt(rng.randf())*36.).round()
+        var tint := Color("619235") if kind==0 else Color("887765")
+        if kind==2: tint=Color("b9aaa0")
+        var w := rng.randi_range(6,10) if kind==0 else rng.randi_range(2,6)
+        tint=tint.darkened(rng.randf()*.32)
+        c.draw_circle(spot+Vector2(0,2),w+1,tint.darkened(.58))
+        c.draw_circle(spot,w,tint)
+        c.draw_rect(Rect2(spot-Vector2(w*.5,w*.65),Vector2(w,2)),tint.lightened(.38))
+    if kind==1:
+        for layer in 3:
+            var pts := PackedVector2Array()
+            for v in [Vector2(-38,-8),Vector2(-23,-26),Vector2(20,-29),Vector2(37,-8),Vector2(32,15),Vector2(-6,23),Vector2(-31,17)]:
+                pts.append(p+v+Vector2(0,[10,0,3][layer]))
+            c.draw_colored_polygon(pts,[Color("424351"),Color("cecebd"),Color("828797")][layer])
+        for k in 3: c.draw_rect(Rect2(p+Vector2(-23+k*9,-9-k*3),Vector2(17,3)),Color("b3bfbd"))
+    if kind==3:
+        for width in [7,4,1]:
+            for pair in [[-28,23,26,-31],[-13,6,-18,-21],[-34,-12,29,19],[17,12,31,-3]]:
+                c.draw_line(p+Vector2(pair[0],pair[1]),p+Vector2(pair[2],pair[3]),[Color("fbd377"),Color("af4d27"),DARK][width/3],width)
+
+static func footwork(c: Node2D, state: Dictionary, role: int, left: float, lane: int, phase: float) -> void:
+    for i in 3:
+        var p := Vector2(265+132*i,162)
+        foothold(c,p,surface(state,i))
+        if left>0. and i==lane:
+            var silent := i==target(state) and planted(phase)
+            c.draw_arc(p,54.+(.82-left)*(9 if silent else 48),0.,TAU,36,MINT if silent else GOLD,3)
+    var u := smoothstep(.82,.3,left) if left>0. else 0.
+    var foot := Vector2(101,209).lerp(Vector2(265+132*lane,184),u).round()
+    Glade.shade(c,foot,24)
+    c.draw_texture_rect_region(Glade.Actor.ACTIONS[role],Rect2(foot-Vector2(48,84),Vector2(96,96)),Rect2(64*int(u*15.),128,64,64))
+    # The sole slides through the safe portion of the stride. Its centre
+    # and the two white ticks use exactly the same scale as the test.
+    c.panel(Rect2(19,232,165,51))
+    c.draw_rect(Rect2(65,242,72,30),Color("275457"))
+    for x in [65,137]: c.draw_rect(Rect2(x-1,238,2,38),PAPER)
+    var toe := Vector2(101+roundf(phase*62.),244)
+    var ink := MINT if planted(phase) else GOLD
+    for side in [-1,1]:
+        c.draw_rect(Rect2(toe+Vector2(5*side-3,4*side+4),Vector2(7,11)),ink)
+        c.draw_rect(Rect2(toe+Vector2(5*side-2,4*side+17),Vector2(5,5)),ink)
 
 static func shoe(c: Node2D, p: Vector2, kind: int, angle: float) -> void:
     var rows := Signs.SHOE.duplicate()

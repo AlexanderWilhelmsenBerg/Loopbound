@@ -1,9 +1,14 @@
 {
   "courses": {
+    "sneaking": {"name":"Quiet steps", "fee":10, "guide":"Tap moss or flat stone when the footprints pass between the lines."},
     "sword": {"name":"Measure", "fee":30, "guide":"Strike when the swinging sack passes between the two stakes.", "action":"Cut"},
     "tracking": {"name":"The broken trail", "fee":12, "guide":"Match the damaged horseshoe. Look for the missing piece."},
     "magic_sense": {"name":"Two heartbeats", "fee":8, "guide":"Tap as the slow green ring meets the gold circle. Ignore the quick beat.", "action":"Listen"},
     "parry": {"name":"Turn the point", "fee":20, "guide":"Turn the spear aside as its point enters the two stakes.", "action":"Parry"}
+  },
+  "alarm": {
+    "caught":"Caught by the watch",
+    "surrounded":"One fell. The camp closed in."
   },
   "hunting": {
     "sword":"I closed the gap with my sword before the animal could bolt.",

@@ -73,6 +73,8 @@ const POSES := [
     [2,3,2,5,5,-17,47,7]
 ]
 static var atlas: Texture2D
+static var raider: Texture2D
+const SCOUT := preload("res://field/residents/roadfolk.png")
 
 static func source(index: int) -> Rect2:
     return Rect2(Vector2(index%8,floori(index/8.))*Vector2(SIZE),SIZE)
@@ -147,8 +149,10 @@ static func shortbow(cell: Image, body: Vector2i) -> void:
             line(cell,body+arc[i],body+arc[i+1],width,INK if width==3 else Color("dc9048"))
     line(cell,body+Vector2i(18,-33),body+Vector2i(18,-27),2,TRIM)
 
-static func sheet() -> Texture2D:
-    if atlas: return atlas
+static func sheet(bandit := false) -> Texture2D:
+    if bandit and raider: return raider
+    if not bandit and atlas: return atlas
+    var hood := SCOUT.get_image() if bandit else null
     var page := Image.create(SIZE.x*8,SIZE.y*4,false,Image.FORMAT_RGBA8)
     var head := Guard.TURN.slice(0,24)
     for i in POSES.size():
@@ -158,7 +162,7 @@ static func sheet() -> Texture2D:
         var grip := PIVOT+Vector2i(p[4],p[5])
         var axis := Vector2.from_angle(PI+deg_to_rad(p[6]))
         var front := grip+Vector2i((axis*17).round())
-        shortbow(cell,body)
+        if not bandit: shortbow(cell,body)
         leg(cell,body+Vector2i(4,-16),PIVOT+Vector2i(8+p[3],-1),false)
         leg(cell,body+Vector2i(-5,-16),PIVOT+Vector2i(-7-p[3],0),true)
         arm(cell,body+Vector2i(-5,-28),front+Vector2i(5,5),front)
@@ -166,8 +170,13 @@ static func sheet() -> Texture2D:
         var elbow := grip+Vector2i(7,1)
         arm(cell,body+Vector2i(4,-27),elbow,grip)
         Guard.ink(cell,body+Vector2i(-1,-31),PAULDRON)
-        Guard.ink(cell,body+Vector2i(-12+p[2],-54),head)
+        if bandit:
+            cell.blend_rect(hood,Rect2i(16,28*64+2,32,26),body+Vector2i(-17+p[2],-54))
+        else: Guard.ink(cell,body+Vector2i(-12+p[2],-54),head)
         weapon(cell,grip,axis,front)
         page.blit_rect(cell,Rect2i(Vector2i.ZERO,SIZE),Vector2i(source(i).position))
+    if bandit:
+        raider=ImageTexture.create_from_image(page)
+        return raider
     atlas = ImageTexture.create_from_image(page)
     return atlas

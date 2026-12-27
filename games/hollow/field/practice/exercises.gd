@@ -130,9 +130,13 @@ func buttons() -> Array:
             var cap := Lessons.at_limit(j,course)
             result.append([Rect2(328,283,199,52),("Auto  ·  %d min"%cost) if mastered and not cap else ("At limit" if cap else "Auto locked"),mastered and not cap])
         "drill":
-            if course=="tracking":
+            if course in ["tracking","sneaking"]:
+                var state: Dictionary = previous_prints if cooldown>0. else j.facts[Lessons.SESSION]
                 for i in 3:
-                    result.append([Rect2(207+132*i,235,116,46),Lessons.DIRECTIONS[i]])
+                    var name: String = Drill.GROUND[Drill.surface(state,i)] if course=="sneaking" else Lessons.DIRECTIONS[i]
+                    result.append([Rect2(207+132*i,235,116,46),name])
+                if course=="sneaking":
+                    result.append([Rect2(14,292,174,48),"Normal speed" if slow else "Slow down"])
             else:
                 result.append([Rect2(213,292,214,51),Lessons.book.courses[course].action])
                 result.append([Rect2(458,292,149,51),"Normal speed" if slow else "Slow down"])
@@ -168,7 +172,7 @@ func handle(event: InputEvent) -> void:
         for i in options.size():
             if options[i][0].has_point(p): index=i
         if mode=="drill" and p.y>83 and p.y<233:
-            if course=="tracking":
+            if course in ["tracking","sneaking"]:
                 for i in 3:
                     if p.distance_to(Vector2(265+i*132,172))<=58.: index=i
             else: index=0
@@ -193,6 +197,7 @@ func handle(event: InputEvent) -> void:
             KEY_RIGHT,KEY_DOWN,KEY_D,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_DPAD_DOWN: direction=1
             KEY_ENTER,KEY_SPACE,KEY_E,JOY_BUTTON_A: index=focus
     if direction!=0:
+        if mode=="drill" and cooldown>0.: return
         focus = posmod(focus+direction,options.size())
         queue_redraw()
         return
@@ -254,19 +259,23 @@ func choose(index: int) -> void:
                 feedback = Lessons.finish(j,true)
             else: open("drill",course)
         "drill":
-            if course!="tracking" and index==1:
+            if course!="tracking" and index==(3 if course=="sneaking" else 1):
                 slow = not slow
                 focus = 0
                 return
             if cooldown>0.: return
             var s: Dictionary = j.facts[Lessons.SESSION]
-            if course=="tracking": previous_prints = s.duplicate()
+            if course in ["tracking","sneaking"]: previous_prints = s.duplicate()
             correct = Drill.good(s,elapsed,index)
             sample = Drill.wave(elapsed,s.round)
             if correct: s.hits+=1
             feedback = "Good  ·  "+("A match" if course=="tracking" else "In time") if correct else "Try the next one"
+            if course=="sneaking": feedback = "Quiet step" if correct else "Too loud   ·   "+Drill.GROUND[Drill.surface(s,index)]
             if not correct:
                 if course=="tracking": feedback = "Check the chip   ·   "+Lessons.DIRECTIONS[Drill.target(s)]+" matched"
+                elif course=="sneaking":
+                    if index!=Drill.target(s): feedback+=" carries"
+                    else: feedback="Hard landing   ·   Wait for the centre"
                 elif course=="magic_sense": feedback = "The green ring was too "+("large" if sample>0. else "small")
                 else: feedback = "The marker was "+("right" if sample>0. else "left")+" of the stakes"
             s.round+=1
@@ -325,7 +334,8 @@ func draw_course(j: RefCounted, t: float) -> void:
         label(320,209,Lessons.advice(j,course),13,PAPER,460)
         return
     if mode=="course":
-        heading(def.name,"Two hits in three   ·   Two successful lessons unlock automatic training")
+        var goal := "Two quiet steps in three" if course=="sneaking" else "Two hits in three"
+        heading(def.name,goal+"   ·   Two successful lessons unlock automatic training")
         panel(Rect2(46,105,548,142))
         label(320,141,def.guide,17,PAPER,518)
         label(320,177,Lessons.advice(j,course),15,MINT,506)
@@ -334,19 +344,24 @@ func draw_course(j: RefCounted, t: float) -> void:
         label(320,220,status,15,GOLD)
         return
     var s: Dictionary = j.facts[Lessons.SESSION]
-    heading("%s    ·    %d / 3    ·    %d hits"%[def.name,s.round+1,s.hits],def.guide)
+    var count := "quiet" if course=="sneaking" else "hits"
+    heading("%s    ·    %d / 3    ·    %d %s"%[def.name,s.round+int(cooldown==0.),s.hits,count],def.guide)
     var phase := sample if cooldown>0. else Drill.wave(elapsed,s.round)
     if course=="tracking":
         Drill.prints(self,previous_prints if cooldown>0. else s)
         label(97,256,"Match this",16,PAPER,130,true)
+    elif course=="sneaking":
+        Drill.footwork(self,previous_prints if cooldown>0. else s,j.player,cooldown,focus,phase)
     elif course=="magic_sense":
         Drill.pulse(self,j.player,t,phase)
     else:
         Drill.draw_blade(self,j.player,t,phase,course=="parry",.82-cooldown if cooldown>0. else -1.,correct)
-    var y := 315 if course=="tracking" else 275
-    panel(Rect2(135,y-15,370,27))
+    var y := 315 if course in ["tracking","sneaking"] else 275
+    var cue_x := 395 if course=="sneaking" else 320
+    panel(Rect2(cue_x-185,y-15,370,27))
     var line := "Choose the matching print" if course=="tracking" else ("Now!" if absf(phase)<=.33 else "Wait for the mark")
-    label(320,y+4,feedback if cooldown>0. else line,14,MINT if cooldown<=0. or correct else GOLD,360)
+    if course=="sneaking": line="Step now" if Drill.planted(phase) else "Wait for the centre"
+    label(cue_x,y+4,feedback if cooldown>0. else line,14,MINT if cooldown<=0. or correct else GOLD,360)
 
 func draw_hunt(j: RefCounted, t: float) -> void:
     if mode=="quarry":

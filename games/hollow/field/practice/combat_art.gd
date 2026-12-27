@@ -87,8 +87,17 @@ func opponent(d: Duel, feet: Vector2, pose: int) -> void:
         var src := Spear.source(pose)
         var pivot := Vector2(Spear.PIVOT)
         feet.x+=roundf(kick*5.-Spear.stride(pose)+smoothstep(.04,.4,d.finish)*9.)
-        shadow(feet,enemy,src,pivot)
-        draw_texture_rect_region(enemy,Rect2(feet-pivot,src.size),src)
+        var sheet := Spear.sheet(true) if d.foe==Duel.BANDIT else enemy
+        if d.foe==Duel.BANDIT and d.finish>.12:
+            var fall := smoothstep(.12,.53,d.finish)
+            var opacity := 1.-smoothstep(.62,1.24,d.finish)
+            draw_set_transform(feet+Vector2(-12*fall,-8*fall),roundf(fall*6.)*PI/12.)
+            draw_texture_rect_region(sheet,Rect2(-pivot,src.size),src,Color(1.,1.,1.,opacity))
+            draw_set_transform(Vector2.ZERO)
+            scuff(feet+Vector2(20,0),d.finish-.47,1.)
+            return
+        shadow(feet,sheet,src,pivot)
+        draw_texture_rect_region(sheet,Rect2(feet-pivot,src.size),src)
         if pose==7:
             var tip := feet+Vector2(-40,-25)
             var length := roundf(2.+4.*sin(clampf((.55-d.incoming)/.32,0.,1.)*PI))
@@ -100,8 +109,17 @@ func opponent(d: Duel, feet: Vector2, pose: int) -> void:
 func _draw() -> void:
     var d := route.duel
     if not d: return
-    var stage := (Route.BOAR if d.foe==Duel.BOAR else Vector2(450,947))
-    var pose := Spear.pose(d) if d.foe==Duel.SENTRY else 0
-    var reach := 57.-Spear.stride(pose) if d.foe==Duel.SENTRY else 46.-arrival(d)*37.
+    var stage := route.combat_center()
+    if d.foe==Duel.BANDIT:
+        draw_rect(Rect2(stage-Vector2(340,180),Vector2(680,360)),Color("120e2248"))
+        if d.finish>.1:
+            var f := smoothstep(.1,1.6,d.finish)
+            for i in 4:
+                var side := -1 if i%2==0 else 1
+                var at := stage+Vector2(side*lerpf(172.,74.+(i/2)*13.,f),-23+(i/2)*38.).round()
+                var frame := int(d.time*14.)%12 if f<1. else 0
+                draw_texture_rect_region(Spear.SCOUT,Rect2(at-Vector2(32,56),Vector2(64,64)),Rect2(64*frame,64*(24 if side<0 else 28),64,64))
+    var pose := Spear.pose(d) if d.foe!=Duel.BOAR else 0
+    var reach := 57.-Spear.stride(pose) if d.foe!=Duel.BOAR else 46.-arrival(d)*37.
     opponent(d,stage+Vector2(49,0),pose)
     fighter(d,stage+Vector2(-49,2),reach)

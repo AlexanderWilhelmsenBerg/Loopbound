@@ -282,7 +282,10 @@ func show_area() -> void:
     for worker in route.journey.areas[key].get("workers",{}):
         workers[worker] = route.journey.location(key,route.journey.areas[key].workers[worker])
     patrol = null
-    if route.journey.areas[key].has("circuit"):
+    if route.watch:
+        patrol=route.watch.patrol
+        workers.scout=route.watch.posts.scout.at
+    elif route.journey.areas[key].has("circuit"):
         patrol = Patrol.new(route.journey.areas[key].circuit,elapsed)
         workers.scout = patrol.position(elapsed)
     lighting.lanterns.clear()
@@ -475,6 +478,11 @@ func draw_people(front: bool) -> void:
             companion(at,street_walks,Rect2(cell*64,Vector2(64,64)),Vector2(32,56),canvas)
         elif site=="toren":
             resident(at,CAST.trapper,ROADFOLK,canvas)
+        elif route.watch and site in route.watch.posts:
+            if route.duel: continue
+            var guard: Dictionary = route.watch.posts[site]
+            var pose := patrol.frame if site=="scout" else 0
+            companion(at,ROADFOLK,Rect2(pose*64,(WALK_ROW+guard.heading)*64,64,64),Vector2(32,56),canvas)
         elif site=="scout":
             var rect := Rect2(patrol.frame*64,(WALK_ROW+patrol.heading)*64,64,64)
             companion(at,ROADFOLK,rect,Vector2(32,56),canvas)
@@ -543,7 +551,7 @@ func refresh() -> void:
         var progress := smoothstep(route.gate.crossing_time(0),route.gate.duration(),route.action_time)
         focus = Vector2(450,roundf(929 - 52*progress))
     if route.field_battle():
-        focus = (Route.BOAR if route.duel.foe=="boar" else Vector2(450,947))-Vector2(0,21)
+        focus = route.combat_center()-Vector2(0,21)
     combat.visible = route.field_battle()
     combat.queue_redraw()
     avatar.visible = not combat.visible
@@ -564,7 +572,9 @@ func refresh() -> void:
         stage.cast_shadows(lighting.cast,lighting.sun_strength)
         stage.follow(focus,extent*2,elapsed,lighting.sky.night)
         if village: lighting.hearth = village.hearth
-    if patrol:
+    if route.watch:
+        workers.scout=route.watch.posts.scout.at
+    elif patrol:
         workers.scout = patrol.position(elapsed)
     front_rank.queue_redraw()
     if cover.visible:
@@ -653,6 +663,13 @@ func advance_field(dt: float) -> void:
     j.learning.notice = maxf(0.,j.learning.notice-dt)
     if not still:
         elapsed += dt
+    # The camp stays dangerous while reading, writing or practising.
+    if route.watch and not route.duel and (hud.journal or hud.choosing or exercises.visible):
+        route.alarm(route.watch.advance(j,route.point,dt))
+        if route.duel:
+            stop_for_alarm()
+            refresh()
+            return
     if exercises.visible:
         exercises.tick(dt)
         return
@@ -667,12 +684,17 @@ func advance_field(dt: float) -> void:
         if performance.writing>0.0:
             if direction.length()<=0.22:
                 performance.writing = maxf(0.0,performance.writing-dt)
+                if route.watch:
+                    route.alarm(route.watch.advance(j,route.point,dt))
+                    if route.duel: stop_for_alarm()
                 refresh()
                 return
             performance.writing = 0.0
         var pending := route.action
         var beat: String = route.pending.get("id","")
         var result := route.tick(dt,direction.limit_length(),running)
+        if route.duel and route.duel.foe==Route.Duel.BANDIT and pending!="fight":
+            stop_for_alarm()
         if not present_story(beat,result):
             show_note(result,pending)
             if result.is_empty() and route.action.is_empty():
@@ -685,6 +707,17 @@ func advance_field(dt: float) -> void:
             if route.has_partner(): land.ford_step(1,follower,j.ground,elapsed)
     if not j.day.ending.is_empty(): end_loop()
     else: refresh()
+
+func stop_for_alarm() -> void:
+    exercises.hide()
+    hud.journal=false
+    hud.book.hide()
+    hud.choosing=false
+    hud.stick=Vector2.ZERO
+    hud.finger=-1
+    hud.timeout=0.
+    hud.show()
+    performance.writing=0.
 
 func end_loop() -> void:
     exercises.hide()
@@ -838,6 +871,11 @@ func handle_input(event: InputEvent) -> void:
     if hud.journal and hud.handle_book(event):
         refresh()
         return
+    if route.watch and route.action=="" and hud.steps_input(event):
+        route.toggle_steps()
+        refresh()
+        checkpoint()
+        return
     if event is InputEventKey and event.pressed and not event.echo:
         match event.keycode:
             KEY_E, KEY_ENTER, KEY_SPACE: interact()
@@ -864,6 +902,10 @@ func draw_actor() -> void:
     var beat := route.ritual()
     if beat!="":
         region = Rect2(Vector2(Motion.cell(0,4))*64,Vector2(64,64))
+    elif route.crouched():
+        texture = Actor.ACTIONS[role]
+        var frame := int(route.watch.stride/2.8)%16 if route.watch.stepping else 0
+        region = Rect2(frame*64,route.heading*64,64,64)
     elif route.performing() and role==1:
         region = Rect2(Vector2(Motion.cell(0,route.heading))*64,Vector2(64,64))
     elif route.performing():
@@ -989,6 +1031,8 @@ func _draw() -> void:
     if not overview and not route.gate and not route.duel and route.ritual()=="":
         draw_leads()
     if not route.in_hollow():
+        if route.watch and not route.duel and not overview:
+            route.watch.draw(self,route.point,lighting.bounds)
         draw_trail()
         return
     draw_props()

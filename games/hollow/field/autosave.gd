@@ -156,6 +156,9 @@ func restore(r: Route, data: Dictionary) -> bool:
         if record is not Dictionary or not record.has_all(["id","note","title","place"]): return false
         j.logbook.append(record)
     j.facts = data.facts
+    if not Route.Watch.valid(j.facts): return false
+    for key in ["patrol","quiet_steps"]:
+        if key in j.facts: j.learning.memory[key]=true
     if "sentry_defeated" in j.facts:
         j.facts.weak_bow = true
         j.learning.memory.found_bow = true
@@ -184,18 +187,30 @@ func restore(r: Route, data: Dictionary) -> bool:
         if site not in Route.SITES and site not in j.areas[data.area].get("observations",{}): return false
     var duel: Route.Duel
     if data.action=="fight":
-        if Route.Lessons.HUNT not in j.facts and data.fight.get("foe") not in [Route.Duel.SENTRY,Route.Duel.BOAR]: return false
+        if data.area==Route.Watch.CAMP:
+            if data.fight.get("foe")!=Route.Duel.BANDIT or not j.bound(): return false
+        elif Route.Lessons.HUNT not in j.facts and data.fight.get("foe") not in [Route.Duel.SENTRY,Route.Duel.BOAR]: return false
         duel = Route.Duel.new(data.fight.foe)
         if not apply(duel,TURN,data.fight): return false
     r.journey = j
+    var legacy_camp: bool = data.area==Route.Watch.CAMP and Route.Watch.STATE not in j.facts
     r.travel(data.area)
-    r.arrive(resume_point(r,data.point),data.heading)
+    var entry := resume_point(r,data.point)
+    var relocated := false
+    if legacy_camp and r.watch:
+        var safe := r.watch.legacy_entry(j,entry,r.point)
+        relocated=safe!=entry
+        entry=safe
+    r.arrive(entry,data.heading)
+    if r.watch: r.watch.sound(j,r.point,false)
     r.upper = data.upper
     r.action = data.action
     r.action_time = data.elapsed
     r.pending = pending
     r.approach = data.approach
     r.duel = duel
+    # An unpaid search cannot be completed remotely at the west gate.
+    if relocated and r.action!="": r.arrive(entry,data.heading)
     if r.action=="pass":
         r.gate = Route.Gate.new(data.cast,r.has_partner())
         if data.cast: r.pending.note = r.pending.crossing.cast_note

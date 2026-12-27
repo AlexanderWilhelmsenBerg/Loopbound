@@ -344,7 +344,12 @@ func training() -> void:
     check(not Lessons.eligible(j,"magic_sense") and not Lessons.eligible(j,"parry"),"No lesson without the witch or a victory")
     m.amulet_witch=true
     m.won_boar=true
-    for id in ["sword","tracking","magic_sense","parry"]:
+    check(not Lessons.eligible(j,"sneaking"),"Footwork waits for a clue")
+    j.witness("patrol","Patrol","")
+    check(Lessons.eligible(j,"sneaking") and Lessons.quiet_limit(m)==4,"The patrol unlocks novice footwork")
+    j.witness("quiet_steps","Serah","")
+    check(Lessons.quiet_limit(m)==12 and Lessons.quiet(m)==1,"Serah teaches once and opens advanced practice")
+    for id in ["sword","tracking","magic_sense","parry","sneaking"]:
         for n in 3:
             key(KEY_K)
             var row: int = book.items.find(id)
@@ -359,13 +364,16 @@ func training() -> void:
                 press(0)
                 check(e.mode=="drill" and Lessons.SESSION in j.facts,"Paid practice")
                 if id!="tracking":
-                    press(1)
+                    press(3 if id=="sneaking" else 1)
                     check(e.slow,"Slower tempo available")
                 for k in 3:
                     var state: Dictionary = j.facts[Lessons.SESSION]
-                    var hit := Drills.target(state) if id=="tracking" else 0
+                    var hit := Drills.target(state) if id in ["tracking","sneaking"] else 0
                     e.tick(e.cooldown+PI*.5/(2.55+k*.31)/(.43 if e.slow else 1.))
-                    press(hit)
+                    if id=="sneaking":
+                        check(not Drills.good(state,0.,hit) and not Drills.good(state,e.elapsed,(hit+1)%3),"Timing and surface both matter")
+                        tap(e.position+Vector2(265+132*hit,162))
+                    else: press(hit)
                     if k==0:
                         press(hit)
                         check(state.round==1,"No extra hit during recovery")
@@ -373,6 +381,7 @@ func training() -> void:
             check(e.mode=="result" and j.day.minutes==before+Lessons.book.courses[id].fee,"One price "+id)
             press(0)
     check(j.learning.sword==6 and Lessons.trail_xp(m)==6 and Lessons.parry(m)==3 and Route.Amulet.sense(m)==4,"Manual and automatic practice teach real skills")
+    check(Lessons.quiet(m)==7,"Manual and automatic practice teach quieter steps")
     check(not Lessons.begin(j,"tracking",true),"Training cap before Toren")
     check(j.tracking()==1 and not Lessons.ready(j),"No drill can discover the wet print")
     r.travel("village_bellhollow")
@@ -574,6 +583,82 @@ func hunting() -> void:
     check(not e.visible and not Hunt.taken(r.journey,2) and Hunt.mark(r.journey.learning.memory)==0,"Catastrophe interrupts an arrow in flight")
     scene.wake()
 
+func crossing() -> void:
+    # Walk the tightest squeeze beside the wagon at beginner speed.
+    # A mistimed crossing is dangerous even with master footwork.
+    Preview.setup(scene,4,false)
+    var j := r.journey
+    j.witness("quiet_steps","Serah","")
+    r.travel(Route.Watch.CAMP)
+    r.arrive(Vector2(1904,784),2)
+    r.watch.advance(j,r.point,6.)
+    for goal in [Vector2(1936,784),Vector2(2036,684),Vector2(2104,684),Vector2(2160,628)]:
+        for frame in 240:
+            if r.point.distance_to(goal)<1. or r.duel: break
+            r.tick(1./30.,r.point.direction_to(goal),true)
+        check(not r.duel and r.point.distance_to(goal)<1.,"The east gate has a playable gap at "+str(goal))
+        if r.duel: return
+    check(Lessons.quiet(j.learning.memory)>1 and Lessons.quiet(j.learning.memory)<=3,"Passes teach once per guard")
+
+func watch() -> void:
+    for role in 2:
+        Preview.setup(scene,4,false)
+        var j := r.journey
+        j.player=role
+        var m := j.learning.memory
+        m.quiet_steps=true
+        r.travel(Route.Watch.CAMP)
+        scene.refresh()
+        var w := r.watch
+        check(r.crouched() and w!=null,"Crouch on arrival")
+        for stage in w.stages:
+            var clear := true
+            for x in range(-100,101,5):
+                for y in range(-36,17,4):
+                    if not r.can_stand(stage+Vector2(x,y),false): clear=false
+            check(clear,"Fight and reinforcements stand on clear ground at "+str(stage))
+        tap(scene.hud.steps_button().get_center())
+        check(not r.crouched(),"Stand on touch")
+        var behind := Vector2(384,1080)
+        check(w.check(j,behind,1.,false)=="Heard","Walking behind a guard can still make noise")
+        key(KEY_C)
+        check(r.crouched() and w.check(j,behind,1.,false)=="","Crouch behind the scout")
+        var earned := Lessons.quiet(m)
+        w.check(j,behind,1.,false)
+        check(earned==1 and Lessons.quiet(m)==earned,"No repeated marks for one watchman")
+        button(JOY_BUTTON_X)
+        check(not r.crouched(),"Controller toggles stance")
+        key(KEY_C)
+        m.sneaking=12
+        w.sound(j,behind,false)
+        check(w.radius<30.,"Practice reduces the audible radius")
+        var mark := Vector2(384,980)
+        check(w.sees(w.posts.scout,mark) and r.can_stand(mark,false),"The visible fan covers the road")
+        var cover := Vector2(1980,672)
+        var origin := Vector2(1980,716)
+        var far_side := Vector2(1980,644)
+        var test_fan := {"cone":w.cone(origin,0,120)}
+        check(r.can_stand(origin,false) and r.can_stand(far_side,false) and not r.can_stand(cover,false)
+            and not w.sees(test_fan,far_side),"The wagon breaks the sight line")
+        r.arrive(mark,0)
+        if role==1:
+            j.learning.sword=12
+            m.slash=true
+            m.bandit_reads=4
+            key(KEY_K)
+        scene._process(.02)
+        check(r.duel!=null and r.duel.foe==Route.Duel.BANDIT and not scene.hud.journal,"Standing in sight triggers an alarm even in the book")
+        if not r.duel: continue
+        r.tick(4.65,Vector2.ZERO,false)
+        if role==0:
+            check(j.day.ending==Lessons.book.alarm.caught and m.bandit_reads==1 and "won_bandit" not in m,"Two strikes defeat a beginner")
+        else:
+            check(r.duel.result=="victory" and j.day.hp>0 and m.won_bandit,"A trained veteran can defeat one guard")
+            r.tick(2.,Vector2.ZERO,false)
+            check(j.day.ending==Lessons.book.alarm.surrounded and "orders" not in j.facts and "rescued" not in j.facts,"The alarm still ends the attempt")
+        r.rewind()
+        check(r.watch==null and Route.Watch.STATE not in r.discoveries and Lessons.quiet(r.journey.learning.memory)==12,"Rewind clears only the camp state")
+
 func run() -> void:
     root.add_child(scene)
     scene.set_process(false)
@@ -586,5 +671,7 @@ func run() -> void:
     training()
     defence()
     hunting()
+    crossing()
+    watch()
     print("Skill and clock checks: ",checks,", failures: ",errors)
     quit(1 if errors else 0)

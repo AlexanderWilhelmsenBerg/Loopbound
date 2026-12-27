@@ -331,9 +331,14 @@ func skill_page(id: String) -> void:
         if "won_sentry" in m: foes.append("sentry")
         if "won_boar" in m: foes.append("boar")
         if "won_fox" in m: foes.append("fox")
+        if "won_bandit" in m: foes.append("bandit")
         paragraph(151,"Only against foes I have beaten  ·  "+", ".join(foes)+".",INK,36)
         paragraph(198,Route.Lessons.advice(j,id),MUTED,32)
         return
+    elif id=="sneaking":
+        stage=floori(count/3.)
+        ink(Vector2(449,123),"Quiet steps",TITLE,22,GREEN,218,true)
+        next = Route.Lessons.advice(j,id)
     elif id=="magic_sense":
         seal(Vector2(448,119))
     elif id=="fungi":

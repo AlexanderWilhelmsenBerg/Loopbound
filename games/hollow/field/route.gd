@@ -3,6 +3,8 @@ extends RefCounted
 ## trestle the same plan position has two independently connected floors.
 
 const Duel := preload("res://field/practice/duel.gd")
+const Watch := preload("res://field/residents/camp_watch.gd")
+var watch: Watch
 const Lessons := preload("res://field/practice/lessons.gd")
 const Hunt := preload("res://field/practice/hunt.gd")
 const BOAR := Vector2(1794,1940)
@@ -77,6 +79,31 @@ func has_partner() -> bool:
 
 func travel(area: String) -> void:
     arrive(journey.enter(area),0)
+    watch = Watch.new(journey,point) if area==Watch.CAMP and journey.bound() else null
+
+func crouched() -> bool:
+    return watch!=null and watch.state.quiet and action==""
+
+func toggle_steps() -> void:
+    if not watch or action!="": return
+    watch.state.quiet=not watch.state.quiet
+    watch.sound(journey,point,false)
+
+func alarm(reason: String) -> void:
+    if not watch or reason=="" or duel or journey.day.ending!="": return
+    journey.facts.erase(Lessons.SESSION)
+    battle(Duel.BANDIT)
+    duel.say(reason+"   ·   Alarm!")
+    duel.linger=1.65
+    # Reading a familiar opening buys a little time, even on a lost loop.
+    var m := journey.learning.memory
+    var encounters := clampi(int(m.get("bandit_reads",0)),0,4)
+    duel.incoming+=encounters*.14
+    m.bandit_reads=mini(4,encounters+1)
+
+func combat_center() -> Vector2:
+    if duel.foe==Duel.BANDIT: return watch.fight_stage(point)
+    return BOAR if duel.foe==Duel.BOAR else Vector2(450,947)
 
 func revisit(area: String) -> bool:
     if not action.is_empty() or area==journey.area or area not in journey.visited:
@@ -271,6 +298,10 @@ func exchange(dt: float) -> String:
         duel.step(step,journey)
         dt-=step
     if duel.result.is_empty() or not journey.day.ending.is_empty(): return ""
+    if duel.foe==Duel.BANDIT:
+        if duel.finish>=1.85:
+            journey.day.wound(journey.day.hp,Lessons.book.alarm.surrounded)
+        return ""
     if duel.finish<.8: return ""
     var encounter := duel
     arrive(point,heading)
@@ -335,6 +366,10 @@ func tick_action(dt: float) -> String:
 func tick(dt: float, input: Vector2, run: bool) -> String:
     if not journey.day.ending.is_empty(): return ""
     if duel: return exchange(dt)
+    if watch:
+        alarm(watch.advance(journey,point,dt))
+        if duel: return ""
+        if watch.state.quiet: run=false
     if not action.is_empty():
         return tick_action(minf(dt,0.1))
     var desired := Motion.IDLE
@@ -353,6 +388,7 @@ func tick(dt: float, input: Vector2, run: bool) -> String:
     while accumulator >= 1.0 / Motion.FPS:
         accumulator -= 1.0 / Motion.FPS
         var travel := stride()
+        if crouched(): travel*=.76+.02*Lessons.quiet(journey.learning.memory)
         if travel > 0.0001:
             # The charge for an uphill step includes the vertical rise.
             var old_height := elevation()
@@ -366,6 +402,9 @@ func tick(dt: float, input: Vector2, run: bool) -> String:
                 upper = was_upper
                 moved = move(step * travel / sqrt(travel*travel+rise*rise))
             blocked = not moved
+            if watch and moved:
+                alarm(watch.check(journey,point,before.distance_to(point),run))
+                if duel: return ""
         # A planted stop has stationary recovery frames. Never freeze
         # these when input resumes after running into a solid object.
         if not blocked or desired == Motion.IDLE or motion.clip.contains("Stop"):

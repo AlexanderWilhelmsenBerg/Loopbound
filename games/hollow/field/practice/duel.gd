@@ -12,6 +12,7 @@ const GATE_RHYTHM := [
 const SENTRY := "sentry"
 const Lessons := preload("res://field/practice/lessons.gd")
 const BOAR := "boar"
+const BANDIT := "bandit"
 # Original sword cels 28..36. Frame 32 is the first extended edge.
 const CONTACT := .495
 const INTRO := .40
@@ -40,8 +41,12 @@ var guarding := false
 
 func _init(kind: String) -> void:
     foe = kind
-    maximum = {SENTRY:9,BOAR:5,"fox":3,"hare":1}[kind]
+    maximum = {SENTRY:9,BOAR:5,"fox":3,"hare":1,BANDIT:16}[kind]
     health = maximum
+    if kind==BANDIT:
+        incoming=.94
+        interval=2.20
+        return
     # The foe opens early enough for a repeat duel to use Parry. Leave
     # the lethal third hit at the existing 12.0 / 10.35 second marks.
     incoming = 1.10 if kind==SENTRY else 1.45
@@ -87,7 +92,7 @@ func hit(j: RefCounted, damage: int, words: String) -> void:
     health = maxi(0,health-damage)
     say(words+"   −%d"%damage)
     var used: int = j.exchanges.get(foe,0)
-    if used<(2 if foe==SENTRY else 4):
+    if used<(2 if foe in [SENTRY,BANDIT] else 4):
         j.exchanges[foe] = used+1
         j.learning.add_sword(1)
     if health==0:
@@ -106,12 +111,12 @@ func begin_swing(j: RefCounted) -> void:
     # the next encounter so its speed stays consistent for this fight.
     if strikes==0:
         tier = j.learning.blade_tier()
-        span = gate_span(j.learning.sword) if foe==SENTRY else BOAR_RHYTHM[tier]
+        span = gate_span(j.learning.sword) if foe in [SENTRY,BANDIT] else BOAR_RHYTHM[tier]
     power = "slash" in j.learning.memory and strikes%3==0 and stamina>=4
     # The saved span locks an exchange's pace even when the next contact
     # teaches another rank. Only Serah's advanced stance varies by swing.
     if tier==2: span = FAST_CUT*(1.38 if power else 1.)
-    var cost := 2 if power else (gate_price(span) if foe==SENTRY else 1)
+    var cost := 2 if power else (gate_price(span) if foe in [SENTRY,BANDIT] else 1)
     if stamina<1 or not j.day.spend(cost): return
     stamina-=4 if power else 1
     age = 0.
@@ -155,7 +160,8 @@ func step(dt: float, j: RefCounted) -> void:
             hit(j,maxi(1,tier),"Riposte")
         else:
             hurt=.32
-            var damage := 1 if foe=="fox" else 2
+            var damage := 3 if foe==BANDIT else (1 if foe=="fox" else 2)
             var cause := "The sentry struck me down" if foe==SENTRY else "The boar caught me"
+            if foe==BANDIT: cause=Lessons.book.alarm.caught
             j.day.wound(damage,"The fox caught me" if foe=="fox" else cause)
             say("Hit   −%d HP"%damage)

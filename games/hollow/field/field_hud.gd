@@ -187,6 +187,17 @@ func draw_pass(size: Vector2) -> void:
     if not touch:
         centered(Vector2(size.x/2,size.y-12),"←  →   Choose      E   Confirm      Esc   Leave",MINT,11)
 
+func steps_button() -> Rect2:
+    return Rect2(get_viewport_rect().size-Vector2(134,156),Vector2(116,49))
+
+func steps_input(event: InputEvent) -> bool:
+    if event is InputEventKey: return event.pressed and not event.echo and event.keycode==KEY_C
+    if event is InputEventJoypadButton: return event.pressed and event.button_index==JOY_BUTTON_X
+    if event is InputEventScreenTouch or event is InputEventMouseButton:
+        if event is InputEventMouseButton and event.button_index!=MOUSE_BUTTON_LEFT: return false
+        return event.pressed and event.device!=InputEvent.DEVICE_ID_EMULATION and steps_button().has_point(event.position)
+    return false
+
 func pointer(event: InputEvent) -> void:
     var size := get_viewport_rect().size
     var pos: Vector2 = event.position
@@ -417,6 +428,13 @@ func _draw() -> void:
         for y in [-3,1]:
             draw_rect(Rect2(b+Vector2(dx+2,y),Vector2(5,1)),GOLD)
     var site := route.near() if route.action.is_empty() else ""
+    if route.watch and route.action=="":
+        var rect := steps_button()
+        box(rect)
+        var pos := rect.get_center()
+        var quiet := route.crouched()
+        centered(pos-Vector2(0,3),("C  " if not touch else "")+("Sneak  ✓" if quiet else "Sneak  ○"),MINT if quiet else PAPER,14)
+        centered(pos+Vector2(0,15),"Loose ground" if route.watch.gravel else "Soft ground",GOLD,11)
     if touch or finger>=0:
         var pad := origin if finger>=0 else Vector2(59,bottom-58)
         draw_circle(pad,36,Color("10213591"))

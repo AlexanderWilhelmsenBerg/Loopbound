@@ -59,6 +59,14 @@ func voices(role: int) -> void:
 func skills() -> void:
     var j := Route.Journey.new()
     var training := Route.Lessons.book
+    var camp: Dictionary = j.areas[Route.Watch.CAMP]
+    check("scout" in camp.watch and camp.watch.size()>=6,"A perimeter patrol and five sentries")
+    for id in camp.watch:
+        var rule: Dictionary = camp.watch[id]
+        check(rule.range>=88 and rule.range<=240,"Guard sight distance "+id)
+        if id=="scout": continue
+        check(id in camp.workers and not rule.directions.is_empty(),"Guard post and rotation "+id)
+        for facing in rule.directions: check(facing==int(facing) and int(facing) in range(8),"Eight-way facing for "+id)
     check(training.forks.size()==Route.Lessons.FORKS and training.animals.size()==3,"One sign for every fork and three quarry cards")
     var ids := []
     var routes := []
@@ -68,9 +76,9 @@ func skills() -> void:
         for exit in animal.path: check(exit==0 or exit==1 or exit==2,"Trail leads to a visible exit")
         ids.append(animal.id)
         routes.append(animal.path)
-    for id in ["sword","tracking","magic_sense","parry"]:
+    for id in ["sword","tracking","magic_sense","parry","sneaking"]:
         var course: Dictionary = training.courses[id]
-        check(course.has_all(["name","fee","guide"]) and course.fee>0 and (id=="tracking" or course.has("action")),"Playable training for "+id)
+        check(course.has_all(["name","fee","guide"]) and course.fee>0 and (id in ["tracking","sneaking"] or course.has("action")),"Playable training for "+id)
     var stone := Route.Amulet.book
     for site in stone.contacts:
         var entry: Dictionary = stone.contacts[site]
@@ -78,7 +86,7 @@ func skills() -> void:
         check(entry.has("note") or entry.has_all(["ending","last"]),"Conversation outcome at "+site)
     for site in stone.readings:
         check(j.regions.has(site) and stone.readings[site].has_all(["title","note"]),"Pulse at "+site)
-    var limits := {"sword":12,"tracking":4,"fungi":4,"magic_sense":4,"parry":24,"hunting":12}
+    var limits := {"sword":12,"tracking":4,"fungi":4,"magic_sense":4,"parry":24,"hunting":12,"sneaking":12}
     var l := j.learning
     for id in limits:
         var skill := l.skill(id)
