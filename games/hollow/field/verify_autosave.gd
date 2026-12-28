@@ -289,6 +289,31 @@ func moved_furniture() -> void:
     check(resumed.journey.day.minutes==97. and resumed.journey.learning.fungi==3,"Keep the clock and recognition")
     DirAccess.remove_absolute(save.slot(save.generation))
 
+func quarry_return() -> void:
+    var store := Save.new(prefix+"-quarry")
+    for role in 2:
+        var r := Route.new()
+        r.journey = Route.Journey.new(role)
+        r.travel("village_bellhollow")
+        r.travel("slate_quarry")
+        r.journey.clasp = Route.SPAWN
+        r.journey.day.bind_amulet()
+        r.discoveries = {"wear_amulet":true,"scroll_transmutation_lead":true,"scroll_transmutation_visit":true}
+        # Build 41 allowed boots on top of the scale. A newer save can
+        # deliberately be off the old path, high up on the west shelf.
+        var feet := Vector2(441,313)*1.5 if role==0 else Vector2(150,138)*1.5
+        r.arrive(feet,0)
+        check(r.can_stand(feet,false)==(role==1),"Fixture on the scale or on a clear ledge")
+        var resumed := Route.new()
+        check(store.store_game(r,"",Vector2.INF,false,0,[]) and store.load_game(resumed),"Continue in the quarry")
+        check(resumed.can_stand(resumed.point,false) and resumed.point.distance_to(feet)<45,"Keep valid feet or step off the furniture")
+        if role==1: check(resumed.point==feet,"Keep the exact off-road position")
+        check(resumed.retrace() and resumed.journey.area=="village_bellhollow" and resumed.point==r.journey.sites.quarry_road,"Restore return road from visited places")
+        check(resumed.near()=="road/slate_quarry" and not resumed.revisit("old_mill"),"Open road back, unknown areas hidden")
+        resumed.rewind()
+        check(not resumed.revisit("slate_quarry"),"Rewind closes later roads")
+    for i in 2: DirAccess.remove_absolute(store.slot(store.generation-i))
+
 func village_memory() -> void:
     var store := Save.new(prefix+"-village")
     var r := Route.new()
@@ -542,6 +567,7 @@ func camp_watch() -> void:
     for i in 2: DirAccess.remove_absolute(store.slot(store.generation-i))
 
 func run() -> void:
+    quarry_return()
     camp_watch()
     glade_hunt()
     field_lessons()

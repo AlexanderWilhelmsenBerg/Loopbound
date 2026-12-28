@@ -10,18 +10,19 @@ var start := Vector2.INF
 var leg := PackedVector2Array()
 var bearing := Vector2.ZERO
 
-func build(ground: Image) -> void:
+func build(ground: Image, spacing := CELL) -> void:
     footing = Callable()
     terrain = ground
     goal = Vector2.INF
     grid.clear()
     if not terrain: return
-    configure(Rect2i(Vector2i.ZERO,Vector2i(terrain.get_size()/CELL)))
+    configure(Rect2i(Vector2i.ZERO,Vector2i(terrain.get_size()/spacing)),spacing)
     var bounds := Rect2i(Vector2i.ZERO,terrain.get_size())
     # Sample the cell edges too. A diagonal bank can pass between two
     # walkable centres, leaving a false shortcut in the compass graph.
-    var edges := [Vector2i(5,0),Vector2i(-5,0),Vector2i(0,5),Vector2i(0,-5),
-        Vector2i(5,5),Vector2i(-5,5),Vector2i(-5,-5),Vector2i(5,-5)]
+    var d := floori(spacing*.5)
+    var edges := [Vector2i(d,0),Vector2i(-d,0),Vector2i(0,d),Vector2i(0,-d),
+        Vector2i(d,d),Vector2i(-d,d),Vector2i(-d,-d),Vector2i(d,-d)]
     for y in grid.region.size.y:
         for x in grid.region.size.x:
             var cell := Vector2i(x,y)
@@ -37,16 +38,16 @@ func build(ground: Image) -> void:
             if grid.is_point_solid(cell): continue
             # A short detour in the middle of the lane beats brushing against
             # a solid corner. The ford and narrow side paths stay available.
-            for offset in [Vector2i(10,0),Vector2i(-10,0),Vector2i(0,10),Vector2i(0,-10)]:
+            for offset in [Vector2i(spacing,0),Vector2i(-spacing,0),Vector2i(0,spacing),Vector2i(0,-spacing)]:
                 var sample: Vector2i = p+offset
                 if not bounds.has_point(sample) or terrain.get_pixelv(sample).r<.5:
                     grid.set_point_weight_scale(cell,4.0)
                     break
 
-func configure(region: Rect2i) -> void:
+func configure(region: Rect2i, spacing := CELL) -> void:
     grid.region = region
-    grid.cell_size = Vector2.ONE*CELL
-    grid.offset = Vector2.ONE*CELL*.5
+    grid.cell_size = Vector2.ONE*spacing
+    grid.offset = grid.cell_size*.5
     grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
     grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
     grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
@@ -65,7 +66,7 @@ func build_region(rect: Rect2i, allowed: Callable) -> void:
                 grid.set_point_solid(cell)
 
 func nearest(p: Vector2) -> Vector2i:
-    var pos := Vector2i(p/CELL)
+    var pos := Vector2i(p/grid.cell_size)
     var best := pos
     var distance := INF
     for y in range(-2,3):
@@ -87,6 +88,11 @@ func update(from: Vector2,to: Vector2) -> Vector2:
     var b := nearest(to)
     if not grid.is_in_boundsv(a) or not grid.is_in_boundsv(b): return to
     leg = grid.get_point_path(a,b)
+    if leg.is_empty() and grid.cell_size.x<CELL and not grid.is_point_solid(b):
+        # A narrow lip may fit the hero but separate a few conservative
+        # compass cells. Approach the lip from the connected goal side.
+        leg = grid.get_point_path(b,a,true)
+        leg.reverse()
     # Follow consecutive waypoints. A later leg can be visible through a
     # gap across a hairpin while the turn itself is still behind a wall.
     bearing = leg[1] if leg.size()>1 else goal

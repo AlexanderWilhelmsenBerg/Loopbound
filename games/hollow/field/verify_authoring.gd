@@ -259,7 +259,30 @@ func journey_home(role: int, clear: bool) -> void:
     check("crows" in Dialogue.lines(j,"seeds")[0][1],"Connect a remembered basket story to the clue")
     game.free()
 
+func roads() -> void:
+    var j := Route.Journey.new()
+    for id in j.areas:
+        var area: Dictionary = j.areas[id]
+        if id!="orchard_row":
+            var via: String = area.get("return_via","")
+            var linked := false
+            for quest in j.quests.values():
+                for step in quest.steps:
+                    if step.site==via and step.get("to")==id: linked = true
+            check(linked and j.regions.get(via)!=id,"Return road matches an outward journey to "+id)
+        if area.has("size") or id==j.HOLLOW: continue
+        check(not area.get("walkable",[]).is_empty(),"Missing open ground in "+id)
+        for row in area.walkable+area.solids:
+            var points := PackedVector2Array()
+            check(row.size()>=6 and row.size()%2==0,"Coordinate pairs in "+id)
+            for i in range(0,row.size()-1,2):
+                var p := Vector2(row[i],row[i+1])
+                check(p==p.clamp(Vector2.ZERO,j.MAP_SIZE/3.),"Outline within "+id)
+                points.append(p)
+            check(not Geometry2D.triangulate_polygon(points).is_empty(),"Invalid outline in "+id+" at "+str(points[0]))
+
 func run() -> void:
+    roads()
     graph_progression()
     skills()
     village()

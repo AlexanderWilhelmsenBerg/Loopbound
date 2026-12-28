@@ -41,8 +41,9 @@ var tracked := "orchard"
 var logbook: Array[Dictionary] = []
 var sites := {}
 var regions := {}
-var paths: Array[Vector4] = []
-var radii: Array[float] = []
+const Footing := preload("res://field/footing.gd")
+var floor_mask: Image
+var roads_home := {}
 
 func _init(role := 0) -> void:
     player = role
@@ -99,13 +100,31 @@ func spot(site: String) -> Vector2:
         return streets.poses[site].at
     return sites[site]
 
+# Use the original road on the way out, and the arrival gate on the way
+# back. The visited list belongs to this life and is already saved.
+func back_area() -> String:
+    var parent: String = regions.get(areas[area].get("return_via",""),"")
+    if parent in visited: return parent
+    if area=="orchard_row" and HOLLOW in visited: return HOLLOW
+    return ""
+
+func connect_roads() -> void:
+    roads_home.clear()
+    var here: Dictionary = areas[area]
+    if here.has("return_via") and back_area()!="":
+        roads_home[back_area()] = location(area,here.get("exit",here.spawn))
+    for other in visited:
+        var via: String = areas[other].get("return_via","")
+        # The west gate keeps its own replay, including the companion.
+        if regions.get(via)==area and via!="pass": roads_home[other] = sites[via]
+
 func enter(key: String) -> Vector2:
     area = key
     if not key in visited:
         visited.append(key)
+    connect_roads()
+    floor_mask = null
     horseshoes.clear()
-    paths.clear()
-    radii.clear()
     terrain_mask = null
     ground = null
     heights = null
@@ -127,10 +146,9 @@ func enter(key: String) -> Vector2:
             horseshoes[id] = shoe_marks(areas[key].roads,sites[span[0]],sites[span[1]])
         guide.build(ground)
         return location(key,areas[key].spawn)
-    for road in areas[key].roads:
-        for i in range(1,road.size()-2,2):
-            paths.append(Vector4(road[i],road[i+1],road[i+2],road[i+3])*3)
-            radii.append(road[0]*3.0)
+    if areas[key].has("walkable"):
+        floor_mask = Footing.bake(key,areas[key],Vector2i(extent))
+        guide.build(floor_mask,5)
     return location(key,areas[key].spawn)
 
 func elevation_at(heel: Vector2) -> float:
@@ -230,14 +248,7 @@ func on_path(p: Vector2) -> bool:
         var xy := Vector2i(p.round())
         return xy.x>=0 and xy.y>=0 and xy.x<ground.get_width() and xy.y<ground.get_height() \
             and open_trail(p) and ground.get_pixelv(xy).r>.5
-    # Widths already include the heel margin. Constrain the feet, leaving
-    # room for the rest of the sprite to extend over a bank or foliage.
-    for i in paths.size():
-        var line := paths[i]
-        var foot := Geometry2D.get_closest_point_to_segment(p,Vector2(line.x,line.y),Vector2(line.z,line.w))
-        if foot.distance_squared_to(p)<=radii[i]*radii[i]:
-            return true
-    return false
+    return floor_mask!=null and Rect2(Vector2.ZERO,extent).has_point(p) and floor_mask.get_pixelv(Vector2i(p)).r>.5
 
 func has_all(ids: Array) -> bool:
     for id in ids:

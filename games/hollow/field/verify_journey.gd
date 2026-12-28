@@ -95,11 +95,60 @@ func forest_path() -> void:
             r.tick(.05,Vector2.ZERO,false)
         check("bound_wound" in j.facts,"Tend the wound at the yew")
 
+# Sample all open ground at one map unit, not just the two quest pins.
+# A disconnected shelf can trap a save even when both objectives pass.
+func check_floor(r: Route) -> void:
+    var j := r.journey
+    var open := {}
+    for y in 240:
+        for x in 360:
+            var pos := Vector2i(x,y)
+            if r.can_stand(Vector2(pos)*3,false): open[pos] = true
+    var total := open.size()
+    var queue: Array[Vector2i] = [Vector2i(r.point/3)]
+    open.erase(queue[0])
+    var at := 0
+    while at<queue.size():
+        var pos := queue[at]
+        for dir in [Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT]:
+            if open.erase(pos+dir): queue.append(pos+dir)
+        at+=1
+    print("Open ground ",j.area," ",total," samples, isolated ",open.size())
+    check(open.is_empty(),"Disconnected ground in "+j.area+str(open.keys().slice(0,3)))
+    for site in j.areas[j.area].sites:
+        var path := j.guide.grid.get_id_path(j.guide.nearest(r.point),j.guide.nearest(j.sites[site]))
+        check(not path.is_empty(),"Guide to "+site)
+    if j.area=="ridge_beacon":
+        var lip := Vector2(642.5,112.5)
+        var bearing := j.guide.update(lip,j.sites.beacon)
+        check(r.can_stand(lip,false) and j.guide.leg.size()>1 and j.guide.clear_step(lip,lip.direction_to(bearing)),"Guide around the Beacon lip")
+    if j.area!="slate_quarry": return
+    check(total>=18000,"Keep the work yard and upper quarry open")
+    for rock in [Vector2(73,113),Vector2(166,103),Vector2(191,165),Vector2(218,157),Vector2(290,119),Vector2(178,79)]:
+        check(not r.can_stand(rock*3,false),"Solid quarry pile, marker, scale, bench or cliff at "+str(rock))
+    # Check the actual movement collision along the compass route both ways.
+    var grid := j.guide.grid
+    var start := r.point
+    for shelf in [Vector2(275,153),Vector2(61,65),Vector2(213,40),Vector2(272,60),Vector2(300,22)]:
+        var leg := grid.get_point_path(j.guide.nearest(start),j.guide.nearest(shelf*3))
+        check(not leg.is_empty(),"Guide to upper quarry "+str(shelf))
+        for direction in 2:
+            for p in leg:
+                r.move(p-r.point)
+                if r.point.distance_to(p)>1.:
+                    check(false,"Blocked quarry turn at "+str(p))
+                    r.arrive(start,0)
+                    return
+            leg.reverse()
+        check(r.point.distance_to(start)<12.,"Walk back from "+str(shelf))
+    r.arrive(start,0)
+
 func maps() -> void:
     var r := Route.new()
     var j := r.journey
     for area in j.areas:
         r.travel(area)
+        if j.floor_mask: check_floor(r)
         if not r.in_hollow():
             check(ResourceLoader.exists("res://field/places/"+area+(".png" if area=="wizard_tower_inner" else ".webp")),"Missing terrain "+area)
             if area=="orchard_row":
@@ -169,6 +218,7 @@ func finish(r: Route, id: String, until := "") -> bool:
         check(not note.is_empty() and step.id in j.facts and j.known(id),"No result for "+step.id+" "+note)
         if step.has("to"):
             check(j.area==step.to and r.can_stand(r.point,false),"Arrival after "+step.id)
+            check(j.back_area()!="" and r.near()=="road/"+j.back_area(),"Return immediately after "+step.id)
         if errors: return false
         count+=1
     check(j.current(id).is_empty(),"Unfinished "+id)
@@ -257,6 +307,26 @@ func controls() -> void:
     touch.position = book.position+book.BUTTON.get_center()
     field._unhandled_input(touch)
     check(not field.hud.journal and "scroll_life_trial" in r.discoveries,"Retry by touch")
+    # Places selects the current page. The home road is immediately usable
+    # even when the player has more visited areas than fit on one page.
+    for area in r.journey.areas:
+        if area!="slate_quarry" and area not in r.journey.visited: r.journey.visited.append(area)
+    r.travel("slate_quarry")
+    r.arrive(r.journey.sites.bench,0)
+    field.refresh()
+    touch.position = Vector2(viewport.x-31,31)
+    field._unhandled_input(touch)
+    touch.position = book.position+Vector2(146,16)
+    field._unhandled_input(touch)
+    check(book.tab==1 and book.index>=book.ROWS and book.items[book.index]=="slate_quarry","Current quarry on a later Places page")
+    touch.position = book.position+book.BUTTON.get_center()
+    field._unhandled_input(touch)
+    check(not field.hud.journal and r.journey.area=="village_bellhollow" and r.near()=="road/slate_quarry","Touch return to the quarry road")
+    touch.position = viewport-Vector2(48,50)
+    field._unhandled_input(touch)
+    check(r.journey.area=="slate_quarry","Repeat the outward journey without restarting the quest")
+    field._unhandled_input(touch)
+    check(r.journey.area=="village_bellhollow","Touch A at the mine entrance")
     field.free()
 
 func shared_speakers() -> void:
@@ -311,6 +381,22 @@ func play() -> void:
     var j := r.journey
     check(j.target().is_empty() and j.entries().size()==15 and j.visited.size()==j.areas.size(),"Finish all quests and visits")
     check(count+4==j.logbook.size() and "rescued" in j.facts,"Each discovery logged just once")
+    var before := j.logbook.size()
+    for area in j.areas:
+        r.travel(area)
+        var parent := j.back_area()
+        check(parent in j.visited and parent!=area and parent in j.roads_home,"Known way back from "+area)
+        if parent not in j.roads_home: continue
+        var gate: Vector2 = j.roads_home[parent]
+        check(r.can_stand(gate,false),"Exit on open ground in "+area)
+        r.arrive(gate,0)
+        var fee := j.day.price("revisit")
+        var start := j.day.minutes
+        check(r.near()=="road/"+parent and r.price(r.near())==fee,"Exit offered in "+area)
+        r.interact()
+        check(j.area==parent and r.can_stand(r.point,false),"Return from "+area+" to "+parent)
+        check(j.day.minutes==start+fee and j.logbook.size()==before,"One travel fee, no quest reward from "+area)
+    print("Return roads tested: ",j.areas.size())
 
 func wren_story() -> void:
     var field := Field.instantiate() as FieldGame

@@ -523,6 +523,23 @@ func draw_trail() -> void:
         flame(village.hearth,.64)
 
 func draw_leads() -> void:
+    var book := route.journey
+    for area in book.roads_home:
+        var gate: Vector2 = book.roads_home[area]
+        if not lighting.bounds.grow(60).has_point(gate) or not book.open_trail(gate): continue
+        # Keep the road sign above a hero standing directly on the exit.
+        var center := gate.round()-Vector2(0,61)
+        var edge := Color("211626")
+        var brass := Color("f4ce79")
+        draw_circle(center,13,edge)
+        draw_circle(center,11,brass)
+        draw_circle(center,9,Color("19454b"))
+        var side := -1 if area==book.back_area() else 1
+        draw_rect(Rect2(center-Vector2(5,1),Vector2(11,3)),brass)
+        for n in 4:
+            for y in [-1,1]:
+                draw_rect(Rect2(center+Vector2((4-n)*side-1,n*y-1),Vector2(3,3)),brass)
+        draw_colored_polygon(PackedVector2Array([center+Vector2(-4,12),center+Vector2(4,12),center+Vector2(0,17)]),brass)
     for site in route.journey.offers(true):
         if site in Route.SITES: continue
         var p := route.journey.spot(site)

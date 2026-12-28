@@ -109,7 +109,9 @@ func confirm() -> void:
         if route.journey.current(items[index]).is_empty(): return
         route.journey.tracked = items[index]
     elif tab==1:
-        if not route.revisit(items[index]): return
+        if items[index]==route.journey.area:
+            if not route.retrace(): return
+        elif not route.revisit(items[index]): return
     elif tab==3:
         if route.action=="" and Route.Lessons.eligible(route.journey,items[index]): train.emit(items[index])
         return
@@ -280,7 +282,7 @@ func draw_map_marks(area: String, here: bool) -> void:
     if not goal.is_empty() and j.aim_area(goal)==area:
         var destination := j.spot(goal.site)
         marks[goal.site] = destination
-        if here and j.ground and route.point.distance_to(destination)>47:
+        if here and (j.ground or j.floor_mask) and route.point.distance_to(destination)>47:
             j.guide.update(route.point,destination)
             for i in range(0,j.guide.leg.size(),4):
                 var waypoint := j.guide.leg[i]
@@ -289,6 +291,13 @@ func draw_map_marks(area: String, here: bool) -> void:
                 draw_circle(dot,1.2,INK)
                 draw_circle(dot,.75,GOLD)
     if here:
+        for road in j.roads_home:
+            var gate: Vector2 = j.roads_home[road]
+            if not world.has_point(gate) or not j.open_trail(gate): continue
+            var exit_pos := (frame.position+(gate-world.position)/world.size*frame.size).round()
+            draw_circle(exit_pos,5,INK)
+            draw_circle(exit_pos,4,GREEN)
+            draw_polyline(PackedVector2Array([exit_pos+Vector2(1,-2),exit_pos+Vector2(-2,0),exit_pos+Vector2(1,2)]),GOLD,1.5)
         for site in j.offers(true):
             var at := j.spot(site)
             if j.open_trail(at): marks[site] = at
@@ -537,7 +546,15 @@ func _draw() -> void:
             if reveal<1.0: draw_rect(Rect2(345+206*reveal,98,206*(1.-reveal),124),Color("533927"))
         var here: bool = item==j.area
         draw_map_marks(item,here)
-        button("You are here" if here else ("Finish the action" if route.action!="" else "Travel   15 min"),not here and route.action=="")
+        var back := j.back_area()
+        var fee := j.day.price("revisit")
+        if route.action!="":
+            button("Finish the action",false)
+        elif here and back!="":
+            label = "RETURN ROAD   ·   %d MIN"%fee
+            button("Back to "+j.areas[back].name,true)
+        elif here: button("You are here",false)
+        else: button("Travel   %d min"%fee,true)
     elif tab==3:
         label = "%s    •    %d / %d" % [j.learning.rank(item,j.facts),j.learning.score(item,j.facts),j.learning.limit(item)]
         skill_page(item)

@@ -285,7 +285,8 @@ godot --path games/hollow --script "$PWD/art-source/hollow/field/preview-stockad
 Press **J** or **M**, or tap the book. Switch tabs with **Left / Right**, choose an entry with **Up / Down** and press **E** to confirm. On touch, tap the tabs, rows, page links and green button. Close with **Esc** or the wax seal.
 
 - **Quests** shows the next objective, its location and the last clue. Follow one to put a direction arrow on the field. A check mark means the quest is complete.
-- **Places** records each area on arrival. The red dot marks Kestrel and gold diamonds mark leads. The Hollow shows a local view. Select a previous stop and choose **Travel** to return. For instance, use Places to revisit Forest Path after learning quiet footwork in Bellhollow. Travel is suspended during an interaction.
+- **Places** opens on the current area. Choose **Back to …** to return from anywhere in the area, even if the return destination is on another page. Other discovered stops still offer **Travel**. In the field, approach a gold-ringed arrow and press **A** on touch or controller, or **E** on a keyboard. A left arrow leads back, a right arrow reopens a road you have already used. Both ways cost 15 game minutes. Finish any active interaction first. The red dot marks your hero and gold diamonds mark leads.
+- **Slate Quarry** opens onto the southwest mine entrance. Head north past the spoil heap, follow the ramps to the upper ledges or explore the work yard. After reading the marker, return to Bellhollow at the mine or through Places. Find the flake in the Hollow, then return through Places or follow the road in Smiths’ Row. Cut the sample at the covered workbench east of the scales.
 - **Skills** records the three disciplines and shows illustrated advice for the next lesson.
 - **Notes** keeps discoveries in reverse order. The six scroll trials ask you to choose a method from the evidence. A failed attempt explains what went wrong and lets you try again.
 

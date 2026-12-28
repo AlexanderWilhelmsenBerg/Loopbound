@@ -110,10 +110,21 @@ func combat_center() -> Vector2:
     return BOAR if duel.foe==Duel.BOAR else Vector2(450,947)
 
 func revisit(area: String) -> bool:
-    if not action.is_empty() or area==journey.area or area not in journey.visited:
+    if not action.is_empty() or duel or area==journey.area or area not in journey.visited:
         return false
     if not journey.day.spend(journey.day.price("revisit")): return false
     travel(area)
+    return true
+
+func retrace() -> bool:
+    var destination := journey.back_area()
+    if destination.is_empty(): return false
+    var via: String = journey.areas[journey.area].get("return_via","")
+    if not revisit(destination): return false
+    # Leave through the same gate in town or on the forest road. The
+    # guarded camp and sentry crossing use their safe arrival points.
+    if via!="" and not watch and not in_hollow() and can_stand(journey.sites[via],false):
+        arrive(journey.sites[via],0)
     return true
 
 func search_duration() -> float:
@@ -470,8 +481,10 @@ func near() -> String:
     if closest.is_empty() and journey.area=="forest_path":
         for id in Grove.FOREST_BEDS:
             if point.distance_to(Grove.forest_bed(id))<FOREST_REACH: return id
-    if not closest.is_empty() or not in_hollow():
-        return closest
+    if not closest.is_empty(): return closest
+    for area in journey.roads_home:
+        if point.distance_to(journey.roads_home[area])<SITE_REACH: return "road/"+area
+    if not in_hollow(): return ""
     if Lessons.ready(journey) and point.distance_to(Lessons.MOUTH)<44.: return "hazel"
     if not journey.visited.is_empty():
         if point.distance_to(PATCH)<CAMP_REACH: return "camp_caps"
@@ -487,6 +500,9 @@ func near() -> String:
     return ""
 
 func verb(id: String) -> String:
+    if id.begins_with("road/"):
+        var to := id.trim_prefix("road/")
+        return ("Back to " if to==journey.back_area() else "Travel to ")+journey.areas[to].name
     if id=="toren": return "Talk to Toren"
     if id=="hazel": return "Follow the animal tracks"
     if id=="pass": return "Take the forest road" if "sentry_defeated" in discoveries else pass_step().verb
@@ -578,6 +594,7 @@ func complete_step(step: Dictionary) -> String:
     return step.note
 
 func price(site: String) -> int:
+    if site.begins_with("road/"): return journey.day.price("revisit")
     if site=="toren":
         var m := journey.learning.memory
         return Lessons.STUDY if "toren" not in m or ("quarry_seen" in m and "toren_master" not in m) else 0
@@ -647,6 +664,11 @@ func start_task(site: String, step := {}) -> String:
 func interact(answer := -1) -> String:
     var id := near()
     if id.is_empty() or not action.is_empty() or not journey.day.ending.is_empty():
+        return ""
+    if id.begins_with("road/"):
+        var to := id.trim_prefix("road/")
+        if to==journey.back_area(): retrace()
+        else: revisit(to)
         return ""
     if id=="toren": return Lessons.talk(journey)
     if id=="hazel": return ""

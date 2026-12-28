@@ -1,5 +1,11 @@
 # The price of a second chance
 
+## Roads home and open ground
+
+Agent 40 owns this cross-lane change. Every area reached through play must have a visible, repeatable walking exit and a direct return in Places. A road may connect only places visited in this life. Keep the ordinary time charge and the existing sentry, patrol, companion and trail rules. Do not award quest credit for retracing a road. Preserve legal feet on Continue and recover older positions that now hit a solid object.
+
+In the nine illustrated areas, boots can leave the road to explore actual ground. Keep cliff faces, water, tree trunks, workshop furniture and buildings solid. Agent 50 checks both leads, a saved quarry visit, a return for the cut, the world placement guide, movement on every area and touch access when Places spans several pages.
+
 ## Forest Path and practice across lives
 
 Agent 40 owns the cross-lane update. Agent 50 checks saves, touch lessons, first discovery, capped training, reachable tasks and placement. Each skill should take at least four loops from a fresh start. Keep the clock, existing mastery, teacher gates and route discoveries. Share each skill’s per-life allowance across field work, drills and automatic practice. New evidence can still be recorded after training stops. Keep the allowance through Continue and renew it at the clasp.

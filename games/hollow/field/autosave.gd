@@ -111,18 +111,11 @@ func load_game(r: Route) -> bool:
 # the navigation grid is built from the ungated walking mask.
 static func resume_point(r: Route, saved: Vector2) -> Vector2:
     var j := r.journey
-    if j.area=="forest_path" and not r.can_stand(saved,false):
-        # Old bends and the cart shelf moved. Snap to the closest clear segment.
-        var nearest := r.point
-        for line in j.paths:
-            var foot := Geometry2D.get_closest_point_to_segment(saved,Vector2(line.x,line.y),Vector2(line.z,line.w))
-            if foot.distance_squared_to(saved)<nearest.distance_squared_to(saved): nearest = foot
-        return nearest
-    if not j.ground or r.can_stand(saved,false): return saved
+    if (not j.ground and not j.floor_mask) or r.can_stand(saved,false): return saved
     var grid := j.guide.grid
     var best := r.point # Arrival point if there is no clear ground nearby.
     var distance := INF
-    var centre := Vector2i(saved/j.guide.CELL)
+    var centre := Vector2i(saved/grid.cell_size)
     for y in range(-10,11):
         for x in range(-10,11):
             var cell := centre+Vector2i(x,y)
@@ -218,7 +211,7 @@ func restore(r: Route, data: Dictionary) -> bool:
     var legacy_camp: bool = data.area==Route.Watch.CAMP and Route.Watch.STATE not in j.facts
     r.travel(data.area)
     var entry := resume_point(r,data.point)
-    if j.area=="forest_path" and not pending.is_empty() and entry.distance_to(j.sites[pending.site])>=Route.SITE_REACH:
+    if j.floor_mask and not pending.is_empty() and entry.distance_to(j.sites[pending.site])>=Route.SITE_REACH:
         entry = j.sites[pending.site]
     var relocated := false
     if legacy_camp and r.watch:

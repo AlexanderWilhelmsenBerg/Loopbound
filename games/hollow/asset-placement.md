@@ -95,6 +95,14 @@ $output = (Resolve-Path art-previews/hollow/field/placement).Path
 godot --path games/hollow --resolution 640x360 --script $preview -- $output
 ```
 
+### Walking surfaces and return roads
+
+Add `return_via` on each destination in [areas.json](field/areas.json). It names the original departure site in its parent area, matching the quest's travel step. The return marker defaults to the arrival point. Set `exit` only to move it along an entrance path within reach of the spawn. Confirm both directions with touch controls visible. Keep intersections clear of competing quests. A return must never reveal an area the player has yet to visit. The sentry crossing keeps its own replay rules.
+
+The nine small painted areas use the same 360 × 240 coordinates for sites, roads and the outlines in `walkable` and `solids`. Each outline is a closed ring of alternating x and y values. Omit a repeated last vertex. Overlap adjoining terraces at stairs, landings and traversable slopes. Leave a gap on opposite sides of a cliff. Include open yards, grass and decks. Subtract rocks, furniture, building bases, water, walls and the base of large machinery. [Footing](field/footing.gd) rasterises one single-channel image on arrival and removes the live tree trunks. The compass uses a five-pixel grid over that surface. The road lines still reserve space for traffic and props. The larger districts use their authored masks as before.
+
+Run `verify_authoring.gd` to check polygon and road references. Run `verify_journey.gd` for the flood from each entry, quarry movement in both directions, the Places button and every return journey. `verify_world.gd` also checks open water on illustrated maps. `verify_autosave.gd` covers continuing from the former scale position and a legal upper shelf. Check the exit from the yard and the distant edges of the map with both touch and keyboard controls.
+
 ### Forest Path
 
 The painted plate and its journal thumbnail use the same [image](field/places/forest_path.webp). In [areas.json](field/areas.json) the map spans 360 × 240 units, with three field pixels per unit. Keep the first two roads on the continuous ochre lanes. The other branches lead to the alder glade, cart, meadow and split yew. Trace the centre and both sides of each bend before placing a new prop. Check boot positions against the actual stone shelves. A cart trail must stay on passable ground from the fork to its last clue.

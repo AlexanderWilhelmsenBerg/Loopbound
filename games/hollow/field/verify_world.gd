@@ -278,9 +278,8 @@ func planting(area: String) -> void:
             var bed := Grove.forest_bed(id)
             check(caps.get(Vector2i(bed))=="study-moss","Moss beneath "+id)
             var found := false
-            for line in r.journey.paths:
-                var foot := Geometry2D.get_closest_point_to_segment(bed,Vector2(line.x,line.y),Vector2(line.z,line.w))
-                if foot.distance_to(bed)>=r.FOREST_REACH: continue
+            for n in 16:
+                var foot := bed+Vector2.from_angle(TAU*n/16.)*(r.FOREST_REACH-2.)
                 r.arrive(foot,0)
                 if r.can_stand(foot,false) and r.near()==id and r.choice(id): found = true
             check(found,"Study from a clear path beside "+id)
@@ -348,6 +347,14 @@ func field_positions(area: String) -> void:
     for pos in Grove.COPPICE.get(area,[]):
         var trunk := Vector2(pos[0],pos[1])
         check(off_road(area,trunk,Vector2(12,5)),"Coppice in path"+label+str(trunk))
+    if j.floor_mask and field.land.rivers.currents:
+        var water := field.land.rivers.currents
+        for y in range(0,water.get_height(),2):
+            for x in range(0,water.get_width(),2):
+                var pixel := water.get_pixel(x,y)
+                if pixel.r+pixel.g>.05 and r.can_stand(Vector2(x,y),false):
+                    check(false,"Walkable open water"+label+str(Vector2(x,y)))
+                    return
     print("Placement ",area," | sites ",j.areas[area].sites.size()," | people ",occupied.size(),
         " | scenery ",field.stage.scenery.props.size() if field.stage else 0)
 
