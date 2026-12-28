@@ -4,6 +4,7 @@ extends Node2D
 ## clumps are scenery and use the same Mycology recognition stages.
 ## Each row is root x/y and offset x/y in ground pixels.
 const CAMP := [1663,1595,-29,7]
+const FOREST_BEDS := {"glade_caps":[229,140,18,11],"oak_caps":[937,312,-21,6]}
 const VERGES := {
     "amulet_hollow":[CAMP,[2507,1696,32,5],[1617,1851,-24,12],[1328,1378,23,12],
         [1956,1568,23,7],[3307,1214,-26,12],[1641,642,20,14],[1356,967,-23,11],
@@ -13,7 +14,7 @@ const VERGES := {
         [1044,610,20,12],[1285,809,-24,9],[1913,1178,25,12],[2400,844,-23,10],
         [2744,827,-22,12],[2980,705,22,12],[3421,529,-21,10],[3317,314,20,14]],
     "bandit_camp":[[195,897,24,11],[195,1183,25,10],[311,1286,-21,13],[203,561,22,12]],
-    "forest_path":[[175,669,-22,10],[475,604,21,14],[97,397,25,13],[789,493,-21,13],[925,365,23,11],[454,101,24,13]],
+    "forest_path":[FOREST_BEDS.glade_caps,FOREST_BEDS.oak_caps,[90,443,-23,8],[477,585,-21,10],[693,526,24,9],[451,112,24,13]],
     "charcoal_ring":[[191,656,23,12],[36,448,20,15],[272,177,20,10],[813,581,-24,11],[965,467,22,15]],
     "bell_relay":[[119,601,19,15],[424,653,22,11],[78,276,-23,10],[481,167,24,10]],
     "witch_clearing":[[302,632,-25,13],[728,661,22,13],[915,537,-24,9],[1023,398,-25,12],[85,345,21,12]],
@@ -29,7 +30,7 @@ const CAMP_SPOTS := CAMP_BED + Vector2(9, 4)
 
 const COPPICE := {
     "amulet_hollow":[[2194,1808],[1617,1851],[1328,1378],[1956,1568],[3307,1214],[1641,642],[1356,967],[1663,1595],[1810,2139],[2847,1490],[2507,1696]],
-    "forest_path":[[175,669],[475,604],[97,397],[789,493],[925,365],[454,101]],
+    "forest_path":[[229,140],[937,312],[90,443],[477,585],[693,526],[451,112]],
     "charcoal_ring":[[191,656],[36,448],[272,177],[813,581],[965,467]],
     "bell_relay":[[119,601],[424,653],[78,276],[481,167]],
     "witch_clearing":[[302,632],[728,661],[915,537],[1023,398],[85,345]],
@@ -38,11 +39,16 @@ const COPPICE := {
     "ridge_beacon":[[47,476],[370,641],[784,583]]
 }
 
+static func forest_bed(id: String) -> Vector2:
+    var row: Array = FOREST_BEDS[id]
+    return Vector2(row[0]+row[2],row[1]+row[3])
+
 static func detail(key: String,props: Array) -> void:
     var n := 0
     for p in VERGES.get(key,[]):
         var kind := "flycap" if n%3 else "chanterelle"
         if key=="amulet_hollow" and p==CAMP: kind = "study-moss"
+        if key=="forest_path" and p in FOREST_BEDS.values(): kind = "study-moss"
         props.append([kind,p[0]+p[2],p[1]+p[3]])
         n+=1
     for p in COPPICE.get(key,[]):

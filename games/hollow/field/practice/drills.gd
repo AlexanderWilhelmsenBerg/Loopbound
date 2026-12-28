@@ -12,6 +12,15 @@ const DARK := Color("11192c")
 static func wave(seconds: float, round_index: int) -> float:
     return cos(seconds*(2.55+round_index*.31))
 
+static func channel(index: int) -> float:
+    return [-.25*PI,.55*PI,-.85*PI][index]
+
+static func phase(state: Dictionary, t: float) -> float:
+    if state.id=="mana_control":
+        var angle: float = -PI*.5+t*(1.7+.25*state.round)
+        return wrapf(angle-channel(state.round),-PI,PI)
+    return wave(t,state.round)
+
 static func target(state: Dictionary) -> int:
     if state.id=="sneaking": return posmod(hash([state.seed,state.round]),3)
     return posmod(int(state.seed)+state.round*2,3)
@@ -19,7 +28,7 @@ static func target(state: Dictionary) -> int:
 static func good(state: Dictionary, t: float, choice: int) -> bool:
     if state.id=="sneaking": return choice==target(state) and planted(wave(t,state.round))
     if state.id=="tracking": return choice==target(state)
-    return absf(wave(t,state.round))<=.33
+    return absf(phase(state,t))<=.33
 
 static func planted(phase: float) -> bool:
     return absf(phase)<=.58
@@ -157,6 +166,27 @@ static func draw_blade(c: Node2D, role: int, t: float, offset: float, parry: boo
         c.draw_rect(Rect2(x-1,240,2,20),GOLD)
     c.draw_circle(Vector2(pos.x,252),7,DARK)
     c.draw_circle(Vector2(pos.x,252),5,MINT if absf(offset)<=.33 else PAPER)
+
+static func wheel(c: Node2D, role: int, t: float, offset: float, index: int) -> void:
+    var p := Vector2(320,160)
+    var gate := channel(index)
+    var angle := gate+offset
+    var blue := Color("53caff")
+    c.draw_circle(p,89,DARK)
+    for radius in [64,85]:
+        c.draw_arc(p,radius,0,TAU,72,Color("596985"),2)
+    for i in 12:
+        var axis := Vector2.from_angle(angle+TAU*i/12.)
+        c.draw_line(p+axis*45,p+axis*63,Color("465271"),3)
+    c.draw_arc(p,75,gate-.33,gate+.33,16,Color("86602b"),18)
+    for side in [-1,1]:
+        var axis := Vector2.from_angle(gate+side*.33)
+        c.draw_line(p+axis*61,p+axis*90,GOLD,4)
+    for i in range(12,-1,-1):
+        var at := (p+Vector2.from_angle(angle-.045*i)*75).round()
+        c.draw_circle(at,8.-.5*i,blue.darkened(.06*i))
+        if i==0: c.draw_circle(at,4,PAPER)
+    Glade.hero(c,role,p+Vector2(0,24+roundf(sin(t*2)*3)),4,false,t)
 
 static func pulse(c: Node2D, role: int, t: float, offset: float) -> void:
     var p := Vector2(320,169)

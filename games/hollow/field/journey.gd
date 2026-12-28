@@ -296,11 +296,12 @@ func clue(step: Dictionary) -> String:
     return ""
 
 func guide_step(step: Dictionary) -> Dictionary:
+    if step.get("id")=="bram" and "charcoal_sign" not in facts: return current("charcoal")
     var site := clue(step)
     if site.is_empty(): return step
     var hint: Dictionary = areas[HOLLOW].clues[site].duplicate()
     hint.site = site
-    hint.goal += " %s %d/%d." % [learning.skill("tracking").get_entity_name(),tracking(),learning.limit("tracking")]
+    hint.goal += " Signs %d/4." % tracking()
     return hint
 
 func target() -> Dictionary:
@@ -317,7 +318,7 @@ func instruction(step: Dictionary) -> String:
 func aim_area(step: Dictionary) -> String:
     return regions[step.site] if not step.is_empty() else area
 
-func offers() -> Dictionary:
+func offers(for_map := false) -> Dictionary:
     var result := {}
     if visited.is_empty():
         return result
@@ -328,6 +329,8 @@ func offers() -> Dictionary:
         if step.is_empty() or aim_area(step)!=area:
             continue
         if area==HOLLOW and not clue(step).is_empty(): continue
+        # Explorers can stumble across the courier, but map pins need evidence.
+        if for_map and step.id=="bram" and "charcoal_sign" not in facts: continue
         # First meetings have to be discovered in person. A prerequisite
         # can bring a second speaker to the same desk as a later objective.
         if result.has(step.site):
@@ -349,24 +352,36 @@ func offers() -> Dictionary:
     Life.opportunities(self,result)
     return result
 
-const BLADE_PER_LOOP := 2
+const Lessons := preload("res://field/practice/lessons.gd")
+
+# All sources share one allowance for the skill. Keep the original key for
+# swords so an update or Continue cannot pay out the same practice twice.
+func practice_left(id: String) -> int:
+    var key := "blade" if id=="sword" else "practice_"+id
+    return maxi(0,int(Lessons.book.per_loop[id])-int(exchanges.get(key,0)))
+
+func credit(id: String, amount: int) -> int:
+    var key := "blade" if id=="sword" else "practice_"+id
+    var earned := clampi(amount,0,practice_left(id))
+    if earned>0: exchanges[key] = int(exchanges.get(key,0))+earned
+    return earned
 
 func blade_remaining() -> int:
     var cap := learning.limit("sword") if "slash" in learning.memory else 8
-    return maxi(0,mini(cap-learning.sword,BLADE_PER_LOOP-int(exchanges.get("blade",0))))
+    return maxi(0,mini(cap-learning.sword,practice_left("sword")))
 
 func train_blade() -> bool:
     if blade_remaining()==0: return false
-    exchanges.blade = int(exchanges.get("blade",0))+1
-    learning.sword+=1
+    learning.sword+=credit("sword",1)
     learning.progress("sword",learning.sword)
     return true
 
 func witness(id: String, heading: String, note: String) -> void:
-    learning.witness(id,facts)
+    learning.witness(id,self)
     if not facts.has(id):
         if id=="shift": train_blade()
-        if id=="mill_done": learning.study_circuit()
+        if id=="mill_done": learning.study_circuit(self)
+        if id in ["charcoal_sign","bram"]: Lessons.read_cart(self,id)
         if id=="wear_amulet": day.bind_amulet()
         logbook.push_front({"id":id,"title":heading,"note":note,"place":areas[area].name})
     facts[id] = true

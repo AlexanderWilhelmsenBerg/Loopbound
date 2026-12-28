@@ -500,6 +500,7 @@ func draw_trail() -> void:
     var book := route.journey
     var data := book.facts
     Signs.pursuit(self,book,lighting.bounds.grow(10))
+    if book.area=="forest_path": Signs.cart_trail(self,book,lighting.bounds.grow(20))
     if book.area=="wizard_tower_inner":
         resident(Vector2(724,384),13)
         if "rescued" not in data:
@@ -522,7 +523,7 @@ func draw_trail() -> void:
         flame(village.hearth,.64)
 
 func draw_leads() -> void:
-    for site in route.journey.offers():
+    for site in route.journey.offers(true):
         if site in Route.SITES: continue
         var p := route.journey.spot(site)
         if not route.journey.open_trail(p): continue

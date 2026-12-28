@@ -64,7 +64,7 @@ func report(line: String) -> void:
     notice = 3.2
 
 func score(id: String, facts: Dictionary) -> int:
-    if id=="tracking": return tracking(facts)
+    if id=="tracking": return tracking(facts)+Lessons.trail_ranks(memory)
     if id=="sneaking": return Lessons.quiet(memory)
     if id=="fungi": return fungi
     if id=="magic_sense": return Amulet.sense(memory)
@@ -77,31 +77,32 @@ func mana() -> int:
     if Amulet.sense(memory)==0: return 0
     return 2+2*int(memory.get("mana_control",0))
 
-func study_circuit() -> void:
+func study_circuit(j: RefCounted) -> void:
     var rank := int(memory.get("mana_control",0))
-    if rank>=limit("mana_control"): return
+    if rank>=limit("mana_control") or j.credit("mana_control",1)==0: return
     memory.mana_control = rank+1
     if mana()>0: progress("mana_control",rank+1)
 
-func examine(id: String) -> void:
-    if id in memory: return
+func examine(id: String, j: RefCounted) -> void:
+    # A specimen seen after the limit can still teach on a later visit.
+    if id in memory or fungi>=limit("fungi") or j.credit("fungi",1)==0: return
     memory[id] = true
-    if fungi<limit("fungi"):
-        fungi+=1
-        progress("fungi",fungi)
+    fungi+=1
+    progress("fungi",fungi)
 
-func witness(id: String, facts: Dictionary) -> void:
+func witness(id: String, j: RefCounted) -> void:
+    var facts: Dictionary = j.facts
     if id in memory: return
     if id in CAPS:
-        examine(id)
+        examine(id,j)
     elif id in SIGNS:
         var before := tracking(facts)
         memory[id] = true
-        if tracking(facts)>before: progress("tracking",tracking(facts))
+        if tracking(facts)>before: progress("tracking",score("tracking",facts))
     elif id in WOODS or id in ["show_form","shift","slash","patrol","quiet_steps"]:
         memory[id] = true
         if id=="quiet_steps":
-            Lessons.teach_steps(memory,1)
+            Lessons.teach_steps(j,1)
             progress("sneaking",Lessons.quiet(memory))
         if id=="slash": report("Power Slash learned")
 

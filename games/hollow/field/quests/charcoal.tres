@@ -44,7 +44,7 @@ edge_type = 1
 
 [sub_resource type="Resource" id="Resource_7h71b"]
 script = ExtResource("3_saqor")
-description = "Check the dust near the cart on Forest Path."
+description = "Follow the wheel ruts west on Forest Path."
 id = "charcoal_sign"
 graph_editor_position = Vector2(1000, 30)
 graph_editor_size = Vector2(385, 405)

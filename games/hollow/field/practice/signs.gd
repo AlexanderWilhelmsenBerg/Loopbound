@@ -129,6 +129,54 @@ static func pursuit(c: Node2D, j: RefCounted, view: Rect2) -> void:
                 horseshoe(c,marks[i],i%4==1)
                 if Sense.active(j): Sense.shimmer(c,marks[i].origin,c.elapsed)
 
+static func cart_trail(c: Node2D, j: RefCounted, view: Rect2) -> void:
+    for id in Grove.FOREST_BEDS:
+        var bed := Grove.forest_bed(id)
+        if not view.has_point(bed): continue
+        mushroom(c,bed+Vector2(-7,2),true,j.learning.fungi)
+        mushroom(c,bed+Vector2(8,4),false,j.learning.fungi)
+    if "bess_lead" not in j.facts or j.tracking()==0: return
+    var tracks: Dictionary = j.areas[j.area].tracks
+    if "charcoal_sign" not in j.facts:
+        follow_marks(c,tracks.ruts,"ruts",view)
+        return
+    if "sack" not in j.facts: follow_marks(c,tracks.dust,"dust",view)
+    if "bram" not in j.facts: follow_marks(c,tracks.limp,"limp",view)
+
+static func follow_marks(c: Node2D, points: Array, kind: String, view: Rect2) -> void:
+    var focus := Sense.active(c.route.journey)
+    var remaining := 6.
+    var n := 0
+    for i in range(0,points.size()-2,2):
+        var a := Vector2(points[i],points[i+1])*3
+        var b := Vector2(points[i+2],points[i+3])*3
+        var along := a.direction_to(b)
+        var across := along.orthogonal()
+        var length := a.distance_to(b)
+        while remaining<length:
+            var p := (a+along*remaining).round()
+            remaining += (11. if n%2 else 22.) if kind=="limp" else 24.
+            n+=1
+            if not view.has_point(p): continue
+            if kind=="ruts":
+                for side: int in [-6,6]:
+                    var start := (p+across*side).round()
+                    var end := (start+along*11).round()
+                    c.draw_line(start+Vector2.DOWN,end+Vector2.DOWN,Color("ffdc8f"),2)
+                    c.draw_line(start,end,Color("794431"),2)
+            if kind=="limp":
+                footprint(c,(p+across*(3 if n%2 else -3)).round(),along.angle()+PI*.5)
+                if n%6==1:
+                    # A scrap from the courier's coat, always on the dragging side.
+                    var edge := (p+across*10).round()
+                    c.draw_rect(Rect2(edge,Vector2(8,4)),Color("67243e"))
+                    c.draw_rect(Rect2(edge+Vector2(1,-1),Vector2(5,3)),Color("ed6249"))
+            else:
+                c.draw_rect(Rect2(p,Vector2(3,3)),INK)
+                c.draw_rect(Rect2(p+Vector2(4,-2),Vector2(2,2)),INK)
+            if focus and n%4==1: Sense.shimmer(c,p,c.elapsed)
+        remaining -= length
+
 static func footprint(c: Node2D, at: Vector2, heading: float, scale := 1.) -> void:
     c.draw_set_transform(at,heading,Vector2.ONE*scale)
     for off in [1,0]:

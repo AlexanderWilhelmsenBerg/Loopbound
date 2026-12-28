@@ -137,7 +137,7 @@ func check(j: RefCounted, p: Vector2, travelled: float, running: bool) -> String
             passed=id
     if passed!="" and Lessons.quiet(j.learning.memory)<Lessons.quiet_limit(j.learning.memory):
         state.passed[passed]=true
-        Lessons.teach_steps(j.learning.memory,1)
+        Lessons.teach_steps(j,1)
         j.learning.progress("sneaking",Lessons.quiet(j.learning.memory))
     return ""
 

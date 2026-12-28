@@ -40,6 +40,61 @@ func survey(r: Route, start: Vector2, markers: Array) -> void:
                 queue.append(q)
     check(remaining.is_empty(),"Unreachable in %s from %s: %s" % [j.area,start,remaining])
 
+func forest_path() -> void:
+    var r := Route.new()
+    var j := r.journey
+    r.travel("forest_path")
+    var area: Dictionary = j.areas[j.area]
+    # Check the two through roads against the finished paint. Sample a
+    # neighbourhood so a pebble, shadow or patch of grass cannot fail it.
+    var image: Image = load("res://field/places/forest_path.webp").get_image()
+    if image.is_compressed(): image.decompress()
+    for road in area.roads.slice(0,2):
+        for i in range(1,road.size()-2,2):
+            var a := Vector2(road[i],road[i+1])
+            var b := Vector2(road[i+2],road[i+3])
+            for n in 4:
+                var at := Vector2i(a.lerp(b,n*.25)*Vector2(image.get_size())/Vector2(360,240))
+                var dirt := 0
+                for y in range(-5,6):
+                    for x in range(-5,6):
+                        var color := image.get_pixelv(at+Vector2i(x,y))
+                        if color.r>.58 and color.r>1.10*color.g and color.g>1.17*color.b: dirt+=1
+                check(dirt>=60,"Dirt road interrupted at "+str(at))
+    for name in area.tracks:
+        var points: Array = area.tracks[name]
+        for i in range(0,points.size()-2,2):
+            var a := Vector2(points[i],points[i+1])*3
+            var b := Vector2(points[i+2],points[i+3])*3
+            for n in 10: check(r.can_stand(a.lerp(b,n*.1),false),"Follow "+name+" near "+str(a))
+    for rock in [Vector2(132,100),Vector2(138,146),Vector2(207,124),Vector2(238,37),Vector2(278,38)]:
+        check(not r.can_stand(rock*3,false),"No climbing rock at "+str(rock))
+    for role in 2:
+        r.journey = Route.Journey.new(role)
+        j = r.journey
+        r.travel("forest_path")
+        j.learning.memory.old_stile = true
+        check("cart" not in j.offers() and "yew" not in j.offers(),"No quest markers before Bess")
+        j.witness("bess_lead","Bess","")
+        j.tracked = "traveler"
+        check(j.target().site=="cart" and "yew" not in j.offers(true) and "yew" in j.offers(),"Trace ruts first or explore")
+        for site in ["cart","yew"]:
+            r.arrive(j.sites[site],0)
+            check(r.near()==site and j.target().site==site,"Follow the courier trail to "+site)
+            r.interact()
+            for n in 200:
+                if r.action.is_empty(): break
+                r.tick(.05,Vector2.ZERO,false)
+        check("bram" in j.facts and Route.Lessons.trail_xp(j.learning.memory)==4,"Learn from both trails")
+        r.interact()
+        check("bound_wound" not in j.facts,"Still need the dressing")
+        j.facts.dressing=true
+        r.interact()
+        for n in 200:
+            if r.action.is_empty(): break
+            r.tick(.05,Vector2.ZERO,false)
+        check("bound_wound" in j.facts,"Tend the wound at the yew")
+
 func maps() -> void:
     var r := Route.new()
     var j := r.journey
@@ -356,6 +411,7 @@ func wren_story() -> void:
     for i in 2: DirAccess.remove_absolute(path+"-%d.sav"%i)
 
 func run() -> void:
+    forest_path()
     maps()
     controls()
     shared_speakers()

@@ -31,10 +31,23 @@ static func valid_session(j: RefCounted, action: String) -> bool:
 static func trail_xp(m: Dictionary) -> int:
     return int(m.get("trail_xp",0))
 
-static func add_trail(m: Dictionary, amount: int) -> int:
+static func trail_ranks(m: Dictionary) -> int:
+    return clampi(floori(trail_xp(m)/9.),0,8)
+
+static func add_trail(j: RefCounted, amount: int) -> int:
+    var m: Dictionary = j.learning.memory
     var old := trail_xp(m)
-    m.trail_xp = mini(old+amount,trail_limit(m))
+    m.trail_xp = old+j.credit("tracking",mini(amount,trail_limit(m)-old))
     return int(m.trail_xp)-old
+
+static func read_cart(j: RefCounted, id: String) -> void:
+    var m: Dictionary = j.learning.memory
+    if j.tracking()==0: return
+    var key := "trail_"+id
+    var earned := int(m.get(key,0))
+    var gain := add_trail(j,2-earned)
+    m[key] = earned+gain
+    if gain>0: j.learning.report("Tracking   +%d trail marks"%gain)
 
 static func ready(j: RefCounted) -> bool:
     var m: Dictionary = j.learning.memory
@@ -76,11 +89,13 @@ static func quiet_limit(m: Dictionary) -> int:
 static func quiet(m: Dictionary) -> int:
     return clampi(int(m.get("sneaking",0)),0,quiet_limit(m))
 
-static func teach_steps(m: Dictionary, amount: int) -> void:
-    m.sneaking = mini(quiet_limit(m),quiet(m)+amount)
+static func teach_steps(j: RefCounted, amount: int) -> void:
+    var m: Dictionary = j.learning.memory
+    m.sneaking = quiet(m)+j.credit("sneaking",mini(amount,quiet_limit(m)-quiet(m)))
 
-static func teach_parry(m: Dictionary) -> void:
-    m.parry = mini(parry(m)+1,parry_limit(m))
+static func teach_parry(j: RefCounted) -> void:
+    var m: Dictionary = j.learning.memory
+    if parry(m)<parry_limit(m): m.parry = parry(m)+j.credit("parry",1)
 
 static func wins(m: Dictionary, id: String) -> int:
     return int(m.get("passed_"+id,0))
@@ -88,9 +103,11 @@ static func wins(m: Dictionary, id: String) -> int:
 static func eligible(j: RefCounted, id: String) -> bool:
     if id not in book.courses or not j.bound() or j.day.ending!="": return false
     if id=="parry": return veteran(j.learning.memory)
+    if id=="mana_control": return j.learning.mana()>0 and j.learning.score(id,j.facts)>0
     return id in j.learning.entries(j.facts)
 
 static func at_limit(j: RefCounted, id: String) -> bool:
+    if j.practice_left(id)==0: return true
     var l = j.learning
     var m: Dictionary = l.memory
     match id:
@@ -98,25 +115,28 @@ static func at_limit(j: RefCounted, id: String) -> bool:
         "tracking": return trail_xp(m)>=trail_limit(m)
         "parry": return parry(m)>=parry_limit(m)
         "sneaking": return quiet(m)>=quiet_limit(m)
-        "magic_sense": return l.score(id,j.facts)>=l.limit(id)
+        "magic_sense","mana_control": return l.score(id,j.facts)>=l.limit(id)
     return true
 
 static func advice(j: RefCounted, id: String) -> String:
     var m: Dictionary = j.learning.memory
+    if j.learning.score(id,j.facts)>=j.learning.limit(id): return "I’ve mastered this lesson."
+    if j.practice_left(id)==0: return "I can improve this skill again next loop."
     match id:
+        "mana_control": return "The wheel and this exercise share one rank per loop."
+        "magic_sense": return "Listen here or study a new current. One rank per loop."
         "sneaking":
             if "quiet_steps" not in m: return "Ask Serah about footwork at Bellhollow’s watch yard."
             if "toren" in m: return "Focus reveals sight lines. Keep your steps outside earshot."
             return "Crouch for quieter steps. The watch can still see you."
         "sword":
             if j.learning.sword>=8 and "slash" not in m: return "Learn Power Slash from Serah to train past eight marks."
-            if j.learning.sword>=j.learning.limit(id): return "The course is complete."
-            if j.blade_remaining()==0: return "Two marks earned. I can learn more next loop."
             return "One mark per lesson or hit. %d left this loop."%j.blade_remaining()
         "tracking":
             if "toren" not in m: return "Find Toren at Bellhollow’s market board."
             if "toren_master" not in m and "quarry_seen" in m: return "Return to Toren for the advanced lesson."
-            return "Follow the prints southwest of the pack." if ready(j) else "Read the camp and spring prints and pass this drill."
+            if ready(j): return "Nine trail marks give a rank. Every two ranks shorten Focus rest."
+            return "Pass this drill to open the hazel trail." if j.tracking()>=2 else "Read the camp and spring prints and pass this drill."
         "parry":
             if "show_form" not in m: return "Show Serah your form to pass Intermediate."
             if "slash" not in m: return "Finish Serah’s course to unlock Grandmaster."
@@ -151,16 +171,19 @@ static func finish(j: RefCounted, auto_run := false) -> String:
                 j.train_blade()
                 message = "Swordsmanship   %d / 12"%l.sword
             "tracking":
-                add_trail(m,2)
+                add_trail(j,2)
                 message = "Tracking   %d / %d trail marks"%[trail_xp(m),trail_limit(m)]
             "magic_sense":
-                m.focus_drills = int(m.get("focus_drills",0))+1
+                l.Amulet.practise(j)
                 message = "Magic Sense   %d / 4"%l.score(id,j.facts)
+            "mana_control":
+                l.study_circuit(j)
+                message = "Mana Control   %d / 4   ·   %d MP"%[l.score(id,j.facts),l.mana()]
             "parry":
-                teach_parry(m)
+                teach_parry(j)
                 message = "Parry   %.2f%% against known foes"%(chance(parry(m))*100.)
             "sneaking":
-                teach_steps(m,2)
+                teach_steps(j,2)
                 message = "Sneaking   %d / %d"%[quiet(m),quiet_limit(m)]
     else: message = "Practice limit reached."
     return message+("   ·   Auto unlocked" if first else "")
@@ -206,7 +229,7 @@ static func choose_path(j: RefCounted, direction: int) -> String:
     # Presence remembers the exit. Its value is how much it has taught.
     # A discovery at the cap can still teach its remainder after Toren.
     var earned := int(m.get(key,0))
-    s.last = add_trail(m,maxi(0,(3 if right else 1)-earned))
+    s.last = add_trail(j,maxi(0,(3 if right else 1)-earned))
     m[key] = earned+s.last
     if not right:
         j.facts.erase(HUNT)

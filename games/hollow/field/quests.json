@@ -62,8 +62,8 @@
   },
   "charcoal": {
     "steps": [
-      {"id":"bess_lead","site":"bess","verb":"Speak to Bess","note":"A charcoal sack slipped from the cart. Bess points out a bend where she also saw a torn coat."},
-      {"id":"charcoal_sign","site":"cart","verb":"Read the cart signs","note":"Black grains trail uphill to a dry shelf under the alders."},
+      {"id":"bess_lead","site":"bess","verb":"Speak to Bess","note":"Bess saw a cart lose a sack on Forest Path. At the fork below Bellhollow, follow the twin ruts west to the bend."},
+      {"id":"charcoal_sign","site":"cart","verb":"Read the cart signs","note":"Charcoal dust leads uphill to the alders. A strip of red wool hangs from the axle. Someone limped east across the grass."},
       {"id":"sack","site":"alder","verb":"Collect the dry sack","note":"The sack stayed dry under the roots. Poll can use this batch."},
       {"id":"charcoal_done","site":"poll","verb":"Deliver the charcoal","note":"Poll sets a grooved offcut aside for Orren’s bell."}
     ]
@@ -77,7 +77,7 @@
   "traveler": {
     "requires": ["bess_lead"],
     "steps": [
-      {"id":"bram","site":"yew","verb":"Look below the cart bend","note":"A courier lies beneath the split yew. Toren can carry him if I bind the wound first."},
+      {"id":"bram","site":"yew","verb":"Check beneath the split yew","note":"Bram, a wounded courier, lies beneath the yew. Toren can carry him if I bind the wound first."},
       {"id":"bound_wound","site":"yew","verb":"Bind Bram’s wound","note":"The bleeding slows. Toren wheels the cart into place.","needs":["dressing"],"blocked":"Ask Maren in Bellhollow how to make a trail dressing."},
       {"id":"transport","site":"yew","verb":"Take the busy lane","minutes":20,"note":"Toren walks ahead, shouting the wagons off the road. At Maren’s door he can barely speak. “We used to have a bell for that.”","to":"village_bellhollow"},
       {"id":"traveler_done","site":"patient","verb":"Check on Bram","note":"Bram wakes and asks me to find Nella in Ashcourt. He tells me how to introduce myself."}

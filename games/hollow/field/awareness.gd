@@ -18,7 +18,11 @@ static func valid(facts: Dictionary) -> bool:
     return clock is Vector2 and clock.is_finite() and clock.x>=0. and clock.y>=0. and clock.x<=ADVANCED.x and clock.y<=FIRST.y
 
 static func duration(j: RefCounted) -> Vector2:
-    return ADVANCED if "toren_master" in j.learning.memory else FIRST
+    var span := ADVANCED if "toren_master" in j.learning.memory else FIRST
+    # Every two trail ranks shorten recovery. Keep active spans compatible
+    # with saves partway through a Focus pulse.
+    span.y-=floorf(j.Lessons.trail_ranks(j.learning.memory)/2.)
+    return span
 
 static func clock(j: RefCounted) -> Vector2:
     return j.facts.get(STATE,Vector2.ZERO)

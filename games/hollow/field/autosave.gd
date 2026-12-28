@@ -111,6 +111,13 @@ func load_game(r: Route) -> bool:
 # the navigation grid is built from the ungated walking mask.
 static func resume_point(r: Route, saved: Vector2) -> Vector2:
     var j := r.journey
+    if j.area=="forest_path" and not r.can_stand(saved,false):
+        # Old bends and the cart shelf moved. Snap to the closest clear segment.
+        var nearest := r.point
+        for line in j.paths:
+            var foot := Geometry2D.get_closest_point_to_segment(saved,Vector2(line.x,line.y),Vector2(line.z,line.w))
+            if foot.distance_squared_to(saved)<nearest.distance_squared_to(saved): nearest = foot
+        return nearest
     if not j.ground or r.can_stand(saved,false): return saved
     var grid := j.guide.grid
     var best := r.point # Arrival point if there is no clear ground nearby.
@@ -175,8 +182,12 @@ func restore(r: Route, data: Dictionary) -> bool:
         var earned := int("shift" in j.facts)
         for foe in ["sentry","bandit","boar","hare","fox"]:
             earned+=int(j.exchanges.get(foe,0))
-        j.exchanges.blade = clampi(earned,0,j.BLADE_PER_LOOP)
-    if j.exchanges.blade not in range(j.BLADE_PER_LOOP+1): return false
+        j.exchanges.blade = clampi(earned,0,Route.Lessons.book.per_loop.sword)
+    for id in Route.Lessons.book.per_loop:
+        var used = j.exchanges.get("blade" if id=="sword" else "practice_"+id,0)
+        if used is not int or used<0 or used>Route.Lessons.book.per_loop[id]: return false
+    if j.learning.memory.get("sense_rank",1) not in range(1,5): return false
+    if "mill_done" in j.facts: j.exchanges.practice_mana_control=1
     if "mill_done" in j.facts and "mana_control" not in j.learning.memory:
         j.learning.memory.mana_control = 1
     if j.learning.memory.get("mana_control",0) not in range(5): return false
@@ -207,6 +218,8 @@ func restore(r: Route, data: Dictionary) -> bool:
     var legacy_camp: bool = data.area==Route.Watch.CAMP and Route.Watch.STATE not in j.facts
     r.travel(data.area)
     var entry := resume_point(r,data.point)
+    if j.area=="forest_path" and not pending.is_empty() and entry.distance_to(j.sites[pending.site])>=Route.SITE_REACH:
+        entry = j.sites[pending.site]
     var relocated := false
     if legacy_camp and r.watch:
         var safe := r.watch.legacy_entry(j,entry,r.point)

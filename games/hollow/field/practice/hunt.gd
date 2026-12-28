@@ -79,7 +79,7 @@ static func finish(j: RefCounted, reason: String) -> void:
         # stalk can still teach the remainder of the three marks.
         var key: String = "stalk_"+beast.id
         var used: int = j.exchanges.get(key,0)
-        s.credit = maxi(0,mini((3 if success else 1)-used,limit(m)-mark(m)))
+        s.credit = j.credit("hunting",mini((3 if success else 1)-used,limit(m)-mark(m)))
         j.exchanges[key] = used+s.credit
         m.hunting = mark(m)+s.credit
     if success:
@@ -209,7 +209,7 @@ static func tick(r: RefCounted, dt: float) -> bool:
                     var key: String = "quiet_"+animal(s).id
                     if s.get("quiet",true) and key not in j.exchanges and L.quiet(m)<L.quiet_limit(m):
                         j.exchanges[key]=1
-                        L.teach_steps(m,1)
+                        L.teach_steps(j,1)
                         j.learning.progress("sneaking",L.quiet(m))
                     return true
                 else: s.move-=dt

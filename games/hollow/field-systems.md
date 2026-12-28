@@ -1,5 +1,28 @@
 # The price of a second chance
 
+## Forest Path and practice across lives
+
+Agent 40 owns the cross-lane update. Agent 50 checks saves, touch lessons, first discovery, capped training, reachable tasks and placement. Each skill should take at least four loops from a fresh start. Keep the clock, existing mastery, teacher gates and route discoveries. Share each skill’s per-life allowance across field work, drills and automatic practice. New evidence can still be recorded after training stops. Keep the allowance through Continue and renew it at the clasp.
+
+On Forest Path the walking surface follows the painted bends. After Bess’s lead, wheel ruts point to the handcart and an injured courier’s trail leads to the split yew. Let the hero find him by exploration too. Reading signs never heals Bram. Keep the dressing, transport and follow-up with Maren. Use separate reachable study points for mushrooms under sheltered roots. Test the road and the clues with both leads.
+
+### Practice budget
+
+Keep `per_loop` in [lessons.json](field/practice/lessons.json) aligned with the Pandora definitions. All repeatable skill rewards use `Journey.credit`. Save the amount earned with the current body’s exchanges and keep the ranks in learning memory. Older saves keep their earned ranks and known signs. Keep the existing blade allowance, infer the mill lesson from its fact, and derive old Magic Sense ranks from the witch, recorded currents and drills until the next award. Older saves start with a fresh allowance where no per-loop record exists.
+
+| Skill | Per life | Full bar | Earliest full bar with teachers |
+| --- | --- | --- | --- |
+| Swordsmanship | 2 marks | 12 | 6 lives |
+| Tracking | 12 trail marks | 4 signs and 72 marks | 6 lives |
+| Sneaking | 2 marks | 12 | 6 lives |
+| Mycology | 1 fresh observation | 4 | 4 lives |
+| Magic Sense | 1 rank including the witch | 4 | 4 lives |
+| Mana Control | 1 rank including the mill | 4 | 4 lives |
+| Hunting | 3 marks across all species | 12 | 4 lives |
+| Parry | 4 marks against known foes | 24 | 6 lives |
+
+A field sign can still open a path immediately. Nine trail marks yield one additional rank. The journal includes partial progress. At each 18 marks the Focus cooldown drops one second. Bess’s two clues can teach two marks each, up to four in total across lives. At full allowance a reading still reveals its story and a new fork still records the correct turn. A missed mushroom observation can earn credit on another loop. A successful practice replay can teach the player to use Auto without awarding more skill points.
+
 ## Focus, mana and the watch yard
 
 Agent 40 owns this cross-lane change. Agent 50 checks that both heroes can bind the stone, learn from the witch and face a harder guard without losing prior saves. The field clock and deadline stay intact. Increase the minutes for work and investigations without extending real-time holds. Retain routes around the guard.
@@ -16,7 +39,7 @@ Toren teaches a short burst of attention with his first Tracking lesson. The her
 
 Agent 40 owns this cross-lane change. Use the existing passage, hunting, patrol and save systems. The movement and perception rules decide detection whether the overlay is visible or hidden. Agent 50 checks a manual crossing, an alarm, hunting by sight and sound, cooldown, older saves and both touch and controller play.
 
-**Reading a trail.** Focus uses Toren’s existing lesson memories. The first lesson grants three seconds of focus followed by a twelve-second cooldown. His advanced lesson gives five and nine. The timer uses active play seconds, so spending ten field minutes with one tap cannot skip a cooldown. Both portions survive Continue. A new loop starts ready. Earlier saves that remember Toren already qualify.
+**Reading a trail.** Focus uses Toren’s existing lesson memories. The first lesson grants three seconds of focus followed by a twelve-second cooldown. His advanced lesson changes the base times to five and nine before applying trail experience. The timer uses active play seconds, so spending ten field minutes with one tap cannot skip a cooldown. Both portions survive Continue. A new loop starts ready. Earlier saves that remember Toren already qualify.
 
 **Information.** Use the eye button, Q or right shoulder. Real discoveries still leave ordinary physical evidence. The ability highlights prints and broken twigs at the current Tracking rank, the scout’s recent footsteps and the watch’s next turn. At a fork it highlights a known or already studied sign, including uncertain ones. The correct exit stays unknown until learned. The witch’s amulet lesson adds a diamond over an eligible nearby current. A pulse never pays a reading cost, advances a skill or unlocks a route.
 
@@ -51,10 +74,11 @@ After binding the amulet, open **Skills → Train**. Earn two hits in three roun
 | Quiet steps | Time a footfall on moss or flat stone. | 15 | Two marks per pass. Serah raises the limit from four to twelve. |
 | Measure | Cut when the sack crosses between the stakes. | 45 | One sword mark, shared limit of two per loop. Serah opens the last four with Power Slash. |
 | The broken trail | Match the missing piece on a damaged horseshoe. | 18 | Two trail marks. Toren raises the limit from six to 24, then to 72 after a sighting. |
-| Two heartbeats | Follow the slow ring through the fast pulse. | 12 | The witch unlocks Magic Sense. Each pass adds one rank up to four. Actual currents still need to be found. |
+| Two heartbeats | Follow the slow ring through the fast pulse. | 12 | The witch unlocks Magic Sense. Drills and new currents share the same rank per loop. Each rank extends detection by 42 pixels. |
+| The return channel | Release the moving blue drop within the gold arc. | 20 | After the witch and a completed mill circuit, add two MP per rank up to ten. |
 | Turn the point | Deflect the spear between the stakes. | 30 | One Parry mark. Serah raises the limit from six to 16 with the form lesson and to 24 with Power Slash. |
 
-Each new Toren lesson at Bellhollow’s market board costs five minutes. Tracking 2, one successful print exercise and the first lesson reveal the entrance southwest of the pack. Each animal has a fixed sequence of eight three-way forks. Studying costs two minutes once per visit to a fork. A remembered correct turn is marked. A failed exit is crossed out. Otherwise a clue is reliable from seven trail marks at the first fork, rising by three per fork. Each field rank above two counts as three extra marks for reading clues.
+Each new Toren lesson at Bellhollow’s market board costs five minutes. Two Hollow signs, one successful print exercise and the first lesson reveal the entrance southwest of the pack. Each animal has a fixed sequence of eight three-way forks. Studying costs two minutes once per visit to a fork. A remembered correct turn is marked. A failed exit is crossed out. Otherwise a clue is reliable from seven trail marks at the first fork, rising by three per fork. Each field rank above two counts as three extra marks for reading clues.
 
 Taking a path costs four minutes. The first wrong choice of a particular exit teaches one mark and returns the hero to the Hollow. A correct exit teaches three and advances the hunt. Choices made at the limit remain recognisable. Revisit them after the next lesson to earn the uncredited remainder. The final clearing records a boar, hare or fox sighting. Observing the animal confers no combat victory.
 
@@ -87,7 +111,7 @@ The [incremental skill guide](../../src/content/journalSkills.ts) names eight. F
 | Skill | Playable now | Proposed field rule |
 | --- | --- | --- |
 | Swordsmanship | 12 marks. Fight the sentry or boar, drill at camp and study with Serah. Attacks resolve automatically. | A clean contact or correct counter teaches timing. Recover sooner and telegraph a new stance at 4 and 8. Serah teaches a committed Power Slash for an exposed target. |
-| Tracking | 4 ranks. Learn at the stile, compare the pack and spring prints, then read the watch and hoof trails. | First see a disturbance, then direction, then freshness. Show bent reeds, tread shapes and broken twigs in the world. New evidence and Toren’s exercises teach the skill. Rechecking one mark gives no new credit. |
+| Tracking | 4 local signs plus 8 practice ranks. Learn at the stile, compare the pack and spring prints, then read the watch and hoof trails. | First see a disturbance, then direction, then freshness. Show bent reeds, tread shapes and broken twigs in the world. New evidence and Toren’s exercises teach the skill. Rechecking one mark gives no new credit. |
 | Mycology | 4 marks. Inspect, ink-test or taste. Silhouettes gain spots, colour and gills. A premature taste can kill. | Keep a sketch per species. Comparing a new cap with Maren adds a distinguishing feature. Charge time for a safe test. Familiar kinds can be picked quickly. Recognising one species cannot guarantee another is safe. |
 | Magic Sense | 4 ranks. Ask the witch about the stone. Focus on a distinct current to improve detection range. | At later ranks reveal direction and rhythm with a pulse and a written clue. Attunement locates a working. The school still teaches the solution. |
 | Sneaking | Quiet steps, twelve marks and a teacher gate. Crouch to reduce noise and watch for the scout and five turning guards. | Extend masking noise to other crossings. |

@@ -283,7 +283,7 @@ func choose(index: int) -> void:
             var s: Dictionary = j.facts[Lessons.SESSION]
             if course in ["tracking","sneaking"]: previous_prints = s.duplicate()
             correct = Drill.good(s,elapsed,index)
-            sample = Drill.wave(elapsed,s.round)
+            sample = Drill.phase(s,elapsed)
             if correct: s.hits+=1
             feedback = "Good  ·  "+("A match" if course=="tracking" else "In time") if correct else "Try the next one"
             if course=="sneaking": feedback = "Quiet step" if correct else "Too loud   ·   "+Drill.GROUND[Drill.surface(s,index)]
@@ -293,6 +293,7 @@ func choose(index: int) -> void:
                     if index!=Drill.target(s): feedback+=" carries"
                     else: feedback="Hard landing   ·   Wait for the centre"
                 elif course=="magic_sense": feedback = "The green ring was too "+("large" if sample>0. else "small")
+                elif course=="mana_control": feedback = "The drop passed the gate" if sample>0. else "Wait for the gold arc"
                 else: feedback = "The marker was "+("right" if sample>0. else "left")+" of the stakes"
             s.round+=1
             if s.round==3:
@@ -362,7 +363,7 @@ func draw_course(j: RefCounted, t: float) -> void:
     var s: Dictionary = j.facts[Lessons.SESSION]
     var count := "quiet" if course=="sneaking" else "hits"
     heading("%s    ·    %d / 3    ·    %d %s"%[def.name,s.round+int(cooldown==0.),s.hits,count],def.guide)
-    var phase := sample if cooldown>0. else Drill.wave(elapsed,s.round)
+    var phase := sample if cooldown>0. else Drill.phase(s,elapsed)
     if course=="tracking":
         Drill.prints(self,previous_prints if cooldown>0. else s)
         label(97,256,"Match this",16,PAPER,130,true)
@@ -370,6 +371,8 @@ func draw_course(j: RefCounted, t: float) -> void:
         Drill.footwork(self,previous_prints if cooldown>0. else s,j.player,cooldown,focus,phase)
     elif course=="magic_sense":
         Drill.pulse(self,j.player,t,phase)
+    elif course=="mana_control":
+        Drill.wheel(self,j.player,t,phase,s.round-int(cooldown>0.))
     else:
         Drill.draw_blade(self,j.player,t,phase,course=="parry",.82-cooldown if cooldown>0. else -1.,correct)
     var y := 315 if course in ["tracking","sneaking"] else 275
@@ -377,6 +380,7 @@ func draw_course(j: RefCounted, t: float) -> void:
     panel(Rect2(cue_x-185,y-15,370,27))
     var line := "Choose the matching print" if course=="tracking" else ("Now!" if absf(phase)<=.33 else "Wait for the mark")
     if course=="sneaking": line="Step now" if Drill.planted(phase) else "Wait for the centre"
+    if course=="mana_control": line="Release now" if absf(phase)<=.33 else "Follow the drop"
     label(cue_x,y+4,feedback if cooldown>0. else line,14,MINT if cooldown<=0. or correct else GOLD,360)
 
 func draw_hunt(j: RefCounted, t: float) -> void:

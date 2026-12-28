@@ -9,10 +9,18 @@ const FOCUS_TIME := 3
 
 static func sense(memory: Dictionary) -> int:
     if LESSON not in memory: return 0
+    if "sense_rank" in memory: return int(memory.sense_rank)
+    # Older saves derived rank directly from every reading and drill.
     var n := 1+clampi(int(memory.get("focus_drills",0)),0,3)
     for site in book.readings:
         if PREFIX+site in memory: n+=1
     return mini(4,n)
+
+static func practise(j: RefCounted) -> void:
+    var m: Dictionary = j.learning.memory
+    var rank := sense(m)
+    if rank==0: return
+    m.sense_rank=rank+j.credit("magic_sense",mini(1,4-rank))
 
 static func eligible(j: RefCounted, site: String, rule: Dictionary) -> bool:
     return j.regions[site]==j.area and (not rule.has("need") or rule.need in j.facts) \
@@ -87,6 +95,8 @@ static func use(r: RefCounted, id: String, confirmed: bool) -> String:
         var site := signal_site(r)
         var key := PREFIX+site
         if site=="" or key in memory or not j.day.spend(FOCUS_TIME): return ""
+        # Snapshot the old rank before recording the new discovery.
+        practise(j)
         memory[key] = true
         var reading: Dictionary = book.readings[site]
         j.witness(key,reading.title,reading.note)
@@ -106,5 +116,8 @@ static func use(r: RefCounted, id: String, confirmed: bool) -> String:
     var words: String = choice.again if repeat_lesson else choice.note
     memory[key] = true
     j.witness(key,choice.title,words)
-    if id=="witch" and not repeat_lesson: j.learning.progress("magic_sense",sense(memory))
+    if id=="witch" and not repeat_lesson:
+        memory.sense_rank=1
+        j.credit("magic_sense",1)
+        j.learning.progress("magic_sense",1)
     return words

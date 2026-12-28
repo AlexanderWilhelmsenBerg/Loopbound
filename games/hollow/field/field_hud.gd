@@ -166,6 +166,8 @@ func draw_pass(size: Vector2) -> void:
     var taste := route.journey.day.price("taste")
     var words := "Observe both caps. Tasting takes %d min and can end the loop."%taste
     if skill.fungi==4: words = "I know which cap to eat. Taste once per patch for 2 HP in %d min."%taste
+    elif site.ends_with("_caps") and route.journey.practice_left("fungi")==0:
+        words = "More learning next loop. Tasting takes %d min and can still kill me."%taste
     if site=="pass":
         var price := Route.Duel.gate_price(Route.Duel.gate_span(skill.sword))
         var crossing := route.price(site)
@@ -283,7 +285,8 @@ func draw_status() -> void:
     var mp := route.journey.learning.mana()
     box(Rect2(12,12,174,83 if mp>0 else 69))
     draw_string(TITLE,Vector2(22,30),location(),HORIZONTAL_ALIGNMENT_LEFT,154,18,GOLD)
-    text_at(Vector2(22,43),"%s %d/%d    Water %d" % [route.journey.learning.skill("tracking").get_entity_name(),route.tracking(),route.journey.learning.limit("tracking"),2 if "spring" in route.discoveries else 0],PAPER,10)
+    var learn := route.journey.learning
+    text_at(Vector2(22,43),"%s %d/%d    Water %d" % [learn.skill("tracking").get_entity_name(),learn.score("tracking",route.discoveries),learn.limit("tracking"),2 if "spring" in route.discoveries else 0],PAPER,10)
     draw_rect(Rect2(21,48,156,1),Color("527278"))
     for i in METERS.size():
         var stat: Array = METERS[i]

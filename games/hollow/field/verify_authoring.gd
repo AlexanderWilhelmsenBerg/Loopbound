@@ -76,7 +76,7 @@ func skills() -> void:
         for exit in animal.path: check(exit==0 or exit==1 or exit==2,"Trail leads to a visible exit")
         ids.append(animal.id)
         routes.append(animal.path)
-    for id in ["sword","tracking","magic_sense","parry","sneaking"]:
+    for id in ["sword","tracking","magic_sense","mana_control","parry","sneaking"]:
         var course: Dictionary = training.courses[id]
         check(course.has_all(["name","fee","guide"]) and course.fee>0 and (id in ["tracking","sneaking"] or course.has("action")),"Playable training for "+id)
     var stone := Route.Amulet.book
@@ -86,9 +86,11 @@ func skills() -> void:
         check(entry.has("note") or entry.has_all(["ending","last"]),"Conversation outcome at "+site)
     for site in stone.readings:
         check(j.regions.has(site) and stone.readings[site].has_all(["title","note"]),"Pulse at "+site)
-    var limits := {"sword":12,"tracking":4,"fungi":4,"magic_sense":4,"mana_control":4,"parry":24,"hunting":12,"sneaking":12}
+    var limits := {"sword":12,"tracking":12,"fungi":4,"magic_sense":4,"mana_control":4,"parry":24,"hunting":12,"sneaking":12}
     var l := j.learning
     for id in limits:
+        var cap: int = training.per_loop.get(id,0)
+        check(cap>0 and cap*4<=(72 if id=="tracking" else limits[id]),"Multi-loop practice limit for "+id)
         var skill := l.skill(id)
         check(not skill.get_entity_name().is_empty() and l.limit(id)==limits[id],"Skill and gameplay cap agree: "+id)
         check(skill.get_integer("practised") in range(1,l.limit(id)),"Valid milestone")

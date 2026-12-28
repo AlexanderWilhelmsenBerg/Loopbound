@@ -147,7 +147,8 @@ func binding_and_combat() -> void:
     check(game.route.action=="pack" and "pack" not in game.route.discoveries,"Keep unfinished search")
     for n in 65: game._process(.05)
     j = game.route.journey
-    j.learning.examine("camp_caps_inspect")
+    j.learning.examine("camp_caps_inspect",j)
+    j.credit("magic_sense",1)
     j.learning.drills = 1
     game.route.arrive(Vector2(2444,1360),2)
     game.route.upper = true
@@ -156,6 +157,7 @@ func binding_and_combat() -> void:
     j = game.route.journey
     check(game.route.upper and game.route.can_stand(game.route.point,true),"Continue on the high deck")
     check(j.learning.fungi==1 and j.learning.drills==1 and j.tracking()==1 and j.logbook.size()==count,"Skills, memory and journal")
+    check(j.practice_left("fungi")==0 and j.practice_left("magic_sense")==0,"Continue keeps the per-skill allowances")
     game.route.arrive(Route.Gate.STAND,0)
     key(KEY_E)
     game._process(.1)
@@ -218,6 +220,10 @@ func binding_and_combat() -> void:
     check(game.route.journey.area=="forest_path","Crossing reaches the forest")
     resume()
     check(game.route.journey.area=="forest_path" and game.route.journey.visited.has(j.HOLLOW),"Visits and destination restored")
+    game.route.arrive(Vector2(222,56)*3,0)
+    check(not game.route.can_stand(game.route.point,false),"Former bend is off the new road")
+    resume()
+    check(game.route.can_stand(game.route.point,false) and game.route.point.distance_to(Vector2(222,56)*3)<32.,"Resume on the adjacent road after a repaint")
 
 func recovery() -> void:
     var s := game.saves
@@ -289,6 +295,17 @@ func village_memory() -> void:
     r.travel("forest_path")
     r.journey.clasp = Route.SPAWN
     r.journey.day.bind_amulet()
+    r.discoveries = {"wear_amulet":true,"bess_lead":true,"charcoal_sign":true}
+    var spot: Vector2 = r.journey.sites.yew
+    var feet := spot+Vector2(22,-15)
+    r.arrive(feet,0)
+    r.interact()
+    r.tick(.1,Vector2.ZERO,false)
+    var pending := Route.new()
+    check(r.action=="yew" and store.store_game(r,"",Vector2.INF,false,0,[]),"Save during the search for Bram")
+    check(store.load_game(pending) and pending.point==feet and pending.action_time==r.action_time,"Preserve legal feet during the search")
+    r.point = Vector2(88,184)*3
+    check(store.store_game(r,"",Vector2.INF,false,0,[]) and store.load_game(pending) and pending.point==spot and pending.action=="yew","Resume an old search beside the moved yew")
     r.discoveries = {"wear_amulet":true,"bell_done":true,"bram":true,"bess_lead":true,"bound_wound":true}
     r.arrive(r.journey.sites.yew,0)
     r.interact()

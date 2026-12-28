@@ -272,6 +272,18 @@ func planting(area: String) -> void:
         var root_pos := Vector2i(row[0],row[1])
         var at := root_pos+Vector2i(row[2],row[3])
         check(trees.has(root_pos) and caps.has(at) and root_pos.distance_to(at)<=33.,"Tree-linked mushrooms in "+area+str(at))
+    if area=="forest_path":
+        var r := field.route
+        for id in Grove.FOREST_BEDS:
+            var bed := Grove.forest_bed(id)
+            check(caps.get(Vector2i(bed))=="study-moss","Moss beneath "+id)
+            var found := false
+            for line in r.journey.paths:
+                var foot := Geometry2D.get_closest_point_to_segment(bed,Vector2(line.x,line.y),Vector2(line.z,line.w))
+                if foot.distance_to(bed)>=r.FOREST_REACH: continue
+                r.arrive(foot,0)
+                if r.can_stand(foot,false) and r.near()==id and r.choice(id): found = true
+            check(found,"Study from a clear path beside "+id)
     if area=="amulet_hollow":
         study_sites()
         check(caps.get(Vector2i(Grove.CAMP_BED))=="study-moss","One moss bed for the painted pair")

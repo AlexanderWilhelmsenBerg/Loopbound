@@ -94,3 +94,18 @@ $preview = (Resolve-Path art-source/hollow/field/preview-placement.gd).Path
 $output = (Resolve-Path art-previews/hollow/field/placement).Path
 godot --path games/hollow --resolution 640x360 --script $preview -- $output
 ```
+
+### Forest Path
+
+The painted plate and its journal thumbnail use the same [image](field/places/forest_path.webp). In [areas.json](field/areas.json) the map spans 360 × 240 units, with three field pixels per unit. Keep the first two roads on the continuous ochre lanes. The other branches lead to the alder glade, cart, meadow and split yew. Trace the centre and both sides of each bend before placing a new prop. Check boot positions against the actual stone shelves. A cart trail must stay on passable ground from the fork to its last clue.
+
+Use [woodland.gd](field/woodland.gd) for the tree, moss and specimen offsets. Keep the entire bed off the path and within 33 field pixels of a trunk. A player on clear ground must be able to inspect both caps without standing on the bed. Run `verify_journey.gd` to sample the painted road, rock exclusions, clues and treatment for both heroes. Run `verify_world.gd` to check tree spacing, dry land, study range and the actual interaction. Check the journal crop, map and glade with touch controls visible.
+
+<details>
+<summary>Forest Path plate repair prompt</summary>
+
+The built-in ImageGen tool edited the previous Forest Path plate. Godot exported the result as lossless WebP. The game draws the ruts, charcoal, footprints and mushrooms separately.
+
+Edit the supplied 1536x1024 full-bleed map artwork for our original 2.5D pixel JRPG. Keep the composition, scale and hand-pixelled autumn forest exactly. This will be a walkable game map. Fix the disconnected dirt road along the TOP THIRD. Carefully remove the cluster of vertical rock spires and boulders across the middle of the upper road between x=750 and x=1100, y=180 to 370. In its place make an open grassy verge framing a single continuous smooth, evenly wide, clearly visible tan dirt path from the S-shaped road into the upper right junction. No road on top of rocks. All 3 exits (lower left, north, east) must stay connected along a continuous broad tan path with NO obstacles or breaks. Keep the stone cliffs either side of the north exit. Keep the upper-left leafy glade with a narrow branching path connecting to the main S bend. Remove any stray dead-end curves in the lower meadow, filling with green speckled grass, moss and leaves. Keep the tipped abandoned wooden handcart at lower left EXACTLY beside the road, beneath a gnarled split yew, with space beside it to stand, and the bottom-left trail leading past it. Keep the dead forked tree on its own shelf on the right. Rich amber foliage and finely pixelated spruce and ferns, mossy banks in dappled late summer afternoon. No UI, no text, no icons, no humans, no animals, no tracks, no mushrooms (added in engine), no borders. Full map as seen, don't zoom out, same 3:2 composition.
+
+</details>

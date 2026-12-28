@@ -98,7 +98,7 @@ func hit(j: RefCounted, damage: int, words: String) -> void:
     if health==0:
         result = "victory"
         var m: Dictionary = j.learning.memory
-        if foe!="hare" and "won_"+foe not in m: Lessons.teach_parry(m)
+        if foe!="hare" and "won_"+foe not in m: Lessons.teach_parry(j)
         m["won_"+foe] = true
 
 func parry_chance(j: RefCounted) -> float:
@@ -159,7 +159,7 @@ func step(dt: float, j: RefCounted) -> void:
         guarding = false
         if deflected:
             counter=.36
-            Lessons.teach_parry(j.learning.memory)
+            Lessons.teach_parry(j)
             hit(j,maxi(1,tier),"Riposte")
         else:
             hurt=.32

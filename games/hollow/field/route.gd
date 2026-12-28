@@ -11,8 +11,11 @@ const Hunt := preload("res://field/practice/hunt.gd")
 const BOAR := Vector2(1794,1940)
 # Walkable approach to the root bed. The specimen art lives in woodland.gd.
 const PATCH := Vector2(1665,1630)
+const Grove := preload("res://field/woodland.gd")
+const FOREST_REACH := 46.
 const CAMP_REACH := 47.
 const BANK_REACH := 49.
+const SITE_REACH := 49.
 const Journey := preload("res://field/journey.gd")
 const Amulet := preload("res://field/story/amulet.gd")
 const Gate := preload("res://field/west_gate.gd")
@@ -369,7 +372,7 @@ func tick_action(dt: float, input := Vector2.ZERO) -> String:
             discoveries.erase(Gate.STEPS)
             var m := journey.learning.memory
             if not replay and Lessons.quiet(m)<Lessons.quiet_limit(m):
-                Lessons.teach_steps(m,1)
+                Lessons.teach_steps(journey,1)
                 journey.learning.progress("sneaking",Lessons.quiet(m))
         travel(pending.to)
         return note
@@ -454,7 +457,7 @@ func site_available(id: String) -> bool:
 
 func near() -> String:
     var closest := ""
-    var reach := 49.0
+    var reach := SITE_REACH
     for id in journey.offers():
         if id in SITES:
             continue
@@ -464,6 +467,9 @@ func near() -> String:
             reach = dist
     if journey.area=="village_bellhollow" and journey.bound() and point.distance_to(Lessons.MARKET)<44.:
         if closest=="" or (closest=="market" and point.distance_to(Lessons.MARKET)<reach): return "toren"
+    if closest.is_empty() and journey.area=="forest_path":
+        for id in Grove.FOREST_BEDS:
+            if point.distance_to(Grove.forest_bed(id))<FOREST_REACH: return id
     if not closest.is_empty() or not in_hollow():
         return closest
     if Lessons.ready(journey) and point.distance_to(Lessons.MOUTH)<44.: return "hazel"
@@ -588,7 +594,7 @@ func step_price(step: Dictionary, site: String) -> int:
 
 func choice(site: String) -> bool:
     if site=="pass": return "sentry_defeated" not in discoveries
-    return site in ["camp_caps","bank_caps","boar"] or (site=="pack" and site in discoveries)
+    return site.ends_with("_caps") or site=="boar" or (site=="pack" and site in discoveries)
 
 func study(site: String, answer: int) -> String:
     var skill := journey.learning
@@ -613,11 +619,11 @@ func study(site: String, answer: int) -> String:
         day.hp = mini(day.MAX_HP,day.hp+2)
         note = "I recognise the dimpled cap. A little strength returns."
     else:
-        skill.examine(key)
+        skill.examine(key,journey)
         day.wound(2,"The bitter cap ended this loop")
         note = "My tongue stings. I sketch the cap while I can."
     if day.ending.is_empty():
-        skill.examine(key)
+        skill.examine(key,journey)
         journey.witness(key,["Compare caps","Ink test","Taste a cap"][answer],note)
     return note
 
@@ -682,7 +688,7 @@ func interact(answer := -1) -> String:
 
 func resolve(id: String) -> String:
     if id == "thorns" and tracking() < 2:
-        return "The stems are woven tight. Tracking %d / 2. Look for marks at camp and Cold Spring." % tracking()
+        return "The stems are woven tight. Hollow signs %d / 2. Look for marks at camp and Cold Spring." % tracking()
     if id == "watch" and not discoveries.has("pack"):
         return "Too many tracks. The pack by the campfire might tell me which boots to follow."
     if not journey.day.spend(price(id)): return ""

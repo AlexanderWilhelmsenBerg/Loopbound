@@ -289,7 +289,7 @@ func draw_map_marks(area: String, here: bool) -> void:
                 draw_circle(dot,1.2,INK)
                 draw_circle(dot,.75,GOLD)
     if here:
-        for site in j.offers():
+        for site in j.offers(true):
             var at := j.spot(site)
             if j.open_trail(at): marks[site] = at
         marks["hero"] = route.point
@@ -306,10 +306,14 @@ func draw_map_marks(area: String, here: bool) -> void:
                 draw_colored_polygon(PackedVector2Array([pos+Vector2.UP*w,pos+Vector2.LEFT*w,
                     pos+Vector2.DOWN*w,pos+Vector2.RIGHT*w]),INK if w==5 else Color("ffe385"))
 
-func progress_bar(at: Vector2, width: int, value: int, full: int) -> void:
+func progress_bar(at: Vector2, width: int, id: String) -> void:
+    var j := route.journey
+    var full := j.learning.limit(id)
+    var value := float(j.learning.score(id,j.facts))
+    if id=="tracking": value += (Route.Lessons.trail_xp(j.learning.memory)%9)/9.
     draw_rect(Rect2(at-Vector2.ONE,Vector2(width+2,9)),INK)
     draw_rect(Rect2(at,Vector2(width,7)),Color("b89568"))
-    var fill := roundi(float(width)*value/full)
+    var fill := width if value>=full else mini(width-1,roundi(width*value/full))
     if fill>0:
         draw_rect(Rect2(at,Vector2(fill,7)),GREEN)
         draw_rect(Rect2(at,Vector2(fill,2)),Color("699765"))
@@ -350,14 +354,16 @@ func skill_page(id: String) -> void:
         next = Route.Lessons.advice(j,id)
     elif id=="mana_control":
         ink(Vector2(448,126),"%d MP   ·   +2 each rank"%learning.mana(),TITLE,20,GREEN,218,true)
-        if "mill_done" in j.facts: next = "I’ve traced this circuit. Study the mill again next loop."
+        if count>0: next = Route.Lessons.advice(j,id)
     elif id=="magic_sense":
         seal(Vector2(448,119))
+        next = Route.Lessons.advice(j,id)
     elif id=="fungi":
         Signs.mushroom(self,Vector2(407,140),false,count,3)
         Signs.mushroom(self,Vector2(487,140),true,count,3)
     elif id=="tracking":
-        var pursuit := "old_stile" in j.facts and "hide" not in j.facts and count==1
+        stage = j.tracking()
+        var pursuit := "old_stile" in j.facts and "hide" not in j.facts and stage==1
         for i in 4:
             var pos := Vector2(397+i*30,126-(i%2)*13)
             if pursuit: Signs.horseshoe(self,Transform2D(1.1,pos),i==1,2.)
@@ -383,12 +389,12 @@ func skill_page(id: String) -> void:
     if Route.Lessons.eligible(j,id):
         if id=="tracking":
             var m := learning.memory
-            ink(Vector2(448,165),"Trail marks   %d / %d"%[Route.Lessons.trail_xp(m),Route.Lessons.trail_limit(m)],TITLE,17,GREEN,221,true)
+            ink(Vector2(448,160),"Signs %d/4   ·   Trail %d/72"%[j.tracking(),Route.Lessons.trail_xp(m)],TITLE,17,GREEN,221,true)
             if Route.Sense.learned(j):
                 var span := Route.Sense.duration(j)
                 var timing := "%ds   ·   %ds rest"%[span.x,span.y]
                 ink(Vector2(448,185),"Focus   "+timing,TITLE,15,GREEN,225,true)
-            next = Route.Lessons.advice(j,id) if count>=2 else next
+            next = Route.Lessons.advice(j,id) if j.tracking()>=2 else next
         else:
             paragraph(155,skill.get_string("stage_%d"%stage),INK,35)
         paragraph(199,next,MUTED,34)
@@ -447,9 +453,7 @@ func _draw() -> void:
         ink(Vector2(61,y+21),name,BODY,17,RED if selected else INK,210)
         if tab==3:
             var id: String = items[i]
-            var value := j.learning.score(id,j.facts)
-            var full: int = j.learning.limit(id)
-            progress_bar(Vector2(193,y+11),70,value,full)
+            progress_bar(Vector2(193,y+11),70,id)
         if i!=first+ROWS-1: draw_line(Vector2(41,y+32),Vector2(268,y+32),Color("86492655"))
     if tab==4:
         if items.size()<=4:
@@ -537,7 +541,7 @@ func _draw() -> void:
     elif tab==3:
         label = "%s    •    %d / %d" % [j.learning.rank(item,j.facts),j.learning.score(item,j.facts),j.learning.limit(item)]
         skill_page(item)
-        progress_bar(Vector2(338,84),221,j.learning.score(item,j.facts),j.learning.limit(item))
+        progress_bar(Vector2(338,84),221,item)
         if Route.Lessons.eligible(j,item): button("Train" if route.action=="" else "Finish action",route.action=="")
     elif tab==4:
         label = item.label
@@ -557,7 +561,11 @@ func _draw() -> void:
     ink(Vector2(448,74),title_of(item) if trial.is_empty() else trial.prompt,TITLE,25,RED,231,true)
     if tab!=3: rule(336,85,225)
     var controls := "Tap a tab or entry" if touch else "← →  Tabs     ↑ ↓  Select     E  Choose"
-    if tab==3: controls = "Tap a skill to read" if touch else "↑ ↓  Select     E  Train    Esc  Close"
+    if tab==3 and not items.is_empty() and trial.is_empty():
+        var quota: int = Route.Lessons.book.per_loop[item]
+        var unit := "trail marks" if item=="tracking" else "practice"
+        controls = "%d/%d %s this loop"%[quota-j.practice_left(item),quota,unit]
+        if not touch: controls += "  ·  E Choose"
     if tab==4 and confirming: controls = "Close the book to cancel" if touch else "Esc  Cancel      E  Confirm"
     if not trial.is_empty(): controls = "Tap a method, then try it" if touch else "↑ ↓  Select      E  Try      Esc  Leave"
     ink(Vector2(449,283),controls,BODY,13,MUTED,216,true)

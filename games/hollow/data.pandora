@@ -68,7 +68,7 @@
 					},
 					"limit": {
 						"type": "int",
-						"value": 4
+						"value": 12
 					},
 					"mastered": {
 						"type": "string",
@@ -76,7 +76,7 @@
 					},
 					"practised": {
 						"type": "int",
-						"value": 2
+						"value": 5
 					},
 					"stage_0": {
 						"type": "string",
