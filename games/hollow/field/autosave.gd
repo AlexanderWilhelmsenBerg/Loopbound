@@ -160,6 +160,7 @@ func restore(r: Route, data: Dictionary) -> bool:
     if not Route.Sense.valid(j.facts) or not Route.Gate.valid(j,data.action,data.cast): return false
     for key in ["patrol","quiet_steps"]:
         if key in j.facts: j.learning.memory[key]=true
+    if "screening" in j.facts: j.learning.memory.survey_seen = true
     if "sentry_defeated" in j.facts:
         j.facts.weak_bow = true
         j.learning.memory.found_bow = true

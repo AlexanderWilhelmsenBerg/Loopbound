@@ -75,7 +75,9 @@ func score(id: String, facts: Dictionary) -> int:
 
 func mana() -> int:
     if Amulet.sense(memory)==0: return 0
-    return 2+2*int(memory.get("mana_control",0))
+    # The first borrowed spark is all the stone can supply without training.
+    var control := int(memory.get("mana_control",0))
+    return 1 if control==0 else 2+2*control
 
 func study_circuit(j: RefCounted) -> void:
     var rank := int(memory.get("mana_control",0))
@@ -110,6 +112,7 @@ func blade_tier() -> int:
     return 2 if sword>=8 else (1 if sword>=4 else 0)
 
 func rank(id: String, facts: Dictionary) -> String:
+    if score(id,facts)==0: return "Untrained"
     if id=="parry":
         var points := Lessons.parry(memory)
         if points>=24: return "Grandmaster"

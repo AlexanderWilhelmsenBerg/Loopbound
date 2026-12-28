@@ -77,6 +77,7 @@ func in_hollow() -> bool:
     return journey.area==Journey.HOLLOW
 
 func has_partner() -> bool:
+    if journey.area==Journey.Vale.ID: return "rescued" in discoveries
     if journey.area=="orchard_row":
         return "walk_with_wren" in discoveries and "raid" not in discoveries
     return "rescued" in discoveries and journey.area in [Journey.HOLLOW,"forest_path","wizard_tower_inner","village_bellhollow"]
@@ -110,17 +111,37 @@ func combat_center() -> Vector2:
     return BOAR if duel.foe==Duel.BOAR else Vector2(450,947)
 
 func revisit(area: String) -> bool:
-    if not action.is_empty() or duel or area==journey.area or area not in journey.visited:
+    if not action.is_empty() or duel or area==journey.area: return false
+    if area not in journey.visited and not (area==Journey.Vale.ID and can_walk_out()):
         return false
+    if area==Journey.Vale.ID and journey.area in Journey.Vale.plan.gates:
+        take_road()
+        return true
     if not journey.day.spend(journey.day.price("revisit")): return false
     travel(area)
     return true
+
+func take_road() -> void:
+    var start := Journey.Vale.gate(journey.area)
+    travel(Journey.Vale.ID)
+    arrive(start,0)
+
+func can_walk_out() -> bool:
+    return journey.area in Journey.Vale.plan.gates and journey.bound() and "path_open" in discoveries and "patrol" in discoveries
+
+func walk_exit(id: String) -> bool:
+    return id=="road/"+journey.back_area() and (journey.area==Journey.Vale.ID or can_walk_out())
+
+func first_trip(step: Dictionary) -> bool:
+    return step.get("id","") in Journey.Vale.EXPEDITIONS and step.to not in journey.visited \
+        and can_walk_out()
 
 func retrace() -> bool:
     var destination := journey.back_area()
     if destination.is_empty(): return false
     var via: String = journey.areas[journey.area].get("return_via","")
     if not revisit(destination): return false
+    if destination==Journey.Vale.ID: return true
     # Leave through the same gate in town or on the forest road. The
     # guarded camp and sentry crossing use their safe arrival points.
     if via!="" and not watch and not in_hollow() and can_stand(journey.sites[via],false):
@@ -166,7 +187,7 @@ func can_stand(p: Vector2, deck: bool) -> bool:
     return true
 
 func next_floor(from: Vector2, deck: bool, to: Vector2) -> bool:
-    if not DECK.has_point(to):
+    if not in_hollow() or not DECK.has_point(to):
         return false
     return deck or from.x < DECK.position.x or from.x >= DECK.end.x
 
@@ -500,8 +521,10 @@ func near() -> String:
     return ""
 
 func verb(id: String) -> String:
+    if not id.begins_with("road/") and first_trip(journey.offers().get(id,{})): return "Walk to "+journey.areas[journey.offers()[id].to].name
     if id.begins_with("road/"):
         var to := id.trim_prefix("road/")
+        if walk_exit(id): return "Enter Forest Path" if journey.area==Journey.Vale.ID else "Walk into Alder Vale"
         return ("Back to " if to==journey.back_area() else "Travel to ")+journey.areas[to].name
     if id=="toren": return "Talk to Toren"
     if id=="hazel": return "Follow the animal tracks"
@@ -594,7 +617,8 @@ func complete_step(step: Dictionary) -> String:
     return step.note
 
 func price(site: String) -> int:
-    if site.begins_with("road/"): return journey.day.price("revisit")
+    if first_trip(journey.offers().get(site,{})): return 0
+    if site.begins_with("road/"): return 0 if walk_exit(site) else journey.day.price("revisit")
     if site=="toren":
         var m := journey.learning.memory
         return Lessons.STUDY if "toren" not in m or ("quarry_seen" in m and "toren_master" not in m) else 0
@@ -667,7 +691,10 @@ func interact(answer := -1) -> String:
         return ""
     if id.begins_with("road/"):
         var to := id.trim_prefix("road/")
-        if to==journey.back_area(): retrace()
+        if walk_exit(id):
+            if journey.area==Journey.Vale.ID: travel(to)
+            else: take_road()
+        elif to==journey.back_area(): retrace()
         else: revisit(to)
         return ""
     if id=="toren": return Lessons.talk(journey)
@@ -681,10 +708,20 @@ func interact(answer := -1) -> String:
     if choice(id): return study(id,answer)
     if id not in SITES:
         var step: Dictionary = journey.offers()[id]
+        if journey.area==Journey.Vale.ID and step.has("gate"):
+            if step.has("arrival"): return complete_step(step.arrival)
+            travel(step.gate)
+            return ""
         if not step.has("id"):
             return start_task(id) if id in Day.SEARCH and not step.has("key") else observe(id,step)
         if not journey.has_all(step.get("needs",[])):
             return step.blocked
+        if first_trip(step):
+            if step.id=="tower": discoveries.delivery_trail = true
+            for quest in journey.quests:
+                if journey.current(quest).get("id")==step.id: journey.tracked = quest
+            take_road()
+            return ""
         if step.has("trial"):
             if answer<0: return ""
             if answer!=step.trial.answer:

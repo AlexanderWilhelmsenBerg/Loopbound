@@ -3,7 +3,7 @@
     "steps": [
       {"id":"walk_with_wren","site":"wren","verb":"Walk with Wren","note":"Wren and I picked through the fallen apples. She leads me up the path to the hedge."},
       {"id":"search_hedgerow","site":"hedge","verb":"Part the hedgerow","note":"The herbs stained my hands green. We heard strange horses by the bells."},
-      {"id":"raid","site":"raid","verb":"Follow the sound of hooves","note":"Riders burst through the hedge. One hauls Wren onto his saddle. Their torches dip beyond the gate."}
+      {"id":"raid","site":"raid","verb":"Follow the sound of hooves","note":"A rider calls Wren by name. He passes me to haul Wren onto his saddle. The others follow him through the gate."}
     ]
   },
   "rescue": {
@@ -28,13 +28,13 @@
       {"id":"town","site":"village","verb":"Enter Bellhollow","note":"The watch trains by the north wall. The market leads to the archive and the herbalist.","to":"village_bellhollow"},
       {"id":"quiet_steps","site":"serah","verb":"Learn quiet footwork","note":"“Test the ground with your toes. Moss is quiet. Loose gravel carries. And if one sees you, the whole camp answers.”"},
       {"id":"infiltrate","site":"camp","verb":"Take the covered path","note":"Watch their faces and keep my steps quiet. Past the fire, look for two red pennants. If one calls out, the whole camp answers.","to":"bandit_camp"},
-      {"id":"orders","site":"tent","verb":"Search the command tent","note":"A signed delivery order names the tower. A sketch shows a lock with three cut marks."},
+      {"id":"orders","site":"tent","verb":"Search the command tent","note":"The order names Wren alone. Alive, hands bound. Deliver to the tower. A sketch shows a lock with three cut marks."},
       {"id":"tower","site":"delivery","verb":"Follow the delivery trail","note":"The gate has no keyhole. Three cuts run from the hinge into the stone.","to":"wizard_tower_outer"},
       {"id":"copy_lock","pose":"Write","site":"lock","verb":"Take a rubbing","note":"I need the words on the stones in the Hollow. Sema keeps the old scrolls in Bellhollow."},
       {"id":"counterstroke","site":"sema","verb":"Compare the rubbing","note":"Sema turns my rubbing sideways. Release runs back towards the hinge.","needs":["release"],"blocked":"Learn the three words at the Hollow stones. Start with Sema at the archive."},
       {"id":"open_gate","pose":"Glyphs","variant":2,"site":"hinge","verb":"Trace the counterstroke","note":"The lock loosens. Beyond the door, Wren lies on the stone table.","to":"wizard_tower_inner"},
-      {"id":"screening","site":"records","verb":"Read the intake record","note":"Vane chose a living anchor. Wren will bear the force of the returning current."},
-      {"id":"authorization","site":"records","verb":"Find the signed order","note":"Vane signed for a second feed. His calculations allow for only one."},
+      {"id":"screening","site":"records","verb":"Read the intake record","note":"Vane’s survey of the orchard shows one blazing trace. Wren. Strong and steady enough to carry the return. I was standing right there. Where’s mine?"},
+      {"id":"authorization","site":"records","verb":"Find the signed order","note":"Vane ordered them to take Wren for that power. His signed plan adds a second feed. The figures only allow for one."},
       {"id":"glyph_copy","pose":"Write","site":"rings","verb":"Trace the outer ring","note":"The two grooves meet at Wren’s wrist. A slate copy could show Vane where the second current goes."},
       {"id":"witness","pose":"ManaFusion","site":"anchor","verb":"Fit the slate witness","note":"The witness splits as the current doubles back. Now Vane can see what the return will do.","needs":["fusion_done","slate_done"],"blocked":"Restore the beacon, mill and quarry marker. Compare the scrolls in the bandit camp."},
       {"id":"rescued","site":"vane","verb":"Show Vane the proof","note":"Vane breaks the return stroke and lifts the bindings. Wren squeezes my hand. We leave the table together."}

@@ -76,7 +76,9 @@ func change_tab(which: int) -> void:
     var j := route.journey
     match tab:
         0: items = j.entries()
-        1: items = j.visited.duplicate()
+        1:
+            items = j.visited.duplicate()
+            if route.can_walk_out() and j.Vale.ID not in items: items.append(j.Vale.ID)
         2: items = j.logbook.duplicate()
         3: items = j.learning.entries(j.facts)
         4: items = Route.Amulet.pages(route)
@@ -96,7 +98,7 @@ func select(which: int) -> void:
     thumbnail = null
     if tab==1 and items.size():
         var key: String = items[index]
-        var path := "res://field/places/"+key+(".png" if key=="wizard_tower_inner" else ".webp")
+        var path := "res://field/places/"+key+(".png" if key in ["wizard_tower_inner",Route.Journey.Vale.ID] else ".webp")
         if route.journey.areas[key].has("size"): path = "res://field/places/"+key+"-map.webp"
         thumbnail = load("res://field/ground.png" if key==Route.Journey.HOLLOW else path)
     queue_redraw()
@@ -274,6 +276,7 @@ func draw_map_marks(area: String, here: bool) -> void:
     var j := route.journey
     var hollow := area==Route.Journey.HOLLOW
     var world := Rect2(hollow_center()-Vector2(309,186),Vector2(618,372)) if hollow else Rect2(0,35,1080,650)
+    if area==j.Vale.ID: world = Rect2(Vector2.ZERO,j.Vale.at(j.Vale.plan.extent))
     if j.areas[area].has("size"):
         var dims: Array = j.areas[area].size
         world = Rect2(0,0,dims[0],dims[1])
@@ -550,10 +553,12 @@ func _draw() -> void:
         var fee := j.day.price("revisit")
         if route.action!="":
             button("Finish the action",false)
+        elif here and back==j.Vale.ID: button("Walk into Alder Vale",true)
         elif here and back!="":
             label = "RETURN ROAD   ·   %d MIN"%fee
             button("Back to "+j.areas[back].name,true)
         elif here: button("You are here",false)
+        elif item==j.Vale.ID and j.area in j.Vale.plan.gates: button("Walk into Alder Vale",true)
         else: button("Travel   %d min"%fee,true)
     elif tab==3:
         label = "%s    •    %d / %d" % [j.learning.rank(item,j.facts),j.learning.score(item,j.facts),j.learning.limit(item)]

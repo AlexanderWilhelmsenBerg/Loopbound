@@ -177,7 +177,7 @@ func fieldwork() -> void:
             scene.exercises.cooldown = 0.
             key(KEY_E)
         key(KEY_E)
-    check(learn.sword==2 and j.day.minutes==start+90,"Two camp drills")
+    check(learn.sword==2 and j.day.minutes==start+90+68 and Lessons.minutes(j,"sword")==45,"Camp drills become faster with earned skill")
     check("reed_gap" not in j.offers() and not j.revealed("reed_gap"),"No ghost trail")
     check(not r.can_stand(Vector2(2750,940),false),"Unopened tree line stops the boots")
     for site in ["spring","watch","reed_gap","hoof","chalk_gap"]:
@@ -311,7 +311,7 @@ func amulet(role: int) -> void:
         check("amulet_"+npc in j.facts and j.day.minutes==before+Route.Amulet.book.contacts[npc].price,"One paid conversation with "+npc)
         check(Route.Amulet.use(r,npc,true)=="","No repeated charge")
     check("magic_sense" in j.learning.entries(j.facts) and "scroll_life_study" not in j.facts,"Independent lesson")
-    check(j.learning.mana()==2 and "mana_control" in j.learning.entries(j.facts),"The witch reveals mana")
+    check(j.learning.mana()==1 and "mana_control" in j.learning.entries(j.facts),"The witch reveals one borrowed point")
     r.travel(j.HOLLOW)
     r.arrive(j.sites.spring,0)
     scene.refresh()
@@ -384,6 +384,8 @@ func training() -> void:
             check(e.visible and e.mode=="course" and e.course==id,"Open "+id+" on touch")
             if not e.visible: return
             var before := j.day.minutes
+            var fee := Lessons.minutes(j,id)
+            check(("%d min"%fee) in e.buttons()[0][1],"Show actual training cost before paying "+id)
             press(1)
             if n<2:
                 check(e.mode=="course" and j.day.minutes==before,"No free auto lesson")
@@ -404,7 +406,7 @@ func training() -> void:
                         press(hit)
                         check(state.round==1,"No extra hit during recovery")
                 check(Lessons.wins(m,id)==n+1,"Manual mastery "+id)
-            check(e.mode=="result" and j.day.minutes==before+Lessons.book.courses[id].fee,"One price "+id)
+            check(e.mode=="result" and j.day.minutes==before+fee,"One price "+id)
             press(0)
     check(not Lessons.begin(j,"sword",true) and not j.train_blade(),"No more marks this loop through Auto or combat")
     check(j.learning.sword==2 and Lessons.trail_xp(m)==6 and Lessons.parry(m)==3 and Route.Amulet.sense(m)==2,"Manual and automatic practice teach real skills")
@@ -831,12 +833,13 @@ func long_practice() -> void:
             r.travel(j.regions.witch)
             r.arrive(j.sites.witch,0)
             Route.Amulet.use(r,"witch",true)
-            check(j.learning.mana()==2 and not Lessons.eligible(j,"mana_control"),"Find the mill before practising")
+            check(j.learning.mana()==1 and not Lessons.eligible(j,"mana_control"),"Find the mill before practising")
             j.witness("mill_done","Circuit","")
         if lap in [2,3]:
             scene.refresh()
             var e = scene.exercises
             e.open("course","mana_control")
+            var fee := Lessons.minutes(j,"mana_control")
             var before := j.day.minutes
             press(0)
             check(e.mode=="drill","Control practice with touch")
@@ -846,7 +849,7 @@ func long_practice() -> void:
                 check(not Drills.good(state,0.,0),"Missing the arc gives no credit")
                 e.tick(e.cooldown+fposmod(Drills.channel(k)+PI*.5,TAU)/(1.7+.25*k))
                 press(0)
-            check(e.mode=="result" and e.hint=="3 / 3" and j.day.minutes==before+20.,"Release on all three arcs for one fee")
+            check(e.mode=="result" and e.hint=="3 / 3" and j.day.minutes==before+fee,"Release on all three arcs for one fee")
             press(0)
         if lap==4:
             check(Lessons.begin(j,"mana_control",true),"Two manual lessons unlock Auto")

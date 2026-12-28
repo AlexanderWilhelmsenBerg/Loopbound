@@ -2,6 +2,7 @@ extends RefCounted
 ## Quest objectives are projections of witnessed actions. Completing a later
 ## step early (such as filling the flasks) never introduces a new quest.
 const HOLLOW := "amulet_hollow"
+const Vale := preload("res://field/vale.gd")
 const MAP_SIZE := Vector2(1080,720)
 static var areas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://field/areas.json"))
 const QuestBook := preload("res://field/quest_book.gd")
@@ -47,6 +48,12 @@ var roads_home := {}
 
 func _init(role := 0) -> void:
     player = role
+    for place in Vale.plan.gates:
+        sites["vale_"+place] = Vale.gate(place)
+        regions["vale_"+place] = Vale.ID
+    for stop in Vale.plan.gossip:
+        sites[stop] = Vale.at(Vale.plan.gossip[stop].at)
+        regions[stop] = Vale.ID
     for key in areas:
         for site in areas[key].sites:
             sites[site] = location(key,areas[key].sites[site])
@@ -90,6 +97,7 @@ func restore_binding(previous: RefCounted) -> void:
     tracked = "rescue"
 
 static func location(key: String, pos: Array) -> Vector2:
+    if key==Vale.ID: return Vale.at(pos)
     return Vector2(pos[0],pos[1]) * (1 if key==HOLLOW or areas[key].has("size") else 3)
 
 # Authored sites stay fixed. A neighbour's conversation and map pin travel
@@ -103,13 +111,18 @@ func spot(site: String) -> Vector2:
 # Use the original road on the way out, and the arrival gate on the way
 # back. The visited list belongs to this life and is already saved.
 func back_area() -> String:
+    if area==Vale.ID: return "forest_path"
     var parent: String = regions.get(areas[area].get("return_via",""),"")
     if parent in visited: return parent
     if area=="orchard_row" and HOLLOW in visited: return HOLLOW
+    if Vale.ID in visited and area in Vale.plan.gates: return Vale.ID
     return ""
 
 func connect_roads() -> void:
     roads_home.clear()
+    if area==Vale.ID:
+        roads_home["forest_path"] = Vale.gate("forest_path")
+        return
     var here: Dictionary = areas[area]
     if here.has("return_via") and back_area()!="":
         roads_home[back_area()] = location(area,here.get("exit",here.spawn))
@@ -133,6 +146,16 @@ func enter(key: String) -> Vector2:
         height_texture = load("res://field/workshop/"+key+"-relief.png")
         heights = height_texture.get_image()
     guide.build(null)
+    if key==Vale.ID:
+        extent = Vale.at(Vale.plan.extent)
+        floor_mask = load(Vale.MASK).get_image()
+        height_texture = load(Vale.RELIEF)
+        heights = height_texture.get_image()
+        # Keep collision at survey resolution and route on a world-space grid.
+        guide.build(floor_mask,4,Vale.SCALE)
+        guide.terrain = null
+        guide.footing = on_path
+        return Vale.gate("forest_path")
     extent = MAP_SIZE
     if areas[key].has("size"):
         terrain_mask = load("res://field/places/"+key+"-mask.png")
@@ -162,6 +185,7 @@ func elevation_at(heel: Vector2) -> float:
     return 255.*lerpf(top,bottom,p.y-a.y)
 
 func district(p: Vector2) -> String:
+    if area==Vale.ID: return Vale.district(p)
     if area=="orchard_row":
         if p.y>1000 and p.x<1440: return "Orchard Row"
         if p.x<920: return "The Old Stile"
@@ -244,6 +268,8 @@ func open_trail(p: Vector2) -> bool:
     return true
 
 func on_path(p: Vector2) -> bool:
+    if area==Vale.ID:
+        return Rect2(Vector2.ZERO,extent).has_point(p) and floor_mask.get_pixelv(Vector2i(p/Vale.SCALE)).r>.5
     if ground:
         var xy := Vector2i(p.round())
         return xy.x>=0 and xy.y>=0 and xy.x<ground.get_width() and xy.y<ground.get_height() \
@@ -317,7 +343,12 @@ func guide_step(step: Dictionary) -> Dictionary:
 
 func target() -> Dictionary:
     var id := following()
-    return guide_step(Life.outcome(self,current(id))) if id!="" else {}
+    var goal := guide_step(Life.outcome(self,current(id))) if id!="" else {}
+    if area==Vale.ID and not goal.is_empty():
+        var dest := Vale.destination(self,goal)
+        if Vale.visible(self,dest):
+            return {"site":"vale_"+dest,"verb":areas[dest].name}
+    return goal
 
 func instruction(step: Dictionary) -> String:
     if step.is_empty():
@@ -330,6 +361,7 @@ func aim_area(step: Dictionary) -> String:
     return regions[step.site] if not step.is_empty() else area
 
 func offers(for_map := false) -> Dictionary:
+    if area==Vale.ID: return Vale.offers(self)
     var result := {}
     if visited.is_empty():
         return result
@@ -390,6 +422,7 @@ func train_blade() -> bool:
 func witness(id: String, heading: String, note: String) -> void:
     learning.witness(id,self)
     if not facts.has(id):
+        if id=="screening": learning.memory.survey_seen = true
         if id=="shift": train_blade()
         if id=="mill_done": learning.study_circuit(self)
         if id in ["charcoal_sign","bram"]: Lessons.read_cart(self,id)

@@ -143,11 +143,16 @@ static func advice(j: RefCounted, id: String) -> String:
             return "You can only parry a foe you have beaten."
         _: return "The witch taught you to listen. Try a new current."
 
+static func minutes(j: RefCounted, id: String) -> int:
+    # Repeating the exercise is slow until the first two earned marks.
+    var rank: int = j.learning.score(id,j.facts)
+    return ceili(book.courses[id].fee*(1.+.5*maxi(0,2-rank)))
+
 static func begin(j: RefCounted, id: String, auto_run: bool) -> bool:
     if not eligible(j,id) or SESSION in j.facts or HUNT in j.facts: return false
     var m: Dictionary = j.learning.memory
     if auto_run and (wins(m,id)<2 or at_limit(j,id)): return false
-    if not j.day.spend(book.courses[id].fee): return false
+    if not j.day.spend(minutes(j,id)): return false
     j.facts[SESSION] = {"id":id,"round":0,"hits":0,"seed":randi_range(0,10000)}
     return true
 

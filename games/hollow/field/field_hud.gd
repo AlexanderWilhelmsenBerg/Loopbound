@@ -252,6 +252,11 @@ func centered(pos: Vector2, msg: String, color := PAPER, font_size := 13) -> voi
     text_at(pos-Vector2(width/2,0),msg,color,font_size)
 
 func location() -> String:
+    if route.journey.area==Route.Journey.Vale.ID:
+        var j := route.journey
+        for key in j.Vale.plan.gates:
+            if j.Vale.visible(j,key) and route.point.distance_to(j.Vale.gate(key))<90:
+                return j.areas[key].name
     if not route.in_hollow(): return route.journey.district(route.point)
     var p := route.point
     var clearing := route.clearings.place(route.journey,p)

@@ -1,5 +1,11 @@
 # The Hollow
 
+## Walk the Alder
+
+Pass the sentry and read the patrol tracks on Forest Path. Follow the village road or choose **Alder Vale** under **Places**. Walk north across Market Bridge for Bellhollow. Head west along the south bank to the orchard and the upper mill crossing. Use the entrance prompt to step into a local field. A first quest arrival charges its travel cost at the destination. Walking uses live field time. The journal still offers paid returns to visited places within this life.
+
+[See the valley survey, mill and playable region](alder-vale.md)
+
 Read the [worldbuilding rules](worldbuilding.md) before adding a place, encounter or quest.
 
 ### The promise at Orchard Row
@@ -110,7 +116,7 @@ Press **K** or open **J → Skills**. Entries appear as your character finds a w
 | Sneaking | Slip past the sentry, read the patrol tracks or approach a hide in Hazel Glade. | Quiet footfalls carry less as you improve. Serah unlocks the last eight marks. |
 | Mycology | Look west of the pack, beside the fallen birch or among the shaded roots on Forest Path. Inspect, make an ink test or risk a taste. Sema’s lessons also count. | Grey silhouettes gain spots, colour and gills. One new observation counts each loop. Come back for a different test after waking. At three marks, Sema’s specimens take one minute to gather. At four, a taste restores two HP once per patch per loop. Earlier tastes cost two HP and can be fatal. |
 | Magic Sense | Show the amulet to the witch. Follow the slow pulse or read a new current. | Each rank increases the range of detection. Each location still has its own discovery. |
-| Mana Control | Learn Magic Sense from the witch. Trace the wheel’s full circuit at the Old Mill. | MP starts at zero and stays hidden until the lesson. The first two points come with Magic Sense. After learning the circuit, use Train to release the blue drop inside the gold arc. The wheel and the drill share one rank per loop. Each rank adds two MP, up to ten. Earlier study counts when the witch teaches you. |
+| Mana Control | Learn Magic Sense from the witch. Trace the wheel’s full circuit at the Old Mill. | MP starts at zero and stays hidden until the lesson. Magic Sense reveals one borrowed point. After learning the circuit, use Train to release the blue drop inside the gold arc. The wheel and the drill share one rank per loop. The four control ranks give capacities of 4, 6, 8 and 10 MP. Earlier study counts when the witch teaches you. |
 | Parry | Beat the sentry, a boar or a fox. Train against a spear. | Against a foe you have beaten, a successful automatic parry prevents the hit and triggers a riposte. The chance rises to 12.5% at six marks, then to 49% at 24. Show Serah your form to pass six and learn Power Slash to pass 16. |
 | Hunting | Find the sentry’s weak bow or reach Hazel Glade. | Hunt from cover to reduce the sway of the red dot. Tell Toren about a sighting to go beyond six marks. A full twelve marks still leaves some movement. |
 

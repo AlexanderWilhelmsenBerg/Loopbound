@@ -317,7 +317,7 @@ func show_area() -> void:
     rail.visible = home
     for tree in branches:
         tree.visible = home
-    var ext := ".png" if key=="wizard_tower_inner" else ".webp"
+    var ext := ".png" if key in ["wizard_tower_inner",Route.Journey.Vale.ID] else ".webp"
     var art: Texture2D = GROUND if home else load("res://field/places/"+key+ext)
     land.enter(key,art,Route.MASK if home else route.journey.terrain_mask,Route.SIZE if home else route.journey.extent,
         route.journey.height_texture,route.mask if home else route.journey.ground)
@@ -468,7 +468,11 @@ func resident(at: Vector2,row: int,sheet: Texture2D = PEOPLE_SHEET,canvas: Node2
     var frame := mini(3,int(phase/.38)) if phase<1.52 else (4 if phase<1.62 else 5)
     companion(at,sheet,Rect2(frame*64,row*64,64,64),Vector2(32,56),canvas)
 
+const ValeScenery := preload("res://field/vale_scenery.gd")
+
 func draw_people(front: bool) -> void:
+    if front and route.journey.area==Route.Journey.Vale.ID:
+        ValeScenery.paint(front_rank,lighting.bounds,route.point,true,elapsed)
     if route.in_hollow(): return
     var canvas := front_rank if front else self
     var book := route.journey
@@ -1080,6 +1084,7 @@ func _draw() -> void:
             for i in 32:
                 var p := Vector2.from_angle(i*TAU/32.)*Vector2(radius,radius*.5)
                 draw_rect(Rect2(center+p.round(),Vector2(2,2)),color)
+    if route.journey.area==Route.Journey.Vale.ID: ValeScenery.paint(self,lighting.bounds,route.point,false,elapsed)
     Props.paint(self,route.journey,lighting,"amulet" if route.ritual()=="search_hollow" else "")
     if story.page<0 and not overview and not route.gate and not route.duel and route.ritual()=="":
         draw_leads()

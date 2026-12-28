@@ -10,7 +10,7 @@ Agent 40 owns this cross-lane change. Agent 10 and Agent 20 advised on continuit
 
 **Yes to an open world, in connected regions.** I would happily spend more time near the Copper Bell before setting foot in a bigger city. I would be less keen to cross three empty fields to reach the same lesson after every death. Keep the close camera, the individual fields and each return road. Spend the next map budget on a place where two routes intersect and several people depend on one another.
 
-This review uses the [field data](field/areas.json), [15 quests](field/quests.json) with 96 required steps across their respective chains, [local encounters](field/local_life.json), [dialogue](field/dialogue/) and Godot tests. The 13 area IDs include interiors and special destinations. They are not 13 seamless outdoor regions. The eastern road and the rescue-dependent longer deadline described in the wider project are still plans.
+This review uses the [field data](field/areas.json), [15 quests](field/quests.json) with 96 required steps across their respective chains, [local encounters](field/local_life.json), [dialogue](field/dialogue/) and Godot tests. Alder Vale connects twelve exterior fields at walking scale. The inner chamber stays behind the tower lock. The eastern road and the rescue-dependent longer deadline described in the wider project are still plans.
 
 | What stands out in play | Change I would test next | What a first-time player should be able to do |
 |---|---|---|
@@ -23,20 +23,9 @@ This review uses the [field data](field/areas.json), [15 quests](field/quests.js
 
 ### A route worth learning
 
-Westreach is what the clerks in Greybridge call the road reaching west from their city. From the orchard, follow the carts **east**. This is a diagram of proposed connections, with distance compressed.
+Westreach is what the clerks in Greybridge call the road reaching west from their city. From the orchard, follow the carts **east**. The [survey and field plan](alder-vale.md) cover the west. The proposals to the east belong to later acts.
 
-```text
-  WEST       ALDER VALE                    EAST     THE LOWER RIVER
-             Bellhollow • mill
-                 |                              ridge path • lime kilns
-  orchard — ford — Hollow — valley mouth ------/                       \
-                  /       \                    \                       Greybridge — estuary
-         quarry • woods   tower                 Merecross Ferry ------/    |         wharves
-                                                     |                     |
-                                                 Ashcourt — post road — school roads
-```
-
-**Act I.** Alder Vale is a side valley in the western hills of Derrain. The through road passes its mouth. A bad harvest here changes the price of a pie in Bellhollow. Greybridge buys its apples elsewhere. The west-facing slopes carry the orchard, slate comes down by cart, the mill takes its water above the low quay. Give the player a clear view downriver from the quarry and a view back to the quarry from the quay. Hills should make the valley readable. Keep meaningful off-road ground and the tracking gates. The diagram groups existing places and proposes sight lines. It does not change collision or connections.
+**Act I.** Alder Vale is a side valley in the western hills of Derrain. The through road passes its mouth. A bad harvest here changes the price of a pie in Bellhollow. Greybridge buys its apples elsewhere. The west-facing slopes carry the orchard, slate comes down by cart, the mill takes its water above the low quay. The valley floor and its tributaries determine the bridge sites. The market, grain fields, quarry road and millrace share that geography. The detailed destinations still load at the entrances.
 
 The first pursuit is directed. Once bound, let players approach a problem through different skills and discoveries. Give a first-time visitor two useful things to do on either side of an obstacle and a way home. Keep the rescue and the signed order meaningful even for an expert tracker. The eastbound cart and the price of passage can exist before passage is viable. A ticket seller can say when the next convoy leaves. Avoid an invisible border.
 
@@ -74,22 +63,22 @@ Historical models inform different parts of the fiction. The [Rochester Bridge T
 
 ## The patient stone · private story rule
 
-Avel made the amulet before the Old Cataclysm. In a room full of court magicians it might as well have been a button. Avel put its time working in the plain seal of a messenger who could carry a warning back when the kingdom's most powerful people failed. Later copies repeated the curling silver decoration. The makers' identities and the full reach of the working remain beyond this act. For the idea that a seal can also be a wearable charm, see [the Met's Scarab of a Priest](https://www.metmuseum.org/art/collection/search/557050).
+Avel made the amulet before the Old Cataclysm. In a room full of court magicians it might as well have been a button. Avel hid the working in a plain messenger's seal. Whether anyone at court understood the condition is unknown. Later copies repeated the curling silver decoration. The makers' identities and the full reach of the working remain beyond this act. For the idea that a seal can also be a wearable charm, see [the Met's Scarab of a Priest](https://www.metmuseum.org/art/collection/search/557050).
 
-**Insignificance is what makes the magic possible.** The working has to find room for a second life in the first. Great personal power already occupies that space. Someone formidable, by arms or by sorcery, can close the clasp and feel absolutely nothing. The stone measures the strength a person has already made their own. Wealth, office, goodness, bloodline and future potential are irrelevant. A penniless veteran fails. Many ordinary people could have worn it. The friend could have worn it too.
+**The stone will bind only to the least powerful person alive.** Choosing Kestrel makes that person Kestrel. Choosing Wren makes it Wren. No other ordinary person in this telling qualifies. It takes a complete absence of innate power. Losing a fight, giving up a sword or refusing to study cannot create the condition. The stone lends the survivor time. They have to spend it to learn everything else.
 
-The test happens once, on the first successful fastening. The stone recognises its existing bond on every return. Training grows inside that bond. A grandmaster who grew up through a hundred deaths keeps every earned lesson. Removing it kills the wearer and restores the existing anchor. No numeric threshold, rescanning of the hero, gear exploit or reward for staying weak is needed in the present game. Both leads begin eligible. The clasp fixes the moment the survivor actually put it on.
+The test happens once, on the first successful fastening. The stone recognises its existing bond on every return. Training grows inside that bond. A grandmaster who grew up through a hundred deaths keeps every earned lesson. Removing it kills the wearer and restores the existing anchor. No numeric threshold, rescanning of the hero, gear exploit or reward for staying weak is needed in the present game. The clasp fixes the moment the survivor actually put it on.
 
 **How it got there.** Vane acquired it in a mixed lot of old fittings. The two file marks are an assayer's test for silver. Vane tried the clasp, felt nothing and put it in a scrap drawer. Before the raid his hired riders helped themselves to three spoons and the pendant. The last rider, an accomplished fighter, wore his share. The branch caught the chain. He rode on. Neither Vane nor the gang arranged the loss. The orchard survivor happened to reach the moss first.
 
-The abduction was deliberate. Vane ordered a living captive with sufficiently low phase drift for his relief apparatus. The survivor had no part in that calculation. Keep the two selection rules independent. Neither family has a secret inheritance and the valley contains no birthplace of time. Vane's willingness to sacrifice a person he has reduced to a measurement should trouble the player long before the stone's own condition becomes clear.
+The abduction was deliberate. Vane saw one exceptionally powerful, steady signal in the orchard and ordered the riders to take that person alive. The chosen hero was right beside their friend. Vane's instruments registered nothing there. His riders can still see the survivor with their own eyes. Neither family has a secret inheritance and the valley contains no birthplace of time. Vane's willingness to sacrifice a person he has reduced to a measurement should trouble the player long before the stone's own condition becomes clear.
 
 | When | Evidence available | What it establishes |
 |---|---|---|
 | New Game | A promise about a garden | The two friends had plans of their own. |
 | Pursuit and clasp | Rider wearing the chain, two file marks, cold stone, then the first pulse | The timing is observable. Its cause is open. |
 | After authorization | Read the loss list at the tower records for two minutes. Alternatively open the amulet page near Vane before rescue. He recognises the file marks. | The theft and the object's low valuation can be discovered safely. Confirming Vane's request is still lethal. |
-| Later proposal for Act II | A merchant compares the setting with a common Avel seal. A receipt puts it in Vane's scrap lot. Find a watch captain's account of the inert stone and a messenger's account of living the day twice. | Let the player form a hypothesis about strength. Resist a teacher explaining it all. |
+| Later proposal for Act II | A merchant compares the setting with a common Avel seal. A receipt puts it in Vane's scrap lot. Find a watch captain's account of the inert stone and the messenger’s complaint that the seal never worked for her either. | Let the player form a hypothesis about strength. Resist a teacher explaining it all. |
 | Later proposal for Act III | Translate an independent account of an oracle who needed several tries to predict the same flood. | Revisit the name *Amulet of Prophecy* and the cost of remembered experience. Preserve the mysteries in the [Arenthia brief](../../docs/story/acts/act-03-arenthia-and-the-source-of-magic.md). |
 
 ## Telling the story

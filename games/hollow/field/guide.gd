@@ -10,13 +10,13 @@ var start := Vector2.INF
 var leg := PackedVector2Array()
 var bearing := Vector2.ZERO
 
-func build(ground: Image, spacing := CELL) -> void:
+func build(ground: Image, spacing := CELL, world_scale := 1) -> void:
     footing = Callable()
     terrain = ground
     goal = Vector2.INF
     grid.clear()
     if not terrain: return
-    configure(Rect2i(Vector2i.ZERO,Vector2i(terrain.get_size()/spacing)),spacing)
+    configure(Rect2i(Vector2i.ZERO,Vector2i(terrain.get_size()/spacing)),spacing*world_scale)
     var bounds := Rect2i(Vector2i.ZERO,terrain.get_size())
     # Sample the cell edges too. A diagonal bank can pass between two
     # walkable centres, leaving a false shortcut in the compass graph.
@@ -26,7 +26,7 @@ func build(ground: Image, spacing := CELL) -> void:
     for y in grid.region.size.y:
         for x in grid.region.size.x:
             var cell := Vector2i(x,y)
-            var p := Vector2i(grid.get_point_position(cell))
+            var p := Vector2i(grid.get_point_position(cell)/world_scale)
             if terrain.get_pixelv(p).r<.5:
                 grid.set_point_solid(cell)
                 continue

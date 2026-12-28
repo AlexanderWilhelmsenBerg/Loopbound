@@ -3,6 +3,7 @@
   "returned": "I was dying. Then the clasp clicked under the oak again. Even the hoofbeats came in the same order. I remember both times.",
   "removed": "I opened the clasp. My heart stopped before the chain hit the ground. When I woke, the silver was whole.",
   "taken": "Vane pulled the chain free. I died in his hands. Back under the oak, the amulet was already fastened.",
+  "survey": "Two names on the picking sheet. Just one mark on Vane’s slate. Even the mice in the barn left a thread of light. I left nothing.",
   "help": "Stand near someone who might understand the stone, then open this page. A healer might know why it beats.",
   "contacts": {
     "maren": {
@@ -18,7 +19,7 @@
     "witch": {
       "title":"Ask the witch", "price":8,
       "prompt":"Ask her to separate the throb of the stone from my heartbeat.",
-      "note":"“Feel the beat between yours and the stone’s? That’s mana. Listen at Cold Spring. To hold more, study the return channel at the Old Mill.”",
+      "note":"“No current of your own. Even a seed has more. That beat is mana from the stone. Listen at Cold Spring. The Old Mill can teach you to hold more.”",
       "again":"“You've done this before,” she says, watching my fingers. “When the ring shows, use the stone as a focus. Try a different current each time.”"
     },
     "vane": {

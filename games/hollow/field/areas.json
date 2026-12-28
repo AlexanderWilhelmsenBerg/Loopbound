@@ -1,4 +1,7 @@
 {
+  "alder_vale": {
+    "name":"Alder Vale", "sites":{}, "spawn":[1082,850]
+  },
   "orchard_row": {
     "name": "Orchard Road", "spawn": [711,1495],
     "size": [3840,1872],

@@ -19,6 +19,15 @@ func voices(role: int) -> void:
     game.set_process(false)
     game.choose_hero(role)
     var j: Route.Journey = game.route.journey
+    check(j.learning.mana()==0 and j.learning.entries(j.facts).is_empty(),"No innate training or mana")
+    for id in ["sword","sneaking","tracking","fungi","parry","magic_sense","mana_control","hunting"]:
+        check(j.learning.score(id,j.facts)==0 and j.learning.rank(id,j.facts)=="Untrained","Powerless at the start of "+id)
+    var record: Dictionary = j.quests.rescue.steps.filter(func(s): return s.id=="screening").front()
+    for remembers in [false,true]:
+        if remembers: j.facts.storm_lamp = true
+        var line: String = j.Life.outcome(j,record).note
+        check(j.friend in line and j.hero not in line and "trace" in line,"One trace belonging to "+j.friend)
+    j.facts.erase("storm_lamp")
     for scene in ["meet","baskets","hedge","stile","reeds","first_return","wake","lookout","crows","seeds","lookout_pips","recognise","supper","answer","again"]:
         var lines := Dialogue.lines(j,scene)
         check(not lines.is_empty(),j.hero+" missing "+scene)
@@ -263,6 +272,11 @@ func roads() -> void:
     var j := Route.Journey.new()
     for id in j.areas:
         var area: Dictionary = j.areas[id]
+        if id==j.Vale.ID:
+            check(j.Vale.plan.gates.size()==j.areas.size()-2,"One gate per exterior")
+            for stop in j.Vale.plan.gates:
+                check(stop in j.areas and stop!="wizard_tower_inner","Exterior field "+stop)
+            continue
         if id!="orchard_row":
             var via: String = area.get("return_via","")
             var linked := false

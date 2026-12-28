@@ -126,7 +126,7 @@ func buttons() -> Array:
     var result := []
     match mode:
         "course":
-            var cost: int = Lessons.book.courses[course].fee
+            var cost := Lessons.minutes(j,course)
             result.append([Rect2(113,283,199,52),"Practise  ·  %d min"%cost])
             var mastered := Lessons.wins(j.learning.memory,course)>=2
             var cap := Lessons.at_limit(j,course)

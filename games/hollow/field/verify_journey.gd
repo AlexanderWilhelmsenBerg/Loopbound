@@ -148,9 +148,9 @@ func maps() -> void:
     var j := r.journey
     for area in j.areas:
         r.travel(area)
-        if j.floor_mask: check_floor(r)
+        if j.floor_mask and area!=j.Vale.ID: check_floor(r)
         if not r.in_hollow():
-            check(ResourceLoader.exists("res://field/places/"+area+(".png" if area=="wizard_tower_inner" else ".webp")),"Missing terrain "+area)
+            check(ResourceLoader.exists("res://field/places/"+area+(".png" if area in ["wizard_tower_inner",j.Vale.ID] else ".webp")),"Missing terrain "+area)
             if area=="orchard_row":
                 for id in ["follow_bandits","old_stile","briar","creek","read_creek_trail","oak_path","drop"]:
                     r.discoveries[id] = true
@@ -183,6 +183,13 @@ func finish(r: Route, id: String, until := "") -> bool:
         var price := r.price(step.site)
         var start := j.day.minutes
         var note := r.interact()
+        if j.area==j.Vale.ID and step.has("to"):
+            check(step.id not in j.facts and j.day.minutes==start and price==0,"Charge at arrival, never on the signpost")
+            r.arrive(j.Vale.gate(step.to),0)
+            check(r.near()=="vale_"+step.to,"Reach "+step.to)
+            var cost := r.price(r.near())
+            note = r.interact()
+            check(j.day.minutes==start+cost and cost>0,"Charge once at "+step.to)
         if step.has("trial"):
             var answer := int(step.trial.answer)
             check(note.is_empty() and not r.trial().is_empty(),"A method must be selected")
@@ -342,6 +349,45 @@ func shared_speakers() -> void:
     r.interact()
     check("scroll_evocation_material" in r.discoveries and "shift" not in r.discoveries,"Followed objective goes first")
 
+func valley() -> void:
+    var r := Route.new()
+    var j := r.journey
+    r.travel("forest_path")
+    j.facts.wear_amulet = true
+    j.day.bind_amulet()
+    j.facts.path_open = true
+    check(not r.revisit(j.Vale.ID),"Follow the patrol before free exploration")
+    j.facts.patrol = true
+    check(r.revisit(j.Vale.ID),"An existing save can walk out without a previous visit")
+    var origin := r.point
+    var guide := j.guide
+    var stops: Array = j.Vale.plan.gates.values()
+    for item in j.Vale.plan.gossip.values(): stops.append(item.at)
+    for span in j.Vale.plan.bridges.values(): stops.append(span[1])
+    for pos in stops:
+        var dest := j.Vale.at(pos)
+        var path := guide.grid.get_point_path(guide.nearest(origin),guide.nearest(dest))
+        check(not path.is_empty(),"Valley guide to "+str(pos))
+        if path.is_empty(): continue
+        path.append(dest)
+        for turn in 2:
+            for foot in path:
+                r.move(foot-r.point)
+                if r.point.distance_to(foot)>1.:
+                    check(false,"Blocked near "+str(foot/4)+" travelling to "+str(pos))
+                    return
+            path.reverse()
+    for obstacle in [[1200,712],[478,400],[550,378],[214,582],[700,12]]:
+        check(not r.can_stand(j.Vale.at(obstacle),false),"Solid river, race, house or ridge "+str(obstacle))
+    for hidden in j.Vale.HIDDEN:
+        r.arrive(j.Vale.gate(hidden),0)
+        check(r.near()=="" and r.interact()=="" and j.area==j.Vale.ID,"No bypass into "+hidden)
+    r.arrive(j.Vale.gate("old_mill"),0)
+    r.interact()
+    check(j.area=="old_mill" and j.back_area()==j.Vale.ID and "town" not in j.facts,"Optional visit before town")
+    check(r.retrace() and r.point==j.Vale.gate("old_mill"),"Return to the loading yard")
+    print("Walked out and back to ",stops.size()," sites and spans")
+
 func play() -> void:
     var r := Route.new()
     r.travel("orchard_row")
@@ -392,10 +438,16 @@ func play() -> void:
         r.arrive(gate,0)
         var fee := j.day.price("revisit")
         var start := j.day.minutes
-        check(r.near()=="road/"+parent and r.price(r.near())==fee,"Exit offered in "+area)
+        var walking: bool = area==j.Vale.ID or area in j.Vale.plan.gates
+        check(r.near()=="road/"+parent and r.price(r.near())==(0 if walking else fee),"Exit offered in "+area)
         r.interact()
+        if area in j.Vale.plan.gates:
+            check(j.area==j.Vale.ID and r.point==j.Vale.gate(area),"Matching road from "+area)
+            check(j.day.minutes==start,"No transit charge on foot")
+            r.interact()
+            check(j.area==area and r.retrace(),"Walk back in, then take the journal road from "+area)
         check(j.area==parent and r.can_stand(r.point,false),"Return from "+area+" to "+parent)
-        check(j.day.minutes==start+fee and j.logbook.size()==before,"One travel fee, no quest reward from "+area)
+        check(j.day.minutes==start+(0 if area==j.Vale.ID else fee) and j.logbook.size()==before,"No repeat reward from "+area)
     print("Return roads tested: ",j.areas.size())
 
 func wren_story() -> void:
@@ -508,6 +560,7 @@ func run() -> void:
     maps()
     controls()
     shared_speakers()
+    valley()
     if not errors: play()
     if not errors: await wren_story()
     print("Adventure checks: ",count," steps, ",errors," failures")

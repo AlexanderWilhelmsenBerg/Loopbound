@@ -375,6 +375,12 @@ func village_memory() -> void:
         if resumed.action.is_empty(): break
         result = resumed.tick(.1,Vector2.ZERO,false)
     check("storm lamp" in result and resumed.journey.logbook.front().note==result,"The record keeps the same meaning after Continue")
+    check("survey_seen" in resumed.journey.learning.memory,"Remember reading the survey")
+    resumed.journey.learning.memory.erase("survey_seen")
+    var old := Route.new()
+    check(store.store_game(resumed,"",Vector2.INF,false,0,[]) and store.load_game(old),"Load an older tower record")
+    old.rewind()
+    check("survey_seen" in old.journey.learning.memory and "screening" not in old.discoveries,"The page survives, the objective resets")
     for i in 2: DirAccess.remove_absolute(store.slot(i))
 
 func walking_neighbour() -> void:
@@ -586,7 +592,27 @@ func camp_watch() -> void:
     check(ok and fight.duel and fight.duel.foe==Route.Duel.BANDIT and fight.duel.incoming==next.duel.incoming and fight.journey.learning.memory.bandit_reads==1,"Continue the same alarm without teaching it twice")
     for i in 2: DirAccess.remove_absolute(store.slot(store.generation-i))
 
+func valley_continue() -> void:
+    var store := Save.new(prefix+"-vale")
+    var r := Route.new()
+    var j := r.journey
+    r.travel(j.HOLLOW)
+    j.clasp = Route.SPAWN
+    j.day.bind_amulet()
+    r.discoveries = {"wear_amulet":true,"path_open":true,"patrol":true}
+    r.travel("forest_path")
+    check(r.revisit(j.Vale.ID),"Unlock regional travel for old saves")
+    r.arrive(j.Vale.at([1164,712]),0)
+    var resumed := Route.new()
+    check(store.store_game(r,"",Vector2.INF,false,0,[]) and store.load_game(resumed),"Continue on Market bridge")
+    check(resumed.journey.area==j.Vale.ID and resumed.point==r.point and resumed.can_stand(r.point,false),"Keep the precise crossing")
+    resumed.rewind()
+    check(resumed.in_hollow() and not resumed.revisit(j.Vale.ID),"No sentry shortcut after a reset")
+    for i in 2:
+        if FileAccess.file_exists(store.slot(i)): DirAccess.remove_absolute(store.slot(i))
+
 func run() -> void:
+    valley_continue()
     quarry_return()
     camp_watch()
     glade_hunt()

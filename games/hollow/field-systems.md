@@ -14,6 +14,8 @@ On Forest Path the walking surface follows the painted bends. After Bess’s lea
 
 ### Practice budget
 
+Both leads begin untrained. Use the following fees as base prices. An exercise costs twice its base at zero score, one and a half times the base rounded up at one, and the base from two on. The Skills panel quotes the current price before practice. Reuse the earned score, including old saves. The clock and the daily credit limits stay fixed.
+
 Keep `per_loop` in [lessons.json](field/practice/lessons.json) aligned with the Pandora definitions. All repeatable skill rewards use `Journey.credit`. Save the amount earned with the current body’s exchanges and keep the ranks in learning memory. Older saves keep their earned ranks and known signs. Keep the existing blade allowance, infer the mill lesson from its fact, and derive old Magic Sense ranks from the witch, recorded currents and drills until the next award. Older saves start with a fresh allowance where no per-loop record exists.
 
 | Skill | Per life | Full bar | Earliest full bar with teachers |
@@ -33,7 +35,7 @@ A field sign can still open a path immediately. Nine trail marks yield one addit
 
 Agent 40 owns this cross-lane change. Agent 50 checks that both heroes can bind the stone, learn from the witch and face a harder guard without losing prior saves. The field clock and deadline stay intact. Increase the minutes for work and investigations without extending real-time holds. Retain routes around the guard.
 
-Keep Toren’s existing lesson and timers under the name Focus. Before Magic Sense the hero has zero MP and no meter. The witch reveals two MP. Completing the Old Mill circuit teaches one Mana Control rank per loop, even if the lesson comes later. Each of four ranks adds two MP. Old saves retain their witch lesson and a completed circuit in the current loop counts once. Spell quest requirements stay intact.
+Keep Toren’s existing lesson and timers under the name Focus. Before Magic Sense the hero has zero MP and no meter. The witch reveals one borrowed MP. Completing the Old Mill circuit teaches one Mana Control rank per loop, even if the lesson comes later. The four capacities are 4, 6, 8 and 10 MP. Old saves retain their witch lesson and a completed circuit in the current loop counts once. Spell quest requirements stay intact.
 
 Skills show continuous bars and exact totals. A hero can keep two Swordsmanship marks each loop across practice, combat and the watch shift. Continue preserves the allowance. The first straight win should take several lives, even with Serah’s technique. Old totals are never reduced. Verify the early losses, first win and mastery in play.
 
@@ -81,7 +83,7 @@ After binding the amulet, open **Skills → Train**. Earn two hits in three roun
 | Measure | Cut when the sack crosses between the stakes. | 45 | One sword mark, shared limit of two per loop. Serah opens the last four with Power Slash. |
 | The broken trail | Match the missing piece on a damaged horseshoe. | 18 | Two trail marks. Toren raises the limit from six to 24, then to 72 after a sighting. |
 | Two heartbeats | Follow the slow ring through the fast pulse. | 12 | The witch unlocks Magic Sense. Drills and new currents share the same rank per loop. Each rank extends detection by 42 pixels. |
-| The return channel | Release the moving blue drop within the gold arc. | 20 | After the witch and a completed mill circuit, add two MP per rank up to ten. |
+| The return channel | Release the moving blue drop within the gold arc. | 20 | After the witch and a completed mill circuit, raise capacity to 4, 6, 8 and 10 MP. |
 | Turn the point | Deflect the spear between the stakes. | 30 | One Parry mark. Serah raises the limit from six to 16 with the form lesson and to 24 with Power Slash. |
 
 Each new Toren lesson at Bellhollow’s market board costs five minutes. Two Hollow signs, one successful print exercise and the first lesson reveal the entrance southwest of the pack. Each animal has a fixed sequence of eight three-way forks. Studying costs two minutes once per visit to a fork. A remembered correct turn is marked. A failed exit is crossed out. Otherwise a clue is reliable from seven trail marks at the first fork, rising by three per fork. Each field rank above two counts as three extra marks for reading clues.

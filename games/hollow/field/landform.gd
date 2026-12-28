@@ -55,6 +55,9 @@ func enter(key: String,art: Texture2D,mask: Texture2D,extent: Vector2,heights: T
             paint.set_shader_parameter("mere_flow",preload("res://field/water/mere.png"))
             paint.set_shader_parameter("cut_flow",preload("res://field/water/cut.png"))
     else:
+        paint.set_shader_parameter("vale",key=="alder_vale")
+        if key=="alder_vale":
+            paint.set_shader_parameter("banks",load("res://field/places/alder_vale-ground.png"))
         paint.set_shader_parameter("ford",key in rivers.TRAILS)
         paint.set_shader_parameter("woods",key!="wizard_tower_inner")
 

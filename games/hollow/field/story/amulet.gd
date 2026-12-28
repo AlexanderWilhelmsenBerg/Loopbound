@@ -82,6 +82,8 @@ static func pages(r: RefCounted) -> Array:
         entries.append({"title":"Magic Sense","note":note,"label":"THE STONE AS A FOCUS",
             "action":"focus" if site!="" and not felt else "","price":FOCUS_TIME})
     if "amulet_vane" in memory: entries.append({"title":"Vane’s grasp","note":book.taken,"label":"I REMEMBER"})
+    if "screening" in j.facts or "survey_seen" in memory:
+        entries.append({"title":"The empty line","note":book.survey,"label":"VANE’S SURVEY"})
     var warning: String = book.removed if "amulet_remove" in memory else book.remove.prompt
     entries.append({"title":book.remove.title,"note":warning,"label":"THE CLASP",
         "action":"remove","danger":true,"price":book.remove.price})
