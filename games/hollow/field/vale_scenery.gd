@@ -16,26 +16,63 @@ const SOURCES := {
 }
 static var rows: Array = JSON.parse_string(FileAccess.get_file_as_string("res://field/places/vale-things.json"))
 
-static func paint(c: Node2D,bounds: Rect2,feet: Vector2,front: bool,time: float) -> void:
+const Scenery := preload("res://field/scenery.gd")
+const HUB := Vector2(478,394)*Vale.SCALE
+const GUST := [0,0,0,1,2,2,3,2,1,0,0,0,0,1,2,1,0,0]
+
+# The bake orders contacts by their foot. Skip the rows above the viewport.
+static func first_row(top: float) -> int:
+    var lo := 0
+    var hi := rows.size()
+    while lo<hi:
+        var mid := (lo+hi)>>1
+        if rows[mid][2]*Vale.SCALE<top: lo=mid+1
+        else: hi=mid
+    return lo
+
+static func paint(c: Node2D,bounds: Rect2,feet: Vector2,front: bool,time: float,offset := Vector2.ZERO) -> void:
     if not front:
         for name in Vale.plan.bridges:
             var span: Array = Vale.plan.bridges[name]
-            if bounds.grow(230).has_point(Vale.at(span[1])):
-                crossing(c,Vale.at(span[0]),Vale.at(span[2]),52 if name=="Market bridge" else 36)
+            var a := Vale.at(span[0])
+            var b := Vale.at(span[2])
+            if bounds.intersects(Rect2(a,b-a).abs().grow(78)):
+                crossing(c,a-offset,b-offset,60 if name=="Market bridge" else 48)
+                c.draw_set_transform(-offset)
     var view := bounds.grow(325)
-    for row in rows:
+    for i in range(first_row(view.position.y),rows.size()):
+        var row: Array = rows[i]
         var root := Vector2(row[1],row[2])*Vale.SCALE
         if root.y>view.end.y: break
         if (root.y>feet.y)!=front or not view.has_point(root): continue
-        var src: Rect2 = TOWN[row[0]] if row[0] in TOWN else SOURCES[row[0]]
+        var kind: String = row[0]
+        var src: Rect2
+        var page: Texture2D
+        var pivot := 1.
+        if kind=="wood":
+            var pick := int(row[1]*77+row[2]*31)
+            var beat := floori(time*6.-root.x*.009+root.y*.003)+pick%4
+            var frame: int = GUST[posmod(beat,GUST.size())]
+            var a: Array = Scenery.plan.atlas["crown%d.%d"%[pick%9,frame]]
+            src=Rect2(a[0],a[1],a[2],a[3])
+            page=Scenery.ATLAS
+            pivot=.865
+        else:
+            src=TOWN[kind] if kind in TOWN else SOURCES[kind]
+            page=TRADES if kind in TOWN else KIT
         var width: float = row[3]*Vale.SCALE
         var size := Vector2(width,roundf(width*src.size.y/src.size.x))
-        var box := Rect2(root-Vector2(width*.5,size.y-4),size)
+        var box := Rect2(root-Vector2(width*.5,roundf(size.y*pivot)-4),size)
         var tone := Color.WHITE
         if front and box.grow(8).has_point(feet-Vector2(0,28)): tone.a=.42
-        c.draw_texture_rect_region(TRADES if row[0] in TOWN else KIT,box,src,tone)
-    # The race is in front of the building. Never hide a passing hero.
-    if not front and view.has_point(Vector2(1912,1580)): wheel(c,time)
+        if kind=="kiln" and row[1]==1305:
+            for n in 11:
+                var rise := fposmod(n*.193+floorf(time*9.)/32.,1.)
+                var p := Vector2(54*rise*rise+sin(n+rise*8.)*5,-100*rise)
+                var edge := 4.+floorf(rise*5.)*2.
+                c.draw_rect(Rect2(box.get_center()+Vector2(0,-42)+p.round(),Vector2(edge,edge*.8)),Color(.94,.92,.85,.48*(1.-rise)))
+        c.draw_texture_rect_region(page,box,src,tone)
+    if not front and view.grow(50).has_point(HUB): wheel(c,time)
 
 static func timber(c: Node2D,box: Rect2,tint: Color) -> void:
     c.draw_rect(box,Color("392637"))
@@ -63,7 +100,7 @@ static func crossing(c: Node2D,start: Vector2,end: Vector2,r: int) -> void:
 # Positive rotation is clockwise in screen coordinates. The lower rim
 # discharges into the open tailrace and the west bank road stays dry.
 static func wheel(c: Node2D,t: float) -> void:
-    var hub := Vector2(1912,1576)
+    var hub := HUB
     var rim := Vector2(51,40)
     var lip := hub+Vector2(8,-47)
     for x in range(-321,-10,73):

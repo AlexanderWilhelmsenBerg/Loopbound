@@ -13,6 +13,7 @@ vec3 read_floor(vec2 uv,out vec2 mask) {
 #include "res://field/water/current.gdshaderinc"
 
 uniform bool woods;
+#include "res://field/vale_soil.gdshaderinc"
 uniform bool vale;
 uniform sampler2D banks : filter_nearest, repeat_disable;
 void fragment() {
@@ -30,6 +31,8 @@ void fragment() {
         float glint=step(1.75,pulse);
         paint=mix(paint,vec3(.42,.83,.83),glint*.46+.035*(pulse+1.));
         wet=true;
+    } else if(vale) {
+        paint=verge_soil(terrain,UV,world,clock);
     } else if(wet) {
         paint=water(paint,world);
     } else if(woods && paint.g>paint.b*1.55 && paint.g>.31) {

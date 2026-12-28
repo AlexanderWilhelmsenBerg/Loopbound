@@ -110,7 +110,13 @@ func combat_center() -> Vector2:
     if duel.foe==Duel.BANDIT: return watch.fight_stage(point)
     return BOAR if duel.foe==Duel.BOAR else Vector2(450,947)
 
+const Vale := Journey.Vale
+# These are brief crossings of the drawn approach, not permanent unlocks.
+# The sign is still usable by touch or button. Walking through it keeps the gait.
+var boundary_beat := ""
+
 func revisit(area: String) -> bool:
+    if area==Vale.ID and not Vale.unlocked(journey) and not Vale.pursuit(journey): return false
     if not action.is_empty() or duel or area==journey.area: return false
     if area not in journey.visited and not (area==Journey.Vale.ID and can_walk_out()):
         return false
@@ -122,15 +128,15 @@ func revisit(area: String) -> bool:
     return true
 
 func take_road() -> void:
-    var start := Journey.Vale.gate(journey.area)
+    var start := Vale.gate(Vale.closest_exit(journey.area,point))
     travel(Journey.Vale.ID)
     arrive(start,0)
 
 func can_walk_out() -> bool:
-    return journey.area in Journey.Vale.plan.gates and journey.bound() and "path_open" in discoveries and "patrol" in discoveries
+    return journey.area in Vale.plan.gates and (Vale.unlocked(journey) or (journey.area=="orchard_row" and Vale.pursuit(journey)))
 
 func walk_exit(id: String) -> bool:
-    return id=="road/"+journey.back_area() and (journey.area==Journey.Vale.ID or can_walk_out())
+    return id=="road/"+journey.back_area() and (journey.area==Vale.ID or (can_walk_out() and Vale.unlocked(journey)))
 
 func first_trip(step: Dictionary) -> bool:
     return step.get("id","") in Journey.Vale.EXPEDITIONS and step.to not in journey.visited \
@@ -425,7 +431,70 @@ func tick_action(dt: float, input := Vector2.ZERO) -> String:
         return observe(finished,offer) if not offer.is_empty() else ""
     return resolve(finished)
 
+func enter_field(key: String, walking: bool) -> String:
+    var area := Vale.field(key)
+    if not Vale.accessible(journey,key): return ""
+    var offer: Dictionary = journey.offers().get("vale_"+key,{})
+    var note := ""
+    if offer.has("arrival"):
+        boundary_beat = offer.arrival.id
+        note = complete_step(offer.arrival)
+        if journey.area==Vale.ID: return ""
+    else: travel(area)
+    # Story scenes retain their authored blocking and companion positions.
+    if (walking or key in Vale.plan.secondary) and boundary_beat!="enter_hollow" and can_stand(Vale.landing(key),false):
+        arrive(Vale.landing(key),heading)
+    return note
+
+# Long approach lanes sometimes turn a few degrees between the eight
+# headings. Ease toward the centre while pushing along the lane. Every
+# step still goes through move() and can be cancelled by turning aside.
+func lane_direction(direction: Vector2) -> Vector2:
+    if journey.area!=Vale.ID: return direction
+    for key in Vale.plan.mouths:
+        var start := Vale.gate(key)
+        if point.distance_squared_to(start)>600.*600.: continue
+        var end := Vale.seam(key)
+        var axis := start.direction_to(end)
+        var along := (point-start).dot(axis)
+        var side := (point-start).dot(axis.orthogonal())
+        if along< -18. or along>start.distance_to(end) or absf(side)>54.: continue
+        var push := axis.dot(direction)
+        if absf(push)<.9 or not Vale.accessible(journey,key): continue
+        if push<0. and along<24.: continue
+        return (axis*signf(push)-axis.orthogonal()*clampf(side/42.,-.85,.85)).normalized()
+    return direction
+
+func walk_boundary(input: Vector2) -> String:
+    if input.length_squared()<.05 or upper or not journey.day.ending.is_empty(): return ""
+    var outside := journey.area==Vale.ID
+    if not outside and not can_walk_out(): return ""
+    for key in Vale.plan.mouths:
+        if not outside and Vale.field(key)!=journey.area: continue
+        var target := Vale.seam(key) if outside else Vale.landing(key)
+        var reach := 12. if outside and not blocked else 30.
+        if point.distance_squared_to(target)>reach*reach: continue
+        var inward := Vale.inward(key)
+        if input.normalized().dot(inward)*(1 if outside else -1)<.52: continue
+        if not Vale.accessible(journey,key): continue
+        var gait := motion
+        var facing := heading
+        var note := ""
+        if outside:
+            note=enter_field(key,true)
+            if journey.area==Vale.ID: return ""
+        else:
+            travel(Vale.ID)
+            arrive(Vale.seam(key)-inward*9.,facing)
+        if boundary_beat!="enter_hollow":
+            heading=facing
+            heading_vector=Vector2.UP.rotated(heading*PI/4)
+            motion=gait
+        return note
+    return ""
+
 func tick(dt: float, input: Vector2, run: bool) -> String:
+    boundary_beat=""
     if not journey.day.ending.is_empty(): return ""
     if duel: return exchange(dt)
     if watch:
@@ -456,7 +525,7 @@ func tick(dt: float, input: Vector2, run: bool) -> String:
             var old_height := elevation()
             var before := point
             var was_upper := upper
-            var step := heading_vector * travel
+            var step := lane_direction(heading_vector) * travel
             var moved := move(step)
             var rise := absf(elevation()-old_height)
             if moved and rise > 0.1 and not upper and not was_upper:
@@ -464,6 +533,10 @@ func tick(dt: float, input: Vector2, run: bool) -> String:
                 upper = was_upper
                 moved = move(step * travel / sqrt(travel*travel+rise*rise))
             blocked = not moved
+            if desired!=Motion.IDLE:
+                var area_before := journey.area
+                var transition := walk_boundary(input)
+                if journey.area!=area_before: return transition
             if watch and moved:
                 alarm(watch.check(journey,point,before.distance_to(point),run))
                 if duel: return ""
@@ -692,7 +765,7 @@ func interact(answer := -1) -> String:
     if id.begins_with("road/"):
         var to := id.trim_prefix("road/")
         if walk_exit(id):
-            if journey.area==Journey.Vale.ID: travel(to)
+            if journey.area==Journey.Vale.ID: return enter_field(to,false)
             else: take_road()
         elif to==journey.back_area(): retrace()
         else: revisit(to)
@@ -709,9 +782,7 @@ func interact(answer := -1) -> String:
     if id not in SITES:
         var step: Dictionary = journey.offers()[id]
         if journey.area==Journey.Vale.ID and step.has("gate"):
-            if step.has("arrival"): return complete_step(step.arrival)
-            travel(step.gate)
-            return ""
+            return enter_field(id.trim_prefix("vale_"),false)
         if not step.has("id"):
             return start_task(id) if id in Day.SEARCH and not step.has("key") else observe(id,step)
         if not journey.has_all(step.get("needs",[])):

@@ -236,6 +236,18 @@ func wait_search(field: FieldGame) -> void:
         if field.route.action.is_empty(): break
         field._process(.05)
 
+func finish_pursuit(field: FieldGame) -> void:
+    var r := field.route
+    var j := r.journey
+    check(j.area==j.Vale.ID and not j.bound() and j.target().site=="vale_amulet_hollow","The chase crosses the forest")
+    var trail := j.visible_marks("drop")
+    check(trail.size()>150 and trail.front().origin.distance_to(j.Vale.gate("orchard_row"))<48 and trail.back().origin.distance_to(j.Vale.gate("amulet_hollow"))<70,"Hooves lead from the orchard past the locked sentry road")
+    for mark in trail:
+        check(j.on_path(mark.origin),"The chase stays on dry ground")
+    check("vale_village_bellhollow" not in j.offers() and not r.revisit("bandit_camp"),"No pursuit bypass")
+    r.arrive(j.Vale.gate("amulet_hollow"),0)
+    field.interact()
+
 func controls() -> void:
     var field := Field.instantiate()
     root.add_child(field)
@@ -282,6 +294,7 @@ func controls() -> void:
             check(field.hud.topic=="Tracking" and field.hud.speaker=="kestrel","Kestrel teaches Tracking on arrival")
         field.interact()
         wait_search(field)
+        if site=="to_hollow": finish_pursuit(field)
         if site in ["chain","to_hollow"]:
             var beat := "drop" if site=="chain" else "enter_hollow"
             check(field.story.visible and field.story.scene==beat and not field.hud.visible,"See "+beat)
@@ -361,7 +374,7 @@ func valley() -> void:
     check(r.revisit(j.Vale.ID),"An existing save can walk out without a previous visit")
     var origin := r.point
     var guide := j.guide
-    var stops: Array = j.Vale.plan.gates.values()
+    var stops: Array = j.Vale.plan.mouths.values()
     for item in j.Vale.plan.gossip.values(): stops.append(item.at)
     for span in j.Vale.plan.bridges.values(): stops.append(span[1])
     for pos in stops:
@@ -374,10 +387,10 @@ func valley() -> void:
             for foot in path:
                 r.move(foot-r.point)
                 if r.point.distance_to(foot)>1.:
-                    check(false,"Blocked near "+str(foot/4)+" travelling to "+str(pos))
+                    check(false,"Blocked near "+str(foot/j.Vale.SCALE)+" travelling to "+str(pos))
                     return
             path.reverse()
-    for obstacle in [[1200,712],[478,400],[550,378],[214,582],[700,12]]:
+    for obstacle in [[1200,712],[478,400],[550,378],[214,582],[1201,516],[715,842],[700,12]]:
         check(not r.can_stand(j.Vale.at(obstacle),false),"Solid river, race, house or ridge "+str(obstacle))
     for hidden in j.Vale.HIDDEN:
         r.arrive(j.Vale.gate(hidden),0)
@@ -387,6 +400,36 @@ func valley() -> void:
     check(j.area=="old_mill" and j.back_area()==j.Vale.ID and "town" not in j.facts,"Optional visit before town")
     check(r.retrace() and r.point==j.Vale.gate("old_mill"),"Return to the loading yard")
     print("Walked out and back to ",stops.size()," sites and spans")
+    for step in j.quests.orchard.steps+j.quests.rescue.steps:
+        if step.id=="town": break
+        j.facts[step.id]=true
+    for flag in j.Vale.HIDDEN.values(): j.facts[flag]=true
+    for key in j.Vale.plan.mouths:
+        if j.area!=j.Vale.ID: r.travel(j.Vale.ID)
+        var area := j.Vale.field(key)
+        var start := j.Vale.gate(key)
+        r.arrive(start,0)
+        for frame in 340:
+            r.tick(1./30.,r.point.direction_to(j.Vale.seam(key)),true)
+            if j.area!=j.Vale.ID: break
+        check(j.area==area,"Walk into "+key+" from "+str((r.point-j.Vale.seam(key)).round()))
+        if j.area!=area: continue
+        check(r.can_stand(r.point,false) and r.point==j.Vale.landing(key),"Live landing at "+key+" "+str(r.point))
+        for frame in 40:
+            r.tick(1./30.,-j.Vale.inward(key),true)
+            if j.area==j.Vale.ID: break
+        check(j.area==j.Vale.ID and r.can_stand(r.point,false),"Turn around at "+key)
+        if j.area!=j.Vale.ID: continue
+        for frame in 340:
+            if r.point.distance_to(start)<10.: break
+            r.tick(1./30.,r.point.direction_to(start),true)
+        check(j.area==j.Vale.ID and r.point.distance_to(start)<10.,"Walk back to "+key)
+    r.arrive(j.Vale.gate("forest_path")+Vector2(0,-42),0)
+    for frame in 96:
+        r.tick(1./30.,Vector2.RIGHT,true)
+        if j.area!=j.Vale.ID: break
+    check(j.area=="forest_path","Enter slightly off centre using one held direction")
+    print("Walked both ways through ",j.Vale.plan.mouths.size()," boundaries")
 
 func play() -> void:
     var r := Route.new()
@@ -408,7 +451,7 @@ func play() -> void:
         check(step.id==beat and note==step.note,"Chase order at "+beat)
         count += 1
     if not finish(r,"rescue","counterstroke"): return
-    check(r.journey.visited.slice(0,2)==["orchard_row","amulet_hollow"],"Chase order")
+    check(r.journey.visited.slice(0,3)==["orchard_row","alder_vale","amulet_hollow"],"Chase order")
     check(not r.journey.known("hollow_glyph_words") and not r.journey.known("traveler"),"No leaked leads")
     for id in ["sema","hollow_glyph_words","charcoal","bell","maren","traveler","serah_sword_course","scroll_life"]:
         if not finish(r,id): return
@@ -510,6 +553,7 @@ func wren_story() -> void:
         wait_search(field)
         if site in ["stile","reeds"]:
             check(field.hud.speaker=="wren" and field.hud.topic=="" and "horseshoe" in field.hud.message,"Wren reads the horseshoes")
+        if site=="to_hollow": finish_pursuit(field)
         if site=="raid":
             check(field.story.visible and field.story.tile==1 and "Kestrel" in field.story.line,"Alternate abduction")
             field._unhandled_input(tap)

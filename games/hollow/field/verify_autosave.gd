@@ -608,6 +608,37 @@ func valley_continue() -> void:
     check(resumed.journey.area==j.Vale.ID and resumed.point==r.point and resumed.can_stand(r.point,false),"Keep the precise crossing")
     resumed.rewind()
     check(resumed.in_hollow() and not resumed.revisit(j.Vale.ID),"No sentry shortcut after a reset")
+    var old := store.read_slot(store.slot(store.generation))
+    old.erase("vale_scale")
+    old.point=Vector2(1164,712)*4.
+    old.facts.rescued=true
+    old.partner=old.point+Vector2(0,32)
+    old.trail=[Vector3(old.partner.x,old.partner.y,0.)]
+    var prior := Route.new()
+    check(store.restore(prior,old) and prior.point==r.point,"Old survey scale keeps the bridge")
+    check(store.companion==Vector2.INF and store.trail.is_empty(),"Regroup on the new bridge instead of following stale samples")
+    old.point=Vector2(3388,2156)
+    old.partner=Vector2(3360,2172)
+    old.trail=[Vector3(3360.,2172.,0.)]
+    var together := Route.new()
+    check(store.restore(together,old) and together.has_partner() and together.point==old.point*3. and together.can_stand(old.partner,false) and store.companion==Vector2.INF and store.trail.is_empty(),"Regroup even when the stale companion position is walkable")
+    old.point=Vector2(1201,516)*4.
+    var shifted := Route.new()
+    check(store.restore(shifted,old) and shifted.point==j.Vale.gate("village_bellhollow") and "town" not in shifted.journey.facts,"Move covered road to approach without granting an arrival")
+    var live := Field.instantiate() as Game
+    root.add_child(live)
+    live.set_process(false)
+    live.start_story(store)
+    live.story.decide()
+    live.route.arrive(j.Vale.seam("forest_path")-Vector2(9,0),0)
+    live.since_save=0.
+    live.hud.stick=Vector2.RIGHT
+    for frame in 8:
+        live._process(1./30.)
+        if live.route.journey.area=="forest_path": break
+    var latest := Route.new()
+    check(store.load_game(latest) and latest.journey.area=="forest_path","Save on foot crossing before the next timer")
+    live.free()
     for i in 2:
         if FileAccess.file_exists(store.slot(i)): DirAccess.remove_absolute(store.slot(i))
 

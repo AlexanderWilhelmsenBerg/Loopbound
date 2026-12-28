@@ -40,6 +40,8 @@ const WORKERS := {"cook":18,"east_shield":21}
 const WALK_ROW := 22
 var patrol: Patrol
 var front_rank := Node2D.new()
+const Verge := preload("res://field/vale_edge.gd")
+var verge := Verge.new()
 var workers := {}
 var active_area := ""
 var start_at_camp := false
@@ -95,6 +97,8 @@ func _ready() -> void:
         route.travel("orchard_row")
     land.z_index = -2
     add_child(land)
+    verge.z_index=-1
+    add_child(verge)
     add_child(lighting)
     add_child(spray)
     spray.setup(lighting.material_pass,land.paint)
@@ -470,9 +474,19 @@ func resident(at: Vector2,row: int,sheet: Texture2D = PEOPLE_SHEET,canvas: Node2
 
 const ValeScenery := preload("res://field/vale_scenery.gd")
 
+func roadside(canvas: Node2D, front: bool) -> void:
+    var key := route.journey.area
+    if key==Route.Journey.Vale.ID:
+        ValeScenery.paint(canvas,lighting.bounds,route.point,front,elapsed)
+    elif key in verge.panels:
+        var offset := Route.Journey.Vale.origin(key)
+        var view := Rect2(lighting.bounds.position+offset,lighting.bounds.size)
+        canvas.draw_set_transform(-offset)
+        ValeScenery.paint(canvas,view,route.point+offset,front,elapsed,offset)
+        canvas.draw_set_transform(Vector2.ZERO)
+
 func draw_people(front: bool) -> void:
-    if front and route.journey.area==Route.Journey.Vale.ID:
-        ValeScenery.paint(front_rank,lighting.bounds,route.point,true,elapsed)
+    if front: roadside(front_rank,true)
     if route.in_hollow(): return
     var canvas := front_rank if front else self
     var book := route.journey
@@ -584,6 +598,9 @@ func refresh() -> void:
     var size := Route.SIZE if route.in_hollow() else route.journey.extent
     var edge := extent.min(size*.5)
     var focus := (p-Vector2(0,30)).clamp(edge, size-edge).round()
+    if not overview and active_area in Route.Journey.Vale.plan.footprints:
+        if Route.Journey.Vale.unlocked(route.journey) or Route.Journey.Vale.pursuit(route.journey):
+            focus=Verge.framing(route.journey,(p-Vector2(0,30)).round(),extent)
     if story.page>=0: focus = p-Vector2(16,19)
     if crossing:
         var progress := smoothstep(route.gate.crossing_time(0),route.gate.duration(),route.action_time)
@@ -630,6 +647,7 @@ func refresh() -> void:
     if route.in_hollow():
         route.clearings.bind_ground(route.journey,land.paint)
     land.follow(lighting.bounds,elapsed,lighting.sky)
+    verge.follow(route.journey,lighting.bounds,overview,elapsed)
     lighting.material_pass.set_shader_parameter("water_center",Vector2(land.mirror.x,land.mirror.y))
     spray.update_spring(elapsed,lighting.bounds,route.in_hollow(),not overview and zoom==1.,land.rings)
     birds.update(active_area,elapsed,lighting.bounds,lighting.cast,lighting.sky.night)
@@ -675,13 +693,14 @@ func refresh() -> void:
 func _process(dt: float) -> void:
     if suspended or (unfocused and playing) or demo: return
     var action := route.action
+    var area := route.journey.area
     var day := route.journey.day
     var hp := day.hp
     var ended := day.ending!=""
     advance_field(dt)
     if not playing or ended: return
     since_save+=dt
-    if action!=route.action or day.hp!=hp or day.ending!="" or since_save>=(1. if route.duel else 6.):
+    if area!=route.journey.area or action!=route.action or day.hp!=hp or day.ending!="" or since_save>=(1. if route.duel else 6.):
         checkpoint()
 
 func advance_field(dt: float) -> void:
@@ -735,6 +754,7 @@ func advance_field(dt: float) -> void:
         var pending := route.action
         var beat: String = route.pending.get("id","")
         var result := route.tick(dt,direction.limit_length(),running)
+        if route.boundary_beat!="": beat=route.boundary_beat
         if pending=="pass" and route.gate==null:
             hud.stick=Vector2.ZERO
             hud.finger=-1
@@ -831,6 +851,7 @@ func interact() -> void:
     var offer: Dictionary = route.journey.offers().get(site,{})
     var step: String = offer.get("id","")
     var note := route.interact()
+    if offer.has("arrival"): step=offer.arrival.id
     if site=="spring" and not note.is_empty():
         land.ripple(land.WATERLINE,elapsed,1.45)
     if present_story(step,note):
@@ -1084,7 +1105,7 @@ func _draw() -> void:
             for i in 32:
                 var p := Vector2.from_angle(i*TAU/32.)*Vector2(radius,radius*.5)
                 draw_rect(Rect2(center+p.round(),Vector2(2,2)),color)
-    if route.journey.area==Route.Journey.Vale.ID: ValeScenery.paint(self,lighting.bounds,route.point,false,elapsed)
+    roadside(self,false)
     Props.paint(self,route.journey,lighting,"amulet" if route.ritual()=="search_hollow" else "")
     if story.page<0 and not overview and not route.gate and not route.duel and route.ritual()=="":
         draw_leads()

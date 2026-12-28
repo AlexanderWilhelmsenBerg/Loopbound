@@ -2,7 +2,9 @@
 
 ## Walk the Alder
 
-Pass the sentry and read the patrol tracks on Forest Path. Follow the village road or choose **Alder Vale** under **Places**. Walk north across Market Bridge for Bellhollow. Head west along the south bank to the orchard and the upper mill crossing. Use the entrance prompt to step into a local field. A first quest arrival charges its travel cost at the destination. Walking uses live field time. The journal still offers paid returns to visited places within this life.
+Follow the chipped hoofprints out of Orchard Road. At the west side of the Hollow follow them south, past the sentry road and over Gorge Bridge. Once you pass the sentry and read the patrol tracks on Forest Path, head north over Market Bridge for Bellhollow. The upper mill lies west along the north bank. Walk through an approach or use the entrance prompt. A first quest arrival charges its travel cost at the destination. Walking uses live field time. The journal still offers paid returns to places you have visited in this life.
+
+[Walk between the original fields](joining-the-vale.md)
 
 [See the valley survey, mill and playable region](alder-vale.md)
 

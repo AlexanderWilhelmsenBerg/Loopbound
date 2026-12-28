@@ -1,0 +1,84 @@
+{
+  "roads": {
+    "Watchman's walk": [3,171,597,151,575,150,553,159,533,183,519,207,521,252,529,289,534,316,552],
+    "Picking lane": [3,280,600,302,594,334,594,359,603,389,609,412,606,431,591],
+    "Basket path": [3,324,380,346,394,366,405,364,427,344,446,316,459],
+    "Moss path": [3,535,876,552,870,568,855,578,843,580,830]
+  },
+  "stops": {
+    "west_watch": {
+      "at": [166,525],
+      "verb": "Read the watch board",
+      "note": "The watch counts carts at the bridge. An apple for fruit going north. A loaf for flour coming back. Someone has drawn a fat little mouse between the rows."
+    },
+    "west_picking": {
+      "at": [368,602],
+      "verb": "Check the apple baskets",
+      "note": "Fruit with a bruise goes to the press. The best apples go east in shallow baskets. Each handle has a single red stitch."
+    },
+    "west_well": {
+      "at": [335,598],
+      "verb": "Look into the bucket",
+      "note": "An apple bobs in the well bucket. We used to race to get one out with our teeth. I can still feel that cold water up my nose."
+    },
+    "west_osier": {
+      "at": [364,417],
+      "verb": "Inspect the woven handles",
+      "note": "Willow rods soak in the beck. Under each woven handle, one red stitch tucks the sharp end away. So that’s where our picking baskets come from."
+    },
+    "west_seep": {
+      "at": [569,858],
+      "verb": "Feel the damp stone",
+      "note": "Cold drops gather where the pale rock meets the dark. A ribbon of moss follows the seam. Below me the stream runs north under Cold Bridge."
+    }
+  },
+  "props": [
+    ["pine",132,577,14],
+    ["pine",129,562,13],
+    ["pine",137,533,15],
+    ["rock",142,514,7],
+    ["ledge",154,508,15],
+    ["sign",165,514,5],
+    ["pine",177,499,13],
+    ["rock",229,512,5],
+    ["bush",245,515,4],
+    ["bush",240,515,5],
+    ["oak",282,556,15],
+    ["apple",286,616,14],
+    ["apple",303,613,13],
+    ["apple",321,615,15],
+    ["well",336,608,8],
+    ["apple",353,617,13],
+    ["apple",333,576,14],
+    ["stall",370,589,10],
+    ["bush",404,596,6],
+    ["bush",409,596,4],
+    ["oak",342,373,15],
+    ["cottage",343,413,18],
+    ["bush",366,383,5],
+    ["bush",371,389,5],
+    ["bush",377,390,4],
+    ["rock",382,398,5],
+    ["bush",381,413,6],
+    ["bush",385,420,5],
+    ["bush",379,431,6],
+    ["bush",381,439,5],
+    ["rock",387,439,4],
+    ["oak",367,450,14],
+    ["oak",555,843,15],
+    ["ledge",576,870,14],
+    ["rock",564,876,6],
+    ["rock",573,881,5],
+    ["bush",584,877,6],
+    ["bush",589,864,4],
+    ["oak",602,849,14],
+    ["bush",596,878,6],
+    ["rock",585,890,6]
+  ],
+  "districts": [
+    ["Watch Crag",184,523,45],
+    ["Windfall Yard",354,599,55],
+    ["Withy Bend",353,417,43],
+    ["Moss Shelf",569,862,33]
+  ]
+}

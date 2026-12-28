@@ -27,7 +27,9 @@ var clasp := Vector2.INF
 var day := preload("res://field/practice/day.gd").new()
 var learning := preload("res://field/practice/learning.gd").new()
 var exchanges := {}
-var guide := preload("res://field/guide.gd").new()
+const Guide := preload("res://field/guide.gd")
+var guide := Guide.new()
+var valley_guide: Guide
 var terrain_mask: Texture2D
 var ground: Image
 var heights: Image
@@ -48,7 +50,7 @@ var roads_home := {}
 
 func _init(role := 0) -> void:
     player = role
-    for place in Vale.plan.gates:
+    for place in Vale.plan.mouths:
         sites["vale_"+place] = Vale.gate(place)
         regions["vale_"+place] = Vale.ID
     for stop in Vale.plan.gossip:
@@ -111,7 +113,7 @@ func spot(site: String) -> Vector2:
 # Use the original road on the way out, and the arrival gate on the way
 # back. The visited list belongs to this life and is already saved.
 func back_area() -> String:
-    if area==Vale.ID: return "forest_path"
+    if area==Vale.ID: return "orchard_row" if Vale.pursuit(self) else "forest_path"
     var parent: String = regions.get(areas[area].get("return_via",""),"")
     if parent in visited: return parent
     if area=="orchard_row" and HOLLOW in visited: return HOLLOW
@@ -121,7 +123,7 @@ func back_area() -> String:
 func connect_roads() -> void:
     roads_home.clear()
     if area==Vale.ID:
-        roads_home["forest_path"] = Vale.gate("forest_path")
+        if not Vale.pursuit(self): roads_home["forest_path"] = Vale.gate("forest_path")
         return
     var here: Dictionary = areas[area]
     if here.has("return_via") and back_area()!="":
@@ -145,6 +147,7 @@ func enter(key: String) -> Vector2:
     if key in [HOLLOW,"bandit_camp","village_bellhollow"]:
         height_texture = load("res://field/workshop/"+key+"-relief.png")
         heights = height_texture.get_image()
+    if guide==valley_guide: guide=Guide.new()
     guide.build(null)
     if key==Vale.ID:
         extent = Vale.at(Vale.plan.extent)
@@ -152,9 +155,23 @@ func enter(key: String) -> Vector2:
         height_texture = load(Vale.RELIEF)
         heights = height_texture.get_image()
         # Keep collision at survey resolution and route on a world-space grid.
-        guide.build(floor_mask,4,Vale.SCALE)
-        guide.terrain = null
-        guide.footing = on_path
+        if valley_guide==null:
+            valley_guide = Guide.new()
+            valley_guide.build(floor_mask,3,Vale.SCALE)
+            valley_guide.terrain = null
+            valley_guide.footing = on_path
+        if Vale.pursuit(self):
+            # Continue the same chipped horseshoe across the two named
+            # trails. Mud sticks to the banks and breaks across the decks.
+            var roads: Array = []
+            for name in ["Orchard way","Hollow steps"]:
+                var road: Array = Vale.plan.roads[name].duplicate()
+                for i in range(1,road.size()): road[i]*=Vale.SCALE
+                roads.append(road)
+            horseshoes.drop=shoe_marks(roads,Vale.gate("orchard_row"),Vale.gate("watch_road"))
+            horseshoes.drop.append_array(shoe_marks(roads,Vale.gate("watch_road"),Vale.gate("amulet_hollow")))
+        guide = valley_guide
+        guide.goal = Vector2.INF
         return Vale.gate("forest_path")
     extent = MAP_SIZE
     if areas[key].has("size"):
@@ -177,7 +194,8 @@ func enter(key: String) -> Vector2:
 func elevation_at(heel: Vector2) -> float:
     if not heights: return 0.
     # Match the linear sampler and the half-texel offset in terrain.gdshaderinc.
-    var p := (heel/4.-Vector2(.5,.5)).clamp(Vector2.ZERO,Vector2(heights.get_size())-Vector2.ONE)
+    var pitch := float(Vale.SCALE) if area==Vale.ID else 4.
+    var p := (heel/pitch-Vector2(.5,.5)).clamp(Vector2.ZERO,Vector2(heights.get_size())-Vector2.ONE)
     var a := Vector2i(p)
     var b := (a+Vector2i.ONE).min(heights.get_size()-Vector2i.ONE)
     var top := lerpf(heights.get_pixelv(a).r,heights.get_pixel(b.x,a.y).r,p.x-a.x)
@@ -237,7 +255,7 @@ func shoe_marks(roads: Array, start: Vector2, end: Vector2) -> Array[Transform2D
                 var axis := path.sample_baked(d-5).direction_to(path.sample_baked(d+5))
                 var side := 6 if marks.size()%2 else -6
                 var spot := (path.sample_baked(d)+axis.orthogonal()*side).round()
-                var mask := ground.get_pixelv(Vector2i(spot))
+                var mask := floor_mask.get_pixelv(Vector2i(spot/Vale.SCALE)) if area==Vale.ID else ground.get_pixelv(Vector2i(spot))
                 if mask.r>.5 and mask.g<=.7:
                     marks.append(Transform2D(axis.angle()+PI*.5,spot))
                 d += 21. if marks.size()%2 else 34.

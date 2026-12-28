@@ -1,11 +1,21 @@
 // Rebuild the valley from drainage, bedrock and erosion surfaces before fitting roads or placing props.
-// All coordinates in the survey are four game pixels to the cell. No painted backgrounds are sampled.
+// All coordinates in the survey are twelve game pixels to the cell. No painted backgrounds are sampled.
 import {readFileSync,writeFileSync} from "node:fs";
 import assert from "node:assert/strict";
 import {PNG} from "pngjs";
 const root=new URL("../../games/hollow/field/",import.meta.url);
 const plan=JSON.parse(readFileSync(new URL("vale.json",root)));
 const [w,h]=plan.extent,n=w*h;
+const areas=JSON.parse(readFileSync(new URL("areas.json",root)));
+const SCALE=12;
+for(const region of ["west","north","south"]){
+  const {roads,stops,props}=JSON.parse(readFileSync(new URL(region+"_reaches.json",root)));
+  for(const key of Object.keys(roads))assert(!plan.roads[key],"Duplicate trail "+key);
+  for(const key of Object.keys(stops))assert(!plan.gossip[key]&&key.startsWith(region+"_"),key);
+  Object.assign(plan.roads,roads);
+  Object.assign(plan.gossip,stops);
+  plan.buildings.push(...props);
+}
 const {min,max,floor,round,abs,exp,sin,cos,sqrt,atan2,hypot,PI}=Math;
 const clamp=t=>min(1,max(0,t));
 const mix=(a,b,t)=>a+t*(b-a);
@@ -94,7 +104,11 @@ for(let x=0;x<w;x++){
 }
 for(const [key,nodes] of Object.entries(plan.water)){
   for(let i=1;i<nodes.length;i++)assert(nodes[i][2]<nodes[i-1][2],key+" flows uphill");
-  if(key!=="Alder")assert(longitudinal.some(p=>p.slice(0,3).every((v,k)=>nodes.at(-1)[k]===v)),key+" misses the Alder");
+  if(key!=="Alder"){
+    const joins={"Gorge Burn":"Cold Spring","East Burn":"Gorge Burn"};
+    const sink=plan.water[joins[key]??"Alder"];
+    assert(sink.some(p=>p.slice(0,3).every((v,k)=>nodes.at(-1)[k]===v)),key+" misses its outlet");
+  }
   const main=key==="Alder",race=key==="Millrace";
   const range=main?105:race?18:145;
   sweep(nodes,range,(k,d,t,a,b,angle)=>{
@@ -155,7 +169,7 @@ const rows=[];
 for(const [name,span] of Object.entries(plan.bridges)){
   const [[x,y],[u,v],[a,b]]=span;
   const vertical=x===a;
-  const radius=name==="Market bridge"?13:9;
+  const radius=name==="Market bridge"?5:4;
   assert(water[at(u,v)]&&!water[at(x,y)]&&!water[at(a,b)],"Check bearings "+name);
   for(let j=y-(vertical?0:radius);j<=b+(vertical?0:radius);j++)
     for(let i=x-(vertical?radius:0);i<=a+(vertical?radius:0);i++)bridge[at(i,j)]=1;
@@ -172,29 +186,55 @@ for(const [name,[width,...pts]] of Object.entries(plan.roads)){
 for(let k=0;k<n;k++){
   open[k]=bridge[k]||(!water[k]&&(road[k]<3||(slope[k]<.69&&elevation[k]<124)))?1:0;
 }
-const thresholds=[...Object.values(plan.gates),...Object.values(plan.gossip).map(s=>s.at)];
+// The local map owns its ground. Give each road a cut through the
+// perimeter up to the existing, tested walking lane in the original scene.
+const occupied=grey();
+const mouths=Object.entries(plan.gates).map(([key,p])=>[key,key,...p]);
+for(const [key,link] of Object.entries(plan.secondary))mouths.push([key,...link]);
+for(const [id,[x,y,dx,dy]] of Object.entries(plan.footprints)){
+  const size=areas[id].size??(id==="amulet_hollow"?[3840,2304]:[1080,720]);
+  assert(dx*SCALE===size[0]&&dy*SCALE===size[1],"Never stretch "+id);
+  for(let j=y;j<y+dy;j++)for(let i=x;i<x+dx;i++){
+    const k=at(i,j);
+    assert(!occupied[k]&&!bridge[k]&&road[k]>-1,"Footprint collision "+[id,i,j]);
+    occupied[k]=1;clear[k]=1;open[k]=0;
+  }
+}
+for(const [key,id,x,y] of mouths){
+  const [ox,oy]=plan.footprints[id], [u,v]=plan.landings[key];
+  assert(!occupied[at(x,y)]&&road[at(x,y)]<0,"Approach "+key);
+  sweep([[x,y],[ox+u/SCALE,oy+v/SCALE]],6,(k,d)=>{
+    if(d<3){open[k]=1;road[k]=min(road[k],d-3)}
+    clear[k]=1;
+  });
+}
+const thresholds=[...mouths.map(r=>r.slice(2)),...Object.values(plan.gossip).map(s=>s.at)];
 for(const [x,y] of thresholds){
-  for(let i=-7;i<=7;i++)for(let j=-7;j<=7;j++)clear[at(x+i,y+j)]=1;
+  for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)clear[at(x+i,y+j)]=1;
 }
 function place(kind,x,y,width,fixed=false){
-  const tree=["oak","pine","apple"].includes(kind);
-  const radius=round(width*(tree?.145:kind==="bush"?.29:.426));
-  const depth=round(width*(tree?.088:fixed?.31:.19));
+  const tree=["oak","pine","apple","wood","ancient"].includes(kind);
+  const radius=max(1,round(width*(tree?.145:kind==="bush"?.29:.426)));
+  const depth=max(1,round(width*(tree?.088:fixed?.31:.19)));
   if(!fixed){
     if(x<radius||x>=w-radius||y<depth||y>=h-3)return;
     for(let j=-depth;j<=2;j++)for(let i=-radius;i<=radius;i++){
       const k=at(x+i,y+j);
-      if(clear[k]||water[k]||road[k]<4||bridge[k])return;
+      if(clear[k]||water[k]||road[k]<1.7||bridge[k])return;
     }
-    // Keep road signs and crossings visible through crowns.
-    if(tree)for(let j=0;j<width*.75;j+=3)if(road[at(x,y-j)]<1)return;
+    // A tall crown can obscure a workstation even when its roots are clear.
+    if(tree){
+      if(plan.buildings.some(([type,u,v,span])=>["cottage","well","kiln","stall","sign"].includes(type)&&
+          abs(x-u)<(width+span)*.44&&y>=v-3&&y-v<width*1.15))return;
+      for(let j=0;j<width*.75;j+=3)if(road[at(x,y-j)]<1)return;
+    }
   }
   for(let j=-depth;j<=1;j++)for(let i=-radius;i<=radius;i++){
     const k=at(x+i,y+j);
-    if(fixed)assert(!water[k]&&road[k]>-3&&!clear[k],"Shift "+[kind,x,y]+" away from "+[x+i,y+j]);
+    if(fixed)assert(!water[k]&&road[k]>-1&&!clear[k],"Shift "+[kind,x,y]+" away from "+[x+i,y+j]);
     if(fixed||((i/radius)**2+((j+depth*.48)/(depth*.64))**2<1))open[k]=0;
   }
-  const gap=fixed?.46:tree?.34:.42;
+  const gap=fixed?.44:tree?.30:.42;
   for(let j=-floor(width*gap);j<=floor(width*gap*.55);j++)
     for(let i=-floor(width*gap);i<=floor(width*gap);i++)clear[bounded(x+i,y+j)]=1;
   const len=width*(tree?.48:.53);
@@ -209,13 +249,13 @@ for(const p of plan.buildings)place(...p,true);
 const field=grey();
 // The north terrace carries narrow curved grain strips, the older southern
 // bench has rows of fruit trees with a grassy headland at each turn.
-for(let y=386;y<558;y++)for(let x=945;x<1380;x++){
+for(let y=386;y<558;y++)for(let x=912;x<1410;x++){
   const k=at(x,y),u=x+14*sin(y*.025);
-  if(((u-1045)/111)**2+((y-457+.18*(x-1045))/67)**2<1&&road[k]>8&&slope[k]<.28&&!clear[k]&&bank[k]>14)
-    field[k]=floor(u%29)<26?1+floor(u/29)%3:0;
+  if(((u-977)/59)**2+((y-457+.18*(x-1045))/67)**2<1&&road[k]>4&&slope[k]<.28&&!clear[k]&&bank[k]>14)
+    field[k]=floor(u%12)<11?1+floor(u/12)%3:0;
 }
-for(let y=0;y<5;y++)for(let x=0;x<7;x++)
-  place("apple",293+x*35-y*6,685+y*27+round(8*sin(x*.6)),35);
+for(let y=0;y<3;y++)for(let x=0;x<8;x++)
+  place("apple",319+x*17-y*3,606+y*7+round(4*sin(x*.6)),13);
 let seed=26049;
 function random(){
   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
@@ -223,28 +263,37 @@ function random(){
 }
 function unplanted(x,y){
   const k=at(x,y);
-  if(thresholds.some(([sx,sy])=>abs(x-sx)<26&&y>=sy-10&&y<sy+46))return true;
-  return clear[k]||field[k]||water[k]||bank[k]<3||road[k]<5||
-    (x>440&&x<544&&y>=365&&y<439)||(x>230&&x<478&&y>=651&&y<812);
+  if(thresholds.some(([sx,sy])=>abs(x-sx)<9&&y>=sy-4&&y<sy+16))return true;
+  return clear[k]||field[k]||water[k]||bank[k]<2||road[k]<2;
 }
-for(let i=0;i<18500;i++){
+// Extend the local woodland with deep, irregular stands on the uphill
+// side of each clearing. Break up the outline where the two forests meet.
+const edges=Object.values(plan.footprints);
+function woodlandEdge(x,y){
+  return edges.some(([l,t,w,h])=>{
+    const inset=min(x-l,l+w-x,y-t,t+h-y);
+    return inset<0&&inset>-(7+noise(x,y,40)*37);
+  });
+}
+for(let i=0;i<127000;i++){
   const x=30+floor(random()*(w-60)),y=24+floor(random()*(h-48)),k=at(x,y);
   if(unplanted(x,y))continue;
   const density=noise(x,y,99)*.6+noise(x,y,41)*.4;
-  if(slope[k]>.64||elevation[k]>134){
+  const verge=woodlandEdge(x,y);
+  if(!verge&&(slope[k]>.64||elevation[k]>134)){
     // Expose a grassy lip only on a front-facing break in the slope
     // above accessible ground. Keep the back of the ridge bare.
     if(elevation[k]<125&&elevation[k]-elevation[k+8*w]>4.5&&density>.52&&open[k+16*w])
-      place("ledge",x,y,42+floor(28*random()));
-  }else if(density>(y>650?.35:.48)&&!(x>1020&&x<1350&&y<683&&y>400)){
-    const spruce=(elevation[k]>76?.77:.24)>random();
-    place(spruce?"pine":"oak",x,y,(spruce?25:34)+floor(14*random()));
+      place("ledge",x,y,16+floor(9*random()));
+  }else if(density>(y>650?.32:.45)||verge){
+    const spruce=(verge?.13:elevation[k]>76?.77:.24)>random();
+    place(spruce?"pine":random()<.82?"wood":"oak",x,y,(spruce?9:14)+floor(7*random()));
   }
 }
-for(let i=0;i<8200;i++){
+for(let i=0;i<66000;i++){
   const x=20+floor(random()*(w-40)),y=20+floor(random()*(h-40)),k=at(x,y);
   if(unplanted(x,y)||elevation[k]>128)continue;
-  if(bank[k]<22||slope[k]>.23||noise(x,y,35)>.62)place(random()>.54?"rock":"bush",x,y,11+floor(13*random()));
+  if(bank[k]<22||slope[k]>.23||noise(x,y,35)>.62)place(random()>.54?"rock":"bush",x,y,5+floor(4*random()));
 }
 rows.sort((a,b)=>a[2]-b[2]);
 const props=new URL("places/vale-things.json",root);
@@ -265,14 +314,14 @@ for(let i=0;i<count;i++){
 }
 for(const [x,y] of thresholds)assert(seen[at(x,y)],"Stranded at "+[x,y]);
 for(let k=0;k<n;k++){
-  if(road[k]<-6&&!seen[k])throw Error("Road closed at "+[k%w,floor(k/w)]);
+  if(road[k]<-2.3&&!seen[k]&&!water[k])throw Error("Road closed at "+[k%w,floor(k/w)]);
   colour(marks,k,seen[k]*255,water[k]*255,direction[k]);
 }
 output("-ground",marks);
 output("-relief",relief);
 console.log("Alder Vale",rows.length,"objects,",Object.keys(plan.bridges).length,"bridges,",count,"reachable cells");
 
-// Two game pixels per terrain texel. Patches of ground cover follow moisture
+// Six game pixels per terrain texel. Patches of ground cover follow moisture
 // and shade, the gravel fringe follows the local bank and wagon ruts turn
 // with each road. Taller assets remain independent, ordered by their roots.
 const ground=new PNG({width:2*w,height:2*h});
@@ -295,8 +344,8 @@ for(let j=0;j<h*2;j++)for(let i=0;i<w*2;i++){
   }else if(bank[k]<2.8+a*2){
     col=pick(granite,bank[k]<1.2?1+salt:1+3.5*a+salt);
   }else if(edge<0){
-    const rut=abs(road[k]+5)<1.25?-.7:0;
-    col=pick(dirt,2.5+smooth(-1,-4,edge)*1.3+.67*cover+rut+(salt>.954?1:0)-(salt<.035?1:0));
+    const rut=abs(road[k]+2)<.5?-.7:0;
+    col=pick(dirt,2.5+smooth(0,-2,edge)*1.3+.67*cover+rut+(salt>.954?1:0)-(salt<.035?1:0));
   }else if(field[k]){
     const furrow=(i+floor(28*sin(y*.025)))%8;
     col=pick(wheat,1.5+field[k]*.35+salt*2+(furrow<2?-2:0)+cover*.45);

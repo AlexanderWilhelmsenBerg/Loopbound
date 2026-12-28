@@ -78,6 +78,7 @@ func change_tab(which: int) -> void:
         0: items = j.entries()
         1:
             items = j.visited.duplicate()
+            if not j.Vale.unlocked(j) and not j.Vale.pursuit(j): items.erase(j.Vale.ID)
             if route.can_walk_out() and j.Vale.ID not in items: items.append(j.Vale.ID)
         2: items = j.logbook.duplicate()
         3: items = j.learning.entries(j.facts)

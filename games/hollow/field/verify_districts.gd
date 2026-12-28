@@ -64,7 +64,8 @@ func chase() -> void:
             r.interact()
             r.tick(.1,Vector2.ZERO,false)
             check(r.action==site and j.visible_marks(id).is_empty(),"No marks mid-search")
-        check(not investigate().is_empty(),"Resolve "+site)
+        var result := investigate()
+        check(not result.is_empty() or (site=="to_hollow" and j.area==j.Vale.ID),"Resolve "+site)
         if id in j.horseshoes:
             var marks := j.visible_marks(id)
             check(marks.size()>8 and j.tracking()==1 and j.learning.entries(j.facts)==["tracking"],"Read the trail at "+id)
@@ -83,9 +84,13 @@ func chase() -> void:
         if site=="raid": check(not j.offers().has("baskets"),"No second conversation after the raid")
         if site!="to_hollow":
             check(field==j.ground and r.point==here,"No load or warp at "+site)
-    check(j.horseshoes.is_empty(),"Pursuit marks stay on Orchard Road")
+    check(j.horseshoes.size()==1 and j.visible_marks("drop").size()>150,"Only the last rider continues across Alder Vale")
     check(j.tracking()==1 and j.learning.hollow_prints(j.facts)==0,"No boot clues from the horseshoe lesson")
-    check(r.in_hollow() and j.visited==["orchard_row","amulet_hollow"],"Single boundary into the Hollow")
+    check(j.area==j.Vale.ID and j.Vale.pursuit(j),"Continue past the oak into Spring Wood")
+    r.arrive(j.Vale.gate("amulet_hollow"),0)
+    r.interact()
+    check(j.horseshoes.is_empty(),"The trail ends in the Hollow")
+    check(r.in_hollow() and j.visited==["orchard_row",j.Vale.ID,"amulet_hollow"],"Cross the valley into the Hollow")
 
 func districts() -> void:
     var j := r.journey

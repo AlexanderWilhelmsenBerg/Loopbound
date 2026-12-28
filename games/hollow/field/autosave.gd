@@ -54,7 +54,7 @@ func store_game(r: Route, scene: String, partner: Vector2, deck: bool, direction
         "skills":collect(j.learning,SKILLS),"body":collect(j.day,BODY),
         "clasp":j.clasp,"facts":j.facts,"visited":j.visited,"tracked":j.tracked,
         "exchanges":j.exchanges,"logbook":j.logbook,"area":j.area,
-        "point":r.point,"heading":r.heading,"upper":r.upper,
+        "vale_scale":Route.Vale.SCALE,"point":r.point,"heading":r.heading,"upper":r.upper,
         "partner":partner if r.has_partner() else Vector2.INF,"deck":deck,
         "facing":direction,"trail":steps if r.has_partner() else [],
         "scene":scene,"action":r.action,"elapsed":r.action_time,
@@ -213,7 +213,19 @@ func restore(r: Route, data: Dictionary) -> bool:
     r.journey = j
     var legacy_camp: bool = data.area==Route.Watch.CAMP and Route.Watch.STATE not in j.facts
     r.travel(data.area)
-    var entry := resume_point(r,data.point)
+    var feet: Vector2 = data.point
+    if j.area==j.Vale.ID:
+        var scale = data.get("vale_scale",4)
+        if scale not in [4,j.Vale.SCALE]: return false
+        feet *= float(j.Vale.SCALE)/scale
+        # A new district can cover a former outdoor save. Resume at the
+        # corresponding approach, without awarding a visit or a hidden clue.
+        for area in j.Vale.plan.footprints:
+            var rect: Array = j.Vale.plan.footprints[area]
+            if Rect2(j.Vale.origin(area),j.Vale.at(rect.slice(2))).has_point(feet) and not j.on_path(feet):
+                feet = j.Vale.gate(area)
+                break
+    var entry := resume_point(r,feet)
     if j.floor_mask and not pending.is_empty() and entry.distance_to(j.sites[pending.site])>=Route.SITE_REACH:
         entry = j.sites[pending.site]
     var relocated := false
@@ -235,9 +247,12 @@ func restore(r: Route, data: Dictionary) -> bool:
         r.gate = Route.Gate.new(data.cast,r.has_partner())
         r.gate.prepare(j)
         if data.cast: r.pending.note = r.pending.crossing.cast_note
-    companion = data.partner
-    upper = data.deck
+    # Old follower samples refer to the previous boot mask. Rebuild the
+    # party at the new entry rather than leading it through new scenery.
+    var regroup: bool = j.area==j.Vale.ID and (data.get("vale_scale",4)!=j.Vale.SCALE or entry!=data.point)
+    companion = Vector2.INF if regroup else data.partner
+    upper = false if regroup else data.deck
     facing = clampi(data.get("facing",3),0,7)
-    trail.assign(data.get("trail",[]))
+    trail.assign([] if regroup else data.get("trail",[]))
     beat = data.scene
     return true

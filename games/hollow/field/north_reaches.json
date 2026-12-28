@@ -1,0 +1,90 @@
+{
+  "roads": {
+    "Basket walk": [3,732,467,751,459,768,443,794,438,813,443,821,456,820,472],
+    "Soaking beds": [3,813,443,827,436,838,422,853,418],
+    "Reapers' path": [3,945,482,946,465,954,450,970,446,987,451,997,472,993,494,984,519],
+    "Slate carters' cut": [4,1389,428,1404,436,1422,435,1440,429,1456,433,1470,448,1476,468,1485,477],
+    "Low drove": [3,1604,556,1605,583,1618,603,1627,629,1640,645,1664,651,1681,664,1696,685,1718,695,1746,697]
+  },
+  "stops": {
+    "north_withies": {
+      "at": [853,418],
+      "verb": "Bend a willow rod",
+      "note": "Flat stones hold the cut rods under the water. One bends right round my wrist. I know that red bark from the handles on our apple baskets."
+    },
+    "north_cup": {
+      "at": [970,446],
+      "verb": "Try the little cup",
+      "note": "Two cups hang from the well. Someone carved a long nose on the little one. When I tip it up to drink, the nose fits right over mine."
+    },
+    "north_drag": {
+      "at": [1440,429],
+      "verb": "Examine the iron shoe",
+      "note": "Too wide for a hoof. A wagon wheel fits in the groove. The carters chain it under one wheel to slow the load of slate coming down the hill."
+    },
+    "north_bell_oak": {
+      "at": [1681,664],
+      "verb": "Read the drovers’ board",
+      "note": "One bell for the ferry. Two for the quarry carts. A child has drawn a pair of wings on the last horse in line."
+    }
+  },
+  "props": [
+    ["oak",769,430,15],
+    ["bush",777,428,5],
+    ["oak",800,421,13],
+    ["bush",793,428,6],
+    ["stall",829,415,12],
+    ["bush",840,405,6],
+    ["bush",848,402,4],
+    ["rock",857,407,5],
+    ["rock",859,428,6],
+    ["bush",843,437,5],
+    ["oak",852,442,14],
+
+    ["bush",939,438,6],
+    ["wheat",947,423,8],
+    ["wheat",949,413,8],
+    ["wheat",952,402,8],
+    ["wheat",958,426,8],
+    ["wheat",960,416,8],
+    ["wheat",963,405,8],
+    ["well",970,435,10],
+    ["rock",963,435,4],
+    ["cottage",991,431,18],
+    ["apple",1009,428,13],
+    ["apple",1013,443,12],
+    ["bush",1011,454,6],
+    ["oak",974,472,15],
+
+    ["ledge",1411,404,15],
+    ["rock",1420,411,6],
+    ["rock",1406,416,5],
+    ["cottage",1422,421,18],
+    ["rock",1440,418,7],
+    ["rock",1448,415,4],
+    ["ledge",1461,416,17],
+    ["pine",1479,422,13],
+    ["pine",1488,435,16],
+    ["bush",1457,452,6],
+    ["rock",1461,466,6],
+
+    ["oak",1611,621,15],
+    ["bush",1618,638,7],
+    ["rock",1636,659,5],
+    ["oak",1651,636,14],
+    ["stall",1668,637,13],
+    ["oak",1696,646,16],
+    ["sign",1691,657,5],
+    ["cottage",1712,669,18],
+    ["well",1729,677,9],
+    ["bush",1680,687,5],
+    ["bush",1683,695,6],
+    ["oak",1674,699,13]
+  ],
+  "districts": [
+    ["Withy Beds",827,425,43],
+    ["Sheaf Well",969,444,42],
+    ["Brake Stone",1433,431,48],
+    ["Bell Oak",1686,662,49]
+  ]
+}
