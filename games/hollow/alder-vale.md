@@ -24,7 +24,7 @@ The choice assigns roles for this telling. The other friend has exceptional, ste
 
 ## Building the region
 
-[Watch three short walks in Godot](../../art-previews/hollow/field/vale/walk.mp4) · [Terrain survey](field/places/alder_vale-survey.png) · [Market Bridge](../../art-previews/hollow/field/vale/bridge.png) · [Mill yard](../../art-previews/hollow/field/vale/mill.png) · [Quarry approach](../../art-previews/hollow/field/vale/quarry.png)
+[Watch three short walks in Godot](../../art-previews/hollow/field/vale/walk.mp4) · [Bare terrain](field/places/alder_vale-survey.png) · [River and roads](../../art-previews/hollow/field/vale/routes.png) · [Settlement plan](../../art-previews/hollow/field/vale/settlements.png) · [Market Bridge](../../art-previews/hollow/field/vale/bridge.png) · [Mill yard](../../art-previews/hollow/field/vale/mill.png) · [Quarry approach](../../art-previews/hollow/field/vale/quarry.png)
 
 The survey shows relief and drainage before settlement. Each stream sample in [the plan](field/vale.json) gives east, south, bed height and half width in cells. A branch ends on its receiving channel, matching all three coordinates. A bridge lists its two bearings and a point in the water. Roads start with a half width followed by alternating x and y. Each building has a sprite key, ground contact x and y and width. Keep the threshold outside the footprint. Set crossings perpendicular to the local current. Leave room for the player to turn at the road junctions.
 

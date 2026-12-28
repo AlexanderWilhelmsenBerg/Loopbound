@@ -96,13 +96,17 @@ for(const [key,nodes] of Object.entries(plan.water)){
   for(let i=1;i<nodes.length;i++)assert(nodes[i][2]<nodes[i-1][2],key+" flows uphill");
   if(key!=="Alder")assert(longitudinal.some(p=>p.slice(0,3).every((v,k)=>nodes.at(-1)[k]===v)),key+" misses the Alder");
   const main=key==="Alder",race=key==="Millrace";
-  const range=main?104:race?18:83;
+  const range=main?105:race?18:145;
   sweep(nodes,range,(k,d,t,a,b,angle)=>{
     const dist=d-mix(a[3],b[3],t),level=mix(a[2],b[2],t);
     if(dist<bank[k]){
       bank[k]=dist;bed[k]=level;direction[k]=angle;
     }
-    rise[k]=min(rise[k],level+max(0,dist)*(main?.16:race?1.3:.59)+200*smooth(range*.46,range,d));
+    // Feather the incision back into the surrounding slope. A fixed
+    // vertical offset here produces circular walls around every source.
+    const grade=level+max(0,dist)*(main?.16:race?1.3:.63);
+    const fade=smooth(range*.18,range,d);
+    rise[k]=min(rise[k],mix(grade,max(grade,elevation[k]),fade));
   });
 }
 const relief=new PNG({width:w,height:h}),survey=new PNG({width:w,height:h});
@@ -115,6 +119,19 @@ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   const rim=min(elevation[k],rise[k]+2);
   const z=mix(bed[k]+apron,rim,margin);
   elevation[k]=water[k]?bed[k]:max(1,z>151?151+93*(1-exp((151-z)/93)):z);
+}
+// Soften joints between spurs without lowering the banks or filling the bed.
+for(const offset of [1,w]){
+  const source=elevation.slice();
+  for(let y=11;y<h-11;y++)for(let x=11;x<w-11;x++){
+    const k=at(x,y);
+    if(bank[k]<4)continue;
+    let sum=0;
+    for(let s=-10;s<=10;s++)sum+=source[k+s*offset]*(11-abs(s));
+    elevation[k]=mix(source[k],sum/121,smooth(4,23,bank[k]));
+  }
+}
+for(let k=0;k<n;k++){
   const v=round(elevation[k]);
   colour(relief,k,v,v,v);
 }
@@ -215,7 +232,10 @@ for(let i=0;i<18500;i++){
   if(unplanted(x,y))continue;
   const density=noise(x,y,99)*.6+noise(x,y,41)*.4;
   if(slope[k]>.64||elevation[k]>134){
-    if(density>.35)place("ledge",x,y,52+floor(28*random()));
+    // Expose a grassy lip only on a front-facing break in the slope
+    // above accessible ground. Keep the back of the ridge bare.
+    if(elevation[k]<125&&elevation[k]-elevation[k+8*w]>4.5&&density>.52&&open[k+16*w])
+      place("ledge",x,y,42+floor(28*random()));
   }else if(density>(y>650?.35:.48)&&!(x>1020&&x<1350&&y<683&&y>400)){
     const spruce=(elevation[k]>76?.77:.24)>random();
     place(spruce?"pine":"oak",x,y,(spruce?25:34)+floor(14*random()));
@@ -280,8 +300,10 @@ for(let j=0;j<h*2;j++)for(let i=0;i<w*2;i++){
   }else if(field[k]){
     const furrow=(i+floor(28*sin(y*.025)))%8;
     col=pick(wheat,1.5+field[k]*.35+salt*2+(furrow<2?-2:0)+cover*.45);
-  }else if((slope[k]>.49+a*.31||z>116+21*b)&&edge>2){
-    col=pick(granite,2+cover*.66+sin(z*.65)+2*c);
+  }else if((slope[k]>.5+a*.31||z>122+24*b)&&edge>2){
+    const aspect=(elevation[bounded(x,y+5)]-elevation[bounded(x,y-5)])*.1;
+    const stratum=sin(.3*z+1.2*b+noise(x,y,59));
+    col=pick(granite,2.7+cover*.54+.56*stratum+.95*aspect+smooth(155,245,z));
   }else{
     const patch=3.65+cover-.94*smooth(19,3,bank[k])-.5*smooth(70,100,z);
     const tuft=hash(i>>1,floor((j+1)/3));
