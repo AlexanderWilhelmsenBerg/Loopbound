@@ -23,7 +23,7 @@
     },
     "vane": {
       "title":"Show Vane", "price":1, "need":"authorization", "unless":"rescued",
-      "prompt":"“That rhythm could steady the current. Let me try it.” Vane reaches for the clasp. I could die if he opens it.",
+      "prompt":"“Two file marks. That was in my scrap drawer. How did you make it beat?” Vane reaches for the clasp. I could die if he opens it.",
       "ending":"Vane tore the stone away",
       "last":"“Just for a moment.” His fingers close around the chain."
     }

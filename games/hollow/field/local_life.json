@@ -29,6 +29,8 @@
     ]
   },
   "moments": [
+    {"key":"missing_silver","site":"records","need":["authorization","wear_amulet"],"verb":"Read the loss list","minutes":2,
+      "note":"Vane’s clerk lists what the hired riders stole on pay day. Three spoons. A green pendant with two file marks. Scrap value only."},
     {"key":"extra_place","site":"ada","stops":["work","inn"],"need":["rescued"],"cue":"Two places by the fire","verb":"Share a late supper","minutes":12,"scene":"supper",
       "note":"Ada finds a second spoon. Wren and I share the burnt sugar at the bottom of the pot. For a little while we stay put."},
     {"key":"seed_pledge","site":"nell","stops":["work","market"],"need":["scroll_manaControl_visit"],"unless":["mill_done"],"cue":"Wet sacks on the cart","verb":"Ask about the wet grain","minutes":2,

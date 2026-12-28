@@ -68,6 +68,9 @@ try {
   await wait(2500);
   tap(-101,10);
   await wait(6000);
+  // The previous APK may predate the prologue. Its location label is inert.
+  shell("input","tap",Math.round(54*s),Math.round(30*s));
+  await wait(1500);
   const initial = screen("orchard");
   const x = Math.round(s*83), y = Math.round(height-s*58);
   shell("input","swipe",x,y,x+12,y,1600);
@@ -92,6 +95,26 @@ try {
   const delta = difference(moved,restored);
   console.log("Changed after Continue",delta);
   assert(delta<motion && delta<.2,"Continue should restore the walked position");
+  // Finally exercise New Game on the upgraded APK in this disposable emulator.
+  shell("am","force-stop",app);
+  await launch(1);
+  tap(-116,98); // New Game
+  await wait(1200);
+  tap(116,98); // Confirm replacement
+  await wait(1200);
+  tap(101,10); // Wren
+  await wait(5000);
+  const pages = [];
+  for (let i=0;i<3;i++) {
+    pages.push(screen("narrator-"+(i+1)));
+    tap(0,0);
+    await wait(1500);
+  }
+  const field = screen("wren");
+  for (let i=1;i<pages.length;i++)
+    assert(difference(pages[i-1],pages[i])>.004,"Fresh caption on every press");
+  assert(difference(pages.at(-1),field)>.2,"The prologue must open onto the orchard");
+  console.log("Read three narrator pages by touch as Wren");
   assert(shell("pidof",app),"The game exited");
   const errors = shell("logcat","-d","-s","godot:E");
   assert.doesNotMatch(errors,/Program linking failed|SHADER ERROR|SCRIPT ERROR/i);

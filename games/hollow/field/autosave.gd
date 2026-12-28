@@ -188,7 +188,9 @@ func restore(r: Route, data: Dictionary) -> bool:
     j.day.anchored = j.bound()
     if not Route.Lessons.valid_session(j,data.action) or not Route.Hunt.valid(j,data.fight): return false
     if j.bound() and not j.clasp.is_finite(): return false
-    if data.scene!="" and (data.scene not in Story.TILES or j.logbook.is_empty() or j.logbook.front().id!=data.scene): return false
+    if Story.opening_page(data.scene)>=0:
+        if data.area!="orchard_row" or not j.facts.is_empty() or not j.logbook.is_empty() or data.action!="": return false
+    elif data.scene!="" and (data.scene not in Story.TILES or j.logbook.is_empty() or j.logbook.front().id!=data.scene): return false
     var pending := {}
     if data.pending!="":
         for quest in j.quests.values():

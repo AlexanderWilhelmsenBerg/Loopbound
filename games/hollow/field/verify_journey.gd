@@ -417,6 +417,13 @@ func wren_story() -> void:
     tap.position = field.story.card(1).get_center()
     field._unhandled_input(tap)
     var j := r.journey
+    field._unhandled_input(tap)
+    check(field.story.page==0 and not field.hud.visible,"Protect the first page from a second tap")
+    for i in FieldGame.Story.prologue.size():
+        field._process(4.)
+        check(field.story.page==i and field.story.line==FieldGame.Story.prologue[i].text,"Read the orchard introduction")
+        field._unhandled_input(tap)
+    check(j.day.minutes==0. and j.facts.is_empty() and field.hud.visible,"The opening costs no time and reveals no quests")
     check(not field.story.visible and j.hero=="Wren" and j.friend=="Kestrel","Choose Wren by touch")
     check(j.quests.rescue.title=="Find Kestrel" and r.verb("wren")=="Walk with Kestrel","Role-specific goals")
     field._process(j.day.LIMIT+3.)

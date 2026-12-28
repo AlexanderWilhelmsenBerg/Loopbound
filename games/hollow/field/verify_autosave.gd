@@ -53,6 +53,21 @@ func title_and_party() -> void:
     key(KEY_RIGHT)
     key(KEY_E)
     check(game.playing and game.saves.generation>0,"Save on hero choice")
+    game._process(1.)
+    key(KEY_ENTER)
+    resume()
+    check(game.story.page==1 and not game.hud.visible and game.route.journey.day.minutes==0.,"Continue on the second narrator page")
+    game._process(.5)
+    var pad := InputEventJoypadButton.new()
+    pad.button_index = JOY_BUTTON_A
+    pad.pressed = true
+    game._unhandled_input(pad)
+    check(game.story.page==2,"Read with the controller")
+    game._process(.5)
+    pad.button_index = JOY_BUTTON_B
+    game._unhandled_input(pad)
+    resume()
+    check(game.hud.visible and not game.story.visible,"Continue after the intro starts in the orchard")
     key(KEY_E)
     game._process(6.1)
     var disk := Route.new()
@@ -244,6 +259,11 @@ func recovery() -> void:
     key(KEY_ENTER)
     launch()
     check(game.story.summary.name=="Kestrel" and game.route.journey.learning.loops==0 and game.route.journey.facts.is_empty(),"Confirmed New Game starts clean")
+    key(KEY_ENTER)
+    game._process(1.)
+    check(game.story.page==0 and game.story.selected==0,"Kestrel sees the same shared promise")
+    tap(game.story.SKIP.get_center())
+    check(not game.story.visible and game.hud.visible,"Skip the whole prologue by touch")
     game.free()
     for n in 2:
         var file := FileAccess.open(s.slot(n),FileAccess.WRITE)

@@ -17,7 +17,7 @@
       {"id":"oak_path","site":"to_oak","verb":"Follow the hoofprints","note":"The last rider ducks beneath a low branch."},
       {"id":"drop","site":"chain","verb":"Check the broken branch","note":"A rider ducks too late. A branch catches the chain at his neck. A silver pendant spins away into the trees."},
       {"id":"enter_hollow","site":"to_hollow","verb":"Enter the Hollow","note":"The riders vanish. Something glints at the roots of the great oak to the north.","to":"amulet_hollow"},
-      {"id":"search_hollow","site":"moss","verb":"Search the moss","note":"A green stone set in tarnished silver. The amulet hums against my palm."},
+      {"id":"search_hollow","site":"moss","verb":"Search the moss","note":"A green stone set in tarnished silver. Two file marks on the rim. It lies cold in my palm."},
       {"id":"wear_amulet","site":"moss","verb":"Put on the amulet","note":"The clasp clicks. Green light beats against my chest. Hooves again. I need cover."},
       {"id":"hide","site":"cover","verb":"Hide beneath the roots","note":"A sentry searches the clearing. He passes an old pack beside a rolled blanket."},
       {"id":"pack","site":"pack","verb":"Search the pack","note":"Wren’s torn sleeve and a short sword lay under the flap. A bare footprint points east towards water."},

@@ -145,7 +145,7 @@ func _ready() -> void:
     hud.book.train.connect(func(id: String): exercises.open("course",id))
     layer.add_child(story)
     story.hide()
-    story.picked.connect(choose_hero)
+    story.picked.connect(start_new_game)
     story.closed.connect(resume_field)
     story.continued.connect(continue_game)
     route.party_step = allow_footstep
@@ -183,6 +183,9 @@ func continue_game() -> void:
         wren_path.assign(saves.trail)
     if route.journey.day.ending!="":
         end_loop()
+    elif Story.opening_page(saves.beat)>=0:
+        story.display(saves.beat,route.journey.player)
+        refresh()
     elif saves.beat!="":
         story.display(saves.beat,route.journey.player,route.journey.logbook.front().note)
     else:
@@ -212,6 +215,10 @@ func _notification(what: int) -> void:
 func _exit_tree() -> void:
     checkpoint()
 
+func start_new_game(role: int) -> void:
+    story.display(Story.prologue[0].id,role)
+    choose_hero(role)
+
 func choose_hero(role: int) -> void:
     exercises.hide()
     # The title requires confirmation before it offers a replacement hero.
@@ -220,7 +227,11 @@ func choose_hero(role: int) -> void:
     route.journey = Route.Journey.new(role)
     route.travel("orchard_row")
     active_area = ""
-    resume_field()
+    if story.page>=0:
+        hud.hide()
+        refresh()
+    else:
+        resume_field()
 
 func resume_field() -> void:
     hud.show()
@@ -555,6 +566,7 @@ func refresh() -> void:
     var p := route.projected().round()
     var crossing := route.gate!=null and route.performing()
     var zoom := 2.0 if crossing else 1.0
+    if story.page>=0: zoom = 2.
     if route.field_battle(): zoom = 2.65
     var beat := route.ritual()
     if beat!="":
@@ -568,6 +580,7 @@ func refresh() -> void:
     var size := Route.SIZE if route.in_hollow() else route.journey.extent
     var edge := extent.min(size*.5)
     var focus := (p-Vector2(0,30)).clamp(edge, size-edge).round()
+    if story.page>=0: focus = p-Vector2(16,19)
     if crossing:
         var progress := smoothstep(route.gate.crossing_time(0),route.gate.duration(),route.action_time)
         if route.manual_gate():
@@ -672,7 +685,7 @@ func advance_field(dt: float) -> void:
     if story.visible:
         story.age+=dt
         story.queue_redraw()
-        if story.in_menu(): return
+        if story.in_menu() or story.page>=0: return
         if not j.day.spend(dt): end_loop()
         return
     waking = maxf(0.,waking-dt)
@@ -867,12 +880,12 @@ func _unhandled_input(event: InputEvent) -> void:
     var area := j.area
     var minutes := j.day.minutes
     var track := j.tracked
-    var beat := story.visible
+    var beat := story.scene
     var action := route.action
     handle_input(event)
     # Observe results after journal, choice and touch signals have run.
     if playing and (j!=route.journey or count!=j.facts.size() or area!=j.area or minutes!=j.day.minutes \
-            or track!=j.tracked or beat!=story.visible or action!=route.action):
+            or track!=j.tracked or beat!=story.scene or action!=route.action):
         checkpoint()
 
 func handle_input(event: InputEvent) -> void:
@@ -1068,7 +1081,7 @@ func _draw() -> void:
                 var p := Vector2.from_angle(i*TAU/32.)*Vector2(radius,radius*.5)
                 draw_rect(Rect2(center+p.round(),Vector2(2,2)),color)
     Props.paint(self,route.journey,lighting,"amulet" if route.ritual()=="search_hollow" else "")
-    if not overview and not route.gate and not route.duel and route.ritual()=="":
+    if story.page<0 and not overview and not route.gate and not route.duel and route.ritual()=="":
         draw_leads()
     if not route.in_hollow():
         if route.watch and not route.duel and not overview:

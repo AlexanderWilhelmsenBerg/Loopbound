@@ -2,6 +2,14 @@
 
 Read the [worldbuilding rules](worldbuilding.md) before adding a place, encounter or quest.
 
+### The promise at Orchard Row
+
+After choosing either friend on **New Game**, tap anywhere or press **E**, **Enter**, **Space** or controller **A** to turn the three pages. **Skip**, **Esc** or controller **B** goes straight to the orchard. The clock waits until the introduction closes. **Continue** resumes your page if interrupted. The story never restarts on death.
+
+[See the garden question](../../art-previews/hollow/field/orchard-promise.png) · [Read the writer’s atlas and game review, with spoilers](atlas.md) · [Prepare voice lines for VoxCPM2](voices.md)
+
+After finding the signed order, check the records again for a two-minute reading. This optional clue costs no health. Showing Vane the stone in the amulet journal is a separate, dangerous decision.
+
 ### The amulet and the first return
 
 [Watch both heroes return](../../art-previews/hollow/field/amulet-return.mp4) in staged Godot scenes. [Read the skill audit and proposed combat rules](field-systems.md).

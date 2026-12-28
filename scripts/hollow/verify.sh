@@ -23,6 +23,7 @@ check() {
 
 echo '## Godot field checks' >> "$GITHUB_STEP_SUMMARY"
 check import 'loading_editor_layout' --headless --import
+check voices 'Voice text checked' --headless --script "$PWD/scripts/hollow/voices.gd" -- "$PWD/review/voices.jsonl"
 
 # Replay the district brush in scratch space. Never overwrite the submitted
 # assets, even if their collisions or the exported positions are stale.

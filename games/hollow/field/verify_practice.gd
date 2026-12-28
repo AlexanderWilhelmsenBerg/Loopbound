@@ -328,7 +328,14 @@ func amulet(role: int) -> void:
     r.arrive(j.sites.vane,0)
     scene.refresh()
     check(Route.Amulet.contact(r)=="" and Route.Amulet.use(r,"vane",true)=="","No early Vane reveal")
+    check(j.offers().get("records",{}).get("key","")!="missing_silver","Keep Vane’s loss list behind the signed order")
     j.facts.authorization = true
+    r.arrive(j.sites.records,0)
+    check(j.offers().get("records",{}).get("key","")=="missing_silver","The clerk’s list is optional evidence")
+    var reading := j.day.minutes
+    r.interact()
+    check("missing_silver" in j.facts and j.day.minutes==reading+2. and j.day.hp==6,"Read about the theft without surrendering the amulet")
+    r.arrive(j.sites.vane,0)
     check(Route.Amulet.use(r,"vane",false)=="" and j.day.hp==6,"The proof and the amulet are separate choices")
     j.facts.rescued = true
     check(Route.Amulet.contact(r)=="","No taking after rescue")

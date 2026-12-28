@@ -7,6 +7,9 @@ const BODY := preload("res://field/type/CrimsonText-SemiBold.ttf")
 const GOLD := Color("ffd58a")
 const PAPER := Color("fff1cc")
 const NIGHT := Color("10172c")
+static var prologue: Array = JSON.parse_string(FileAccess.get_file_as_string("res://field/story/prologue.json"))
+const SKIP := Rect2(10,8,88,44)
+var page := -1
 const TILES := {"raid":0,"drop":2,"enter_hollow":3}
 const HEADINGS := {"raid":"The orchard raid","drop":"The broken chain","enter_hollow":"Into the Hollow"}
 var scene := ""
@@ -29,6 +32,11 @@ func opening(detail := {}, role := 0, issue := "") -> void:
 
 func in_menu() -> bool:
     return scene in ["title","choose","replace"]
+
+static func opening_page(beat: String) -> int:
+    for i in prologue.size():
+        if prologue[i].id==beat: return i
+    return -1
 
 func option(i: int) -> Rect2:
     var mid := (get_viewport_rect().size*.5).round()
@@ -54,15 +62,17 @@ func decide() -> void:
 
 func display(beat: String, role: int, words := "") -> void:
     scene = beat
+    page = opening_page(beat)
     selected = role
     tile = role if beat=="raid" else TILES.get(beat,3)
-    line = words
+    line = prologue[page].text if page>=0 else words
     age = 0.
     show()
     queue_redraw()
 
 func finish() -> void:
     var picking := scene=="choose"
+    page = -1
     scene = ""
     hide()
     if picking: picked.emit(selected)
@@ -89,6 +99,7 @@ func handle(event: InputEvent) -> void:
         if not event.pressed or event.device==InputEvent.DEVICE_ID_EMULATION: return
         if event is InputEventMouseButton and event.button_index!=MOUSE_BUTTON_LEFT: return
         advance = not in_menu()
+        if page>=0 and SKIP.has_point(event.position): cancel = true
         if in_menu():
             cancel = scene=="choose" and Rect2(8,8,85,45).has_point(event.position)
             for i in 2:
@@ -101,7 +112,10 @@ func handle(event: InputEvent) -> void:
         elif advance: decide()
         elif change and (scene!="title" or not summary.is_empty()): selected = 1-selected
     elif (advance or cancel) and age>.28:
-        finish()
+        if page>=0 and not cancel and page+1<prologue.size():
+            display(prologue[page+1].id,selected)
+        else:
+            finish()
     queue_redraw()
 
 func picture(rect: Rect2) -> void:
@@ -204,10 +218,36 @@ func selection(size: Vector2, mid: Vector2) -> void:
             diamond(rect.position+Vector2(90,0),3,Color("35dc9c"))
     title(mid+Vector2(0,149),"Tap a portrait to begin" if DisplayServer.is_touchscreen_available() else "Select a portrait     ·     ←  →     E to begin",16,PAPER,BODY)
 
+func narration(size: Vector2, mid: Vector2) -> void:
+    # Leave the two friends in view between the letterbox and subtitles.
+    for i in 20:
+        draw_rect(Rect2(0,4*i,size.x,4),Color(.02,.05,.10,.78*(1.-i/20.)))
+    draw_rect(SKIP.grow(-5),Color("0c1c2ce6"))
+    draw_rect(SKIP.grow(-5),GOLD,false)
+    title(SKIP.get_center()+Vector2(0,6),"Skip",18,GOLD,BODY)
+    var top := size.y-108
+    draw_rect(Rect2(0,top,size.x,108),Color("091728f5"))
+    draw_line(Vector2(0,top),Vector2(size.x,top),Color("bb9959"))
+    for side in [-1,1]:
+        var end := Vector2(mid.x+side*63,top+18)
+        draw_line(end,end+Vector2(side*64,0),Color("bb9959"))
+        diamond(end,3,GOLD)
+    title(Vector2(mid.x,top+24),"Orchard Row",18,GOLD)
+    draw_multiline_string(BODY,Vector2(mid.x-286,top+49),line,HORIZONTAL_ALIGNMENT_CENTER,572,20,2,PAPER)
+    for i in prologue.size():
+        diamond(Vector2(mid.x+(i-(prologue.size()-1)*.5)*17,size.y-15),5 if page==i else 3,GOLD if page==i else Color("8a9392"))
+    var prompt := "Continue" if page+1<prologue.size() else "Begin"
+    title(Vector2(mid.x+247,size.y-10),prompt+"  ›",16,GOLD,BODY)
+    if age<.22:
+        draw_rect(Rect2(Vector2.ZERO,size),Color(NIGHT,(1.-age/.22)*(.95 if page==0 else .28)))
+
 func _draw() -> void:
     if scene=="": return
     var size := get_viewport_rect().size
     var p := (size*.5).round()
+    if page>=0:
+        narration(size,p)
+        return
     if scene in ["title","replace"]:
         menu(size,p)
         return
