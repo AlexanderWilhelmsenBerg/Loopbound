@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thornstock and Bellhollow · Loopbound</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--line:#44554a;--gold:#ffcf82;--cream:#fff5dc}
+body{margin:0;background:#0e201e;color:var(--cream);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1850px;margin:auto;padding:clamp(12px,2vw,34px)}
+header,nav,aside,.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between;padding-bottom:18px}
+h1,h2{font:normal clamp(32px,3.5vw,54px)/1.1 Georgia;margin:6px 0}
+h2{font-size:26px}
+small{font:700 12px/1.2 monospace;text-transform:uppercase;letter-spacing:2px;color:var(--gold)}
+button,a{background:#17332d;font:inherit;color:var(--cream);border:1px solid #557066;border-radius:4px;padding:9px 15px;cursor:pointer;text-decoration:none}
+button:hover,button[aria-pressed=true],a:hover{background:var(--gold);color:#1a2925;border-color:#ffdd9f}
+.tools{border-block:1px solid var(--line);padding:10px 0;margin-bottom:14px}
+.tools a{margin-left:auto}
+.sheet{display:grid;grid-template-columns:minmax(0,1fr) minmax(235px,22%);gap:20px;align-items:start}
+#window{overflow:auto;border:1px solid var(--line);max-height:84dvh;background:#0a1917;scrollbar-color:#b49256 #112622}
+#map{position:relative;width:100%}#base{width:100%;height:auto;display:block}
+#pins{position:absolute;inset:0;pointer-events:none}
+#pins button{pointer-events:auto;position:absolute;border:1.5px solid var(--gold);transform:translate(-50%,-50%);height:32px;width:32px;padding:0;border-radius:100%;font-weight:bold;box-shadow:0 2px 5px #080b09}
+#old{position:absolute;top:22.2%;left:36%;width:36%;height:56.25%;outline:2px dashed #ffdc89;background:#191a1750;pointer-events:none}
+#old span{display:inline-block;background:#0f2924;padding:4px 7px;font-size:13px;line-height:1.2}
+aside{background:#142c28;padding:16px;display:block;border-top:2px solid #d9b06c}
+p{color:#cddbd4;margin:10px 0 16px}#list{display:grid;gap:5px}#list button{text-align:left;padding:8px;font-size:15px}
+#list b{display:inline-block;width:26px}
+footer{max-width:90ch;color:#b8cdc1;margin-top:16px}
+@media(max-width:860px){
+.sheet{display:block}aside{margin-top:12px;padding:12px}#list{grid-template-columns:1fr 1fr}button,a{padding:7px 9px;font-size:14px}#pins button{width:23px;height:23px;font-size:12px}#list button{font-size:13px}#list b{width:18px}.tools a{margin:0}nav{gap:6px}#window{max-height:70dvh}}
+</style>
+<main><header><div><small>Loopbound &nbsp; / &nbsp; Art review</small><h1 id="title">Bellhollow</h1></div>
+<nav><button id="village">Bellhollow</button><button id="camp">Thornstock</button></nav></header>
+<div class="tools"><button id="mark">Landmarks</button><button id="measure">Old village footprint</button><button id="enlarge">Actual pixels</button><a id="download" download>Save clean PNG</a></div>
+<div class="sheet"><div id="window"><div id="map"><img id="base" width="1536" height="1024" alt=""><div id="old" hidden><span>Current Bellhollow</span></div><div id="pins" hidden></div></div></div>
+<aside><small id="state"></small><h2 id="heading"></h2><p id="info" aria-live="polite"></p><div id="list"></div></aside></div>
+<footer id="legend"></footer></main>
+<script>
+const data=[[["Outer gate",278,786,"The twin towers frame a clear cart entrance. The track splits outside the stockade."],["Cook tent",461,495,"The cooking fire and hanging meat mark the middle of the western lane."],["Archery bank",405,213,"A raised bank catches stray arrows at the end of the range."],["Horse lines",680,196,"The lean-to and corral sit between the range and inner wall."],["Weapons",882,528,"The spear and shield racks split the lanes leading up to the inner gate."],["Inner gate",1074,391,"The two doors are open. A guard or a change of access belongs to the live scene."],["Leader’s yard",1195,260,"Inside the second wall, the fire bowl leaves room to approach the red pavilion on either side."]],[["Market Bridge",1211,907,"Carry the southbound road over the river. Keep the deck above the water, with a clear channel from the docks to the east reach."],["South gate",1176,780,"Arrive between the inn and the stable. The main street leads directly into the market."],["Well Market",1210,532,"The tree, well and stall lanes give the market a readable centre. Leave a continuous cart route outside the stalls."],["Bell Court",1214,350,"The tower stands at the head of the square and marks the turn to the residential streets."],["North orchards",1225,159,"Walk past the garden plots to the fruit trees behind the eastern cottages."],["Northfields",175,151,"The farm strip and grain stores are above the mill, close to the incoming water."],["Mill Brook",254,392,"Water enters from the north and leaves toward the two bridges. The wheel runs along the west wall with the axle going east into the mill."],["Lower crossing",219,727,"The second bridge serves the southern row of cottages. The brook continues to the sluice."],["Rag Row",640,730,"Narrow back lanes and service yards between the waterfront workshops and the cottages."],["Mill Quay",722,867,"The piers project into the southern reach. Keep the principal working deck above the water, with the posts continuing below it."],["North gate",779,66,"A secondary entry through gardens and back lanes, away from the crowded market."]]];
+const $=id=>document.getElementById(id);
+const pressed=(el,yes)=>el.setAttribute('aria-pressed',String(yes));
+let area=1,active=-1,zoom=false;
+function mark(on){$('pins').hidden=!on;pressed($('mark'),on)}
+function measure(on){$('old').hidden=!on;pressed($('measure'),on)}
+function scale(on){zoom=on;pressed($('enlarge'),zoom);$('map').style.width=on?'max(1536px,100%)':'100%';$('enlarge').textContent=zoom?'Fit to window':'Actual pixels'}
+function choose(i){
+ active=i;const [name,x,y,body]=data[area][i];
+ $('heading').textContent=name;$('info').textContent=body;mark(true);measure(false);
+ for(const id of ['pins','list']) [...$(id).children].forEach((b,k)=>pressed(b,k===i));
+ if(zoom){const viewport=$('window');viewport.scrollTo({left:x/1536*$('map').clientWidth-viewport.clientWidth/2,top:y/1024*$('map').clientHeight-viewport.clientHeight/2})}
+}
+function show(i){
+ area=i;active=-1;mark(false);measure(false);scale(false);$('measure').hidden=!i;
+ const name=i?'Bellhollow':'Thornstock';
+ $('title').textContent=name;$('base').src=name+'.png';$('base').alt=name+' without characters';$('download').href=name+'.png';
+ pressed($('camp'),!i);pressed($('village'),!!i);$('pins').replaceChildren();$('list').replaceChildren();
+ $('state').textContent=i?'Village plan · For review':'Selected camp artwork';
+ $('heading').textContent=i?'Five times the area':'The inner stockade';
+ $('info').textContent=i?'The new plan combines Millwater’s street pattern with Reedhaven’s timber houses. Choose a landmark to inspect it.':'The two gates are open. No sentries, workers or other people are painted into this background.';
+ $('legend').textContent=i?'Proposed footprint of 9,600 × 6,480 game units, compared with 3,456 × 3,600 today. The outline compares area only. The 3:2 art is centred with a 40-unit margin above and below in the plan. Walkable ground and travel time depend on the later street layout.':'The clean background has room for a separate character layer. The current game still uses its existing walls, patrols and collision map.';
+ data[i].forEach(([label,x,y],n)=>{
+   for(const id of ['pins','list']){
+     const b=document.createElement('button');b.onclick=()=>choose(n);b.setAttribute('aria-label',label);
+     if(id==='pins'){b.textContent=n+1;b.style.left=x/1536*100+'%';b.style.top=y/1024*100+'%'}
+     else b.innerHTML='<b>'+String(n+1).padStart(2,'0')+'</b>'+label;
+     $(id).append(b)
+   }
+ })
+}
+$('mark').onclick=()=>mark($('pins').hidden);$('measure').onclick=()=>{measure($('old').hidden);mark(false)};
+$('enlarge').onclick=()=>{scale(!zoom);if(zoom&&active>=0)choose(active)};
+$('camp').onclick=()=>show(0);$('village').onclick=()=>show(1);show(1);
+</script></html>
