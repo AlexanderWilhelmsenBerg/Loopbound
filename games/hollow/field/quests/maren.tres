@@ -1,0 +1,167 @@
+[gd_resource type="Resource" script_class="QuestResource" format=3]
+
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_edge.gd" id="1_sdrb4"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_start.gd" id="2_tw5ig"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_objective.gd" id="3_no4yw"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_condition.gd" id="4_ef6qy"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_end.gd" id="5_gelhk"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_node.gd" id="6_erme3"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_resource.gd" id="7_2vtne"]
+
+[sub_resource type="Resource" id="Resource_3l6o7"]
+script = ExtResource("2_tw5ig")
+name = "Maren’s wild-herb commission"
+id = "entry"
+graph_editor_position = Vector2(20, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_5kymr"]
+script = ExtResource("3_no4yw")
+description = "Visit Maren at the herbalist’s bench."
+id = "maren_lead"
+graph_editor_position = Vector2(510, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_wtcn7"]
+script = ExtResource("1_sdrb4")
+from = SubResource("Resource_3l6o7")
+to = SubResource("Resource_5kymr")
+
+[sub_resource type="Resource" id="Resource_qixnc"]
+script = ExtResource("4_ef6qy")
+type = "discovery"
+key = "maren_lead"
+id = "seen_maren_lead"
+graph_editor_position = Vector2(510, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_e6l22"]
+script = ExtResource("1_sdrb4")
+from = SubResource("Resource_qixnc")
+to = SubResource("Resource_5kymr")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_by5sq"]
+script = ExtResource("3_no4yw")
+description = "Look under the old roots on Forest Path."
+id = "silverstitch"
+graph_editor_position = Vector2(1000, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_73kat"]
+script = ExtResource("1_sdrb4")
+from = SubResource("Resource_5kymr")
+to = SubResource("Resource_by5sq")
+
+[sub_resource type="Resource" id="Resource_y50yw"]
+script = ExtResource("4_ef6qy")
+type = "discovery"
+key = "silverstitch"
+id = "seen_silverstitch"
+graph_editor_position = Vector2(1000, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_bg4i1"]
+script = ExtResource("1_sdrb4")
+from = SubResource("Resource_y50yw")
+to = SubResource("Resource_by5sq")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_h5of3"]
+script = ExtResource("3_no4yw")
+description = "Gather glassleaf on the wet verge of the southern spring road."
+id = "glassleaf"
+graph_editor_position = Vector2(1490, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_cypvp"]
+script = ExtResource("1_sdrb4")
+from = SubResource("Resource_by5sq")
+to = SubResource("Resource_h5of3")
+
+[sub_resource type="Resource" id="Resource_1wpmv"]
+script = ExtResource("4_ef6qy")
+type = "discovery"
+key = "glassleaf"
+id = "seen_glassleaf"
+graph_editor_position = Vector2(1490, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_sd8b4"]
+script = ExtResource("1_sdrb4")
+from = SubResource("Resource_1wpmv")
+to = SubResource("Resource_h5of3")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_nnj18"]
+script = ExtResource("3_no4yw")
+description = "Set both leaves on Maren’s bench."
+id = "leaves"
+graph_editor_position = Vector2(1980, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_cbj3c"]
+script = ExtResource("1_sdrb4")
+from = SubResource("Resource_h5of3")
+to = SubResource("Resource_nnj18")
+
+[sub_resource type="Resource" id="Resource_bm2by"]
+script = ExtResource("4_ef6qy")
+type = "discovery"
+key = "leaves"
+id = "seen_leaves"
+graph_editor_position = Vector2(1980, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_2edsy"]
+script = ExtResource("1_sdrb4")
+from = SubResource("Resource_bm2by")
+to = SubResource("Resource_nnj18")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_d1t32"]
+script = ExtResource("3_no4yw")
+description = "Brew the folded leaves under Maren’s eye."
+id = "dressing"
+graph_editor_position = Vector2(2470, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_nt1m7"]
+script = ExtResource("1_sdrb4")
+from = SubResource("Resource_nnj18")
+to = SubResource("Resource_d1t32")
+
+[sub_resource type="Resource" id="Resource_3ckej"]
+script = ExtResource("4_ef6qy")
+type = "discovery"
+key = "dressing"
+id = "seen_dressing"
+graph_editor_position = Vector2(2470, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_ynmb7"]
+script = ExtResource("1_sdrb4")
+from = SubResource("Resource_3ckej")
+to = SubResource("Resource_d1t32")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_r5kli"]
+script = ExtResource("5_gelhk")
+id = "exit"
+graph_editor_position = Vector2(2960, 30)
+graph_editor_size = Vector2(180, 90)
+
+[sub_resource type="Resource" id="Resource_4a8e7"]
+script = ExtResource("1_sdrb4")
+from = SubResource("Resource_d1t32")
+to = SubResource("Resource_r5kli")
+
+[resource]
+script = ExtResource("7_2vtne")
+nodes = Array[ExtResource("6_erme3")]([SubResource("Resource_3l6o7"), SubResource("Resource_5kymr"), SubResource("Resource_qixnc"), SubResource("Resource_by5sq"), SubResource("Resource_y50yw"), SubResource("Resource_h5of3"), SubResource("Resource_1wpmv"), SubResource("Resource_nnj18"), SubResource("Resource_bm2by"), SubResource("Resource_d1t32"), SubResource("Resource_3ckej"), SubResource("Resource_r5kli")])
+edges = Array[ExtResource("1_sdrb4")]([SubResource("Resource_wtcn7"), SubResource("Resource_e6l22"), SubResource("Resource_73kat"), SubResource("Resource_bg4i1"), SubResource("Resource_cypvp"), SubResource("Resource_sd8b4"), SubResource("Resource_cbj3c"), SubResource("Resource_2edsy"), SubResource("Resource_nt1m7"), SubResource("Resource_ynmb7"), SubResource("Resource_4a8e7")])

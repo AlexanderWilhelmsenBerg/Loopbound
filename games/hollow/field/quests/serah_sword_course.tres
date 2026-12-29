@@ -1,0 +1,113 @@
+[gd_resource type="Resource" script_class="QuestResource" format=3]
+
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_edge.gd" id="1_vbrnl"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_start.gd" id="2_67a2b"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_objective.gd" id="3_qiyev"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_condition.gd" id="4_qro3o"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_end.gd" id="5_k4lk0"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_node.gd" id="6_soacp"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_resource.gd" id="7_2hm5a"]
+
+[sub_resource type="Resource" id="Resource_7nkcv"]
+script = ExtResource("2_67a2b")
+name = "Serah's watch training"
+id = "entry"
+graph_editor_position = Vector2(20, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_qi5dw"]
+script = ExtResource("3_qiyev")
+description = "Show your stance to the watch instructor."
+id = "show_form"
+graph_editor_position = Vector2(510, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_856t6"]
+script = ExtResource("1_vbrnl")
+from = SubResource("Resource_7nkcv")
+to = SubResource("Resource_qi5dw")
+
+[sub_resource type="Resource" id="Resource_tyx01"]
+script = ExtResource("4_qro3o")
+type = "discovery"
+key = "show_form"
+id = "seen_show_form"
+graph_editor_position = Vector2(510, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_rtotf"]
+script = ExtResource("1_vbrnl")
+from = SubResource("Resource_tyx01")
+to = SubResource("Resource_qi5dw")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_2fmw7"]
+script = ExtResource("3_qiyev")
+description = "Practise the cut with the watchkeeper."
+id = "shift"
+graph_editor_position = Vector2(1000, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_yt5s0"]
+script = ExtResource("1_vbrnl")
+from = SubResource("Resource_qi5dw")
+to = SubResource("Resource_2fmw7")
+
+[sub_resource type="Resource" id="Resource_7rody"]
+script = ExtResource("4_qro3o")
+type = "discovery"
+key = "shift"
+id = "seen_shift"
+graph_editor_position = Vector2(1000, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_nv2mv"]
+script = ExtResource("1_vbrnl")
+from = SubResource("Resource_7rody")
+to = SubResource("Resource_2fmw7")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_diot5"]
+script = ExtResource("3_qiyev")
+description = "Ask Serah to demonstrate the finishing cut."
+id = "slash"
+graph_editor_position = Vector2(1490, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_e2vcr"]
+script = ExtResource("1_vbrnl")
+from = SubResource("Resource_2fmw7")
+to = SubResource("Resource_diot5")
+
+[sub_resource type="Resource" id="Resource_dpnpy"]
+script = ExtResource("4_qro3o")
+type = "discovery"
+key = "slash"
+id = "seen_slash"
+graph_editor_position = Vector2(1490, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_m80sd"]
+script = ExtResource("1_vbrnl")
+from = SubResource("Resource_dpnpy")
+to = SubResource("Resource_diot5")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_dag8q"]
+script = ExtResource("5_k4lk0")
+id = "exit"
+graph_editor_position = Vector2(1980, 30)
+graph_editor_size = Vector2(180, 90)
+
+[sub_resource type="Resource" id="Resource_xg0jm"]
+script = ExtResource("1_vbrnl")
+from = SubResource("Resource_diot5")
+to = SubResource("Resource_dag8q")
+
+[resource]
+script = ExtResource("7_2hm5a")
+nodes = Array[ExtResource("6_soacp")]([SubResource("Resource_7nkcv"), SubResource("Resource_qi5dw"), SubResource("Resource_tyx01"), SubResource("Resource_2fmw7"), SubResource("Resource_7rody"), SubResource("Resource_diot5"), SubResource("Resource_dpnpy"), SubResource("Resource_dag8q")])
+edges = Array[ExtResource("1_vbrnl")]([SubResource("Resource_856t6"), SubResource("Resource_rtotf"), SubResource("Resource_yt5s0"), SubResource("Resource_nv2mv"), SubResource("Resource_e2vcr"), SubResource("Resource_m80sd"), SubResource("Resource_xg0jm")])

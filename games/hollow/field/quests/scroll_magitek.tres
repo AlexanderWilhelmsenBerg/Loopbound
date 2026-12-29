@@ -1,0 +1,194 @@
+[gd_resource type="Resource" script_class="QuestResource" format=3]
+
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_edge.gd" id="1_450bc"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_start.gd" id="2_yvex7"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_objective.gd" id="3_4064x"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_condition.gd" id="4_yd7nn"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_end.gd" id="5_irjkx"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_node.gd" id="6_7kd5n"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_resource.gd" id="7_ic243"]
+
+[sub_resource type="Resource" id="Resource_ngy11"]
+script = ExtResource("2_yvex7")
+name = "The Birch Bell Relay"
+id = "entry"
+graph_editor_position = Vector2(20, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_uyheo"]
+script = ExtResource("3_4064x")
+description = "Ask about the flood alarm."
+id = "scroll_magitek_lead"
+graph_editor_position = Vector2(510, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_avaex"]
+script = ExtResource("1_450bc")
+from = SubResource("Resource_ngy11")
+to = SubResource("Resource_uyheo")
+
+[sub_resource type="Resource" id="Resource_63hk3"]
+script = ExtResource("4_yd7nn")
+type = "discovery"
+key = "scroll_magitek_lead"
+id = "seen_scroll_magitek_lead"
+graph_editor_position = Vector2(510, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_4qygj"]
+script = ExtResource("1_450bc")
+from = SubResource("Resource_63hk3")
+to = SubResource("Resource_uyheo")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_1748h"]
+script = ExtResource("3_4064x")
+description = "Take the path from Bellhollow to The Birch Bell Relay."
+id = "scroll_magitek_visit"
+graph_editor_position = Vector2(1000, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_ymrgd"]
+script = ExtResource("1_450bc")
+from = SubResource("Resource_uyheo")
+to = SubResource("Resource_1748h")
+
+[sub_resource type="Resource" id="Resource_s4v4n"]
+script = ExtResource("4_yd7nn")
+type = "discovery"
+key = "scroll_magitek_visit"
+id = "seen_scroll_magitek_visit"
+graph_editor_position = Vector2(1000, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_8um48"]
+script = ExtResource("1_450bc")
+from = SubResource("Resource_s4v4n")
+to = SubResource("Resource_1748h")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_7najd"]
+script = ExtResource("3_4064x")
+description = "Trace the crossed wire."
+id = "scroll_magitek_study"
+graph_editor_position = Vector2(1490, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_41ubt"]
+script = ExtResource("1_450bc")
+from = SubResource("Resource_1748h")
+to = SubResource("Resource_7najd")
+
+[sub_resource type="Resource" id="Resource_1jy74"]
+script = ExtResource("4_yd7nn")
+type = "discovery"
+key = "scroll_magitek_study"
+id = "seen_scroll_magitek_study"
+graph_editor_position = Vector2(1490, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_nwsm0"]
+script = ExtResource("1_450bc")
+from = SubResource("Resource_1jy74")
+to = SubResource("Resource_7najd")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_c4qem"]
+script = ExtResource("3_4064x")
+description = "Fetch a new contact at Poll’s forge."
+id = "scroll_magitek_material"
+graph_editor_position = Vector2(1980, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_pi18c"]
+script = ExtResource("1_450bc")
+from = SubResource("Resource_7najd")
+to = SubResource("Resource_c4qem")
+
+[sub_resource type="Resource" id="Resource_52uan"]
+script = ExtResource("4_yd7nn")
+type = "discovery"
+key = "scroll_magitek_material"
+id = "seen_scroll_magitek_material"
+graph_editor_position = Vector2(1980, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_ik4dr"]
+script = ExtResource("1_450bc")
+from = SubResource("Resource_52uan")
+to = SubResource("Resource_c4qem")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_h1a3g"]
+script = ExtResource("3_4064x")
+description = "Return to Birch Bell Relay. Fit the contact."
+id = "scroll_magitek_trial"
+graph_editor_position = Vector2(2470, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_osjrx"]
+script = ExtResource("1_450bc")
+from = SubResource("Resource_c4qem")
+to = SubResource("Resource_h1a3g")
+
+[sub_resource type="Resource" id="Resource_nsms7"]
+script = ExtResource("4_yd7nn")
+type = "discovery"
+key = "scroll_magitek_trial"
+id = "seen_scroll_magitek_trial"
+graph_editor_position = Vector2(2470, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_eyb8e"]
+script = ExtResource("1_450bc")
+from = SubResource("Resource_nsms7")
+to = SubResource("Resource_h1a3g")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_cwn0r"]
+script = ExtResource("3_4064x")
+description = "Test the two calls."
+id = "relay_done"
+graph_editor_position = Vector2(2960, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_ej3h3"]
+script = ExtResource("1_450bc")
+from = SubResource("Resource_h1a3g")
+to = SubResource("Resource_cwn0r")
+
+[sub_resource type="Resource" id="Resource_5sev5"]
+script = ExtResource("4_yd7nn")
+type = "discovery"
+key = "relay_done"
+id = "seen_relay_done"
+graph_editor_position = Vector2(2960, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_bkw5w"]
+script = ExtResource("1_450bc")
+from = SubResource("Resource_5sev5")
+to = SubResource("Resource_cwn0r")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_pqlvl"]
+script = ExtResource("5_irjkx")
+id = "exit"
+graph_editor_position = Vector2(3450, 30)
+graph_editor_size = Vector2(180, 90)
+
+[sub_resource type="Resource" id="Resource_jrg1i"]
+script = ExtResource("1_450bc")
+from = SubResource("Resource_cwn0r")
+to = SubResource("Resource_pqlvl")
+
+[resource]
+script = ExtResource("7_ic243")
+nodes = Array[ExtResource("6_7kd5n")]([SubResource("Resource_ngy11"), SubResource("Resource_uyheo"), SubResource("Resource_63hk3"), SubResource("Resource_1748h"), SubResource("Resource_s4v4n"), SubResource("Resource_7najd"), SubResource("Resource_1jy74"), SubResource("Resource_c4qem"), SubResource("Resource_52uan"), SubResource("Resource_h1a3g"), SubResource("Resource_nsms7"), SubResource("Resource_cwn0r"), SubResource("Resource_5sev5"), SubResource("Resource_pqlvl")])
+edges = Array[ExtResource("1_450bc")]([SubResource("Resource_avaex"), SubResource("Resource_4qygj"), SubResource("Resource_ymrgd"), SubResource("Resource_8um48"), SubResource("Resource_41ubt"), SubResource("Resource_nwsm0"), SubResource("Resource_pi18c"), SubResource("Resource_ik4dr"), SubResource("Resource_osjrx"), SubResource("Resource_eyb8e"), SubResource("Resource_ej3h3"), SubResource("Resource_bkw5w"), SubResource("Resource_jrg1i")])

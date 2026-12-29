@@ -1,0 +1,31 @@
+{
+  "per_loop": {"sword":2,"tracking":12,"sneaking":2,"fungi":1,"magic_sense":1,"mana_control":1,"hunting":3,"parry":4},
+  "courses": {
+    "sneaking": {"name":"Quiet steps", "fee":15, "guide":"Tap moss or flat stone when the footprints pass between the lines."},
+    "sword": {"name":"Measure", "fee":45, "guide":"Strike when the swinging sack passes between the two stakes.", "action":"Cut"},
+    "tracking": {"name":"The broken trail", "fee":18, "guide":"Match the damaged horseshoe. Look for the missing piece."},
+    "magic_sense": {"name":"Two heartbeats", "fee":12, "guide":"Tap as the slow green ring meets the gold circle. Ignore the quick beat.", "action":"Listen"},
+    "mana_control": {"name":"The return channel", "fee":20, "guide":"Release the current when the blue drop enters the gold arc.", "action":"Release"},
+    "parry": {"name":"Turn the point", "fee":30, "guide":"Turn the spear aside as its point enters the two stakes.", "action":"Parry"}
+  },
+  "alarm": {
+    "caught":"Caught by the watch",
+    "surrounded":"One fell. The camp closed in."
+  },
+  "hunting": {
+    "sword":"I closed the gap with my sword before the animal could bolt.",
+    "shot":"I shot from cover at %d m. I held the weak bow high to allow for the drop."
+  },
+  "toren": {
+    "intro":"Breathe out. Tap Focus. For three seconds, tracks shine and you’ll see where eyes can reach. Give it twelve seconds to rest.",
+    "return":"You found the glade. Focus lasts five seconds now. Every eighteen trail marks cut a second off the rest. Watch the ears before you step.",
+    "ready":"Follow the prints southwest of the pack. If a trail doubles back, remember which exit fooled you. The same animal takes the same turns.",
+    "locked":"Compare the camp and spring prints. Pass The broken trail in Skills. Then look southwest of the pack."
+  },
+  "forks":["Bent hazel","The old snare","Split stone","Two sisters","Fallen pine","Foxglove bank","Crow's perch","Last light"],
+  "animals":[
+    {"id":"boar","name":"Wild boar","sign":"A broad split hoof","path":[0,2,1,1,2,0,2,1],"note":"The boar turns the turf in strips. I can see the two small marks its dewclaws leave behind."},
+    {"id":"hare","name":"Wood hare","sign":"Long paired tracks","path":[2,1,0,2,0,1,1,0],"note":"The long tracks land ahead of the little ones. I had the direction of the leap backwards."},
+    {"id":"fox","name":"Red fox","sign":"A narrow paw print","path":[1,0,2,0,1,2,0,2],"note":"The fox sets a hind paw in the print of its forepaw. Even running, it leaves a single line."}
+  ]
+}

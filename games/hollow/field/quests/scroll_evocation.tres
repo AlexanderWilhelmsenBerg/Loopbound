@@ -1,0 +1,194 @@
+[gd_resource type="Resource" script_class="QuestResource" format=3]
+
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_edge.gd" id="1_dx3pr"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_start.gd" id="2_ispgh"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_objective.gd" id="3_44cj0"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_condition.gd" id="4_o11ns"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_end.gd" id="5_7uueg"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_node.gd" id="6_ciapk"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_resource.gd" id="7_b54dg"]
+
+[sub_resource type="Resource" id="Resource_q0fmn"]
+script = ExtResource("2_ispgh")
+name = "Ridge Beacon"
+id = "entry"
+graph_editor_position = Vector2(20, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_tdlis"]
+script = ExtResource("3_44cj0")
+description = "Ask about the dark beacon."
+id = "scroll_evocation_lead"
+graph_editor_position = Vector2(510, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_s3omp"]
+script = ExtResource("1_dx3pr")
+from = SubResource("Resource_q0fmn")
+to = SubResource("Resource_tdlis")
+
+[sub_resource type="Resource" id="Resource_sg75u"]
+script = ExtResource("4_o11ns")
+type = "discovery"
+key = "scroll_evocation_lead"
+id = "seen_scroll_evocation_lead"
+graph_editor_position = Vector2(510, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_tt5m4"]
+script = ExtResource("1_dx3pr")
+from = SubResource("Resource_sg75u")
+to = SubResource("Resource_tdlis")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_j2uh1"]
+script = ExtResource("3_44cj0")
+description = "Take the path from Forest Path to Ridge Beacon."
+id = "scroll_evocation_visit"
+graph_editor_position = Vector2(1000, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_v8yop"]
+script = ExtResource("1_dx3pr")
+from = SubResource("Resource_tdlis")
+to = SubResource("Resource_j2uh1")
+
+[sub_resource type="Resource" id="Resource_t0ygq"]
+script = ExtResource("4_o11ns")
+type = "discovery"
+key = "scroll_evocation_visit"
+id = "seen_scroll_evocation_visit"
+graph_editor_position = Vector2(1000, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_udl1d"]
+script = ExtResource("1_dx3pr")
+from = SubResource("Resource_t0ygq")
+to = SubResource("Resource_j2uh1")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_8r3rx"]
+script = ExtResource("3_44cj0")
+description = "Inspect the dark lamp."
+id = "scroll_evocation_study"
+graph_editor_position = Vector2(1490, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_kk5ci"]
+script = ExtResource("1_dx3pr")
+from = SubResource("Resource_j2uh1")
+to = SubResource("Resource_8r3rx")
+
+[sub_resource type="Resource" id="Resource_h7emu"]
+script = ExtResource("4_o11ns")
+type = "discovery"
+key = "scroll_evocation_study"
+id = "seen_scroll_evocation_study"
+graph_editor_position = Vector2(1490, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_57bmb"]
+script = ExtResource("1_dx3pr")
+from = SubResource("Resource_h7emu")
+to = SubResource("Resource_8r3rx")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_p50k8"]
+script = ExtResource("3_44cj0")
+description = "Collect spare fireglass at Bellhollow."
+id = "scroll_evocation_material"
+graph_editor_position = Vector2(1980, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_uk2qd"]
+script = ExtResource("1_dx3pr")
+from = SubResource("Resource_8r3rx")
+to = SubResource("Resource_p50k8")
+
+[sub_resource type="Resource" id="Resource_ibidn"]
+script = ExtResource("4_o11ns")
+type = "discovery"
+key = "scroll_evocation_material"
+id = "seen_scroll_evocation_material"
+graph_editor_position = Vector2(1980, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_8gko4"]
+script = ExtResource("1_dx3pr")
+from = SubResource("Resource_ibidn")
+to = SubResource("Resource_p50k8")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_hywp6"]
+script = ExtResource("3_44cj0")
+description = "Return to Ridge Beacon. Adjust the vanes."
+id = "scroll_evocation_trial"
+graph_editor_position = Vector2(2470, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_hbjek"]
+script = ExtResource("1_dx3pr")
+from = SubResource("Resource_p50k8")
+to = SubResource("Resource_hywp6")
+
+[sub_resource type="Resource" id="Resource_6qq8d"]
+script = ExtResource("4_o11ns")
+type = "discovery"
+key = "scroll_evocation_trial"
+id = "seen_scroll_evocation_trial"
+graph_editor_position = Vector2(2470, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_fwo35"]
+script = ExtResource("1_dx3pr")
+from = SubResource("Resource_6qq8d")
+to = SubResource("Resource_hywp6")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_w6h70"]
+script = ExtResource("3_44cj0")
+description = "Hold the flame steady."
+id = "beacon_done"
+graph_editor_position = Vector2(2960, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_ma33e"]
+script = ExtResource("1_dx3pr")
+from = SubResource("Resource_hywp6")
+to = SubResource("Resource_w6h70")
+
+[sub_resource type="Resource" id="Resource_v14wu"]
+script = ExtResource("4_o11ns")
+type = "discovery"
+key = "beacon_done"
+id = "seen_beacon_done"
+graph_editor_position = Vector2(2960, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_dxvhd"]
+script = ExtResource("1_dx3pr")
+from = SubResource("Resource_v14wu")
+to = SubResource("Resource_w6h70")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_4vej5"]
+script = ExtResource("5_7uueg")
+id = "exit"
+graph_editor_position = Vector2(3450, 30)
+graph_editor_size = Vector2(180, 90)
+
+[sub_resource type="Resource" id="Resource_kjitf"]
+script = ExtResource("1_dx3pr")
+from = SubResource("Resource_w6h70")
+to = SubResource("Resource_4vej5")
+
+[resource]
+script = ExtResource("7_b54dg")
+nodes = Array[ExtResource("6_ciapk")]([SubResource("Resource_q0fmn"), SubResource("Resource_tdlis"), SubResource("Resource_sg75u"), SubResource("Resource_j2uh1"), SubResource("Resource_t0ygq"), SubResource("Resource_8r3rx"), SubResource("Resource_h7emu"), SubResource("Resource_p50k8"), SubResource("Resource_ibidn"), SubResource("Resource_hywp6"), SubResource("Resource_6qq8d"), SubResource("Resource_w6h70"), SubResource("Resource_v14wu"), SubResource("Resource_4vej5")])
+edges = Array[ExtResource("1_dx3pr")]([SubResource("Resource_s3omp"), SubResource("Resource_tt5m4"), SubResource("Resource_v8yop"), SubResource("Resource_udl1d"), SubResource("Resource_kk5ci"), SubResource("Resource_57bmb"), SubResource("Resource_uk2qd"), SubResource("Resource_8gko4"), SubResource("Resource_hbjek"), SubResource("Resource_fwo35"), SubResource("Resource_ma33e"), SubResource("Resource_dxvhd"), SubResource("Resource_kjitf")])

@@ -1,0 +1,35 @@
+# Alder Vale · Act I geography
+
+## Plan before terrain
+
+Agent 40 owns the field and the journal together. The player chooses a powerless lead, follows the stolen friend through the existing orchard, survives the Hollow and reaches a fork beyond the sentry. From the fork the immediate question is which bank and crossing to take. Keep both routes home, uninterrupted daylight, current-life visits and permanent learning. Agent 50 checks both leads, the rescue chain, a save on the road, all crossings and no early tower or camp access.
+
+Build the land before the sprites. North is up. Each survey cell spans twelve Godot units. The valley is playable on foot at the same character scale as the adjacent fields. Enter a detailed field at its threshold. The early bird's-eye painting is retired. Build from the following example in order.
+
+1. Ancient compression folded marine sands and mud into roughly east-northeast belts. Harder rock kept the high ribs while weak beds wore down. Slate is exposed on the northern face. See [USGS on Valley and Ridge geology](https://pubs.usgs.gov/ha/ha730/ch_l/L-text5.html).
+2. The Alder already ran east when broad renewed uplift steepened its course. It incised a narrow western gorge. Tributaries dissected the shoulders into alternating spurs. The channel opens out over weaker beds before squeezing through the eastern rock gate. See [NPS on an older river cutting through rising rock](https://www.nps.gov/neri/learn/education/lesson-1-landforms-and-new-river-gorge.htm).
+3. Lateral migration deposited gravel on inner bends and cut the outer banks. Renewed incision stranded former floodplain fragments above the wet meadows. See [NPS on river bends](https://www.nps.gov/articles/meandering-stream.htm) and [USGS on terraces](https://pubs.usgs.gov/of/2004/1007/terraces.html). This is a designed height field illustrating that sequence. Heights are compressed game units.
+4. Fit Bellhollow to the broad northern bench, Birch Landing to the lower bank and the orchards to a southern remnant. Give the town a cart road to the slate cutting. Leave independent lanes to the upper mill, orchard and the beacon. The old tower watches the eastern gap. Act II lies beyond.
+5. Divert a small high branch upstream at Wheelend. Carry water east in a wooden trough to an overshot wheel on the mill's south wall, then discharge downhill to the right. The axle enters the wall. Keep the loading yard on dry ground. See [Historic England’s watermill diagrams](https://historicengland.org.uk/images-books/publications/iha-mills/heag212-mills/#page=5) and [Dunster’s surviving wheels](https://www.nationaltrust.org.uk/visit/somerset/dunster-castle-and-watermill/history-of-dunster-castles-watermill).
+
+* Rescue remains possible without visiting the new neighbours. Walking consumes active field time. Charge a distant quest's travel cost only on completing the actual visit. Retain paid returns to known places. Keep physical discovery, quest proof and skill gain separate.
+
+## Notes from developers
+
+[Adam Robinson-Yu on A Short Hike](https://blog.playstation.com/?p=351732) starts from the pleasure of exploring one mountain. Use a single basin and put several views on a single walk. [Sabotage on traversal](https://blog.playstation.com/2023/07/25/sea-of-stars-available-launch-day-as-a-playstation-plus-game-catalog-title-august-29-demo-out-today/) describes teaching movement through the shape of a space. Use the market bridge as the landmark between Forest Path and the village. [Mobius Digital](https://www.mobiusdigitalgames.com/news/from-design-to-art-with-love) marks paths and sight lines before dressing a scene. Lay out gates, roads and river first and keep the walking corridor clear when planting. Treat the [Godot AStarGrid2D](https://docs.godotengine.org/en/stable/classes/class_astargrid2d.html) as a guide sampled from the same ground the player walks. Keep the terrain baked and animate the currents separately.
+
+## The person he missed
+
+The choice assigns roles for this telling. The other friend has exceptional, steady innate power. Vane deliberately orders the capture after surveying the orchard. The chosen lead is the weakest person alive, beneath even the smallest trace his instruments can measure. People can still see the lead with their eyes. Only this person can bind the seal. Their lack of innate power is permanent. Everything they can do comes from time spent learning, including the ability to borrow mana through the stone. No other ordinary villager, rider or captive qualifies. Neither levelling nor unequipping gear changes the initial bond.
+
+## Building the region
+
+[Joining the original maps](joining-the-vale.md) describes the approaches, boundary art, local maps and compatible saves.
+
+[Watch four short walks in Godot](../../art-previews/hollow/field/vale/walk.mp4) · [Bare terrain](field/places/alder_vale-survey.png) · [River and roads](../../art-previews/hollow/field/vale/routes.png) · [Settlement plan](../../art-previews/hollow/field/vale/settlements.png) · [Market Bridge](../../art-previews/hollow/field/vale/bridge.png) · [Mill yard](../../art-previews/hollow/field/vale/mill.png) · [Quarry approach](../../art-previews/hollow/field/vale/quarry.png)
+
+The survey shows relief and drainage before settlement. Each stream sample in [the plan](field/vale.json) gives east, south, bed height and half width in cells. A branch ends on its receiving channel, matching all three coordinates. A bridge lists its two bearings and a point in the water. Roads start with a half width followed by alternating x and y. Each building has a sprite key, ground contact x and y and width. Keep the threshold outside the footprint. Set crossings perpendicular to the local current. Leave room for the player to turn at the road junctions.
+
+Run `node scripts/hollow/vale.mjs` from the repository root after editing the plan. It writes the survey, relief, terrain, collision and flow texture and a list of placed objects. Red is boot access, green is water and blue is flow angle. Bridge decks can carry feet over water. The generator checks descending reaches, tributary mouths, crossings, buildings and connected access. The pipeline replays the generator with `--check` and Godot walks every destination and bridge centre in both directions. The landscape spans 24,576 by 16,128 game units. A twelve-unit contact cell keeps the largest texture at 4096 pixels across.
+
+The two transparent sprite sheets were generated for this project. The region uses fixed orthographic cutouts drawn by ground contact, separate from the camera-sized height mesh and moving water. Use the [level design metrics guide](https://book.leveldesignbook.com/process/blockout/metrics) when checking hero, cart, bridge and doorway clearances. Compare a 50-pixel hero with a roughly 60-pixel door and a 120-pixel market crossing at normal zoom. Verify the mill with the trough entering from the west, buckets descending on the right and the tailwater leaving below them.

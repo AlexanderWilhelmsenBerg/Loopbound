@@ -1,0 +1,7 @@
+{
+"@path": "res://addons/dialogic/Resources/character.gd",
+"@subpath": NodePath(""),
+"display_name": "Kestrel",
+"portraits": {},
+"custom_info": {"sound_moods": {}, "style": ""}
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "name": "dialogic",
+    "repo": "dialogic-godot/dialogic",
+    "commit": "e301e1bb5e62e6de22c6b7748c4372d0570bb4a7",
+    "sha256": "e20dbd1786a54b202c589e3d318634a569a1e83931b648cbd629731acebbda7f"
+  },
+  {
+    "name": "pandora",
+    "repo": "bitbrain/pandora",
+    "commit": "0f8dd8e04cc5bc600062014efc3af57e15039e12",
+    "sha256": "113a316f3acffd47b05a5ab08006e261a8317dbcd422ef51cb5530d10ad7c01a"
+  },
+  {
+    "name": "questify",
+    "repo": "frepiso/Godot-Questify",
+    "commit": "7e0b4f9863cfde9525ec608a75b5125344f96132",
+    "sha256": "498c5ee3fa42e1557417ba82889e948d599942a862ee9899c0ed8e898d269b0e"
+  }
+]

@@ -1,5 +1,7 @@
 # Act 1 Story Owner Contract — Failed Salvation, Knowledge and Reset Boundaries
 
+**Godot field adaptation.** In [the playable Alder Vale](../../../games/hollow/alder-vale.md), the player chooses the only person with no innate power. Vane senses the extraordinary power of the other friend and orders the abduction. His survey misses the hero entirely. Only that survivor can bind the stolen seal. The player learns what Vane measured from the intake record. These casting and discovery rules apply to the Godot telling. The incremental game's shipped content remains separate.
+
 **Status:** Story-owner decision record for PR #33.  
 **Owner:** Agent 10 — Story & Worldbuilding.  
 **Purpose:** resolve Story-owned implementation questions before Gameplay and Agent 00 make the remaining cross-discipline decisions.  

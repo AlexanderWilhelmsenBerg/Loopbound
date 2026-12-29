@@ -1,0 +1,113 @@
+[gd_resource type="Resource" script_class="QuestResource" format=3]
+
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_edge.gd" id="1_cw6xm"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_start.gd" id="2_0l6l5"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_objective.gd" id="3_n0yxv"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_condition.gd" id="4_imd3t"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_end.gd" id="5_swvnx"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_node.gd" id="6_wk8iy"]
+[ext_resource type="Script" path="res://addons/questify/scripts/model/quest_resource.gd" id="7_ipkh8"]
+
+[sub_resource type="Resource" id="Resource_1i0wr"]
+script = ExtResource("2_0l6l5")
+name = "An evening at the orchard"
+id = "entry"
+graph_editor_position = Vector2(20, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_3tai1"]
+script = ExtResource("3_n0yxv")
+description = "Meet Wren by the apple trees."
+id = "walk_with_wren"
+graph_editor_position = Vector2(510, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_nxhqe"]
+script = ExtResource("1_cw6xm")
+from = SubResource("Resource_1i0wr")
+to = SubResource("Resource_3tai1")
+
+[sub_resource type="Resource" id="Resource_wa6w4"]
+script = ExtResource("4_imd3t")
+type = "discovery"
+key = "walk_with_wren"
+id = "seen_walk_with_wren"
+graph_editor_position = Vector2(510, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_ch1lc"]
+script = ExtResource("1_cw6xm")
+from = SubResource("Resource_wa6w4")
+to = SubResource("Resource_3tai1")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_htn5y"]
+script = ExtResource("3_n0yxv")
+description = "Follow the bend to the herbs by the hedge."
+id = "search_hedgerow"
+graph_editor_position = Vector2(1000, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_4d6go"]
+script = ExtResource("1_cw6xm")
+from = SubResource("Resource_3tai1")
+to = SubResource("Resource_htn5y")
+
+[sub_resource type="Resource" id="Resource_r2uk0"]
+script = ExtResource("4_imd3t")
+type = "discovery"
+key = "search_hedgerow"
+id = "seen_search_hedgerow"
+graph_editor_position = Vector2(1000, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_scrsc"]
+script = ExtResource("1_cw6xm")
+from = SubResource("Resource_r2uk0")
+to = SubResource("Resource_htn5y")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_fo03o"]
+script = ExtResource("3_n0yxv")
+description = "Walk west with Wren towards the bells."
+id = "raid"
+graph_editor_position = Vector2(1490, 30)
+graph_editor_size = Vector2(385, 405)
+
+[sub_resource type="Resource" id="Resource_4sluk"]
+script = ExtResource("1_cw6xm")
+from = SubResource("Resource_htn5y")
+to = SubResource("Resource_fo03o")
+
+[sub_resource type="Resource" id="Resource_8qtbg"]
+script = ExtResource("4_imd3t")
+type = "discovery"
+key = "raid"
+id = "seen_raid"
+graph_editor_position = Vector2(1490, 525)
+graph_editor_size = Vector2(385, 405)
+metadata/value = true
+
+[sub_resource type="Resource" id="Resource_xdbn8"]
+script = ExtResource("1_cw6xm")
+from = SubResource("Resource_8qtbg")
+to = SubResource("Resource_fo03o")
+edge_type = 1
+
+[sub_resource type="Resource" id="Resource_7ttct"]
+script = ExtResource("5_swvnx")
+id = "exit"
+graph_editor_position = Vector2(1980, 30)
+graph_editor_size = Vector2(180, 90)
+
+[sub_resource type="Resource" id="Resource_m770x"]
+script = ExtResource("1_cw6xm")
+from = SubResource("Resource_fo03o")
+to = SubResource("Resource_7ttct")
+
+[resource]
+script = ExtResource("7_ipkh8")
+nodes = Array[ExtResource("6_wk8iy")]([SubResource("Resource_1i0wr"), SubResource("Resource_3tai1"), SubResource("Resource_wa6w4"), SubResource("Resource_htn5y"), SubResource("Resource_r2uk0"), SubResource("Resource_fo03o"), SubResource("Resource_8qtbg"), SubResource("Resource_7ttct")])
+edges = Array[ExtResource("1_cw6xm")]([SubResource("Resource_nxhqe"), SubResource("Resource_ch1lc"), SubResource("Resource_4d6go"), SubResource("Resource_scrsc"), SubResource("Resource_4sluk"), SubResource("Resource_xdbn8"), SubResource("Resource_m770x")])

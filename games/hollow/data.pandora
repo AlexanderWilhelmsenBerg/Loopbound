@@ -1,0 +1,361 @@
+{
+	"_entity_data": {
+		"_categories": [
+			{
+				"_category_id": "",
+				"_icon_color": "ffffff00",
+				"_id": "1",
+				"_index": 0,
+				"_name": "Skills"
+			}
+		],
+		"_entities": [
+			{
+				"_category_id": "1",
+				"_icon_color": "ffffff00",
+				"_id": "12",
+				"_index": 0,
+				"_name": "Swordsmanship",
+				"_property_overrides": {
+					"key": {
+						"type": "string",
+						"value": "sword"
+					},
+					"limit": {
+						"type": "int",
+						"value": 12
+					},
+					"mastered": {
+						"type": "string",
+						"value": "I use Power Slash on my own when the opening comes."
+					},
+					"practised": {
+						"type": "int",
+						"value": 6
+					},
+					"stage_0": {
+						"type": "string",
+						"value": "My swing is slow. Once I fight, I’m committed."
+					},
+					"stage_1": {
+						"type": "string",
+						"value": "My cuts land faster and strike harder."
+					},
+					"stage_2": {
+						"type": "string",
+						"value": "I recover quickly. Each cut deals three damage."
+					},
+					"stage_3": {
+						"type": "string",
+						"value": "Power Slash is ready. It costs four stamina and two minutes."
+					},
+					"training": {
+						"type": "string",
+						"value": "Two marks per loop. Power Slash needs six at the gate."
+					}
+				}
+			},
+			{
+				"_category_id": "1",
+				"_icon_color": "ffffff00",
+				"_id": "13",
+				"_index": 0,
+				"_name": "Tracking",
+				"_property_overrides": {
+					"key": {
+						"type": "string",
+						"value": "tracking"
+					},
+					"limit": {
+						"type": "int",
+						"value": 12
+					},
+					"mastered": {
+						"type": "string",
+						"value": "I remember both paths through the trees, even after a reset."
+					},
+					"practised": {
+						"type": "int",
+						"value": 5
+					},
+					"stage_0": {
+						"type": "string",
+						"value": "The rounded end of a horseshoe points the way the rider went."
+					},
+					"stage_1": {
+						"type": "string",
+						"value": "I can make out boot prints in soft earth."
+					},
+					"stage_2": {
+						"type": "string",
+						"value": "Broken twigs give away a hidden crossing."
+					},
+					"stage_3": {
+						"type": "string",
+						"value": "Bent reeds stand out along the water."
+					},
+					"stage_4": {
+						"type": "string",
+						"value": "I can follow pale stone chips through the brush."
+					},
+					"training": {
+						"type": "string",
+						"value": "Look for other kinds of tracks in soft ground."
+					}
+				}
+			},
+			{
+				"_category_id": "1",
+				"_icon_color": "ffffff00",
+				"_id": "14",
+				"_index": 0,
+				"_name": "Mycology",
+				"_property_overrides": {
+					"key": {
+						"type": "string",
+						"value": "fungi"
+					},
+					"limit": {
+						"type": "int",
+						"value": 4
+					},
+					"mastered": {
+						"type": "string",
+						"value": "Look for the dimpled cap. Taste one per patch each loop."
+					},
+					"practised": {
+						"type": "int",
+						"value": 2
+					},
+					"stage_0": {
+						"type": "string",
+						"value": "The caps look alike."
+					},
+					"stage_1": {
+						"type": "string",
+						"value": "Spots and faint ridges stand out."
+					},
+					"stage_2": {
+						"type": "string",
+						"value": "I can tell copper from silver."
+					},
+					"stage_3": {
+						"type": "string",
+						"value": "I recognise silver gills. Gathering takes one minute."
+					},
+					"stage_4": {
+						"type": "string",
+						"value": "I can pick a restorative cap at each patch. It restores 2 HP."
+					},
+					"training": {
+						"type": "string",
+						"value": "Compare unfamiliar caps and test their ink at camp or the river fork."
+					}
+				}
+			},
+			{
+				"_category_id": "1",
+				"_icon_color": "ffffff00",
+				"_id": "15",
+				"_index": 3,
+				"_name": "Magic Sense",
+				"_property_overrides": {
+					"key": {
+						"type": "string",
+						"value": "magic_sense"
+					},
+					"limit": {
+						"type": "int",
+						"value": 4
+					},
+					"mastered": {
+						"type": "string",
+						"value": "I can still record new currents. Familiar ones give no more practice."
+					},
+					"practised": {
+						"type": "int",
+						"value": 2
+					},
+					"stage_0": {
+						"type": "string",
+						"value": "The stone beats against my ribs."
+					},
+					"stage_1": {
+						"type": "string",
+						"value": "I can separate my heartbeat from the pulse in the stone."
+					},
+					"stage_2": {
+						"type": "string",
+						"value": "I hear currents farther away, even through the sound of water."
+					},
+					"stage_3": {
+						"type": "string",
+						"value": "The stone answers from across a clearing."
+					},
+					"stage_4": {
+						"type": "string",
+						"value": "I can follow the pulse from the far side of the road."
+					},
+					"training": {
+						"type": "string",
+						"value": "Find green rings. Use Amulet in the journal to read a new current."
+					}
+				}
+			},
+			{
+				"_category_id": "1",
+				"_icon_color": "ffffff00",
+				"_id": "16",
+				"_index": 4,
+				"_name": "Parry",
+				"_property_overrides": {
+					"key": {"type":"string","value":"parry"},
+					"limit": {"type":"int","value":24},
+					"practised": {"type":"int","value":6},
+					"training": {"type":"string","value":"Practise turning the point. Show Serah your form for higher ranks."},
+					"mastered": {"type":"string","value":"I can turn aside 49% of attacks from foes I have beaten."},
+					"stage_0": {"type":"string","value":"A familiar stance gives me a chance to turn the point."},
+					"stage_1": {"type":"string","value":"Six marks give me a one in eight chance."},
+					"stage_2": {"type":"string","value":"Serah taught me how to redirect an attack."},
+					"stage_3": {"type":"string","value":"I recognise a thrust by the shift of weight."},
+					"stage_4": {"type":"string","value":"Grandmaster. Every familiar attack has a 49% chance."}
+				}
+			},
+			{
+				"_category_id": "1",
+				"_icon_color": "ffffff00",
+				"_id": "17",
+				"_index": 5,
+				"_name": "Hunting",
+				"_property_overrides": {
+					"key": {"type":"string","value":"hunting"},
+					"limit": {"type":"int","value":12},
+					"practised": {"type":"int","value":4},
+					"training": {"type":"string","value":"Step while it feeds. Stop behind brush before it looks up. Aim higher at longer range."},
+					"mastered": {"type":"string","value":"My hands are steady. I still need to judge the distance."},
+					"stage_0": {"type":"string","value":"The bow shakes as I draw. I need cover."},
+					"stage_1": {"type":"string","value":"Each stalk steadies my hands a little."},
+					"stage_2": {"type":"string","value":"I can read the ears before it looks up."},
+					"stage_3": {"type":"string","value":"I can hold the bow steady from farther back."},
+					"stage_4": {"type":"string","value":"My breathing barely moves my sight."}
+				}
+			},
+			{
+				"_category_id": "1",
+				"_icon_color": "ffffff00",
+				"_id": "18",
+				"_index": 6,
+				"_name": "Sneaking",
+				"_property_overrides": {
+					"key": {"type":"string","value":"sneaking"},
+					"limit": {"type":"int","value":12},
+					"practised": {"type":"int","value":4},
+					"training": {"type":"string","value":"Practise Quiet steps. Slip behind a guard on soft ground."},
+					"mastered": {"type":"string","value":"My feet are quiet. I still have to stay out of sight."},
+					"stage_0": {"type":"string","value":"The ring around my feet shows how far a step carries."},
+					"stage_1": {"type":"string","value":"I can test the ground before committing my weight."},
+					"stage_2": {"type":"string","value":"I can slip behind a guard on the verge."},
+					"stage_3": {"type":"string","value":"My crouched steps carry less on loose paths."},
+					"stage_4": {"type":"string","value":"I can move quickly and quietly behind the watch."}
+				}
+			},
+			{
+				"_category_id": "1",
+				"_icon_color": "ffffff00",
+				"_id": "19",
+				"_index": 7,
+				"_name": "Mana Control",
+				"_property_overrides": {
+					"key": {"type":"string","value":"mana_control"},
+					"limit": {"type":"int","value":4},
+					"practised": {"type":"int","value":2},
+					"training": {"type":"string","value":"Ask the miller about the wheel. Trace a full circuit at the Old Mill."},
+					"mastered": {"type":"string","value":"Even when the wheel stops, I can keep the current turning."},
+					"stage_0": {"type":"string","value":"I can feel mana slipping through my fingers."},
+					"stage_1": {"type":"string","value":"The mill taught me where to let the current turn."},
+					"stage_2": {"type":"string","value":"Each breath draws the current back."},
+					"stage_3": {"type":"string","value":"I can hold the current through a missed beat."},
+					"stage_4": {"type":"string","value":"The current turns as steadily as my pulse."}
+				}
+			}
+		],
+		"_properties": [
+			{
+				"_category_id": "1",
+				"_default_value": "",
+				"_id": "2",
+				"_name": "key",
+				"_type": "string"
+			},
+			{
+				"_category_id": "1",
+				"_default_value": 0,
+				"_id": "3",
+				"_name": "limit",
+				"_type": "int"
+			},
+			{
+				"_category_id": "1",
+				"_default_value": 0,
+				"_id": "4",
+				"_name": "practised",
+				"_type": "int"
+			},
+			{
+				"_category_id": "1",
+				"_default_value": "",
+				"_id": "5",
+				"_name": "training",
+				"_type": "string"
+			},
+			{
+				"_category_id": "1",
+				"_default_value": "",
+				"_id": "6",
+				"_name": "mastered",
+				"_type": "string"
+			},
+			{
+				"_category_id": "1",
+				"_default_value": "",
+				"_id": "7",
+				"_name": "stage_0",
+				"_type": "string"
+			},
+			{
+				"_category_id": "1",
+				"_default_value": "",
+				"_id": "8",
+				"_name": "stage_1",
+				"_type": "string"
+			},
+			{
+				"_category_id": "1",
+				"_default_value": "",
+				"_id": "9",
+				"_name": "stage_2",
+				"_type": "string"
+			},
+			{
+				"_category_id": "1",
+				"_default_value": "",
+				"_id": "10",
+				"_name": "stage_3",
+				"_type": "string"
+			},
+			{
+				"_category_id": "1",
+				"_default_value": "",
+				"_id": "11",
+				"_name": "stage_4",
+				"_type": "string"
+			}
+		]
+	},
+	"_id_generator": {
+		"_ids_by_context": {
+			"default": 20
+		}
+	},
+	"_version": 1
+}

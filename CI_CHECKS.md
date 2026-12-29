@@ -10,6 +10,10 @@ The authoritative core workflow is `.github/workflows/ci.yml` — **Loopbound PR
 
 The retained `.forgejo/workflows/*` files are migration history, not current acceptance authority. The desktop/platform workflow migration is separate from the Hollow gameplay repair; any future `src-tauri/**` change must verify the then-current GitHub platform contract before acceptance.
 
+## Hollow map builds
+
+The separate [Godot APK workflow](.github/workflows/hollow-godot-apk.yml) validates [asset placement](games/hollow/asset-placement.md) before Android export. It replays the district brush in scratch space, checks shipped masks, props, buildings and story pins, and runs Godot across the full area list. Inspect the placement, world and district logs in the Hollow-review artifact when a check fails. The incremental game retains its own checks below.
+
 ## Required core checks
 
 The core workflow has four independent jobs:
