@@ -366,7 +366,7 @@ func place_follower() -> void:
 
 func companion(at: Vector2, texture: Texture2D, src: Rect2, pivot: Vector2, canvas: Node2D = self) -> void:
     var feet := at.round()
-    var unit := Route.Journey.Town.ACTOR if village else 1.
+    var unit := avatar.scale.x
     canvas.draw_set_transform(feet,0,Vector2(1,.33)*unit)
     canvas.draw_circle(Vector2.ZERO,14,Color("17132796"))
     canvas.draw_set_transform(Vector2.ZERO)
@@ -619,8 +619,9 @@ func refresh() -> void:
         zoom = 1.+1.85*smoothstep(0.,.18,progress)*(1.-smoothstep(.83,1.,progress))
     elif waking>0.:
         zoom = 1.+1.45*smoothstep(0.,1.4,waking)
-    if village and not overview: zoom *= Route.Journey.Town.ZOOM
-    avatar.scale = Vector2.ONE*(Route.Journey.Town.ACTOR if village else 1.)
+    var arrival := 0. if overview else Verge.approach(route.journey,p)
+    zoom *= lerpf(1.,Route.Journey.Town.ZOOM,arrival)
+    avatar.scale = Vector2.ONE*lerpf(1.,Route.Journey.Town.ACTOR,arrival)
     camera.zoom = Vector2.ONE*zoom
     var extent := get_viewport_rect().size * 0.5 / zoom
     performance.update(route,projected_follower(),route.has_partner())

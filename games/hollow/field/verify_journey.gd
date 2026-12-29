@@ -409,6 +409,10 @@ func valley() -> void:
         if j.area!=j.Vale.ID: r.travel(j.Vale.ID)
         var area := j.Vale.field(key)
         var start := j.Vale.gate(key)
+        if area==j.Town.KEY:
+            var seam := j.Vale.seam(key)
+            var midway := FieldGame.Verge.approach(j,start.lerp(seam,.5))
+            check(FieldGame.Verge.approach(j,start)==0. and midway>0. and midway<1. and FieldGame.Verge.approach(j,seam)==1.,"Smooth approach to "+key)
         r.arrive(start,0)
         for frame in 340:
             r.tick(1./30.,r.point.direction_to(j.Vale.seam(key)),true)

@@ -11,6 +11,7 @@ uniform vec4 atlas_rect;
 float grain(vec2 p){
     return fract(52.982*fract(dot(p,vec2(.0671,.00584))));
 }
+#include "res://field/village_gate.gdshaderinc"
 void fragment(){
     vec2 p=floor((inside ? (UV-atlas_rect.xy)/atlas_rect.zw : UV)*span*.5)*2.;
     vec2 border=min(p,span-p);
@@ -33,6 +34,16 @@ void fragment(){
         vec3 lane=verge_soil(outside_ground,UV,UV*span/atlas_rect.zw,seconds);
         COLOR=vec4(lane,max(1.-fade,track));
     }else{
-        COLOR=vec4(texture(TEXTURE,UV).rgb,fade*(1.-track));
+        // Use exactly the same gate deck and registration on either side
+        // of the transition. The village painting has 40 units of padding.
+        vec3 art;
+        if(town) {
+            vec2 at=(UV*span-vec2(0.,40.))/6.25;
+            vec2 sample_uv=clamp(at/vec2(1536.,1024.),vec2(.0005),vec2(.9995));
+            art=passage(outside_ground,at,texture(TEXTURE,sample_uv).rgb);
+        } else {
+            art=texture(TEXTURE,UV).rgb;
+        }
+        COLOR=vec4(art,fade*(1.-track));
     }
 }
