@@ -17,8 +17,7 @@ func capture() -> void:
     j.facts = {"raid":true,"drop":true,"old_stile":true,"read_creek_trail":true,"follow_bandits":true}
     var dest := OS.get_cmdline_user_args()[0]
     DirAccess.make_dir_recursive_absolute(dest)
-    # Bellhollow shares its village painting and gate shader with the survey.
-    for key in ["amulet_hollow","orchard_row","bandit_camp"]:
+    for key in ["amulet_hollow","orchard_row","bandit_camp","village_bellhollow"]:
         r.travel(key)
         var size: Vector2i = Vector2i(r.SIZE if r.in_hollow() else j.extent)
         var terrain := Image.create(size.x,size.y,false,Image.FORMAT_RGB8)

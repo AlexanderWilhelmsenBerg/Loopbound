@@ -252,8 +252,7 @@ func add_cover(patch: Sprite2D, order: int) -> void:
     add_child(patch)
 
 func place_cover(patch: Sprite2D, heels: Vector2) -> void:
-    patch.scale = Vector2.ONE*(Route.Journey.Town.ACTOR if village else 1.)
-    patch.position = heels.round()-Vector2(0,26)*patch.scale
+    patch.position = heels.round()-Vector2(0,26)
     patch.region_rect = Rect2(heels.round()-Vector2(33,59),Vector2(66,66))
     patch.material.set_shader_parameter("heels",roundf(heels.y))
     patch.material.set_shader_parameter("behind_roof",stage!=null and stage.behind(heels))
@@ -312,7 +311,7 @@ func show_area() -> void:
     lighting.in_hollow = home
     lighting.district = key
     cover.visible = stage!=null
-    cover.material.set_shader_parameter("painted_props",route.journey.ground!=null and not village)
+    cover.material.set_shader_parameter("painted_props",route.journey.ground!=null)
     cover.texture = null
     for patch in foregrounds.values():
         patch.queue_free()
@@ -323,8 +322,7 @@ func show_area() -> void:
     for tree in branches:
         tree.visible = home
     var ext := ".png" if key in ["wizard_tower_inner",Route.Journey.Vale.ID] else ".webp"
-    var path := Route.Journey.Town.ART if village else "res://field/places/"+key+ext
-    var art: Texture2D = GROUND if home else load(path)
+    var art: Texture2D = GROUND if home else load("res://field/places/"+key+ext)
     land.enter(key,art,Route.MASK if home else route.journey.terrain_mask,Route.SIZE if home else route.journey.extent,
         route.journey.height_texture,route.mask if home else route.journey.ground)
     if cover.visible:
@@ -335,7 +333,7 @@ func show_area() -> void:
             add_cover(patch,1)
             patch.texture = art
             patch.material.set_shader_parameter("ambient_actor",site in workers)
-            patch.material.set_shader_parameter("painted_props",route.journey.ground!=null and not village)
+            patch.material.set_shader_parameter("painted_props",route.journey.ground!=null)
             patch.material.set_shader_parameter("surfaces",route.journey.terrain_mask)
             if stage: patch.material.set_shader_parameter("buildings",stage.plate.texture)
             foregrounds[site] = patch
@@ -366,12 +364,11 @@ func place_follower() -> void:
 
 func companion(at: Vector2, texture: Texture2D, src: Rect2, pivot: Vector2, canvas: Node2D = self) -> void:
     var feet := at.round()
-    var unit := avatar.scale.x
-    canvas.draw_set_transform(feet,0,Vector2(1,.33)*unit)
+    canvas.draw_set_transform(feet,0,Vector2(1,.33))
     canvas.draw_circle(Vector2.ZERO,14,Color("17132796"))
     canvas.draw_set_transform(Vector2.ZERO)
-    lighting.cast_shadows(canvas,feet,feet,texture,src,pivot*unit,src.size*unit)
-    canvas.draw_texture_rect_region(texture,Rect2(feet-pivot*unit,src.size*unit),src)
+    lighting.cast_shadows(canvas,feet,feet,texture,src,pivot)
+    canvas.draw_texture_rect_region(texture,Rect2(feet-pivot,src.size),src)
 
 func projected_follower() -> Vector2:
     return follower + Vector2.DOWN*Route.sag(follower.x) if wren_upper else follower
@@ -496,11 +493,10 @@ func neighbour_stride(at: Vector2,row: int,pose: Dictionary,canvas: Node2D) -> v
     var feet := at.round()
     var src := Rect2((int(pose.frame/2.)%4)*64,row*64,64,64)
     var pivot := Vector2(32,56+lift)
-    var unit := Route.Journey.Town.ACTOR
-    lighting.cast_shadows(canvas,feet,feet,NEIGHBOURS,src,pivot*unit,src.size*unit)
-    canvas.draw_set_transform(feet,0.,Vector2(1,.33)*unit)
+    lighting.cast_shadows(canvas,feet,feet,NEIGHBOURS,src,pivot)
+    canvas.draw_set_transform(feet,0.,Vector2(1,.33))
     canvas.draw_circle(Vector2.ZERO,14,Color("17132796"))
-    canvas.draw_set_transform(feet,0.,Vector2.ONE*unit)
+    canvas.draw_set_transform(feet,0.,Vector2.ONE)
     for side in [0,1]:
         var step: float = cos(beat)*(1.-2.*side)
         var boot := src.position+Vector2(32*side,47)
@@ -576,7 +572,8 @@ func draw_trail() -> void:
         for x in [1531,1712]:
             flame(Vector2(x,404),.76)
     if village:
-        village.Town.smoke(self,lighting.bounds,elapsed,lighting.sky.night)
+        flame(village.hearth,.64)
+        village.smoke(self,elapsed,lighting.sky.night)
 
 func draw_leads() -> void:
     var book := route.journey
@@ -603,7 +600,7 @@ func draw_leads() -> void:
         if route.in_hollow() and Route.in_court(p) and not Route.in_court(route.point):
             continue
         var height := 65 if site in ["vane","wren"] or site in RESIDENTS else (82 if site in PEOPLE else 35)
-        glint(p-Vector2(0,height)*(Route.Journey.Town.ACTOR if village else 1.))
+        glint(p-Vector2(0,height))
 
 func refresh() -> void:
     if route.journey.area!=active_area:
@@ -619,9 +616,6 @@ func refresh() -> void:
         zoom = 1.+1.85*smoothstep(0.,.18,progress)*(1.-smoothstep(.83,1.,progress))
     elif waking>0.:
         zoom = 1.+1.45*smoothstep(0.,1.4,waking)
-    var arrival := 0. if overview else Verge.approach(route.journey,p)
-    zoom *= lerpf(1.,Route.Journey.Town.ZOOM,arrival)
-    avatar.scale = Vector2.ONE*lerpf(1.,Route.Journey.Town.ACTOR,arrival)
     camera.zoom = Vector2.ONE*zoom
     var extent := get_viewport_rect().size * 0.5 / zoom
     performance.update(route,projected_follower(),route.has_partner())

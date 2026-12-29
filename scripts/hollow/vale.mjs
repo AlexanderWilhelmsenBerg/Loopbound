@@ -192,7 +192,7 @@ const occupied=grey();
 const mouths=Object.entries(plan.gates).map(([key,p])=>[key,key,...p]);
 for(const [key,link] of Object.entries(plan.secondary))mouths.push([key,...link]);
 for(const [id,[x,y,dx,dy]] of Object.entries(plan.footprints)){
-  const size=id==="village_bellhollow"?[9600,6480]:areas[id].size??(id==="amulet_hollow"?[3840,2304]:[1080,720]);
+  const size=areas[id].size??(id==="amulet_hollow"?[3840,2304]:[1080,720]);
   assert(dx*SCALE===size[0]&&dy*SCALE===size[1],"Never stretch "+id);
   for(let j=y;j<y+dy;j++)for(let i=x;i<x+dx;i++){
     const k=at(i,j);

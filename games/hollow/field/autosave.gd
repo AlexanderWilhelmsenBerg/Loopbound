@@ -54,7 +54,7 @@ func store_game(r: Route, scene: String, partner: Vector2, deck: bool, direction
         "skills":collect(j.learning,SKILLS),"body":collect(j.day,BODY),
         "clasp":j.clasp,"facts":j.facts,"visited":j.visited,"tracked":j.tracked,
         "exchanges":j.exchanges,"logbook":j.logbook,"area":j.area,
-        "town_layout":2,"vale_scale":Route.Vale.SCALE,"point":r.point,"heading":r.heading,"upper":r.upper,
+        "town_layout":3,"vale_scale":Route.Vale.SCALE,"point":r.point,"heading":r.heading,"upper":r.upper,
         "partner":partner if r.has_partner() else Vector2.INF,"deck":deck,
         "facing":direction,"trail":steps if r.has_partner() else [],
         "scene":scene,"action":r.action,"elapsed":r.action_time,
@@ -214,7 +214,7 @@ func restore(r: Route, data: Dictionary) -> bool:
     var legacy_camp: bool = data.area==Route.Watch.CAMP and Route.Watch.STATE not in j.facts
     r.travel(data.area)
     var feet: Vector2 = data.point
-    var old_town: bool = j.area==j.Streets.TOWN and data.get("town_layout",1)==1
+    var old_town: bool = j.area==j.Streets.TOWN and data.get("town_layout",1)!=3
     if old_town:
         feet = r.point if pending.is_empty() else j.spot(pending.site)
     if j.area==j.Vale.ID:

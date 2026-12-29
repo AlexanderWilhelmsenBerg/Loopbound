@@ -168,7 +168,7 @@ func village() -> void:
     for repaired in [false,true]:
         if repaired: j.facts.relay_done = true
         j.day.minutes = 570.
-        check(j.spot("ivo")==j.Town.world(j.Town.wards.inn.ivo) and "ivo" not in j.offers(),"No river errands at supper")
+        check(j.spot("ivo").distance_to(j.sites.tavern)<160. and "ivo" not in j.offers(),"No river errands at supper")
         j.day.minutes = 480.
         check(j.offers().ivo.key==("one_hammer" if repaired else "high_water"),"Ivo knows the tide at the quay")
     j.facts.erase("scroll_magitek_lead")

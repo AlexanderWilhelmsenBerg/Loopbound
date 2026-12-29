@@ -2,7 +2,7 @@
 // A placement has one heel anchor shared by its pixels, shadow and footprint.
 import {readFileSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
-import {buildings, source, foundation, buildVillage, settle} from "./joinery.mjs";
+import {buildings, flues, source, foundation, buildVillage, settle} from "./joinery.mjs";
 import {dressWards, checkPlacement} from "./ward-plan.mjs";
 import {highCountry,relief} from "./terraces.mjs";
 import {cutout, placements, exportScenery} from "./scenery.mjs";
@@ -158,6 +158,11 @@ function bake(key,area,journal=false){
           const p=noise(x-u,y-v,3);
           const l=clamp(.33+.29*p+.11*grain+(u>1&&v>1?.19:0)+(v==2?.13:0));
           color=mix(color,stone[round(l*6)],clamp(.3+.2*scatter+.38*(r/24)));
+          // Stray moss in shaded mortar, warm worn corners on the cart track.
+          if(u<2 || v<2){
+            const moss=clamp(.44-r*.016+tuft*.32+scatter*.42+noise(x,y,4)*.38);
+            color=mix(color,summer[3],moss*.92);
+          }else if(v===2||u===2)color=light(color,1.09);
         }
       }
       if(edge<10)color=mix(shade,color,.16+.84*clamp((edge+116)/126));
@@ -539,7 +544,6 @@ function bake(key,area,journal=false){
     for(const [x,y] of [[795,2113],[521,1732],[1404,1771],[1542,1957],[936,2038],[787,2499],[1410,2515],[2101,2368],[1924,2386],[2087,2724],[1338,2830],[795,2776],[657,2273],[944,2351],[1539,2302]]) {
       if(verge[y*W+x]<40)tree(x,y,int(0,8),rand()<.5?gold:null,.83);
     }
-    fence(492,705,1549);fence(872,1016,1549);fence(1310,1652,1549);fence(1830,2112,1549);
     for(const x of [1136,1315,1516]){
       prop("stump-wood",x,1613,1.21);
       queue.push([1613,()=>{
@@ -595,7 +599,6 @@ function bake(key,area,journal=false){
       }
       oval(1188,2764,7,8,cream);oval(1188,2770,10,1,cream);oval(1188,2773,2,2,cream);
     }]);
-    fence(451,521,2884);fence(793,1066,2884);fence(1310,1970,2884);
     // Pier tops and the shoe mask share their exact bounds. Keep the river
     // flowing below the 3D decks. Only the journal needs flat timber ink.
     const north=[241,316,389,451], south=[319,385,451];
@@ -635,7 +638,6 @@ function bake(key,area,journal=false){
     for(const [x,y] of [[1810,1724],[2085,1747]])prop("rack-spears",x,y,1.25);
     stage.push(["gate",2894,2244]);
     for(const x of [2786,3002])mark(x,2244,22,20);
-    fence(2910,3020,2019);fence(2930,3100,2554);
     for(const [x,y] of [[2424,2282],[2582,2514],[2398,2093],[2677,1923],[2598,2763]])pile(x,y);
     for(const [x,y] of [[2454,2336],[2656,2330],[2499,2495],[2133,1653],[2763,2242],[1144,2922],[1586,3074],[829,3269],[2030,3282]])lantern(x,y);
     // Rag Row was built on poorly drained ground. The low strip through the
@@ -666,7 +668,7 @@ function bake(key,area,journal=false){
     for(const [x,y] of [[2334,2282],[2638,2066],[2288,2778],[2218,2972],[827,2954],[714,3169],[1962,3081],[2120,3404],[827,3439],[2836,2699],[2832,1944],[1513,2940],[1130,3308]])
       tree(x,y,int(0,8),rand()<.4?gold:null,.74);
     sign(2324,2143);sign(718,3026);
-    const ward={W,H,stage,journal,mark,pixels,mask,noise,region,light,mix,hex,rgb,
+    const ward={W,H,pieces,stage,journal,mark,pixels,mask,noise,region,light,mix,hex,rgb,
       rock,stone,summer,trunk,shade,dot,oval,river,channel,dryVerge,baked,fence,tree,scrub,prop,pile,box,lantern,sign};
     highCountry(ward);
     dressWards(ward);
@@ -845,4 +847,4 @@ function bake(key,area,journal=false){
 for(const [key,area] of Object.entries(areas))if(area.size)bake(key,area);
 if(audit)writeFileSync(join(dir,"contacts.json"),JSON.stringify(contacts));
 for(const [key,area] of Object.entries(areas))if(area.size)bake(key,area,true);
-exportScenery(dir);
+exportScenery(dir,flues);

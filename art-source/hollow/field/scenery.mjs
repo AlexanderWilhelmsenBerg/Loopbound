@@ -19,7 +19,7 @@ export function cutout(name,w,h,paint){
   return name;
 }
 export function placements(map){return fields[map]=[];}
-export function exportScenery(dir){
+export function exportScenery(dir,flues){
   writeFileSync(join(dir,"uprights.rgba"),Buffer.from(pixels.buffer));
-  writeFileSync(join(dir,"scenery.json"),JSON.stringify({atlas,fields}));
+  writeFileSync(join(dir,"scenery.json"),JSON.stringify({atlas,fields,flues}));
 }

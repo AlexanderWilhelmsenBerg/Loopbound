@@ -129,7 +129,7 @@ jobs:
           for abi in arm64-v8a x86_64; do
             unzip -tq aligned.apk "lib/$abi/libgodot_android.so"
           done
-          for file in field/dialogue/Orchard.dtl field/dialogue/Road.dtl field/dialogue/Kestrel.dch field/dialogue/Wren.dch field/areas.json field/quests.json field/local_life.json field/story/prologue.json field/story/amulet.json field/vale.json field/west_reaches.json field/north_reaches.json field/south_reaches.json field/places/vale-things.json field/places/scenery.json field/workshop/anchors.json field/residents/roofs.json field/residents/wards.json field/residents/day.json; do
+          for file in field/dialogue/Orchard.dtl field/dialogue/Road.dtl field/dialogue/Kestrel.dch field/dialogue/Wren.dch field/areas.json field/quests.json field/local_life.json field/story/prologue.json field/story/amulet.json field/vale.json field/west_reaches.json field/north_reaches.json field/south_reaches.json field/places/vale-things.json field/places/scenery.json field/workshop/anchors.json field/residents/day.json; do
             unzip -p aligned.apk "assets/$file" | cmp - "games/hollow/$file"
           done
           for graph in games/hollow/field/quests/*.tres; do

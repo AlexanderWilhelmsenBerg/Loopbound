@@ -400,15 +400,15 @@ func walking_neighbour() -> void:
     resumed.journey.day.spend(1.)
     check(resumed.journey.spot("nell").distance_to(at)>30,"Nell carries on walking")
     var old := store.read_slot(store.slot(store.generation))
-    old.erase("town_layout")
-    old.point=Vector2(1058,2374)
+    old.town_layout=2
+    old.point=Vector2(7168,3570)
     old.trail=[Vector3(1058,2345,0)]
     var shifted := Route.new()
     check(store.restore(shifted,old) and shifted.can_stand(shifted.point,false),"Old Bellhollow resumes safely")
     check(store.trail.is_empty() and shifted.journey.spot("nell")==at and shifted.journey.day.minutes==1450.25,"Regroup while retaining village time")
     resumed.rewind()
     resumed.travel("village_bellhollow")
-    check(resumed.journey.spot("nell")==resumed.journey.sites.nell,"Reset returns Nell to the field")
+    check(resumed.journey.spot("nell")==resumed.journey.sites.nell-Vector2(0,21),"Reset returns Nell to the field")
     DirAccess.remove_absolute(store.slot(store.generation))
 
 func amulet_memory() -> void:

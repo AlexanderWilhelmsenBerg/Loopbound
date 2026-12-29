@@ -10,14 +10,14 @@ Use the street pattern from [Millwater](../../../art-previews/hollow/field/settl
 
 | Footprint | Survey cells | Game units | Ground area |
 | --- | ---: | ---: | ---: |
-| Original village | 288 × 300 | 3,456 × 3,600 | 12,441,600 |
-| Playable village | 800 × 540 | 9,600 × 6,480 | 62,208,000 |
+| Playable village | 288 × 300 | 3,456 × 3,600 | 12,441,600 |
+| Enlarged study | 800 × 540 | 9,600 × 6,480 | 62,208,000 |
 
-The playable footprint is **five times the original area**. The 1,536 × 1,024 image is a composition guide. The overlay uses 6.25 game units per reference pixel and leaves 40 units of landscape at the top and bottom. [Editing the live village](../../../games/hollow/bellhollow.md) covers street clearance, timetables and rebuilding terrain.
+The study explored five times the original area. [Bellhollow in Godot](../../../games/hollow/bellhollow.md) uses the native field, with the same pixel scale as the rest of the valley. The following notes describe the study. The 1,536 × 1,024 image is a composition guide. The overlay uses 6.25 game units per reference pixel and leaves 40 units of landscape at the top and bottom. [Editing the live village](../../../games/hollow/bellhollow.md) covers street clearance, timetables and rebuilding terrain.
 
 * **South gate.** The road crosses the river on a raised bridge. Water runs from the quay under the deck toward the east. Keep the deck walkable and the river continuous beneath it.
 * **Mill Brook.** Water flows south past the west wall of the mill and under two smaller bridges. The narrow paddle tread faces the viewer. The axle runs east into the building. This mill is separate from the one at Wheelend.
-* **Access.** The plan shows north and south gates. Players enter from the south bridge, the west farm lane and the east bridge. The northern valley roads and Slate Quarry now pass around the larger palisade.
+* **Access.** The plan shows north and south gates. The study includes approaches from the south bridge, the west farm lane and the east bridge. The northern valley roads and Slate Quarry now pass around the larger palisade.
 
 ## Thornstock · Selected camp art
 

@@ -150,7 +150,7 @@ func maps() -> void:
         r.travel(area)
         if j.floor_mask and area!=j.Vale.ID: check_floor(r)
         if not r.in_hollow():
-            var source: String = j.Town.ART if area==j.Town.KEY else "res://field/places/"+area+(".png" if area in ["wizard_tower_inner",j.Vale.ID] else ".webp")
+            var source: String = "res://field/places/"+area+(".png" if area in ["wizard_tower_inner",j.Vale.ID] else ".webp")
             check(ResourceLoader.exists(source),"Missing terrain "+area)
             if area=="orchard_row":
                 for id in ["follow_bandits","old_stile","briar","creek","read_creek_trail","oak_path","drop"]:
@@ -409,10 +409,6 @@ func valley() -> void:
         if j.area!=j.Vale.ID: r.travel(j.Vale.ID)
         var area := j.Vale.field(key)
         var start := j.Vale.gate(key)
-        if area==j.Town.KEY:
-            var seam := j.Vale.seam(key)
-            var midway := FieldGame.Verge.approach(j,start.lerp(seam,.5))
-            check(FieldGame.Verge.approach(j,start)==0. and midway>0. and midway<1. and FieldGame.Verge.approach(j,seam)==1.,"Smooth approach to "+key)
         r.arrive(start,0)
         for frame in 340:
             r.tick(1./30.,r.point.direction_to(j.Vale.seam(key)),true)

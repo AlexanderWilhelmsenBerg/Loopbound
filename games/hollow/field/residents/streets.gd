@@ -1,8 +1,7 @@
 extends RefCounted
 ## Compile the same centre lines the district brush paints, once per game.
 ## Only the short walk from a threshold to the lane may leave the road.
-const Town := preload("res://field/bellhollow.gd")
-const TOWN := Town.KEY
+const TOWN := "village_bellhollow"
 const Day := preload("res://field/practice/day.gd")
 static var schedules: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://field/residents/day.json"))
 static var trips := {}
@@ -13,15 +12,15 @@ var poses := {}
 var sampled := -1.
 
 static func open(mask: Image, p: Vector2) -> bool:
-    var foot := p
+    var foot := Vector2i(p.round())
     for offset in MARGIN:
-        var q := Vector2i((foot+Vector2(offset))/Town.PITCH)
+        var q := foot+Vector2i(offset)
         if q.x<0 or q.y<0 or q.x>=mask.get_width() or q.y>=mask.get_height() or mask.get_pixelv(q).r<=.5:
             return false
     return true
 
 static func clear_line(mask: Image, a: Vector2, b: Vector2) -> bool:
-    var steps := maxi(1,ceili(a.distance_to(b)))
+    var steps := maxi(1,ceili(a.distance_to(b)*2.))
     for i in steps+1:
         if not open(mask,a.lerp(b,float(i)/steps)): return false
     return true
@@ -29,7 +28,9 @@ static func clear_line(mask: Image, a: Vector2, b: Vector2) -> bool:
 static func network(roads: Array, mask: Image) -> AStar2D:
     var graph := AStar2D.new()
     var bins := {}
-    for road in roads:
+    # The painted bend above the lower wheat terrace clips the western
+    # banister. Stay on the landing until directly above the stair.
+    for road in roads+[[0,859,1029,901,1036,907,1106]]:
         for i in range(1,road.size()-2,2):
             var a := Vector2(road[i],road[i+1])
             var b := Vector2(road[i+2],road[i+3])
@@ -37,7 +38,7 @@ static func network(roads: Array, mask: Image) -> AStar2D:
             for n in count+1:
                 var p := a.lerp(b,float(n)/count).round()
                 if not open(mask,p): continue
-                var id := int(p.y)*int(Town.SIZE.x)+int(p.x)
+                var id := int(p.y)*mask.get_width()+int(p.x)
                 if graph.has_point(id): continue
                 graph.add_point(id,p)
                 # Nearby samples join crossing streets, including side lanes
@@ -78,7 +79,7 @@ static func build(town: Dictionary, mask: Image) -> void:
         var routine: Dictionary = schedules[id]
         var stops := {"work":work(town,id)}
         for place in ["home","market","inn"]:
-            stops[place] = Town.world(Town.wards[place][id])
+            stops[place] = Vector2(routine[place][0],routine[place][1])
         var links := {}
         for place in stops:
             links[place] = entrance(graph,mask,stops[place])
@@ -124,4 +125,4 @@ func update(day: Day) -> void:
         var direction := path[i-1].direction_to(path[i])
         var at := path[i-1]+direction*(distance-lengths[i-1])
         poses[id] = {"at":at,"heading":posmod(roundi(direction.angle()/(PI/4))+2,8),
-            "frame":floori(distance/maxf(6.,schedules[id].speed/16.))%8,"stop":""}
+            "frame":floori(distance/3.)%8,"stop":""}

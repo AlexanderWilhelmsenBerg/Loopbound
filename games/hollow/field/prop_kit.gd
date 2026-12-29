@@ -342,6 +342,29 @@ func booth(variant: int) -> void:
             var y := 26.+(3. if j>9 else 0.)
             block(x,y,rng.randf_range(-11.,0.),5,6,5,c)
         board(bin_x,26,1,23,4,3,3)
+    # The awning posts carry the merchandise. Keep the path between
+    # shoppers clear and the silhouette inside the canopy footprint.
+    for side in [-1,1]:
+        var x: float = 34.*side
+        var colour: int = [0xf9523c,0xffbd42,0xf6e9b4][(variant+side+3)%3]
+        match (variant+side+3)%3:
+            0: # A plait of drying peppers
+                block(x,46,5,2,21,2,ROPE)
+                for i in 5:
+                    block(x+2*(i%2)-1,51-i*3,7,4,6,3,0x922535)
+                    block(x+2*(i%2)-2,52-i*3,9,2,3,1,colour)
+            1: # Oil lamp
+                block(x,51,6,1,12,1,IRON)
+                block(x,43,6,8,10,6,IRON)
+                block(x,43,7,6,7,6,colour)
+                block(x-1,44,10,2,5,1,0xffefac)
+                block(x,49,6,10,2,8,WOOD[1])
+            2: # A little hanging basket
+                for dx in [-5,5]: beam(Vector3(x,56,5),Vector3(x+dx,43,6),1,1,ROPE)
+                board(x,40,6,13,5,9,3)
+                for j in 6:
+                    block(x+j*3-8,45-j%3,7,5,5,6,0x407531)
+                    block(x+j*3-8,47-j%3,10,3,3,3,colour if j%2 else 0x9ac541)
 
 func build(kind: String,span := 0.,step := 0.) -> ArrayMesh:
     rng.seed = 419+kind.hash()

@@ -27,8 +27,7 @@ func enter(key: String,material: ShaderMaterial,ground: Image,size: Vector2) -> 
     if terrain==null and area not in TRAILS:
         material.set_shader_parameter("flow_map",null)
         return
-    var river := "bell-flow" if key=="village_bellhollow" else key
-    var data: Texture2D = load("res://field/water/"+river+".png")
+    var data: Texture2D = load("res://field/water/"+key+".png")
     material.set_shader_parameter("flow_map",data)
     material.set_shader_parameter("waves",texture)
     currents = data.get_image()
@@ -58,7 +57,6 @@ func stream(p: Vector2) -> Color:
                 var q: Vector2 = p-patch[0].position
                 if patch[1].get_pixelv(Vector2i(q)).g<=.7: return Color.BLACK
                 return patch[2].get_pixelv(Vector2i(q*.25))
-    if area=="village_bellhollow": return currents.get_pixelv(Vector2i(p*.25))
     if terrain.get_pixelv(Vector2i(p)).g<=.7: return Color.BLACK
     return currents.get_pixelv(Vector2i(p*.25))
 
@@ -131,6 +129,7 @@ func follow(material: ShaderMaterial,view: Rect2,t: float,rings: PackedVector4Ar
 static func channel(id: String,y: float) -> float:
     match id:
         "orchard_row": return 2178+96*sin((y-1000)*.005)+53*sin((y-1000)*.011)+19*sin((y-1000)*.019)
+        "village_bellhollow": return 324+23*sin((y-2219)*.008)+14*sin((y-1344)*.018)-144*clampf((1550-y)/510,0,1)
         "bandit_camp": return 1750+sin(y*.012)*72+(y-1490)*.26
     return 0.
 
@@ -161,21 +160,7 @@ func mirror(sky: RefCounted) -> Vector4:
     elif area==HOLLOW:
         if point.x<1250.: point.x = 894.+sun.x*85.
         elif point.x>2070.: point.x = 2350.+sun.x*30.
-    elif area=="village_bellhollow":
-        # Keep the moving sky disc in the nearest open lane. Sample only a
-        # sparse set of wet cells, avoiding reflections on hulls and masonry.
-        var best := INF
-        var from_sky := point
-        for i in range(0,cells.size(),3):
-            var n := cells[i]
-            var q := origin+(Vector2(n%WIDTH,floori(n/float(WIDTH)))+Vector2(.5,.5))*pitch
-            var d := from_sky.distance_squared_to(q)
-            if d>=best: continue
-            if stream(q+Vector2(13,0)).g==0 or stream(q-Vector2(13,0)).g==0: continue
-            best=d
-            var glint := q.lerp(from_sky,.17)
-            point=glint if stream(glint).g>0. else q
-    else:
+    elif area!="village_bellhollow" or point.y<2860.:
         if area=="bandit_camp": point.y = clampf(point.y,1514.,1590.)
         var width := 64. if area=="orchard_row" else 29.
         point.x = channel(area,point.y)+width*sun.x

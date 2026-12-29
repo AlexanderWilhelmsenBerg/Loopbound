@@ -519,7 +519,6 @@ func tick(dt: float, input: Vector2, run: bool) -> String:
     while accumulator >= 1.0 / Motion.FPS:
         accumulator -= 1.0 / Motion.FPS
         var travel := stride()
-        if journey.area==Journey.Town.KEY: travel *= Journey.Town.ACTOR
         if crouched(): travel*=.76+.02*Lessons.quiet(journey.learning.memory)
         if travel > 0.0001:
             # The charge for an uphill step includes the vertical rise.

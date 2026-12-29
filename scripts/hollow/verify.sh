@@ -5,7 +5,6 @@ game=games/hollow
 mkdir -p review/logs
 node scripts/hollow/art.mjs check
 node scripts/hollow/vale.mjs --check
-node scripts/hollow/bellhollow.mjs --check
 node art-source/hollow/field/check-layout.mjs
 node art-source/hollow/field/check-quests.mjs
 

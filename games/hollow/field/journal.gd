@@ -101,7 +101,6 @@ func select(which: int) -> void:
         var key: String = items[index]
         var path := "res://field/places/"+key+(".png" if key in ["wizard_tower_inner",Route.Journey.Vale.ID] else ".webp")
         if route.journey.areas[key].has("size"): path = "res://field/places/"+key+"-map.webp"
-        if key==Route.Journey.Town.KEY: path = Route.Journey.Town.ART
         thumbnail = load("res://field/ground.png" if key==Route.Journey.HOLLOW else path)
     queue_redraw()
 

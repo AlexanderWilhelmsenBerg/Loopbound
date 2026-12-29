@@ -1,20 +1,18 @@
 # Bellhollow on Mill Brook
 
-This field uses the selected [village painting](../../art-source/hollow/settlements/Bellhollow.png). A pixel in that study spans 6.25 world units. Add 40 to the scaled vertical coordinate. At 9,600 × 6,480 the town occupies five times the original area. The approaches in Alder Vale meet the same coordinates at full size.
-
 ## Field contract
 
-* Keep the mill tread parallel to the brook. The narrow bridges and southern span carry people over running water. Show daylight and moonlight on wet pixels, drifting chimney smoke, swaying boats and perspective on the timber houses.
-* Every resident has a home threshold, a job, a market stop and an inn stop. Follow the clock along connected streets. Move conversation prompts and map pins with the actor. Keep Toren and Bram subject to their story conditions.
-* Preserve quest outcomes, prices, returns, elapsed time and skill progress. Old saves inside the previous settlement must resume on safe ground.
-* Check the mask against water and building footprints, walk every scheduled leg and every gate, and inspect the rendered town at character scale. The incremental game and Thornstock are outside this change.
+Render the original 3,456 × 3,600 terraced field at native scale. Use the [village painting](../../art-source/hollow/settlements/Bellhollow.png) as a composition study. Group houses on shared lanes, give them productive gardens, frame the market, and keep the wheat terraces outside the settlement's timber wall. Leave the dock open to the river.
+
+Keep the same character scale on both sides of each gate, the 28 residents' walks, moving conversation targets and story conditions. Keep water, boats, mill and chimneys alive. Preserve time, quest state and prices across the change. Relocate saves from the enlarged map safely.
+
+The district brush owns the painting, perspective buildings, journal art, feet and collision. Run placement checks, walk the streets and gates, and inspect rendered views from player height before accepting a change.
 
 ## Editing the live village
 
-[wards.json](field/residents/wards.json) records lane half-widths followed by centreline coordinates in painting pixels. Place each stop on a connected lane. The [day plan](field/residents/day.json) lists departures in local HHMM and travel speed in game units per minute. Each character’s location and walking frame come from the time of day. A saved game needs no extra moving actor state. The two quest-gated residents appear only when their story allows.
+[Watch the field walk](../../art-previews/hollow/field/vale/bellhollow.mp4) · [Open the village plan](../../art-previews/hollow/field/bellhollow-overview.png)
 
-[roofs.json](field/residents/roofs.json) records each elevation as name, left, top, right, sill, eave and horizontal ridge position. The building mesh uses the original art as its UV atlas. Keep the outer edge at ground depth and shape the roof between the eave and ridge. The flues and lanterns use the same coordinates. The quay, wheel and boats retain their painted silhouettes. The moving water samples a local shallow-water grid. Foam particles use the flow direction and a per-particle phase.
-
-Run `node scripts/hollow/bellhollow.mjs` from the repository root after updating the painting, elevations or streets. Use `--check` to compare the master, masks and flow data with the shipped files. The old brush layout and GLB remain available to the original art audit. At runtime `Town.survey` replaces the old placement coordinates while retaining the authored story verbs. Use `node scripts/hollow/vale.mjs` for changes to the outer roads. Check the three landings in both directions.
-
-The camera uses a wider view here and the party takes proportionally longer strides. The terrain and elevation passes render at half world resolution, independent of the size of the full painting. Check frame pacing on a physical phone after changing the camera or particle density.
+* Edit [building sills and palisade runs](../../art-source/hollow/field/bellhollow.json) in field pixels. A gap between runs is an opening. The millstream protects the west side. South Gate leads to the common and stable, and the quay has a separate stair. The north road climbs to the farms.
+* The [district brush](../../art-source/hollow/field/ward-plan.mjs) places fences, beds, hay and trees. The [joinery](../../art-source/hollow/field/joinery.mjs) gives the houses their own flower boxes, ivy and chimney mouths. Keep the mill axle normal to the stream in [Mill Brook](field/mill_brook.gd).
+* Follow the [field rebuild instructions](README.md) and [refresh the valley edge](joining-the-vale.md) after changing the ground or skyline. Run the placement audit, district, architecture and world checks. Inspect at 640 × 360 with a character in frame.
+* Edit [residents' rounds](field/residents/day.json) with [their street rules](village-design.md). Quest knowledge stays separate from the daily clock. Layout 3 regroups older village saves at the gate or pending interaction, with the clock and progress intact.

@@ -330,7 +330,7 @@ godot --path games/hollow --resolution 1280x720 --script res://field/verify_arch
 
 ### Bellhollow exteriors
 
-[The Blender-compatible village](field/places/bellhollow.glb) has 48 placements sharing 16 meshes. The brush rebuilds it from [the building list](../../art-source/hollow/field/bellhollow.json) and [joinery.mjs](../../art-source/hollow/field/joinery.mjs). Each placement is `[type, sill x, sill y, scale]`. The model origin is at the street edge. Keep scale and depth in sync with the mask. The brush exports the [upright atlas and placements](../../art-source/hollow/field/scenery.mjs) with the terrain. Buildings and lifted props stay out of the ground painting. The journal uses a separate illustrated pass at the same coordinates.
+[The Blender-compatible village](field/places/bellhollow.glb) has [62 placements](bellhollow.md) sharing 16 meshes. The brush rebuilds it from [the building list](../../art-source/hollow/field/bellhollow.json) and [joinery.mjs](../../art-source/hollow/field/joinery.mjs). Each placement is `[type, sill x, sill y, scale]`. The model origin is at the street edge. Keep scale and depth in sync with the mask. The brush exports the [upright atlas and placements](../../art-source/hollow/field/scenery.mjs) with the terrain. Buildings and lifted props stay out of the ground painting. The journal uses a separate illustrated pass at the same coordinates.
 
 The elevations use the existing village art for doors and shopfronts. Window glass, tile courses, lime plaster, masonry and timber share a nearest-filtered atlas. The pack step regenerates the GLB, so keep independent Blender edits in a separate file. Import the GLB in Blender to inspect the assembled town or select one building and enter local view.
 

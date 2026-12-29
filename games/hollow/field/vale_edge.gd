@@ -12,23 +12,7 @@ static func footprint(area: String) -> Rect2:
     return Rect2(Vale.at(rect),Vale.at(rect.slice(2)))
 
 static func art_path(area: String) -> String:
-    if area=="village_bellhollow": return "res://field/places/bellhollow.png"
     return "res://field/places/"+area+("-edge.webp" if area in LARGE else ".webp")
-
-# Ease into the local lens over the last stretch of each approach.
-# Both sides of the handoff show the same span and actor size.
-static func approach(j: RefCounted, p: Vector2) -> float:
-    if j.area==j.Town.KEY: return 1.
-    if j.area!=Vale.ID or not Vale.accessible(j,j.Town.KEY): return 0.
-    var foot := footprint(j.Town.KEY)
-    if not foot.grow(120.).has_point(p): return 0.
-    for gate in [j.Town.KEY,"town_west","town_east"]:
-        var start := Vale.gate(gate)
-        var end := Vale.seam(gate)
-        var dist := p.distance_to(end)
-        if dist<start.distance_to(end):
-            return 1.-smoothstep(48.,start.distance_to(end),dist)
-    return 0.
 
 static func framing(j: RefCounted, center: Vector2, edge: Vector2) -> Vector2:
     if j.area==Vale.ID or j.area not in Vale.plan.footprints: return center
@@ -51,12 +35,10 @@ func create_panel(area: String, inside: bool) -> Sprite2D:
     var material_edge := ShaderMaterial.new()
     material_edge.shader=EDGE
     material_edge.set_shader_parameter("inside",inside)
-    material_edge.set_shader_parameter("town",area=="village_bellhollow")
     material_edge.set_shader_parameter("span",frame.size)
-    if inside or area=="village_bellhollow":
-        material_edge.set_shader_parameter("outside_ground",panel.texture)
     if inside:
         var full := Vale.at(Vale.plan.extent)
+        material_edge.set_shader_parameter("outside_ground",panel.texture)
         panel.position=-frame.position
         panel.scale=full/panel.texture.get_size()
         material_edge.set_shader_parameter("atlas_rect",Vector4(frame.position.x/full.x,frame.position.y/full.y,frame.size.x/full.x,frame.size.y/full.y))

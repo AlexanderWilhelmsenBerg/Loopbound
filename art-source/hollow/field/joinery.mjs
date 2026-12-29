@@ -5,7 +5,8 @@
 import {readFileSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
 
-export const {buildings} = JSON.parse(readFileSync(new URL("bellhollow.json",import.meta.url)));
+export const {buildings,palisade} = JSON.parse(readFileSync(new URL("bellhollow.json",import.meta.url)));
+export const flues={};
 export const source = name => ["poll-smithy","harvest-barn"].includes(name) ? name : "new-"+name;
 
 // Wall extents, eaves row, sill row, depth, ridge height above eaves, tiles,
@@ -121,6 +122,31 @@ export function buildVillage(dir,pieces){
   });
   patch("boards",40,54,(x,y)=>oak[x%6===0?1:x%6===1?5:2+hash(Math.floor(x/6),Math.floor(y/10))%3]);
   patch("flue",16,16,(x,y)=>stone[x<3||x>=13||y<3||y>=13?6:0]);
+  // Silhouettes stay on the same pixel grid as the timber elevations.
+  // Paint each hanging stem from its dark underside towards the sun.
+  const leaf=ramp("17292e 1a4037 2e6032 508532 82ac39 b8d646 e4eb75");
+  const rose=ramp("b32d43 fd6653 ffd57c fff8d2");
+  for(let k=0;k<3;k++){
+    const w=24,t=36,ink=new Uint32Array(w*t);
+    function dab(x,y,r,c){
+      for(let b=y-r;b<=y+r;b++)for(let a=x-r;a<=x+r;a++)
+        if(a>=0&&a<w&&b>=0&&b<t&&Math.abs(a-x)+Math.abs(b-y)<=r+1)ink[a+b*w]=c;
+    }
+    const box=k===2;
+    for(let x=2;x<w-1;x+=3){
+      const height=box?6+hash(x,4)%7:Math.floor(3+25*(k?x/w:1-x/w)+hash(k,x)%8);
+      for(let y=height;y>0;y-=3){
+        const a=x+hash(x,y)%5-2,j=hash(y,x+k);
+        dab(a,y+2,2,leaf[0]);dab(a,y+1,2,leaf[1+j%2]);dab(a,y,2,leaf[2+j%3]);
+        dab(a-1,y-1,1,leaf[4+j%3]);
+        if(j<(box?15:5)){
+          const tone=box||k===0?0:2;
+          dab(a,y,1,rose[tone]);dab(a-1,y-1,0,rose[tone+1]);
+        }
+      }
+    }
+    patch("vine"+k,w,t,(x,y)=>ink[x+y*w]);
+  }
   const meshes={};
   for(const [id,spec] of Object.entries(houses))meshes[id]=frame(id,spec,swatches);
   writeFileSync(join(dir,"timber.rgba"),Buffer.from(atlas.buffer));
@@ -134,7 +160,7 @@ const glazing=ramp("211927 49242b 5b433f 966343 d89441 f3a348 ffd775");
 function frame(id,[l,r,eave,sill,d,rise,tile,stack,bay],atlas) {
   const vertices=[],uv=[],value=[],indices=[];
   const center=atlas[id][2]/2, h=sill-eave, ridge=h+rise;
-  const tower=id==="bell-loft",mill=id==="west-watermill",barn=id==="harvest-barn";
+  const tower=id==="bell-loft",barn=id==="harvest-barn";
   const wall=tower?"masonry":"lime";
   const hip=["study-hall","maren-cottage","poll-smithy"].includes(id);
   const annex=({"maren-cottage":118,"study-hall":107,"tavern":126})[id]||r;
@@ -305,6 +331,7 @@ function frame(id,[l,r,eave,sill,d,rise,tile,stack,bay],atlas) {
         block("ash",sx-6,ridge+12,z+1,12,4,13);
         block("oak",sx-4,ridge+16,z-1,8,4,9);
         top("flue",sx-4,ridge+20.15,z-1,8,9);
+        (flues[id]??=[]).push([sx-center,ridge+20.15,z-5.5]);
       }
     }
   }
@@ -342,16 +369,32 @@ function frame(id,[l,r,eave,sill,d,rise,tile,stack,bay],atlas) {
       gable(cx-9,cx,cx+9,base+23,base+12,z,-d*.45);
     }
   }
-  if(mill){
-    // A breastshot wheel. Deep paddles join two rims around the painted hub.
-    const cx=20,cy=24,rad=19;
-    for(let i=0;i<16;i++){
-      const p=(k,z,f)=>[cx+Math.cos(k*Math.PI/8)*f,cy+Math.sin(k*Math.PI/8)*f,z];
-      face("oak",[p(i,-25,rad),p(i+1,-25,rad),p(i+1,-3,rad),p(i,-3,rad)],.9);
-      face("oak",[p(i,-26,rad+2),p(i,-2,rad+2),p(i,-2,rad-2),p(i,-26,rad-2)]);
+  if(!barn && !tower && id!=="poll-smithy" && id!=="lane-townhouse"){
+    const left=stack>center||id==="tavern"||id==="laneway-cottage";
+    const side=left?l-3:r-21;
+    const fall=18+(l+sill)%15;
+    // Grow from one eave. The tendril wraps onto the return wall, so
+    // even the end houses in a row have detail as the camera pans.
+    front(left?"vine0":"vine1",side,h+1-fall,jetty?10:7,24,fall);
+    end("vine1",left?l-3:r+3,h+2-fall,1,21,fall,.85);
+    if(id.includes("cottage")||id==="tavern"||id==="study-hall"){
+      for(const sign of [-1,1]){
+        const x=sign<0?l-4:r+4;
+        block("oak",x-3,9,-d*.14+3,6,5,19);
+        end("vine0",x+sign*3.3,1,-d*.14+4,21,18);
+      }
     }
-    for(const z of [-26,-2])front(id,1,5,z,38,38,1,[0,34,38,72]);
-    block("oak",17,21,1,6,6,32);
   }
+  // Street-facing flower boxes belong to the model, including its
+  // projecting bay and windows. Keep the centre passage unobstructed.
+  const boxes={"maren-cottage":[29,78],"west-cottage":[24],"east-cottage":[76],
+    "north-cottage":[79],"west-watermill":[58,133],"tavern":[85,106],
+    "study-hall":[33,110],"south-cottage":[37],"laneway-cottage":[29]};
+  for(const mid of boxes[id]||[]){
+    const upper=jetty?39:10,lip=jetty?13:7;
+    block("oak",mid-10,upper-4,lip,20,5,7);
+    front("vine2",mid-12,upper-17,lip+.3,24,23);
+  }
+  // Mill Brook attaches the rotating wheel to the west wall at runtime.
   return {vertices,uv,value,indices};
 }
