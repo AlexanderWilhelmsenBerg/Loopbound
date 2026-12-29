@@ -519,6 +519,7 @@ func tick(dt: float, input: Vector2, run: bool) -> String:
     while accumulator >= 1.0 / Motion.FPS:
         accumulator -= 1.0 / Motion.FPS
         var travel := stride()
+        if journey.area==Journey.Town.KEY: travel *= Journey.Town.ACTOR
         if crouched(): travel*=.76+.02*Lessons.quiet(journey.learning.memory)
         if travel > 0.0001:
             # The charge for an uphill step includes the vertical rise.
@@ -570,8 +571,8 @@ func near() -> String:
         if dist<reach:
             closest = id
             reach = dist
-    if journey.area=="village_bellhollow" and journey.bound() and point.distance_to(Lessons.MARKET)<44.:
-        if closest=="" or (closest=="market" and point.distance_to(Lessons.MARKET)<reach): return "toren"
+    if journey.area=="village_bellhollow" and journey.bound() and point.distance_to(journey.spot("toren"))<44.:
+        if closest=="" or point.distance_to(journey.spot("toren"))<reach: return "toren"
     if closest.is_empty() and journey.area=="forest_path":
         for id in Grove.FOREST_BEDS:
             if point.distance_to(Grove.forest_bed(id))<FOREST_REACH: return id

@@ -9,8 +9,10 @@ var goal := Vector2.INF
 var start := Vector2.INF
 var leg := PackedVector2Array()
 var bearing := Vector2.ZERO
+var moving_goals := false
 
 func build(ground: Image, spacing := CELL, world_scale := 1) -> void:
+    moving_goals = false
     footing = Callable()
     terrain = ground
     goal = Vector2.INF
@@ -81,13 +83,24 @@ func nearest(p: Vector2) -> Vector2i:
 
 func update(from: Vector2,to: Vector2) -> Vector2:
     if (not terrain and not footing.is_valid()) or from.distance_to(to)<47: return to
-    if goal==to and start.distance_to(from)<9 and from.distance_to(bearing)>10: return bearing
-    goal = to
+    # A moving villager may be several streets away. Refresh distant routes
+    # once per few cells, with the exact interaction point on final approach.
+    var reuse := moving_goals and goal.distance_to(to)<minf(48.,from.distance_to(to)*.1)
+    if (goal==to or reuse) and start.distance_to(from)<9 and from.distance_to(bearing)>10: return bearing
+    if not reuse: goal = to
     start = from
     var a := nearest(from)
-    var b := nearest(to)
+    var b := nearest(goal)
     if not grid.is_in_boundsv(a) or not grid.is_in_boundsv(b): return to
-    leg = grid.get_point_path(a,b)
+    var advance := -1
+    if reuse:
+        var cell := grid.get_point_position(a)
+        for i in mini(leg.size(),6):
+            if leg[i]==cell:
+                advance=i
+                break
+    if advance<0: leg = grid.get_point_path(a,b)
+    elif advance>0: leg = leg.slice(advance)
     if leg.is_empty() and grid.cell_size.x<CELL and not grid.is_point_solid(b):
         # A narrow lip may fit the hero but separate a few conservative
         # compass cells. Approach the lip from the connected goal side.
@@ -117,10 +130,13 @@ func update(from: Vector2,to: Vector2) -> Vector2:
 
 func clear_step(from: Vector2, side: Vector2, pixels := 13) -> bool:
     for i in range(1,pixels+1):
-        var p := Vector2i((from+side*i).round())
+        var sample := from+side*i
         if footing.is_valid():
-            if not footing.call(Vector2(p)): return false
+            # Quantise only inside the boot test. Pre-rounding can put a
+            # blocked step on the dry side of a coarse mask boundary.
+            if not footing.call(sample): return false
             continue
+        var p := Vector2i(sample.round())
         if not Rect2i(Vector2i.ZERO,terrain.get_size()).has_point(p) or terrain.get_pixelv(p).r<.5:
             return false
     return true

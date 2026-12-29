@@ -4,7 +4,7 @@ const Field := preload("res://field/hollow.tscn")
 const SHOTS := {
     "orchard_row": Vector2(2073,1028),
     "bandit_camp": Vector2(1645,1420),
-    "village_bellhollow": Vector2(304,3097),
+    "village_bellhollow": Vector2(6763,5878),
     "old_mill": Vector2(560,490),
     "bell_relay": Vector2(778,460),
     "witch_clearing": Vector2(446,252),
@@ -57,7 +57,7 @@ func water(key: String) -> void:
         var full := await sample(t)
         var light: Vector4 = g.land.mirror
         var point := Vector2(light.x,light.y)
-        var at := Vector2i(point-g.lighting.bounds.position)
+        var at := Vector2i((point-g.lighting.bounds.position)*g.land.render_scale)
         check(not flow.cells.is_empty() and flow.tick==int(t*flow.HZ),"Active pool "+key)
         check((light.z>.9)==(t>120.) and light.w>.9,"Active sky "+key)
         var mask: Color = flow.stream(point)
@@ -79,7 +79,7 @@ func water(key: String) -> void:
     neutral.fill(Color(.5,.5,.5,0.))
     g.land.paint.set_shader_parameter("waves",ImageTexture.create_from_image(neutral))
     var flat := await render()
-    var center := Vector2i(Vector2(g.land.mirror.x,g.land.mirror.y)-g.lighting.bounds.position)
+    var center := Vector2i((Vector2(g.land.mirror.x,g.land.mirror.y)-g.lighting.bounds.position)*g.land.render_scale)
     check(delta(before,flat,center)>8,"Live grid affects rendering "+key)
     g.land.paint.set_shader_parameter("waves",flow.texture)
     var live := false

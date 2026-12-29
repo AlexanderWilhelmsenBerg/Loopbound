@@ -1,12 +1,10 @@
 extends Node2D
 ## A perspective window onto the houses, registered to the painted ground.
-## Each house is pitched about its front sill. That line stays exactly
-## DISTANCE from the lens, one world pixel per texel. The eaves come toward
-## the viewer and the back wall recedes, revealing the ends on a pan.
-const DISTANCE := 660.0
-const DEPTH := .64
-const TILT := -acos(DEPTH)
-const JOINERY := preload("res://field/joinery.gdshader")
+## Depth is measured from the sill towards the overhead camera.
+const Town := preload("res://field/bellhollow.gd")
+const DISTANCE := 660.
+const TOWN_DISTANCE := 1520.
+var distance := DISTANCE
 var scenery := preload("res://field/scenery.gd").new()
 var view := SubViewport.new()
 var lens := Camera3D.new()
@@ -34,43 +32,43 @@ func setup(mask: Texture2D,area := "village_bellhollow") -> void:
     plate.material = ShaderMaterial.new()
     plate.material.shader = preload("res://field/ink.gdshader")
     add_child(plate)
-    scenery.setup(view,area,mask)
-    if area!="village_bellhollow": return
-    houses = load("res://field/places/bellhollow.glb").instantiate()
+    if area!=Town.KEY:
+        scenery.setup(view,area,mask)
+        return
+    view.add_child(scenery.root)
+    distance = TOWN_DISTANCE
+    plate.material = null
+    plate.scale = Vector2(2,2)
+    for light in Town.roofs.lamps: scenery.lamps.append(Town.world(light))
+    houses = Node3D.new()
     view.add_child(houses)
-    paint.shader = JOINERY
-    paint.set_shader_parameter("surfaces",mask)
-    paint.set_shader_parameter("field_size",mask.get_size())
-    var material: StandardMaterial3D = houses.get_child(0).mesh.surface_get_material(0)
-    paint.set_shader_parameter("atlas",material.albedo_texture)
-    for house: MeshInstance3D in houses.get_children():
-        if house.name.begins_with("poll-smithy"): forge = house
+    paint.shader = preload("res://field/bell_house.gdshader")
+    paint.set_shader_parameter("atlas",load(Town.ART))
+    for data in Town.roofs.houses:
+        var house := Town.building(data)
+        houses.add_child(house)
+        if data[0]=="smithy": forge = house
         house.material_override = paint
         footprints.append(house.transform * house.get_aabb())
         var corners := {}
         for v: Vector3 in house.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
-            var point := house.transform * v
-            point.z *= DEPTH
-            corners[point.round()] = true
+            corners[(house.transform * v).round()] = true
         shadow_points.append(PackedVector3Array(corners.keys()))
-        house.position.z *= DEPTH
-        house.rotate_x(TILT)
 
 func follow(focus: Vector2, size: Vector2, t := 0., night := 0.) -> void:
-    if Vector2i(size)!=view.size:
-        view.size = Vector2i(size)
-        lens.set_perspective(rad_to_deg(2*atan(size.y*.5/DISTANCE)),10.,DISTANCE+400.)
+    if Vector2i(size/plate.scale)!=view.size:
+        view.size = Vector2i(size/plate.scale)
+        lens.set_perspective(rad_to_deg(2*atan(size.y*.5/distance)),10.,distance+400.)
     bounds = Rect2((focus-size*.5).floor(),size)
     var center := bounds.get_center()
-    lens.position = Vector3(center.x,DISTANCE,center.y)
+    lens.position = Vector3(center.x,distance,center.y)
     plate.position = bounds.position
-    scenery.follow(bounds,t,sun,night)
-    if not houses: return
-    paint.set_shader_parameter("corner",bounds.position)
+    if not houses:
+        scenery.follow(bounds,t,sun,night)
+        return
     paint.set_shader_parameter("cast",sun)
     paint.set_shader_parameter("night",night)
-    # Local pixel in the smithy elevation, just inside the firebox.
-    hearth = (bounds.position+lens.unproject_position(forge.to_global(Vector3(-2,22,0)))).round()
+    hearth = Town.world([689,759])
 
 func cast_shadows(direction: Vector2, strength: float) -> void:
     sun = direction
@@ -80,29 +78,24 @@ func cast_shadows(direction: Vector2, strength: float) -> void:
 # Reapply only the portion of the roof over an actor's cell, at the same
 # opacity as the existing tree cover. The viewport supplies the exact outline.
 func behind(feet: Vector2) -> bool:
-    var roof := false
-    for i in footprints.size():
-        var box := footprints[i]
-        var sill: float = houses.get_child(i).position.z
-        if feet.x<box.position.x-14 or feet.x>box.end.x+14: continue
-        if feet.y>=sill:
-            if feet.y<sill+59: return scenery.behind(feet)
-            continue
-        if feet.y>=box.position.z*DEPTH-box.size.y: roof = true
-    return roof or scenery.behind(feet)
+    if not houses: return scenery.behind(feet)
+    for box in footprints:
+        if feet.x>=box.position.x and feet.x<=box.end.x and feet.y<box.end.z and feet.y>=box.position.z:
+            return true
+    return false
 
 func _draw() -> void:
     if opacity<=.001: return
-    scenery.shadows(self,bounds,sun,opacity)
+    if not houses: scenery.shadows(self,bounds,sun,opacity)
     # Project the actual ridges, gables and chimney caps onto the street.
     for i in footprints.size():
         var box := footprints[i]
-        var corner := Vector2(box.position.x,box.position.z*DEPTH)
-        var size := Vector2(box.size.x,box.size.z*DEPTH)
+        var corner := Vector2(box.position.x,box.position.z)
+        var size := Vector2(box.size.x,box.size.z)
         if not bounds.grow(box.size.y).intersects(Rect2(corner,size)): continue
         var points := PackedVector2Array()
         for p in shadow_points[i]:
             points.append(Vector2(p.x,p.z)+sun*p.y)
         var outline := Geometry2D.convex_hull(points)
         outline.resize(outline.size()-1) # The hull repeats the first vertex.
-        draw_colored_polygon(outline,Color(.075,.07,.16,opacity))
+        draw_colored_polygon(outline,Color(.075,.07,.16,opacity*.63))

@@ -13,31 +13,30 @@ func check(ok: bool, message: String) -> void:
     errors += 1
     push_error(message)
 
-# Compare a normal render against the bare model. The old woodland covered
-# an entire outbuilding even though its collider and route both existed.
+# Verify the projected pass independently from the source painting.
 func check_sightlines(field: FieldController) -> void:
     var town := field.village
-    town.scenery.root.hide()
-    for house in town.houses.get_children(): house.hide()
-    for house: MeshInstance3D in town.houses.get_children():
-        house.show()
-        field.route.arrive(Vector2(house.position.x,house.position.z+37),0)
-        field.refresh()
-        var samples := []
-        for bare in [false,true]:
-            town.paint.set_shader_parameter("study",bare)
-            for frame in 2: await RenderingServer.frame_post_draw
+    for id in ["mill","smithy","bell","inn","gate_south","watch_orchard"]:
+        var house := town.houses.get_node(id) as MeshInstance3D
+        var anchor := Vector2(house.position.x,house.position.z)
+        var width := house.get_aabb().size.x
+        var ridge := Vector3.ZERO
+        for vertex: Vector3 in house.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+            if vertex.y>ridge.y: ridge=vertex
+        var previous := -INF
+        for side in [-1,0,1]:
+            field.route.arrive(anchor+Vector2(side*width*.50,0),0)
+            field.refresh()
+            for frame in 3: await RenderingServer.frame_post_draw
+            var sill := town.lens.unproject_position(house.global_position)*town.plate.scale
+            var peak := town.lens.unproject_position(house.to_global(ridge))*town.plate.scale
+            check((town.bounds.position+sill).distance_to(anchor)<.3,"Fixed sill for "+id)
+            var sway := sill.x-peak.x
+            check(sway>previous+1.,"Perspective responds to moving past "+id)
+            previous=sway
             var image := town.view.get_texture().get_image()
-            var count := 0
-            for y in range(0,image.get_height(),4):
-                for x in range(0,image.get_width(),4):
-                    if image.get_pixel(x,y).a>.5: count+=1
-            samples.append(count)
-        check(samples[1]>100 and samples[0]>=.70*samples[1],"Clear view from the lane at "+house.name)
-        house.hide()
-    town.paint.set_shader_parameter("study",false)
-    town.scenery.root.show()
-    for house in town.houses.get_children(): house.show()
+            var pixel := Vector2i((sill-Vector2(0,17))/town.plate.scale)
+            check(image.get_pixelv(pixel).a>.95,"Facade visible in the perspective pass "+id)
 
 func run() -> void:
     if DisplayServer.get_name()=="headless":
@@ -49,48 +48,26 @@ func run() -> void:
     field.demo = true
     var r := field.route
     r.travel("village_bellhollow")
-    r.arrive(Vector2(534,1779),2)
     field.refresh()
     var town := field.village
-    var models := {}
-    for house: MeshInstance3D in town.houses.get_children():
-        models[house.mesh] = true
-        var base := house.position
+    var survey: Array = town.Town.roofs.houses
+    check(town.footprints.size()==survey.size() and survey.size()>=110,"All traced elevations present")
+    for data in survey:
+        var house := town.houses.get_node(data[0]) as MeshInstance3D
         var box := house.get_aabb()
-        check(box.size.y>45 and box.size.z>40 and box.position.z < -32,"Depth on "+house.name)
-        check(not r.can_stand(Vector2(base.x,base.z-14),false),"Solid sill at "+house.name)
-    check(models.size()==16 and town.footprints.size()==48,"All models and instances present")
-    for p in [Vector2(1469,1884),Vector2(2123,2092)]:
-        check(not r.can_stand(p,false),"Bench footprint "+str(p))
-    var cottage := town.houses.get_node("west-cottage_712") as MeshInstance3D
-    for x in [534,712,890]:
-        for tick in 110:
-            if r.point.x>=x: break
-            r.tick(1./30.,Vector2.RIGHT,true)
-        check(absf(r.point.x-x)<3.0,"Continuous lane to "+str(x))
-        field.refresh()
-        for frame in 3: await RenderingServer.frame_post_draw
-        var sill := town.lens.unproject_position(cottage.global_position)
-        var rear := town.lens.unproject_position(cottage.to_global(Vector3(0,0,-58)))
-        check((town.bounds.position+sill).distance_to(Vector2(712,1724))<.2,"Sill stays anchored")
-        var offset := rear.x-sill.x
-        var side := signi(x-712)
-        check(absf(offset)<1 if side==0 else side*offset>18,"Left, front and right in turn")
-        var image := town.view.get_texture().get_image()
-        check(image.get_pixelv(Vector2i(sill)-Vector2i(0,20)).a>.9,"Facade visible in the building pass")
-        check(image.get_pixelv(Vector2i(sill)+Vector2i(0,19)).a<.1,"Street stays transparent")
-    r.arrive(Vector2(1770,2362),0)
+        check(box.size.y>=48 and box.size.z>40 and box.end.z==0,"Depth on "+house.name)
+        if house.name in ["gate_north","gate_south"]: continue
+        var wall := town.Town.world([(data[1]+data[3])*.5,(data[5]+data[4])*.5])
+        check(not r.can_stand(wall,false),"Solid wall for "+house.name)
+    check(town.Town.roofs.chimneys.size()==59 and town.scenery.lamps.size()==20,"Flues and lanterns traced")
+    r.arrive(r.journey.spot("poll"),0)
     field.refresh()
-    check(not town.behind(r.point) and not town.behind(field.person_position("poll")),"Unobstructed forge conversation")
-    check(town.hearth.distance_to(Vector2(1766,2274))<6,"Forge lamp follows the firebox")
-    r.arrive(Vector2(1768,2225),0)
+    check(not town.behind(r.point),"Unobstructed forge conversation")
+    check(town.hearth==town.Town.world([689,759]),"Lamp inside smithy")
+    r.arrive(town.Town.world([679,746]),0)
     field.refresh()
-    check(town.behind(r.point) and field.cover.material.get_shader_parameter("behind_roof"),"Roof covers Kestrel from the rear")
+    check(town.behind(r.point) and field.cover.material.get_shader_parameter("behind_roof"),"Roof covers actor from the rear")
     await check_sightlines(field)
-    var guide := r.journey.guide
-    for yard in [Vector2(795,2842),Vector2(1941,2800)]:
-        var entry := guide.nearest(Vector2(1188,2701))
-        check(r.can_stand(yard,false) and not guide.grid.get_id_path(entry,guide.nearest(yard)).is_empty(),"Reach yard at "+str(yard))
     var window: WeakRef = weakref(town.view)
     r.travel("orchard_row")
     field.refresh()
@@ -103,6 +80,6 @@ func run() -> void:
     check(not r.can_stand(Vector2(1073,821),false),"Cookfire bench remains solid")
     r.travel("village_bellhollow")
     field.refresh()
-    check(field.village!=null and field.village.houses.get_child_count()==48,"Re-enter Bellhollow")
+    check(field.village!=null and field.village.houses.get_child_count()==survey.size(),"Re-enter Bellhollow")
     print("Bellhollow perspective checks, failures: ",errors)
     quit(1 if errors else 0)

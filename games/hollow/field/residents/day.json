@@ -1,70 +1,30 @@
 {
-  "nell": {
-    "home":[1251,968], "market":[1194,2478], "inn":[1994,2060], "speed":46,
-    "depart":[[525,"work"],[1002,"market"],[1305,"work"],[1655,"market"],[2002,"inn"],[2110,"home"]]
-  },
-  "tavi": {
-    "home":[1941,2782], "market":[1206,2518], "inn":[2078,2060], "speed":54,
-    "depart":[[550,"work"],[825,"market"],[915,"work"],[1208,"inn"],[1305,"work"],[1742,"market"],[1840,"inn"],[2018,"home"]]
-  },
-  "ada": {
-    "home":[1977,2186], "market":[1148,2329], "inn":[2076,2003], "speed":49,
-    "depart":[[505,"work"],[745,"market"],[902,"inn"],[940,"work"],[1120,"market"],[1212,"work"],[1550,"market"],[1645,"inn"],[1730,"work"],[2330,"home"]]
-  },
-  "ivo": {
-    "home":[946,3036], "market":[1072,2520], "inn":[1903,2044], "speed":52,
-    "depart":[[215,"home"],[930,"work"],[1240,"market"],[1410,"work"],[1830,"inn"],[2005,"home"],[2225,"work"]]
-  },
-  "rue": {
-    "home":[2690,2372], "market":[1026,2337], "inn":[2095,2027], "speed":50,
-    "depart":[[630,"work"],[1105,"market"],[1605,"work"],[1818,"inn"],[2025,"home"]]
-  },
-  "garran": {
-    "home":[2210,1667], "market":[1169,2275], "inn":[2013,2030], "speed":56,
-    "depart":[[120,"work"],[615,"home"],[1200,"market"],[1410,"inn"],[1512,"work"],[1840,"home"]]
-  },
-  "baker": {
-    "home":[765,2204], "market":[1030,2484], "inn":[1982,2009], "speed":47,
-    "depart":[[435,"work"],[730,"inn"],[822,"market"],[920,"work"],[1312,"inn"],[1445,"market"],[1520,"work"],[1740,"home"]]
-  },
-  "florist": {
-    "home":[986,1623], "market":[1298,2346], "inn":[1938,2004], "speed":44,
-    "depart":[[710,"work"],[1005,"inn"],[1050,"market"],[1120,"work"],[1420,"market"],[1550,"work"],[1802,"inn"],[1935,"home"]]
-  },
-  "urchin": {
-    "home":[886,2680], "market":[1047,2249], "inn":[1945,2073], "speed":64,
-    "depart":[[800,"work"],[905,"market"],[958,"inn"],[1032,"work"],[1200,"market"],[1300,"inn"],[1352,"work"],[1530,"market"],[1708,"home"]]
-  },
-  "fisher": {
-    "home":[595,2512], "market":[1040,2426], "inn":[1875,2012], "speed":45,
-    "depart":[[410,"work"],[720,"market"],[913,"work"],[1130,"inn"],[1245,"market"],[1445,"work"],[1820,"home"]]
-  },
-  "carter": {
-    "home":[712,1759], "market":[991,2517], "inn":[1869,2050], "speed":49,
-    "depart":[[530,"work"],[650,"market"],[820,"work"],[1035,"inn"],[1140,"market"],[1215,"work"],[1510,"market"],[1630,"work"],[1920,"inn"],[2115,"home"]]
-  },
-  "laundress": {
-    "home":[2519,2557], "market":[1339,2504], "inn":[1909,2009], "speed":47,
-    "depart":[[530,"inn"],[715,"work"],[1007,"market"],[1125,"work"],[1425,"inn"],[1535,"work"],[1730,"market"],[1908,"home"]]
-  },
-  "watchman": {
-    "home":[1592,1658], "market":[954,2329], "inn":[2107,2059], "speed":55,
-    "depart":[[505,"work"],[805,"market"],[918,"work"],[1230,"inn"],[1315,"work"],[1748,"market"],[1837,"home"]]
-  },
-  "stablehand": {
-    "home":[2106,3260], "market":[1308,2547], "inn":[2040,2068], "speed":55,
-    "depart":[[430,"work"],[732,"market"],[903,"work"],[1050,"market"],[1150,"work"],[1505,"inn"],[1620,"work"],[1938,"home"]]
-  },
-  "gleaner": {
-    "home":[1128,445], "market":[1002,2449], "inn":[2030,2008], "speed":51,
-    "depart":[[445,"work"],[908,"market"],[1030,"work"],[1450,"market"],[1655,"inn"],[1825,"home"]]
-  },
-  "student": {
-    "home":[1804,1230], "market":[1271,2313], "inn":[1959,2020], "speed":54,
-    "depart":[[705,"work"],[940,"market"],[1052,"work"],[1155,"inn"],[1250,"work"],[1633,"market"],[1738,"inn"],[1950,"home"]]
-  },
-  "brewer": {
-    "home":[2413,2168], "market":[1208,2425], "inn":[2100,1993], "speed":50,
-    "depart":[[625,"work"],[755,"market"],[950,"inn"],[1024,"work"],[1230,"market"],[1400,"work"],[1640,"inn"],[2255,"home"]]
-  }
+  "nell": {"speed":205,"depart":[[525,"work"],[1002,"market"],[1305,"work"],[1655,"market"],[2002,"inn"],[2110,"home"]]},
+  "tavi": {"speed":86,"depart":[[550,"work"],[825,"market"],[915,"work"],[1208,"inn"],[1305,"work"],[1742,"market"],[1840,"inn"],[2018,"home"]]},
+  "ada": {"speed":75,"depart":[[505,"work"],[745,"market"],[902,"inn"],[940,"work"],[1120,"market"],[1212,"work"],[1550,"market"],[1645,"inn"],[1730,"work"],[2330,"home"]]},
+  "ivo": {"speed":180,"depart":[[215,"home"],[930,"work"],[1240,"market"],[1410,"work"],[1830,"inn"],[2005,"home"],[2225,"work"]]},
+  "rue": {"speed":120,"depart":[[630,"work"],[1105,"market"],[1605,"work"],[1818,"inn"],[2025,"home"]]},
+  "garran": {"speed":118,"depart":[[120,"work"],[615,"home"],[1200,"market"],[1410,"inn"],[1512,"work"],[1840,"home"]]},
+  "baker": {"speed":205,"depart":[[435,"work"],[730,"inn"],[822,"market"],[920,"work"],[1312,"inn"],[1445,"market"],[1520,"work"],[1740,"home"]]},
+  "florist": {"speed":78,"depart":[[710,"work"],[1005,"inn"],[1050,"market"],[1120,"work"],[1420,"market"],[1550,"work"],[1802,"inn"],[1935,"home"]]},
+  "urchin": {"speed":226,"depart":[[800,"work"],[905,"market"],[958,"inn"],[1032,"work"],[1200,"market"],[1300,"inn"],[1352,"work"],[1530,"market"],[1708,"home"]]},
+  "fisher": {"speed":195,"depart":[[410,"work"],[720,"market"],[913,"work"],[1130,"inn"],[1245,"market"],[1445,"work"],[1820,"home"]]},
+  "carter": {"speed":127,"depart":[[530,"work"],[650,"market"],[820,"work"],[1035,"inn"],[1140,"market"],[1215,"work"],[1510,"market"],[1630,"work"],[1920,"inn"],[2115,"home"]]},
+  "laundress": {"speed":210,"depart":[[530,"inn"],[715,"work"],[1007,"market"],[1125,"work"],[1425,"inn"],[1535,"work"],[1730,"market"],[1908,"home"]]},
+  "watchman": {"speed":82,"depart":[[505,"work"],[805,"market"],[918,"work"],[1230,"inn"],[1315,"work"],[1748,"market"],[1837,"home"]]},
+  "stablehand": {"speed":87,"depart":[[430,"work"],[732,"market"],[903,"work"],[1050,"market"],[1150,"work"],[1505,"inn"],[1620,"work"],[1938,"home"]]},
+  "gleaner": {"speed":212,"depart":[[445,"work"],[908,"market"],[1030,"work"],[1450,"market"],[1655,"inn"],[1825,"home"]]},
+  "student": {"speed":220,"depart":[[705,"work"],[940,"market"],[1052,"work"],[1155,"inn"],[1250,"work"],[1633,"market"],[1738,"inn"],[1950,"home"]]},
+  "brewer": {"speed":141,"depart":[[625,"work"],[755,"market"],[950,"inn"],[1024,"work"],[1230,"market"],[1400,"work"],[1640,"inn"],[2255,"home"]]},
+  "maren": {"speed":114,"depart":[[610,"work"],[1205,"market"],[1330,"work"],[1750,"inn"],[2010,"home"]]},
+  "poll": {"speed":165,"depart":[[515,"work"],[1405,"market"],[1605,"work"],[1830,"inn"],[2005,"home"]]},
+  "sema": {"speed":92,"depart":[[705,"work"],[1155,"market"],[1405,"work"],[1940,"inn"],[2110,"home"]]},
+  "serah": {"speed":126,"depart":[[515,"work"],[1130,"market"],[1330,"work"],[1850,"inn"],[2120,"home"]]},
+  "bess": {"speed":177,"depart":[[655,"work"],[1045,"market"],[1240,"work"],[1650,"inn"],[1900,"home"]]},
+  "orren": {"speed":95,"depart":[[550,"work"],[1210,"market"],[1420,"work"],[1950,"inn"],[2120,"home"]]},
+  "patient": {"speed":90,"depart":[[900,"work"],[1335,"market"],[1515,"work"],[1720,"inn"],[1925,"home"]]},
+  "miller": {"speed":165,"depart":[[455,"work"],[1120,"market"],[1305,"work"],[1820,"inn"],[2125,"home"]]},
+  "quarryman": {"speed":181,"depart":[[530,"work"],[1025,"market"],[1215,"work"],[1805,"inn"],[2035,"home"]]},
+  "watchkeeper": {"speed":123,"depart":[[420,"work"],[1035,"market"],[1300,"work"],[1730,"inn"],[1950,"home"]]},
+  "toren": {"speed":117,"depart":[[645,"work"],[1245,"market"],[1425,"work"],[1915,"inn"],[2200,"home"]]}
 }

@@ -3,7 +3,6 @@ extends RefCounted
 ## or a hunt in progress lives in current facts and vanishes on rewind.
 static var book: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://field/practice/lessons.json"))
 const MOUTH := Vector2(1750,1840)
-const MARKET := Vector2(1074,2395)
 const FORKS := 8
 const STEP := 4
 const READ := 2

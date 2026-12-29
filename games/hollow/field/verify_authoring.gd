@@ -168,7 +168,7 @@ func village() -> void:
     for repaired in [false,true]:
         if repaired: j.facts.relay_done = true
         j.day.minutes = 570.
-        check(j.spot("ivo").distance_to(j.sites.tavern)<160. and "ivo" not in j.offers(),"No river errands at supper")
+        check(j.spot("ivo")==j.Town.world(j.Town.wards.inn.ivo) and "ivo" not in j.offers(),"No river errands at supper")
         j.day.minutes = 480.
         check(j.offers().ivo.key==("one_hammer" if repaired else "high_water"),"Ivo knows the tide at the quay")
     j.facts.erase("scroll_magitek_lead")
@@ -188,7 +188,7 @@ func village() -> void:
     check("porridge" in r.interact().to_lower(),"Wet grain affects the inn")
     j.facts.mill_done = true
     check("loaf" in r.interact() and "short_loaf" in j.facts,"Dry grain changes the same visit")
-    r.arrive(j.sites.orren,0)
+    r.arrive(j.spot("orren"),0)
     check("storm_lamp" not in j.facts and j.offers().orren.id=="bell_lead","The storm story needs evidence")
     j.facts.repair = true
     j.facts.tavern = true
@@ -255,7 +255,7 @@ func journey_home(role: int, clear: bool) -> void:
     check(not r.has_partner() and "bell_done" not in j.facts and outcome in j.learning.memory,"The village resets, the signal is remembered")
     check("four_seeds" in j.learning.memory and "extra_place" in j.learning.memory,"Separate memories for the clue and the reunion")
     r.travel("village_bellhollow")
-    r.arrive(j.sites.orren,0)
+    r.arrive(j.spot("orren"),0)
     check(("cap" in r.interact())==clear,"Ask about the route actually experienced")
     check("bell_done" not in j.facts,"Knowledge cannot mend today's bell")
     check("pips" in Dialogue.lines(j,"seeds")[0][1],"The returning hero knows where to look")

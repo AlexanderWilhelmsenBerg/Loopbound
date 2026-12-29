@@ -252,7 +252,8 @@ func add_cover(patch: Sprite2D, order: int) -> void:
     add_child(patch)
 
 func place_cover(patch: Sprite2D, heels: Vector2) -> void:
-    patch.position = heels.round()-Vector2(0,26)
+    patch.scale = Vector2.ONE*(Route.Journey.Town.ACTOR if village else 1.)
+    patch.position = heels.round()-Vector2(0,26)*patch.scale
     patch.region_rect = Rect2(heels.round()-Vector2(33,59),Vector2(66,66))
     patch.material.set_shader_parameter("heels",roundf(heels.y))
     patch.material.set_shader_parameter("behind_roof",stage!=null and stage.behind(heels))
@@ -260,12 +261,12 @@ func place_cover(patch: Sprite2D, heels: Vector2) -> void:
 func visible_person(site: String) -> bool:
     var facts := route.discoveries
     if site=="wren": return "raid" not in facts
+    if site=="toren": return route.journey.bound()
     if site=="patient": return "transport" in facts
     if site=="yew": return "bram" in facts and "transport" not in facts
     return true
 
 func person_position(site: String) -> Vector2:
-    if site=="toren": return Route.Lessons.MARKET
     if village and site in route.journey.Streets.trips: return route.journey.spot(site)
     if site in workers: return workers[site]
     if site=="wren":
@@ -311,7 +312,7 @@ func show_area() -> void:
     lighting.in_hollow = home
     lighting.district = key
     cover.visible = stage!=null
-    cover.material.set_shader_parameter("painted_props",route.journey.ground!=null)
+    cover.material.set_shader_parameter("painted_props",route.journey.ground!=null and not village)
     cover.texture = null
     for patch in foregrounds.values():
         patch.queue_free()
@@ -322,18 +323,19 @@ func show_area() -> void:
     for tree in branches:
         tree.visible = home
     var ext := ".png" if key in ["wizard_tower_inner",Route.Journey.Vale.ID] else ".webp"
-    var art: Texture2D = GROUND if home else load("res://field/places/"+key+ext)
+    var path := Route.Journey.Town.ART if village else "res://field/places/"+key+ext
+    var art: Texture2D = GROUND if home else load(path)
     land.enter(key,art,Route.MASK if home else route.journey.terrain_mask,Route.SIZE if home else route.journey.extent,
         route.journey.height_texture,route.mask if home else route.journey.ground)
     if cover.visible:
         cover.texture = art
         for site in route.journey.areas[key].sites.keys()+workers.keys():
-            if site!="wren" and site not in PEOPLE and site not in RESIDENTS and site not in workers: continue
+            if site not in ["wren","toren"] and site not in PEOPLE and site not in RESIDENTS and site not in workers: continue
             var patch := Sprite2D.new()
             add_cover(patch,1)
             patch.texture = art
             patch.material.set_shader_parameter("ambient_actor",site in workers)
-            patch.material.set_shader_parameter("painted_props",route.journey.ground!=null)
+            patch.material.set_shader_parameter("painted_props",route.journey.ground!=null and not village)
             patch.material.set_shader_parameter("surfaces",route.journey.terrain_mask)
             if stage: patch.material.set_shader_parameter("buildings",stage.plate.texture)
             foregrounds[site] = patch
@@ -364,11 +366,12 @@ func place_follower() -> void:
 
 func companion(at: Vector2, texture: Texture2D, src: Rect2, pivot: Vector2, canvas: Node2D = self) -> void:
     var feet := at.round()
-    canvas.draw_set_transform(feet,0,Vector2(1,.33))
+    var unit := Route.Journey.Town.ACTOR if village else 1.
+    canvas.draw_set_transform(feet,0,Vector2(1,.33)*unit)
     canvas.draw_circle(Vector2.ZERO,14,Color("17132796"))
     canvas.draw_set_transform(Vector2.ZERO)
-    lighting.cast_shadows(canvas,feet,feet,texture,src,pivot)
-    canvas.draw_texture_rect_region(texture,Rect2(feet-pivot,src.size),src)
+    lighting.cast_shadows(canvas,feet,feet,texture,src,pivot*unit,src.size*unit)
+    canvas.draw_texture_rect_region(texture,Rect2(feet-pivot*unit,src.size*unit),src)
 
 func projected_follower() -> Vector2:
     return follower + Vector2.DOWN*Route.sag(follower.x) if wren_upper else follower
@@ -485,6 +488,27 @@ func roadside(canvas: Node2D, front: bool) -> void:
         ValeScenery.paint(canvas,view,route.point+offset,front,elapsed,offset)
         canvas.draw_set_transform(Vector2.ZERO)
 
+# Keep the hand-finished quest faces. Offset the two boots independently
+# in the contact and passing poses and lift the coat on the passing beat.
+func neighbour_stride(at: Vector2,row: int,pose: Dictionary,canvas: Node2D) -> void:
+    var beat: float = pose.frame*PI*.25
+    var lift := roundf(2.*absf(sin(beat)))
+    var feet := at.round()
+    var src := Rect2((int(pose.frame/2.)%4)*64,row*64,64,64)
+    var pivot := Vector2(32,56+lift)
+    var unit := Route.Journey.Town.ACTOR
+    lighting.cast_shadows(canvas,feet,feet,NEIGHBOURS,src,pivot*unit,src.size*unit)
+    canvas.draw_set_transform(feet,0.,Vector2(1,.33)*unit)
+    canvas.draw_circle(Vector2.ZERO,14,Color("17132796"))
+    canvas.draw_set_transform(feet,0.,Vector2.ONE*unit)
+    for side in [0,1]:
+        var step: float = cos(beat)*(1.-2.*side)
+        var boot := src.position+Vector2(32*side,47)
+        var heel := Vector2(32*side-32+roundf(step*2.),-9.-roundf(maxf(step,0.)*3.)-lift)
+        canvas.draw_texture_rect_region(NEIGHBOURS,Rect2(heel,Vector2(32,17)),Rect2(boot,Vector2(32,17)))
+    canvas.draw_texture_rect_region(NEIGHBOURS,Rect2(-pivot,Vector2(64,48)),Rect2(src.position,Vector2(64,48)))
+    canvas.draw_set_transform(Vector2.ZERO)
+
 func draw_people(front: bool) -> void:
     if front: roadside(front_rank,true)
     if route.in_hollow(): return
@@ -504,6 +528,9 @@ func draw_people(front: bool) -> void:
         if not overview and not lighting.bounds.grow(66).has_point(at): continue
         if village and site in book.streets.poses and book.streets.poses[site].heading>=0:
             var pose: Dictionary = book.streets.poses[site]
+            if site in NEIGHBOUR_ROW:
+                neighbour_stride(at,NEIGHBOUR_ROW[site],pose,canvas)
+                continue
             # Six neighbours, then the Bellhollow rows from the roadfolk sheet.
             var index: int = RESIDENTS.find(site) if site in RESIDENTS else RESIDENTS.size()+CAST[site]-CAST.baker
             var cell := Vector2((index%4)*8+pose.frame,floori(index/4.)*8+pose.heading)
@@ -549,7 +576,7 @@ func draw_trail() -> void:
         for x in [1531,1712]:
             flame(Vector2(x,404),.76)
     if village:
-        flame(village.hearth,.64)
+        village.Town.smoke(self,lighting.bounds,elapsed,lighting.sky.night)
 
 func draw_leads() -> void:
     var book := route.journey
@@ -576,7 +603,7 @@ func draw_leads() -> void:
         if route.in_hollow() and Route.in_court(p) and not Route.in_court(route.point):
             continue
         var height := 65 if site in ["vane","wren"] or site in RESIDENTS else (82 if site in PEOPLE else 35)
-        glint(p-Vector2(0,height))
+        glint(p-Vector2(0,height)*(Route.Journey.Town.ACTOR if village else 1.))
 
 func refresh() -> void:
     if route.journey.area!=active_area:
@@ -592,6 +619,8 @@ func refresh() -> void:
         zoom = 1.+1.85*smoothstep(0.,.18,progress)*(1.-smoothstep(.83,1.,progress))
     elif waking>0.:
         zoom = 1.+1.45*smoothstep(0.,1.4,waking)
+    if village and not overview: zoom *= Route.Journey.Town.ZOOM
+    avatar.scale = Vector2.ONE*(Route.Journey.Town.ACTOR if village else 1.)
     camera.zoom = Vector2.ONE*zoom
     var extent := get_viewport_rect().size * 0.5 / zoom
     performance.update(route,projected_follower(),route.has_partner())
@@ -1096,7 +1125,7 @@ func _draw() -> void:
     var focused := Route.Sense.active(route.journey)
     var source := Route.Amulet.signal_site(route)
     if source!="":
-        var center: Vector2 = route.journey.sites[source]
+        var center: Vector2 = route.journey.spot(source)
         if focused: Route.Sense.shimmer(self,center,elapsed,true)
         for ring in 2:
             var phase := fposmod(elapsed*.74+ring*.5,1.)

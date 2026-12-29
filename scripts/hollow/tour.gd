@@ -4,8 +4,8 @@ const VIEW := preload("res://field/hollow.tscn")
 const SHOTS := [
     ["spring", "amulet_hollow", 3105, 1133, 7, 7.0],
     ["witch", "witch_clearing", 682, 294, 1, 16.0],
-    ["market", "village_bellhollow", 1058, 2374, 2, 24.0],
-    ["quay", "village_bellhollow", 304, 3097, 6, 113.0],
+    ["market", "village_bellhollow", 7438, 3930, 2, 24.0],
+    ["quay", "village_bellhollow", 5456, 5315, 6, 113.0],
     ["patrol", "bandit_camp", 350, 1019, 2, 4.0],
     ["moonlight", "amulet_hollow", 1910, 1755, 3, 182.0],
 ]

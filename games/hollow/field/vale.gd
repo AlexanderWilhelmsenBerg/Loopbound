@@ -106,7 +106,7 @@ static func district(p: Vector2) -> String:
         if a.distance_to(at(plan.bridges[name][1])/SCALE)<46.: return name
     if a.x>1660 and a.y<850 and a.y>650: return "Birch Landing"
     if a.x<650 and a.y<488: return "Wheelend"
-    if a.x>1310 and a.y<437: return "Slate Rise"
+    if a.x>1830 and a.y<437: return "Slate Rise"
     if a.x>1570 and a.y<=650: return "East Road"
     if a.x>1060 and a.y<671: return "Bellhollow"
     if a.y<550: return "Northfields"

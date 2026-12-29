@@ -10,14 +10,14 @@ Use the street pattern from [Millwater](../../../art-previews/hollow/field/settl
 
 | Footprint | Survey cells | Game units | Ground area |
 | --- | ---: | ---: | ---: |
-| Current village | 288 × 300 | 3,456 × 3,600 | 12,441,600 |
-| Proposed village | 800 × 540 | 9,600 × 6,480 | 62,208,000 |
+| Original village | 288 × 300 | 3,456 × 3,600 | 12,441,600 |
+| Playable village | 800 × 540 | 9,600 × 6,480 | 62,208,000 |
 
-The proposed footprint is **five times the current area**. The 1,536 × 1,024 image is a composition guide. The overlay uses 6.25 game units per reference pixel and leaves 40 units of landscape at the top and bottom. The actual street widths, walkable fraction and time to cross the village remain to be tested at character scale.
+The playable footprint is **five times the original area**. The 1,536 × 1,024 image is a composition guide. The overlay uses 6.25 game units per reference pixel and leaves 40 units of landscape at the top and bottom. [Editing the live village](../../../games/hollow/bellhollow.md) covers street clearance, timetables and rebuilding terrain.
 
 * **South gate.** The road crosses the river on a raised bridge. Water runs from the quay under the deck toward the east. Keep the deck walkable and the river continuous beneath it.
 * **Mill Brook.** Water flows south past the west wall of the mill and under two smaller bridges. The narrow paddle tread faces the viewer. The axle runs east into the building. This mill is separate from the one at Wheelend.
-* **Access.** The plan shows north and south gates. The current game also has approaches on the east and west. Fit those to the ground and reroute the valley before changing the live footprint. Enlarging the existing rectangle in place would cover roads and other fields.
+* **Access.** The plan shows north and south gates. Players enter from the south bridge, the west farm lane and the east bridge. The northern valley roads and Slate Quarry now pass around the larger palisade.
 
 ## Thornstock · Selected camp art
 
@@ -31,4 +31,4 @@ The proposed footprint is **five times the current area**. The 1,536 × 1,024 im
 | Inner passage | 1,074, 391 |
 | Private yard | 1,195, 260 |
 
-The review leaves both playable scenes unchanged. The future camp pass needs a matching foot mask, patrol routes, cover, interaction anchors and safe returns before the artwork enters the game. [Existing fields](../../../games/hollow/joining-the-vale.md) · [Generation prompts](prompts.md)
+The future camp pass needs a matching foot mask, patrol routes, cover, interaction anchors and safe returns before the artwork enters the game. [Existing fields](../../../games/hollow/joining-the-vale.md) · [Generation prompts](prompts.md)

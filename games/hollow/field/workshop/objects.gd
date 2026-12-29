@@ -6,7 +6,16 @@ const SHEET := preload("res://field/workshop/objects.png")
 const CELL := Vector2(80,64)
 const PIVOT := Vector2(40,56)
 static var names: Array = JSON.parse_string(FileAccess.get_file_as_string("res://field/workshop/objects.json"))
-static var rows: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://field/workshop/anchors.json"))
+const Town := preload("res://field/bellhollow.gd")
+static var rows: Dictionary = survey()
+
+static func survey() -> Dictionary:
+    var pins: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://field/workshop/anchors.json"))
+    for pin in pins[Town.KEY]:
+        var feet := Town.world(Town.wards.props[pin[0]])
+        pin[1] = feet.x
+        pin[2] = feet.y
+    return pins
 
 static func present(row: Array, facts: Dictionary) -> bool:
     if row.size()>3 and row[3] in facts: return false

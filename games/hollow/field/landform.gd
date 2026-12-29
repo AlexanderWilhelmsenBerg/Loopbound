@@ -11,6 +11,7 @@ var paint := ShaderMaterial.new()
 const FORD := Rect2(2055,932,260,115)
 const WATERLINE := Vector2(3105,1066)
 var rivers := preload("res://field/water/waterways.gd").new()
+var render_scale := 1.
 var mirror := Vector4.ZERO
 var rings := PackedVector4Array()
 var next_ring := 0
@@ -33,6 +34,9 @@ func _ready() -> void:
 func enter(key: String,art: Texture2D,mask: Texture2D,extent: Vector2,heights: Texture2D = null,ground: Image = null) -> void:
     var native := mask!=null
     paint.shader = preload("res://field/canopy.gdshader") if native else preload("res://field/trail.gdshader")
+    render_scale = .5 if key=="village_bellhollow" else 1.
+    scale = Vector2.ONE/render_scale
+    if key=="village_bellhollow": paint.shader=preload("res://field/bellhollow.gdshader")
     paint.set_shader_parameter("terrain",art)
     paint.set_shader_parameter("size_px",extent)
     paint.set_shader_parameter("bellhollow",key=="village_bellhollow")
@@ -85,8 +89,8 @@ func ford_step(actor: int,at: Vector2,ground: Image,t: float) -> void:
                 return
 
 func follow(bounds: Rect2,t: float,sky: RefCounted) -> void:
-    if Vector2i(bounds.size)!=view.size:
-        view.size = Vector2i(bounds.size)
+    if Vector2i(bounds.size*render_scale)!=view.size:
+        view.size = Vector2i(bounds.size*render_scale)
         lens.set_perspective(rad_to_deg(2*atan(bounds.size.y*.5/RANGE)),10.,RANGE+190.)
         grid.size = ((bounds.size+Vector2(132,132))/STEP).ceil()*STEP
         grid.subdivide_width = roundi(grid.size.x/STEP)-1

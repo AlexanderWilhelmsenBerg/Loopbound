@@ -18,7 +18,7 @@ func check(ok: bool, label: String) -> void:
 func walk(site: String) -> void:
     var j := r.journey
     var to: Vector2 = j.sites[site]
-    for tick in 2000:
+    for tick in 6000:
         if r.point.distance_to(to)<=34:
             passages+=1
             return
@@ -95,37 +95,25 @@ func chase() -> void:
 func districts() -> void:
     var j := r.journey
     r.travel("village_bellhollow")
-    check(j.extent==Vector2(3456,3600),"Bellhollow includes dock, farms and lanes")
-    for spot in [Vector2(1770,2274),Vector2(1215,2271),Vector2(1172,1910),Vector2(324,2076)]:
+    check(j.extent==Vector2(9600,6480),"Bellhollow includes dock, farms and lanes")
+    for spot in [j.Town.world([689,762]),j.Town.world([1305,571]),j.Town.world([1213,384]),j.Town.world([223,390])]:
         check(not r.can_stand(spot,false),"Forge, well, bell and river are solid at %s"%spot)
-    var quay := j.elevation_at(Vector2(535,3100))
+    var quay := j.elevation_at(j.sites.ivo)
     var market := j.elevation_at(j.sites.market)
-    check(j.elevation_at(j.sites.witch_road)>quay+8 and j.elevation_at(Vector2(310,2228))>quay+8,
+    check(j.elevation_at(j.sites.witch_road)>quay+8 and j.elevation_at(j.Town.world([242,522]))>quay+8,
         "West bank and mill bridge stay above the landing")
     check(j.heights.get_size()*4==Vector2i(j.extent),"Every ground texel has a matching elevation sample")
     check(quay>0 and quay<7 and market>quay+50 and j.elevation_at(j.sites.nell)>market+40,
         "Mill Quay is just above water, northwest fields above the square")
     check(j.sites.nell.x<j.sites.market.x and j.sites.nell.y<j.sites.market.y,"Farm is northwest")
     check(j.district(j.sites.nell)=="Northfields" and j.district(j.sites.ivo)=="Mill Quay","Directions match the wards")
-    for stair in [Vector3i(732,610,695),Vector3i(907,1045,1117),Vector3i(602,2871,3036),
-            Vector3i(1160,2009,2084),Vector3i(2601,2240,2299),Vector3i(2054,540,611)]:
-        var last := j.elevation_at(Vector2(stair.x,stair.y))
-        for y in range(stair.y,stair.z+1,4):
-            var p := Vector2(stair.x,y)
-            check(r.can_stand(p,false) and j.elevation_at(p)<=last+1.01,"Passable downhill tread at "+str(p))
-            last = j.elevation_at(p)
-        check(j.elevation_at(Vector2(stair.x,stair.y))-last>25,"Full drop at "+str(stair))
-        for sign_y in [-1,1]:
-            var start := Vector2(stair.x,stair.y-6 if sign_y==1 else stair.z+6)
-            var end := Vector2(stair.x,stair.z+6 if sign_y==1 else stair.y-6)
-            r.arrive(start,4 if sign_y==1 else 0)
-            for tick in 2*(stair.z-stair.y)+45:
-                if (r.point.y-end.y)*sign_y>=0: break
-                r.tick(1./30.,Vector2(0,sign_y),false)
-            check((r.point.y-end.y)*sign_y>=0 and absf(r.point.x-end.x)<2,"Use stairs from "+str(start))
-    r.travel("village_bellhollow")
-    for edge in [Vector2(474,2970),Vector2(703,2999),Vector2(838,650),Vector2(1125,1084)]:
-        check(not r.can_stand(edge,false),"Solid ledge at "+str(edge))
+    for key in j.Town.wards.landings:
+        var entry := j.Vale.landing(key)
+        check(j.on_path(entry) and entry==j.Town.world(j.Town.wards.landings[key]),"Connected gateway "+key)
+        check(not j.guide.grid.get_id_path(j.guide.nearest(r.point),j.guide.nearest(entry)).is_empty(),"Reach "+key)
+    for step in [[1181,778],[1181,827],[1206,884],[1220,934],[1216,968]]:
+        var deck := j.Town.world(step)
+        check(r.can_stand(deck,false) and j.ground.get_pixelv(Vector2i(deck/4.)).g<.5,"Dry south bridge "+str(step))
     for site in ["market","serah","maren","mill_road","witch_road","orren","sema","bell_road",
             "poll","quarry_road","harvest","tavern","ada","garran","rue","tavi","nell","ivo"]:
         walk(site)
@@ -170,7 +158,9 @@ func street_life(scene: Node2D) -> void:
     var route: Route = scene.route
     var j := route.journey
     var town: Dictionary = j.areas[j.area]
-    var cast: Array = scene.RESIDENTS+town.workers.keys()
+    var cast: Array = town.workers.keys()+town.actor_offsets.keys()
+    for neighbour in scene.NEIGHBOUR_ROW:
+        if j.regions.get(neighbour)==j.area and neighbour not in scene.RESIDENTS: check(neighbour in cast,"Missing neighbour "+neighbour)
     var sheet: Image = scene.street_walks.get_image()
     var count := 0
     var checked := {}
@@ -208,6 +198,12 @@ func street_life(scene: Node2D) -> void:
                         break
             count+=1
         check(places.has_all(["home","work","market","inn"]),"All four destinations "+id)
+        if id in scene.NEIGHBOUR_ROW:
+            var row: int = scene.NEIGHBOUR_ROW[id]
+            var art: Image = scene.NEIGHBOURS.get_image()
+            for n in 4:
+                check(art.get_region(Rect2i(64*n,64*row,64,64)).get_used_rect().size.y>=35,"Footfall frame for "+id)
+            continue
         var index: int = scene.RESIDENTS.find(id) if id in scene.RESIDENTS else scene.RESIDENTS.size()+scene.CAST[id]-scene.CAST.baker
         for d in 8:
             var images := {}
@@ -235,7 +231,7 @@ func street_life(scene: Node2D) -> void:
     route.arrive(j.spot("rue"),0)
     scene.refresh()
     check(route.near()=="rue" and scene.person_position("rue")==route.point,"Catch Rue in transit")
-    check(scene.foregrounds.rue.position==route.point.round()-Vector2(0,26),"Foreground travels with Rue")
+    check(scene.foregrounds.rue.position==route.point.round()-Vector2(0,26)*j.Town.ACTOR,"Foreground travels with Rue")
     route.arrive(j.sites.rue,0)
     check(route.near()!="rue","Empty workshop cannot speak")
     j.day.spend(30.)

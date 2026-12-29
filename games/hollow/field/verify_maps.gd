@@ -49,12 +49,10 @@ func survey() -> void:
         for pin in Props.rows[key]:
             check(pin[0] in Props.names and Rect2(Vector2.ZERO,size).has_point(Vector2(pin[1],pin[2])),"Atlas pin "+str(pin))
         if key=="village_bellhollow":
-            var source := preload("res://field/places/village_bellhollow-height.png").get_image()
-            for y in range(0,source.get_height(),7):
-                for x in range(0,source.get_width(),7):
-                    if absf(j.heights.get_pixel(x,y).r-source.get_pixel(x,y).r)>.002:
-                        check(false,"Bellhollow terraces shifted")
-                        return
+            check(j.elevation_at(j.sites.nell)>j.elevation_at(j.sites.market)+40,"Northfields rise")
+            check(j.elevation_at(j.sites.ivo)<8 and j.elevation_at(j.sites.market)>45,"Landing below the town")
+            for gate in j.Town.wards.landings:
+                check(j.on_path(j.Vale.landing(gate)),"Dry gateway "+gate)
 
 func approach(key: String) -> PackedVector2Array:
     var file := FileAccess.get_file_as_string("res://field/workshop/approaches.json")

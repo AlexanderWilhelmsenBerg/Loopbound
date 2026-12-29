@@ -4,7 +4,14 @@ extends RefCounted
 const HOLLOW := "amulet_hollow"
 const Vale := preload("res://field/vale.gd")
 const MAP_SIZE := Vector2(1080,720)
-static var areas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://field/areas.json"))
+const Town := preload("res://field/bellhollow.gd")
+static var areas: Dictionary = read_areas()
+
+static func read_areas() -> Dictionary:
+    var result: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://field/areas.json"))
+    Town.survey(result[Town.KEY])
+    return result
+
 const QuestBook := preload("res://field/quest_book.gd")
 const Life := preload("res://field/local_life.gd")
 const Streets := preload("res://field/residents/streets.gd")
@@ -145,7 +152,7 @@ func enter(key: String) -> Vector2:
     heights = null
     height_texture = null
     if key in [HOLLOW,"bandit_camp","village_bellhollow"]:
-        height_texture = load("res://field/workshop/"+key+"-relief.png")
+        height_texture = load("res://field/places/bellhollow-rise.png" if key==Town.KEY else "res://field/workshop/"+key+"-relief.png")
         heights = height_texture.get_image()
     if guide==valley_guide: guide=Guide.new()
     guide.build(null)
@@ -175,11 +182,17 @@ func enter(key: String) -> Vector2:
         return Vale.gate("forest_path")
     extent = MAP_SIZE
     if areas[key].has("size"):
-        terrain_mask = load("res://field/places/"+key+"-mask.png")
+        terrain_mask = load("res://field/places/bellhollow-walk.png" if key==Town.KEY else "res://field/places/"+key+"-mask.png")
         ground = terrain_mask.get_image()
         if key==Streets.TOWN:
             Streets.build(areas[key],ground)
             streets.update(day)
+            extent = Town.SIZE
+            guide.build(ground,3,Town.PITCH)
+            guide.moving_goals = true
+            guide.terrain = null
+            guide.footing = on_path
+            return location(key,areas[key].spawn)
         extent = terrain_mask.get_size()
         for id in areas[key].get("horseshoes",{}):
             var span: Array = areas[key].horseshoes[id]
@@ -210,26 +223,7 @@ func district(p: Vector2) -> String:
         if p.x<1870: return "Briar Lane"
         if p.x<2820: return "Creek Ford"
         return "Fallen Oak"
-    if area=="village_bellhollow":
-        if p.y<1510:
-            if p.x<1510: return "Granary Rise" if p.y<650 else "Northfields"
-            return "High Lane" if p.x<2640 else "Eastwood"
-        if p.x<700 and p.y>2858: return "Mill Quay"
-        if p.y>2894:
-            if p.x>1510 and p.x<2040 and p.y<3124: return "The Stables"
-            return "South Common"
-        if p.x>2320:
-            if p.x>2860 and absf(p.y-2190)<120: return "East Gate"
-            if p.y>2322 and p.y<2459: return "Swallow Lane"
-            return "Rag Row"
-        if p.y<1757: return "Barracks" if p.x>1720 else "Watch Yard"
-        if p.x>1920 and p.y<2093: return "The Copper Bell"
-        if p.x<688: return "Millbank"
-        if p.x>1515: return "Smiths’ Row" if p.y>2165 else "Archive Lane"
-        if p.y<2090: return "Bell Court"
-        if p.x>863 and p.x<1472 and p.y<2485: return "Well Market"
-        if p.y>2527: return "South Gate"
-        return "Bellhollow"
+    if area==Town.KEY: return Town.district(p)
     if area=="bandit_camp":
         if p.y<611 and p.x>1326 and p.x<1916: return "Captain’s Court"
         if p.y<560 and p.x<1326: return "Baggage Line"
@@ -286,6 +280,8 @@ func open_trail(p: Vector2) -> bool:
     return true
 
 func on_path(p: Vector2) -> bool:
+    if area==Town.KEY:
+        return Rect2(Vector2.ZERO,extent).has_point(p) and ground.get_pixelv(Vector2i(p/Town.PITCH)).r>.5
     if area==Vale.ID:
         return Rect2(Vector2.ZERO,extent).has_point(p) and floor_mask.get_pixelv(Vector2i(p/Vale.SCALE)).r>.5
     if ground:

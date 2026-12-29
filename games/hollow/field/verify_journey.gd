@@ -150,7 +150,8 @@ func maps() -> void:
         r.travel(area)
         if j.floor_mask and area!=j.Vale.ID: check_floor(r)
         if not r.in_hollow():
-            check(ResourceLoader.exists("res://field/places/"+area+(".png" if area in ["wizard_tower_inner",j.Vale.ID] else ".webp")),"Missing terrain "+area)
+            var source: String = j.Town.ART if area==j.Town.KEY else "res://field/places/"+area+(".png" if area in ["wizard_tower_inner",j.Vale.ID] else ".webp")
+            check(ResourceLoader.exists(source),"Missing terrain "+area)
             if area=="orchard_row":
                 for id in ["follow_bandits","old_stile","briar","creek","read_creek_trail","oak_path","drop"]:
                     r.discoveries[id] = true
@@ -168,7 +169,7 @@ func visit(r: Route, site: String) -> void:
     var area: String = r.journey.regions[site]
     if r.journey.area!=area:
         check(r.revisit(area),"Cannot return to "+area+" for "+site)
-    r.arrive(stands.get(site,r.journey.sites[site]),0)
+    r.arrive(r.journey.spot(site) if r.journey.area==r.journey.Streets.TOWN else stands.get(site,r.journey.sites[site]),0)
     check(r.can_stand(r.point,false) and r.near()==site,"Expected %s, got %s at %s" % [site,r.near(),r.point])
 
 func finish(r: Route, id: String, until := "") -> bool:

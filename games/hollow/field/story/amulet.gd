@@ -24,7 +24,7 @@ static func practise(j: RefCounted) -> void:
 
 static func eligible(j: RefCounted, site: String, rule: Dictionary) -> bool:
     return j.regions[site]==j.area and (not rule.has("need") or rule.need in j.facts) \
-        and rule.get("unless","") not in j.facts and j.open_trail(j.sites[site])
+        and rule.get("unless","") not in j.facts and j.open_trail(j.spot(site))
 
 static func contact(r: RefCounted) -> String:
     var j = r.journey
@@ -40,7 +40,7 @@ static func signal_site(r: RefCounted) -> String:
     var nearest := ""
     for id in book.readings:
         if not eligible(j,id,book.readings[id]): continue
-        var distance: float = r.point.distance_to(j.sites[id])
+        var distance: float = r.point.distance_to(j.spot(id))
         if distance<radius:
             nearest = id
             radius = distance
