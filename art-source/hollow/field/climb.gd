@@ -1,6 +1,8 @@
 extends SceneTree
 ## A continuous controller walk for comparing the cameras. Render with
 ## --fixed-fps 30 --resolution 640x360 --disable-vsync --script ... -- <empty folder>
+## Use --steps or --cart to replay the tested Bell Court routes. Remain
+## at the destination after arrival while the village clock continues.
 ## The raw 640x360 RGB24 frames go straight to ffmpeg without a lossy intermediate.
 const Controller := preload("res://field/hollow.gd")
 const PATH := [
@@ -32,8 +34,14 @@ func record() -> void:
     var r := field.route
     r.journey.day.bind_amulet()
     r.travel("village_bellhollow")
-    r.arrive(PATH[0],2)
-    field.elapsed = 18.
+    var path: Array = PATH
+    var through := 0
+    for way in ["steps","cart","west"]:
+        if "--"+way in args:
+            path = preload("res://field/verify_districts.gd").COURT[way]
+            through = 660 if way!="west" else 960
+    r.arrive(path[0],0 if through else 2)
+    field.elapsed = 7. if through else 18.
     r.journey.day.minutes = field.elapsed*4.
     field.refresh()
     var trace := FileAccess.open(args[0].path_join("trace.csv"),FileAccess.WRITE)
@@ -43,13 +51,14 @@ func record() -> void:
         movie = FileAccess.open(args[0].path_join("walk.rgb"),FileAccess.WRITE)
         for warmup in 4: await RenderingServer.frame_post_draw
     var frame := 0
-    for leg in range(1,PATH.size()):
-        var goal: Vector2 = PATH[leg]
-        var direction: Vector2 = PATH[leg-1].direction_to(goal)
-        while (goal-r.point).dot(direction)>.5:
+    for leg in range(1,path.size()+1):
+        var waiting := leg==path.size()
+        var goal: Vector2 = path.back() if waiting else path[leg]
+        var direction: Vector2 = Vector2.ZERO if waiting else path[leg-1].direction_to(goal)
+        while (frame<through if waiting else (goal-r.point).dot(direction)>.5):
             var prior := r.point
             r.tick(DT,direction,false)
-            if (r.point-prior).dot(direction)<.1 or r.journey.area!="village_bellhollow":
+            if (not waiting and (r.point-prior).dot(direction)<.1) or r.journey.area!="village_bellhollow":
                 push_error("Route interrupted at %s"%prior)
                 quit(1)
                 return
@@ -68,6 +77,6 @@ func record() -> void:
                     quit(1)
                     return
             frame += 1
-        print("Frame ",frame," at ",r.point)
+        if not waiting: print("Frame ",frame," at ",r.point)
     print("Climb complete at 30 fps")
     quit()

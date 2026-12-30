@@ -8,7 +8,27 @@ Keep the same character scale on both sides of each gate, the 28 residents' walk
 
 The district brush owns the painting, perspective buildings, journal art, feet and collision. Run placement checks, walk the streets and gates, and inspect rendered views from player height before accepting a change.
 
+## Bell Court approaches
+
+[Watch both climbs together](../../art-previews/hollow/field/court/approaches.mp4) · [Stairs](../../art-previews/hollow/field/court/steps.png) · [Cart bend](../../art-previews/hollow/field/court/bend.png) · [West lane](../../art-previews/hollow/field/court/west.png)
+
+Bell Court stands 36 field units above Well Market. Someone hurrying to the bell can climb straight up the 75-unit flight between the banners. A grain wagon needs a gentler slope. Its paired ruts turn east, follow the drain around the end of the retaining wall and return to the upper landing. On the west side the cottage lane stays low in the shadow of the wall and rises farther north. The [route rule for every map](worldbuilding.md#routes-and-elevation-on-every-map) explains when to keep separate approaches.
+
+The [district brush](../../art-source/hollow/field/bell-court.mjs) takes the ruts and lane from the town roads. Check the walk mask and height texture together after any change. The placement check sweeps a 32-unit cart corridor and tests both wheel tracks and the centre. The [field test](field/verify_districts.gd) walks all three routes in both directions and checks that the wall stops shortcuts.
+
+Both recordings start at the market fork (1160, 2112) and use the same walk input at 30 ticks per second. First arrival at the landing (1160, 1980) takes 4.3 seconds by stairs and 18.9 by road. The traces plot ground height against elapsed time on the same scale. The village keeps moving after arrival. The labels and graphs belong to the comparison only.
+
+To repeat the walk, use empty output directories and allow about 1.2 GB for the temporary files.
+
+```powershell
+godot --path games/hollow --resolution 640x360 --fixed-fps 30 --disable-vsync --script "$PWD/art-source/hollow/field/climb.gd" -- "$PWD/steps" --steps
+godot --path games/hollow --resolution 640x360 --fixed-fps 30 --disable-vsync --script "$PWD/art-source/hollow/field/climb.gd" -- "$PWD/cart" --cart
+node art-source/hollow/field/compare-court.mjs steps cart court
+```
+
 ## Walking camera
+
+The earlier camera study below shows the village before the Bell Court road works.
 
 [Watch both cameras on the same walk](../../art-previews/hollow/field/camera/climb.mp4) · [Quay steps](../../art-previews/hollow/field/camera/steps.png) · [Bell courtyard](../../art-previews/hollow/field/camera/bell.png) · [High fields](../../art-previews/hollow/field/camera/terrace.png)
 

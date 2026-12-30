@@ -1,3 +1,4 @@
+import {courtHeight, returnWall} from "./bell-court.mjs";
 // Shared profiles for the stone courses, navigable stairs and the height texture.
 // x1, x2, stair centre, top, bottom, clear half-width, vertical drop.
 export const terraces=[
@@ -57,7 +58,8 @@ export function relief(w,h,river,channel){
       z-=26*smooth((x-2210)/310)*smooth((2990-x)/320)*smooth(1-abs(y-2404)/260);
       // Local spurs taper back into the old lanes at each end of a retaining
       // wall. Only the two northern shelves extend all the way to the map edge.
-      for(const tier of [court,lane,houses]){
+      if(x>790&&x<1620&&y>1690&&y<2240)z=courtHeight(x,y,z,court,profile(x,court));
+      for(const tier of [lane,houses]){
         const [left,right,,,,,drop]=tier;
         if(x<left-128||x>right+128||y<tier[3]-420||y>tier[4]+310)continue;
         const [a,b]=profile(x,tier);
@@ -191,6 +193,7 @@ export function highCountry(ctx){
     }
   }
   for(const tier of terraces)wall(tier);
+  returnWall(ctx,court,profile);
 
   // Basalt ledges follow the actual bank. Leave the ford, waterwheel,
   // landing, and the old road to the clearing free of outcrops.

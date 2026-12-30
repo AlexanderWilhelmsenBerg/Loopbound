@@ -23,6 +23,14 @@
 4. **Break up the rhythm.** Put different-sized caps close together, leave some trees bare and vary which side has cover. Follow a damp seam for a short stretch, then stop. Avoid evenly spaced pairs along the trail.
 5. **Walk it dressed.** Check from both directions at game scale. Pause at each prompt and try it. Look again in bright light and moonlight. Check the silhouettes before and after learning Mycology, including the grey caps.
 
+## Check the approaches
+
+Use the [route rule](worldbuilding.md#routes-and-elevation-on-every-map) before dressing a slope. Sketch the landings and mark the users of each route. Leave room for a loaded cart to turn and for water to drain downhill.
+
+1. **Compare the climbs.** From the same fork to the same landing, divide the rise by the horizontal distance along each route. On a height map, sample the ground at the traveller’s feet through the bends. Compare short stretches too. A long flat approach can hide a final pitch as steep as the stairs.
+2. **Read the fork at walking height.** In Bell Court, the steps should give pedestrians the shortest approach from Well Market. Keep the west lane low beside the retaining wall until it bends around the homes. The east cart road should gain height gradually. Follow the paired ruts past the drain and watch the exposed wall grow shorter toward the landing.
+3. **Walk both ways.** Try the centre and edges of each route, including diagonal cuts beside the steps. Check that boots meet the surface, walls stop movement, and residents still reach doors and stalls. Repeat at dusk without markers. Ask a fresh player which route would take a grain cart and what gave it away.
+
 ## Pick a place for each asset
 
 | Asset | Look for | Keep clear |

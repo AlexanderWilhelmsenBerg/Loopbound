@@ -5,6 +5,7 @@ import {join} from "node:path";
 import {buildings, flues, source, foundation, buildVillage, settle} from "./joinery.mjs";
 import {dressWards, checkPlacement} from "./ward-plan.mjs";
 import {hillside} from "./hillside.mjs";
+import {courtRoads, dressCourt} from "./bell-court.mjs";
 import {highCountry,relief} from "./terraces.mjs";
 import {cutout, placements, exportScenery} from "./scenery.mjs";
 const dir=process.argv[2];
@@ -95,7 +96,13 @@ function bake(key,area,journal=false){
       if(!lawn) road[n]=max(road[n],d-46);
     });
   }
-  for(const line of area.roads)path(line);
+  const court=town?courtRoads(area.roads):null;
+  for(const line of area.roads){
+    // Leave the original road bed under the later masonry. The scatter
+    // generator samples this layer before the paved approaches go down.
+    if(line===court?.cart)continue;
+    path(line===court?.west?line.slice(0,9).concat(line.slice(-2)):line);
+  }
   if(orchard){
     clearing(804,1405,618,353,1);clearing(506,859,153,131,1);
     clearing(3108,457,282,163,1);clearing(2000,1097,125,100,1);
@@ -537,9 +544,9 @@ function bake(key,area,journal=false){
     prop("mill-cart-mended",450,2466,1.72);
     // Keep the empty cart beside the shed, clear of the new path.
     prop("cart-empty",974,2808,.91);pile(1084,2802);
-    pile(727,2411);pile(1885,2498);box(1436,2162,"produce-crate");
+    pile(727,2411);pile(1885,2498);box(1436,2166,"produce-crate");
     box(1187,2460,"produce-crate");
-    for(const [x,y] of [[1052,2652],[1306,2659],[1277,1951],[1899,2293],[1613,1961],[729,1993],[629,2310],[1948,1976]])lantern(x,y);
+    for(const [x,y] of [[1052,2652],[1306,2659],[1277,1944],[1899,2293],[1613,1961],[729,1993],[629,2310],[1948,1976]])lantern(x,y);
     for(const [x,y] of [[758,1649],[870,1743],[1418,2427],[1894,2150],[1718,1979],[1899,1983],[660,2319],[795,2007]])prop("stone-planter",x,y,1.41);
     for(const [x,y] of [[173,2172],[446,2592],[1199,2338],[2218,2109],[2252,2525],[875,1723]])sign(x,y);
     for(const [x,y] of [[795,2113],[521,1732],[1404,1771],[1542,1957],[936,2038],[787,2499],[1410,2515],[2101,2368],[1924,2386],[2087,2724],[1338,2830],[795,2776],[657,2273],[944,2351],[1539,2302]]) {
@@ -670,6 +677,7 @@ function bake(key,area,journal=false){
     sign(2324,2143);sign(718,3026);
     const ward={W,H,pieces,stage,journal,mark,pixels,mask,noise,region,light,mix,hex,rgb,
       rock,stone,summer,trunk,shade,dot,oval,river,channel,dryVerge,baked,fence,tree,scrub,prop,pile,box,lantern,sign};
+    dressCourt(ward,court);
     highCountry(ward);
     dressWards(ward);
     const heights=relief(W,H,river,channel);

@@ -15,6 +15,12 @@ These rules govern new stories and places in the Godot JRPG. The [story contract
 9. **Reset the world honestly.** The hero retains witnessed knowledge and learned skills. People, supplies, gates, repairs and rescues start over. An old memory can suggest a question. It cannot repair the bell, prove today's events or give a stranger foreknowledge.
 10. **Revisit before expanding.** Give the return journey a new question. Connect a new territory through a person, an object and a travel reason. A letter to Ashcourt can establish a relationship before the city is playable. Keep ordinary places worth coming back to after the mystery is solved.
 
+## Routes and elevation on every map
+
+**Give every change in height a cause and every alternative route a purpose.** Apply this to existing maps as you revisit them and to every new map. What formed the slope or made someone build the terrace? Who made each path, where were they going and what did they carry? Show the answer from the fork. In a forest, a deer trail can cut straight up a bank while the timber road follows a contour. In a village, worn steps can lead to the bell while wheel ruts turn away to find an easier grade.
+
+If two paths climb the same bank side by side, explain why both survive. A former road might end at a washed-out bridge. If neither the terrain, local history nor daily traffic explains the split, merge the routes or change the ground. [Check the approaches in play](asset-placement.md#check-the-approaches).
+
 ## First field pass
 
 Story (10) owns the dialogue and reveal order. Gameplay (20) owns time and persistence. Design (30) owns readable local cues. Implementation (40, cross-lane) keeps the field state authoritative. Review (50) checks routes, saves, cues and both roles. This pass uses existing districts, the existing 48-hour deadline and current spell and skill rules.

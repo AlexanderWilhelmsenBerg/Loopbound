@@ -184,7 +184,7 @@ export function dressWards(ctx){
     }
   }
   // The court stair frames the bell. Colour and detail stay on its shoulders.
-  for(const [x,px,py] of [[1065,1065,1985],[1255,1279,1988]]){
+  for(const [x,px,py] of [[1065,1065,1985],[1255,1309,2014]]){
     prop("stone-planter",px,py,1.26);
     stage.push(["pennon",x,2037]);
     mark(x,2037,6,5);
