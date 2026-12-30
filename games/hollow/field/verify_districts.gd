@@ -92,6 +92,44 @@ func chase() -> void:
     check(j.horseshoes.is_empty(),"The trail ends in the Hollow")
     check(r.in_hollow() and j.visited==["orchard_row",j.Vale.ID,"amulet_hollow"],"Cross the valley into the Hollow")
 
+# Use the same octant inputs for the recorded comparison and the return tests.
+const FORK := Vector2(1160,2112)
+const LANDING := Vector2(1160,1980)
+const COURT := {
+    "steps":[FORK,LANDING],
+    "cart":[FORK,Vector2(1384,2112),Vector2(1420,2076),Vector2(1420,2016),Vector2(1384,1980),LANDING],
+    "west":[FORK,Vector2(976,2112),Vector2(945,2081),Vector2(945,2040),Vector2(964,2021),
+        Vector2(964,1986),Vector2(990,1960),Vector2(990,1849),Vector2(1016,1823),Vector2(1240,1823),
+        Vector2(1240,1960),Vector2(1220,1980),LANDING]
+}
+
+func walk_approach(points: Array) -> int:
+    r.arrive(points[0],0)
+    var ticks := 0
+    for i in range(1,points.size()):
+        var d: Vector2 = points[i-1].direction_to(points[i])
+        while (points[i]-r.point).dot(d)>.5:
+            var old := r.point
+            r.tick(1./30.,d,false)
+            ticks += 1
+            if (r.point-old).dot(d)<.1 or ticks>1600:
+                check(false,"Blocked Bell Court route at "+str(old))
+                return -1
+    check(r.point.distance_to(points.back())<3.,"Reach the same landing or fork")
+    return ticks
+
+func court_routes() -> void:
+    var elapsed := {}
+    for name in COURT:
+        var points: Array = COURT[name].duplicate()
+        elapsed[name] = walk_approach(points)
+        points.reverse()
+        walk_approach(points)
+    check(elapsed.cart>3*elapsed.steps,"Step-free access takes the longer way round")
+    for p in [Vector2(1013,1987),Vector2(1367,2023)]:
+        check(not r.can_stand(p,false),"Cannot cut across the retaining wall at "+str(p))
+    print("Bell Court at 30 Hz ",elapsed)
+
 func districts() -> void:
     var j := r.journey
     r.travel("village_bellhollow")
@@ -133,6 +171,8 @@ func districts() -> void:
                 if (r.point.y-end.y)*sign_y>=0: break
                 r.tick(1./30.,Vector2(0,sign_y),false)
             check((r.point.y-end.y)*sign_y>=0 and absf(r.point.x-end.x)<2,"Use stairs from "+str(start))
+    r.travel("village_bellhollow")
+    court_routes()
     r.travel("village_bellhollow")
     for edge in [Vector2(474,2970),Vector2(703,2999),Vector2(838,650),Vector2(1125,1084)]:
         check(not r.can_stand(edge,false),"Solid ledge at "+str(edge))

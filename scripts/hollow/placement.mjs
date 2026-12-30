@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { PNG } from "pngjs";
 import assert from "node:assert/strict";
 import { buildings } from "../../art-source/hollow/field/joinery.mjs";
+import { courtRoads } from "../../art-source/hollow/field/bell-court.mjs";
 import { terraces } from "../../art-source/hollow/field/terraces.mjs";
 const dir = process.argv[2];
 const json = (path) => JSON.parse(readFileSync(path));
@@ -236,7 +237,46 @@ function rejectionTests() {
 }
 rejectionTests();
 
+// Sweep the clear width at each field pixel, including the inside of bends.
+// A gentle average can hide a cliff, so limit the rise over each short run.
+function checkApproach(label, road, mask, heights, radius, maxRise, tracks = [0]) {
+  const samples = [];
+  for (const [x, y, u, v] of lines([road])) {
+    const length = Math.ceil(Math.hypot(u - x, v - y));
+    for (let i = 0; i < length; i++) {
+      const a = Math.round(x + (u - x) * i / length);
+      const b = Math.round(y + (v - y) * i / length);
+      for (let dx = -radius; dx <= radius; dx++) {
+        const half = Math.floor(Math.sqrt(radius * radius - dx * dx));
+        for (let dy = -half; dy <= half; dy++)
+          if (pixel(mask, a + dx, b + dy) < 128)
+            throw Error(label + " obstructed at " + [a + dx, b + dy]);
+      }
+      samples.push([a, b]);
+    }
+  }
+  samples.push(road.slice(-2));
+  for (const offset of tracks) {
+    // Average the heading across the wheelbase to follow the ruts around corners.
+    const levels = samples.map(([x, y], i) => {
+      const [a, b] = samples[Math.max(0, i - 12)];
+      const [u, v] = samples[Math.min(samples.length - 1, i + 12)];
+      const scale = offset / Math.hypot(u - a, v - b);
+      return pixel(heights, Math.floor((x - scale * (v - b)) / 4), Math.floor((y + scale * (u - a)) / 4));
+    });
+    for (let i = 24; i < levels.length; i++)
+      if (Math.abs(levels[i] - levels[i - 24]) > maxRise)
+        throw Error(label + " climbs too sharply near " + samples[i] + " on track " + offset);
+    assert(levels.at(-1) - levels[0] >= 30, label + " must reach the upper street");
+  }
+}
+
 function verifyTown(mask) {
+  const relief = PNG.sync.read(readFileSync(field + "places/village_bellhollow-height.png"));
+  const { cart, west } = courtRoads(areas.village_bellhollow.roads);
+  checkApproach("Bell Court cart road", cart, mask, relief, 16, 6, [-12, 0, 12]);
+  checkApproach("West lane", [west[0], ...west.slice(7)], mask, relief, 6, 8);
+  assert(Math.abs(pixel(relief, 240, 510) - pixel(relief, 240, 528)) < 3, "West lane must stay below the court");
   const file = readFileSync(field + "places/bellhollow.glb");
   const gltf = JSON.parse(file.toString("utf8", 20, 20 + file.readUInt32LE(12)));
   const houses = gltf.nodes.filter((node) => node.mesh != null);

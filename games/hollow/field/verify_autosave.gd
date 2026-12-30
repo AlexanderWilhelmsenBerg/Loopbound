@@ -421,6 +421,13 @@ func walking_neighbour() -> void:
         check(store.restore(walk,bay_save) and walk.can_stand(walk.point,false)
             and walk.point.distance_to(bay_save.point)<64 and walk.journey.day.minutes==1450.25
             and walk.journey.facts==resumed.journey.facts,"Safe return beside "+str(item))
+    for p in [Vector2(1013,1987),Vector2(1367,2023),Vector2(1366,2199),Vector2(1236,2199)]:
+        bay_save.point = p
+        var local := Route.new()
+        check(store.restore(local,bay_save) and not local.can_stand(p,false)
+            and local.can_stand(local.point,false) and local.point.distance_to(p)<50.
+            and local.journey.day.minutes==1450.25 and local.journey.facts==resumed.journey.facts,
+            "Continue beside Bell Court masonry or a moved counter at "+str(p))
     old.town_layout=2
     old.point=Vector2(7168,3570)
     old.trail=[Vector3(1058,2345,0)]
