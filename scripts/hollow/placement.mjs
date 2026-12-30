@@ -20,6 +20,17 @@ function contacts([kind, x, y, w, h], paint) {
   if (kind.startsWith("palisade-")) return [rect(w / 2, 6, -3)];
   if (kind.startsWith("booth-")) return [rect(42, 16, -9)];
   switch (kind) {
+    case "doorstep":
+      return [rect(11, 3)];
+    case "net":
+      return [rect(37, 3)];
+    case "fish-rail":
+      return [rect(33, 5)];
+    case "reed-basket":
+    case "stook":
+      return [rect(14, 8)];
+    case "hollyhock":
+      return [rect(8, 5)];
     case "rope-frame":
       return [rect(23, 10)];
     case "road-cart":
@@ -107,8 +118,8 @@ const verge =
 const fixed =
   /^(building-|tent-|watchtower|palisade|carters-ledger|pavilion|campfire|gate|banister|outcrop|bay$|grey$|hitch|patch|wash|booth-)/;
 const solid =
-  /^(building-|tent-|palisade|crown|tree-|outcrop|wheat|wooden-bench|rail$|sign$|lantern-post|shipping-crate|oak-barrel|booth-|gate|garden|wash|bay$|grey$|hitch|road-cart|rope-frame)/;
-const cargo = /^(shipping-crate|oak-barrel|grain-sack|lantern-post)$/;
+  /^(fish-rail|stook|hollyhock|reed-basket|building-|tent-|palisade|crown|tree-|outcrop|wheat|wooden-bench|rail$|sign$|lantern-post|shipping-crate|oak-barrel|booth-|gate|garden|wash|bay$|grey$|hitch|road-cart|rope-frame)/;
+const cargo = /^(shipping-crate|oak-barrel|grain-sack|lantern-post|fish-rail|reed-basket)$/;
 const within = (r, x, y) => Math.abs(x - r.x) <= r.u && Math.abs(y - r.y) <= r.v;
 const touches = (a, b) => Math.abs(a.x - b.x) < a.u + b.u && Math.abs(a.y - b.y) < a.v + b.v;
 const pixel = (mask, x, y, c = 0) => mask.data[4 * (Math.round(x) + Math.round(y) * mask.width) + c];
@@ -150,7 +161,9 @@ function violation(r, ctx) {
     return pixel(mask, x, y, 1) > 178 && !decks.some((d) => touches(d, r))
       ? null
       : "boat needs an open berth";
-  if (k === "mooring" || k === "bollard")
+  if (k === "net" && (pixel(mask, x, y) > 127 || !decks.some((d) => within(d, x - u, y) && within(d, x + u, y))))
+    return "the net needs solid footing between the pier posts";
+  if (k === "mooring" || k === "net" || k === "bollard")
     return decks.some((d) => within(d, x, y)) ? null : "missing deck support";
   // Only walls actually carrying a shield may put one above the road.
   if (

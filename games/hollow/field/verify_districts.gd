@@ -105,6 +105,16 @@ func districts() -> void:
     check(j.heights.get_size()*4==Vector2i(j.extent),"Every ground texel has a matching elevation sample")
     check(quay>0 and quay<7 and market>quay+50 and j.elevation_at(j.sites.nell)>market+40,
         "Mill Quay is just above water, northwest fields above the square")
+    var crest := j.elevation_at(Vector2(510,475))
+    var fields := j.elevation_at(j.sites.nell)
+    check(crest>fields+55 and fields>market+75 and crest>quay+220,"Low landing and two upland shelves")
+    check(j.elevation_at(Vector2(722,1370))>j.elevation_at(Vector2(1296,1320))+20,
+        "The farm ridge falls sideways into the orchard saddle")
+    check(j.elevation_at(Vector2(602,2870))>quay+74 and j.elevation_at(j.sites.rue)<market-30,
+        "Quay bank and the low washing green")
+    for p in preload("res://field/hill_walk.gd").STOPS.values():
+        check(r.can_stand(p,false),"Playable hillside visit at "+str(p))
+    print("Brook to barn in field units ",[quay,market,fields,crest])
     check(j.sites.nell.x<j.sites.market.x and j.sites.nell.y<j.sites.market.y,"Farm is northwest")
     check(j.district(j.sites.nell)=="Northfields" and j.district(j.sites.ivo)=="Mill Quay","Directions match the wards")
     for stair in [Vector3i(732,610,695),Vector3i(907,1045,1117),Vector3i(602,2871,3036),

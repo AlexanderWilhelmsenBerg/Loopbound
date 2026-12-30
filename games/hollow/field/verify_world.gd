@@ -105,6 +105,27 @@ func town() -> void:
     await sample(Vector2(1799,3095),4.)
     await sample(Vector2(602,2950),4.)
     await sample(Vector2(1122,2248),24.)
+    var scene := field.village.scenery
+    var homes := {}
+    for part in scene.props:
+        if part[0]!="doorstep": continue
+        var id: String = part[3]
+        var at := Vector2(part[1],part[2])
+        var door: Array = r.journey.Streets.schedules[id].home
+        check(not homes.has(id) and at.distance_to(Vector2(door[0],door[1]))<100,"Home prop for "+id)
+        homes[id] = true
+        r.arrive(Vector2(door[0],door[1]),0)
+        field.refresh()
+        check(scene.meshes.has("doorstep"+id) and scene.meshes["doorstep"+id].get_aabb().size.y>8,
+            "A solid household detail at "+id)
+        if id=="patient":
+            var bag: MeshInstance3D = scene.live[scene.patient_index]
+            check(not bag.visible,"Leave temporary lodging unmarked")
+            scene.trade(600,{"transport":true})
+            check(bag.visible,"Bram brings his bag")
+            scene.trade(600,{})
+            check(not bag.visible,"Remove bag on reset")
+    check(homes.size()==r.journey.Streets.schedules.size(),"Every scheduled home has a visual cue")
     var rails := 0
     var town_view := field.village
     for index in town_view.scenery.props.size():
@@ -176,6 +197,8 @@ func quay() -> void:
                 var size := model.get_aabb()
                 check(size.position.y<=-36 and size.end.y>=21,"A single pile passes through the deck")
         check(decks==3 and piles==10,"Both landings and the complete apron survive camera movement")
+    check(not r.can_stand(Vector2(278,3069),false) and r.can_stand(Vector2(278,3098),false),
+        "Net spans two bollards with an open passage alongside")
     for p in [Vector2(306,3098),Vector2(367,3233)]:
         check(r.can_stand(p,false) and r.journey.ground.get_pixelv(p).g>.9,"Walk on boards over real water")
     for p in [Vector2(330,3173),Vector2(260,3241),Vector2(377,3281)]:

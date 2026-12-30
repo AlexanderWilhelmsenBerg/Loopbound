@@ -414,6 +414,13 @@ func walking_neighbour() -> void:
         "Continue beside the new cart")
     check(by_cart.journey.day.minutes==1450.25 and by_cart.journey.facts==resumed.journey.facts,
         "Shifting off the wagon spends no time and grants no facts")
+    for item in placements:
+        if item[0] not in ["fish-rail","hollyhock","stook","reed-basket","net"]: continue
+        bay_save.point = Vector2(item[1],item[2])
+        var walk := Route.new()
+        check(store.restore(walk,bay_save) and walk.can_stand(walk.point,false)
+            and walk.point.distance_to(bay_save.point)<64 and walk.journey.day.minutes==1450.25
+            and walk.journey.facts==resumed.journey.facts,"Safe return beside "+str(item))
     old.town_layout=2
     old.point=Vector2(7168,3570)
     old.trail=[Vector3(1058,2345,0)]

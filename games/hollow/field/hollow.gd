@@ -163,6 +163,10 @@ func _ready() -> void:
     # Test tools and checkpoint scenes instantiate the field as a child.
     if get_tree().current_scene==self and not start_at_camp:
         start_story()
+        if OS.has_feature("bellhollow_preview") or "--bellhollow-preview" in OS.get_cmdline_user_args():
+            var visit := preload("res://field/hill_walk.gd").new()
+            visit.field = self
+            layer.add_child(visit)
     refresh()
 
 func start_story(storage := Autosave.new()) -> void:
@@ -310,6 +314,8 @@ func show_area() -> void:
     if stage: lighting.lanterns = stage.scenery.lamps.duplicate()
     lighting.in_hollow = home
     lighting.district = key
+    lighting.material_pass.set_shader_parameter("village_relief",route.journey.height_texture if village else null)
+    lighting.material_pass.set_shader_parameter("hillside",village!=null)
     cover.visible = stage!=null
     cover.material.set_shader_parameter("painted_props",route.journey.ground!=null)
     cover.texture = null
@@ -567,6 +573,7 @@ func draw_trail() -> void:
                 var cell := Motion.cell(0,4)
                 draw_texture_rect_region(KESTREL,Rect2(-32,-32,64,64),Rect2(Vector2(cell)*64,Vector2(64,64)))
                 draw_set_transform(Vector2.ZERO)
+    if village: preload("res://field/yard.gd").visit(self,village,elapsed,lighting.sky.night)
     draw_people(false)
     if lighting.fire!=Vector2.INF:
         flame(lighting.fire,1.24)

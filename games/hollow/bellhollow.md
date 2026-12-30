@@ -8,6 +8,27 @@ Keep the same character scale on both sides of each gate, the 28 residents' walk
 
 The district brush owns the painting, perspective buildings, journal art, feet and collision. Run placement checks, walk the streets and gates, and inspect rendered views from player height before accepting a change.
 
+## From the quay to the barn
+
+[Watch the field walk](../../art-previews/hollow/field/hillside/bellhollow.mp4) · [Android controls](../../art-previews/hollow/field/hillside/android.png) · [Barnyard on Android](../../art-previews/hollow/field/hillside/barn.png)
+
+| Mill Quay | Swallow Lane | Northfields |
+| --- | --- | --- |
+| ![A net between the piles at dusk](../../art-previews/hollow/field/hillside/tide.png) | ![Washing over the drain](../../art-previews/hollow/field/hillside/lane.png) | ![The first harvest terrace](../../art-previews/hollow/field/hillside/wheat.png) |
+| ![The long wharf steps](../../art-previews/hollow/field/hillside/bank.png) | ![Raised kitchen gardens](../../art-previews/hollow/field/hillside/high.png) | ![The upper shelf](../../art-previews/hollow/field/hillside/shelf.png) |
+
+The river is the zero of the height survey. The tested route starts on the deck at 4 field units, passes Well Market at 81.5, then climbs past Nell at 174 to the threshing yard at 247. These are internal field units. Walk across the grain ridge toward the orchard to feel it dip, or stand above the quay and watch the lower shelf cool in the distance. The editor shows the sampled height beside the local time.
+
+Edit [the grades](../../art-source/hollow/field/terraces.mjs) and [the occupied sills](../../art-source/hollow/field/hillside.mjs) before running the district brush. Packing now writes the same height samples to the survey and workshop. The walking controller, ground mesh, light pass and editorial height readout share that surface. The lighting pass uses height difference for aerial perspective. The camera still registers the boots and buildings in plan coordinates. Leave a dry footpath in front of every detail. Test all six flights and the gap alongside the hanging net.
+
+Each scheduled household has one [detail mesh](field/households.gd). Add its household ID, sill offset and recipe together. Check the doorway at home and on returning from work. Keep the satchel hidden until Bram arrives and remove it at reset. The register supplies the author notes. Only existing encounter conditions can give the player knowledge.
+
+### Visiting without a save
+
+For the local preview, run `godot --path games/hollow -- --bellhollow-preview` or set the Android custom feature `bellhollow_preview` in a staging copy. Use the separate package `com.loopbound.hollow.godot.hillside` for the locally signed preview. The regular campaign preset and signing workflow stay unchanged.
+
+Tap **Visit Bellhollow** on the title screen. Drag the pad to walk or run. **Next district** cycles through eight stops and **Change light** advances six hours. **Title** returns to the normal menu. The walk uses a temporary character, supports exploration only and has no save slot. **New Game** and **Continue** use the ordinary campaign in that installation. Record the eight native excerpts with `godot --path games/hollow --resolution 640x360 --script "$PWD/art-source/hollow/field/preview-village.gd" -- "$PWD/out-hills" --hillside` using an empty output folder.
+
 ## The market road
 
 Start with the [household register and local history](bellhollow-life.md). Story (10) owns the register, Design (30) the sightlines and Implementation (40, cross-lane) the editor, field art and collision. The aim is to recognise the pull-in from the gate, find the bell through the market, and see the guide change after repair. Carry one worn road between them. Keep both heroes, resident rounds, skill and quest conditions, route costs, time, saves and resets intact. Review (50) checks the approaches, previews, time changes and a return visit at walking scale.

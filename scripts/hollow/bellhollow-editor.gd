@@ -7,7 +7,9 @@ const TOWN := Streets.TOWN
 const SOURCE := "res://../../art-source/hollow/field/"
 const FILE := "bellhollow-street.json"
 const STOPS := {"South Gate":[1188,2944],"Well Market":[1110,2333],"Bell Court":[1160,2075],
-    "The loft":[1183,1989],"Northfields":[972,1004],"Mill Quay":[545,3195],"Copper Bell":[2114,2020]}
+    "The loft":[1183,1989],"Northfields":[972,1004],"Mill Quay":[545,3195],"Copper Bell":[2114,2020],
+    "Quay stair":[602,2963],"Swallow Lane":[2601,2388],"High Lane":[2054,602],
+    "Wheat stair":[907,1058],"Upper farm":[732,610],"Barnyard":[557,471]}
 const LOCKED := ["grain","fruit"] # Blender art pins
 const GOLD := Color("ffd684")
 const TEAL := Color("7ce1c4")
@@ -377,7 +379,8 @@ func map_input(e: InputEvent) -> void:
 
 func refresh() -> void:
     var minutes := int(clock.value)
-    time_label.text = "%02d:%02d" % [floori(minutes/60.),minutes%60]
+    time_label.text = "%02d:%02d   ↑ %d" % [floori(minutes/60.),minutes%60,roundi(j.elevation_at(pin))]
+    time_label.tooltip_text = "Height in field units above Mill Brook"
     j.day.minutes = fposmod(minutes-j.day.START,j.day.DAY)
     j.streets.update(j.day)
     game.elapsed = 28.

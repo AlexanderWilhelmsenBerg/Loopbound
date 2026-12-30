@@ -12,6 +12,8 @@ uniform vec3 sky; // night, twilight, horizontal projection
 uniform vec4 street[8];
 uniform bool overview;
 uniform bool spring;
+uniform bool hillside;
+uniform sampler2D village_relief : filter_linear, repeat_disable;
 uniform vec2 spring_center;
 uniform vec2 water_center;
 uniform float mist = 1.0;
@@ -171,6 +173,17 @@ void fragment() {
         float halo=1.-smoothstep(12.,43.,radius);
         float reflected=smoothstep(.75,.95,min(paint.r,paint.g))*halo*(1.-sky.y);
         col=mix(col,max(col,paint*vec3(1.13,1.06,1.02)),reflected);
+    }
+    // See the cooler air over the lower shelf when standing on a ridge.
+    // Keep the player's silhouette, nearby NPCs and quest markers crisp.
+    if(hillside && field){
+        vec2 extent=4.*vec2(textureSize(village_relief,0));
+        float here=texture(village_relief,(traveller+vec2(0.,22.))/extent).r;
+        float below=texture(village_relief,p/extent).r;
+        float depth=smoothstep(12.,86.,255.*(here-below));
+        float away=smoothstep(54.,132.,min(actors,distance(p,marker)));
+        vec3 air=mix(vec3(.49,.68,.79),vec3(.16,.24,.46),sky.x);
+        col=mix(col,air,.31*depth*away);
     }
     float edge=overview ? 0. : smoothstep(.64,1.42,length(2.*SCREEN_UV-1.));
     // Retain highlight detail in the flowers and fire cores.

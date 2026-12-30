@@ -1,15 +1,21 @@
 // Shared profiles for the stone courses, navigable stairs and the height texture.
 // x1, x2, stair centre, top, bottom, clear half-width, vertical drop.
 export const terraces=[
-  [384,1430,732,610,695,49,39],
-  [411,1436,907,1045,1117,54,32],
-  [464,751,602,2871,3036,61,60],     // Mill Quay
+  [384,1430,732,610,695,49,51],
+  [411,1436,907,1045,1117,54,44],
+  [464,751,602,2871,3036,61,79],     // Mill Quay
   [1002,1378,1160,2009,2084,72,36], // Bell Court above the market
-  [2507,2702,2601,2240,2299,38,28], // Swallow Lane below East Gate
-  [1924,2224,2054,540,611,43,33]    // High Lane garden walk
+  [2507,2702,2601,2240,2299,38,34], // Swallow Lane below East Gate
+  [1924,2224,2054,540,611,43,43]    // High Lane garden walk
 ];
 const [granary,fields,quay,court,lane,houses]=terraces;
 const upland=[granary,fields];
+// Broad ridges between the wall flights. An offset crest makes the lane
+// wind across the roll. Attenuate at the extremities to keep the valley seams.
+function knoll(x,y,cx,cy,w,h,tilt){
+  const dx=(x-cx)/w,dy=(y-cy)/h+tilt*dx+.1*sin(dx*5);
+  return max(0,1-dx*dx-dy*dy)**2;
+}
 const {sin,cos,min,max,abs,round,floor}=Math;
 const clamp=v=>max(0,min(1,v));
 const smooth=v=>clamp(v)**2*(3-2*clamp(v));
@@ -29,6 +35,18 @@ export function relief(w,h,river,channel){
     for(let x=2;x<w;x+=4){
       const roll=6*sin(x*.009+y*.004)+5*sin(.014*y-.004*x)+3*cos(.021*x+.009*y);
       let z=52+84*smooth((3220-y)/2220)+roll;
+      // The farm spine descends to a saddle at the orchard. A second,
+      // shorter ridge runs behind the wharf. Leave the old square level.
+      z+=23*knoll(x,y,566,447,523,304,-.25)
+        +21*knoll(x,y,1160,816,485,237,.31)
+        +24*knoll(x,y,722,1370,558,317,-.26)
+        -16*knoll(x,y,1296,1320,356,252,.08)
+        +31*knoll(x,y,2320,559,545,273,.4)
+        +18*knoll(x,y,1900,1005,451,284,-.35)
+        +19*knoll(x,y,863,1768,415,238,.23)
+        +25*knoll(x,y,2585,2087,478,218,-.23)
+        +29*knoll(x,y,720,2744,526,291,.38)
+        -26*knoll(x,y,835,3110,430,339,.18);
       for(const tier of upland){
         const [t,b]=profile(x,tier);
         const reach=smooth((x-tier[0]+174)/174)*smooth((tier[1]+310-x)/310);
@@ -36,7 +54,7 @@ export function relief(w,h,river,channel){
       }
       // Raised eastern spur and the damp trough running through Swallow Lane.
       z+=42*smooth((x-1800)/640)*smooth((1840-y)/970);
-      z-=34*smooth((x-2210)/310)*smooth((2990-x)/320)*smooth(1-abs(y-2404)/260);
+      z-=26*smooth((x-2210)/310)*smooth((2990-x)/320)*smooth(1-abs(y-2404)/260);
       // Local spurs taper back into the old lanes at each end of a retaining
       // wall. Only the two northern shelves extend all the way to the map edge.
       for(const tier of [court,lane,houses]){
@@ -60,7 +78,7 @@ export function relief(w,h,river,channel){
       z+=(pier-z)*landing*smooth((y-2710)/132);
       if(y>=3036&&y<=3302&&x>=445&&x<=660 ||
         y>=3064&&y<=3146&&x>=234&&x<460 || y>=3206&&y<=3263&&x>=312&&x<460)z=4;
-      raster[n++]=round(max(0,z));
+      raster[n++]=round(max(0,min(255,z)));
     }
   }
   return raster;
@@ -103,6 +121,49 @@ export function highCountry(ctx){
         if(k<moss&&noise(x,y,4)>.12*k-.69)c=summer[k<0?6:k<3?4:2];
         pixels[n]=light(c,.97+grit*.18+.08*face);
         mask[n]=rgb(0,0,0);
+      }
+      if(tier!==court){
+        // Soil and roots over broken stone. Vary the exposed face between
+        // flights while keeping its exact footprint and the walk mask.
+        const exposure=smooth((span-width-5)/64)*smooth(min(x-left,right-x)/45);
+        const capDepth=round(exposure*(6+8*noise(x,high,27)+5*noise(x,high,8)));
+        const wet=tier===quay||tier===lane;
+        const height=low-high;
+        for(let k=-8;k<=height+19;k++){
+          const v=high+k,n=v*W+x;
+          if(((mask[n]>>8)&255)>178)continue;
+          const g=noise(x,v,3),m=noise(x+55,v,8);
+          if(k>height){
+            const fall=clamp(1-(k-height)/(13+6*m));
+            pixels[n]=light(pixels[n],1-fall*(.23+.15*exposure));
+          }else if(k< -3){
+            pixels[n]=light(pixels[n],1+.12*exposure*(k+8)/5);
+          }else{
+            const depth=clamp(k/height);
+            let shade=light(pixels[n],.84+g*.13-depth*.35);
+            // A few courses have slumped into a rough shale bank.
+            const band=noise(x,high,53)+.28*sin(x*.056);
+            if(band>.13 && exposure>.4 && k>0){
+              const seam=abs(sin(k*.245+m+sin(x*.045)*.58));
+              const ridge=noise(x,v*.29,6);
+              let tone=seam<.22?0:seam<.36?4:ridge>.31?3:ridge<-.38?1:2;
+              shade=mix(shade,light(rock[tone],.94+.12*g-.32*depth),.82);
+            }
+            if(k<capDepth+2)shade=summer[k< -1?6:k<1?4:k<capDepth-2?2:1];
+            if(wet&&depth>.58)shade=mix(shade,hex("18354a"),.29);
+            pixels[n]=mix(pixels[n],shade,.93*exposure);
+          }
+        }
+        if(x%3===0&&exposure>.5&&noise(x,high,18)>.04){
+          const fall=round((.25+.18*sin(x*.41)+.25*noise(x,high,12))*height);
+          for(let k=-3;k<fall;k+=3){
+            const u=x+round(sin(.37*k+x)*2);
+            oval(u,high+k,3,4,summer[1]);
+            oval(u-1,high+k-1,3,2,summer[k>fall*.6?3:4]);
+            dot(u-1,high+k-2,summer[6]);
+            if((x+k)%13===1)oval(u,high+k,2,2,flame);
+          }
+        }
       }
       if(x%63===0)flowers(x,high-3,8);
       if(x%83===0&&span>width+29)scrub(x,low+10,42);

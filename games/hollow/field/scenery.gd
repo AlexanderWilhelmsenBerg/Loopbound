@@ -2,6 +2,10 @@ extends RefCounted
 ## Only stage props within a margin of the camera. Keep the immutable heel
 ## list indexed by district and cell, and reuse geometry between instances.
 const Quay := preload("res://field/quay.gd")
+const Households := preload("res://field/households.gd")
+const DETAILS := ["doorstep","stook","reed-basket","fish-rail","net","hollyhock"]
+var patient_index := -1
+var arrived := false
 const DOCK := ["pier","bollard","mooring","skiff"]
 const Kit := preload("res://field/prop_kit.gd")
 const SHADER := preload("res://field/scenery.gdshader")
@@ -40,6 +44,7 @@ func setup(parent: SubViewport,key: String,mask: Texture2D) -> void:
         materials.append(paint)
     for i in props.size():
         var a: Array = props[i]
+        if a[0]=="doorstep" and a[3]=="patient": patient_index = i
         if a[0] in ["road-cart","rope-frame"] or str(a[0]).begins_with("booth-"):
             street[i] = a[4]
             street_state[i] = Market.appearance(a[4],12,false,"open")
@@ -81,6 +86,10 @@ var last_hour := -1
 var guide_fixed := false
 var grain_state := ""
 func trade(minutes: float, facts: Dictionary) -> void:
+    var present := "transport" in facts
+    if arrived!=present:
+        arrived = present
+        if live.has(patient_index): live[patient_index].visible = arrived
     var hour := floori(fposmod(minutes,1440.)/60.)
     var fixed := "bell_done" in facts
     var grain := "dry" if "mill_done" in facts else ("wet" if "scroll_manaControl_visit" in facts else "open")
@@ -104,11 +113,12 @@ func spawn(i: int) -> MeshInstance3D:
     var a: Array = props[i]
     var kind: String = a[0]
     var name := kind+str(a[3])+":"+str(a[4]) if kind in ["rail","banister","pier"] else kind
-    if kind=="bollard": name+=str(a[3])
+    if kind in ["bollard","doorstep"]: name+=str(a[3])
     var upright: bool = plan.atlas.has(kind)
     if not street.has(i) and not meshes.has(name):
         if kind in DOCK:
             meshes[name] = Quay.new().assemble(a)
+        elif kind in DETAILS: meshes[name] = Households.new().assemble(a)
         elif upright: meshes[name] = card(kind)
         elif kind in ["rail","banister"]: meshes[name] = kit.build(kind,a[3],a[4])
         else: meshes[name] = kit.build(kind)
@@ -144,6 +154,7 @@ func spawn(i: int) -> MeshInstance3D:
             if int(a[2])%2: node.scale.x *= -1
         if kind=="grey": node.scale.x = -1
         if kind=="wooden-bench": node.rotate_object_local(Vector3.UP,.20 if a[1]<1800 else -.23)
+    if i==patient_index: node.visible = arrived
     root.add_child(node)
     return node
 
@@ -170,7 +181,7 @@ func follow(bounds: Rect2,t: float,direction: Vector2,night: float) -> void:
 func behind(feet: Vector2) -> bool:
     for i in live:
         var a: Array = props[i]
-        if a[0]=="pier": continue
+        if a[0]=="pier" or not live[i].visible: continue
         var dy: float = a[2]-feet.y
         if a[0]=="bollard" and dy>17.: continue
         if dy<=1. or dy>260.: continue
@@ -184,7 +195,7 @@ func shadows(canvas: Node2D,bounds: Rect2,sun: Vector2,opacity: float) -> void:
     for i in live:
         var a: Array = props[i]
         var p := Vector2(a[1],a[2])
-        if not bounds.grow(185).has_point(p): continue
+        if not live[i].visible or not bounds.grow(185).has_point(p): continue
         var kind: String = a[0]
         if kind=="pier":
             var size := Vector2(a[3],a[4])

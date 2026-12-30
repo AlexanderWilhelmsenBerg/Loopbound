@@ -9,6 +9,7 @@ uniform float clock;
 uniform vec3 direction;
 uniform vec4 shine; // reflection x, y, moon fraction, visibility
 varying vec3 ground;
+varying vec2 shoulder;
 
 float hill(vec2 p) {
     if(sculpted) return 255.*textureLod(relief,p/size_px,0.).r;
@@ -25,8 +26,15 @@ void vertex() {
     if(textureLod(surfaces,p/size_px,0.).g>.87) h=bellhollow ? 0. : ((sculpted ? 22. : 0.)-14.*rise);
     #endif
     // Use the full grade for light and a shallow perspective for heel registration.
-    VERTEX.y=(h-hill(CAMERA_POSITION_WORLD.xz))*(bellhollow ? .32 : 1.);
+    VERTEX.y=(h-hill(CAMERA_POSITION_WORLD.xz))*(bellhollow ? .55 : 1.);
     ground=vec3(p.x,h,p.y);
+    // Interpolate the broad grade across the terrain triangles. Avoid a
+    // diagonal facet across each grid cell as the sun climbs.
+    shoulder=vec2(0.);
+    if(bellhollow) {
+        vec2 u=vec2(10.,0.);
+        shoulder=vec2(hill(p-u)-hill(p+u),hill(p-u.yx)-hill(p+u.yx))/20.;
+    }
     UV=p/size_px;
 }
 
@@ -34,6 +42,15 @@ vec3 grade(vec3 paint) {
     vec3 n=normalize(cross(dFdx(ground),dFdy(ground)));
     if(n.y<0.) n=-n;
     float sun=dot(n,direction)-direction.y;
+    if(bellhollow) {
+        // Shallow grass slopes need a fill from the sky even at midday.
+        // Vertical retaining faces stay cool under the lip at high sun.
+        n=normalize(vec3(shoulder.x,1.,shoulder.y));
+        sun=dot(n,direction)-direction.y;
+        float slope=1.-n.y;
+        float shade=clamp(1.+.66*sun-.42*slope-.21*n.z,.54,1.26);
+        return paint*shade+vec3(.014,.022,.042)*max(0.,1.-shade);
+    }
     return paint*clamp(1.+.39*sun,.77,1.23);
 }
 

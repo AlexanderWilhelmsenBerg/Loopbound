@@ -39,6 +39,7 @@ func _initialize() -> void:
             if key=="village_bellhollow":
                 var heights := Image.create_from_data(int(dims[0]/4),int(dims[1]/4),false,Image.FORMAT_L8,FileAccess.get_file_as_bytes(dir+"/"+key+".height"))
                 assert(heights.save_png(out+key+"-height.png")==OK)
+                assert(heights.save_png(out+"../workshop/"+key+"-relief.png")==OK)
             full = Image.create_from_data(dims[0],dims[1],false,Image.FORMAT_RGBA8,FileAccess.get_file_as_bytes(dir+"/"+key+".journal"))
             full.convert(Image.FORMAT_RGB8)
             if key=="village_bellhollow":
@@ -99,6 +100,7 @@ func verify_art(dir: String, out: String) -> bool:
             var relief := Image.create_from_data(int(size[0]/4),int(size[1]/4),false,Image.FORMAT_L8,
                 FileAccess.get_file_as_bytes(dir+"/"+key+".height"))
             if not matches(relief,out+key+"-height.png"): return false
+            if not matches(relief,out+"../workshop/"+key+"-relief.png"): return false
         for journal in [false,true]:
             var file := dir+"/"+str(key)+(".journal" if journal else ".rgba")
             var bytes := FileAccess.get_file_as_bytes(file)
