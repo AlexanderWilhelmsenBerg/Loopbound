@@ -24,6 +24,18 @@ const SHOTS := [
     [TOWN,"lanterns",Vector2(2103,2077),1,195.,68,0]
 ]
 
+# Optional field review. Clock and location jump only between shots.
+const HILLS := [
+    [TOWN,"jetty",Vector2(304,3097),2,22.,115,94],
+    [TOWN,"bank",Vector2(602,3066),0,28.,150,129],
+    [TOWN,"lane",Vector2(2601,2403),0,33.,101,80],
+    [TOWN,"high",Vector2(2054,631),0,18.,89,69],
+    [TOWN,"wheat",Vector2(907,1146),0,28.,95,75],
+    [TOWN,"shelf",Vector2(732,722),0,24.,99,80],
+    [TOWN,"barn",Vector2(465,491),2,22.,88,71],
+    [TOWN,"tide",Vector2(400,3102),2,115.,76,40]
+]
+
 func _initialize() -> void:
     record.call_deferred()
 
@@ -40,7 +52,9 @@ func record() -> void:
     root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
     var r := field.route
     var sequence := 0
-    for shot in SHOTS:
+    var hills := "--hillside" in args
+    if hills: r.journey.day.bind_amulet()
+    for shot in (HILLS if hills else SHOTS):
         if r.journey.area!=shot[0]: r.travel(shot[0])
         r.arrive(shot[2],shot[3])
         if not r.can_stand(r.point,false):
@@ -48,6 +62,7 @@ func record() -> void:
             quit(1)
             return
         field.elapsed = shot[4]
+        if hills: r.journey.day.minutes = 4.*field.elapsed
         field.refresh()
         for i in 3: await RenderingServer.frame_post_draw
         for frame in shot[5]:
@@ -55,6 +70,9 @@ func record() -> void:
             r.tick(1./30.,direction if frame<shot[6] else Vector2.ZERO,false)
             field.update_wren(1./30.)
             field.elapsed += 1./30.
+            if hills:
+                r.journey.day.minutes=field.elapsed*4.
+                r.journey.streets.update(r.journey.day)
             if shot[1]=="quay":
                 field.elapsed = lerpf(shot[4],205.,smoothstep(.08,.92,float(frame)/shot[5]))
             field.refresh()

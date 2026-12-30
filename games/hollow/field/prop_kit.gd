@@ -492,15 +492,25 @@ func build(kind: String,span := 0.,step := 0.) -> ArrayMesh:
             for side in [-1,1]:
                 beam(Vector3(0,57,6),Vector3(side*5,64,6),2,1,GOLD)
         "wash":
+            st.set_uv2(Vector2.ZERO)
             for s in [-1,1]:
                 post(s*68,72,3)
                 beam(Vector3(s*68,70,0),Vector3(0,58,0),1.4,1.4,ROPE)
             for i in 5:
                 var x := -50+i*25
                 var c: int = [0xb6563e,0xf4d4a4,0x46778b,0xd59f56,0xa04b56][i]
-                block(x,48+absf(x)*.18,2,17,23,2,c)
-                block(x,39+absf(x)*.18,3,17,2,1,ROPE)
-                block(x,59+absf(x)*.18,4,3,5,1,WOOD[2])
+                var peg := 59.+absf(x)*.18
+                var size := 20.+(i*7)%11
+                st.set_uv2(Vector2(3.,peg))
+                block(x,peg-size*.5,2,19,size,2,c)
+                block(x-6,peg-size*.52,3,2,size*.92,1,WOOD[3] if i%2 else ROPE)
+                block(x,peg-size+3,3,19,2,1,0xffefba if i==2 else ROPE)
+                if i in [0,3]:
+                    for s in [-1,1]:
+                        block(x+s*10,peg-5,2,4,9,2,c)
+                st.set_uv2(Vector2.ZERO)
+                for s in [-6,6]:
+                    block(x+s,peg,4,2,5,1,WOOD[3])
         _: push_error("Missing prop "+kind)
     st.index()
     return st.commit()

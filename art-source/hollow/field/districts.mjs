@@ -4,6 +4,7 @@ import {readFileSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {buildings, flues, source, foundation, buildVillage, settle} from "./joinery.mjs";
 import {dressWards, checkPlacement} from "./ward-plan.mjs";
+import {hillside} from "./hillside.mjs";
 import {highCountry,relief} from "./terraces.mjs";
 import {cutout, placements, exportScenery} from "./scenery.mjs";
 const dir=process.argv[2];
@@ -671,8 +672,10 @@ function bake(key,area,journal=false){
       rock,stone,summer,trunk,shade,dot,oval,river,channel,dryVerge,baked,fence,tree,scrub,prop,pile,box,lantern,sign};
     highCountry(ward);
     dressWards(ward);
+    const heights=relief(W,H,river,channel);
+    hillside(ward,heights);
     if(!journal)checkPlacement(area,stage);
-    if(!journal)writeFileSync(join(dir,key+".height"),relief(W,H,river,channel));
+    if(!journal)writeFileSync(join(dir,key+".height"),heights);
   }
   if(camp){
     // The stockade follows two stepped shoulders where the forest closes

@@ -21,6 +21,13 @@ void vertex() {
     field=MODEL_MATRIX[3].xz;
     height=VERTEX.y;
     local=VERTEX;
+    if(!cutout && !quay && UV2.x>2.5){
+        // Cloth fixed at the line, catching the breeze at the lower hem.
+        float billow=smoothstep(1.,27.,UV2.y-height);
+        float breeze=sin(clock*2.7+field.x*.04+VERTEX.x*.053+height*.10);
+        VERTEX.x+=billow*breeze*3.2;
+        VERTEX.z+=billow*(1.8+2.1*breeze);
+    }
     if(wheat) {
         vec2 p=field+VERTEX.xz;
         float wave=sin(clock*2.5+p.x*.035+p.y*.018)+.33*sin(clock*4.+p.y*.094);

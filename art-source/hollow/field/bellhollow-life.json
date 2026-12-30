@@ -36,197 +36,197 @@
       "name": "Nell",
       "trade": "Grain grower",
       "house": "A terrace cottage above the Northfields steps.",
-      "ties": "Ada needs grain for supper. Nell also owes Rue a twist of seed for the bare strip behind her house.",
-      "evidence": "Tie the seed sack with a red cord and a heavy knot. Keep it beside Nell when flour leaves for the inn."
+      "ties": "Nell can count seed with her eyes shut. Even when Ada needs porridge for a whole lane, she saves Rue a twist for the bare strip behind her house.",
+      "evidence": "Tie the seed sack with a thick red cord. Leave the knot intact when flour goes down to the inn."
     },
     "tavi": {
       "name": "Tavi",
       "trade": "Ostler",
       "house": "A low cottage inside the wall, across from the stable.",
-      "ties": "Tavi sings the bays through the noise of the apple carts. His sister left him the brush he wears at his belt.",
-      "evidence": "Hang a worn currycomb by the stall. Keep the rider’s shoe identification behind the trail evidence."
+      "ties": "Tavi hardly speaks above a whisper. The carter can tell how nervous the bays are by how many verses Tavi sings them.",
+      "evidence": "Hang the old brush by its loop. His sister wore the handle smooth. Leave the rider’s shoe out of sight."
     },
     "ada": {
       "name": "Ada",
       "trade": "Innkeeper",
       "house": "The little house across the lane from the Copper Bell.",
-      "ties": "Nell helps her keep the pot full. Ada makes room for a neighbour from Swallow Lane without asking for payment.",
-      "evidence": "Leave a spare bowl near the door. When the Old Mill recovers, set a warm loaf on the empty shelf."
+      "ties": "Ada remembers a guest’s breakfast for years. She sets a spare bowl by the door so a late arrival from Swallow Lane can join supper without asking.",
+      "evidence": "Use the same plain crockery as the paying guests. After the Old Mill repair the bread shelf fills again."
     },
     "ivo": {
       "name": "Ivo",
       "trade": "Wharf hand",
       "house": "A cottage on the common between the gate and the quay.",
-      "ties": "While the ferryman is upstream, Ivo keeps an ear on the line. He trusts the water mark before he trusts the alarm.",
-      "evidence": "Set the flood nail above the waterline. A loose end of rope at the piling gives Ivo a knot to check twice."
+      "ties": "Ivo still tells people the river borrowed his boat. He checks each knot twice and saves the best corner of the landing for the fisher.",
+      "evidence": "Loop a short coil of line at the door. Down on the quay the flood nail belongs above the waterline."
     },
     "rue": {
       "name": "Rue",
       "trade": "Mender",
       "house": "A narrow house on Swallow Lane with one bare strip behind it.",
-      "ties": "Rue lets customers pay after harvest. She calls her street Swallow Lane, even when the customers call it Rag Row.",
-      "evidence": "Leave a peg for the sewing frame. At market, a strip of bird embroidery can mark her bench without identifying the torn sleeve."
+      "ties": "Rue takes payment after harvest. She knows every coat on Swallow Lane by the bird inside its cuff and corrects anyone who calls her street Rag Row.",
+      "evidence": "Stretch blue cloth on the sewing frame. Save the particular bird in the torn sleeve for the conversation."
     },
     "garran": {
       "name": "Garran",
       "trade": "Quartermaster",
       "house": "A cottage just east of the barracks.",
-      "ties": "The relief owes him six lamps. He pays for the dogs’ bones himself and crosses them out of the watch accounts.",
-      "evidence": "Leave a candle stub by the steps for the last walker up from the river."
+      "ties": "Garran makes the watch account for every drop of oil and buys the dogs’ bones himself. The last walker up from Ivo’s quay gets a light for free.",
+      "evidence": "Put a stub of candle in a saucer by the steps. Even the wax pooled in the bottom gets used again."
     },
     "baker": {
       "name": "The baker",
       "trade": "Bread and oven space",
       "house": "A cottage on the western approach to Well Market.",
-      "ties": "The baker saves the last heat of the oven for the apple pans from Swallow Lane.",
-      "evidence": "Nest the pans beside the bread board. Give one pan a wire handle repaired by Poll."
+      "ties": "The baker knows how hot the hearth is by the colour of a pinch of flour. The last warmth belongs to the apple pans from Swallow Lane.",
+      "evidence": "Nest two shallow pans by the bread board. Poll put a wire handle on the smaller one."
     },
     "florist": {
       "name": "The flower seller",
       "trade": "Cut flowers",
       "house": "A cottage on the Watch Yard side of the wall.",
-      "ties": "The seller trades the last short stems for a jug of water from the brewer. The jug has to go back before supper.",
-      "evidence": "Stand short flowers in a chipped ale jug. Keep a bucket of longer stems in the shade of the awning."
+      "ties": "The flower seller hates cutting stems to match. All the short ones go into a chipped jug borrowed from the brewer, who wants it back by supper.",
+      "evidence": "Let a few pink heads spill over the jug’s rim. Keep the taller stems in shade at the stall."
     },
     "urchin": {
       "name": "The market child",
       "trade": "Basket errands",
       "house": "A cottage beside the barn on the gate road.",
-      "ties": "The child runs empty baskets back to Nell. The smallest one belongs to the child and goes home at dusk.",
-      "evidence": "Put one low basket with a plaited handle under the larger stack."
+      "ties": "The market child can carry six of Nell’s baskets at once and will walk backwards to prove it. The smallest stays home when it rains.",
+      "evidence": "Tuck a little plaited handle under the stack. The child has woven bright scraps from Rue through the reeds."
     },
     "fisher": {
       "name": "The fisher",
       "trade": "River fish",
       "house": "A Millbank cottage below the wheel.",
-      "ties": "Ivo saves a corner of the landing for the morning catch. The fisher leaves him the first sound length of spare line.",
-      "evidence": "Show a damp creel and an empty one turned over to dry. Leave passengers room to step ashore."
+      "ties": "The fisher can mend a net in the dark and hates wet feet. Ivo gets the first sound length of spare line in exchange for a dry spot to land.",
+      "evidence": "Turn a creel upside down to dry. Wind a scrap of blue line around the rim. Keep the landing clear."
     },
     "carter": {
       "name": "The carter",
       "trade": "Orchard freight",
       "house": "A house near the storm repairs west of the watch.",
-      "ties": "Tavi settles the team. The carter knows how far to pull in at two strokes so Toren’s handcart can pass.",
-      "evidence": "Run paired ruts into the waiting bay. Scatter a little apple straw where the team stands."
+      "ties": "The carter packs each apple stem down and winces at every rut. Two strokes from Orren are enough to pull in for Toren’s cart.",
+      "evidence": "Pack an open apple crate with straw. Where the team waits, let paired wheel marks curve out of the road."
     },
     "laundress": {
       "name": "The laundress",
       "trade": "Washing and linen",
       "house": "A low house one turning south of Swallow Lane.",
-      "ties": "The laundress sets aside torn cuffs for Rue before folding the inn linen. One missing cuff means another walk back.",
-      "evidence": "Stretch a short line inside the yard and leave a separate basket for repairs."
+      "ties": "The laundress pairs torn cuffs with a single peg before passing them to Rue. Once, two guests at the Copper Bell got a good sleeve apiece.",
+      "evidence": "Hang short lengths of linen inside the yard. Tuck a basket for mending underneath."
     },
     "watchman": {
       "name": "The watchman",
       "trade": "Barracks watch",
       "house": "A cottage at the east end of the Watch Yard.",
-      "ties": "Garran counts the lamps at handover. The watchman wipes the soot from each glass before facing the count.",
-      "evidence": "Drape a soot-black rag over a lamp rack by the barracks wall."
+      "ties": "The watchman practises a salute in the reflection of each lamp before handing it to Garran. Six lamps make six chances to get it right.",
+      "evidence": "Leave the cleaning rag over the lamp rack. Soot has turned the cloth black down the middle."
     },
     "stablehand": {
       "name": "The stable hand",
       "trade": "Fodder and tack",
       "house": "A cottage on the far side of the common.",
-      "ties": "The stable hand saves the softer hay for Tavi’s nervous bay and puts the coarse straw under the carter’s apples.",
-      "evidence": "Give the stable two stacks, one green and loose, one bound for the road."
+      "ties": "The stable hand names the horses after the foods they like. Tavi’s shy bay gets the soft hay. The carter gets the rough straw for the apples.",
+      "evidence": "Set a loose green forkful beside a bound golden sheaf. Leave a gap for the stable door."
     },
     "gleaner": {
       "name": "The gleaner",
       "trade": "Harvest work",
       "house": "A cottage on Granary Rise.",
-      "ties": "The gleaner waits for Nell to lift the last sheaf before gathering the fallen ears for home.",
-      "evidence": "Leave a narrow cut strip with a hand basket at the turn of the furrows."
+      "ties": "The gleaner waits for Nell to lift the last sheaf, then takes the smallest ears first. The market child likes to plait the long stalks into handles.",
+      "evidence": "Let wheat ears lean out of a hand basket. Leave a cut strip at the turn of the furrow."
     },
     "student": {
       "name": "The student",
       "trade": "Copying and study",
       "house": "A house on the upper turn of High Lane.",
-      "ties": "Sema makes the student keep every ink test. Only a dry page tells the truth about a stain.",
-      "evidence": "Peg two papers under the study eaves. One is already fading."
+      "ties": "The student wants to leave a mark on the world. Sema insists that the first one should last a winter. Each batch of ink gets the same line of verse.",
+      "evidence": "Peg two sheets side by side under the eaves. The older line has almost vanished."
     },
     "brewer": {
       "name": "The brewer",
       "trade": "Small ale",
       "house": "A townhouse just inside the eastern lanes.",
-      "ties": "Ada returns the empties after supper. The brewer counts a jug still holding flowers against tomorrow’s delivery.",
-      "evidence": "Turn the washed jugs mouth down on a board with one round gap in the row."
+      "ties": "The brewer knows every jug by its chips. Ada returns the empties after supper. One usually comes back smelling of the flower seller’s pinks.",
+      "evidence": "Stand the washed jugs mouth down on a board. Keep a round gap for the one on loan."
     },
     "maren": {
       "name": "Maren",
       "trade": "Herbalist",
       "house": "A Millbank cottage with a spare bed.",
-      "ties": "Toren brings the wounded to her door. Maren still folds a dressing the way the man who treated her mother taught her.",
-      "evidence": "Keep the way to the door clear for a handcart. Lay out paired leaves and folds of linen."
+      "ties": "Maren folds each dressing twice, exactly as her mother’s healer showed her. She can tell by Toren’s knock how many hands to call for.",
+      "evidence": "Lay paired leaves across a fold of white linen. Keep the approach clear for the handcart and its passenger."
     },
     "poll": {
       "name": "Poll",
       "trade": "Tinker and smith",
       "house": "A townhouse on the lane between the well and the forge.",
-      "ties": "Bess brings fuel. Poll holds a place in the queue for Orren even when the ploughshares are piling up.",
-      "evidence": "Leave one bare place by the anvil. A grooved offcut belongs there only after the charcoal arrives."
+      "ties": "Poll tells every customer to wait their turn. All six farmers with ploughshares on his bench know he makes an exception for Orren.",
+      "evidence": "Rest a hammer beside the empty place. Keep the grooved offcut out of sight until Bess’s charcoal arrives."
     },
     "sema": {
       "name": "Sema",
       "trade": "Archive keeper",
       "house": "A cottage beside the loft in Bell Court.",
-      "ties": "Sema wants a stain that survives a season of handling. The student copies the same line in each new batch of ink.",
-      "evidence": "Set a drying board in the light. Preserve the cabinet lock until the correct inkcap reaches Sema."
+      "ties": "Sema sets her best ink in the fiercest sun. The student groans every time a neat line fades. Sema keeps the page as proof.",
+      "evidence": "Angle a drying board into the sun. Keep the cabinet locked until Sema gets the right inkcap."
     },
     "serah": {
       "name": "Serah Rook",
       "trade": "Watch instructor",
       "house": "A room on the barracks side of the yard.",
-      "ties": "The watchkeeper offers a shift. Serah wants to see whether a pupil can stop a cut before the edge touches wood.",
-      "evidence": "Wear a shallow crescent in the dirt at the practice post where a leading foot turns."
+      "ties": "Serah can hear a pupil’s front heel lift from across the yard. She sends recruits to the watchkeeper to learn how to stop a cut clear of the post.",
+      "evidence": "Keep the practice post sound. Scuff a crescent of dirt where the leading foot turns."
     },
     "bess": {
       "name": "Bess Orm",
       "trade": "Charcoal burner",
       "house": "A small house off the eastern market road.",
-      "ties": "Poll needs a dry load. Bess can tell him where a cart lost a sack on Forest Path and how to recognise the bend.",
-      "evidence": "Keep charcoal under cover on the market edge. Let black thumb marks show where the sack is usually lifted."
+      "ties": "Bess can hear damp charcoal by shaking a sack. Poll still makes her tip it out. She gives him the same long look every time.",
+      "evidence": "Shelter the black sacks under cover. A smudge along the seam shows where Bess gets a grip."
     },
     "orren": {
       "name": "Orren Pike",
       "trade": "Bellkeeper",
       "house": "Quarters at the bell loft above the market stairs.",
-      "ties": "Orren watches for Toren’s raised cap. With Poll’s guide fitted, he can sound two strokes before drivers see the cart.",
-      "evidence": "Repeat the gate’s bell emblem at the steps. A slipping rope should sit true in its groove after the repair."
+      "ties": "Orren can pick Toren’s cap out of a market crowd from the loft. His fingers tap the two strokes that used to clear the bend for a patient.",
+      "evidence": "Hang a bell token beside the spare rope. The guide at the loft sits true only after the repair."
     },
     "patient": {
       "name": "Bram",
       "trade": "Letter courier",
       "house": "A guest in Maren’s care. The schedule gives him a temporary doorstep.",
-      "ties": "Toren brings Bram and his satchel together. Let Bram introduce Nella in Ashcourt when he is ready to speak.",
-      "evidence": "Keep the patched letter bag with its owner. Show neither at Maren’s before the journey from the split yew."
+      "ties": "Bram counts his letters before he checks his own bruises. Toren brings him in with his patched bag. Let Bram tell the player about Nella himself.",
+      "evidence": "Keep the letter bag with Bram. Leave the temporary lodging unmarked until he reaches Maren."
     },
     "miller": {
       "name": "The miller",
       "trade": "Grinding grain",
       "house": "The wheel house on Millbank.",
-      "ties": "Nell’s grain has to reach Ada dry. The overflowing return is at the Old Mill upriver. Millbank has its own wheel.",
-      "evidence": "Stand the flour sacks clear of the wet boards. Keep the town wheel turning during the Old Mill trouble."
+      "ties": "The miller keeps time by tapping a rail. One missed beat upriver can leave Ada serving porridge all night. The wheel here on Millbank keeps turning.",
+      "evidence": "Stand flour sacks on a raised board. The faulty return belongs to the Old Mill upriver."
     },
     "quarryman": {
       "name": "The quarryman",
       "trade": "Slate and stone",
       "house": "A cottage beside the laundress on Rag Row.",
-      "ties": "The quarryman needs a legible stamp to settle a load. The assayer has kept the fragments of a spoiled marker.",
-      "evidence": "Stack slate on timber bearers beside the cart lane, with the stamped ends facing the buyer."
+      "ties": "The quarryman stacks each stone with its stamp facing the buyer. He keeps asking the assayer to save the pieces of a spoiled marker.",
+      "evidence": "Rest slate on two timber bearers beside the lane. Keep the stamped ends together."
     },
     "watchkeeper": {
       "name": "The watchkeeper",
       "trade": "Watch shifts and beacon stores",
       "house": "A cottage above the bend in High Lane.",
-      "ties": "Serah sends pupils for a shift. A fresh pane has already gone to the ridge, leaving just one clear spare.",
-      "evidence": "Cradle the spare fireglass in straw. Keep the crate when the pane has gone."
+      "ties": "The watchkeeper shakes every crate before it leaves for the ridge. Serah’s recruits practise packing a cracked tile before they handle fireglass.",
+      "evidence": "Line the crate with straw. Keep it in place even when the last spare pane has gone."
     },
     "toren": {
       "name": "Toren Vale",
       "trade": "Hunter and tracker",
       "house": "A cottage high above the market road.",
-      "ties": "Toren teaches people to read a trail. When Maren needs a patient brought in, he trusts Orren to watch for his cap.",
-      "evidence": "Keep room for a handcart near the market board. Give the driver somewhere to pull aside before the bend."
+      "ties": "Toren makes a game of guessing who walked up the hill from the mud on their boots. When Maren needs him, he keeps his cap ready for Orren.",
+      "evidence": "Leave a pair of muddy boots to dry by the door. Keep the handcart route clear. Show no fresh trail here."
     }
   }
 }
