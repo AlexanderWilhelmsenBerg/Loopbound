@@ -40,6 +40,8 @@ jobs:
             /src/content/journal-authoring.json
             /art-source/hollow/field/*.mjs
             /art-source/hollow/field/bellhollow.json
+            /art-source/hollow/field/bellhollow-life.json
+            /art-source/hollow/field/bellhollow-street.json
             /art-source/hollow/settlements/Bellhollow.png
             /art-source/hollow/field/districts.gd
             /art-source/hollow/field/map-workshop/layout.json

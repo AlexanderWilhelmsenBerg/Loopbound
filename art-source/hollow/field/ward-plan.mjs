@@ -2,6 +2,8 @@
 // Leave the survey path intact even where the painter widens it into a plaza.
 import {buildings,palisade,foundation} from "./joinery.mjs";
 import {terraces} from "./terraces.mjs";
+import {readFileSync} from "node:fs";
+const street=JSON.parse(readFileSync(new URL("bellhollow-street.json",import.meta.url)));
 
 const {abs,sin,cos,round,floor,min,max,hypot,atan2,PI}=Math;
 export const plots=[
@@ -54,6 +56,55 @@ export function checkPlacement(area,stage){
       for(const [,,mid,top,bottom,width] of terraces)
         if(abs(mid-x)<width+reach&&y>top-12&&y<bottom+12)throw Error(kind+" at stair "+[mid,top]);
     }
+  }
+}
+
+// Worn stone and wheel tracks share coordinates with the live plan. These
+// are ground finishes only. Keep the walk, height and foliage channels intact.
+function marketRoad({region,noise,pixels,hex,mix,light,stone},plan){
+  const [,cx,cy]=plan.cart;
+  const ochre=hex("ca884d"), warm=hex("dcb67e"), clay=hex("80482a");
+  region(cx-48,cy+12,126,59,(a,b,n,x,y)=>{
+    const r=hypot(x/117,y/54)+noise(a,b,9)*.11;
+    if(r>1)return;
+    const col=light(ochre,.98+.13*noise(a,b,3)+.11*noise(a,b,13));
+    pixels[n]=mix(pixels[n],col,min(1,(1-r)*5)*.86);
+  });
+  // One set enters the gate, the other describes a wide turn to the right.
+  region(1188,2890,92,131,(a,b,n,x,y)=>{
+    const d=abs(abs(x+sin(y*.034)*4)-16)+noise(a,b,5)*2.6;
+    if(d<6)pixels[n]=mix(pixels[n],d>3?warm:clay,(1-abs(y)/131)*(.4+.19*noise(a,b,4)));
+  });
+  region(cx-87,cy+33,102,78,(a,b,n)=>{
+    const x=a-cx,y=b-cy;
+    if(x>10||x< -162||y>101)return;
+    const t=max(0,-x/154);
+    const d=abs(abs(y-6-82*t**3.4)/(1+t*t)-11)+noise(a,b,4)*2.4;
+    if(d<6)pixels[n]=mix(pixels[n],d>3?warm:clay,min(1,(x+162)/43)*(.34+.17*noise(a,b,5)));
+  });
+  // Two surviving rings of old paving. Alternate glazed blue tiles and
+  // sandstone wedges. Stop the court ring at the head of the stair.
+  for(const [u,v,w,h] of [[1215,2292,97,61],[1160,1975,97,43]]){
+    region(u,v,w+6,h+3,(a,b,n,x,y)=>{
+      const r=hypot(x/w,y/h);
+      if(r<.64||r>1.04)return;
+      const angle=atan2(y/h,x/w)+PI;
+      const q=angle*24/PI;
+      const groove=q%1<.085||r<.71||r>1.01||abs(r-.91)<.018;
+      const stripe=r>.91||r<.76;
+      const base=groove?stone[1]:stripe?stone[4]:floor(q)%2?hex("436967"):hex("b07041");
+      const fleck=noise(a,b,2);
+      pixels[n]=mix(pixels[n],light(base,1+.13*fleck+.16*noise(a,b,6)),.84);
+    });
+  }
+  // Inlaid approach at the stair, with the centre kept open for carts.
+  for(const side of [-1,1]){
+    region(1160+side*59,2146,35,47,(a,b,n,x,y)=>{
+      const d=abs(x-side*(y+43)*.29);
+      if(d>8)return;
+      const edge=d>6||b%11===0;
+      pixels[n]=mix(pixels[n],edge?stone[1]:d<3?hex("77503c"):stone[5],min(.65,(47-y)*.024));
+    });
   }
 }
 
@@ -133,22 +184,29 @@ export function dressWards(ctx){
     }
   }
   // The court stair frames the bell. Colour and detail stay on its shoulders.
-  for(const [x,px,py,lamp] of [[1065,1065,1985,1070],[1255,1279,1988,1264]]){
+  for(const [x,px,py] of [[1065,1065,1985],[1255,1279,1988]]){
     prop("stone-planter",px,py,1.26);
     stage.push(["pennon",x,2037]);
     mark(x,2037,6,5);
-    lantern(lamp,2061);
   }
+  marketRoad(ctx,street);
   paving(1160,1975,63,27,true);
   // The well is an island with an uninterrupted cart lane to its north.
   paving(1215,2292,66,42,true);
   for(const [x,y] of [[1172,2309],[1251,2314]])bloom(x,y,13);
-  for(const [x,y,colour] of [[1026,2161,0],[1267,2162,1],[1367,2160,2],
-      [1030,2317,2],[1255,2460,0],[1450,2297,1]]){
-    paving(x,y,49,22);
-    if(journal)prop(colour===1?"second-stall":"market-stall",x,y,.95);
-    else stage.push(["booth-"+colour,x,y]);
-    mark(x,y-9,41,16);
+  for(const [id,[kind,x,y,owner]] of Object.entries(street)){
+    if(kind.startsWith("booth-")){
+      paving(x,y,49,22);
+      if(journal)prop(kind==="booth-1"?"second-stall":"market-stall",x,y,.95);
+      mark(x,y-9,41,16);
+    }else if(kind==="road-cart"){
+      mark(x,y,41,15);
+      if(journal)prop("market-handcart",x,y,1.5);
+    }else if(kind==="rope-frame"){
+      mark(x,y,23,10);
+      if(journal)prop("stump-wood",x,y,.94);
+    }else throw Error("Unknown street fixture "+id);
+    if(!journal)stage.push([kind,x,y,owner,id]);
   }
 
   // Garden gates face the residential loop. Plant in offset rows, leaving
@@ -249,6 +307,12 @@ export function dressWards(ctx){
   }
   // Small fruit trees in twos and threes, underplanted at their roots.
   // Keep the sightlines to the bell, farm stairs and both gate arches.
+  // Flowering borders sit back from the wagon bay and the bell steps.
+  for(const [x,y,n] of [[1023,2935,26],[1098,2958,13],[1375,2924,24],[1410,2963,17],
+      [995,2015,19],[1025,2027,17],[1297,2015,17],[1381,1999,15],[916,2234,12]]){
+    scrub(x,y,52);
+    roses(x,y+9,n,x%5);
+  }
   const copses=[[892,2455],[1525,2104],[1460,2462],[1431,1871],[1125,1741],
     [573,1750],[1268,2681],[937,2768],[1500,2791],
     [2137,2500],[1940,2684],[1820,2842],[1062,3303],[2112,953],[3046,1125],

@@ -332,7 +332,10 @@ func show_area() -> void:
             var patch := Sprite2D.new()
             add_cover(patch,1)
             patch.texture = art
-            patch.material.set_shader_parameter("ambient_actor",site in workers)
+            # A passing resident goes behind the well roof. Only the playable
+            # party needs translucent foreground art to keep its feet legible.
+            patch.material.set_shader_parameter("ambient_actor",site in workers or
+                (village!=null and site in route.journey.Streets.schedules))
             patch.material.set_shader_parameter("painted_props",route.journey.ground!=null)
             patch.material.set_shader_parameter("surfaces",route.journey.terrain_mask)
             if stage: patch.material.set_shader_parameter("buildings",stage.plate.texture)
@@ -650,6 +653,9 @@ func refresh() -> void:
     lighting.material_pass.set_shader_parameter("marker",marker)
     lighting.update_light(elapsed,Rect2((focus-extent).floor(),extent*2),overview,solar)
     if stage:
+        if village:
+            var day := route.journey.day
+            stage.scenery.trade(day.START+day.minutes,route.journey.facts)
         stage.scenery.recognise_caps(route.journey.learning.fungi)
         stage.cast_shadows(lighting.cast,lighting.sun_strength)
         stage.follow(focus,extent*2,elapsed,lighting.sky.night)

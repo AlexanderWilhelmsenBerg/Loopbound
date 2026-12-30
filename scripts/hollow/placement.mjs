@@ -20,6 +20,10 @@ function contacts([kind, x, y, w, h], paint) {
   if (kind.startsWith("palisade-")) return [rect(w / 2, 6, -3)];
   if (kind.startsWith("booth-")) return [rect(42, 16, -9)];
   switch (kind) {
+    case "rope-frame":
+      return [rect(23, 10)];
+    case "road-cart":
+      return [rect(41, 15)];
     case "wheat":
       return [rect(30, 23)];
     case "wooden-bench":
@@ -103,7 +107,7 @@ const verge =
 const fixed =
   /^(building-|tent-|watchtower|palisade|carters-ledger|pavilion|campfire|gate|banister|outcrop|bay$|grey$|hitch|patch|wash|booth-)/;
 const solid =
-  /^(building-|tent-|palisade|crown|tree-|outcrop|wheat|wooden-bench|rail$|sign$|lantern-post|shipping-crate|oak-barrel|booth-|gate|garden|wash|bay$|grey$|hitch)/;
+  /^(building-|tent-|palisade|crown|tree-|outcrop|wheat|wooden-bench|rail$|sign$|lantern-post|shipping-crate|oak-barrel|booth-|gate|garden|wash|bay$|grey$|hitch|road-cart|rope-frame)/;
 const cargo = /^(shipping-crate|oak-barrel|grain-sack|lantern-post)$/;
 const within = (r, x, y) => Math.abs(x - r.x) <= r.u && Math.abs(y - r.y) <= r.v;
 const touches = (a, b) => Math.abs(a.x - b.x) < a.u + b.u && Math.abs(a.y - b.y) < a.v + b.v;
@@ -198,6 +202,8 @@ function rejectionTests() {
       row.join(" "),
     );
   check(["sign", 45, 51], "in the travel lane");
+  check(["road-cart", 76, 52], "in the travel lane");
+  check(["rope-frame", 170, 153], "blocks doorway");
   check(["wooden-bench", 100, 88], "in the travel lane");
   check(["hedge-crown0", 131, 90, 55, 29], "in the travel lane");
   check(["rail", 198, 165, 88], "blocks doorway");

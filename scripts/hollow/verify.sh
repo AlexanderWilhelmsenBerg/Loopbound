@@ -38,6 +38,8 @@ check sources 'District sources exported:' --headless \
 check paintings 'District paintings, journal maps and atlas verified' --headless \
   --script "$PWD/art-source/hollow/field/districts.gd" -- "$scratch" "$PWD" verify
 echo '- Passed district placement and export checks' >> "$GITHUB_STEP_SUMMARY"
+check streets 'Bellhollow workshop checked' --headless \
+  --script "$PWD/scripts/hollow/bellhollow-editor.gd" -- --check
 
 check motion 'Motion: 8 headings' --headless --script res://verify.gd
 check studio 'Action studio checked' --headless --script res://action_studio/verify.gd

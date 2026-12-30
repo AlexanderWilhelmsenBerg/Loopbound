@@ -400,6 +400,20 @@ func walking_neighbour() -> void:
     resumed.journey.day.spend(1.)
     check(resumed.journey.spot("nell").distance_to(at)>30,"Nell carries on walking")
     var old := store.read_slot(store.slot(store.generation))
+    # Layout 3 predates the wagon bay. A player who saved on grass here
+    # should step aside locally, keeping the same clock and knowledge.
+    var bay_save := old.duplicate(true)
+    var placements: Array = preload("res://field/scenery.gd").plan.fields.village_bellhollow
+    var cart: Array = placements.filter(func(row): return row[0]=="road-cart")
+    check(cart.size()==1,"The market road has one waiting cart")
+    if cart.size()!=1: return
+    bay_save.point = Vector2(cart[0][1],cart[0][2])
+    var by_cart := Route.new()
+    check(store.restore(by_cart,bay_save) and by_cart.point!=bay_save.point and
+        by_cart.point.distance_to(bay_save.point)<64 and by_cart.can_stand(by_cart.point,false),
+        "Continue beside the new cart")
+    check(by_cart.journey.day.minutes==1450.25 and by_cart.journey.facts==resumed.journey.facts,
+        "Shifting off the wagon spends no time and grants no facts")
     old.town_layout=2
     old.point=Vector2(7168,3570)
     old.trail=[Vector3(1058,2345,0)]

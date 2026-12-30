@@ -127,7 +127,12 @@ func town() -> void:
     check(rails==12,"Two handrails on each of six stair flights")
     var plants := await sample(Vector2(975,745),2.)
     var kit := field.village.scenery.meshes
-    for name in ["wooden-bench","sign","wheat","grey","bay","gate","outcrop","booth-0","booth-1","booth-2"]:
+    for trade in ["cloth","fish","flowers","fruit","grain","bread"]:
+        var found := false
+        for key: String in kit:
+            if key.contains("/"+trade+"/") and kit[key].get_aabb().size.z>=3: found=true
+        check(found,"Solid market trade "+trade)
+    for name in ["wooden-bench","sign","wheat","grey","bay","gate","outcrop"]:
         check(kit.has(name) and kit[name].get_aabb().size.z>=3,"Solid geometry for "+name)
     var has_rail := false
     for mesh_name: String in kit:
