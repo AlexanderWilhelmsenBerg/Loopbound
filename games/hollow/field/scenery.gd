@@ -17,6 +17,10 @@ var lamps: Array[Vector2] = []
 var near := Rect2i()
 var props: Array = []
 var kit := Kit.new()
+const Market := preload("res://field/market.gd")
+var market := Market.new()
+var street := {}
+var street_state := {}
 
 func setup(parent: SubViewport,key: String,mask: Texture2D) -> void:
     parent.add_child(root)
@@ -36,10 +40,18 @@ func setup(parent: SubViewport,key: String,mask: Texture2D) -> void:
         materials.append(paint)
     for i in props.size():
         var a: Array = props[i]
+        if a[0] in ["road-cart","rope-frame"] or str(a[0]).begins_with("booth-"):
+            street[i] = a[4]
+            street_state[i] = Market.appearance(a[4],12,false,"open")
         var cell := Vector2i(floori(a[1]/CELL),floori(a[2]/CELL))
         if not cells.has(cell): cells[cell] = []
         cells[cell].append(i)
         if a[0]=="lantern-post": lamps.append(Vector2(a[1]-22,a[2]-32))
+        if a[0]=="gate":
+            for side in [-1,1]: lamps.append(Vector2(a[1]+63*side,a[2]-57))
+        if a[0]=="pennon": lamps.append(Vector2(a[1],a[2]-48))
+        if str(a[0]).begins_with("booth-"):
+            lamps.append(Vector2(a[1]+36,a[2]-35))
 
 func card(kind: String) -> ArrayMesh:
     var rect: Array = plan.atlas[kind]
@@ -63,20 +75,45 @@ func recognise_caps(rank: int) -> void:
         for i in live:
             if props[i][0]==kind: live[i].mesh = meshes[kind]
 
+# The same appearance function is used on clock changes, on re-entry and
+# when a previously culled stall comes back into view. No new save fields.
+var last_hour := -1
+var guide_fixed := false
+var grain_state := ""
+func trade(minutes: float, facts: Dictionary) -> void:
+    var hour := floori(fposmod(minutes,1440.)/60.)
+    var fixed := "bell_done" in facts
+    var grain := "dry" if "mill_done" in facts else ("wet" if "scroll_manaControl_visit" in facts else "open")
+    if hour==last_hour and fixed==guide_fixed and grain==grain_state: return
+    last_hour = hour
+    guide_fixed = fixed
+    grain_state = grain
+    for i in street:
+        var next := Market.appearance(street[i],hour,fixed,grain)
+        if next==street_state[i]: continue
+        street_state[i] = next
+        if live.has(i): live[i].mesh = street_mesh(i)
+
+func street_mesh(i: int) -> ArrayMesh:
+    var a: Array = props[i]
+    var key := "%s/%s/%s" % [a[0],street[i],street_state[i]]
+    if not meshes.has(key): meshes[key] = market.assemble(a,street_state[i])
+    return meshes[key]
+
 func spawn(i: int) -> MeshInstance3D:
     var a: Array = props[i]
     var kind: String = a[0]
     var name := kind+str(a[3])+":"+str(a[4]) if kind in ["rail","banister","pier"] else kind
     if kind=="bollard": name+=str(a[3])
     var upright: bool = plan.atlas.has(kind)
-    if not meshes.has(name):
+    if not street.has(i) and not meshes.has(name):
         if kind in DOCK:
             meshes[name] = Quay.new().assemble(a)
         elif upright: meshes[name] = card(kind)
         elif kind in ["rail","banister"]: meshes[name] = kit.build(kind,a[3],a[4])
         else: meshes[name] = kit.build(kind)
     var node := MeshInstance3D.new()
-    node.mesh = meshes[name]
+    node.mesh = street_mesh(i) if street.has(i) else meshes[name]
     node.material_override = materials[1 if upright else (2 if kind=="wheat" else 0)]
     node.position = Vector3(a[1],0,a[2])
     if kind in DOCK:

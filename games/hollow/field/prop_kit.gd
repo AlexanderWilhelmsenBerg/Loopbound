@@ -309,7 +309,17 @@ func balustrade(span: float,drop: float) -> void:
 
 # The four corner posts sit inside the reserved vendor bay. All counters
 # face the public lane, with baskets under the drip line of the cloth.
-func booth(variant: int) -> void:
+func merchandise(variant: int) -> void:
+    for i in 3:
+        var bin_x := -24.+i*24.
+        for j in 14:
+            var c: int = [0xdf4725,0xffc948,0x80a434][(i+variant)%3]
+            var x := bin_x+rng.randf_range(-8.,8.)
+            var y := 26.+(3. if j>9 else 0.)
+            block(x,y,rng.randf_range(-11.,0.),5,6,5,c)
+        board(bin_x,26,1,23,4,3,3)
+
+func booth(variant: int, closed := false, peak := 79.) -> void:
     var dye: int = [0xb33535,0x246a78,0xd58122][variant]
     var light: int = [0xf15f40,0x46b7aa,0xffbe36][variant]
     for side in [-1,1]:
@@ -319,11 +329,24 @@ func booth(variant: int) -> void:
             block(36*side,5,depth,6,8,6,IRON)
     for height in [6,13,20]: board(0,height,-10,74,7,19,2+height%2)
     board(0,23,-9,80,3,21,4)
+    if closed:
+        # Roll the fabric around the ridge and secure both halves with ties.
+        for i in 9:
+            block(i*10-40,67,-26,10,9,11,dye if i%2==0 else 0xe8cca1)
+        for side in [-1,1]:
+            block(31*side,67,-26,3,11,13,WOOD[1])
+            board(0,62,side*15-14,78,4,5,2)
+            beam(Vector3(side*36,45,0),Vector3(side*21,62,0),4,3,WOOD[3])
+        for i in 5: board(0,28+i*6,0,71,6,3,2+i%2)
+        beam(Vector3(-30,27,3),Vector3(30,55,3),4,2,WOOD[4])
+        block(0,41,5,7,9,2,IRON)
+        block(0,42,7,3,3,1,GOLD)
+        return
     for i in 9:
         var x := -45.+i*10.
         var col: int = dye if i%2==0 else 0xe8cca1
         var lit: int = light if i%2==0 else 0xffedb4
-        var ridge := Vector3(x,79,-24)
+        var ridge := Vector3(x,peak,-24)
         var rim := Vector3(x,63,4)
         var back := Vector3(x,61,-40)
         var w := Vector3(10,0,0)
@@ -331,23 +354,17 @@ func booth(variant: int) -> void:
         face(back,ridge,ridge+w,back+w,col)
         face(rim,rim+w,rim+w-Vector3.UP*5,rim-Vector3.UP*5,col)
         block(x+5,57,4,7,3,1,lit)
-        block(x+5,78,-24,10,2,3,lit)
+        block(x+5,peak-1,-24,10,2,3,lit)
     for side in [-1,1]:
         block(40*side,63,4,3,6,3,GOLD)
-    for i in 3:
-        var bin_x := -24.+i*24.
-        for j in 14:
-            var c: int = [0xdf4725,0xffc948,0x80a434][(i+variant)%3]
-            var x := bin_x+rng.randf_range(-8.,8.)
-            var y := 26.+(3. if j>9 else 0.)
-            block(x,y,rng.randf_range(-11.,0.),5,6,5,c)
-        board(bin_x,26,1,23,4,3,3)
+    merchandise(variant)
     # The awning posts carry the merchandise. Keep the path between
     # shoppers clear and the silhouette inside the canopy footprint.
     for side in [-1,1]:
         var x: float = 34.*side
         var colour: int = [0xf9523c,0xffbd42,0xf6e9b4][(variant+side+3)%3]
-        match (variant+side+3)%3:
+        # Keep the lit post in the same place after the shutters close.
+        match (1 if side==1 else (2 if variant==1 else 0)):
             0: # A plait of drying peppers
                 block(x,46,5,2,21,2,ROPE)
                 for i in 5:
@@ -375,11 +392,19 @@ func build(kind: String,span := 0.,step := 0.) -> ArrayMesh:
         "pennon":
             post(0,53,4)
             board(0,53,0,30,3,4,4)
+            block(0,65,0,13,19,12,IRON)
+            block(0,65,0,14,13,13,0xf88e2b)
+            block(0,65,7,8,12,1,0xffdc67)
+            block(-2,66,8,3,8,1,0xfff5c3)
+            for i in 3: block(0,75+i*3,0,20-i*6,3,17-i*5,0x465162)
+            block(0,84,0,4,4,4,GOLD)
             for i in 16:
                 var h := 35.-absf(i-7.5)*1.5
                 block(i*1.6-12,51.-h*.5,3,1.65,h,1.,0xd69a38 if i==0 or i==15 else 0x225174)
             for i in 9:
-                block(0,43-i*2,4,2+2*(4-abs(i-4)),2,1,0xffcd58)
+                block(0,45-i*1.5,4,8+maxi(0,i-5)*3,1.5,1,GOLD)
+            block(0,47,4,3,3,1,GOLD)
+            block(0,31,4,4,3,1,GOLD)
         "sign","inn","shield","lantern-post": waymark(kind)
         "oak-barrel": barrel()
         "wheat": grain()
@@ -428,6 +453,28 @@ func build(kind: String,span := 0.,step := 0.) -> ArrayMesh:
                 block(0,135-j*2,20,w-4,2,1,0x772638)
             for j in 12: block(0,124-j*1.6,22,12+maxi(0,j-7)*2.6,2,2,GOLD)
             block(0,102,22,4,4,2,GOLD)
+            # Repaired tie beam, brass nails and paired drovers’ lanterns.
+            board(67,124,12,104,11,3,4)
+            for s in [-1,1]:
+                for y in [115,121,127]:
+                    block(s*109,y,15,4,4,2,IRON)
+                    block(s*109,y,17,2,2,1,GOLD)
+                var u: int = 63*s
+                block(u,108,10,2,27,2,IRON)
+                block(u,87,10,14,21,14,IRON)
+                block(u,87,10,15,16,15,0xf68832)
+                block(u,88,18,9,13,1,0xffdc73)
+                block(u-2,89,19,3,8,1,0xfff5bd)
+                block(u,99,10,19,4,18,WOOD[1])
+                block(u,102,10,12,4,12,WOOD[3])
+                for d in [-6,6]: block(u+d,88,18,2,19,2,IRON)
+                # Ivy trained up the pillars only, leaving the centre open.
+                for k in 38:
+                    var x: float = s*(112+8*sin(k*.46)+rng.randf_range(-6,6))
+                    var h := 27+k*2
+                    block(x,h,17,9,6,5,0x234537)
+                    block(x-1,h+3,20,6,4,3,0x608739 if k%2 else 0x86a637)
+                    if k%4==1: block(x,h+3,22,3,3,2,0xffdd86)
         "patch":
             for i in 4:
                 var y := 9+i*8

@@ -1,0 +1,10 @@
+{
+  "cart": ["road-cart",1325.0,2953.0,"carter"],
+  "guide": ["rope-frame",1080.0,1956.0,"orren"],
+  "cloth": ["booth-0",1026.0,2180.0,"rue"],
+  "fish": ["booth-1",1236.0,2188.0,"fisher"],
+  "flowers": ["booth-2",1366.0,2160.0,"florist"],
+  "grain": ["booth-2",1030.0,2317.0,"nell"],
+  "fruit": ["booth-0",1255.0,2460.0,"gleaner"],
+  "bread": ["booth-1",1424.0,2324.0,"baker"]
+}
