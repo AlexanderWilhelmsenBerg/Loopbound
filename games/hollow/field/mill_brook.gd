@@ -17,8 +17,13 @@ func setup(houses: Node3D) -> void:
     wheel.mesh = paddle_wheel()
     wheel.position = HUB
     mill.add_child(wheel)
-    var foot := mill.to_global(Vector3(HUB.x,0,HUB.z))
-    contact = Vector2(foot.x,foot.z)
+    # The mapped splash point is independent of the angle of the facade.
+    contact = Vector2(mill.position.x+HUB.x*mill.scale.x,mill.position.z+HUB.z*mill.scale.z*.64)
+
+func seat_wheel() -> void:
+    # The mill sits above the cut. Hang the wheel below its overhang
+    # with the lowest paddle just immersed, independent of roof pitch.
+    wheel.global_position = Vector3(contact.x,20.*wheel.get_parent_node_3d().scale.y,contact.y)
 
 func paddle_wheel() -> ArrayMesh:
     st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -61,13 +66,16 @@ func follow(scenery: Scenery,bounds: Rect2,t: float) -> void:
         boat.position = Vector3(x,0,y)
         wakes.append(Vector4(x,y,part[3],-part[4]))
 
-func draw(canvas: Node2D,bounds: Rect2) -> void:
+const BellView := preload("res://field/bell_view.gd")
+
+func draw(canvas: Node2D,bounds: Rect2,slope: BellView = null) -> void:
     for wake in wakes:
         for i in 25:
             var u := i/12.-1.
             var age := fposmod(clock*.81+i*.37+wake.x,1.)
             var local := Vector2(u*61.,(1.-u*u)*15.+age*7.).rotated(wake.w)
             var p := Vector2(wake.x,wake.y)+local*wake.z
+            if slope: p = slope.at_height(p,0.)
             canvas.draw_rect(Rect2(p.round(),Vector2(2+i%4,1)),Color(.64,.95,.87,.63*(1.-age)))
     if not bounds.grow(86).has_point(contact): return
     # Each rising blade sheds a short burst. The downstream crests
@@ -77,6 +85,7 @@ func draw(canvas: Node2D,bounds: Rect2) -> void:
         var life := fposmod(beat*.25+i*.757,1.)
         var lateral := sin(i*2.79)*(13.+life*5.)
         var p := contact+Vector2(lateral,3.+life*55.)
+        if slope: p = slope.at_height(p,0.)
         if i%3==0: p.y -= sin(life*PI)*16.
         var glint := Color(.8,.99,.95,.84*(1.-life))
         canvas.draw_rect(Rect2(p.round(),Vector2(2+i%4,1+i%2)),glint)

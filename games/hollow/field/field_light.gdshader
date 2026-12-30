@@ -13,7 +13,7 @@ uniform vec4 street[8];
 uniform bool overview;
 uniform bool spring;
 uniform bool hillside;
-uniform sampler2D village_relief : filter_linear, repeat_disable;
+#include "res://field/bell_view.gdshaderinc"
 uniform vec2 spring_center;
 uniform vec2 water_center;
 uniform float mist = 1.0;
@@ -178,8 +178,9 @@ void fragment() {
     // Keep the player's silhouette, nearby NPCs and quest markers crisp.
     if(hillside && field){
         vec2 extent=4.*vec2(textureSize(village_relief,0));
-        float here=texture(village_relief,(traveller+vec2(0.,22.))/extent).r;
-        float below=texture(village_relief,p/extent).r;
+        float here=hill_lens.z>0. ? hill_lens.w/255. : texture(village_relief,(traveller+vec2(0.,22.))/extent).r;
+        vec2 foot=plan_pixel(p,origin+.5/SCREEN_PIXEL_SIZE);
+        float below=texture(village_relief,foot/extent).r;
         float depth=smoothstep(12.,86.,255.*(here-below));
         float away=smoothstep(54.,132.,min(actors,distance(p,marker)));
         vec3 air=mix(vec3(.49,.68,.79),vec3(.16,.24,.46),sky.x);

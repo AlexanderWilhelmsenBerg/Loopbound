@@ -7,6 +7,7 @@ uniform vec2 corner;
 uniform vec2 cast;
 uniform float night;
 uniform vec2 field_size;
+#include "res://field/bell_view.gdshaderinc"
 uniform bool study = false;
 varying flat float sill;
 varying flat float east;
@@ -22,7 +23,7 @@ void fragment() {
     // A lamp, a tree or the table outside the inn can cross the sill.
     // Water (255) always stays under the mill wheel.
     if (!study) {
-        vec2 p = corner + SCREEN_UV * VIEWPORT_SIZE;
+        vec2 p = plan_pixel(corner+SCREEN_UV*VIEWPORT_SIZE,corner+.5*VIEWPORT_SIZE);
         float front = round(texture(surfaces,p/field_size).g * 255.0);
         if (front > 0.0 && front < 178.0 && floor(p.y)+front > sill+1.0) discard;
     }

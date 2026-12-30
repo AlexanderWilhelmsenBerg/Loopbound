@@ -39,12 +39,13 @@ func sky_and_water() -> void:
         check((sky.night>.9)==(t>180),"Day and night")
         var center := Vector2(sky.reflection.x,sky.reflection.y)
         check(field.route.journey.ground.get_pixelv(center).g>.9,"Reflection hits open water")
-        var local := Vector2i(center-field.lighting.bounds.position)
+        var local := Vector2i(field.slope.at_height(center,0.)-field.lighting.bounds.position)
         field.land.paint.set_shader_parameter("shine",Vector4.ZERO)
         for frame in 3: await RenderingServer.frame_post_draw
         var dark := root.get_texture().get_image()
         check(difference(lit,dark,Rect2i(local-Vector2i(8,8),Vector2i(16,16)))>.23,"Moving disc on the water")
-        check(difference(lit,dark,Rect2i(320,199,28,22))<.005,"No glint on pier")
+        var plank := Vector2i(field.anchor(Vector2(330,3100))-field.lighting.bounds.position)
+        check(difference(lit,dark,Rect2i(plank-Vector2i(14,11),Vector2i(28,22)))<.005,"No glint on pier")
     var morning := field.lighting.cast.x
     await sample(p,85.)
     check(morning*field.lighting.cast.x<0,"Shadow reverses after midday")
@@ -143,7 +144,10 @@ func town() -> void:
                 var foot := rail.to_global(axis*t)
                 var actual := town_view.bounds.position+town_view.lens.unproject_position(foot)
                 var heel: Vector2 = anchor+Vector2(7.*prop[5],prop[3])*t
-                check(actual.distance_to(heel)<.1 and not r.can_stand(actual,false),
+                # Midposts interpolate along the straight timber. Endposts
+                # meet the actual grades sampled at both landings.
+                var expected := field.anchor(heel) if t!=0. else field.slope.at_height(heel,rail.position.y)
+                check(actual.distance_to(expected)<.1 and not r.can_stand(heel,false),
                     "Rendered post stays on solid tread at "+str(heel))
     check(rails==12,"Two handrails on each of six stair flights")
     var plants := await sample(Vector2(975,745),2.)
@@ -189,7 +193,7 @@ func quay() -> void:
                     var edge := Vector2(part[3],part[4])*.5*dir
                     var corner := model.to_global(Vector3(edge.x,0.,edge.y))
                     var projected := town_view.bounds.position+town_view.lens.unproject_position(corner)
-                    check(projected.distance_to(anchor+edge)<.1,"Pier stays on boot plane")
+                    check(projected.distance_to(field.slope.at_height(anchor+edge,4.))<.1,"Pier stays on boot plane")
             elif part[0]=="bollard":
                 check(not r.can_stand(anchor,false),"No walking through timber")
                 if part[3]<30.: continue

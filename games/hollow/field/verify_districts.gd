@@ -254,7 +254,7 @@ func street_life(scene: Node2D) -> void:
     route.arrive(j.spot("rue"),0)
     scene.refresh()
     check(route.near()=="rue" and scene.person_position("rue")==route.point,"Catch Rue in transit")
-    check(scene.foregrounds.rue.position==route.point.round()-Vector2(0,26),"Foreground travels with Rue")
+    check(scene.foregrounds.rue.visible and scene.foregrounds.rue.position==scene.anchor(route.point).round()-Vector2(0,26),"Foreground travels with Rue")
     route.arrive(j.sites.rue,0)
     check(route.near()!="rue","Empty workshop cannot speak")
     j.day.spend(30.)

@@ -8,6 +8,20 @@ Keep the same character scale on both sides of each gate, the 28 residents' walk
 
 The district brush owns the painting, perspective buildings, journal art, feet and collision. Run placement checks, walk the streets and gates, and inspect rendered views from player height before accepting a change.
 
+## Walking camera
+
+[Watch both cameras on the same walk](../../art-previews/hollow/field/camera/climb.mp4) · [Quay steps](../../art-previews/hollow/field/camera/steps.png) · [Bell courtyard](../../art-previews/hollow/field/camera/bell.png) · [High fields](../../art-previews/hollow/field/camera/terrace.png)
+
+The street camera looks down at 52° above horizontal. It eases toward the overhead view at open valley exits and near the limits of the field. [BellView](field/bell_view.gd) gives the terrain and architecture the same perspective. Use `anchor(heel)` when drawing a sprite or its marker and use the plan position for travel, interaction and depth order. Keep the map plates in overview mode. The lighting and occlusion passes use the inverse projection to locate painted features.
+
+To repeat the comparison, run these commands from the repository root with Godot and ffmpeg available. Use three new output directories. The two lossless streams need about 5.4 GB together. The recorder starts once on the pier, drives the field controller at 30 ticks per second and hides the HUD. The encoder checks that every tick has identical coordinates and height in both runs.
+
+```powershell
+godot --path games/hollow --resolution 640x360 --fixed-fps 30 --disable-vsync --script "$PWD/art-source/hollow/field/climb.gd" -- "$PWD/before" --level
+godot --path games/hollow --resolution 640x360 --fixed-fps 30 --disable-vsync --script "$PWD/art-source/hollow/field/climb.gd" -- "$PWD/after"
+node art-source/hollow/field/compare-climb.mjs before after comparison
+```
+
 ## From the quay to the barn
 
 [Watch the field walk](../../art-previews/hollow/field/hillside/bellhollow.mp4) · [Android controls](../../art-previews/hollow/field/hillside/android.png) · [Barnyard on Android](../../art-previews/hollow/field/hillside/barn.png)
@@ -19,7 +33,7 @@ The district brush owns the painting, perspective buildings, journal art, feet a
 
 The river is the zero of the height survey. The tested route starts on the deck at 4 field units, passes Well Market at 81.5, then climbs past Nell at 174 to the threshing yard at 247. These are internal field units. Walk across the grain ridge toward the orchard to feel it dip, or stand above the quay and watch the lower shelf cool in the distance. The editor shows the sampled height beside the local time.
 
-Edit [the grades](../../art-source/hollow/field/terraces.mjs) and [the occupied sills](../../art-source/hollow/field/hillside.mjs) before running the district brush. Packing now writes the same height samples to the survey and workshop. The walking controller, ground mesh, light pass and editorial height readout share that surface. The lighting pass uses height difference for aerial perspective. The camera still registers the boots and buildings in plan coordinates. Leave a dry footpath in front of every detail. Test all six flights and the gap alongside the hanging net.
+Edit [the grades](../../art-source/hollow/field/terraces.mjs) and [the occupied sills](../../art-source/hollow/field/hillside.mjs) before running the district brush. Packing now writes the same height samples to the survey and workshop. The walking controller, ground mesh, light pass and editorial height readout share that surface. The lighting pass uses height difference for aerial perspective. Leave a dry footpath in front of every detail. Test all six flights and the gap alongside the hanging net.
 
 Each scheduled household has one [detail mesh](field/households.gd). Add its household ID, sill offset and recipe together. Check the doorway at home and on returning from work. Keep the satchel hidden until Bram arrives and remove it at reset. The register supplies the author notes. Only existing encounter conditions can give the player knowledge.
 

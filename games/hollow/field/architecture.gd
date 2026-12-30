@@ -1,8 +1,10 @@
 extends Node2D
 ## A perspective window onto the houses, registered to the painted ground.
-## Each house is pitched about its front sill. That line stays exactly
-## DISTANCE from the lens, one world pixel per texel. The eaves come toward
-## the viewer and the back wall recedes, revealing the ends on a pan.
+## The overview uses a fixed distance to every sill. In the street view
+## the lens, sill heights and projected sprites share the terrain frame.
+const BellView := preload("res://field/bell_view.gd")
+var slope: BellView
+var pose := -1.
 const DISTANCE := 660.0
 const DEPTH := .64
 const TILT := -acos(DEPTH)
@@ -23,7 +25,9 @@ var sun := Vector2.ZERO
 var opacity := 0.
 var bounds := Rect2()
 
-func setup(mask: Texture2D,area := "village_bellhollow") -> void:
+func setup(mask: Texture2D,area := "village_bellhollow", camera: BellView = null) -> void:
+    slope = camera
+    scenery.slope = camera
     view.transparent_bg = true
     view.own_world_3d = true
     view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -56,10 +60,19 @@ func setup(mask: Texture2D,area := "village_bellhollow") -> void:
             corners[point.round()] = true
         shadow_points.append(PackedVector3Array(corners.keys()))
         house.position.z *= DEPTH
-        house.rotate_x(TILT)
+        if slope:
+            house.position.y = slope.map.elevation_at(Vector2(house.position.x,house.position.z))
+    brook.setup(houses)
+    pose_houses()
+
+func pose_houses() -> void:
+    pose = slope.strength if slope else 0.
+    flues.clear()
+    for house: MeshInstance3D in houses.get_children():
+        house.rotation.x = TILT+BellView.PROP_TILT*pose
         for cap in scenery.plan.flues.get(house.name.get_slice("_",0),[]):
             flues.append(house.to_global(Vector3(cap[0],cap[1],cap[2])))
-    brook.setup(houses)
+    if slope: brook.seat_wheel()
 
 # Project the actual chimney openings after the lens moves. Individual fires
 # burn at different rates, but share the wind coming up from Mill Quay.
@@ -85,7 +98,11 @@ func follow(focus: Vector2, size: Vector2, t := 0., night := 0.) -> void:
         lens.set_perspective(rad_to_deg(2*atan(size.y*.5/DISTANCE)),10.,DISTANCE+400.)
     bounds = Rect2((focus-size*.5).floor(),size)
     var center := bounds.get_center()
-    lens.position = Vector3(center.x,DISTANCE,center.y)
+    if slope:
+        slope.aim(lens,size.y)
+        slope.bind(paint)
+        if pose!=slope.strength: pose_houses()
+    else: lens.position = Vector3(center.x,DISTANCE,center.y)
     plate.position = bounds.position
     scenery.follow(bounds,t,sun,night)
     if not houses: return
@@ -116,7 +133,7 @@ func behind(feet: Vector2) -> bool:
     return roof or scenery.behind(feet)
 
 func _draw() -> void:
-    if houses: brook.draw(self,bounds)
+    if houses: brook.draw(self,bounds,slope)
     if opacity<=.001: return
     scenery.shadows(self,bounds,sun,opacity)
     # Project the actual ridges, gables and chimney caps onto the street.
@@ -127,7 +144,8 @@ func _draw() -> void:
         if not bounds.grow(box.size.y).intersects(Rect2(corner,size)): continue
         var points := PackedVector2Array()
         for p in shadow_points[i]:
-            points.append(Vector2(p.x,p.z)+sun*p.y)
+            var cast := Vector2(p.x,p.z)+sun*p.y
+            points.append(slope.project(cast) if slope else cast)
         var outline := Geometry2D.convex_hull(points)
         outline.resize(outline.size()-1) # The hull repeats the first vertex.
         draw_colored_polygon(outline,Color(.075,.07,.16,opacity))

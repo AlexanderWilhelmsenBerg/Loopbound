@@ -12,11 +12,14 @@ static func present(row: Array, facts: Dictionary) -> bool:
     if row.size()>3 and row[3] in facts: return false
     return row.size()<5 or row[4] in facts
 
-static func paint(canvas: Node2D, journey: RefCounted, sky: Node2D, taking := "") -> void:
+const BellView := preload("res://field/bell_view.gd")
+
+static func paint(canvas: Node2D, journey: RefCounted, sky: Node2D, taking := "", slope: BellView = null) -> void:
     var view: Rect2 = sky.bounds.grow(62)
     for row in rows.get(journey.area,[]):
         if row[0]==taking: continue
         var at := Vector2(row[1],row[2])
+        if slope: at = slope.project(at).round()
         if not view.has_point(at): continue
         if journey.area==journey.HOLLOW:
             if row[0] in ["gills","cap"]:
