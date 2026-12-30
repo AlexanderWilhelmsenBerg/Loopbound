@@ -9,6 +9,7 @@ uniform float clock;
 uniform vec2 cast;
 uniform float night;
 uniform bool cutout;
+#include "res://field/bell_view.gdshaderinc"
 uniform bool wheat;
 uniform bool quay;
 varying flat float heel;
@@ -38,10 +39,10 @@ void vertex() {
         // A shallow camera-facing tilt limits foreshortening on painted art.
         vec4 pos=MODEL_MATRIX*vec4(VERTEX,1.);
         height=heel-pos.z;
-        pos.y+=clamp((heel-CAMERA_POSITION_WORLD.z)*.15,-50.,50.);
+        if(hill_lens.z==0.) pos.y+=clamp((heel-CAMERA_POSITION_WORLD.z)*.15,-50.,50.);
         vec4 clip=PROJECTION_MATRIX*VIEW_MATRIX*pos;
         vec4 root=PROJECTION_MATRIX*VIEW_MATRIX*vec4(field.x,pos.y,heel,1.);
-        clip.xy*=root.w/660.;
+        if(hill_lens.z==0.) clip.xy*=root.w/660.;
         POSITION=clip;
     } else {
         if(quay && UV2.x>1.5) {
@@ -52,12 +53,12 @@ void vertex() {
         vec4 eye=MODELVIEW_MATRIX*vec4(VERTEX,1.);
         // The pier sits below separately pitched cargo and shoreline props.
         // Bias only depth so all boards stay registered to the walking plane.
-        if(quay) eye.xyz*=1.10;
+        if(quay) eye.xyz*=hill_lens.z>0. ? 1.02 : 1.10;
         POSITION=PROJECTION_MATRIX*eye;
     }
 }
 void fragment(){
-    vec2 p=corner+SCREEN_UV*VIEWPORT_SIZE;
+    vec2 p=plan_pixel(corner+SCREEN_UV*VIEWPORT_SIZE,corner+.5*VIEWPORT_SIZE);
     float front=round(texture(surfaces,p/field_size).g*255.);
     if(masked && front>0. && front<178. && floor(p.y)+front>heel+2.) discard;
     vec3 pigment=COLOR.rgb;

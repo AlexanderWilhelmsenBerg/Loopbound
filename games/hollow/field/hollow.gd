@@ -15,6 +15,9 @@ const TREE_SHADER := preload("res://field/tree.gdshader")
 const FieldLight := preload("res://field/field_light.gd")
 const Architecture := preload("res://field/architecture.gd")
 var guard_turn := preload("res://field/guard_turn.gd").sheet()
+const BellView := preload("res://field/bell_view.gd")
+var tilt_village := true
+var slope: BellView
 var village: Architecture
 var stage: Architecture
 const VILLAGERS := preload("res://field/residents/villagers.png")
@@ -255,8 +258,15 @@ func add_cover(patch: Sprite2D, order: int) -> void:
     patch.z_index = order
     add_child(patch)
 
+func anchor(at: Vector2) -> Vector2:
+    return slope.project(at) if slope else at
+
 func place_cover(patch: Sprite2D, heels: Vector2) -> void:
-    patch.position = heels.round()-Vector2(0,26)
+    if slope:
+        slope.bind(patch.material)
+        patch.material.set_shader_parameter("field_center",slope.center)
+        patch.material.set_shader_parameter("field_span",lighting.bounds.size)
+    patch.position = anchor(heels).round()-Vector2(0,26)
     patch.region_rect = Rect2(heels.round()-Vector2(33,59),Vector2(66,66))
     patch.material.set_shader_parameter("heels",roundf(heels.y))
     patch.material.set_shader_parameter("behind_roof",stage!=null and stage.behind(heels))
@@ -286,6 +296,7 @@ func show_area() -> void:
     var key := route.journey.area
     var home := route.in_hollow()
     active_area = key
+    slope = BellView.new(route.journey) if tilted() else null
     street_walks = load("res://field/residents/walks.png") if key==Route.Journey.Streets.TOWN else null
     performance.writing = 0.0
     if stage:
@@ -297,7 +308,7 @@ func show_area() -> void:
         stage = Architecture.new()
         stage.z_index = -1
         add_child(stage)
-        stage.setup(route.journey.terrain_mask,key)
+        stage.setup(route.journey.terrain_mask,key,slope)
         if key=="village_bellhollow": village = stage
         cover.material.set_shader_parameter("buildings",stage.plate.texture)
     workers.clear()
@@ -316,6 +327,8 @@ func show_area() -> void:
     lighting.district = key
     lighting.material_pass.set_shader_parameter("village_relief",route.journey.height_texture if village else null)
     lighting.material_pass.set_shader_parameter("hillside",village!=null)
+    cover.material.set_shader_parameter("hill_lens",Vector4.ZERO)
+    cover.material.set_shader_parameter("village_relief",null)
     cover.visible = stage!=null
     cover.material.set_shader_parameter("painted_props",route.journey.ground!=null)
     cover.texture = null
@@ -372,7 +385,7 @@ func place_follower() -> void:
             break
 
 func companion(at: Vector2, texture: Texture2D, src: Rect2, pivot: Vector2, canvas: Node2D = self) -> void:
-    var feet := at.round()
+    var feet := anchor(at).round()
     canvas.draw_set_transform(feet,0,Vector2(1,.33))
     canvas.draw_circle(Vector2.ZERO,14,Color("17132796"))
     canvas.draw_set_transform(Vector2.ZERO)
@@ -499,7 +512,7 @@ func roadside(canvas: Node2D, front: bool) -> void:
 func neighbour_stride(at: Vector2,row: int,pose: Dictionary,canvas: Node2D) -> void:
     var beat: float = pose.frame*PI*.25
     var lift := roundf(2.*absf(sin(beat)))
-    var feet := at.round()
+    var feet := anchor(at).round()
     var src := Rect2((int(pose.frame/2.)%4)*64,row*64,64,64)
     var pivot := Vector2(32,56+lift)
     lighting.cast_shadows(canvas,feet,feet,NEIGHBOURS,src,pivot)
@@ -530,7 +543,7 @@ func draw_people(front: bool) -> void:
     for site in visible_sites:
         var at := person_position(site)
         if (at.y>route.point.y)!=front: continue
-        if not overview and not lighting.bounds.grow(66).has_point(at): continue
+        if not overview and not lighting.bounds.grow(140 if slope else 66).has_point(at): continue
         if village and site in book.streets.poses and book.streets.poses[site].heading>=0:
             var pose: Dictionary = book.streets.poses[site]
             if site in NEIGHBOUR_ROW:
@@ -591,7 +604,7 @@ func draw_leads() -> void:
         var gate: Vector2 = book.roads_home[area]
         if not lighting.bounds.grow(60).has_point(gate) or not book.open_trail(gate): continue
         # Keep the road sign above a hero standing directly on the exit.
-        var center := gate.round()-Vector2(0,61)
+        var center := anchor(gate).round()-Vector2(0,61)
         var edge := Color("211626")
         var brass := Color("f4ce79")
         draw_circle(center,13,edge)
@@ -610,10 +623,13 @@ func draw_leads() -> void:
         if route.in_hollow() and Route.in_court(p) and not Route.in_court(route.point):
             continue
         var height := 65 if site in ["vane","wren"] or site in RESIDENTS else (82 if site in PEOPLE else 35)
-        glint(p-Vector2(0,height))
+        glint(anchor(p)-Vector2(0,height))
+
+func tilted() -> bool:
+    return tilt_village and not overview and route.journey.area=="village_bellhollow"
 
 func refresh() -> void:
-    if route.journey.area!=active_area:
+    if route.journey.area!=active_area or tilted()!=(slope!=null):
         show_area()
     var p := route.projected().round()
     var crossing := route.gate!=null and route.performing()
@@ -631,10 +647,11 @@ func refresh() -> void:
     performance.update(route,projected_follower(),route.has_partner())
     var size := Route.SIZE if route.in_hollow() else route.journey.extent
     var edge := extent.min(size*.5)
+    if slope: edge = slope.margin(extent,p)
     var focus := (p-Vector2(0,30)).clamp(edge, size-edge).round()
     if not overview and active_area in Route.Journey.Vale.plan.footprints:
         if Route.Journey.Vale.unlocked(route.journey) or Route.Journey.Vale.pursuit(route.journey):
-            focus=Verge.framing(route.journey,(p-Vector2(0,30)).round(),extent)
+            focus=Verge.framing(route.journey,(p-Vector2(0,30)).round(),edge)
     if story.page>=0: focus = p-Vector2(16,19)
     if crossing:
         var progress := smoothstep(route.gate.crossing_time(0),route.gate.duration(),route.action_time)
@@ -648,17 +665,22 @@ func refresh() -> void:
     combat.queue_redraw()
     avatar.visible = not combat.visible
     camera.position = focus
+    var bounds := Rect2((focus-extent).floor(),extent*2)
+    if slope:
+        slope.frame(bounds,p)
+        for lead in performance.leads:
+            if lead.visible: lead.position = anchor(lead.position).round()
     lighting.fire = route.fire_position()
     lighting.zoom = zoom
     lighting.flash = route.gate.flare(route.action_time) if crossing else 0.0
     var solar := elapsed if demo or start_at_camp else route.journey.day.minutes/4.
-    lighting.material_pass.set_shader_parameter("traveller",p-Vector2(0,22))
+    lighting.material_pass.set_shader_parameter("traveller",anchor(p)-Vector2(0,22))
     var goal := route.journey.target()
     var marker := Vector2(-9000,-9000)
     if not goal.is_empty() and route.journey.aim_area(goal)==active_area:
-        marker = route.journey.spot(goal.site)-Vector2(0,30)
+        marker = anchor(route.journey.spot(goal.site))-Vector2(0,30)
     lighting.material_pass.set_shader_parameter("marker",marker)
-    lighting.update_light(elapsed,Rect2((focus-extent).floor(),extent*2),overview,solar)
+    lighting.update_light(elapsed,bounds,overview,solar,slope)
     if stage:
         if village:
             var day := route.journey.day
@@ -676,26 +698,27 @@ func refresh() -> void:
         place_cover(cover,p)
         for site in foregrounds:
             var patch: Sprite2D = foregrounds[site]
-            patch.visible = visible_person(site)
+            patch.visible = visible_person(site) and (not slope or bounds.grow(220).has_point(person_position(site)))
             if patch.visible:
                 var at := person_position(site)
                 patch.z_index = 5 if at.y>p.y and site!="wren" else 1
                 place_cover(patch,at)
     if route.in_hollow():
         route.clearings.bind_ground(route.journey,land.paint)
-    land.follow(lighting.bounds,elapsed,lighting.sky)
+    land.follow(lighting.bounds,elapsed,lighting.sky,slope)
     verge.follow(route.journey,lighting.bounds,overview,elapsed)
-    lighting.material_pass.set_shader_parameter("water_center",Vector2(land.mirror.x,land.mirror.y))
+    var reflection := Vector2(land.mirror.x,land.mirror.y)
+    lighting.material_pass.set_shader_parameter("water_center",slope.at_height(reflection,0.) if slope else reflection)
     spray.update_spring(elapsed,lighting.bounds,route.in_hollow(),not overview and zoom==1.,land.rings)
     birds.update(active_area,elapsed,lighting.bounds,lighting.cast,lighting.sky.night)
-    avatar.position = p
+    avatar.position = anchor(p).round()
     # A second traversable plane runs behind the bridge. Only the deck,
     # not the upper rails, falls behind the actor on the high route.
     var below := not route.upper and absf(p.x-2500)<106 and absf(p.y-1384)<86
     var second := projected_follower()
     var waiting := active_area=="orchard_row" and "raid" not in route.discoveries
     partner.visible = not combat.visible and (waiting or route.has_partner())
-    lighting.material_pass.set_shader_parameter("partner",second-Vector2(0,22) if partner.visible else Vector2(-9000,-9000))
+    lighting.material_pass.set_shader_parameter("partner",anchor(second)-Vector2(0,22) if partner.visible else Vector2(-9000,-9000))
     var beneath := partner.visible and not wren_upper and absf(second.x-2500)<106 and absf(second.y-1384)<86
     deck.z_index = 1
     var show_under := (below and absf(p.y-1384)<47) or (beneath and absf(second.y-1384)<47)
@@ -1143,7 +1166,7 @@ func _draw() -> void:
                 var p := Vector2.from_angle(i*TAU/32.)*Vector2(radius,radius*.5)
                 draw_rect(Rect2(center+p.round(),Vector2(2,2)),color)
     roadside(self,false)
-    Props.paint(self,route.journey,lighting,"amulet" if route.ritual()=="search_hollow" else "")
+    Props.paint(self,route.journey,lighting,"amulet" if route.ritual()=="search_hollow" else "",slope)
     if story.page<0 and not overview and not route.gate and not route.duel and route.ritual()=="":
         draw_leads()
     if not route.in_hollow():

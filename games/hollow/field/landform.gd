@@ -3,6 +3,8 @@ extends Sprite2D
 ## plan coordinates for pathfinding and for the two storeys of the trestle.
 const RANGE := 2340.
 const STEP := 12.
+const BellView := preload("res://field/bell_view.gd")
+var inclined := false
 var view := SubViewport.new()
 var lens := Camera3D.new()
 var tile := MeshInstance3D.new()
@@ -84,17 +86,25 @@ func ford_step(actor: int,at: Vector2,ground: Image,t: float) -> void:
                 ripple(p,t,.85)
                 return
 
-func follow(bounds: Rect2,t: float,sky: RefCounted) -> void:
-    if Vector2i(bounds.size)!=view.size:
+func follow(bounds: Rect2,t: float,sky: RefCounted, slope: BellView = null) -> void:
+    var step := 6. if slope else STEP
+    if Vector2i(bounds.size)!=view.size or inclined!=(slope!=null):
+        inclined = slope!=null
+        paint.set_shader_parameter("inclined",inclined)
+        tile.extra_cull_margin = 300. if inclined else 110.
+        lens.rotation.x = -PI/2
         view.size = Vector2i(bounds.size)
         lens.set_perspective(rad_to_deg(2*atan(bounds.size.y*.5/RANGE)),10.,RANGE+190.)
-        grid.size = ((bounds.size+Vector2(132,132))/STEP).ceil()*STEP
-        grid.subdivide_width = roundi(grid.size.x/STEP)-1
-        grid.subdivide_depth = roundi(grid.size.y/STEP)-1
+        # The far edge widens and can look down onto lower streets.
+        var window := bounds.size*Vector2(1.5,1.8)+Vector2(156,270) if inclined else bounds.size+Vector2(132,132)
+        grid.size = (window/step).ceil()*step
+        grid.subdivide_width = roundi(grid.size.x/step)-1
+        grid.subdivide_depth = roundi(grid.size.y/step)-1
     var p := bounds.get_center()
     position = bounds.position
-    lens.position = Vector3(p.x,RANGE,p.y)
-    tile.position = Vector3(snappedf(p.x,STEP),0,snappedf(p.y,STEP))
+    if slope: slope.aim(lens,bounds.size.y)
+    else: lens.position = Vector3(p.x,RANGE,p.y)
+    tile.position = Vector3(snappedf(p.x,step),0,snappedf(p.y,step))
     paint.set_shader_parameter("clock",t)
     rivers.follow(paint,bounds,t,rings)
     mirror = rivers.mirror(sky)

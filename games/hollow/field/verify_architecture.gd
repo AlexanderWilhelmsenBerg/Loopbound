@@ -52,8 +52,34 @@ func run() -> void:
     r.arrive(Vector2(534,1779),2)
     field.refresh()
     var town := field.village
+    check(field.slope!=null and field.land.inclined,"Street view follows the hillside")
+    for point in [Vector2(301,3100),Vector2(602,2950),Vector2(1160,2050),Vector2(907,1117),Vector2(732,640),Vector2(565,490)]:
+        r.arrive(point,0)
+        field.refresh()
+        var frame := field.lighting.bounds
+        var ground := field.land.lens
+        check(ground.transform.is_equal_approx(town.lens.transform) and is_equal_approx(ground.fov,town.lens.fov),
+            "Ground and architecture use one camera at "+str(point))
+        var heel := Vector3(point.x,r.journey.elevation_at(point),point.y)
+        var projected := frame.position+ground.unproject_position(heel)
+        check(field.avatar.position.distance_to(projected)<.72 and field.cover.position==field.avatar.position-Vector2(0,26),
+            "Hero and occlusion patch stay on the same tread")
+        var lift := ground.unproject_position(heel)-ground.unproject_position(heel+Vector3.UP*50.)
+        check(lift.y>29.,"Fifty units of elevation visibly lift the road")
+    # Preview mode has no open Vale roads to relax the edge clamp.
+    for edge in [Vector2(131,2226),Vector2(1110,111),Vector2(3247,1400),Vector2(1298,3395),Vector2(1298,3550),Vector2(1780,3500)]:
+        check(r.can_stand(edge,false),"Reachable edge at "+str(edge))
+        r.arrive(edge,0)
+        field.refresh()
+        var viewport := field.lighting.bounds
+        check(viewport.encloses(Rect2(field.avatar.position-Vector2(16,56),Vector2(32,60))),
+            "Head and boots remain visible at "+str(edge))
+    r.arrive(Vector2(534,1779),2)
+    field.refresh()
     check(town.flues.size()>40,"Perspective chimney anchors")
     check(town.brook.contact.distance_to(Vector2(345,2315))<1.,"Wheel reaches the millstream")
+    var hub := town.brook.wheel
+    check(absf(hub.global_position.y-20.*hub.global_basis.y.length())<1.,"Paddles dip into the brook")
     town.follow(Vector2(380,2320),Vector2(640,360),1.)
     check(absf(town.brook.wheel.rotation.x+.94)<.01,"Blades travel downstream")
     town.follow(Vector2(350,3200),Vector2(640,360),1.)
@@ -79,17 +105,19 @@ func run() -> void:
         for frame in 3: await RenderingServer.frame_post_draw
         var sill := town.lens.unproject_position(cottage.global_position)
         var rear := town.lens.unproject_position(cottage.to_global(Vector3(0,0,-58)))
-        check((town.bounds.position+sill).distance_to(Vector2(712,1724))<.2,"Sill stays anchored")
+        check((town.bounds.position+sill).distance_to(field.anchor(Vector2(712,1724)))<.2,"Sill stays anchored")
         var offset := rear.x-sill.x
         var side := signi(x-712)
-        check(absf(offset)<1 if side==0 else side*offset>18,"Left, front and right in turn")
+        # A 58 px return wall recedes by about 51 px at the new angle.
+        check(absf(offset)<1 if side==0 else side*offset>10,"Left, front and right in turn")
         var image := town.view.get_texture().get_image()
         check(image.get_pixelv(Vector2i(sill)-Vector2i(0,20)).a>.9,"Facade visible in the building pass")
         check(image.get_pixelv(Vector2i(sill)+Vector2i(0,19)).a<.1,"Street stays transparent")
     r.arrive(Vector2(1770,2362),0)
     field.refresh()
     check(not town.behind(r.point) and not town.behind(field.person_position("poll")),"Unobstructed forge conversation")
-    check(town.hearth.distance_to(Vector2(1766,2274))<6,"Forge lamp follows the firebox")
+    var fire := field.anchor(Vector2(1770,2305))+Vector2(-4,-34)
+    check(town.hearth.distance_to(fire)<3,"Forge lamp follows the firebox")
     r.arrive(Vector2(1768,2225),0)
     field.refresh()
     check(town.behind(r.point) and field.cover.material.get_shader_parameter("behind_roof"),"Roof covers Kestrel from the rear")
@@ -111,5 +139,8 @@ func run() -> void:
     r.travel("village_bellhollow")
     field.refresh()
     check(field.village!=null and field.village.houses.get_child_count()==62,"Re-enter Bellhollow")
+    field.overview = true
+    field.refresh()
+    check(field.slope==null and not field.land.inclined and field.anchor(r.point)==r.point,"Map plates use plan coordinates")
     print("Bellhollow perspective checks, failures: ",errors)
     quit(1 if errors else 0)

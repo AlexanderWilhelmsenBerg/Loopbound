@@ -1,6 +1,7 @@
 uniform sampler2D terrain : source_color, filter_nearest, repeat_disable;
 uniform vec2 size_px;
 uniform bool bellhollow;
+uniform bool inclined;
 uniform bool sculpted;
 uniform sampler2D relief : filter_linear, repeat_disable;
 uniform float rise;
@@ -26,7 +27,7 @@ void vertex() {
     if(textureLod(surfaces,p/size_px,0.).g>.87) h=bellhollow ? 0. : ((sculpted ? 22. : 0.)-14.*rise);
     #endif
     // Use the full grade for light and a shallow perspective for heel registration.
-    VERTEX.y=(h-hill(CAMERA_POSITION_WORLD.xz))*(bellhollow ? .55 : 1.);
+    VERTEX.y=inclined ? h : (h-hill(CAMERA_POSITION_WORLD.xz))*(bellhollow ? .55 : 1.);
     ground=vec3(p.x,h,p.y);
     // Interpolate the broad grade across the terrain triangles. Avoid a
     // diagonal facet across each grid cell as the sun climbs.

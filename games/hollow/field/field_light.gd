@@ -42,9 +42,16 @@ func _ready() -> void:
     layer.add_child(overlay)
     lights.resize(SOURCES.size())
 
-func update_light(t: float, view: Rect2, overview: bool, sky_time := -1.) -> void:
+const BellView := preload("res://field/bell_view.gd")
+
+func update_light(t: float, view: Rect2, overview: bool, sky_time := -1., slope: BellView = null) -> void:
     bounds = view
     sky.sample(t if sky_time<0 else sky_time,view,district=="wizard_tower_inner")
+    if slope:
+        sky.reflection.x += slope.sky_offset
+        slope.bind(material_pass)
+    else:
+        material_pass.set_shader_parameter("hill_lens",Vector4.ZERO)
     cast = sky.shadow
     sun_strength = sky.strength*(.91+.09*cos(t*.53))
     material_pass.set_shader_parameter("sky",Vector3(sky.night,sky.dusk,cast.x))
@@ -54,7 +61,8 @@ func update_light(t: float, view: Rect2, overview: bool, sky_time := -1.) -> voi
         var n := 0
         for lamp in lanterns:
             if not view.grow(92).has_point(lamp): continue
-            street[n] = Vector4(lamp.x,lamp.y,94.,(.55*sky.dusk+sky.night)*(.98+.06*sin(t*7.+lamp.x)))
+            var at := slope.project(lamp) if slope else lamp
+            street[n] = Vector4(at.x,at.y,94.,(.55*sky.dusk+sky.night)*(.98+.06*sin(t*7.+lamp.x)))
             n+=1
             if n==street.size(): break
     material_pass.set_shader_parameter("street",street)
@@ -70,6 +78,10 @@ func update_light(t: float, view: Rect2, overview: bool, sky_time := -1.) -> voi
             if district=="village_bellhollow" and i==0:
                 lamp.x = hearth.x
                 lamp.y = hearth.y-7
+            elif slope and lamp.w>0.:
+                var at := slope.project(Vector2(lamp.x,lamp.y))
+                lamp.x = at.x
+                lamp.y = at.y
             lamp.w *= 1.+.14*sin(t*6.2+i)+.07*cos(t*11.4+i)
             lights[i] = lamp
             continue

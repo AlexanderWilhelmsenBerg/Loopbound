@@ -1,6 +1,9 @@
 extends RefCounted
 ## Only stage props within a margin of the camera. Keep the immutable heel
 ## list indexed by district and cell, and reuse geometry between instances.
+const BellView := preload("res://field/bell_view.gd")
+var slope: BellView
+var pose := 0.
 const Quay := preload("res://field/quay.gd")
 const Households := preload("res://field/households.gd")
 const DETAILS := ["doorstep","stook","reed-basket","fish-rail","net","hollyhock"]
@@ -125,20 +128,29 @@ func spawn(i: int) -> MeshInstance3D:
     var node := MeshInstance3D.new()
     node.mesh = street_mesh(i) if street.has(i) else meshes[name]
     node.material_override = materials[1 if upright else (2 if kind=="wheat" else 0)]
+    place(node,a)
+    if i==patient_index: node.visible = arrived
+    root.add_child(node)
+    return node
+
+func place(node: MeshInstance3D,a: Array) -> void:
+    var kind: String = a[0]
+    node.basis = Basis.IDENTITY
     node.position = Vector3(a[1],0,a[2])
+    if slope: node.position.y = slope.map.elevation_at(Vector2(a[1],a[2]))
     if kind in DOCK:
         node.material_override = materials[3]
         # Shear the upright axis while keeping the entire deck on the
         # registered ground plane. A pan must never slide a board off a boot.
-        node.basis = Basis(Vector3.RIGHT,Vector3(0,.42,-.84),Vector3.BACK)
+        node.basis = Basis(Vector3.RIGHT,BellView.POST if slope else Vector3(0,.42,-.84),Vector3.BACK)
         if kind=="skiff":
-            node.basis = Basis(Vector3.RIGHT,Vector3(0,.62,-.76),Vector3.BACK)*Basis(Vector3.UP,a[4])
+            node.basis = Basis(Vector3.RIGHT,BellView.POST if slope else Vector3(0,.62,-.76),Vector3.BACK)*Basis(Vector3.UP,a[4])
             node.scale *= a[3]
-    elif upright:
-        node.rotation.x = -1.42
+    elif plan.atlas.has(kind):
+        node.rotation.x = -PI/2+pose*BellView.PITCH if slope else -1.42
         node.scale = Vector3(-a[3] if a[6] else a[3],a[4],1.)
     else:
-        node.rotation.x = -acos(.64)
+        node.rotation.x = -acos(.64)+pose*BellView.PROP_TILT
         if kind=="banister":
             # Project each post foot onto the same plane as its painted step.
             # The ordinary pitch puts the far end behind the map, so a pan
@@ -147,19 +159,29 @@ func spawn(i: int) -> MeshInstance3D:
             var axis := Kit.stair_axis(a[3],a[4])
             var frame := node.basis
             frame.x.x = a[5]
-            frame.z.y = -frame.y.y*axis.y/axis.z
+            if slope:
+                # Fit the rail to both physical landings, including its taper.
+                var mid := Vector2(a[1],a[2])
+                var span := Vector2(7.*a[5],a[3])
+                var top := slope.map.elevation_at(mid-span*.5)
+                var bottom := slope.map.elevation_at(mid+span*.5)
+                node.position.y = (top+bottom)*.5
+                frame.z = (Vector3(span.x,bottom-top,span.y)-frame.x*axis.x-frame.y*axis.y)/axis.z
+            else:
+                frame.z.y = -frame.y.y*axis.y/axis.z
             node.basis = frame
         if kind=="outcrop":
             node.scale = Vector3(a[3]/64.,a[4]/48.,1.)
             if int(a[2])%2: node.scale.x *= -1
         if kind=="grey": node.scale.x = -1
         if kind=="wooden-bench": node.rotate_object_local(Vector3.UP,.20 if a[1]<1800 else -.23)
-    if i==patient_index: node.visible = arrived
-    root.add_child(node)
-    return node
 
 func follow(bounds: Rect2,t: float,direction: Vector2,night: float) -> void:
+    if slope and slope.strength!=pose:
+        pose = slope.strength
+        for i in live: place(live[i],props[i])
     for paint in materials:
+        if slope: slope.bind(paint)
         paint.set_shader_parameter("clock",t)
         paint.set_shader_parameter("cast",direction)
         paint.set_shader_parameter("night",night)
@@ -197,11 +219,16 @@ func shadows(canvas: Node2D,bounds: Rect2,sun: Vector2,opacity: float) -> void:
         var p := Vector2(a[1],a[2])
         if not live[i].visible or not bounds.grow(185).has_point(p): continue
         var kind: String = a[0]
+        if slope: p = slope.at_height(p,live[i].position.y)
         if kind=="pier":
             var size := Vector2(a[3],a[4])
             if size.x>size.y:
                 var south := p+Vector2(-size.x*.5,size.y*.5)
                 var end := south+Vector2(size.x,0)
+                if slope:
+                    var dock := Vector2(a[1],a[2])
+                    south = slope.at_height(dock+Vector2(-size.x,size.y)*.5,live[i].position.y)
+                    end = slope.at_height(dock+size*.5,live[i].position.y)
                 var drop := Vector2(0,24)+sun*12.
                 canvas.draw_colored_polygon(PackedVector2Array([south,end,end+drop,south+drop]),Color(.042,.073,.12,.41))
         elif kind=="bollard":
@@ -220,8 +247,13 @@ func shadows(canvas: Node2D,bounds: Rect2,sun: Vector2,opacity: float) -> void:
         elif kind=="banister":
             var delta := Vector2(7.*a[5],a[3])*.5
             var v := sun*29.
-            canvas.draw_line(p-delta+v,p+delta+v,tint,5.)
-            for end in [p-delta,p+delta]: canvas.draw_line(end,end+v,tint,7.)
+            var first := p-delta
+            var last := p+delta
+            if slope:
+                first = slope.project(Vector2(a[1],a[2])-delta)
+                last = slope.project(Vector2(a[1],a[2])+delta)
+            canvas.draw_line(first+v,last+v,tint,5.)
+            for end in [first,last]: canvas.draw_line(end,end+v,tint,7.)
         elif kind!="wheat":
             var box: AABB = live[i].get_aabb()
             if kind=="outcrop": box.size *= live[i].scale.abs()
