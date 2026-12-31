@@ -21,6 +21,8 @@ These rules govern new stories and places in the Godot JRPG. The [story contract
 
 If two paths climb the same bank side by side, explain why both survive. A former road might end at a washed-out bridge. If neither the terrain, local history nor daily traffic explains the split, merge the routes or change the ground. [Check the approaches in play](asset-placement.md#check-the-approaches).
 
+**Leave a clue where a traveller can act on it.** At the edge of a concealed trail, show the first few prints or dropped pieces of cargo on reachable ground. Let Focus call attention to them. After discovery the sign should continue along walkable ground to its source. Keep required errands on public paths. A learned cut can save distance, or a side trail can reveal a quiet resource worth returning to. Test the return trip with each trail open on its own.
+
 ## First field pass
 
 Story (10) owns the dialogue and reveal order. Gameplay (20) owns time and persistence. Design (30) owns readable local cues. Implementation (40, cross-lane) keeps the field state authoritative. Review (50) checks routes, saves, cues and both roles. This pass uses existing districts, the existing 48-hour deadline and current spell and skill rules.

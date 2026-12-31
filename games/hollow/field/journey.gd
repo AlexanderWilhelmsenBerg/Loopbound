@@ -98,6 +98,11 @@ func restore_binding(previous: RefCounted) -> void:
         if record.id in facts: logbook.append(record.duplicate())
     tracked = "rescue"
 
+static func painted_extent(key: String) -> Vector2:
+    if not areas[key].has("survey_size"): return MAP_SIZE
+    var dims: Array = areas[key].survey_size
+    return Vector2(dims[0],dims[1])*3.
+
 static func location(key: String, pos: Array) -> Vector2:
     if key==Vale.ID: return Vale.at(pos)
     return Vector2(pos[0],pos[1]) * (1 if key==HOLLOW or areas[key].has("size") else 3)
@@ -173,7 +178,7 @@ func enter(key: String) -> Vector2:
         guide = valley_guide
         guide.goal = Vector2.INF
         return Vale.gate("forest_path")
-    extent = MAP_SIZE
+    extent = painted_extent(key)
     if areas[key].has("size"):
         terrain_mask = load("res://field/places/"+key+"-mask.png")
         ground = terrain_mask.get_image()
@@ -188,9 +193,13 @@ func enter(key: String) -> Vector2:
         guide.moving_goals = key==Streets.TOWN
         return location(key,areas[key].spawn)
     if areas[key].has("walkable"):
-        floor_mask = Footing.bake(key,areas[key],Vector2i(extent))
-        guide.build(floor_mask,5)
+        refresh_paths()
     return location(key,areas[key].spawn)
+
+# Both the controller and the compass must use the same discovered cuts.
+func refresh_paths() -> void:
+    floor_mask = Footing.bake(area,areas[area],Vector2i(extent),learning.memory)
+    guide.build(floor_mask,5)
 
 func elevation_at(heel: Vector2) -> float:
     if not heights: return 0.
@@ -206,12 +215,15 @@ func elevation_at(heel: Vector2) -> float:
 func district(p: Vector2) -> String:
     if area==Vale.ID: return Vale.district(p)
     if area=="forest_path":
-        if p.y>468 and p.x<426: return "Wagon Bend"
-        if p.x<425 and p.y<315: return "Alder Shelf"
-        if p.x>735 and p.y>335: return "Yew Hollow"
-        if p.y<228 and p.x>850: return "Cutters’ Road"
-        if p.y<220 and p.x>620: return "The Stone Pass"
-        if p.x>544 and p.y>264: return "Underbank"
+        if p.y>1170: return "Fern Run"
+        if p.y>907 and p.x<711: return "Wagon Bend"
+        if p.x<745 and p.y<506 and "deer_slot" in learning.memory: return "Birch Glade"
+        if p.x<630 and p.y<906: return "Alder Shelf"
+        if p.x>1510 and p.y>630: return "Yew Hollow"
+        if p.y<622 and p.x>1500: return "Seven Winters Coppice"
+        if p.y<393 and p.x>930: return "The Stone Pass"
+        if p.y<653 and p.x>1240 and "kiln_cut" in learning.memory: return "Burners’ Cut"
+        if p.y>835 and p.x>840: return "Underbank"
         return "Forest Path"
     if area=="orchard_row":
         if p.y>1000 and p.x<1440: return "Orchard Row"
@@ -411,6 +423,11 @@ func offers(for_map := false) -> Dictionary:
         result[step.site] = Life.outcome(self,step)
     for site in areas[area].get("observations",{}):
         var place: Dictionary = areas[area].observations[site]
+        var key: String = place.get("key",site)
+        if key in areas[area].get("hidden_paths",{}):
+            var path: Dictionary = areas[area].hidden_paths[key]
+            if for_map or learning.knows(key,facts) or learning.score("tracking",facts)<path.rank: continue
+        if for_map and place.get("local",false): continue
         if area==HOLLOW and site in areas[HOLLOW].trails and tracking()<areas[HOLLOW].trails[site].rank:
             continue
         if area==HOLLOW and site in areas[HOLLOW].print_order:
@@ -448,6 +465,9 @@ func train_blade() -> bool:
 
 func witness(id: String, heading: String, note: String) -> void:
     learning.witness(id,self)
+    if id in areas[area].get("hidden_paths",{}):
+        learning.memory[id] = true
+        refresh_paths()
     if not facts.has(id):
         if id=="screening": learning.memory.survey_seen = true
         if id=="shift": train_blade()

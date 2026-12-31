@@ -286,12 +286,21 @@ func roads() -> void:
             check(linked and j.regions.get(via)!=id,"Return road matches an outward journey to "+id)
         if area.has("size") or id==j.HOLLOW: continue
         check(not area.get("walkable",[]).is_empty(),"Missing open ground in "+id)
-        for row in area.walkable+area.solids:
+        var outlines: Array = area.walkable+area.solids
+        for key in area.get("hidden_paths",{}):
+            var trail: Dictionary = area.hidden_paths[key]
+            outlines.append_array(trail.walk)
+            check(trail.rank>0 and not trail.walk.is_empty(),"Tracking discovery for "+key)
+            check(trail.line.size()>=4 and trail.line.size()%2==0,"Trail line for "+key)
+            check(not trail.mouths.is_empty() and trail.screen.size()==2*trail.mouths.size(),"One screen per entrance for "+key)
+            for mouth in trail.mouths:
+                check(area.sites.has(mouth) and area.get("observations",{}).has(mouth) and area.observations[mouth].get("key",mouth)==key,"Entrance to "+key)
+        for row in outlines:
             var points := PackedVector2Array()
             check(row.size()>=6 and row.size()%2==0,"Coordinate pairs in "+id)
             for i in range(0,row.size()-1,2):
                 var p := Vector2(row[i],row[i+1])
-                check(p==p.clamp(Vector2.ZERO,j.MAP_SIZE/3.),"Outline within "+id)
+                check(p==p.clamp(Vector2.ZERO,j.painted_extent(id)/3.),"Outline within "+id)
                 points.append(p)
             check(not Geometry2D.triangulate_polygon(points).is_empty(),"Invalid outline in "+id+" at "+str(points[0]))
 

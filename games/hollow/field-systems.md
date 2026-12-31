@@ -12,6 +12,10 @@ Agent 40 owns the cross-lane update. Agent 50 checks saves, touch lessons, first
 
 On Forest Path the walking surface follows the painted bends. After Bess’s lead, wheel ruts point to the handcart and an injured courier’s trail leads to the split yew. Let the hero find him by exploration too. Reading signs never heals Bram. Keep the dressing, transport and follow-up with Maren. Use separate reachable study points for mushrooms under sheltered roots. Test the road and the clues with both leads.
 
+Forest Path has two optional discoveries. Tracking uses the displayed score including practice. At 2, spend five minutes reading paired prints below the dry stone wall to find Birch Glade. At 3, spend seven minutes reading charcoal chips at the bend or opening the hurdle from the upper road. Both ends lead into the same Burners’ Cut. Focus can show signs and a rank requirement before the hero can follow them. Neither entrance starts as a journal marker. The hero remembers the way across loops. The four mushroom beds share the existing Mycology allowance. The animals here flee into cover and do not start hunts.
+
+Old Forest Path saves resume beside the closest former landmark or their active search. Current saves rebuild paths from learned signs before restoring a position inside a hidden area. The old road to the Hollow remains available.
+
 ### Practice budget
 
 Both leads begin untrained. Use the following fees as base prices. An exercise costs twice its base at zero score, one and a half times the base rounded up at one, and the base from two on. The Skills panel quotes the current price before practice. Reuse the earned score, including old saves. The clock and the daily credit limits stay fixed.

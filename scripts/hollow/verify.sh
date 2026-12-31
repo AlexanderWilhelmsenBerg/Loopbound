@@ -40,6 +40,8 @@ check paintings 'District paintings, journal maps and atlas verified' --headless
   --script "$PWD/art-source/hollow/field/districts.gd" -- "$scratch" "$PWD" verify
 echo '- Passed district placement and export checks' >> "$GITHUB_STEP_SUMMARY"
 check forest-walk 'at yew' --headless --script "$PWD/art-source/hollow/field/forest-path.gd" -- "$scratch/forest-walk" --walk
+check forest-glade 'at windfall_caps' --headless --script "$PWD/art-source/hollow/field/forest-path.gd" -- "$scratch/forest-glade" --hidden
+check forest-cut 'at cut_stool' --headless --script "$PWD/art-source/hollow/field/forest-path.gd" -- "$scratch/forest-cut" --cut
 check streets 'Bellhollow workshop checked' --headless \
   --script "$PWD/scripts/hollow/bellhollow-editor.gd" -- --check
 

@@ -54,7 +54,7 @@ func store_game(r: Route, scene: String, partner: Vector2, deck: bool, direction
         "skills":collect(j.learning,SKILLS),"body":collect(j.day,BODY),
         "clasp":j.clasp,"facts":j.facts,"visited":j.visited,"tracked":j.tracked,
         "exchanges":j.exchanges,"logbook":j.logbook,"area":j.area,
-        "town_layout":3,"vale_scale":Route.Vale.SCALE,"point":r.point,"heading":r.heading,"upper":r.upper,
+        "town_layout":3,"forest_layout":2,"vale_scale":Route.Vale.SCALE,"point":r.point,"heading":r.heading,"upper":r.upper,
         "partner":partner if r.has_partner() else Vector2.INF,"deck":deck,
         "facing":direction,"trail":steps if r.has_partner() else [],
         "scene":scene,"action":r.action,"elapsed":r.action_time,
@@ -215,8 +215,20 @@ func restore(r: Route, data: Dictionary) -> bool:
     r.travel(data.area)
     var feet: Vector2 = data.point
     var old_town: bool = j.area==j.Streets.TOWN and data.get("town_layout",1)!=3
-    if old_town:
+    var old_forest: bool = j.area=="forest_path" and data.get("forest_layout",1)!=2
+    if old_town or old_forest:
         feet = r.point if pending.is_empty() else j.spot(pending.site)
+    if old_forest and pending.is_empty():
+        # Keep an explorer beside the same landmark on the enlarged survey.
+        var former := {"cart":Vector2(330,516),"roots":Vector2(315,267),"alder":Vector2(357,258),
+            "ridge":Vector2(498,300),"patrol":Vector2(672,198),"village":Vector2(789,30),
+            "camp":Vector2(1044,153),"yew":Vector2(804,420),"ring":Vector2(873,198)}
+        var best: float = data.point.distance_to(Vector2(114,609))
+        for id in former:
+            var distance: float = data.point.distance_to(former[id])
+            if distance<best:
+                feet = j.spot(id)
+                best = distance
     if j.area==j.Vale.ID:
         var scale = data.get("vale_scale",4)
         if scale not in [4,j.Vale.SCALE]: return false
@@ -252,7 +264,7 @@ func restore(r: Route, data: Dictionary) -> bool:
         if data.cast: r.pending.note = r.pending.crossing.cast_note
     # Old follower samples refer to the previous boot mask. Rebuild the
     # party at the new entry rather than leading it through new scenery.
-    var regroup: bool = old_town or j.area==j.Vale.ID and (data.get("vale_scale",4)!=j.Vale.SCALE or entry!=data.point)
+    var regroup: bool = old_town or old_forest or j.area==j.Vale.ID and (data.get("vale_scale",4)!=j.Vale.SCALE or entry!=data.point)
     companion = Vector2.INF if regroup else data.partner
     upper = false if regroup else data.deck
     facing = clampi(data.get("facing",3),0,7)

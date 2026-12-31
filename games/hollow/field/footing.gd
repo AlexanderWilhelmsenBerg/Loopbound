@@ -3,9 +3,12 @@ extends RefCounted
 ## walkable shelves once per arrival. Roads are still used for placement.
 const Grove := preload("res://field/woodland.gd")
 
-static func bake(key: String, area: Dictionary, size: Vector2i) -> Image:
+static func bake(key: String, area: Dictionary, size: Vector2i, memory := {}) -> Image:
     var result := Image.create(size.x,size.y,false,Image.FORMAT_R8)
     for row in area.walkable: paint(result,row,Color.WHITE)
+    for id in area.get("hidden_paths",{}):
+        if id in memory:
+            for row in area.hidden_paths[id].walk: paint(result,row,Color.WHITE)
     for row in area.solids: paint(result,row,Color.BLACK)
     for tree in Grove.COPPICE.get(key,[]):
         result.fill_rect(Rect2i(tree[0]-15,tree[1]-9,31,19),Color.BLACK)

@@ -1,26 +1,24 @@
 extends SceneTree
-## Offline height survey. One sample covers four field pixels. Use the same
-## 360 by 240 plan coordinates as areas.json and sample at texel centres.
+## One height sample per four field pixels. Use the same 720 by 480
+## coordinates as the survey, then resolve each sample at its centre.
 const OUTPUT := "res://field/workshop/forest_path-relief.png"
-const SIZE := Vector2i(270,180)
-
-static func bluff(x: float,y: float) -> float:
-    # The old wagon bend crosses the contour at the west end of the
-    # outcrop. The lower path follows the foot of the exposed roots.
-    var rim := 77.+5.*sin((x-175.)*.029)+2.*cos((x-165.)*.085)
-    var rock := smoothstep(157.,202.,x)*(1.-smoothstep(275.,316.,x))
-    return 20.*rock*(1.-smoothstep(rim-6.,rim+10.,y))
+const SIZE := Vector2i(540,360)
 
 static func height(x: float,y: float) -> float:
-    var z := 23.+.285*(232.-y)+.056*x
-    # The verge rises to the alder shelf, then falls away below the yew.
-    z += 13.*exp(-Vector2((x-87.)/56.,(y-73.)/38.).length_squared())
-    z -= 12.*smoothstep(216.,308.,x)*smoothstep(92.,145.,y)
-    z += 3.*sin(.036*x+.014*y)+2.*cos(.047*y-.018*x)
-    z += bluff(x,y)
-    # Reinforced outer edge of the lower switchback and the cart cut.
-    z -= 10.*smoothstep(124.,137.,x)*(1.-smoothstep(146.,169.,x))*smoothstep(127.,146.,y)
-    z += 15.*(1.-smoothstep(87.,114.,x))*(1.-smoothstep(123.,158.,y))
+    var z := 24.+.23*(406.-y)+.018*x
+    z += 3.*sin(.027*x+.011*y)+2.5*cos(.036*y-.009*x)
+    # The loaded wagon turns twice across the hill. Bring the upper shoulder
+    # down to meet the verge where the cart has pulled off the road.
+    var rim := 307.-.32*(x-244.)
+    var shelf := smoothstep(216.,300.,x)*(1.-smoothstep(429.,496.,x))
+    z += 26.*shelf*(1.-smoothstep(rim-8.,rim+16.,y))
+    # The root ledge west of the upper bend overlooks the steel-grey outcrop.
+    z += 18.*smoothstep(205.,262.,x)*(1.-smoothstep(308.,363.,x))*(1.-smoothstep(181.,227.,y))
+    z += 11.*exp(-Vector2((x-136.)/70.,(y-82.)/65.).length_squared())
+    # A rock spur breaks the wind in the glade. The far edge dips steeply
+    # into a dry gorge beyond the yew. Both edges stay off the walking line.
+    z -= 24.*smoothstep(540.,661.,x)*smoothstep(286.,352.,y)
+    z += 9.*smoothstep(481.,578.,x)*(1.-smoothstep(100.,150.,y))
     return z
 
 func _initialize() -> void:
