@@ -266,6 +266,8 @@ func centered(pos: Vector2, msg: String, color := PAPER, font_size := 13) -> voi
     text_at(pos-Vector2(width/2,0),msg,color,font_size)
 
 func location() -> String:
+    if Route.Trail.ENTRY in route.journey.facts:
+        return Route.Trail.name_of(route.journey.facts[Route.Trail.ENTRY].map)
     if Route.East.ENTRY in route.journey.facts:
         return Route.East.wards[route.journey.facts[Route.East.ENTRY].ward].name
     if route.journey.area==Route.Journey.Vale.ID:

@@ -77,6 +77,7 @@ var deck := Crossing.new()
 var rail := Crossing.new()
 var avatar := Node2D.new()
 var hud := HUD.new()
+var woods := preload("res://field/greenroads/view.gd").new()
 var city := preload("res://field/east/city.gd").new()
 var exercises := preload("res://field/practice/exercises.gd").new()
 const Story := preload("res://field/story/interlude.gd")
@@ -174,6 +175,18 @@ func _ready() -> void:
             city.close()
             resume_field()
         checkpoint())
+    city.timber_road.connect(enter_woods)
+    layer.add_child(woods)
+    woods.hide()
+    woods.changed.connect(func():
+        if route.journey.day.ending!="": end_loop()
+        elif not woods.trip.visiting:
+            woods.close()
+            if Route.East.ENTRY in route.journey.facts:
+                city.show()
+                city.queue_redraw()
+            else: resume_field()
+        checkpoint())
     layer.add_child(story)
     story.hide()
     story.picked.connect(start_new_game)
@@ -226,7 +239,17 @@ func continue_game() -> void:
     else:
         resume_field()
         if Route.East.ENTRY in route.journey.facts: enter_city()
-        else: exercises.resume()
+        if Route.Trail.ENTRY in route.journey.facts: enter_woods()
+        elif not city.visible: exercises.resume()
+
+func enter_woods() -> void:
+    if woods.open(route.journey,hud.touch):
+        city.hide()
+        hud.hide()
+        hud.stick=Vector2.ZERO
+        hud.finger=-1
+    elif route.journey.day.ending!="": end_loop()
+    checkpoint()
 
 func enter_city() -> void:
     if city.open(route.journey,hud.touch):
@@ -255,6 +278,7 @@ func _notification(what: int) -> void:
     if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT]:
         hud.finger = -1
         hud.stick = Vector2.ZERO
+        woods.release_stick()
         city.release_stick()
         checkpoint()
 
@@ -906,6 +930,9 @@ func advance_field(dt: float) -> void:
     j.learning.notice = maxf(0.,j.learning.notice-dt)
     if not still:
         elapsed += dt
+    if woods.visible:
+        woods.tick(dt)
+        return
     if city.visible:
         city.tick(dt)
         return
@@ -970,6 +997,7 @@ func stop_for_alarm() -> void:
     performance.writing=0.
 
 func end_loop() -> void:
+    woods.close()
     city.close()
     exercises.hide()
     story.hide()
@@ -1019,6 +1047,9 @@ func interact() -> void:
     performance.writing = 0.0
     if hud.advancing(route.near()):
         hud.next_reply()
+        return
+    if route.near()==Route.Trail.ENTRY:
+        enter_woods()
         return
     if route.near()==Route.East.ENTRY:
         enter_city()
@@ -1086,6 +1117,9 @@ func show_note(note: String, site := "") -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
     if suspended or (unfocused and playing) or demo: return
+    if woods.visible:
+        woods.handle(event)
+        return
     if city.visible:
         city.handle(event)
         return
@@ -1316,6 +1350,10 @@ func _draw() -> void:
                 var p := Vector2.from_angle(i*TAU/32.)*Vector2(radius,radius*.5)
                 draw_rect(Rect2(center+p.round(),Vector2(2,2)),color)
     roadside(self,false)
+    if route.journey.area=="forest_path" and route.journey.bound():
+        var sign:=Route.Trail.GATE+Vector2(0,-24)
+        woods.art.signpost(self,sign,"Alderwood")
+        glint(sign-Vector2(0,63))
     var window := lighting.bounds.grow(120 if slope else 32)
     if story.page<0 and not route.duel:
         wildwood.draw(self,route.journey,window,elapsed,lighting.sky.night)

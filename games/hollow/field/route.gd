@@ -583,6 +583,7 @@ func site_available(id: String) -> bool:
         return true
     return journey.available("rescue") and journey.current("rescue").get("site")==id
 
+const Trail := preload("res://field/greenroads/trail.gd")
 const East := preload("res://field/east/expedition.gd")
 
 func near() -> String:
@@ -605,6 +606,7 @@ func near() -> String:
     if not closest.is_empty(): return closest
     for area in journey.roads_home:
         if point.distance_to(journey.roads_home[area])<SITE_REACH: return "road/"+area
+    if journey.area=="forest_path" and journey.bound() and point.distance_to(Trail.GATE)<SITE_REACH: return Trail.ENTRY
     if not in_hollow(): return Teachers.nearby(journey,point)
     if Lessons.ready(journey) and point.distance_to(Lessons.MOUTH)<44.: return "hazel"
     if not journey.visited.is_empty():
@@ -621,6 +623,7 @@ func near() -> String:
     return ""
 
 func verb(id: String) -> String:
+    if id==Trail.ENTRY: return "Enter Alderwood"
     if id==East.ENTRY: return "Act II   ·   Road to Aether Gate"
     if id.begins_with(Teachers.PREFIX): return "Talk to "+Teachers.book.people[id.trim_prefix(Teachers.PREFIX)].name
     if not id.begins_with("road/") and first_trip(journey.offers().get(id,{})): return "Walk to "+journey.areas[journey.offers()[id].to].name
@@ -719,6 +722,7 @@ func complete_step(step: Dictionary) -> String:
     return step.note
 
 func price(site: String) -> int:
+    if site==Trail.ENTRY: return Trail.ENTRY_TIME
     if site==East.ENTRY: return East.PRICE
     if site.begins_with(Teachers.PREFIX): return 0
     if first_trip(journey.offers().get(site,{})): return 0
