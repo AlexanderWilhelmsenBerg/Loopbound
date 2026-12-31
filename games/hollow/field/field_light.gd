@@ -57,7 +57,11 @@ func update_light(t: float, view: Rect2, overview: bool, sky_time := -1., slope:
     material_pass.set_shader_parameter("sky",Vector3(sky.night,sky.dusk,cast.x))
     var street := PackedVector4Array()
     street.resize(8)
-    if sky.night+sky.dusk>.01:
+    if district=="wizard_tower_inner":
+        var sconces := [Vector2(351,77),Vector2(729,77),Vector2(61,248),Vector2(1018,248),Vector2(96,547),Vector2(981,547)]
+        for i in sconces.size():
+            street[i]=Vector4(sconces[i].x,sconces[i].y,169.,1.05+.10*sin(t*5.3+i*7.))
+    elif sky.night+sky.dusk>.01:
         var n := 0
         for lamp in lanterns:
             if not view.grow(92).has_point(lamp): continue

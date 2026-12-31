@@ -222,6 +222,13 @@ func maps() -> void:
     for area in j.areas:
         r.travel(area)
         if j.floor_mask and area!=j.Vale.ID: check_floor(r)
+        if area in ["witch_clearing","wizard_tower_outer"]:
+            var key: String = j.areas[area].hidden_paths.keys()[0]
+            j.learning.memory[key] = true
+            j.refresh_paths()
+            check_floor(r)
+            j.learning.memory.erase(key)
+            j.refresh_paths()
         if not r.in_hollow():
             var source: String = "res://field/places/"+area+(".png" if area in ["wizard_tower_inner",j.Vale.ID] else ".webp")
             check(ResourceLoader.exists(source),"Missing terrain "+area)

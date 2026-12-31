@@ -111,6 +111,23 @@ The nine small painted areas use the same 360 × 240 coordinates for sites, road
 
 Run `verify_authoring.gd` to check polygon and road references. Run `verify_journey.gd` for the flood from each entry, quarry movement in both directions, the Places button and every return journey. `verify_world.gd` also checks open water on illustrated maps. `verify_autosave.gd` covers continuing from the former scale position and a legal upper shelf. Check the exit from the yard and the distant edges of the map with both touch and keyboard controls.
 
+### Trade routes and field evidence
+
+Use [traces.json](field/traces.json) for recurring marks. Each row has a material or print in `kind` and a flat `line` of x,y pairs using the same units as that area's sites. The Vale uses survey units multiplied by 12. The Hollow and painted districts with a `size` use field pixels. The nine smaller painted plans, including Forest Path, multiply survey coordinates by three. Project each footfall after placement. Check both wheels at corners.
+
+Choose the restriction that fits the evidence. `need` checks a current-loop fact, `gate` checks a visible Vale destination, `trail` checks a discovered Hollow route, and `focus` requires active Focus. They combine. Keep marks from disclosing an unknown route during the orchard chase. Use [field details](field/field_details.gd) and [waterworks](field/waterworks.gd) for moving props. Read their state from existing facts so repair, release and rescue reset with the world.
+
+Use a unique local observation with a visible time cost for optional stops. Keep the mouth on open ground and give each approach to one hidden path the same memory key. In [woodland.gd](field/woodland.gd), add a root to the coppice, its bed to the verge, a matching study entry and a discovery key in `NEEDS` if concealed. A locked bed should offer no interaction even if the hero stands within reach on the other side of the bush.
+
+At the Orchard Road ford, `roads` follows the walkable tops of the stones. `ford_bed` records the underlying painted crossing and shares its width and endpoints. Adjust intermediate footsteps on the road line to keep the painted banks and the seeded tree placement stable.
+
+The build runs [verify_traces.gd](field/verify_traces.gd) at one-pixel intervals along public road lines in the orchard and painted fields, along evidence lines and along the two new hidden trails. [The tour](../../art-source/hollow/field/living-paths.gd) uses controller input and real interactions to reach both beds. The clips stage separate quest states with the HUD hidden. To capture the same views, start in the repository root with an empty output folder outside the project and 1.6 GB for the temporary recording.
+
+```powershell
+godot --path games/hollow --resolution 640x360 --fixed-fps 30 --audio-driver Dummy --disable-vsync --script "$PWD/art-source/hollow/field/living-paths.gd" -- "$PWD/../field-tour"
+node art-source/hollow/field/living-paths.mjs "$PWD/../field-tour"
+```
+
 ### Forest Path
 
 [The pass in Godot](../../art-previews/hollow/field/forest-path/pass.png) · [Alder Shelf](../../art-previews/hollow/field/forest-path/alder.png) · [Birch Glade](../../art-previews/hollow/field/forest-path/glade.png) · [The woodcutters’ yard](../../art-previews/hollow/field/forest-path/stool.png) · [Watch the courier and deer trails](../../art-previews/hollow/field/forest-path/tracking.mp4)

@@ -16,6 +16,8 @@ Forest Path has two optional discoveries. Tracking uses the displayed score incl
 
 Old Forest Path saves resume beside the closest former landmark or their active search. Current saves rebuild paths from learned signs before restoring a position inside a hidden area. The old road to the Hollow remains available.
 
+The bent rushes behind the witch’s dipping basin take four minutes at Tracking 2. Wet treads below the tower cistern take five at Tracking 3, from either end. The opened ground returns after a rewind and is restored before positioning a continued save. Each path has a study bed, and a third grows by the Charcoal Ring. They share the same skill limits as Forest Path. A learned route never grants a gate key, completed trial or rescued companion.
+
 ### Practice budget
 
 Both leads begin untrained. Use the following fees as base prices. An exercise costs twice its base at zero score, one and a half times the base rounded up at one, and the base from two on. The Skills panel quotes the current price before practice. Reuse the earned score, including old saves. The clock and the daily credit limits stay fixed.

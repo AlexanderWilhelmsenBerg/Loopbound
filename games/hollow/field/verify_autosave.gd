@@ -696,7 +696,30 @@ func valley_continue() -> void:
     for i in 2:
         if FileAccess.file_exists(store.slot(i)): DirAccess.remove_absolute(store.slot(i))
 
+func remembered_work_paths() -> void:
+    var store := Save.new(prefix+"-field-trails")
+    for row in [["witch_clearing","rush_gap",Vector2(123,57)],["wizard_tower_outer","pail_top",Vector2(270,181)]]:
+        var r := Route.new()
+        r.travel(row[0])
+        var j := r.journey
+        j.clasp = Route.SPAWN
+        j.day.bind_amulet()
+        j.facts.wear_amulet = true
+        j.learning.memory.merge({"pack":true,"spring":true,"watch":true})
+        r.arrive(j.sites[row[1]],0)
+        check(r.near()==row[1] and not r.interact().is_empty(),"Discover "+row[1])
+        r.arrive(row[2]*3,0)
+        var resumed := Route.new()
+        check(store.store_game(r,"",Vector2.INF,false,0,[]) and store.load_game(resumed)
+            and resumed.point==r.point and resumed.can_stand(resumed.point,false),"Continue on "+row[1])
+        resumed.rewind()
+        resumed.travel(row[0])
+        check(resumed.can_stand(r.point,false) and row[1] not in resumed.journey.offers(),"Remember "+row[1])
+    for i in 2:
+        if FileAccess.file_exists(store.slot(i)): DirAccess.remove_absolute(store.slot(i))
+
 func run() -> void:
+    remembered_work_paths()
     valley_continue()
     quarry_return()
     camp_watch()

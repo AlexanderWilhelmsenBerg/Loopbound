@@ -97,7 +97,14 @@ function bake(key,area,journal=false){
     });
   }
   const court=town?courtRoads(area.roads):null;
+  // Paint the ford bed before the stones. Adjusting a step on those stones
+  // must not change the seeded scatter on either bank.
+  const bed=area.ford_bed;
+  const crossings=bed && area.roads.filter(line=>
+    [0,1,2,-2,-1].every(i=>line.at(i)===bed.at(i)));
+  if(bed && crossings.length!==1)throw Error("Ford bed must match one crossing in width and endpoints");
   for(const line of area.roads){
+    if(line===crossings?.[0]){path(bed);continue;}
     // Leave the original road bed under the later masonry. The scatter
     // generator samples this layer before the paved approaches go down.
     if(line===court?.cart)continue;

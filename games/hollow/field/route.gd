@@ -572,9 +572,10 @@ func near() -> String:
             reach = dist
     if journey.area=="village_bellhollow" and journey.bound() and point.distance_to(journey.spot("toren"))<44.:
         if closest=="" or point.distance_to(journey.spot("toren"))<reach: return "toren"
-    if closest.is_empty() and journey.area=="forest_path":
-        for id in Grove.FOREST_BEDS:
-            if point.distance_to(Grove.forest_bed(id))<FOREST_REACH: return id
+    if closest.is_empty() and journey.area in Grove.STUDY:
+        for id in Grove.STUDY[journey.area]:
+            if id in Grove.NEEDS and not journey.learning.knows(Grove.NEEDS[id],discoveries): continue
+            if point.distance_to(Grove.forest_bed(id,journey.area))<FOREST_REACH: return id
     if not closest.is_empty(): return closest
     for area in journey.roads_home:
         if point.distance_to(journey.roads_home[area])<SITE_REACH: return "road/"+area

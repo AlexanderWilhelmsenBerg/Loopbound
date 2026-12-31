@@ -5,6 +5,16 @@ extends Node2D
 ## Each row is root x/y and offset x/y in ground pixels.
 const CAMP := [1663,1595,-29,7]
 const FOREST_BEDS := {"glade_caps":[143,775,22,11],"oak_caps":[1925,744,-21,10],"windfall_caps":[565,210,-22,9],"fern_caps":[578,1257,18,10]}
+const BANK := [375,145,-21,12]
+const CISTERN := [852,538,-19,-10]
+const CLAMP := [732,528,-17,-14]
+const STUDY := {
+    "forest_path":FOREST_BEDS,
+    "witch_clearing":{"rush_caps":BANK},
+    "wizard_tower_outer":{"pail_caps":CISTERN},
+    "charcoal_ring":{"clamp_caps":CLAMP}
+}
+const NEEDS := {"rush_caps":"rush_gap","pail_caps":"pail_run","windfall_caps":"deer_slot"}
 const VERGES := {
     "amulet_hollow":[CAMP,[2507,1696,32,5],[1617,1851,-24,12],[1328,1378,23,12],
         [1956,1568,23,7],[3307,1214,-26,12],[1641,642,20,14],[1356,967,-23,11],
@@ -15,11 +25,11 @@ const VERGES := {
         [2744,827,-22,12],[2980,705,22,12],[3421,529,-21,10],[3317,314,20,14]],
     "bandit_camp":[[195,897,24,11],[195,1183,25,10],[311,1286,-21,13],[203,561,22,12]],
     "forest_path":[FOREST_BEDS.glade_caps,FOREST_BEDS.oak_caps,FOREST_BEDS.windfall_caps,FOREST_BEDS.fern_caps,[484,779,-18,7],[835,248,-24,9],[1246,457,19,10],[2001,315,-24,11],[1669,505,20,11],[1596,1080,-22,9],[1087,1083,-22,11],[65,998,22,8],[970,914,-21,10],[1432,1005,22,9],[712,629,-21,8]],
-    "charcoal_ring":[[191,656,23,12],[36,448,20,15],[272,177,20,10],[813,581,-24,11],[965,467,22,15]],
+    "charcoal_ring":[[191,656,23,12],[36,448,20,15],[272,177,20,10],CLAMP,[965,467,22,15]],
     "bell_relay":[[119,601,19,15],[424,653,22,11],[78,276,-23,10],[481,167,24,10]],
-    "witch_clearing":[[302,632,-25,13],[728,661,22,13],[915,537,-24,9],[1023,398,-25,12],[85,345,21,12]],
+    "witch_clearing":[BANK,[302,632,-25,13],[728,661,22,13],[915,537,-24,9],[1023,398,-25,12],[85,345,21,12]],
     "old_mill":[[843,587,23,10],[1035,404,-20,12],[794,236,21,9],[566,153,-20,11]],
-    "wizard_tower_outer":[[305,684,23,15],[733,696,23,10],[888,552,25,13],[313,248,-22,13],[86,289,-21,11]],
+    "wizard_tower_outer":[[305,684,23,15],[733,696,23,10],CISTERN,[313,248,-22,13],[86,289,-21,11]],
     "ridge_beacon":[[47,476,23,12],[370,641,23,9],[784,583,22,13]]
 }
 # The camp bed carries the two hand-painted teaching caps in signs.gd.
@@ -31,16 +41,16 @@ const CAMP_SPOTS := CAMP_BED + Vector2(9, 4)
 const COPPICE := {
     "amulet_hollow":[[2194,1808],[1617,1851],[1328,1378],[1956,1568],[3307,1214],[1641,642],[1356,967],[1663,1595],[1810,2139],[2847,1490],[2507,1696]],
     "forest_path":[[143,775],[1925,744],[565,210],[578,1257],[484,779],[835,248],[1246,457],[2001,315],[1669,505],[1596,1080],[1087,1083],[65,998],[970,914],[1432,1005],[712,629]],
-    "charcoal_ring":[[191,656],[36,448],[272,177],[813,581],[965,467]],
+    "charcoal_ring":[[191,656],[36,448],[272,177],[CLAMP[0],CLAMP[1]],[965,467]],
     "bell_relay":[[119,601],[424,653],[78,276],[481,167]],
-    "witch_clearing":[[302,632],[728,661],[915,537],[1023,398],[85,345]],
+    "witch_clearing":[[BANK[0],BANK[1]],[302,632],[728,661],[915,537],[1023,398],[85,345]],
     "old_mill":[[843,587],[1035,404],[794,236],[566,153]],
-    "wizard_tower_outer":[[305,684],[733,696],[888,552],[313,248],[86,289]],
+    "wizard_tower_outer":[[305,684],[733,696],[CISTERN[0],CISTERN[1]],[313,248],[86,289]],
     "ridge_beacon":[[47,476],[370,641],[784,583]]
 }
 
-static func forest_bed(id: String) -> Vector2:
-    var row: Array = FOREST_BEDS[id]
+static func forest_bed(id: String, area := "forest_path") -> Vector2:
+    var row: Array = STUDY[area][id]
     return Vector2(row[0]+row[2],row[1]+row[3])
 
 static func detail(key: String,props: Array) -> void:
@@ -48,7 +58,7 @@ static func detail(key: String,props: Array) -> void:
     for p in VERGES.get(key,[]):
         var kind := "flycap" if n%3 else "chanterelle"
         if key=="amulet_hollow" and p==CAMP: kind = "study-moss"
-        if key=="forest_path" and p in FOREST_BEDS.values(): kind = "study-moss"
+        if key in STUDY and p in STUDY[key].values(): kind = "study-moss"
         props.append([kind,p[0]+p[2],p[1]+p[3]])
         n+=1
     for p in COPPICE.get(key,[]):

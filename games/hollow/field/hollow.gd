@@ -63,6 +63,7 @@ var foregrounds := {}
 var land := preload("res://field/landform.gd").new()
 var lighting := FieldLight.new()
 var spray := preload("res://field/water/spring_spray.gd").new()
+const Details := preload("res://field/field_details.gd")
 var wildwood := preload("res://field/wildwood.gd").new()
 var birds := preload("res://field/woodland.gd").new()
 var route := Route.new()
@@ -579,7 +580,6 @@ func draw_trail() -> void:
     Signs.pursuit(self,book,lighting.bounds.grow(10))
     if book.area=="forest_path":
         var window := lighting.bounds.grow(120 if slope else 20)
-        wildwood.draw(self,book,window,elapsed,lighting.sky.night)
         Signs.cart_trail(self,book,window)
     if book.area=="wizard_tower_inner":
         resident(Vector2(724,384),13)
@@ -1172,6 +1172,11 @@ func _draw() -> void:
                 var p := Vector2.from_angle(i*TAU/32.)*Vector2(radius,radius*.5)
                 draw_rect(Rect2(center+p.round(),Vector2(2,2)),color)
     roadside(self,false)
+    var window := lighting.bounds.grow(120 if slope else 32)
+    if story.page<0 and not route.duel:
+        wildwood.draw(self,route.journey,window,elapsed,lighting.sky.night)
+        Details.draw(self,route.journey,window,elapsed,lighting.sky.night)
+        Signs.study_beds(self,route.journey,window)
     Props.paint(self,route.journey,lighting,"amulet" if route.ritual()=="search_hollow" else "",slope)
     if story.page<0 and not overview and not route.gate and not route.duel and route.ritual()=="":
         draw_leads()
