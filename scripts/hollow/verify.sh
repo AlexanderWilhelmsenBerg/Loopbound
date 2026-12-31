@@ -42,14 +42,16 @@ echo '- Passed district placement and export checks' >> "$GITHUB_STEP_SUMMARY"
 check forest-walk 'at yew' --headless --script "$PWD/art-source/hollow/field/forest-path.gd" -- "$scratch/forest-walk" --walk
 check forest-glade 'at windfall_caps' --headless --script "$PWD/art-source/hollow/field/forest-path.gd" -- "$scratch/forest-glade" --hidden
 check forest-cut 'at cut_stool' --headless --script "$PWD/art-source/hollow/field/forest-path.gd" -- "$scratch/forest-cut" --cut
+check field-tour 'Act I field tour failures: 0' --headless --script "$PWD/art-source/hollow/field/living-paths.gd"
 check streets 'Bellhollow workshop checked' --headless \
   --script "$PWD/scripts/hollow/bellhollow-editor.gd" -- --check
 
 check motion 'Motion: 8 headings' --headless --script res://verify.gd
 check studio 'Action studio checked' --headless --script res://action_studio/verify.gd
-for suite in authoring journey autosave practice field maps districts actions; do
+for suite in authoring traces journey autosave practice field maps districts actions; do
   case "$suite" in
     authoring) expected="Authoring checks, failures: 0";;
+    traces) expected="Field route failures: 0";;
     journey) expected="Adventure checks:";;
     autosave) expected="Autosave checks:";;
     practice) expected="Skill and clock checks:";;

@@ -304,12 +304,11 @@ func planting(area: String) -> void:
         var root_pos := Vector2i(row[0],row[1])
         var at := root_pos+Vector2i(row[2],row[3])
         check(trees.has(root_pos) and caps.has(at) and root_pos.distance_to(at)<=33.,"Tree-linked mushrooms in "+area+str(at))
-    if area=="forest_path":
+    if area in Grove.STUDY:
         var r := field.route
-        # The fourth mushroom colony is behind the deer slot.
-        r.journey.witness("deer_slot","Hoofprints","")
-        for id in Grove.FOREST_BEDS:
-            var bed := Grove.forest_bed(id)
+        for id in Grove.STUDY[area]:
+            if id in Grove.NEEDS: r.journey.witness(Grove.NEEDS[id],"Trail","")
+            var bed := Grove.forest_bed(id,area)
             check(caps.get(Vector2i(bed))=="study-moss","Moss beneath "+id)
             var found := false
             for n in 16:

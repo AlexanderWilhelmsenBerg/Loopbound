@@ -129,13 +129,16 @@ static func pursuit(c: Node2D, j: RefCounted, view: Rect2) -> void:
                 horseshoe(c,marks[i],i%4==1)
                 if Sense.active(j): Sense.shimmer(c,marks[i].origin,c.elapsed)
 
-static func cart_trail(c: Node2D, j: RefCounted, view: Rect2) -> void:
-    for id in Grove.FOREST_BEDS:
-        var bed := Grove.forest_bed(id)
+static func study_beds(c: Node2D, j: RefCounted, view: Rect2) -> void:
+    for id in Grove.STUDY.get(j.area,{}):
+        if id in Grove.NEEDS and not j.learning.knows(Grove.NEEDS[id],j.facts): continue
+        var bed := Grove.forest_bed(id,j.area)
         if not view.has_point(bed): continue
         bed = c.anchor(bed).round()
         mushroom(c,bed+Vector2(-7,2),true,j.learning.fungi)
         mushroom(c,bed+Vector2(8,4),false,j.learning.fungi)
+
+static func cart_trail(c: Node2D, j: RefCounted, view: Rect2) -> void:
     if "bess_lead" not in j.facts or j.tracking()==0: return
     var tracks: Dictionary = j.areas[j.area].tracks
     if "charcoal_sign" not in j.facts:

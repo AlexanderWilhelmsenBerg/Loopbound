@@ -23,6 +23,18 @@ If two paths climb the same bank side by side, explain why both survive. A forme
 
 **Leave a clue where a traveller can act on it.** At the edge of a concealed trail, show the first few prints or dropped pieces of cargo on reachable ground. Let Focus call attention to them. After discovery the sign should continue along walkable ground to its source. Keep required errands on public paths. A learned cut can save distance, or a side trail can reveal a quiet resource worth returning to. Test the return trip with each trail open on its own.
 
+## Working landscapes
+
+**Start at the destination and walk back.** Mark where a load is cut, carried, stored and used. Leave coarse evidence at a turn and fine evidence at the source. A load of roof slate sheds chips on the quarry road. Its hoist tally belongs up on the shelf. Make each clue visible from legal ground. The [Whitman’s Hill survey](https://htt.herefordshire.gov.uk/media/1112/ha307-whitmans-hill-survey-report.pdf#page=17) links charcoal platforms with trackways. In Alder Vale, charcoal flecks on a known road lead to the cooling clamp and its records.
+
+**Give wildlife a reason to stay and a way out.** The [Woodland Trust’s orchard guide](https://www.woodlandtrust.org.uk/trees-woods-and-wildlife/habitats/orchards/) describes the shelter and food provided by trees, grass, scrub and flowers. Place the four crows where the conversation puts them, three at the fruit and one high enough to watch. Show the witch’s hare at the injured foot of the spell, then let it leave prints on the way to the pen. Use damp, shaded roots for mushroom beds. Keep the study allowance shared.
+
+**Work out who keeps a tower running.** [English Heritage’s account of Conisbrough](https://www.english-heritage.org.uk/visit/places/conisbrough-castle/history/description/) describes a well and separate service spaces. Ask how water, petitions and meals reach a guard or a scribe. Vane’s water carriers take a worn bank route to the cistern. A bucket, a waiting list, ribbons in the oak, a cold meal and sealing wax each answer a different question. The bank must leave the chained door and its story requirements intact.
+
+**Make signals readable at both ends.** The [Armada Beacon record](https://historicengland.org.uk/listing/the-list/list-entry/1019850) describes smoke by day and fire by night. A skyline signal needs a visible fuel supply and a way to reach it in bad weather. A ferry call needs a visible vessel and a separate response from the flood alarm. After the repair, change the moving parts so the player can recognise the outcome without opening Notes.
+
+These are design references. The people, marks, routes and magical mechanisms belong to Alder Vale. See the [Act I field tour](../../art-previews/hollow/field/living-paths/tour.mp4) for the implementation.
+
 ## First field pass
 
 Story (10) owns the dialogue and reveal order. Gameplay (20) owns time and persistence. Design (30) owns readable local cues. Implementation (40, cross-lane) keeps the field state authoritative. Review (50) checks routes, saves, cues and both roles. This pass uses existing districts, the existing 48-hour deadline and current spell and skill rules.

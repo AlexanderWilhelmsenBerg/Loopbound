@@ -14,6 +14,25 @@ const RUNS := [
     [1,Vector2(1490,1172),Vector2(1385,1102)]
 ]
 const FLOWERS := [Vector2(317,773),Vector2(540,228),Vector2(1338,874),Vector2(1700,726),Vector2(783,1085)]
+# Wild animals avoid streets and active work yards. Survey each feeding
+# position together with a short, unobstructed line back to cover.
+const RUNS_BY_AREA := {
+    "forest_path":RUNS,
+    "amulet_hollow":[[1,Vector2(2018,1375),Vector2(2126,1372)]],
+    "orchard_row":[[1,Vector2(1067,1407),Vector2(989,1349)]],
+    "charcoal_ring":[[2,Vector2(652,453),Vector2(780,417)]],
+    "wizard_tower_outer":[[1,Vector2(575,575),Vector2(626,632)]]
+}
+const BLOOMS := {
+    "forest_path":FLOWERS,
+    "orchard_row":[Vector2(1277,1434),Vector2(2470,578)],
+    "amulet_hollow":[Vector2(3040,1165),Vector2(2731,1660)],
+    "witch_clearing":[Vector2(886,368),Vector2(588,390)],
+    "old_mill":[Vector2(713,548),Vector2(592,504)],
+    "bell_relay":[Vector2(694,135),Vector2(388,368)],
+    "ridge_beacon":[Vector2(311,321)],
+    "wizard_tower_outer":[Vector2(661,353)]
+}
 var spooked := {}
 
 # A roe doe uses the existing pixel sprite cache. Fold her legs for the
@@ -88,16 +107,18 @@ func doe_frame(flight: float) -> Texture2D:
 func draw(c: Node2D, j: RefCounted, view: Rect2, t: float, night: float) -> void:
     var focus := Sense.active(j)
     var skill: int = j.learning.score("tracking",j.facts)
-    var routes: Dictionary = j.areas[j.area].hidden_paths
+    var routes: Dictionary = j.areas[j.area].get("hidden_paths",{})
     for key in routes:
         var path: Dictionary = routes[key]
         var known: bool = j.learning.knows(key,j.facts)
-        var deer: bool = key=="deer_slot"
+        var sign: String = path.get("sign","hoof" if key=="deer_slot" else "coal")
         for i in range(0,path.screen.size(),2):
             var base := Vector2(path.screen[i],path.screen[i+1])*3.
-            if view.has_point(base): screen(c,c.anchor(base).round(),known,deer,t)
+            if view.has_point(base) and (not known or j.area=="forest_path"):
+                var offset := Vector2(0,-7) if key=="rush_gap" else Vector2.ZERO
+                screen(c,c.anchor(base).round()+offset,known,sign=="hoof",t)
         if known or skill>=path.rank or focus:
-            spoor(c,path.line,deer,known,view,focus,t)
+            spoor(c,path.line,sign,known,view,focus,t)
             if focus and not known:
                 for id in path.mouths:
                     if not view.has_point(j.sites[id]): continue
@@ -107,17 +128,19 @@ func draw(c: Node2D, j: RefCounted, view: Rect2, t: float, night: float) -> void
                         c.draw_rect(Rect2(at-Vector2(48,76),Vector2(96,24)),Sense.INK)
                         c.draw_string(ThemeDB.fallback_font,at-Vector2(48,59),"Tracking %d" % path.rank,HORIZONTAL_ALIGNMENT_CENTER,96,15,Sense.GOLD)
     if not c.overview:
-        for i in RUNS.size():
-            if i==2 and not j.learning.knows("deer_slot",j.facts): continue
-            animal(c,i,view,t,night)
-        if view.has_point(Vector2(1356,506)): hearth(c,c.anchor(Vector2(1356,506)),t)
-        for bed in FLOWERS:
+        var runs: Array = RUNS_BY_AREA.get(j.area,[])
+        for i in runs.size():
+            if j.area=="forest_path" and i==2 and not j.learning.knows("deer_slot",j.facts): continue
+            animal(c,i,runs[i],view,t,night)
+        if j.area=="forest_path" and view.has_point(Vector2(1356,506)): hearth(c,c.anchor(Vector2(1356,506)),t)
+        for bed in BLOOMS.get(j.area,[]):
             if view.has_point(bed): insects(c,c.anchor(bed),t,night)
-        litter(c,view,t)
+        if j.area in BLOOMS or j.area=="charcoal_ring":
+            litter(c,view,t,c.route.SIZE if c.route.in_hollow() else j.extent)
 
 # Each track sits on the actual curve. Keep inner prints hidden before
 # discovery. The courier's red thread is reserved for Signs.cart_trail.
-func spoor(c: Node2D, line: Array, deer: bool, open: bool, view: Rect2, focus: bool, t: float) -> void:
+func spoor(c: Node2D, line: Array, sign: String, open: bool, view: Rect2, focus: bool, t: float) -> void:
     var count := 0
     var gap := 3.
     for i in range(0,line.size()-2,2):
@@ -128,11 +151,15 @@ func spoor(c: Node2D, line: Array, deer: bool, open: bool, view: Rect2, focus: b
         while gap<distance:
             var p := a+axis*gap+axis.orthogonal()*(4 if count%2 else -4)
             count+=1
-            gap+=23. if deer else 19.
-            if not open and (count>6 if deer else count>4 and i<line.size()-8): continue
+            gap+=23. if sign=="hoof" else 19.
+            if not open:
+                if sign=="hoof" and count>(6 if line.size()>20 else 3): continue
+                if sign!="hoof" and count>4 and i<line.size()-8: continue
             if not view.has_point(p): continue
             var at: Vector2 = c.anchor(p).round()
-            if deer:
+            if sign=="boot":
+                Glade.Signs.footprint(c,at,axis.angle()+PI*.5)
+            elif sign=="hoof":
                 c.draw_set_transform(at,axis.angle()+PI*.5,Vector2.ONE)
                 for point in PAIRS:
                     c.draw_rect(Rect2(point+Vector2.DOWN,Vector2(3,6)),Color("dfad67"))
@@ -160,8 +187,7 @@ func screen(c: Node2D, p: Vector2, open: bool, deer: bool, t: float) -> void:
         c.draw_texture_rect_region(Scenery.ATLAS,Rect2(top,size),Rect2(uv[0],uv[1],uv[2],uv[3]*.69),Color(.9,.88,.78))
 
 # Idle in the grass, then bound into cover and wait until the player leaves.
-func animal(c: Node2D, i: int, view: Rect2, t: float, night: float) -> void:
-    var row: Array = RUNS[i]
+func animal(c: Node2D, i: int, row: Array, view: Rect2, t: float, night: float) -> void:
     var start: Vector2 = row[1]
     var end: Vector2 = row[2]
     if not view.has_point(start): return
@@ -207,9 +233,9 @@ func insects(c: Node2D, p: Vector2, t: float, night: float) -> void:
             for side: int in [-1,1]:
                 c.draw_rect(Rect2(q+Vector2(1 if side>0 else -width,-1),Vector2(width,3)),Color("fff5bf"))
 
-func litter(c: Node2D, view: Rect2, t: float) -> void:
-    for i in 52:
-        var p := Vector2((i*883)%2160,(i*503)%1440)
+func litter(c: Node2D, view: Rect2, t: float, size: Vector2) -> void:
+    for i in clampi(roundi(size.x*size.y/60000.),16,112):
+        var p := Vector2((i*883)%int(size.x),(i*503)%int(size.y))
         if not view.has_point(p): continue
         var age := fposmod(i*.741+t*.14,1.)
         var sway := sin(age*16.+i)
