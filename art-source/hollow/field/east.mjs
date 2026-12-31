@@ -56,6 +56,18 @@ function ground(m,id){
   const [x,y]=m.hall,[a,b]=m.desk;
   const ay=y+114;
   const river=t=>t<x?Math.round(m.west+(ay-m.west)*t/x):Math.round(ay+(m.east-ay)*(t-x)/(W-x));
+  // Reserve the full road width, including the stone edge, and the
+  // pedestrian route on the steps. Overhanging foliage can shade a path.
+  for(const [type,u,v,width] of m.things){
+    const radius=["oak","pine","apple"].includes(type)?17:width*.43;
+    const mid=river(u),top=v>mid?width*.33:7;
+    const blocked=Math.abs(v-mid)<57+top||
+      (id>=3&&v<mid&&Math.abs(u-m.north)<55+radius)||
+      (id<6&&v>mid&&Math.abs(u-m.south)<55+radius)||
+      (Math.abs(u-x)<194+radius&&v>=y-125&&v<=y+45)||
+      m.water.some(([a,b,w,h])=>u+radius>a&&u-radius<a+w&&v+3>b&&v<b+h);
+    if(blocked) throw Error(m.name+" "+type+" contact at "+u+","+v+" obstructs a road, stair or bank");
+  }
   const grass=[-19,-10,-6,0,8,14,19].map(n=>shade(turf,n));
   const road=[-20,-12,-7,0,6,12,15].map(n=>shade(pale,n));
   for(let j=0;j<H;j+=4)for(let i=0;i<W;i+=4){
