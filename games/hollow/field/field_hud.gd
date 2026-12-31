@@ -61,6 +61,16 @@ func return_to_oak() -> void:
         replies = Conversations.lines(j,"first_return")+replies
     next_reply()
 
+func discuss(lines: Array, note: String, site: String) -> bool:
+    if lines.is_empty() or note.is_empty(): return false
+    replies = lines
+    # Keep instructions and narrated results intact on a separate page.
+    # A free conversation already supplied the first line as its result.
+    if not site.begins_with(Route.Teachers.PREFIX):
+        replies.append([site,note,""])
+    next_reply()
+    return true
+
 func next_reply() -> void:
     if replies.is_empty():
         timeout = 0.
@@ -68,6 +78,7 @@ func next_reply() -> void:
     var line: Array = replies.pop_front()
     speaker = line[0]
     message = line[1]
+    if line.size()>2: topic = line[2]
     timeout = 6. if topic!="" else 4.5
     queue_redraw()
 
@@ -77,6 +88,8 @@ func tick_message(dt: float) -> void:
     if timeout==0. and not replies.is_empty(): next_reply()
 
 func advancing(site: String) -> bool:
+    if speaker in Route.Teachers.book.people and site.trim_prefix(Route.Teachers.PREFIX)==speaker:
+        return timeout>0. and not replies.is_empty()
     return timeout>0. and not replies.is_empty() and (site=="" or topic=="The Hollow" or (topic=="Copper Bell" and site=="ada"))
 
 func handle_book(event: InputEvent) -> bool:
@@ -253,6 +266,8 @@ func centered(pos: Vector2, msg: String, color := PAPER, font_size := 13) -> voi
     text_at(pos-Vector2(width/2,0),msg,color,font_size)
 
 func location() -> String:
+    if Route.East.ENTRY in route.journey.facts:
+        return Route.East.wards[route.journey.facts[Route.East.ENTRY].ward].name
     if route.journey.area==Route.Journey.Vale.ID:
         var j := route.journey
         for key in j.Vale.plan.mouths:
@@ -377,21 +392,31 @@ func draw_guide(size: Vector2) -> void:
             return
     draw_circle(center,4,MINT)
 
+func conversation_visible() -> bool:
+    return speaker in FACES or (speaker in Route.Teachers.book.people and topic!="")
+
 func draw_conversation(size: Vector2) -> void:
-    var face: Array = FACES[speaker]
-    var atlas: Texture2D = face[0]
-    var source := atlas.get_height()
     var width := minf(442,size.x-206)
     var x := roundf((size.x-width)*.5)
     var y := size.y-98
     box(Rect2(x,y,width,86))
-    draw_rect(Rect2(x+5,y+5,76,76),GOLD)
-    draw_texture_rect_region(atlas,Rect2(x+6,y+6,74,74),Rect2(face[1]*source,0,source,source))
-    var heading: String = face[2] if topic.is_empty() else face[2]+"   ·   "+topic
-    draw_string(TITLE,Vector2(x+92,y+21),heading,HORIZONTAL_ALIGNMENT_LEFT,width-102,17,GOLD)
+    var margin := 12
+    var heading: String
+    if speaker in FACES:
+        var face: Array = FACES[speaker]
+        var atlas: Texture2D = face[0]
+        var source := atlas.get_height()
+        draw_rect(Rect2(x+5,y+5,76,76),GOLD)
+        draw_texture_rect_region(atlas,Rect2(x+6,y+6,74,74),Rect2(face[1]*source,0,source,source))
+        margin = 92
+        heading = face[2]
+    else:
+        heading = Route.Teachers.book.people[speaker].name
+    if topic!="": heading += "   ·   "+topic
+    draw_string(TITLE,Vector2(x+margin,y+21),heading,HORIZONTAL_ALIGNMENT_LEFT,width-margin-24,17,GOLD)
     if not replies.is_empty():
         draw_string(TITLE,Vector2(x+width-26,y+21),"»",HORIZONTAL_ALIGNMENT_LEFT,20,18,GOLD)
-    draw_multiline_string(PROSE,Vector2(x+92,y+39),message,HORIZONTAL_ALIGNMENT_LEFT,width-103,14,3,PAPER)
+    draw_multiline_string(PROSE,Vector2(x+margin,y+39),message,HORIZONTAL_ALIGNMENT_LEFT,width-margin-11,14,3,PAPER)
 
 func _draw() -> void:
     if route==null: return
@@ -463,7 +488,7 @@ func _draw() -> void:
         centered(size-Vector2(48,43),"A",PAPER if not site.is_empty() else MINT,19)
     if route.search_duration()>0.:
         draw_search(mid)
-    elif timeout>0 and speaker in FACES:
+    elif timeout>0 and conversation_visible():
         draw_conversation(size)
     elif timeout>0:
         var x := minf(195,mid.x-97)
@@ -473,7 +498,7 @@ func _draw() -> void:
         draw_multiline_string(ThemeDB.fallback_font,Vector2(mid.x-x+10,bottom-50),message,HORIZONTAL_ALIGNMENT_LEFT,x*2-20,12,3,PAPER)
     if not site.is_empty() and not advancing(site) and (timeout<=0 or site in route.journey.offers()):
         var baseline := bottom
-        if timeout>0: baseline -= 94 if speaker in FACES else 64
+        if timeout>0: baseline -= 94 if conversation_visible() else 64
         var caption := ("A   " if touch else "E   ")+route.verb(site)
         if not route.choice(site) and route.price(site)>0: caption += "   ·   "+time_label(site)
         var w := ceilf(ThemeDB.fallback_font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x*.5)+13

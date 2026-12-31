@@ -1,0 +1,191 @@
+[
+  {
+    "id": "stillwater",
+    "school": "Stillwater House",
+    "skill": "Mana Control",
+    "master": "Iven Saar",
+    "welcome": "Your hand is shaking. Put the cup down. Can you make the water hold a single reed?",
+    "first": [
+      "The reed stands, but water is running off the table. What now?",
+      "Hold the surge steady",
+      "Ease off until it tips",
+      1,
+      "Too much. A flood can hold a reed. There were men behind my ward who found that out.",
+      "There. That last little drop is all it costs. Now go and listen at the measuring pool."
+    ],
+    "field": "You found the lower limit. Show me what the basin does when its two feeds disagree.",
+    "site": "Measuring pool",
+    "observation": "The reed bends at every third beat. One feed is steady. The other starts and stops with the mill.",
+    "last": [
+      "You caught the third beat. How will you keep the reed upright when the mill races?",
+      "Trim each pulse as it comes",
+      "Raise both feeds",
+      0,
+      "Too much again. That would wash out the bank the first time the mill stopped.",
+      "You let the mill spend its own strength. Take that steady beat to the Archive."
+    ],
+    "complete": "Not a tremor. I could trust you on the bank. Some days I still have to pour half my cup away."
+  },
+  {
+    "id": "ashcourt",
+    "school": "Ashcourt",
+    "skill": "Evocation",
+    "master": "Caela Orr",
+    "welcome": "Behind the line. My left hand used to close as easily as yours. Tell me who is in range.",
+    "first": [
+      "One striker, one catcher. The boy who sets the targets is still out there. Call the bout.",
+      "Hold until he clears the yard",
+      "Send a spark over him",
+      0,
+      "I tried that. The gallery cheered my aim. The boy spent six months learning to eat with a spoon.",
+      "Good. Now go to the scorched post and count the people on the far side of the wall."
+    ],
+    "field": "Your cast stops on command. Check the blast marks at the post before you ask for another round.",
+    "site": "Scorched post",
+    "observation": "A warm chip of tile is lodged in the back of the post. A laundress is hanging sheets beyond the wall.",
+    "last": [
+      "You describe a tile behind the post. The wall held. How did that chip get through?",
+      "The laundress moved the line",
+      "The strike threw debris up",
+      1,
+      "She could hang it in the next street and the tile would still come down.",
+      "Exactly. A low cast into sand, then. The Archive will want the direction of the recoil."
+    ],
+    "complete": "You checked the roofs before you raised your hand. Take my end of the line today."
+  },
+  {
+    "id": "cloister",
+    "school": "Green Cloister",
+    "skill": "Life",
+    "master": "Tamas Fen",
+    "welcome": "A shepherd once brought me a ewe with the tidiest cut I ever saw. She died before I could dirty it again.",
+    "first": [
+      "There is grit in the cut. What do you ask Life to preserve?",
+      "The edges, sealed together",
+      "The blood flow while I wash it",
+      1,
+      "A tidy grave for the grit. It will fester in there.",
+      "Aye. Give the body time. Now look at the fever shipment by the quay."
+    ],
+    "field": "Your hands keep a good pulse. Check the steward's sealed vats. What is alive in them?",
+    "site": "Fever quay",
+    "observation": "Bubbles prick the wax. The medicine is still fermenting. The steward shows the original fever berth tally, number 17.",
+    "last": [
+      "The vats are warm and the lids are lifting. How do we keep the medicine alive?",
+      "Vent through clean cloth",
+      "Seal the lids with Life",
+      0,
+      "The crocks will burst before we reach the ward. What is growing inside them?",
+      "Let it breathe. Mark that little opening for the Archive. A living seal needs one too."
+    ],
+    "complete": "See the ward boy copying your hands? He thinks that's how I taught you. I think you taught him."
+  },
+  {
+    "id": "brasswater",
+    "school": "Brasswater Works",
+    "skill": "Magitek",
+    "master": "Vesna Kett",
+    "welcome": "That snapped shaft by the door is mine. First year. You can hang a better mistake beside it if you like.",
+    "first": [
+      "The lock skips a tooth under load. Where do you put your chalk?",
+      "Across the shaft and collar",
+      "On the foreman's good gear",
+      0,
+      "Lovely gear. Hasn't carried a barge in years. Load this one.",
+      "That's a test the night crew can repeat. Go watch the chalk at the lock."
+    ],
+    "field": "You've given me a test. Bring back the chalk marks from the lock book and we'll name the fault.",
+    "site": "Lock book",
+    "observation": "The chalk lines separate only under weight. The book has two entries for passage 17, fever vats and grain. One lift remains before repairs.",
+    "last": [
+      "The collar turned on the shaft. What keeps the next load from slipping?",
+      "Double the driving force",
+      "Key the joint and retest",
+      1,
+      "You'll spin it faster. Charge the broken collar to me if you want to try again.",
+      "That's a repair I can sign. Take the split key pattern up to the Archive."
+    ],
+    "complete": "Chalk in your pocket and oil on your sleeve. Here, sign the test yourself. I'll hold the lamp."
+  },
+  {
+    "id": "glass",
+    "school": "Glass College",
+    "skill": "Transmutation",
+    "master": "Joren Pell",
+    "welcome": "One measure of sand. One of ash. If you hand me two measures of glass I shall have a very interesting question.",
+    "first": [
+      "The cooled glass weighs less than the charge. What is missing from the account?",
+      "The provost's seal",
+      "The contents of the flue",
+      1,
+      "My seal weighs a quarter ounce. It has never been inside a furnace.",
+      "Weigh the catch at the cullet table. Mind the tongs."
+    ],
+    "field": "You allow for the smoke. Find the missing heat at the cullet table.",
+    "site": "Cullet table",
+    "observation": "A copper pipe carries hot wash water to a dye yard. The nearer end has softened a lump of red wax.",
+    "last": [
+      "Cold ash, cold glass, hot water in the dye yard. Who received the balance?",
+      "The dyers",
+      "The glass buyer",
+      0,
+      "Touch the wax, if you please. Which way is the heat travelling?",
+      "Quite. Draw the pipe in the margin. The Archive has a few inconvenient margins of its own."
+    ],
+    "complete": "An account in which even the dyers get a line. I should be delighted to have you audit my furnace."
+  },
+  {
+    "id": "concordance",
+    "school": "Concordance",
+    "skill": "Mana Fusion",
+    "master": "Suri Aven",
+    "welcome": "Two excellent masters have brought me the same answer. I'd like the opinion of someone who walked here.",
+    "first": [
+      "Both report the same tide. Both read the same gauge. What would you bring me?",
+      "A third signature",
+      "A mark from another pier",
+      1,
+      "Three very fine signatures. How many gauges?",
+      "Precisely. Look under the third pier. There's a boatman there who keeps his own marks."
+    ],
+    "field": "You ask a good second question. Go read the boatman's marks at the third pier.",
+    "site": "Third pier",
+    "observation": "The high mark lies below today's water. The boatman cut it on the stone pier. The schools' gauge floats on a raft.",
+    "last": [
+      "You found the high mark. Whose reading can tell us the river rose?",
+      "The boatman's fixed mark",
+      "The gauge on the raft",
+      0,
+      "The raft rises too. What does the water move against?",
+      "We can join the observations now. Show the archivist which point stays fixed."
+    ],
+    "complete": "You've earned the dissenting chair. I'd like you to check our next gauge."
+  },
+  {
+    "id": "scriptoria",
+    "school": "Scriptoria",
+    "skill": "Glyphs",
+    "master": "Edda Rell",
+    "welcome": "The Great Archive has eleven miles of shelving. Please spare us both the phrase 'everything about magic'.",
+    "first": [
+      "Seven schools use a little hooked sign. What can I look up for you?",
+      "Every spell ever written",
+      "The earliest dated hook",
+      1,
+      "Start at the south wall. You'll reach the letter B when you're my age.",
+      "Restoration accounts, east stacks. Take a rubbing from the hoist docket."
+    ],
+    "field": "A date and a sign. Now compare the old hook with the hoist docket at the foot of the hill.",
+    "site": "Hoist docket",
+    "observation": "A dangling hook on the docket becomes a closed loop when the next sheet is laid beside it. Both sheets carry the same tear.",
+    "last": [
+      "You matched the torn edges. Shall I catalogue the hook as a complete sign?",
+      "Cross-reference the other half",
+      "File it alone under hooks",
+      0,
+      "Then the next poor fool will spend thirty years looking for the missing stroke.",
+      "Two leaves, one instruction. Bring all seven workings to my desk and we can read the larger hand."
+    ],
+    "complete": "Clean margins and the joins all marked. I'll fetch the deep survey when the seven workings are ready."
+  }
+]
