@@ -1,12 +1,14 @@
 # Loopbound · Music for Alder Vale
 
-**Suno prompts for all 14 Act I maps and six optional scenes.** Copy one block at a time. Start with **Bellhollow**. Listen for four parts you can hum separately, with just a few tiny ticks marking the beat.
+**Suno prompts for all 14 Act I maps and six optional scenes.** Copy one block at a time. Start with **Bellhollow**. Listen for the back-and-forth between the lead and the answering voice.
 
 Hear the original Bellhollow example, [Bread Before the Bell](../../art-previews/hollow/music/bellhollow.mp3), or [watch a day in town with the score](../../art-previews/hollow/music/bellhollow.mp4). At 0:19 the answering voice takes over the melody. At 0:38 the opening tune returns.
 
 The [editable MIDI](../../art-previews/hollow/music/bellhollow.mid) has four pitched tracks and one percussion track. Its sound depends on your player. The [Ogg Vorbis loop](../../art-previews/hollow/music/bellhollow.ogg) preserves the chip tones for Godot. Edit the [24 bars](../../art-source/hollow/music/bellhollow.mjs) and run `node art-source/hollow/music/render.mjs` from the repository root with FFmpeg on your path to rebuild all three audio files. The video is a separate preview.
 
-MIDI carries the notes. The chip sounds and the limit of one note per channel give these pieces their character. For a sparser take, try excluding `orchestra, acoustic instruments, live band, drum kit, pads, layered chords, long reverb, vocals`.
+[First Light at Well Market](../../art-previews/hollow/music/first-light.mp3) is a second Bellhollow theme. Listen for the market rhythm at 0:32, the bell melody at 0:53 and the return to the quay at 1:25. The [editable MIDI](../../art-previews/hollow/music/first-light.mid) keeps the pitch bends on separate tracks. The [96-second Vorbis loop](../../art-previews/hollow/music/first-light.ogg) keeps the custom synth sounds. To render this version, edit [the score](../../art-source/hollow/music/first-light.mjs) and run `node art-source/hollow/music/market.mjs` with FFmpeg on your path. Both themes are previews.
+
+The Suno prompts below use one note per pitched channel, as in *Bread Before the Bell*. *First Light at Well Market* adds short chords on the offbeats. For a sparser take, try excluding `orchestra, acoustic instruments, live band, drum kit, pads, layered chords, long reverb, vocals`.
 
 Try **Orchard Road** and **The Hollow** back to back. Two pulse tones trade a tune while the friends walk home. After the raid, only one calls out. A glassy FM tone takes the missing part when time bends.
 
