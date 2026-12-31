@@ -18,6 +18,15 @@ static func framing(j: RefCounted, center: Vector2, edge: Vector2) -> Vector2:
     if j.area==Vale.ID or j.area not in Vale.plan.footprints: return center
     var frame := footprint(j.area)
     var half := edge.min(frame.size*.5)
+    if j.area=="forest_path":
+        # The three entrances are closer than a screen apart. Ease toward the
+        # nearest opening only on the approach. Keep the canopy in frame when
+        # walking parallel to a road on the other side of the exposed bank.
+        var feet := center+Vector2(0,30)
+        var gate := Vale.closest_exit(j.area,feet)
+        var inset := (half+Vector2(58,38)).min(frame.size*.5)
+        var distance := feet.distance_to(Vale.landing(gate))
+        return center.lerp(center.clamp(inset,frame.size-inset),smoothstep(56.,240.,distance)).round()
     var limit := center.clamp(half,frame.size-half)
     for key in Vale.plan.mouths:
         if Vale.field(key)!=j.area or not Vale.accessible(j,key): continue

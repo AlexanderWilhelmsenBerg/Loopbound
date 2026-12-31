@@ -24,6 +24,7 @@ check() {
 
 echo '## Godot field checks' >> "$GITHUB_STEP_SUMMARY"
 check import 'loading_editor_layout' --headless --import
+check forest 'Forest Path relief' --headless --script "$PWD/art-source/hollow/field/forest-relief.gd" -- --check
 check voices 'Voice text checked' --headless --script "$PWD/scripts/hollow/voices.gd" -- "$PWD/review/voices.jsonl"
 
 # Replay the district brush in scratch space. Never overwrite the submitted
@@ -38,6 +39,7 @@ check sources 'District sources exported:' --headless \
 check paintings 'District paintings, journal maps and atlas verified' --headless \
   --script "$PWD/art-source/hollow/field/districts.gd" -- "$scratch" "$PWD" verify
 echo '- Passed district placement and export checks' >> "$GITHUB_STEP_SUMMARY"
+check forest-walk 'at yew' --headless --script "$PWD/art-source/hollow/field/forest-path.gd" -- "$scratch/forest-walk" --walk
 check streets 'Bellhollow workshop checked' --headless \
   --script "$PWD/scripts/hollow/bellhollow-editor.gd" -- --check
 

@@ -133,6 +133,7 @@ static func cart_trail(c: Node2D, j: RefCounted, view: Rect2) -> void:
     for id in Grove.FOREST_BEDS:
         var bed := Grove.forest_bed(id)
         if not view.has_point(bed): continue
+        bed = c.anchor(bed).round()
         mushroom(c,bed+Vector2(-7,2),true,j.learning.fungi)
         mushroom(c,bed+Vector2(8,4),false,j.learning.fungi)
     if "bess_lead" not in j.facts or j.tracking()==0: return
@@ -158,23 +159,26 @@ static func follow_marks(c: Node2D, points: Array, kind: String, view: Rect2) ->
             remaining += (11. if n%2 else 22.) if kind=="limp" else 24.
             n+=1
             if not view.has_point(p): continue
+            var mark: Vector2 = c.anchor(p).round()
             if kind=="ruts":
                 for side: int in [-6,6]:
-                    var start := (p+across*side).round()
-                    var end := (start+along*11).round()
+                    var start: Vector2 = c.anchor(p+across*side).round()
+                    var end: Vector2 = c.anchor(p+across*side+along*11).round()
                     c.draw_line(start+Vector2.DOWN,end+Vector2.DOWN,Color("ffdc8f"),2)
                     c.draw_line(start,end,Color("794431"),2)
-            if kind=="limp":
-                footprint(c,(p+across*(3 if n%2 else -3)).round(),along.angle()+PI*.5)
+            elif kind=="limp":
+                var step: Vector2 = c.anchor(p+across*(3 if n%2 else -3))
+                var bearing: Vector2 = c.anchor(p+along*8)-mark
+                footprint(c,step.round(),bearing.angle()+PI*.5)
                 if n%6==1:
                     # A scrap from the courier's coat, always on the dragging side.
-                    var edge := (p+across*10).round()
+                    var edge: Vector2 = c.anchor(p+across*10).round()
                     c.draw_rect(Rect2(edge,Vector2(8,4)),Color("67243e"))
                     c.draw_rect(Rect2(edge+Vector2(1,-1),Vector2(5,3)),Color("ed6249"))
             else:
-                c.draw_rect(Rect2(p,Vector2(3,3)),INK)
-                c.draw_rect(Rect2(p+Vector2(4,-2),Vector2(2,2)),INK)
-            if focus and n%4==1: Sense.shimmer(c,p,c.elapsed)
+                c.draw_rect(Rect2(mark,Vector2(3,3)),INK)
+                c.draw_rect(Rect2(mark+Vector2(4,-2),Vector2(2,2)),INK)
+            if focus and n%4==1: Sense.shimmer(c,mark,c.elapsed)
         remaining -= length
 
 static func footprint(c: Node2D, at: Vector2, heading: float, scale := 1.) -> void:

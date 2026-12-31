@@ -30,6 +30,9 @@ func margin(half: Vector2,feet: Vector2) -> Vector2:
         var gate := Journey.Vale.closest_exit(map.area,feet)
         if Journey.Vale.accessible(map,gate):
             strength = minf(strength,smoothstep(95.,420.,feet.distance_to(Journey.Vale.landing(gate))))
+    # Forest Path is only three screens deep. Keep the painted trunks upright
+    # and leave room for all three connections to the valley.
+    if map.area=="forest_path": strength *= .54
     sine = sin(strength*PITCH)
     cosine = cos(strength*PITCH)
     return (half*(Vector2.ONE+Vector2(.31,.68)*strength)).ceil().min(map.extent*.5)

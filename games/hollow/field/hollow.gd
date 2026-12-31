@@ -325,8 +325,9 @@ func show_area() -> void:
     if stage: lighting.lanterns = stage.scenery.lamps.duplicate()
     lighting.in_hollow = home
     lighting.district = key
-    lighting.material_pass.set_shader_parameter("village_relief",route.journey.height_texture if village else null)
-    lighting.material_pass.set_shader_parameter("hillside",village!=null)
+    var hillside := village!=null or key=="forest_path"
+    lighting.material_pass.set_shader_parameter("village_relief",route.journey.height_texture if hillside else null)
+    lighting.material_pass.set_shader_parameter("hillside",hillside)
     cover.material.set_shader_parameter("hill_lens",Vector4.ZERO)
     cover.material.set_shader_parameter("village_relief",null)
     cover.visible = stage!=null
@@ -574,7 +575,7 @@ func draw_trail() -> void:
     var book := route.journey
     var data := book.facts
     Signs.pursuit(self,book,lighting.bounds.grow(10))
-    if book.area=="forest_path": Signs.cart_trail(self,book,lighting.bounds.grow(20))
+    if book.area=="forest_path": Signs.cart_trail(self,book,lighting.bounds.grow(120 if slope else 20))
     if book.area=="wizard_tower_inner":
         resident(Vector2(724,384),13)
         if "rescued" not in data:
@@ -626,7 +627,7 @@ func draw_leads() -> void:
         glint(anchor(p)-Vector2(0,height))
 
 func tilted() -> bool:
-    return tilt_village and not overview and route.journey.area=="village_bellhollow"
+    return tilt_village and not overview and route.journey.area in ["village_bellhollow","forest_path"]
 
 func refresh() -> void:
     if route.journey.area!=active_area or tilted()!=(slope!=null):

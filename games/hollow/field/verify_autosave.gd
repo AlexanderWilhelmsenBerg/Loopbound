@@ -341,6 +341,15 @@ func village_memory() -> void:
     r.journey.clasp = Route.SPAWN
     r.journey.day.bind_amulet()
     r.discoveries = {"wear_amulet":true,"bess_lead":true,"charcoal_sign":true}
+    # The old meadow crossed the bank, and the old yew was slightly west.
+    # Recover on connected ground without disturbing discovery or the clock.
+    for p in [Vector2(225,82)*3,Vector2(261,138)*3]:
+        r.point = p
+        var walker := Route.new()
+        check(store.store_game(r,"",Vector2.INF,false,0,[]) and store.load_game(walker)
+            and walker.can_stand(walker.point,false) and walker.point.distance_to(p)<48.
+            and walker.journey.day.minutes==r.journey.day.minutes and walker.discoveries==r.discoveries,
+            "Restore a Forest Path walk near "+str(p))
     var spot: Vector2 = r.journey.sites.yew
     var feet := spot+Vector2(22,-15)
     r.arrive(feet,0)
