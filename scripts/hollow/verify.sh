@@ -5,6 +5,8 @@ game=games/hollow
 mkdir -p review/logs
 node scripts/hollow/art.mjs check
 node scripts/hollow/vale.mjs --check
+node art-source/hollow/field/schools/bake.mjs --check
+node art-source/hollow/field/east.mjs --check
 node art-source/hollow/field/check-layout.mjs
 node art-source/hollow/field/check-quests.mjs
 
@@ -48,11 +50,13 @@ check streets 'Bellhollow workshop checked' --headless \
 
 check motion 'Motion: 8 headings' --headless --script res://verify.gd
 check studio 'Action studio checked' --headless --script res://action_studio/verify.gd
-for suite in authoring traces journey autosave practice soundscape field maps districts actions; do
+for suite in authoring traces journey teachers east autosave practice soundscape field maps districts actions; do
   case "$suite" in
     authoring) expected="Authoring checks, failures: 0";;
     traces) expected="Field route failures: 0";;
     journey) expected="Adventure checks:";;
+    teachers) expected="Teacher checks:";;
+    east) expected="Aether Gate checks:";;
     autosave) expected="Autosave checks:";;
     practice) expected="Skill and clock checks:";;
     soundscape) expected="Soundscape checks:";;

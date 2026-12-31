@@ -1,0 +1,26 @@
+{
+  "manifest": "The grain lighter has been issued fever berth 17. A deckhand points to Deputy Orra Venn's fresh seal. The grain will cover one public bake.",
+  "arrival": "Beyond Greybridge the road meets three rivers. A grain boat and a fever boat are both flying the same yellow flag. A baker leaves the scales for Charter Square.",
+  "clerk": "Yellow means first passage. One lift before the lock shuts. If you're here for the baker, take a look at the grain manifest. Liss has gone up to Charter Square.",
+  "grain": {
+    "3": "The scale pans are empty. Bran footprints lead to the ovens.",
+    "4": "The exception expires after one lift. The city purse paid the miller directly.",
+    "6": "Vats sit warm on the quay. A ward nurse counts half measures into a row of cups.",
+    "7": "The grain lighter cleared the lift. Both gates are chained for repairs.",
+    "hearing": "The city paid for one bake. Venn lost the concession. I asked the sisters how they'll manage. Half doses until the lock opens.",
+    "clerk": "The miller's taking the last load up. Everyone in the queue gets a loaf."
+  },
+  "terms": "Venn's offer to the council. The grain houses will hold the price of bread today. In return, they choose who gets every emergency berth from tomorrow on.",
+  "request": "My baker's mark lets me move a vote. I need the manifest, the original tally, the lock entry and the printed terms. Start here.",
+  "vote": "One lift. Send medicine and our ovens stay cold. Buy a bake and the fever ward gives half doses. Either vote keeps the berths public. Which motion do I put?",
+  "ward": {
+    "3": "Unloaded sacks stand under tar. A miller takes names for tomorrow's queue.",
+    "4": "Liss's motion is nailed over Venn's proposal. The emergency charter stands.",
+    "6": "A runner brings empty crocks back from the ward. All twelve beds got a full dose.",
+    "7": "The medicine boat slipped out just before the lock was drained. The crew is already lifting the shaft.",
+    "hearing": "The fever boat is through. Venn has withdrawn the concession. I'll have to tell the queue myself that the ovens are cold.",
+    "clerk": "The miller's here looking for a refund. Would you mind standing where he can see you?"
+  },
+  "overlay": "You've drawn seven signs from memory. Fix the pier mark and turn the survey slowly. Shall we see what the old inspectors were measuring?",
+  "archive": "These hooks belong to a survey of outer fastenings. An inspector wrote that the load pushed back. The same return stroke is on your tower rubbing. What moved against the inspector?"
+}

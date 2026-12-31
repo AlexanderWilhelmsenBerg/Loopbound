@@ -77,6 +77,7 @@ var deck := Crossing.new()
 var rail := Crossing.new()
 var avatar := Node2D.new()
 var hud := HUD.new()
+var city := preload("res://field/east/city.gd").new()
 var exercises := preload("res://field/practice/exercises.gd").new()
 const Story := preload("res://field/story/interlude.gd")
 const Pendant := preload("res://field/story/pendant.gd")
@@ -165,6 +166,14 @@ func _ready() -> void:
         refresh()
         checkpoint())
     hud.book.train.connect(func(id: String): exercises.open("course",id))
+    layer.add_child(city)
+    city.hide()
+    city.changed.connect(func():
+        if route.journey.day.ending!="": end_loop()
+        elif not city.trip.visiting:
+            city.close()
+            resume_field()
+        checkpoint())
     layer.add_child(story)
     story.hide()
     story.picked.connect(start_new_game)
@@ -216,7 +225,16 @@ func continue_game() -> void:
         story.display(saves.beat,route.journey.player,route.journey.logbook.front().note)
     else:
         resume_field()
-        exercises.resume()
+        if Route.East.ENTRY in route.journey.facts: enter_city()
+        else: exercises.resume()
+
+func enter_city() -> void:
+    if city.open(route.journey,hud.touch):
+        hud.hide()
+        hud.stick=Vector2.ZERO
+        hud.finger=-1
+    elif route.journey.day.ending!="": end_loop()
+    checkpoint()
 
 func checkpoint() -> void:
     if not playing or not saves: return
@@ -237,6 +255,7 @@ func _notification(what: int) -> void:
     if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT]:
         hud.finger = -1
         hud.stick = Vector2.ZERO
+        city.release_stick()
         checkpoint()
 
 func _exit_tree() -> void:
@@ -887,6 +906,9 @@ func advance_field(dt: float) -> void:
     j.learning.notice = maxf(0.,j.learning.notice-dt)
     if not still:
         elapsed += dt
+    if city.visible:
+        city.tick(dt)
+        return
     # The camp stays dangerous while reading, writing or practising.
     if route.watch and not route.duel and (hud.journal or hud.choosing or exercises.visible):
         route.alarm(route.watch.advance(j,route.point,dt))
@@ -948,6 +970,7 @@ func stop_for_alarm() -> void:
     performance.writing=0.
 
 func end_loop() -> void:
+    city.close()
     exercises.hide()
     story.hide()
     hud.show()
@@ -972,12 +995,13 @@ func wake() -> void:
         refresh()
 
 func use_amulet(id: String, confirmed: bool) -> void:
+    var lines := Route.Teachers.replies(route.journey,id,"amulet_"+id)
     var note := Route.Amulet.use(route,id,confirmed)
     if route.journey.day.ending!="":
         end_loop()
         return
     hud.toggle_journal()
-    show_note(note,id)
+    if not hud.discuss(lines,note,id): show_note(note,id)
     refresh()
 
 func start_pass(method: int) -> void:
@@ -996,6 +1020,9 @@ func interact() -> void:
     if hud.advancing(route.near()):
         hud.next_reply()
         return
+    if route.near()==Route.East.ENTRY:
+        enter_city()
+        return
     if route.near()=="hazel":
         exercises.open("quarry")
         return
@@ -1013,6 +1040,7 @@ func interact() -> void:
     var site := route.near()
     var offer: Dictionary = route.journey.offers().get(site,{})
     var step: String = offer.get("id","")
+    var lines := Route.Teachers.replies(route.journey,site,step) if route.journey.has_all(offer.get("needs",[])) else []
     var note := route.interact()
     if offer.has("arrival"): step=offer.arrival.id
     if site=="spring" and not note.is_empty():
@@ -1024,7 +1052,7 @@ func interact() -> void:
         place_follower()
     if offer.has("scene") and offer.key in route.discoveries and not note.is_empty():
         hud.converse(offer.scene,"Copper Bell" if offer.scene=="supper" else "The cookfire")
-    else:
+    elif not hud.discuss(lines,note,site):
         show_note(note,site)
         if step=="transport" and step in route.discoveries and not note.is_empty():
             hud.topic = step
@@ -1058,6 +1086,9 @@ func show_note(note: String, site := "") -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
     if suspended or (unfocused and playing) or demo: return
+    if city.visible:
+        city.handle(event)
+        return
     # Exercises also save partial rounds that change neither facts.size()
     # nor the clock. Let the activity own that checkpoint, once per tap.
     if exercises.visible:

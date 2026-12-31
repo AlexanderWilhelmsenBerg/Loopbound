@@ -1,5 +1,7 @@
 # The Hollow
 
+[See Aether Gate in game](../../art-previews/hollow/field/aether-gate/README.md) · [Act II and the city’s history](aether-gate.md) · [Teacher reactions](teachers.md)
+
 [Compare character visibility behind scenery](../../art-previews/hollow/field/sightlines/README.md) · [Suno prompts for all 14 areas and six scenes](music-prompts.md)
 
 ## Walk the Alder

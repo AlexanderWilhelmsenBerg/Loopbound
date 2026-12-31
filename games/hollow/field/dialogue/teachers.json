@@ -1,0 +1,183 @@
+{
+  "people": {
+    "serah":{"name":"Serah Rook","delivery":"short drill orders, respect earned reluctantly","topics":["sword","sneaking","parry"]},
+    "toren":{"name":"Toren","delivery":"low and patient, as if the animal were just ahead","topics":["tracking","hunting"]},
+    "sema":{"name":"Sema","delivery":"a precise archivist with a dry sense of humour","topics":["fungi","glyphs"]},
+    "witch":{"name":"The witch","delivery":"quiet, leaving space to hear the pulse","topics":["magic_sense","thread"]},
+    "miller":{"name":"The miller","delivery":"counting time with a knuckle against wood","topics":["mana_control"]},
+    "maren":{"name":"Maren","delivery":"practical and kind, busy with her hands","topics":["dressing"]},
+    "watchkeeper":{"name":"Watchkeeper","delivery":"plainspoken, outdoors in a stiff wind","topics":["beacon","watch"]},
+    "poll":{"name":"Poll","delivery":"a tinker speaking over the ring of a hammer","topics":["relay"]},
+    "quarryman":{"name":"Quarryman","delivery":"gruff, fiercely proud of the trade","topics":["slate"]}
+  },
+  "lessons":{
+    "quiet_steps":"sneaking","show_form":"sword","slash":"sword","shift":"watch",
+    "sema_lead":"fungi","test_cap":"fungi","cabinet":"fungi","glyph_foundation":"glyphs","counterstroke":"glyphs",
+    "amulet_witch":"magic_sense","scroll_life_study":"thread","scroll_manaControl_lead":"mana_control",
+    "maren_lead":"dressing","leaves":"dressing","dressing":"dressing","scroll_life_lead":"dressing",
+    "scroll_evocation_lead":"beacon","scroll_evocation_material":"beacon",
+    "scroll_magitek_lead":"relay","scroll_magitek_material":"relay","scroll_transmutation_lead":"slate"
+  },
+  "topics":{
+    "sword":{"title":"Swordplay","first_point":"You’ve felt a blade knock yours aside. Good. Loosen that thumb.","lines":[
+      "Put it down. Show me how you stand without it.",
+      "Keep that elbow in. I could hang a bucket off it.",
+      "Straight cut. Now tell me where your feet went.",
+      "You’re finding the edge. Stop looking down to check.",
+      "That guard would stop a cut. Can you get out of it?",
+      "Better. The shoulder stayed quiet until the point moved.",
+      "I see the first cut. Give me a second before I blink.",
+      "Half a step closer. You’ve the hands for it now.",
+      "That’s a watchman’s guard. Who’s been drilling you?",
+      "A packing yard’s worth of cuts in those wrists. How old are you?",
+      "You left me one opening. You meant to, didn’t you?",
+      "I’d have taken the bait. Keep that between us.",
+      "Here. Take my place for a bout. I want to see that cut from your side."
+    ]},
+    "sneaking":{"title":"Sneaking","lines":[
+      "I heard you coming before I saw you. Bend your knees.",
+      "Good toe. Heavy heel. Try it again.",
+      "The boots are quiet. Your buckle’s telling on you.",
+      "You can cross turf. Now try a strip of loose stone.",
+      "You know where to tread. Learn when to stand still.",
+      "You stopped halfway through a step. Takes a steady ankle.",
+      "Too close for comfort. Another pace and I’d have heard you.",
+      "That turn was quiet enough. Keep out of a guard’s sight.",
+      "You moved when I looked away. You’ve watched a patrol or two.",
+      "I heard a finch. I could have sworn I heard a finch.",
+      "Well, I’ll be. You got as far as my sword arm.",
+      "If you were after my keys, I’d be walking home.",
+      "Next time, cough. My heart’s still going like a drum."
+    ]},
+    "parry":{"title":"Parry","lines":[
+      "Think of a foe you’ve beaten. Where did the point come from?",
+      "You flinched the right way. We can work with that.",
+      "Catch it closer to the hilt. There’s strength there.",
+      "You saw the thrust. Let your hands follow.",
+      "Less swing. An inch will save your ribs.",
+      "The point went wide. Your guard went with it.",
+      "Clean turn. Would you know the same thrust in a crowd?",
+      "Now your wrist remembers what your eyes saw.",
+      "You caught the scrape of steel. Hear the difference?",
+      "A neat little twist. Give the edge room to slide.",
+      "You’ve stopped chasing the tip. Saves a deal of sweat.",
+      "I changed the pace. You kept the line.",
+      "You sent that point past your sleeve by a thread.",
+      "The first feint used to fool half my watch. You let it pass.",
+      "You read my bottom hand. Clever.",
+      "A turn that small leaves time to answer.",
+      "I know three masters who turn a spear like that. All grey.",
+      "You’ve borrowed my reach. I felt you take it.",
+      "Your grip went soft just as mine went hard. Again.",
+      "A fresh opponent can still surprise you. Keep your guard.",
+      "You gave me the line and closed it at the last breath.",
+      "I can’t tell where the catch ends and your answer begins.",
+      "I’d put good coin on you against a familiar blade.",
+      "One more like that and I’m asking for a lesson.",
+      "I’ve a scar where that thrust went in. Show me how you turned it."
+    ]},
+    "tracking":{"title":"Tracking","first_point":"You saw one nail mark. Try the broken edge beside it.","lines":[
+      "Look down here. The mud holds a story till the next rain.",
+      "You see the print. Look where the toe threw the dirt.",
+      "A pair to compare. Which one still has water in it?",
+      "You’ve an eye for a fresh edge. The wind rounds it off soon enough.",
+      "You turned that print the right way up. Most folk follow it home.",
+      "You found the stride between two bare stones. Fine work.",
+      "You can lose a trail on gravel and pick it up in grass.",
+      "You noticed the bent stem before I moved my hand.",
+      "You read the return track. A fox would have to work to lose you.",
+      "What gave it away? Ah, the dew on the underside.",
+      "No need to point. Your eyes are two turns ahead of my finger.",
+      "I’d trust you to find a lost child in the dark.",
+      "I walked in my own prints all the way back. How did you know?"
+    ]},
+    "hunting":{"title":"Hunting","lines":[
+      "Watch the ears. When they turn your way, hold still.",
+      "You’ve felt how quickly they startle. Give them room.",
+      "You found cover. Make sure the next patch is quiet too.",
+      "You’re learning to wait. That’s half a hunter’s work.",
+      "You can judge a short gap. Try counting the paces beyond it.",
+      "A long shot needs daylight above the mark. Arrows fall.",
+      "You’ve a feel for distance now. What did the animal hear?",
+      "You picked the spot before you took a step. A patient stalk.",
+      "You watched the ears and kept the range. Both at once.",
+      "You left yourself a clear shot through a sliver of cover.",
+      "I’d have crept closer. You knew when to stop.",
+      "A steady aim and the patience to let a bad shot go by.",
+      "Here’s a strange thing. I was watching the cover and I lost you."
+    ]},
+    "fungi":{"title":"Mycology","lines":[
+      "A cap is only the cover of the book. Turn it over.",
+      "You’ve noticed the dimple. Put the gills to paper next.",
+      "Two caps, two quite different stains. You have a clerk’s eye.",
+      "You see the ribs without a lens? I envy you that.",
+      "You can tell them apart in the shade. Would you check my labels?"
+    ]},
+    "magic_sense":{"title":"The stone","lines":[
+      "You hold your breath to hear it. Let the breath go.",
+      "There. Your finger moves to a beat your heart never made.",
+      "Two pulses, and you can keep them apart with your eyes open.",
+      "Even before I touch the chain, you feel the current change.",
+      "You felt it go still between beats. I was years learning to hear that."
+    ]},
+    "mana_control":{"title":"The wheel","lines":[
+      "One, two, three… You’re counting the paddles. Listen for the spill.",
+      "You caught the hitch on the fourth. You’ve a miller’s ear.",
+      "You kept the inlet steady while you watched the return. Good.",
+      "A wrist that steady could keep a whole loft of flour dry.",
+      "You could set a wheel by feel. Where were you when I took apprentices?"
+    ]},
+    "watch":{"title":"Watch duty","skill":"sword","first_point":"Had a knock on the knuckles, have you? Mind the post.","lines":[
+      "Start with the straw. I need that post in one piece.",
+      "There’s some edge to that. Leave a finger’s width.",
+      "The post’s safe. Now mind your neighbour.",
+      "That cut would pass muster on a calm day.",
+      "Good guard for the wall. The wind won’t move you.",
+      "You’d last a wet shift with that balance.",
+      "An even stroke every time. Like cutting kindling.",
+      "I’d give you the narrow stair. Good use of space.",
+      "You’ve held a line somewhere, I’ll wager.",
+      "Mind if the new hands watch your feet?",
+      "I’ve seen a captain take longer to draw.",
+      "You could trim a wick with that edge.",
+      "If Serah asks, the post never stood a chance."
+    ]},
+    "dressing":{"title":"Field dressings","stages":["maren_lead","leaves","dressing","bound_wound"],"lines":[
+      "Give me your hand. See how the skin pulls when you curl a finger?",
+      "Keep the leaves damp. Dry thread breaks as soon as it bends.",
+      "That fold will give a little when the wound swells.",
+      "It holds. Leave the ends free so I can lift it clean.",
+      "A steady pair of hands makes all the difference on a bad road."
+    ]},
+    "glyphs":{"title":"Glyphs","stages":["glyph_foundation","release","counterstroke"],"lines":[
+      "A good copyist leaves room between two strokes. So does a mason.",
+      "You have the join. Now look for the word that lets it go.",
+      "You’ve copied all three. Let me see which way the last one runs.",
+      "I keep turning the page upside down to make sure. You were right."
+    ]},
+    "thread":{"title":"The hare","stages":["scroll_life_study","scroll_life_trial","life_done"],"lines":[
+      "Come round where the hare can see you. Slowly.",
+      "See how the foot beats on its own? Wait for it.",
+      "A gentle touch. He scarcely felt the thread slip free.",
+      "There he goes, putting weight on it. Hear the grass rustle?"
+    ]},
+    "beacon":{"title":"Fireglass","stages":["scroll_evocation_lead","scroll_evocation_study","beacon_done"],"lines":[
+      "A dark ridge makes for a long watch. Have a look at the lantern.",
+      "Mind the wind when you lift the lid.",
+      "You found the mark under the lid? Good eyes in all that soot.",
+      "I saw the light hold through a gust. That’ll get folk home."
+    ]},
+    "relay":{"title":"Bell contacts","stages":["scroll_magitek_lead","scroll_magitek_study","relay_done"],"lines":[
+      "Hear that? Two hammers answering one pull. Makes my teeth hurt.",
+      "Look where the wires run close. A scorch is as good as a signpost.",
+      "So the contacts touched. I keep a spare with three nicks in it.",
+      "One pull, one hammer. Sweetest sound in town."
+    ]},
+    "slate":{"title":"Slate","stages":["scroll_transmutation_lead","scroll_transmutation_study","slate_done"],"lines":[
+      "A quarry hand gets one little stamp to be remembered by.",
+      "Take a broken bit to the light. The grain will show you the way.",
+      "You’ve seen which way it runs. Trust the seam.",
+      "There’s the maker’s mark, clear as the day it was cut."
+    ]}
+  }
+}

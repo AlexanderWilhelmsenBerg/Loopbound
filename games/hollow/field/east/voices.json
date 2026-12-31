@@ -1,0 +1,89 @@
+[
+  {
+    "name": "Pellin the sluice keeper",
+    "row": 12,
+    "at": [
+      681,
+      455
+    ],
+    "line": "There's an old cart gauge under the moss. Avel cut it to tax the axles. When the pay stopped after the Cataclysm, the ferrymen turned it sideways and made a spillway."
+  },
+  {
+    "name": "Range attendant",
+    "row": 19,
+    "at": [
+      613,
+      441
+    ],
+    "line": "A captain can order a levy. He still has to find a master willing to sign his range certificate. Funny how the schools get their way without a seat on the council."
+  },
+  {
+    "name": "Apprentice copyist",
+    "row": 4,
+    "at": [
+      777,
+      458
+    ],
+    "line": "I copy votes for three benches. Guild, Ward and Crown. My bed is in a room with eleven other girls. Between the twelve of us we have exactly no votes."
+  },
+  {
+    "name": "Greybridge carter",
+    "row": 6,
+    "at": [
+      577,
+      512
+    ],
+    "line": "Greybridge put a weight limit on the old span. Had to put half my apples on a barge. Those bruised ones there? Bellhollow. Give them another day and I'll be selling cider."
+  },
+  {
+    "name": "Orra Venn",
+    "row": 11,
+    "at": [
+      482,
+      456
+    ],
+    "line": "My mother baked for the first shift. I know the sound of a queue going quiet when the last loaf goes. The grain houses asked for the berth book. I asked for a price a loader can pay.",
+    "ward": "If someone tells you the charter fed a family today, send them to the flour queue. I'll be there until dark.",
+    "grain": "The city bought us a day. I'll be back on these steps in the morning, asking who pays for the next one."
+  },
+  {
+    "name": "Old ferryman",
+    "row": 5,
+    "at": [
+      637,
+      457
+    ],
+    "line": "See that claim for unpaid wages, set upside down in the pier? Stone from Avel's court. The old folk say the hospice cooks fed the crews through the hungry winter. Ask a baker and it's all flour."
+  },
+  {
+    "name": "Ari Fenner",
+    "row": 7,
+    "at": [
+      659,
+      489
+    ],
+    "line": "You can see our tally. I'll keep the other page folded. Last winter a landlord read the fever list and put a nurse's things out on the steps.",
+    "ward": "The boat made the ward in time for the bell. That's the first night in a week I can send a nurse home to sleep.",
+    "grain": "Half a measure apiece. The boy who washes our linen is Liss's brother. He sent us two warm loaves."
+  },
+  {
+    "name": "Orr Dallan",
+    "row": 17,
+    "at": [
+      574,
+      515
+    ],
+    "line": "Namar bought the oak we wanted for the lift. A Derrain factor owed them for bad slate. Shall I seize his raft? Then the Salt League leaves our preserving salt on the quay.",
+    "ward": "The ward boat came through so quietly I heard the pin drop out of the collar. There's the last lift for you.",
+    "grain": "Flour all down my sleeve. The crew made it through on the last tooth. We strip the gate tonight."
+  },
+  {
+    "name": "Salt factor",
+    "row": 15,
+    "at": [
+      724,
+      479
+    ],
+    "line": "Two receipts for one sack. The Salt League charged me for a berth and the well council charged the mule for a drink. See if the Crown takes either in place of its grain levy."
+  }
+]

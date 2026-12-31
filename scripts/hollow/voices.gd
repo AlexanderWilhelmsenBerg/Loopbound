@@ -3,6 +3,8 @@ extends SceneTree
 ## No audio, save file, Python runtime or model is required.
 const Journey := preload("res://field/journey.gd")
 const Dialogue := preload("res://field/dialogue/conversations.gd")
+const Teachers := preload("res://field/dialogue/teachers.gd")
+const East := preload("res://field/east/expedition.gd")
 const BattleUI := preload("res://field/practice/interface.gd")
 const Story := preload("res://field/story/interlude.gd")
 const Amulet := preload("res://field/story/amulet.gd")
@@ -52,7 +54,41 @@ func conversations() -> void:
         for i in replies.size():
             add("dialogic."+key+"."+str(i+1),replies[i][0],replies[i][1])
 
+func schools() -> void:
+    for school in East.schools:
+        var speaker: String = school.master.to_lower().replace(" ","_")
+        var prefix: String = "school."+school.id+"."
+        for beat in ["welcome","field","complete"]:
+            add(prefix+beat,speaker,school[beat])
+        for lesson in ["first","last"]:
+            var rows: Array = school[lesson]
+            add(prefix+lesson+".question",speaker,rows[0])
+            add(prefix+lesson+".wrong",speaker,rows[4])
+            add(prefix+lesson+".right",speaker,rows[5])
+    for witness in East.witnesses:
+        var speaker: String=witness.name.to_lower().replace(" ","_")
+        for beat in ["line","grain","ward"]:
+            if witness.has(beat): add("district."+speaker+"."+beat,speaker,witness[beat])
+    var hearing := East.casebook
+    add("hearing.clerk","customs_clerk",hearing.clerk)
+    add("hearing.request","liss_brin",hearing.request)
+    add("hearing.vote","liss_brin",hearing.vote)
+    for choice in ["grain","ward"]:
+        add("hearing."+choice+".clerk","customs_clerk",hearing[choice].clerk)
+        add("hearing."+choice+".result","liss_brin",hearing[choice].hearing)
+    var archive: Dictionary = East.schools[int(East.wards[East.ARCHIVE].plate)]
+    for beat in ["overlay","archive"]:
+        add("hearing."+beat,archive.master.to_lower().replace(" ","_"),hearing[beat])
+
 func field_speech() -> void:
+    for who in Teachers.book.people:
+        var person: Dictionary = Teachers.book.people[who]
+        for subject in person.topics:
+            var topic: Dictionary = Teachers.book.topics[subject]
+            var key: String = "teacher."+who+"."+subject+"."
+            if topic.has("first_point"): add(key+"first_point",who,topic.first_point,person.delivery)
+            for i in topic.lines.size():
+                add(key+str(i),who,topic.lines[i],person.delivery)
     for key in Journey.Lessons.book.sentry:
         var line: Dictionary = Journey.Lessons.book.sentry[key]
         var id := "battle.sentry."+str(key)
@@ -101,6 +137,7 @@ func run() -> void:
             if Story.BODY.get_string_size(row,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x>572:
                 problem("Subtitle too wide at "+beat.id)
     conversations()
+    schools()
     field_speech()
     for id in ["orchard.promise","dialogic.Kestrel_stile.1","dialogic.Wren_stile.1",
             "observe.teamster.Kestrel.1","observe.teamster.Wren.1","amulet.vane.prompt.1","quest.transport.1",
