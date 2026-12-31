@@ -2,24 +2,14 @@
 // Feet share the leads' (32,56) pivot. Rows 0..21 are idle cels, followed by
 // the scout's walk in the field compass order N, NE, E, SE, S, SW, W, NW.
 import { deflateSync, crc32 } from 'node:zlib'
-import { readFileSync, writeFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
+import {writeFileSync} from 'node:fs'
+import {trade,walkers,workers} from './trades.mjs'
 
 const roles = [
   // role, cloth, secondary, hair, skin, silhouette, prop, facing left
   ['witch','iris','jade','mist','honey','witch','staff',true],
   ['sema','sea','flax','mist','clay','bun','book',true],
-  ['baker','flax','rust','ginger','honey','kerchief','bread',false],
-  ['florist','jade','rose','cocoa','clay','braid','flowers',true],
-  ['urchin','rust','sea','ginger','honey','crop','apple',false],
-  ['fisher','sea','flax','mist','clay','beard','fish',true],
-  ['carter','russet','jade','cocoa','honey','cap','sack',false],
-  ['laundress','iris','flax','cocoa','umber','kerchief','linen',true],
-  ['watchman','iron','sea','cocoa','clay','helm','spear',false],
-  ['stablehand','jade','russet','ginger','honey','crop','apple',true],
-  ['gleaner','russet','flax','wheat','umber','braid','sheaf',false],
-  ['student','sea','iris','ginger','honey','bun','book',true],
-  ['brewer','rust','flax','cocoa','clay','beard','flagon',false],
+  ...workers.map(name=>[name]),
   ['armsman','rust','iron','cocoa','clay','hood','sword',false],
   ['paymaster','iris','russet','wheat','honey','cap','book',true],
   ['trapper','jade','russet','ginger','honey','hood','bow',false],
@@ -44,30 +34,23 @@ for(const key in ramps) ramps[key]=ramps[key].split(' ').map(s=>parseInt(s,16))
 const {flax,iron,russet:hide,wheat:gold,sea,jade,rose,rust,mist,cocoa}=ramps
 const ink=0x191224, white=0xffedc6
 // In walk mode, eight compass rows by eight steps per person, four across.
-// Use the finished six Aseprite silhouettes for the forward-facing walks.
 const walking=process.argv[3]==='--walk'
-const neighbours=[
-  ['nell','russet','flax','ginger','honey','braid',''],
-  ['tavi','sea','russet','cocoa','honey','crop',''],
-  ['ada','iris','flax','cocoa','honey','bun',''],
-  ['ivo','russet','sea','cocoa','clay','cap',''],
-  ['rue','sea','rust','cocoa','honey','crop',''],
-  ['garran','iron','flax','cocoa','clay','helm',''],
-]
-const walkers=[...neighbours,...roles.slice(2,13)]
-const locals=walking ? createRequire(new URL('../../../scripts/hollow/art.mjs',import.meta.url))('pngjs')
-  .PNG.sync.read(readFileSync('games/hollow/field/residents/villagers.png')) : null
 const cols=walking?32:12, size=64, width=cols*size
 const height=(walking?8*Math.ceil(walkers.length/4):roles.length+8)*size
 const data=Buffer.alloc((4*width+1)*height)
 const round=Math.round
 function paint(row,col,role,heading=3) {
   const [name,main,trim,hair,face,cut,item,flip]=role
+  if(!main){
+    const west=['florist','fisher','laundress','stablehand','gleaner'].includes(name)
+    stamp(trade(name,heading,col,false),row,col,west)
+    return
+  }
   const c=ramps[main], t=ramps[trim], h=ramps[hair], s=ramps[face]
-  const walk=walking||name==='scout', back=heading<2, side=heading===2, front=heading===4
-  const witch=cut==='witch', child=name==='urchin', old=hair==='mist', hood=cut==='hood'
+  const walk=name==='scout', back=heading<2, side=heading===2, front=heading===4
+  const witch=cut==='witch', old=hair==='mist', hood=cut==='hood'
   const skirt=witch || ['bun','braid','kerchief'].includes(cut)
-  const blink=!walk&&col===4, beat=walking?(col%8)*Math.PI/4:walk?col*Math.PI/6:0
+  const blink=!walk&&col===4, beat=walk?col*Math.PI/6:0
   const step=Math.cos(beat), stride=walk?round(step*6):0
   const lift=walk?round(Math.abs(Math.sin(beat))*2):+(col===2 || col===3)
   let y0=0
@@ -116,11 +99,9 @@ function paint(row,col,role,heading=3) {
     bar(toe-4,y-2,9,3,ink);bar(toe-3,y-2,7,2,hide[far?1:2]);bar(toe,y-2,3,1,hide[3])
     dot(x+1,ankle,gold[3])
   }
-  y0=(child?5:0)-lift
-  const local=walking?neighbours.findIndex(r=>r[0]===name):-1
-  const boots=local>=0&&!back?pixels.map(row=>row.slice()):null
+  y0=-lift
   if(skirt){
-    const hem=child?47:52
+    const hem=52
     poly(ink,24,30,40,30,44,hem-2,40,hem,23,hem,20,hem-3)
     poly(c[1],25,32,39,32,43,hem-3,38,hem-1,24,hem-1,21,hem-3)
     poly(c[2],30,36,34,36,36,hem-2,27,hem-2)
@@ -193,7 +174,6 @@ function paint(row,col,role,heading=3) {
       }
       bar(cx,19,2,1,gold[3])
     }
-    if(child){bar(cx-5,22,3,1,rose[3]);dot(cx+2,23,s[0]);dot(cx+3,22,s[0])}
     if(cut==='beard'){
       poly(h[0],25,20,30,23,37,21,42,23,39,30,33,32,27,28)
       poly(h[2],26,21,31,24,38,22,41,24,38,29,34,31,28,27)
@@ -287,64 +267,28 @@ function paint(row,col,role,heading=3) {
   if(item==='sword'){
     line(22,40,12,24,iron[2],3);line(23,40,12,24,iron[4]);line(16,39,24,34,gold[3],2);grip=[23,40]
   }
-  if(!back&&['book','flagon','bread','flowers','sheaf','fish','linen','sack','apple','bottle'].includes(item)){
+  if(!back&&['book','sack','bottle'].includes(item)){
     grip=[28,39]
     if(item==='book'){
       poly(ink,26,31,35,33,44,31,43,41,35,44,27,41)
       poly(t[1],27,32,35,34,43,32,42,40,35,43,28,40)
       line(27,32,35,34,white);line(35,34,43,32,white)
       bar(35,34,1,8,gold[3]);gem(39,37,gold)
-    }else if(item==='flagon'||item==='bottle'){
-      const p=item==='flagon'?gold:jade
+    }else if(item==='bottle'){
+      const p=jade
       disc(34,38,5,4,ink);disc(34,38,4,3,p[2]);bar(32,30,5,6,p[1]);bar(32,30,5,2,flax[4]);bar(32,36,2,3,p[4])
-    }else if(item==='linen'){
-      for(let i=0;i<3;i++){bar(28+i,40-i*3,14,3,flax[2]);bar(29+i,40-i*3,12,2,white);dot(39,40-i*3,sea[2])}
-    }else if(item==='apple'){
-      disc(32,36,4,4,ink);disc(32,36,3,3,rust[2]);bar(30,34,2,2,rust[4]);leaf(33,33,1,jade)
-    }else if(item==='fish'){
-      poly(sea[1],28,37,35,32,42,38,47,34,47,42,41,39,34,41)
-      line(31,36,38,36,sea[3],2);line(32,39,39,38,iron[4]);dot(32,36,ink)
     }else if(item==='sack'){
       disc(35,37,7,6,hide[2]);disc(34,37,5,5,flax[2]);bar(32,30,6,3,hide[2]);line(31,37,36,34,flax[3])
-    }else{
-      if(item==='bread')for(let i=0;i<2;i++){disc(31+7*i,35-i*2,4,6,hide[1]);disc(31+7*i,34-i*2,3,5,gold[2]);for(let j=0;j<3;j++)line(30+i*7,31+j*2-i*2,32+i*7,30+j*2-i*2,white)}
-      if(item==='flowers'){for(let x=27;x<43;x+=3)leaf(x,36,x>34?1:-1,jade);flower(28,33,rose);flower(36,32,flax);flower(41,35,rose);flower(33,35,ramps.iris)}
-      if(item==='sheaf')for(let i=-2;i<=2;i++){line(33+i,37,35+3*i,30,gold[2],2);line(34+3*i,29,36+3*i,26,gold[3],2)}
-      poly(hide[1],25,36,45,36,42,43,28,43);bar(26,37,18,2,gold[2]);bar(28,40,14,1,hide[3]);for(let x=30;x<43;x+=4)dot(x,41,gold[3])
     }
   }
   hand(...grip,false)
-  if(walking&&back){
-    // Back of the head and loose cloth turn with the stride.
-    if(cut!=='helm'&&cut!=='cap'&&cut!=='kerchief'){
-      disc(31,17,10,9,h[1]);disc(30,15,9,7,h[2]);line(24,14,32,9,h[3],2)
-      line(26,19,34,15,h[3]);line(34,20,38,17,h[2],2)
-      if(heading===1)bar(41,18,2,4,s[2])
-    }
-    if(name==='rue'||name==='ivo'){
-      const p=name==='rue'?rust:sea
-      line(23,26,41,26,p[2],4);line(24,26,39,26,p[4])
-      line(24,27,15+swing,33,p[2],3);line(16+swing,33,20,31,p[3])
-    }
-    if(name==='garran'){bar(20,13,24,4,iron[1]);bar(21,14,23,1,gold[2])}
-  }
-  if(boots){
-    for(let y=0;y<size;y++)pixels[y].set(boots[y])
-    // Keep the basket, tray, scarf and other signature details together.
-    // The forward shoulder leads in profile and the skirt follows the step.
-    const hem=[49,44,51,44,44,45][local]
-    for(let y=1;y<=hem;y++)for(let x=1;x<63;x++){
-      const i=((local*64+y)*locals.width+x)*4
-      if(!locals.data[i+3])continue
-      const u=side?round(32+(x-32)*.88)+(y<31?2:1):x
-      const sway=y>38?round(swing*(y-38)/16):0
-      dot(u+sway,y,locals.data.readUInt32BE(i)>>>8)
-    }
-  }
+  stamp(pixels,row,col,flip)
+}
+function stamp(pixels,row,col,flip){
   // One-pixel plum contour. Never soften a diagonal by interpolation.
   for(let y=1;y<size-1;y++)for(let x=1;x<size-1;x++){
     let v=pixels[y][x]
-    if(!v && (!boots||y>=42) && (pixels[y-1][x]||pixels[y+1][x]||pixels[y][x-1]||pixels[y][x+1]))v=ink
+    if(!v && (pixels[y-1][x]||pixels[y+1][x]||pixels[y][x-1]||pixels[y][x+1]))v=ink
     if(v){
       const px=flip?63-x:x
       const offset=(row*size+y)*(4*width+1)+1+(col*size+px)*4
@@ -354,12 +298,14 @@ function paint(row,col,role,heading=3) {
 }
 if(walking){
   for(const [i,person] of walkers.entries())for(let d=0;d<8;d++)for(let f=0;f<8;f++){
-    const role=person.slice()
-    role[7]=d>4
-    paint(Math.floor(i/4)*8+d,i%4*8+f,role,Math.min(d,8-d))
+    const sprite=trade(person,Math.min(d,8-d),f,true)
+    stamp(sprite,Math.floor(i/4)*8+d,i%4*8+f,d>4)
   }
 }else{
-  for(let i=0;i<roles.length;i++)for(let f=0;f<6;f++)paint(i,f,roles[i])
+  for(const [i,role] of roles.entries()){
+    const frames=workers.includes(role[0])?12:6
+    for(let f=0;f<frames;f++)paint(i,f,role)
+  }
   for(let d=0;d<8;d++)for(let f=0;f<12;f++){
     const role=roles.at(-1).slice()
     role[7]=d>4

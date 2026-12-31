@@ -8,6 +8,20 @@ Let the player learn a neighbour's route and meet them on the way. Story and gam
 
 Implementation (40, cross-lane) uses the field clock for both feet and prompts. No extra timer, save data, travel fee or quest prerequisite. Design (30) keeps walking poses, shadows, depth, journal marks and local cues together. Independent review (50) checks complete paths against the streets and collision mask, timed encounters, a midnight crossing, Continue, a fresh loop and the Android build.
 
+### Working and resting
+
+[Watch a day in Bellhollow](../../art-previews/hollow/field/town-day/day.mp4) · [Morning market](../../art-previews/hollow/field/town-day/market.png) · [The stables](../../art-previews/hollow/field/town-day/stables.png) · [Mill Quay](../../art-previews/hollow/field/town-day/quay.png)
+
+Give each resident four `duties` in [day.json](field/residents/day.json). At the workplace the morning task gives way to the afternoon task at noon. The market and inn have their own activities. At the stables Tavi works with a brush while the stable hand carries hay. Come back in the afternoon and they have swapped jobs. When the mill is repaired, Ada can serve bread.
+
+[Livelihood](field/residents/livelihood.gd) picks an activity from the current stop, hour and known facts. Stagger the gestures and let a worker hold a tool between actions. Walking frees both hands. At home, the eleven background workers retire indoors. Neighbours with dialogue remain at their doorsteps. A continued game or a rewind derives all this from the existing clock, timetable and quest state.
+
+[Turnarounds](../../art-source/hollow/field/trades.mjs) use the market, yard and household sheets in [residents](../../art-source/hollow/field/residents). The front, profile and rear poses share a boot pivot. Keep the original six household idle faces. The eleven trade rows use columns 0–5 for idle and 6–11 for work. Each of the 17 walking blocks contains eight headings with eight steps. Review the shoulder, hem and contact foot in every direction. Handheld props draw in the actor’s depth layer and leave the street mask unchanged.
+
+The [Old Mill](../../art-previews/hollow/field/town-day/old-mill.png) has a single moving wheel. The trail material replaces the painted wheel with the millrace before the moving rim, buckets and stone support draw. Keep the field-space hub in [waterworks.gd](field/waterworks.gd) aligned with the recess in [trail.gdshader](field/trail.gdshader). The waterway test inspects the uncovered terrain and the catch before and after the repair. Bellhollow’s mill uses a separate mesh.
+
+For a new tour run Godot with `--path games/hollow --resolution 640x360 --fixed-fps 30 --disable-vsync --script <absolute path to art-source/hollow/field/town-day.gd> -- <new absolute capture directory>`. Encode from the repository root with `node art-source/hollow/field/living-paths.mjs <capture directory> town`. The recording stages the repair and visits at specific hours. The actors follow their normal schedules.
+
 ### Writing a route
 
 Edit [the daily rounds](field/residents/day.json). Each of the 28 residents has a `home` doorstep, a `market` pitch and an `inn` gathering point in field pixels. The original heel in [areas.json](field/areas.json) is `work`. Give different people space to stand. Homes and the inn are exterior locations. The miller, teachers and healers also have daily rounds. Use `Journey.spot()` for their live positions.
@@ -16,7 +30,7 @@ Write departures in ascending 24-hour time. For instance, `[1105,"market"]` mean
 
 The first visit builds a shared street graph. It samples the painted lanes every 24 pixels or less, connects clear neighbours within 32 pixels and checks the foot and four surrounding points against the player mask. Keep doorsteps within a clear 96-pixel approach. The Northfields landing needs a turn around the rail. Leave a missing connection as a build failure. Never draw a direct path through a wall. Each frame uses the saved daylight clock and distance along the path. The routes repeat across midnight, resets restore the original morning and Continue needs no new save fields.
 
-Run the Godot district, authoring, world and autosave checks after editing. The district check traverses every segment, checks painted widths, arrival times, occupied stops and walking cels. Regenerate the eight-direction sheet with `node art-source/hollow/field/roadfolk.mjs games/hollow/field/residents/walks.png --walk` from the project root after installing the locked packages in `scripts/hollow`. Keep the six named rows in the order of `RESIDENTS`, then the worker rows from baker through brewer. Review the art manifest and compare the market and quay captures before accepting a new reference.
+Run the Godot district, authoring, world and autosave checks after editing. The district check traverses every segment, checks painted widths, arrival times, occupied stops and walking cels. Regenerate both street sheets with `node scripts/hollow/art.mjs town` from the project root after installing the locked packages in `scripts/hollow`. Keep the six named rows in the order of `RESIDENTS`, then the worker rows from baker through brewer. Review the art manifest and compare the market and quay captures before accepting a new reference.
 
 ## People before costumes
 

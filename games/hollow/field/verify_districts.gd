@@ -216,6 +216,45 @@ func painted(roads: Array, p: Vector2) -> bool:
                 return true
     return false
 
+func working_day(scene: Node2D, cast: Array, town: Dictionary) -> void:
+    var j = scene.route.journey
+    var jobs := {}
+    var rhythms := {}
+    var clothing: Image = scene.ROADFOLK.get_image()
+    for id in cast:
+        var schedule: Dictionary = j.Streets.schedules[id]
+        check(schedule.duties.has_all(["morning","afternoon","market","inn"]),"Four occupations for "+id)
+        var morning: String = scene.Livelihood.duty(id,"work",9,{})
+        var afternoon: String = scene.Livelihood.duty(id,"work",15,{})
+        jobs[[morning,afternoon]]=true
+        for stop in ["","home"]:
+            check(scene.Livelihood.beat(id,stop,1.)==-1 and scene.Livelihood.duty(id,stop,10,{})=="","Free hands on the street and at home "+id)
+        var seen := {}
+        var rhythm := PackedInt32Array()
+        for k in 180:
+            var pose: int = scene.Livelihood.beat(id,"work",k/15.)
+            seen[pose]=true
+            rhythm.append(pose)
+        check(seen.has_all([-1,0,1,2,3,4,5]),"Two gestures and a pause for "+id)
+        rhythms[hash(rhythm)]=true
+        if id in town.workers:
+            var distinct := {}
+            for cell in 12:
+                var sprite := clothing.get_region(Rect2i(cell*64,scene.CAST[id]*64,64,64))
+                var box := sprite.get_used_rect()
+                check(box.size.y>=38 and abs(box.end.y-56)<=1 and box.position.x>=2 and box.end.x<=62,"Grounded trade sprite "+id)
+                if cell>=6: distinct[hash(sprite.get_data())]=true
+            check(distinct.size()>=4,"Working hands move for "+id)
+    check(jobs.size()>=24 and rhythms.size()>=25,"Individual trades and independently timed gestures")
+    check(scene.Livelihood.duty("garran","work",3,{})=="lamp","Light on the second watch")
+    check(scene.Livelihood.duty("ada","inn",20,{})=="bowl" and scene.Livelihood.duty("ada","inn",20,{"mill_done":true})=="bread","Ada serves the first loaf after the repair")
+    for time in [0,600]:
+        j.day.minutes=fposmod(time-j.day.START,1440.)
+        j.streets.update(j.day)
+        for id in town.workers:
+            check(scene.visible_person(id)==(time!=0),"Town workers retire overnight and return at ten "+id)
+    print("Checked ",cast.size()," residents and ",jobs.size()," pairs of duties")
+
 func street_life(scene: Node2D) -> void:
     var route: Route = scene.route
     var j := route.journey
@@ -224,6 +263,7 @@ func street_life(scene: Node2D) -> void:
     for neighbour in scene.NEIGHBOUR_ROW:
         if j.regions.get(neighbour)==j.area and neighbour not in cast: cast.append(neighbour)
     check(cast.size()==28,"Full village cast")
+    working_day(scene,cast,town)
     var sheet: Image = scene.street_walks.get_image()
     var count := 0
     var checked := {}

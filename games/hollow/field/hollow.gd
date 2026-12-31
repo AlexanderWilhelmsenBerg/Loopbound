@@ -24,6 +24,7 @@ const VILLAGERS := preload("res://field/residents/villagers.png")
 const NEIGHBOURS := preload("res://field/residents/neighbours.png")
 const NEIGHBOUR_ROW := {"serah":0,"maren":1,"poll":2,"sema":3,"bess":4,"orren":5,
     "patient":6,"yew":6,"miller":7,"quarryman":8,"watchkeeper":9,"toren":10,"witch":11}
+const Livelihood := preload("res://field/residents/livelihood.gd")
 const RESIDENTS := ["nell","tavi","ada","ivo","rue","garran"]
 var street_walks: Texture2D
 const PEOPLE_SHEET := preload("res://field/places/people.png")
@@ -275,6 +276,10 @@ func place_cover(patch: Sprite2D, heels: Vector2) -> void:
 
 func visible_person(site: String) -> bool:
     var facts := route.discoveries
+    if village and site in workers and site in route.journey.streets.poses:
+        # Ambient workers go inside at the end of their shift. Quest
+        # neighbours remain available at their own doors.
+        return route.journey.streets.poses[site].stop!="home"
     if site=="wren": return "raid" not in facts
     if site=="toren": return route.journey.bound()
     if site=="patient": return "transport" in facts
@@ -531,6 +536,23 @@ func neighbour_stride(at: Vector2,row: int,pose: Dictionary,canvas: Node2D) -> v
     canvas.draw_texture_rect_region(NEIGHBOURS,Rect2(-pivot,Vector2(64,48)),Rect2(src.position,Vector2(64,48)))
     canvas.draw_set_transform(Vector2.ZERO)
 
+func at_work(id: String, at: Vector2, pose: Dictionary, canvas: Node2D) -> bool:
+    var frame := Livelihood.beat(id,pose.stop,elapsed)
+    if frame<0:
+        if id not in workers or pose.stop not in ["work","market"]: return false
+        # Rest the tool in both hands between bursts of work.
+        frame=0
+    var j := route.journey
+    var task := Livelihood.duty(id,pose.stop,floori(j.day.phase()*24.),j.facts)
+    if id in workers:
+        companion(at,ROADFOLK,Rect2((6+frame)*64,CAST[id]*64,64,64),Vector2(32,56),canvas)
+    else:
+        var sheet := NEIGHBOURS if id in NEIGHBOUR_ROW else VILLAGERS
+        var row: int = NEIGHBOUR_ROW[id] if id in NEIGHBOUR_ROW else RESIDENTS.find(id)
+        companion(at,sheet,Rect2(frame*64,row*64,64,64),Vector2(32,56),canvas)
+    Livelihood.draw(canvas,anchor(at).round(),id,task,frame,id in workers)
+    return true
+
 func draw_people(front: bool) -> void:
     if front: roadside(front_rank,true)
     if route.in_hollow(): return
@@ -539,9 +561,12 @@ func draw_people(front: bool) -> void:
     var visible_sites: Array = []
     for site in PEOPLE:
         if book.regions[site]==book.area and visible_person(site): visible_sites.append(site)
-    if village: visible_sites.append_array(RESIDENTS)
+    if village:
+        book.streets.update(book.day)
+        visible_sites.append_array(RESIDENTS)
     if village and book.bound(): visible_sites.append("toren")
-    visible_sites.append_array(workers.keys())
+    for id in workers:
+        if visible_person(id): visible_sites.append(id)
     if village:
         visible_sites.sort_custom(func(a,b): return person_position(a).y<person_position(b).y)
     for site in visible_sites:
@@ -557,6 +582,8 @@ func draw_people(front: bool) -> void:
             var index: int = RESIDENTS.find(site) if site in RESIDENTS else RESIDENTS.size()+CAST[site]-CAST.baker
             var cell := Vector2((index%4)*8+pose.frame,floori(index/4.)*8+pose.heading)
             companion(at,street_walks,Rect2(cell*64,Vector2(64,64)),Vector2(32,56),canvas)
+        elif village and site in book.streets.poses and at_work(site,at,book.streets.poses[site],canvas):
+            continue
         elif site in NEIGHBOUR_ROW:
             resident(at,NEIGHBOUR_ROW[site],NEIGHBOURS,canvas)
         elif route.watch and site in route.watch.posts:

@@ -7,7 +7,8 @@ import {join,resolve} from 'node:path';
 const folder = resolve(process.argv[2]);
 const input = join(folder, 'tour.rgb');
 const output = join(folder, 'tour.mp4');
-const file = readFileSync(new URL('./living-paths.gd',import.meta.url),'utf8');
+const script = process.argv[3]==="town" ? "town-day.gd" : "living-paths.gd";
+const file = readFileSync(new URL(script,import.meta.url),'utf8').replaceAll('\r\n','\n');
 const clips = JSON.parse(file.split('const CLIPS := ')[1].split('\n]')[0]+'\n]');
 const fonts = 'games/hollow/field/type/';
 const filters = [
