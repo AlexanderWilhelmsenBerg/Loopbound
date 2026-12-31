@@ -63,6 +63,7 @@ var foregrounds := {}
 var land := preload("res://field/landform.gd").new()
 var lighting := FieldLight.new()
 var spray := preload("res://field/water/spring_spray.gd").new()
+var wildwood := preload("res://field/wildwood.gd").new()
 var birds := preload("res://field/woodland.gd").new()
 var route := Route.new()
 const Signs := preload("res://field/practice/signs.gd")
@@ -295,6 +296,7 @@ func person_position(site: String) -> Vector2:
 func show_area() -> void:
     var key := route.journey.area
     var home := route.in_hollow()
+    if key!=active_area: wildwood.spooked.clear()
     active_area = key
     slope = BellView.new(route.journey) if tilted() else null
     street_walks = load("res://field/residents/walks.png") if key==Route.Journey.Streets.TOWN else null
@@ -575,7 +577,10 @@ func draw_trail() -> void:
     var book := route.journey
     var data := book.facts
     Signs.pursuit(self,book,lighting.bounds.grow(10))
-    if book.area=="forest_path": Signs.cart_trail(self,book,lighting.bounds.grow(120 if slope else 20))
+    if book.area=="forest_path":
+        var window := lighting.bounds.grow(120 if slope else 20)
+        wildwood.draw(self,book,window,elapsed,lighting.sky.night)
+        Signs.cart_trail(self,book,window)
     if book.area=="wizard_tower_inner":
         resident(Vector2(724,384),13)
         if "rescued" not in data:

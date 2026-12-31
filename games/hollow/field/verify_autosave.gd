@@ -235,10 +235,10 @@ func binding_and_combat() -> void:
     check(game.route.journey.area=="forest_path","Crossing reaches the forest")
     resume()
     check(game.route.journey.area=="forest_path" and game.route.journey.visited.has(j.HOLLOW),"Visits and destination restored")
-    game.route.arrive(Vector2(222,56)*3,0)
+    game.route.arrive(Vector2(312,159)*3,0)
     check(not game.route.can_stand(game.route.point,false),"Former bend is off the new road")
     resume()
-    check(game.route.can_stand(game.route.point,false) and game.route.point.distance_to(Vector2(222,56)*3)<32.,"Resume on the adjacent road after a repaint")
+    check(game.route.can_stand(game.route.point,false) and game.route.point.distance_to(Vector2(312,159)*3)<32.,"Resume on the adjacent road after a repaint")
 
 func recovery() -> void:
     var s := game.saves
@@ -341,15 +341,25 @@ func village_memory() -> void:
     r.journey.clasp = Route.SPAWN
     r.journey.day.bind_amulet()
     r.discoveries = {"wear_amulet":true,"bess_lead":true,"charcoal_sign":true}
-    # The old meadow crossed the bank, and the old yew was slightly west.
-    # Recover on connected ground without disturbing discovery or the clock.
-    for p in [Vector2(225,82)*3,Vector2(261,138)*3]:
-        r.point = p
+    for pair in [["patrol",Vector2(225,82)*3],["yew",Vector2(261,138)*3],["cart",Vector2(330,516)]]:
+        r.point = pair[1]
         var walker := Route.new()
-        check(store.store_game(r,"",Vector2.INF,false,0,[]) and store.load_game(walker)
-            and walker.can_stand(walker.point,false) and walker.point.distance_to(p)<48.
+        check(store.store_game(r,"",Vector2.INF,false,0,[]),"Store the original Forest Path")
+        var previous := store.read_slot(store.slot(store.generation))
+        previous.erase("forest_layout")
+        check(store.restore(walker,previous)
+            and walker.can_stand(walker.point,false) and walker.point==walker.journey.sites[pair[0]]
             and walker.journey.day.minutes==r.journey.day.minutes and walker.discoveries==r.discoveries,
-            "Restore a Forest Path walk near "+str(p))
+            "Restore a Forest Path walk beside "+str(pair[0]))
+    r.journey.learning.memory.merge({"pack":true,"spring":true})
+    r.arrive(r.journey.sites.deer_slot,0)
+    r.interact()
+    r.arrive(Vector2(350,198)*45./32.,0)
+    var wood := Route.new()
+    check(store.store_game(r,"",Vector2.INF,false,0,[]) and store.load_game(wood) and wood.point==r.point
+        and wood.can_stand(wood.point,false) and wood.journey.day.minutes==r.journey.day.minutes
+        and "deer_slot" in wood.journey.learning.memory,"Continue inside the learned glade")
+    r.journey.day.minutes = 0
     var spot: Vector2 = r.journey.sites.yew
     var feet := spot+Vector2(22,-15)
     r.arrive(feet,0)

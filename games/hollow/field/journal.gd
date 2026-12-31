@@ -265,8 +265,9 @@ func hollow_center() -> Vector2:
 
 func map_frame(area: String) -> Rect2:
     var rect := Rect2(345,98,206,124)
-    if area=="village_bellhollow":
-        var dims: Array = route.journey.areas[area].size
+    if area=="village_bellhollow" or route.journey.areas[area].has("survey_size"):
+        var data: Dictionary = route.journey.areas[area]
+        var dims: Array = data.get("survey_size",data.get("size",[]))
         var width := roundf(rect.size.y*dims[0]/dims[1])
         rect.position.x += floorf((rect.size.x-width)*.5)
         rect.size.x = width
@@ -278,6 +279,7 @@ func draw_map_marks(area: String, here: bool) -> void:
     var hollow := area==Route.Journey.HOLLOW
     var world := Rect2(hollow_center()-Vector2(309,186),Vector2(618,372)) if hollow else Rect2(0,35,1080,650)
     if area==j.Vale.ID: world = Rect2(Vector2.ZERO,j.Vale.at(j.Vale.plan.extent))
+    if j.areas[area].has("survey_size"): world = Rect2(Vector2.ZERO,j.painted_extent(area))
     if j.areas[area].has("size"):
         var dims: Array = j.areas[area].size
         world = Rect2(0,0,dims[0],dims[1])
@@ -529,7 +531,7 @@ func _draw() -> void:
         label = "KNOWN ROAD"
         draw_rect(Rect2(343,96,210,128),MUTED)
         var texture_size := thumbnail.get_size()
-        var crop := Vector2(206,124)
+        var crop := map_frame(item).size if route.journey.areas[item].has("survey_size") else Vector2(206,124)
         var center := texture_size*.5 if item!=Route.Journey.HOLLOW else hollow_center()
         var zoom := 3.0 if item==Route.Journey.HOLLOW else texture_size.x/crop.x
         var window := Rect2(center-crop*zoom*.5,crop*zoom)

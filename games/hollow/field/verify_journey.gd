@@ -44,10 +44,10 @@ func survey(r: Route, start: Vector2, markers: Array) -> void:
 # narrow walks. A connected mask alone doesn't rule out a steep shortcut.
 func check_forest_grade(r: Route, roads: Array) -> void:
     var j := r.journey
-    check(j.heights!=null and j.heights.get_size()==Vector2i(270,180),"Load the Forest Path survey")
+    check(j.heights!=null and j.heights.get_size()==Vector2i(540,360),"Load the Forest Path survey")
     check(j.elevation_at(j.sites.village)-j.elevation_at(j.sites.cart)>60.,"Pass above Wagon Bend")
-    check(j.elevation_at(j.sites.patrol)-j.elevation_at(Vector2(224,96)*3)>24.,"Road above the foot of the bank")
-    for p in [Vector2(225,82),Vector2(185,78),Vector2(133,138),Vector2(78,170),Vector2(312,175)]:
+    check(j.elevation_at(j.sites.patrol)-j.elevation_at(Vector2(360,313)*3)>24.,"Road above the foot of the bank")
+    for p in [Vector2(311,279),Vector2(269,292),Vector2(142,353),Vector2(519,103),Vector2(633,363)]:
         check(not r.can_stand(p*3,false),"Solid bank, revetment, wagon or ravine at "+str(p))
     for i in roads.size():
         var line: Array = roads[i]
@@ -81,7 +81,7 @@ func forest_path() -> void:
             var a := Vector2(road[i],road[i+1])
             var b := Vector2(road[i+2],road[i+3])
             for n in 4:
-                var at := Vector2i(a.lerp(b,n*.25)*Vector2(image.get_size())/Vector2(360,240))
+                var at := Vector2i(a.lerp(b,n*.25)*Vector2(image.get_size())/Vector2(720,480))
                 var dirt := 0
                 for y in range(-5,6):
                     for x in range(-5,6):
@@ -94,7 +94,7 @@ func forest_path() -> void:
             var a := Vector2(points[i],points[i+1])*3
             var b := Vector2(points[i+2],points[i+3])*3
             for n in 10: check(r.can_stand(a.lerp(b,n*.1),false),"Follow "+name+" near "+str(a))
-    for rock in [Vector2(132,100),Vector2(138,146),Vector2(207,124),Vector2(238,37),Vector2(278,38)]:
+    for rock in [Vector2(328,153),Vector2(406,270),Vector2(444,319),Vector2(356,49),Vector2(398,31)]:
         check(not r.can_stand(rock*3,false),"No climbing rock at "+str(rock))
     for role in 2:
         r.journey = Route.Journey.new(role)
@@ -122,17 +122,62 @@ func forest_path() -> void:
             r.tick(.05,Vector2.ZERO,false)
         check("bound_wound" in j.facts,"Tend the wound at the yew")
 
+func hidden_paths() -> void:
+    var r := Route.new()
+    var j := r.journey
+    j.day.bind_amulet()
+    j.clasp = Route.SPAWN
+    r.travel("forest_path")
+    var entry := r.point
+    var glade := Vector2(350,198)*45./32.
+    var cut := Vector2(968,387)*45./32.
+    check(not r.can_stand(glade,false) and not r.can_stand(cut,false),"Neither secret trail starts open")
+    check("deer_slot" not in j.offers() and "kiln_cut" not in j.offers(),"Low Tracking does not expose the paths")
+    j.learning.memory.merge({"pack":true,"spring":true})
+    check("deer_slot" in j.offers() and "deer_slot" not in j.offers(true) and "kiln_top" not in j.offers(),"Unmarked hoofprints at Tracking 2")
+    r.arrive(j.sites.deer_slot,0)
+    var then := j.day.minutes
+    check(r.near()=="deer_slot" and not r.interact().is_empty(),"Read the deer trail on foot")
+    check(j.day.minutes==then+5 and r.can_stand(glade,false) and not r.can_stand(cut,false),"Five minutes open just the birches")
+    r.arrive(entry,0)
+    check_floor(r)
+    j.learning.memory.watch = true
+    check("kiln_top" in j.offers() and "kiln_cut" in j.offers() and "kiln_top" not in j.offers(true),"Discover the cut from either side at Tracking 3")
+    r.arrive(j.sites.kiln_top,0)
+    check(r.near()=="kiln_top" and not r.interact().is_empty(),"Find the upper opening")
+    check(j.day.minutes==then+12 and r.can_stand(cut,false) and "kiln_top" not in j.offers() and "kiln_cut" not in j.offers(),"Pay for the shortcut once")
+    for path in j.areas[j.area].hidden_paths.values():
+        var line: Array = path.line
+        for i in range(0,line.size()-2,2):
+            var a := Vector2(line[i],line[i+1])*3.
+            var b := Vector2(line[i+2],line[i+3])*3.
+            for n in 10: check(r.can_stand(a.lerp(b,n*.1),false),"Trail sign on open ground "+str(a))
+    r.arrive(entry,0)
+    check_floor(r)
+    r.rewind()
+    r.travel("forest_path")
+    check(r.can_stand(glade,false) and r.can_stand(cut,false) and "deer_slot" not in r.journey.offers(),"Learned routes survive a rewind")
+
+    var other := Route.new()
+    other.journey.learning.memory.merge({"pack":true,"spring":true,"watch":true})
+    other.travel("forest_path")
+    other.arrive(other.journey.sites.kiln_cut,0)
+    check(other.near()=="kiln_cut" and not other.interact().is_empty(),"Read charcoal from below")
+    check(not other.can_stand(glade,false) and other.can_stand(cut,false),"The cut alone grants no access to the birch grove")
+    other.arrive(entry,0)
+    check_floor(other)
+
 # Sample all open ground at one map unit, not just the two quest pins.
 # A disconnected shelf can trap a save even when both objectives pass.
 func check_floor(r: Route) -> void:
     var j := r.journey
     var open := {}
-    for y in 240:
-        for x in 360:
+    for y in int(j.extent.y/3):
+        for x in int(j.extent.x/3):
             var pos := Vector2i(x,y)
             if r.can_stand(Vector2(pos)*3,false): open[pos] = true
     var total := open.size()
-    var queue: Array[Vector2i] = [Vector2i(r.point/3)]
+    var queue: Array[Vector2i] = [Vector2i((r.point/3).round())]
     open.erase(queue[0])
     var at := 0
     while at<queue.size():
@@ -145,6 +190,7 @@ func check_floor(r: Route) -> void:
     for site in j.areas[j.area].sites:
         var path := j.guide.grid.get_id_path(j.guide.nearest(r.point),j.guide.nearest(j.sites[site]))
         check(not path.is_empty(),"Guide to "+site)
+    if j.area=="forest_path": check(total>=63000,"Keep the expanded forest explorable")
     if j.area=="ridge_beacon":
         var lip := Vector2(642.5,112.5)
         var bearing := j.guide.update(lip,j.sites.beacon)
@@ -402,7 +448,7 @@ func valley() -> void:
     for exit in ["forest_path","forest_north","forest_east"]:
         var center := j.Vale.landing(exit)-Vector2(0,30)
         check(FieldGame.Verge.framing(j,center,Vector2(320,180))==center,"Face the correct opening at "+exit)
-    var meadow := FieldGame.Verge.framing(j,Vector2(842,260),Vector2(320,180))
+    var meadow := FieldGame.Verge.framing(j,Vector2(1750,740),Vector2(320,180))
     check(meadow.x+320<j.extent.x-50,"Stay inside the trees on the way to the yew")
     check(r.revisit(j.Vale.ID),"An existing save can walk out without a previous visit")
     var origin := r.point
@@ -634,6 +680,7 @@ func wren_story() -> void:
 
 func run() -> void:
     forest_path()
+    hidden_paths()
     maps()
     controls()
     shared_speakers()
