@@ -426,7 +426,7 @@ func woods() -> void:
         field_positions(area)
         if field.stage: planting(area)
         if area not in Grove.VERGES: continue
-        check(field.stage!=null and field.cover.visible,"Active depth layer in "+area)
+        check(field.stage!=null and field.avatar.material.get_shader_parameter("contacts")==field.stage.order_view.get_texture(),"Active depth layer in "+area)
         check(field.birds.visible,"Passing flock in "+area)
         field.elapsed = 15.
         field.refresh()

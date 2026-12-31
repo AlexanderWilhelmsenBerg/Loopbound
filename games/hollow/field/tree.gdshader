@@ -1,7 +1,7 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-uniform vec2 actor;
+#include "res://field/screen_lead.gdshaderinc"
 uniform float parallax;
 uniform float clock;
 varying vec2 local_position;
@@ -21,9 +21,5 @@ void fragment() {
     vec4 leaf=texture(TEXTURE,UV);
     if(leaf.g>leaf.r && leaf.g>.26 && sin(clock*3.4+phase)+breeze>.95) shift+=sign(breeze);
     vec4 tree = texture(TEXTURE, UV - vec2(shift * TEXTURE_PIXEL_SIZE.x, 0.0));
-    // Keep the roots and outer branches visible when passing behind foliage.
-    vec2 from_head = (local_position - actor + vec2(0.0, 29.0)) / vec2(36.0, 49.0);
-    float cutaway = smoothstep(0.55, 1.1, length(from_head));
-    tree.a *= mix(0.31, 1.0, cutaway);
-    COLOR = tree;
+    COLOR = on_top(tree,SCREEN_UV);
 }

@@ -60,10 +60,14 @@ func assemble(a: Array,slope: View) -> ArrayMesh:
     rng.seed = int(a[1])
     var heel := Vector2(a[1],a[2])
     var ground := slope.map.elevation_at(heel) if slope else 0.
+    st.set_uv2(Vector2.ZERO)
     for seat in a[3]:
         var p := Vector2(seat[0],seat[1])
         var h := slope.map.elevation_at(p)-ground if slope else 0.
+        # Stools share the table mesh but stand on their own row.
+        st.set_uv2(Vector2(-1,p.y-heel.y))
         stool(p.x-heel.x,h,p.y-heel.y)
+    st.set_uv2(Vector2.ZERO)
     for side in [-1,1]:
         for end in [-1,1]:
             var toe := Vector3(23*side,-2,9*end)

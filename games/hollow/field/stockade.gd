@@ -53,6 +53,7 @@ func assemble(a: Array) -> ArrayMesh:
             block(0,y,0,15,4,15,IRON)
             block(0,y,7.6,3,2,1,0xeea758)
     else:
+        st.set_uv2(Vector2(-2,0))
         var w := width(a)
         rng.seed = int(a[1]+3*a[2])%9
         var count := 1 if w<13 else 2

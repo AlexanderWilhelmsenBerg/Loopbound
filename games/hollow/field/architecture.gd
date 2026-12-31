@@ -12,6 +12,10 @@ const JOINERY := preload("res://field/joinery.gdshader")
 var scenery := preload("res://field/scenery.gd").new()
 var view := SubViewport.new()
 var lens := Camera3D.new()
+# The second camera shares the stage's meshes, animations and visibility.
+# Only the two field shaders interpret its extra visibility bit.
+var order_view := SubViewport.new()
+var order_lens := Camera3D.new()
 var houses: Node3D
 var paint := ShaderMaterial.new()
 var plate := Sprite2D.new()
@@ -34,7 +38,15 @@ func setup(mask: Texture2D,area := "village_bellhollow", camera: BellView = null
     view.handle_input_locally = false
     add_child(view)
     lens.rotation.x = -PI/2
+    lens.cull_mask = 1
     view.add_child(lens)
+    order_view.transparent_bg = true
+    order_view.world_3d = view.find_world_3d()
+    order_view.handle_input_locally = false
+    order_view.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+    add_child(order_view)
+    order_lens.cull_mask = 3
+    order_view.add_child(order_lens)
     plate.centered = false
     plate.texture = view.get_texture()
     plate.material = ShaderMaterial.new()
@@ -104,6 +116,9 @@ func follow(focus: Vector2, size: Vector2, t := 0., night := 0.) -> void:
             slope.bind(paint)
             if pose!=slope.strength: pose_houses()
     else: lens.position = Vector3(center.x,DISTANCE,center.y)
+    order_view.size = view.size
+    order_lens.transform = lens.transform
+    order_lens.set_perspective(lens.fov,lens.near,lens.far)
     plate.position = bounds.position
     scenery.follow(bounds,t,sun,night)
     if not houses: return
@@ -118,20 +133,6 @@ func cast_shadows(direction: Vector2, strength: float) -> void:
     sun = direction
     opacity = strength
     queue_redraw()
-
-# Reapply only the portion of the roof over an actor's cell, at the same
-# opacity as the existing tree cover. The viewport supplies the exact outline.
-func behind(feet: Vector2) -> bool:
-    var roof := false
-    for i in footprints.size():
-        var box := footprints[i]
-        var sill: float = houses.get_child(i).position.z
-        if feet.x<box.position.x-14 or feet.x>box.end.x+14: continue
-        if feet.y>=sill:
-            if feet.y<sill+59: return scenery.behind(feet)
-            continue
-        if feet.y>=box.position.z*DEPTH-box.size.y: roof = true
-    return roof or scenery.behind(feet)
 
 func _draw() -> void:
     if houses: brook.draw(self,bounds,slope)

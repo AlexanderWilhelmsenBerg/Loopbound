@@ -30,7 +30,7 @@ static func first_row(top: float) -> int:
         else: hi=mid
     return lo
 
-static func paint(c: Node2D,bounds: Rect2,feet: Vector2,front: bool,time: float,offset := Vector2.ZERO) -> void:
+static func paint(c: Node2D,bounds: Rect2,feet: Vector2,front: bool,time: float,offset := Vector2.ZERO,until := INF) -> void:
     if not front:
         for name in Vale.plan.bridges:
             var span: Array = Vale.plan.bridges[name]
@@ -43,7 +43,7 @@ static func paint(c: Node2D,bounds: Rect2,feet: Vector2,front: bool,time: float,
     for i in range(first_row(view.position.y),rows.size()):
         var row: Array = rows[i]
         var root := Vector2(row[1],row[2])*Vale.SCALE
-        if root.y>view.end.y: break
+        if root.y>minf(view.end.y,until): break
         if (root.y>feet.y)!=front or not view.has_point(root): continue
         var kind: String = row[0]
         var src: Rect2
@@ -64,7 +64,6 @@ static func paint(c: Node2D,bounds: Rect2,feet: Vector2,front: bool,time: float,
         var size := Vector2(width,roundf(width*src.size.y/src.size.x))
         var box := Rect2(root-Vector2(width*.5,roundf(size.y*pivot)-4),size)
         var tone := Color.WHITE
-        if front and box.grow(8).has_point(feet-Vector2(0,28)): tone.a=.42
         if kind=="kiln" and row[1]==1305:
             for n in 11:
                 var rise := fposmod(n*.193+floorf(time*9.)/32.,1.)

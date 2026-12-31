@@ -10,15 +10,21 @@ uniform vec2 cast;
 uniform float night;
 uniform bool cutout;
 #include "res://field/bell_view.gdshaderinc"
+#include "res://field/contact.gdshaderinc"
 uniform bool wheat;
 uniform bool quay;
 varying flat float heel;
+varying float footing;
 varying float height;
 varying vec2 field;
 varying vec3 local;
 
 void vertex() {
     heel=MODEL_MATRIX[3].z;
+    footing=heel;
+    // A sloped bay follows both footings. Each stool has its own anchor.
+    if(UV2.x< -1.5) footing+=MODEL_MATRIX[0].z*VERTEX.x;
+    else if(UV2.x< -.5) footing+=UV2.y;
     field=MODEL_MATRIX[3].xz;
     height=VERTEX.y;
     local=VERTEX;
@@ -74,7 +80,7 @@ void fragment(){
         if(paint.a<.48) discard;
         pigment=paint.rgb;
         // Fruit on the orchard trees, in local cel coordinates.
-        if(UV2.x>1.5 && height>27.) {
+        if(CAMERA_VISIBLE_LAYERS!=3u && UV2.x>1.5 && height>27.) {
             vec2 grid=UV*vec2(121.,135.);
             vec2 seed=floor(grid)+floor(field*.1);
             vec2 jitter=fract(sin(vec2(dot(seed,vec2(5.,71.)),dot(seed,vec2(17.,9.))))*521.);
@@ -84,7 +90,7 @@ void fragment(){
                 if(distance(tip,vec2(-.064,-.082))<.062) pigment=vec3(1.,.81,.46);
             }
         }
-    } else {
+    } else if(CAMERA_VISIBLE_LAYERS!=3u) {
         vec3 n=normalize(cross(dFdx(VERTEX),dFdy(VERTEX)));
         float incidence=dot(n,normalize(vec3(-cast.x,cast.y,.7)));
         pigment*=.91+.18*incidence;
@@ -113,5 +119,9 @@ void fragment(){
         }
         if(pigment.r>.83 && pigment.g>.67) pigment+=vec3(.12,.08,.01)*night;
     }
-    ALBEDO=pigment;
+    // The pier is a walkable floor. Keep its piles, boats and cargo solid.
+    if(CAMERA_VISIBLE_LAYERS==3u) {
+        float row=(quay && UV2.x<.5) ? 0. : footing;
+        ALBEDO=contact_row(row);
+    } else ALBEDO=pigment;
 }
