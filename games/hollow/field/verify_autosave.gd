@@ -134,6 +134,39 @@ func trail_search() -> void:
     j.learning.memory.erase("old_stile")
     check(j.tracking()==1,"Older saves can infer the lesson from the finished quest step")
 
+func field_music() -> WeakRef:
+    launch()
+    game.route.travel(Route.Journey.HOLLOW)
+    game.story.hide()
+    game.playing = true
+    game.checkpoint()
+    launch()
+    check(game.route.in_hollow(),"The saved game opens in the Hollow")
+    game._process(.25)
+    check(not game.music.playing,"Title stays silent even with the Hollow loaded")
+    key(KEY_ENTER)
+    game._process(.25)
+    if not ResourceLoader.exists(Game.HOLLOW_THEME):
+        check(not game.music.playing,"No local music is a valid installation")
+        return null
+    check(game.music.playing and game.music.stream.loop,"Hollow music loops in play")
+    var track := game.music.get_stream_playback()
+    game.refresh()
+    game._process(.05)
+    check(track==game.music.get_stream_playback(),"Refreshing the field keeps the same playback")
+    game.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+    game.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+    game.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+    check(game.music.stream_paused,"Still paused until the application regains focus")
+    game.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+    check(not game.music.stream_paused and track==game.music.get_stream_playback(),"Resume without restarting")
+    game.route.travel("orchard_row")
+    game._process(.2)
+    check(game.music.playing and game.music.volume_linear<Game.MUSIC_LEVEL,"Fade out on departure")
+    game._process(1.)
+    check(not game.music.playing,"Music stops outside the Hollow")
+    return weakref(track)
+
 func binding_and_combat() -> void:
     var j := game.route.journey
     for step in j.quests.rescue.steps:
@@ -734,5 +767,16 @@ func run() -> void:
     if not errors: trail_search()
     if not errors: binding_and_combat()
     recovery()
+    var playback := field_music()
+    game.free()
+    # The audio thread releases a stopped stream on a later mixer update.
+    if playback:
+        var deadline := Time.get_ticks_msec()+2000
+        while playback.get_ref() and Time.get_ticks_msec()<deadline:
+            await process_frame
+        check(not playback.get_ref(),"Release the soundtrack after leaving the field")
+    for n in 2:
+        var slot := Save.new(prefix).slot(n)
+        if FileAccess.file_exists(slot): DirAccess.remove_absolute(slot)
     print("Autosave checks: ",checks,", failures: ",errors)
     quit(1 if errors else 0)
