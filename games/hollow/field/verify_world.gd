@@ -107,6 +107,25 @@ func town() -> void:
     await sample(Vector2(602,2950),4.)
     await sample(Vector2(1122,2248),24.)
     var scene := field.village.scenery
+    var feet := 0
+    var jambs := 0
+    for index in scene.props.size():
+        var a: Array = scene.props[index]
+        if a[0]!=scene.WALL: continue
+        var bay := scene.spawn(index)
+        var heel := Vector2(a[1],a[2])
+        var span := scene.Stockade.span(a)
+        check(bay.get_aabb().size.z>=8 and bay.get_aabb().size.y>=65,"Solid pointed logs")
+        check(bay.basis.y.y>.7 and not r.can_stand(heel,false),"Upright blocked wall at "+str(heel))
+        if span==Vector2.ZERO:
+            jambs+=1
+        else:
+            var toe := bay.transform*Vector3(scene.Stockade.width(a),0,0)
+            var end := heel+span
+            check(toe.is_equal_approx(Vector3(end.x,r.journey.elevation_at(end),end.y)),"Wall follows both footings")
+        feet+=1
+        bay.free()
+    check(feet==332 and jambs==18,"All nine Bellhollow wall runs")
     var homes := {}
     for part in scene.props:
         if part[0]!="doorstep": continue

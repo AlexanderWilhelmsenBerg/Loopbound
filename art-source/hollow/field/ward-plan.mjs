@@ -25,7 +25,7 @@ export function checkPlacement(area,stage){
     // prop width, including side rails, instead of testing a single dot.
     const halfWidth=kind==="rail"?length*.5:kind.startsWith("booth-")?45:
       ({"lantern-post":10,sign:10,"shipping-crate":20,"oak-barrel":20,
-        "wooden-bench":37,wheat:35,bollard:9})[kind];
+        "wooden-bench":37,supper:30,wheat:35,bollard:9})[kind];
     if(halfWidth!==undefined){
       for(const [house,a,b] of buildings){
         if(abs(x-a)<16+halfWidth&&y>=b-10&&y<b+60)
@@ -175,6 +175,8 @@ export function dressWards(ctx){
         const u=round(x+dx*j/bays), v=round(y+dy*j/bays);
         const scale=.82+.045*sin(u+v);
         prop(panel,u,v,scale,0,0,null,j%2===1);
+        // Give each bay its far footing, including the short turns into the gates.
+        if(!journal)stage.at(-1).push(round(x+dx*(j+1)/bays),round(y+dy*(j+1)/bays));
         mark(u,v-3,11,9);
       }
     }

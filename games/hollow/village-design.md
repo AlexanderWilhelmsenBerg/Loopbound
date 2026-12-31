@@ -22,6 +22,12 @@ The [Old Mill](../../art-previews/hollow/field/town-day/old-mill.png) has a sing
 
 For a new tour run Godot with `--path games/hollow --resolution 640x360 --fixed-fps 30 --disable-vsync --script <absolute path to art-source/hollow/field/town-day.gd> -- <new absolute capture directory>`. Encode from the repository root with `node art-source/hollow/field/living-paths.mjs <capture directory> town`. The recording stages the repair and visits at specific hours. The actors follow their normal schedules.
 
+### Supper outside the Copper Bell
+
+[Watch the yard fill and see the raised town walls](../../art-previews/hollow/field/copper-bell/supper.mp4). Take the road west from the east gate and look for the striped awning and tankard. The street between the tables stays open for Ada. Eleven guests can sit at once around 19:25. Rue shares a table with Tavi and the student. Ivo and Serah take the ends of the garden table. The last seat change brings Nell in from the market.
+
+Each entry in `village_bellhollow.supper_tables` in [areas.json](field/areas.json) gives the centre of a 60 × 24 trestle and its list of stool positions. Match a guest’s `inn` stop in [day.json](field/residents/day.json) to a stool. Set the inn duty to `meal` for a bowl of stew or `mug` for beer. Staff use standing stops. Only the table blocks travel. After moving furniture, rebake the districts and check the workshop camera, all approaches, timed meetings and seat turnover with `verify_districts.gd`. A meal here is a visual activity. Conversations and quest rewards follow the existing rules.
+
 ### Writing a route
 
 Edit [the daily rounds](field/residents/day.json). Each of the 28 residents has a `home` doorstep, a `market` pitch and an `inn` gathering point in field pixels. The original heel in [areas.json](field/areas.json) is `work`. Give different people space to stand. Homes and the inn are exterior locations. The miller, teachers and healers also have daily rounds. Use `Journey.spot()` for their live positions.
@@ -48,6 +54,10 @@ Build them on the existing humanoid skeleton. Their personal details should read
 Take cues from [Brisk’s branching port streets](https://www.digitaltq.com/port-town-of-brisk-sea-of-stars-walkthrough-part-4) and [Rippletide’s working docks](https://gamefaqs.gamespot.com/switch/204212-octopath-traveler/faqs/76066/coastlands-towns). Bells and market awnings orient the centre. The public route connects the inn, barracks, dock and gates. A tight back alley through the poor quarter rejoins the main route. The south gate opens onto the horse common. The wheat terraces lie northwest of the watch. The upper lane loops back to the barracks.
 
 ## Depth and time
+
+The nine runs in [bellhollow.json](../../art-source/hollow/field/bellhollow.json) define the palisade. The brush records each bay’s two footings and marks the thicker gate posts. The journal keeps the small painted palisade. In the street view [stockade.gd](field/stockade.gd) fits the rails to both terrain heights and keeps the trunks upright as the wall turns. Verify both gate openings and all bay ends in `verify_world.gd`.
+
+To record the supper and wall tour, run [town-day.gd](../../art-source/hollow/field/town-day.gd) with an empty absolute output directory and `--supper` after Godot’s `--`. Pass the same directory and `supper` to the [video encoder](../../art-source/hollow/field/living-paths.mjs).
 
 Lift field scenery without losing foot registration, including upright fences and stockade sections. Let trees and props stand in front of the party. Give wheat patches physical depth and wind. Forest detail includes moss, mushrooms and passing birds. The unseen sky clock is local to the JRPG session. It drives shadows, reflections, night colour and lamplight, with no deadline or quest consequences. Hold it during the journal and freeze. Check multiple times of day, solid objects, every new stop, both main gates, stockade access, earlier quest routes, and the existing camera, touch and lighting tests.
 

@@ -255,6 +255,52 @@ func working_day(scene: Node2D, cast: Array, town: Dictionary) -> void:
             check(scene.visible_person(id)==(time!=0),"Town workers retire overnight and return at ten "+id)
     print("Checked ",cast.size()," residents and ",jobs.size()," pairs of duties")
 
+func supper(scene: Node2D,town: Dictionary) -> void:
+    var route: Route = scene.route
+    var j := route.journey
+    var chairs := {}
+    for table in town.supper_tables:
+        var centre := Vector2(table[0],table[1])
+        check(not route.can_stand(centre,false),"Solid trestle "+str(centre))
+        for chair in table[2]:
+            var at := Vector2(chair[0],chair[1])
+            check(not chairs.has(at) and route.can_stand(at,false),"Free approach to stool "+str(at))
+            check(scene.stage.scenery.seats.get(at)==centre,"Baked and authored chair agree")
+            chairs[at]=centre
+    check(chairs.size()==11,"Eleven places outside the Copper Bell")
+    var used := {}
+    var peak := 0
+    for minute in 1440:
+        j.day.minutes = fposmod(minute-j.day.START,j.day.DAY)
+        j.streets.update(j.day)
+        var occupied := {}
+        var meals := {}
+        for id in j.streets.poses:
+            var pose: Dictionary = j.streets.poses[id]
+            if not scene.dining(pose.at,pose): continue
+            var dish: String = scene.Livelihood.duty(id,"inn",19,{})
+            check(dish in ["mug","meal"] and pose.heading==-1,"Seated at supper "+id)
+            check(not occupied.has(pose.at),"Stool shared at minute "+str(minute)+" by "+id)
+            if id in ["student","tavi"]: check(dish=="meal","Stew for "+id)
+            occupied[pose.at] = id
+            meals[dish] = true
+            used[pose.at] = id
+        if minute<300: check(occupied.is_empty(),"Yard empty overnight")
+        if minute>=1140 and minute<1200 and meals.size()==2:
+            peak = maxi(peak,occupied.size())
+    check(peak==11 and used.size()==chairs.size(),"A full house with both beer and stew")
+    j.day.minutes = 1160.-j.day.START
+    route.arrive(Vector2(2194,2071),0)
+    scene.refresh()
+    check(j.streets.poses.serah.heading>=0 and not scene.foregrounds.serah.visible,
+        "Arriving walker leaves the adjacent diner visible")
+    j.day.minutes = 1167.-j.day.START
+    route.arrive(j.spot("rue"),0)
+    scene.refresh()
+    check(route.near()=="rue","Speak with Rue at supper")
+    check(route.can_stand(j.sites.tavern,false),"Inn door remains accessible")
+    print("Copper Bell evening diners: ",peak)
+
 func street_life(scene: Node2D) -> void:
     var route: Route = scene.route
     var j := route.journey
@@ -264,6 +310,7 @@ func street_life(scene: Node2D) -> void:
         if j.regions.get(neighbour)==j.area and neighbour not in cast: cast.append(neighbour)
     check(cast.size()==28,"Full village cast")
     working_day(scene,cast,town)
+    supper(scene,town)
     var sheet: Image = scene.street_walks.get_image()
     var count := 0
     var checked := {}

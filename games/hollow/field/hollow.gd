@@ -536,7 +536,40 @@ func neighbour_stride(at: Vector2,row: int,pose: Dictionary,canvas: Node2D) -> v
     canvas.draw_texture_rect_region(NEIGHBOURS,Rect2(-pivot,Vector2(64,48)),Rect2(src.position,Vector2(64,48)))
     canvas.draw_set_transform(Vector2.ZERO)
 
+func dining(at: Vector2,pose: Dictionary) -> bool:
+    return pose.stop=="inn" and stage!=null and at in stage.scenery.seats
+
+func sit_down(id: String,at: Vector2,canvas: Node2D) -> void:
+    var centre: Vector2 = stage.scenery.seats[at]
+    var worker := id in workers
+    var sheet := ROADFOLK if worker else (NEIGHBOURS if id in NEIGHBOUR_ROW else VILLAGERS)
+    var row: int = CAST[id] if worker else (NEIGHBOUR_ROW[id] if id in NEIGHBOUR_ROW else RESIDENTS.find(id))
+    var beat := Livelihood.beat(id,"inn",elapsed)
+    var idle := fposmod(elapsed+.47*row,3.)
+    var frame := 4 if idle<.12 else (int(idle*2.)%4)
+    if worker: frame = 6+maxi(0,beat)
+    var cell := Rect2(frame*64,row*64,64,64)
+    var feet := anchor(at).round()
+    # Bend the legs under the seat. Keep the painted head and coat at
+    # native resolution and use each neighbour's own boots for the shins.
+    var side := 1 if at.x<centre.x else -1
+    var dip := 1 if beat in [1,4] else 0
+    var pivot := Vector2(32,49-dip)
+    lighting.cast_shadows(canvas,feet,feet,sheet,cell,pivot,Vector2(64,56))
+    canvas.draw_set_transform(feet,0,Vector2(side,1))
+    var rear := at.y<centre.y-12
+    if not rear:
+        canvas.draw_texture_rect_region(sheet,Rect2(-27,-12,64,13),Rect2(cell.position+Vector2(0,44),Vector2(64,15)))
+    var crop := Vector2(64,36 if rear else 41)
+    canvas.draw_texture_rect_region(sheet,Rect2(-pivot,crop),Rect2(cell.position,crop))
+    canvas.draw_set_transform(Vector2.ZERO)
+    var task := Livelihood.duty(id,"inn",0,route.journey.facts)
+    Livelihood.supper(canvas,feet,id,side,task,elapsed)
+
 func at_work(id: String, at: Vector2, pose: Dictionary, canvas: Node2D) -> bool:
+    if dining(at,pose):
+        sit_down(id,at,canvas)
+        return true
     var frame := Livelihood.beat(id,pose.stop,elapsed)
     if frame<0:
         if id not in workers or pose.stop not in ["work","market"]: return false
@@ -735,7 +768,10 @@ func refresh() -> void:
             if patch.visible:
                 var at := person_position(site)
                 patch.z_index = 5 if at.y>p.y and site!="wren" else 1
-                place_cover(patch,at)
+                if village and site in route.journey.streets.poses and stage.scenery.beside_stool(at):
+                    patch.visible = false
+                else:
+                    place_cover(patch,at)
     if route.in_hollow():
         route.clearings.bind_ground(route.journey,land.paint)
     land.follow(lighting.bounds,elapsed,lighting.sky,slope)

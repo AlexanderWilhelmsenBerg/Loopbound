@@ -7,7 +7,7 @@ const TOWN := Streets.TOWN
 const SOURCE := "res://../../art-source/hollow/field/"
 const FILE := "bellhollow-street.json"
 const STOPS := {"South Gate":[1188,2944],"Well Market":[1110,2333],"Bell Court":[1160,2075],
-    "The loft":[1183,1989],"Northfields":[972,1004],"Mill Quay":[545,3195],"Copper Bell":[2114,2020],
+    "The loft":[1183,1989],"Northfields":[972,1004],"Mill Quay":[545,3195],"Copper Bell":[2050,2070],
     "Quay stair":[602,2963],"Swallow Lane":[2601,2388],"High Lane":[2054,602],
     "Wheat stair":[907,1058],"Upper farm":[732,610],"Barnyard":[557,471]}
 const LOCKED := ["grain","fruit"] # Blender art pins

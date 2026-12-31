@@ -102,18 +102,12 @@ func waymark(kind: String) -> void:
         block(-22,39,6,2,12,1,0xffffbd)
         block(-22,48,0,10,3,10,WOOD[1])
         return
-    var inn := kind=="inn"
     for i in 13:
-        var span := 13.-maxf(0,i-7)*(1 if inn else 2)
+        var span := 13.-maxf(0,i-7)*2
         block(-22,46-i*2,0,span*2,2,4,GOLD)
-        block(-22,46-i*2,2,span*2-3,2,1,0x8e3432 if inn else 0x274968)
-    if inn:
-        for i in 8: block(-22,40-i*1.5,3,9+maxi(0,i-4)*2,2,1,GOLD)
-        block(-22,29,3,18,2,2,GOLD)
-        block(-22,26,3,3,3,1,GOLD)
-    else:
-        block(-22,35,3,3,17,2,GOLD)
-        block(-22,38,3,13,3,2,GOLD)
+        block(-22,46-i*2,2,span*2-3,2,1,0x274968)
+    block(-22,35,3,3,17,2,GOLD)
+    block(-22,38,3,13,3,2,GOLD)
 
 func barrel() -> void:
     var r := 13.
@@ -405,7 +399,7 @@ func build(kind: String,span := 0.,step := 0.) -> ArrayMesh:
                 block(0,45-i*1.5,4,8+maxi(0,i-5)*3,1.5,1,GOLD)
             block(0,47,4,3,3,1,GOLD)
             block(0,31,4,4,3,1,GOLD)
-        "sign","inn","shield","lantern-post": waymark(kind)
+        "sign","shield","lantern-post": waymark(kind)
         "oak-barrel": barrel()
         "wheat": grain()
         "outcrop": outcrop()

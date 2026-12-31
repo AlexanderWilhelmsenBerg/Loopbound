@@ -16,6 +16,15 @@ const CLIPS := [
     ["village_bellhollow","The Copper Bell","The evening shift",[2080,2070],130,1110]
 ]
 
+const SUPPER := [
+    ["village_bellhollow","The Copper Bell","Before the supper rush",[2050,2070],66,844],
+    ["village_bellhollow","The Copper Bell","The first tables fill",[2050,2070],90,1136],
+    ["village_bellhollow","The Copper Bell","Eleven places for supper",[2050,2070],150,1164],
+    ["village_bellhollow","East wall","Above the orchard lane",[2776,1796],69,860],
+    ["village_bellhollow","South wall","The turn above the river",[2680,2705],72,620],
+    ["village_bellhollow","South gate","The road to the quay",[1188,2982],63,665]
+]
+
 func _initialize() -> void:
     run.call_deferred()
 
@@ -40,11 +49,13 @@ func run() -> void:
     var j = r.journey
     j.day.bind_amulet()
     j.facts.merge({"wear_amulet":true,"path_open":true,"scroll_manaControl_visit":true,"pack":true})
-    for i in CLIPS.size():
-        var shot: Array = CLIPS[i]
+    var supper := OS.get_cmdline_user_args().has("--supper")
+    var clips := SUPPER if supper else CLIPS
+    for i in clips.size():
+        var shot: Array = clips[i]
         if shot[0]!=j.area: r.travel(shot[0])
-        if i==1: j.facts.merge({"scroll_manaControl_trial":true,"mill_done":true})
-        scene.elapsed=6.48 if i<2 else 35.+i
+        if i==1 and not supper: j.facts.merge({"scroll_manaControl_trial":true,"mill_done":true})
+        scene.elapsed=6.48 if i<2 and not supper else 35.+i
         j.day.minutes=fposmod(shot[5]-j.day.START,j.day.DAY)
         var at := Vector2(shot[3][0],shot[3][1])
         if not r.can_stand(at,false):
