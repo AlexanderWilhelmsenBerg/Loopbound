@@ -223,6 +223,7 @@ func binding_and_combat() -> void:
     resume()
     j = game.route.journey
     check(game.route.duel.span==4.5 and not game.route.duel.landed and j.learning.points("sword",{})==0 and j.learning.familiarity()==0,"Resume before the first cut lands")
+    check(game.route.duel.sentry_line()=="orders","Resume the opening on the combat clock")
     game._process(5.26)
     var before := game.route.duel
     var time := j.day.minutes
@@ -230,6 +231,7 @@ func binding_and_combat() -> void:
     j = game.route.journey
     var after := game.route.duel
     check(after and j.day.hp==2 and after.health==before.health and after.time==before.time and after.landed==before.landed,"Resume combat between blows")
+    check(after.sentry_line()=="","Continue does not replay a finished line")
     check(j.exchanges.sentry==2 and j.learning.points("sword",{})==2 and j.learning.familiarity()==20 and j.day.minutes==time,"No practice or time duplication")
     check(j.blade_remaining()==0 and not j.train_blade(),"Continue keeps the shared sword allowance")
     game._process(6.)

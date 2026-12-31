@@ -103,6 +103,10 @@ func gate_progression(role: int, fps: int) -> void:
         var impacts := 0
         var spent := 0.
         var aligned := true
+        var heard := []
+        var previous_line := ""
+        var shortest := INF
+        var started := 0.
         while d.result=="" and j.day.hp>0 and spent<15.:
             j.day.spend(dt)
             spent+=dt
@@ -112,6 +116,16 @@ func gate_progression(role: int, fps: int) -> void:
                 var hp := j.day.hp
                 var health := d.health
                 d.step(delta,j)
+                var line := d.sentry_line()
+                if line!=previous_line:
+                    if previous_line!="": shortest=minf(shortest,d.time-started)
+                    if line!="":
+                        check(line in Lessons.book.sentry,"Spoken line has dialogue")
+                        if line in ["kid","reach","back"]:
+                            check(d.health<d.maximum,"The sentry sees the cut before reacting")
+                        heard.append(line)
+                        started=d.time
+                    previous_line=line
                 if d.health<health:
                     aligned = aligned and d.blade_frame()==10 and not d.power
                     if d.counter>0.: parried = Spear.pose(d)==29
@@ -120,6 +134,9 @@ func gate_progression(role: int, fps: int) -> void:
                     aligned = aligned and Spear.pose(d)==12
                 rest-=delta
         var label := "%d familiarity, %d FPS"%[attempt*20,fps]
+        var expected := [["orders"],["grip"],["guard","reach"],["kid","back"],["kid"]]
+        check(heard==expected[attempt] and shortest>=2.25,"Readable, earned dialogue at "+label)
+        check(d.sentry_line()=="","Speech ends before the result at "+label)
         check(aligned and d.health==[10,9,5,0,0][attempt],"Contacts and sentry health at "+label)
         check(j.day.minutes<previous,"Quicker route at "+label)
         previous = j.day.minutes
@@ -128,7 +145,7 @@ func gate_progression(role: int, fps: int) -> void:
         var away := Route.Journey.new(role)
         away.learning = j.learning
         other.begin_swing(away)
-        check(other.tier==0 and other.span==4.5,"Familiarity does not transfer to the bandits")
+        check(other.sentry_line()=="" and other.tier==0 and other.span==4.5,"Familiarity does not transfer to the bandits")
         if attempt==4:
             j.learning.remember_sentry()
             check(j.learning.familiarity()==100 and j.learning.blade_tier()==0,"Capped familiarity leaves other fights untrained")
@@ -148,6 +165,7 @@ func trained() -> void:
     key(KEY_E)
     scene._process(1.04)
     check(r.duel.health==7 and j.learning.points("sword",j.facts)==84 and r.duel.power,"Automatic Power Slash")
+    check(r.duel.sentry_line()=="kid","Trained before meeting the sentry")
     scene._process(4.4)
     check(not r.duel and j.area=="forest_path" and "path_open" in j.facts,"Power Slash takes gate")
     check(j.logbook[0].note==r.pass_step().crossing.fight_note,"Log the correct method")
@@ -167,6 +185,7 @@ func trained() -> void:
     scene._process(1.4)
     key(KEY_ESCAPE)
     check(r.duel and j.learning.sword==1 and j.exchanges.boar==1,"No retreat farming")
+    check(r.duel.sentry_line()=="","No guard speaks on the ridge")
     scene._process(8.)
     check("boar" in j.facts and r.near()!="boar" and j.learning.sword==2,"One boar per loop")
 
@@ -926,8 +945,13 @@ func run() -> void:
     gate_alarm()
     wary_quarry()
     long_practice()
+    var theme: String = scene.Soundscape.HOLLOW_THEME
     scene.free()
-    # Allow the audio mixer to release the last combat stream.
-    await create_timer(.2).timeout
+    # The optional Hollow stream is loaded at runtime. The mixer can
+    # hold it for several updates after the last combat crossfade.
+    var deadline := Time.get_ticks_msec()+2000
+    while ResourceLoader.has_cached(theme) and Time.get_ticks_msec()<deadline:
+        await process_frame
+    check(not ResourceLoader.has_cached(theme),"Mixer released the Hollow music after the final duel")
     print("Skill and clock checks: ",checks,", failures: ",errors)
     quit(1 if errors else 0)

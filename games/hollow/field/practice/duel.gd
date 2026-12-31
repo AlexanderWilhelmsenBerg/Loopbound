@@ -56,6 +56,25 @@ func say(words: String) -> void:
     feedback = words
     linger = .72
 
+# Read the saved combat clock, stance and actual damage. A cut can teach a
+# rank, but it cannot rewrite the opening or restart a line on Continue.
+func sentry_line() -> String:
+    if foe!=SENTRY or strikes==0 or result!="" or time<INTRO: return ""
+    var elapsed := time-INTRO
+    if tier==0:
+        if elapsed>=3.25: return ""
+        return "orders" if span>gate_span(2) else "grip"
+    if tier==1 and span>gate_span(6):
+        if elapsed<2.65: return "guard"
+        if health<=maximum-4 and elapsed<7.75: return "reach"
+        return ""
+    # At this pace the first cut beats his opening thrust. Let him see
+    # the blade get through before he reacts. A fast finish cuts him off.
+    if health==maximum: return ""
+    if elapsed<4.25: return "kid"
+    if health<=5 and elapsed<8.75: return "back"
+    return ""
+
 static func gate_span(marks: int) -> float:
     return GATE_RHYTHM[clampi(floori(marks/2.),0,GATE_RHYTHM.size()-1)].seconds
 

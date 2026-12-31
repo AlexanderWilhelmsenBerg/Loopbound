@@ -88,6 +88,23 @@ static func meter(c: Node2D, p: Vector2, amount: float, color: Color, width := 1
     c.draw_rect(Rect2(p,Vector2(n,4)),color)
     c.draw_rect(Rect2(p,Vector2(n,1)),color.lightened(.5))
 
+# Keep speech below the weapons and above the progression meters.
+# The centre of the screen stays available for damage and detection cues.
+const SPEECH_SIZE := 15
+const SPEECH_WIDTH := 398
+
+static func sentry_caption(c: Node2D, size: Vector2, key: String) -> void:
+    if key.is_empty(): return
+    var words: String = Duel.Lessons.book.sentry[key].text
+    var width := ceili(ThemeDB.fallback_font.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,SPEECH_SIZE).x)
+    var half := ceili((width+100)*.5)
+    var left := roundf(size.x*.5)-half
+    var y := size.y-98.
+    c.box(Rect2(left,y,half*2,36))
+    c.draw_string(TITLE,Vector2(left+13,y+24),"Sentry",HORIZONTAL_ALIGNMENT_LEFT,61,19,GOLD)
+    c.draw_rect(Rect2(left+73,y+8,1,20),Color("ae8758"))
+    c.text_at(Vector2(left+85,y+23),words,PALE,SPEECH_SIZE)
+
 static func combat(c: Node2D, size: Vector2) -> void:
     var d: Duel = c.route.duel
     var j = c.route.journey
@@ -115,6 +132,7 @@ static func combat(c: Node2D, size: Vector2) -> void:
         var w := 110 if d.feedback.length()>17 else 61
         c.box(Rect2(mid-w,64,2*w,26))
         c.centered(Vector2(mid,82),d.feedback,PALE,13)
+    sentry_caption(c,size,d.sentry_line())
     var y := size.y-49
     var half := 254 if d.foe==Duel.SENTRY else 162
     var left := mid-half+14

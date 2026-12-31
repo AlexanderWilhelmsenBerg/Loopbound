@@ -191,6 +191,8 @@ Each landed cut or riposte uses the existing encounter ledger. The first two con
 
 At the gate, group familiarity into tens. Take the higher of this count and general sword milestones, plus half the lower rounded down. This sets the speed and damage for the entire duel. The boar and camp guards use general technique alone. Automatic Parry still requires a prior victory against that foe.
 
+The sentry threatens an untrained fighter and watches the grip of someone with practice. When the hero gets past his spear, he reacts to what he sees. He has no memory of previous attempts. The dialogue uses the existing swing timing, tier, elapsed time and health stored by Continue. Speech sits between the fighters and the skill meters, leaves hit feedback visible and ends on victory or defeat. No dialogue input or time charge is added.
+
 | Starting familiarity without drills | Seconds per ordinary cut at the gate | Extra game minutes per cut | Direct fight from full health |
 | ---: | ---: | ---: | --- |
 | 0 | 4.50 | 7 | Three cuts. The sentry has 10 HP left. |

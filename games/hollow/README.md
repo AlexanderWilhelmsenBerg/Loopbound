@@ -109,9 +109,9 @@ The [interlude atlas](field/story/memory.png) was generated with built-in ImageG
 
 ## Skills and the running clock
 
-[Watch Kestrel’s first fight and Wren’s fourth attempt](../../art-previews/hollow/field/riverwatch/sentry.mp4) · [Compare Alder Vale before and after](../../art-previews/hollow/field/riverwatch/alder-vale.mp4) · [Inspect the Hollow bridges](../../art-previews/hollow/field/riverwatch/bridges.png)
+[Watch the sentry react to both heroes](../../art-previews/hollow/field/riverwatch/sentry-dialogue.mp4) · [Watch Kestrel’s first fight and Wren’s fourth attempt](../../art-previews/hollow/field/riverwatch/sentry.mp4) · [Compare Alder Vale before and after](../../art-previews/hollow/field/riverwatch/alder-vale.mp4) · [Inspect the Hollow bridges](../../art-previews/hollow/field/riverwatch/bridges.png)
 
-Recorded in Godot using staged saves. The two heroes have separate journeys. Wren starts with six Swordplay points and 60 familiarity. The [earlier combat reel](../../art-previews/hollow/field/swordplay.mp4) shows the previous outfits.
+The dialogue reel alternates Kestrel and Wren in staged Godot fights at 0, 20, 40 and 60 familiarity. The guard reacts to the stance and the blows he sees in the current fight. His text appears under the fighters while the clock runs. The earlier full fights show two separate journeys, with Wren starting at six Swordplay points and 60 familiarity. The [earlier combat reel](../../art-previews/hollow/field/swordplay.mp4) shows the previous outfits.
 
 Press **K** or open **J → Skills**. Entries appear as your character finds a weapon, reads signs or studies mushrooms. The selected page explains the current effect and what to try next. Practice and recognition survive death and closing the game. Items, objectives and locations from after the binding reset on waking. Choose New Game on the title screen to start over.
 
