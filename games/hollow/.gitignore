@@ -3,3 +3,6 @@
 /addons/questify/
 /addons/.install-*/
 /override.cfg
+# Local audition copy and its Godot import metadata.
+/field/music/amulet_hollow.ogg
+/field/music/amulet_hollow.ogg.import

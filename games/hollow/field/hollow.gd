@@ -84,6 +84,8 @@ const Actor := preload("res://action_studio/actor.gd")
 var story := Story.new()
 const Autosave := preload("res://field/autosave.gd")
 var saves: Autosave
+const Soundscape := preload("res://field/soundscape.gd")
+var sound := Soundscape.new()
 var playing := false
 var suspended := false
 var unfocused := false
@@ -104,6 +106,7 @@ func _ready() -> void:
     texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
     if not start_at_camp:
         route.travel("orchard_row")
+    add_child(sound)
     land.z_index = -2
     add_child(land)
     verge.z_index=-1
@@ -230,6 +233,7 @@ func _notification(what: int) -> void:
         NOTIFICATION_APPLICATION_FOCUS_IN: unfocused = false
         NOTIFICATION_WM_CLOSE_REQUEST: checkpoint()
         _: return
+    sound.pause_audio(suspended or unfocused)
     if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT]:
         hud.finger = -1
         hud.stick = Vector2.ZERO
@@ -852,7 +856,11 @@ func _process(dt: float) -> void:
     var day := route.journey.day
     var hp := day.hp
     var ended := day.ending!=""
+    var duel := route.duel
+    var trail: Dictionary = route.journey.facts.get(Route.Lessons.HUNT,{})
+    var arrow: bool = trail.get("phase")=="flight"
     advance_field(dt)
+    sound.tick(route,playing,dt,duel,arrow)
     if not playing or ended: return
     since_save+=dt
     if area!=route.journey.area or action!=route.action or day.hp!=hp or day.ending!="" or since_save>=(1. if route.duel else 6.):

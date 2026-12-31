@@ -6,7 +6,18 @@ Hear the original Bellhollow example, [Bread Before the Bell](../../art-previews
 
 The [editable MIDI](../../art-previews/hollow/music/bellhollow.mid) has four pitched tracks and one percussion track. Its sound depends on your player. The [Ogg Vorbis loop](../../art-previews/hollow/music/bellhollow.ogg) preserves the chip tones for Godot. Edit the [24 bars](../../art-source/hollow/music/bellhollow.mjs) and run `node art-source/hollow/music/render.mjs` from the repository root with FFmpeg on your path to rebuild all three audio files. The video is a separate preview.
 
-[First Light at Well Market](../../art-previews/hollow/music/first-light.mp3) is a second Bellhollow theme. Listen for the market rhythm at 0:32, the bell melody at 0:53 and the return to the quay at 1:25. The [editable MIDI](../../art-previews/hollow/music/first-light.mid) keeps the pitch bends on separate tracks. The [96-second Vorbis loop](../../art-previews/hollow/music/first-light.ogg) keeps the custom synth sounds. To render this version, edit [the score](../../art-source/hollow/music/first-light.mjs) and run `node art-source/hollow/music/market.mjs` with FFmpeg on your path. Both themes are previews.
+[First Light at Well Market](../../art-previews/hollow/music/first-light.mp3) is a second Bellhollow theme. Listen for the market rhythm at 0:32, the bell melody at 0:53 and the return to the quay at 1:25. The [editable MIDI](../../art-previews/hollow/music/first-light.mid) keeps the pitch bends on separate tracks. The [96-second Vorbis loop](../../art-previews/hollow/music/first-light.ogg) keeps the custom synth sounds. To render this version, edit [the score](../../art-source/hollow/music/first-light.mjs) and run `node art-source/hollow/music/market.mjs` with FFmpeg on your path. The game uses this recording in Bellhollow. *Bread Before the Bell* remains available as a preview.
+
+## In the game
+
+The [field audio controller](field/soundscape.gd) follows the current area, the clock and the encounter. Area tracks fade over 0.8 seconds. The tower tolls once per crossed hour in Bellhollow. Long jobs queue strikes and entering town does not replay missed hours. A duel brings in *A Borrowed Minute*. A resolved win or a successful bow shot plays the short victory cue once. The Hazel trail and stalking phases leave gaps of silence between animal calls.
+
+- The local Hollow theme lives in `field/music/amulet_hollow.ogg`. The playtest uses *The Last Ripple*. Git ignores this file and its import metadata. To include it in a build, supply the authorized Ogg Vorbis file before importing the Godot project. Builds without this optional file leave the Hollow quiet during ordinary exploration.
+- After re-rendering the market theme, copy `art-previews/hollow/music/first-light.ogg` to `games/hollow/field/music/village_bellhollow.ogg`. Run `node art-source/hollow/music/combat.mjs` to render the battle and victory cues directly into the field music directory.
+- Tower, songbird, boar and owl effects are trimmed Sound recordings. Only the area and battle streams loop.
+- Run `godot --headless --path games/hollow --script res://field/verify_soundscape.gd` after import. The autosave suite checks playback across Continue and backgrounding.
+
+## Writing more themes
 
 The Suno prompts below use one note per pitched channel, as in *Bread Before the Bell*. *First Light at Well Market* adds short chords on the offbeats. For a sparser take, try excluding `orchestra, acoustic instruments, live band, drum kit, pads, layered chords, long reverb, vocals`.
 
@@ -148,7 +159,7 @@ Original instrumental early 1990s console chiptune, MIDI sequencing, 114 BPM, 6/
 Original instrumental late 1980s console chiptune, MIDI sequencing, 126 BPM, 6/8. Three mono chip channels only, one note each, plus short noise ticks. A rider pulls away. A quick triangle bass presses on while a hollow pulse skips up three notes and waits in vain. A thin FM voice finally takes the phrase higher against a falling pulse line. Thin out to bass and ticks in the middle. Urgent, dry, no hoofbeat effects. Loop 24 bars in full stride.
 ```
 
-### The hidden hunting trail · Holding Still
+### The hidden hunting trail · Holding Still (unused study)
 
 ```text
 Original instrumental early 1990s console chiptune, MIDI sequencing, 66 BPM, 4/4. Three mono chip channels only, one note each. A hunter studies three paths in a birch glade. A low pulse takes a single slow breath above a sustained triangle bass. While the lead rests for several bars, a muted FM pluck tries three widely spaced replies. Quiet, dry, no percussion or surprise accents. Leave twig snaps audible. Loop 12 bars on the low pulse.

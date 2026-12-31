@@ -48,13 +48,14 @@ check streets 'Bellhollow workshop checked' --headless \
 
 check motion 'Motion: 8 headings' --headless --script res://verify.gd
 check studio 'Action studio checked' --headless --script res://action_studio/verify.gd
-for suite in authoring traces journey autosave practice field maps districts actions; do
+for suite in authoring traces journey autosave practice soundscape field maps districts actions; do
   case "$suite" in
     authoring) expected="Authoring checks, failures: 0";;
     traces) expected="Field route failures: 0";;
     journey) expected="Adventure checks:";;
     autosave) expected="Autosave checks:";;
     practice) expected="Skill and clock checks:";;
+    soundscape) expected="Soundscape checks:";;
     field) expected="Hollow checks complete.";;
     maps) expected="Map workshop checks:";;
     districts) expected="Wren and district failures:";;
