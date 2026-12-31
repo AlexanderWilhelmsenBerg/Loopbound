@@ -1,5 +1,7 @@
 # The Hollow
 
+[Compare character visibility behind scenery](../../art-previews/hollow/field/sightlines/README.md) · [Suno prompts for all 14 areas and six scenes](music-prompts.md)
+
 ## Walk the Alder
 
 Follow the chipped hoofprints out of Orchard Road. At the west side of the Hollow follow them south, past the sentry road and over Gorge Bridge. Once you pass the sentry and read the patrol tracks on Forest Path, head north over Market Bridge for Bellhollow. The upper mill lies west along the north bank. Walk through an approach or use the entrance prompt. A first quest arrival charges its travel cost at the destination. Walking uses live field time. The journal still offers paid returns to places you have visited in this life.

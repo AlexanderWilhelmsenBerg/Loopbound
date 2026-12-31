@@ -43,6 +43,8 @@ const CAST := {"witch":0,"sema":1,"baker":2,"florist":3,"urchin":4,"fisher":5,"c
 const WORKERS := {"cook":18,"east_shield":21}
 const WALK_ROW := 22
 var patrol: Patrol
+const OVERHANG := preload("res://field/overhang.gdshader")
+var between := Node2D.new()
 var front_rank := Node2D.new()
 const Verge := preload("res://field/vale_edge.gd")
 var verge := Verge.new()
@@ -59,7 +61,8 @@ var partner := Node2D.new()
 var last_leader := Vector2.ZERO
 var wren_clock := 0.0
 var wren_joined := false
-var cover := Sprite2D.new()
+const OCCLUSION := preload("res://field/foreground.gdshader")
+var crowd := Node2D.new()
 var foregrounds := {}
 var land := preload("res://field/landform.gd").new()
 var lighting := FieldLight.new()
@@ -121,10 +124,16 @@ func _ready() -> void:
     performance.z_index = 3
     add_child(performance)
     add_child(rail)
-    front_rank.z_index = 4
+    for surface in [between,front_rank,deck,rail]:
+        var top := ShaderMaterial.new()
+        top.shader = OVERHANG
+        surface.material = top
+    front_rank.z_index = 6
+    add_child(between)
+    between.draw.connect(roadside.bind(between,true))
     add_child(front_rank)
-    front_rank.draw.connect(draw_people.bind(true))
-    add_cover(cover,4)
+    front_rank.draw.connect(roadside.bind(front_rank,true))
+    add_child(crowd)
     for i in Route.TREES.size():
         var tree := Sprite2D.new()
         tree.texture = CROWN
@@ -254,25 +263,28 @@ func resume_field() -> void:
     hud.stick = Vector2.ZERO
     refresh()
 
-func add_cover(patch: Sprite2D, order: int) -> void:
-    patch.material = ShaderMaterial.new()
-    patch.material.shader = preload("res://field/foreground.gdshader")
-    patch.region_enabled = true
-    patch.z_index = order
-    add_child(patch)
+func dress_actor(actor: Node2D,controlled := false) -> void:
+    actor.material = null
+    if not stage: return
+    var ink := ShaderMaterial.new()
+    ink.shader = OCCLUSION
+    ink.set_shader_parameter("contacts",stage.order_view.get_texture())
+    ink.set_shader_parameter("controlled",controlled)
+    ink.set_shader_parameter("painted_props",route.journey.ground!=null)
+    if route.journey.ground:
+        ink.set_shader_parameter("surfaces",route.journey.terrain_mask)
+    actor.material = ink
 
 func anchor(at: Vector2) -> Vector2:
     return slope.project(at) if slope else at
 
-func place_cover(patch: Sprite2D, heels: Vector2) -> void:
-    if slope:
-        slope.bind(patch.material)
-        patch.material.set_shader_parameter("field_center",slope.center)
-        patch.material.set_shader_parameter("field_span",lighting.bounds.size)
-    patch.position = anchor(heels).round()-Vector2(0,26)
-    patch.region_rect = Rect2(heels.round()-Vector2(33,59),Vector2(66,66))
-    patch.material.set_shader_parameter("heels",roundf(heels.y))
-    patch.material.set_shader_parameter("behind_roof",stage!=null and stage.behind(heels))
+func actor_depth(actor: Node2D,heel: Vector2) -> void:
+    var ink := actor.material as ShaderMaterial
+    if not ink: return
+    ink.set_shader_parameter("heels",roundf(heel.y))
+    ink.set_shader_parameter("field_center",lighting.bounds.get_center())
+    ink.set_shader_parameter("field_span",lighting.bounds.size)
+    if slope: slope.bind(ink)
 
 func visible_person(site: String) -> bool:
     var facts := route.discoveries
@@ -308,7 +320,6 @@ func show_area() -> void:
     street_walks = load("res://field/residents/walks.png") if key==Route.Journey.Streets.TOWN else null
     performance.writing = 0.0
     if stage:
-        cover.material.set_shader_parameter("buildings",null)
         stage.queue_free()
         stage = null
         village = null
@@ -318,7 +329,6 @@ func show_area() -> void:
         add_child(stage)
         stage.setup(route.journey.terrain_mask,key,slope)
         if key=="village_bellhollow": village = stage
-        cover.material.set_shader_parameter("buildings",stage.plate.texture)
     workers.clear()
     for worker in route.journey.areas[key].get("workers",{}):
         workers[worker] = route.journey.location(key,route.journey.areas[key].workers[worker])
@@ -336,15 +346,19 @@ func show_area() -> void:
     var hillside := village!=null or key=="forest_path"
     lighting.material_pass.set_shader_parameter("village_relief",route.journey.height_texture if hillside else null)
     lighting.material_pass.set_shader_parameter("hillside",hillside)
-    cover.material.set_shader_parameter("hill_lens",Vector4.ZERO)
-    cover.material.set_shader_parameter("village_relief",null)
-    cover.visible = stage!=null
-    cover.material.set_shader_parameter("painted_props",route.journey.ground!=null)
-    cover.texture = null
-    for patch in foregrounds.values():
-        patch.queue_free()
+    # Changing maps can happen after queue_redraw but before the render tick.
+    # Detach the old cast before a draw callback can read the next town.
+    for node in crowd.get_children():
+        crowd.remove_child(node)
+        node.queue_free()
     foregrounds.clear()
-    cover.material.set_shader_parameter("surfaces",route.journey.terrain_mask)
+    dress_actor(avatar,true)
+    dress_actor(partner)
+    for i in 2:
+        var actor := avatar if i==0 else partner
+        var lead = performance.leads[i]
+        lead.body.material = actor.material
+        lead.shadow.material = actor.material
     deck.visible = home
     rail.visible = home
     for tree in branches:
@@ -353,21 +367,16 @@ func show_area() -> void:
     var art: Texture2D = GROUND if home else load("res://field/places/"+key+ext)
     land.enter(key,art,Route.MASK if home else route.journey.terrain_mask,Route.SIZE if home else route.journey.extent,
         route.journey.height_texture,route.mask if home else route.journey.ground)
-    if cover.visible:
-        cover.texture = art
-        for site in route.journey.areas[key].sites.keys()+workers.keys():
-            if site not in ["wren","toren"] and site not in PEOPLE and site not in RESIDENTS and site not in workers: continue
-            var patch := Sprite2D.new()
-            add_cover(patch,1)
-            patch.texture = art
-            # A passing resident goes behind the well roof. Only the playable
-            # party needs translucent foreground art to keep its feet legible.
-            patch.material.set_shader_parameter("ambient_actor",site in workers or
-                (village!=null and site in route.journey.Streets.schedules))
-            patch.material.set_shader_parameter("painted_props",route.journey.ground!=null)
-            patch.material.set_shader_parameter("surfaces",route.journey.terrain_mask)
-            if stage: patch.material.set_shader_parameter("buildings",stage.plate.texture)
-            foregrounds[site] = patch
+    for site in route.journey.areas[key].sites.keys()+workers.keys():
+        if site=="wren":
+            foregrounds[site] = partner
+            continue
+        if site!="toren" and site not in PEOPLE and site not in RESIDENTS and site not in workers: continue
+        var actor := Node2D.new()
+        dress_actor(actor)
+        actor.draw.connect(draw_person.bind(site,actor))
+        crowd.add_child(actor)
+        foregrounds[site] = actor
     wren_motion = Motion.new()
     wren_motion.choose(Motion.IDLE)
     wren_path.clear()
@@ -507,14 +516,20 @@ const ValeScenery := preload("res://field/vale_scenery.gd")
 
 func roadside(canvas: Node2D, front: bool) -> void:
     var key := route.journey.area
-    if key==Route.Journey.Vale.ID:
-        ValeScenery.paint(canvas,lighting.bounds,route.point,front,elapsed)
-    elif key in verge.panels:
-        var offset := Route.Journey.Vale.origin(key)
-        var view := Rect2(lighting.bounds.position+offset,lighting.bounds.size)
-        canvas.draw_set_transform(-offset)
-        ValeScenery.paint(canvas,view,route.point+offset,front,elapsed,offset)
-        canvas.draw_set_transform(Vector2.ZERO)
+    if key!=Route.Journey.Vale.ID and key not in verge.panels: return
+    var first := route.point.y
+    var last := first
+    if partner.visible:
+        var other := projected_follower()
+        first = minf(first,other.y)
+        last = maxf(last,other.y)
+    if canvas==between and first==last: return
+    var offset := Vector2.ZERO if key==Route.Journey.Vale.ID else Route.Journey.Vale.origin(key)
+    var view := Rect2(lighting.bounds.position+offset,lighting.bounds.size)
+    var threshold := Vector2(route.point.x,last if canvas==front_rank else first)+offset
+    canvas.draw_set_transform(-offset)
+    ValeScenery.paint(canvas,view,threshold,front,elapsed,offset,last+offset.y if canvas==between else INF)
+    canvas.draw_set_transform(Vector2.ZERO)
 
 # Keep the hand-finished quest faces. Offset the two boots independently
 # in the contact and passing poses and lift the coat on the passing beat.
@@ -586,53 +601,61 @@ func at_work(id: String, at: Vector2, pose: Dictionary, canvas: Node2D) -> bool:
     Livelihood.draw(canvas,anchor(at).round(),id,task,frame,id in workers)
     return true
 
-func draw_people(front: bool) -> void:
-    if front: roadside(front_rank,true)
-    if route.in_hollow(): return
-    var canvas := front_rank if front else self
+# Keep each coat, face and handheld prop on one canvas with a common foot row.
+func update_people(p: Vector2,bounds: Rect2) -> void:
     var book := route.journey
+    if village: book.streets.update(book.day)
     var visible_sites: Array = []
-    for site in PEOPLE:
-        if book.regions[site]==book.area and visible_person(site): visible_sites.append(site)
-    if village:
-        book.streets.update(book.day)
-        visible_sites.append_array(RESIDENTS)
-    if village and book.bound(): visible_sites.append("toren")
-    for id in workers:
-        if visible_person(id): visible_sites.append(id)
-    if village:
-        visible_sites.sort_custom(func(a,b): return person_position(a).y<person_position(b).y)
-    for site in visible_sites:
-        var at := person_position(site)
-        if (at.y>route.point.y)!=front: continue
-        if not overview and not lighting.bounds.grow(140 if slope else 66).has_point(at): continue
-        if village and site in book.streets.poses and book.streets.poses[site].heading>=0:
-            var pose: Dictionary = book.streets.poses[site]
-            if site in NEIGHBOUR_ROW:
-                neighbour_stride(at,NEIGHBOUR_ROW[site],pose,canvas)
-                continue
-            # Six neighbours, then the Bellhollow rows from the roadfolk sheet.
-            var index: int = RESIDENTS.find(site) if site in RESIDENTS else RESIDENTS.size()+CAST[site]-CAST.baker
-            var cell := Vector2((index%4)*8+pose.frame,floori(index/4.)*8+pose.heading)
-            companion(at,street_walks,Rect2(cell*64,Vector2(64,64)),Vector2(32,56),canvas)
-        elif village and site in book.streets.poses and at_work(site,at,book.streets.poses[site],canvas):
-            continue
-        elif site in NEIGHBOUR_ROW:
-            resident(at,NEIGHBOUR_ROW[site],NEIGHBOURS,canvas)
-        elif route.watch and site in route.watch.posts:
-            if route.duel: continue
-            var guard: Dictionary = route.watch.posts[site]
-            var pose := patrol.frame if site=="scout" else 0
-            companion(at,ROADFOLK,Rect2(pose*64,(WALK_ROW+guard.heading)*64,64,64),Vector2(32,56),canvas)
-        elif site=="scout":
-            var rect := Rect2(patrol.frame*64,(WALK_ROW+patrol.heading)*64,64,64)
-            companion(at,ROADFOLK,rect,Vector2(32,56),canvas)
-        elif site in CAST:
-            resident(at,CAST[site],ROADFOLK,canvas)
-        elif site in RESIDENTS:
-            resident(at,RESIDENTS.find(site),VILLAGERS,canvas)
-        else:
-            resident(at,WORKERS[site] if site in workers else PEOPLE[site],PEOPLE_SHEET,canvas)
+    var other := projected_follower().y if partner.visible else p.y
+    for id in foregrounds:
+        if id=="wren": continue
+        var actor: Node2D = foregrounds[id]
+        var at := person_position(id)
+        actor.visible = visible_person(id) and (overview or bounds.grow(220 if slope else 90).has_point(at))
+        actor_depth(actor,at)
+        if not actor.visible: continue
+        # A resident may stand between the two party members.
+        if at.y<=minf(p.y,other): actor.z_index = 0
+        elif at.y>maxf(p.y,other): actor.z_index = 6
+        else: actor.z_index = 4 if at.y>p.y else 2
+        visible_sites.append(id)
+        actor.queue_redraw()
+    visible_sites.sort_custom(func(a,b): return person_position(a).y<person_position(b).y)
+    for i in visible_sites.size():
+        var node: Node2D = foregrounds[visible_sites[i]]
+        if node.get_index()!=i: crowd.move_child(node,i)
+
+func draw_person(site: String,canvas: Node2D) -> void:
+    var book := route.journey
+    if book.area!=active_area: return
+    var at := person_position(site)
+    if village and site in book.streets.poses and book.streets.poses[site].heading>=0:
+        var pose: Dictionary = book.streets.poses[site]
+        if site in NEIGHBOUR_ROW:
+            neighbour_stride(at,NEIGHBOUR_ROW[site],pose,canvas)
+            return
+        # Six neighbours, then the Bellhollow rows from the roadfolk sheet.
+        var index: int = RESIDENTS.find(site) if site in RESIDENTS else RESIDENTS.size()+CAST[site]-CAST.baker
+        var cell := Vector2((index%4)*8+pose.frame,floori(index/4.)*8+pose.heading)
+        companion(at,street_walks,Rect2(cell*64,Vector2(64,64)),Vector2(32,56),canvas)
+    elif village and site in book.streets.poses and at_work(site,at,book.streets.poses[site],canvas):
+        return
+    elif site in NEIGHBOUR_ROW:
+        resident(at,NEIGHBOUR_ROW[site],NEIGHBOURS,canvas)
+    elif route.watch and site in route.watch.posts:
+        if route.duel: return
+        var guard: Dictionary = route.watch.posts[site]
+        var pose := patrol.frame if site=="scout" else 0
+        companion(at,ROADFOLK,Rect2(pose*64,(WALK_ROW+guard.heading)*64,64,64),Vector2(32,56),canvas)
+    elif site=="scout":
+        var rect := Rect2(patrol.frame*64,(WALK_ROW+patrol.heading)*64,64,64)
+        companion(at,ROADFOLK,rect,Vector2(32,56),canvas)
+    elif site in CAST:
+        resident(at,CAST[site],ROADFOLK,canvas)
+    elif site in RESIDENTS:
+        resident(at,RESIDENTS.find(site),VILLAGERS,canvas)
+    else:
+        resident(at,WORKERS[site] if site in workers else PEOPLE[site],PEOPLE_SHEET,canvas)
 
 func draw_trail() -> void:
     var book := route.journey
@@ -653,7 +676,6 @@ func draw_trail() -> void:
                 draw_texture_rect_region(KESTREL,Rect2(-32,-32,64,64),Rect2(Vector2(cell)*64,Vector2(64,64)))
                 draw_set_transform(Vector2.ZERO)
     if village: preload("res://field/yard.gd").visit(self,village,elapsed,lighting.sky.night)
-    draw_people(false)
     if lighting.fire!=Vector2.INF:
         flame(lighting.fire,1.24)
     if book.area=="bandit_camp":
@@ -760,18 +782,7 @@ func refresh() -> void:
     elif patrol:
         workers.scout = patrol.position(elapsed)
     front_rank.queue_redraw()
-    if cover.visible:
-        place_cover(cover,p)
-        for site in foregrounds:
-            var patch: Sprite2D = foregrounds[site]
-            patch.visible = visible_person(site) and (not slope or bounds.grow(220).has_point(person_position(site)))
-            if patch.visible:
-                var at := person_position(site)
-                patch.z_index = 5 if at.y>p.y and site!="wren" else 1
-                if village and site in route.journey.streets.poses and stage.scenery.beside_stool(at):
-                    patch.visible = false
-                else:
-                    place_cover(patch,at)
+    actor_depth(avatar,p)
     if route.in_hollow():
         route.clearings.bind_ground(route.journey,land.paint)
     land.follow(lighting.bounds,elapsed,lighting.sky,slope)
@@ -785,34 +796,49 @@ func refresh() -> void:
     # not the upper rails, falls behind the actor on the high route.
     var below := not route.upper and absf(p.x-2500)<106 and absf(p.y-1384)<86
     var second := projected_follower()
+    actor_depth(partner,second)
     var waiting := active_area=="orchard_row" and "raid" not in route.discoveries
     partner.visible = not combat.visible and (waiting or route.has_partner())
     lighting.material_pass.set_shader_parameter("partner",anchor(second)-Vector2(0,22) if partner.visible else Vector2(-9000,-9000))
     var beneath := partner.visible and not wren_upper and absf(second.x-2500)<106 and absf(second.y-1384)<86
     deck.z_index = 1
-    var show_under := (below and absf(p.y-1384)<47) or (beneath and absf(second.y-1384)<47)
-    # The layered planks accumulate alpha over both silhouettes.
-    deck.modulate.a = 0.20 if show_under else 1.0
     rail.z_index = 5
-    rail.modulate.a = deck.modulate.a
     avatar.z_index = 0 if below else 3
     partner.z_index = 0 if beneath else 3
     if partner.visible and below==beneath:
         # Parent nodes inherit the same floor. Break depth ties by the heels.
         if (p.y<second.y)!=(avatar.get_index()<partner.get_index()):
             move_child(avatar,partner.get_index())
-        if p.y<second.y and not beneath: partner.z_index = 4
+        if p.y<second.y and not beneath: partner.z_index = 5
         if p.y>=second.y and not below: partner.z_index = 2
+    update_people(p,bounds)
     performance.leads[0].z_index = avatar.z_index-performance.z_index
     performance.leads[1].z_index = partner.z_index-performance.z_index
     partner.queue_redraw()
+    var cel := player_cell()
+    var body: Sprite2D = performance.leads[0].body
+    var corner := avatar.position-Vector2(32,56)
+    if performance.leads[0].visible:
+        cel = [body.texture,body.region_rect]
+        corner = body.global_position
+    var behind_companion := partner.visible and second.y>p.y
+    between.z_index = 4 if behind_companion else 2
+    between.queue_redraw()
+    shade_lead(between.material,cel,corner,bounds,behind_companion)
+    shade_lead(front_rank.material,cel,corner,bounds,true)
+    shade_lead(deck.material,cel,corner,bounds,below)
+    shade_lead(rail.material,cel,corner,bounds,below or route.upper)
     for tree in branches:
+        if not tree.visible: continue
         var root := tree.position
-        tree.z_index = 6 if root.y > p.y else 2
+        # A trunk between the two walkers must hide only the one north of it.
+        if root.y>p.y:
+            tree.z_index = 4 if partner.visible and root.y<=second.y else 6
+        else:
+            tree.z_index = 2 if partner.visible and root.y>second.y else 0
         var leaves := tree.material as ShaderMaterial
         leaves.set_shader_parameter("clock",elapsed)
-        var behind := root.y > p.y and not overview
-        leaves.set_shader_parameter("actor",p-root if behind else Vector2(800,800))
+        shade_lead(leaves,cel,corner,bounds,root.y>p.y and absf(root.x-p.x)<200. and root.y-p.y<300.)
         var shift := clampf((root.x-focus.x)*.033,-8,8)
         leaves.set_shader_parameter("parallax",0.0 if overview else shift)
     avatar.queue_redraw()
@@ -1100,8 +1126,16 @@ func handle_input(event: InputEvent) -> void:
     if event is InputEventScreenTouch or event is InputEventScreenDrag or event is InputEventMouseButton or event is InputEventMouseMotion:
         hud.pointer(event)
 
-func draw_actor() -> void:
-    if performance.leads[0].visible: return
+func shade_lead(ink: ShaderMaterial,cel: Array,corner: Vector2,bounds: Rect2,over: bool) -> void:
+    var active := over and not overview and not combat.visible
+    ink.set_shader_parameter("reveal",active)
+    if active:
+        ink.set_shader_parameter("lead_page",cel[0])
+        ink.set_shader_parameter("lead_cell",cel[1].position)
+        ink.set_shader_parameter("lead_span",bounds.size)
+        ink.set_shader_parameter("lead_origin",bounds.position-corner)
+
+func player_cell() -> Array:
     var pose := route.sprite_pose()
     var region := Rect2(Motion.cell(pose,route.heading)*64,Vector2(64,64))
     var role := route.journey.player
@@ -1129,17 +1163,25 @@ func draw_actor() -> void:
             region = action_region(mini(35,frame))
         else:
             region = action_region(54+mini(8,frame))
+    return [texture,region]
+
+func draw_actor() -> void:
+    if performance.leads[0].visible: return
+    var cel := player_cell()
+    var texture: Texture2D = cel[0]
+    var region: Rect2 = cel[1]
+    var beat := route.ritual()
     var shade := Color("26152a57")
     var size := 12 if route.motion.clip == "Run" and route.motion.frame%9>6 else 15
     for j in range(-5,6):
         var wide := roundi(size*sqrt(1-j*j/30.0))
         avatar.draw_rect(Rect2(-wide,j+1,wide*2,1),shade)
     lighting.cast_shadows(avatar,Vector2.ZERO,avatar.position,texture,region,Vector2(32,56))
-    if beat=="" and role==1 and route.performing():
+    if beat=="" and route.journey.player==1 and route.performing():
         rummage(texture,region)
         return
     avatar.draw_texture_rect_region(texture,Rect2(-32,-56,64,64),region)
-    if beat!="": Pendant.glimmer(avatar,beat=="wear_amulet",progress)
+    if beat!="": Pendant.glimmer(avatar,beat=="wear_amulet",route.action_time/float(Route.RITUAL[beat]))
 
 func flame(p: Vector2, scale_px: float) -> void:
     var frame := floorf(elapsed*14)

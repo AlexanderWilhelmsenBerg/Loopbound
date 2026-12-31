@@ -292,8 +292,10 @@ func supper(scene: Node2D,town: Dictionary) -> void:
     j.day.minutes = 1160.-j.day.START
     route.arrive(Vector2(2194,2071),0)
     scene.refresh()
-    check(j.streets.poses.serah.heading>=0 and not scene.foregrounds.serah.visible,
-        "Arriving walker leaves the adjacent diner visible")
+    check(j.streets.poses.serah.heading>=0 and scene.foregrounds.serah.visible and scene.foregrounds.florist.visible
+        and scene.foregrounds.serah.material!=scene.foregrounds.florist.material
+        and scene.foregrounds.serah.material.get_shader_parameter("heels")>scene.foregrounds.florist.material.get_shader_parameter("heels"),
+        "The arriving walker and adjacent diner have independent depth")
     j.day.minutes = 1167.-j.day.START
     route.arrive(j.spot("rue"),0)
     scene.refresh()
@@ -381,7 +383,7 @@ func street_life(scene: Node2D) -> void:
     route.arrive(j.spot("rue"),0)
     scene.refresh()
     check(route.near()=="rue" and scene.person_position("rue")==route.point,"Catch Rue in transit")
-    check(scene.foregrounds.rue.visible and scene.foregrounds.rue.position==scene.anchor(route.point).round()-Vector2(0,26),"Foreground travels with Rue")
+    check(scene.foregrounds.rue.visible and scene.foregrounds.rue.material.get_shader_parameter("heels")==roundf(route.point.y),"Foreground travels with Rue")
     route.arrive(j.sites.rue,0)
     check(route.near()!="rue","Empty workshop cannot speak")
     j.day.spend(30.)
@@ -435,7 +437,7 @@ func circuit(scene: Node2D) -> void:
             unique[hash(cel.get_data())]=true
         check(unique.size()>=8,"Visible stride in direction "+str(d))
     scene._process(.5)
-    check(scene.workers.scout.distance_to(start)>18 and scene.foregrounds.scout.position==scene.workers.scout.round()-Vector2(0,26),"Cover follows the walking scout")
+    check(scene.workers.scout.distance_to(start)>18 and scene.foregrounds.scout.material.get_shader_parameter("heels")==roundf(scene.workers.scout.y),"Cover follows the walking scout")
 
 func cast_and_controls() -> void:
     var scene := Field.instantiate()
@@ -468,8 +470,9 @@ func cast_and_controls() -> void:
     for tick in 104: scene._process(1./60.)
     Input.action_release("ui_right")
     check(scene.follower.distance_to(first)>10 and scene.wren_heading==2,"Wren follows east")
-    var patch: Sprite2D = scene.foregrounds.get("wren")
-    check(patch!=null and patch.visible and patch.position==scene.follower.round()-Vector2(0,26),"Cover tracks Wren's heels")
+    var follower: Node2D = scene.foregrounds.get("wren")
+    check(follower==scene.partner and follower.visible and follower.material.get_shader_parameter("heels")==roundf(scene.follower.y)
+        and not follower.material.get_shader_parameter("controlled"),"Wren's feet set companion depth")
     scene.hud.toggle_journal()
     var paused: Vector2 = scene.follower
     for tick in 30: scene._process(1./30.)

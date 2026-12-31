@@ -39,6 +39,80 @@ func check_sightlines(field: FieldController) -> void:
     town.scenery.root.show()
     for house in town.houses.get_children(): house.show()
 
+# Measure the actual pixels contributed by one actor at a frozen instant.
+# HUD cues and shadows beyond the torso don't count as a visible character.
+func contribution(field: FieldController,actor: Node2D,feet: Vector2) -> float:
+    for frame in 3: await RenderingServer.frame_post_draw
+    var lit := root.get_texture().get_image()
+    actor.hide()
+    for frame in 2: await RenderingServer.frame_post_draw
+    var bare := root.get_texture().get_image()
+    actor.show()
+    var centre := Vector2i(field.anchor(feet).round()-field.lighting.bounds.position)
+    var total := 0.
+    for x in range(centre.x-8,centre.x+8):
+        for y in range(centre.y-39,centre.y-14):
+            var diff := lit.get_pixel(x,y)-bare.get_pixel(x,y)
+            total+=absf(diff.r)+absf(diff.g)+absf(diff.b)
+    return total/1200.
+
+func check_people(field: FieldController) -> void:
+    var r := field.route
+    var book := r.journey
+    var forge := Vector2(1768,2225)
+    var street := Vector2(1770,2362)
+    r.arrive(street,0)
+    field.refresh()
+    var poll: Node2D = field.foregrounds.poll
+    var passing := field.person_position("poll")
+    var clear := await contribution(field,field.avatar,street)
+    var neighbour := await contribution(field,poll,passing)
+    check(clear>.04 and neighbour>.04,"Unobstructed forge conversation")
+    r.arrive(forge,0)
+    field.refresh()
+    var soft := await contribution(field,field.avatar,forge)
+    check(soft>.005 and soft<clear*.69,"Only a faint lead behind the roof")
+    # Hold the same camera and stand Poll on the exact same covered row.
+    var pose: Dictionary = book.streets.poses.poll
+    pose.at = forge
+    field.refresh()
+    field.avatar.hide()
+    var hidden := await contribution(field,poll,forge)
+    check(hidden<.001,"Roof fully hides Poll")
+    pose.at = passing
+    book.facts.rescued = true
+    field.follower = forge
+    field.wren_upper = false
+    field.refresh()
+    field.avatar.hide()
+    var second := await contribution(field,field.partner,forge)
+    check(second<.001,"Roof fully hides the rescued follower")
+    book.player=1
+    field.refresh()
+    var wren := await contribution(field,field.avatar,forge)
+    check(wren>.005 and wren<clear*.69,"Soft visibility belongs to the selected hero")
+    print("Forge silhouette energy ",[clear,neighbour,soft,hidden,second,wren])
+    book.player=0
+    book.facts.erase("rescued")
+    field.refresh()
+
+func check_follower_cover(field: FieldController) -> void:
+    var r := field.route
+    r.travel("amulet_hollow")
+    r.journey.facts.rescued = true
+    field.refresh()
+    # Look back at the companion through a trunk, then through the deck.
+    for pair in [[Vector2(1692,1806),Vector2(1692,1751)],
+                 [Vector2(2500,1451),Vector2(2500,1400)]]:
+        r.arrive(pair[0],0)
+        field.follower = pair[1]
+        field.wren_upper = false
+        field.refresh()
+        check(field.partner.visible and field.deck.modulate.a==1.,"Following does not fade the bridge")
+        var visible := await contribution(field,field.partner,pair[1])
+        check(visible<.001,"Solid foreground hides companion at "+str(pair[1])+" residual "+str(visible))
+    r.journey.facts.erase("rescued")
+
 func run() -> void:
     if DisplayServer.get_name()=="headless":
         push_error("This check requires a display driver.")
@@ -62,8 +136,8 @@ func run() -> void:
             "Ground and architecture use one camera at "+str(point))
         var heel := Vector3(point.x,r.journey.elevation_at(point),point.y)
         var projected := frame.position+ground.unproject_position(heel)
-        check(field.avatar.position.distance_to(projected)<.72 and field.cover.position==field.avatar.position-Vector2(0,26),
-            "Hero and occlusion patch stay on the same tread")
+        check(field.avatar.position.distance_to(projected)<.72 and field.avatar.material.get_shader_parameter("heels")==point.y,
+            "Hero and foot row stay on the same tread")
         var lift := ground.unproject_position(heel)-ground.unproject_position(heel+Vector3.UP*50.)
         check(lift.y>29.,"Fifty units of elevation visibly lift the road")
     # Preview mode has no open Vale roads to relax the edge clamp.
@@ -115,27 +189,26 @@ func run() -> void:
         check(image.get_pixelv(Vector2i(sill)+Vector2i(0,19)).a<.1,"Street stays transparent")
     r.arrive(Vector2(1770,2362),0)
     field.refresh()
-    check(not town.behind(r.point) and not town.behind(field.person_position("poll")),"Unobstructed forge conversation")
     var fire := field.anchor(Vector2(1770,2305))+Vector2(-4,-34)
     check(town.hearth.distance_to(fire)<3,"Forge lamp follows the firebox")
-    r.arrive(Vector2(1768,2225),0)
-    field.refresh()
-    check(town.behind(r.point) and field.cover.material.get_shader_parameter("behind_roof"),"Roof covers Kestrel from the rear")
+    await check_people(field)
     await check_sightlines(field)
     var guide := r.journey.guide
     for yard in [Vector2(795,2842),Vector2(1941,2800)]:
         var entry := guide.nearest(Vector2(1188,2701))
         check(r.can_stand(yard,false) and not guide.grid.get_id_path(entry,guide.nearest(yard)).is_empty(),"Reach yard at "+str(yard))
     var window: WeakRef = weakref(town.view)
+    var contacts: WeakRef = weakref(town.order_view)
     r.travel("orchard_row")
     field.refresh()
     await process_frame
     await process_frame
-    check(field.village==null and window.get_ref()==null,"No town viewport on the orchard road")
+    check(field.village==null and window.get_ref()==null and contacts.get_ref()==null,"No town viewport on the orchard road")
     check(not r.can_stand(Vector2(770,1416),false),"Orchard bench remains solid")
     r.travel("bandit_camp")
     field.refresh()
     check(not r.can_stand(Vector2(1073,821),false),"Cookfire bench remains solid")
+    await check_follower_cover(field)
     r.travel("village_bellhollow")
     field.refresh()
     check(field.village!=null and field.village.houses.get_child_count()==62,"Re-enter Bellhollow")

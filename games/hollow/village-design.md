@@ -55,6 +55,10 @@ Take cues from [Brisk’s branching port streets](https://www.digitaltq.com/port
 
 ## Depth and time
 
+Each character has a separate drawing surface. In 3D areas, a second camera shares the live meshes and supplies the ground row of each visible surface. Its extra visibility bit selects the row output in the scenery and joinery shaders. Keep the two cameras in sync. An opening in a canopy must leave the same opening in the row image. Painted props use their existing foreground channel. A character farther up the road disappears wherever a closer surface covers them. The controlled hero alone keeps a soft silhouette. The [before and after frames](../../art-previews/hollow/field/sightlines/README.md) show how to check an overlapping roof, the trestle and a trunk.
+
+For a new prop, set its origin at the foot of the object. When several seats share a mesh, mark their separate row offsets as in [supper.gd](field/supper.gd). Long wall sections interpolate the ground contact along the bay. Walking surfaces such as the pier deck keep a clear row. Run [the architecture test](field/verify_architecture.gd) with the Compatibility renderer after changing any of these conventions.
+
 The nine runs in [bellhollow.json](../../art-source/hollow/field/bellhollow.json) define the palisade. The brush records each bay’s two footings and marks the thicker gate posts. The journal keeps the small painted palisade. In the street view [stockade.gd](field/stockade.gd) fits the rails to both terrain heights and keeps the trunks upright as the wall turns. Verify both gate openings and all bay ends in `verify_world.gd`.
 
 To record the supper and wall tour, run [town-day.gd](../../art-source/hollow/field/town-day.gd) with an empty absolute output directory and `--supper` after Godot’s `--`. Pass the same directory and `supper` to the [video encoder](../../art-source/hollow/field/living-paths.mjs).

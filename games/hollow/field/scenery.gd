@@ -219,31 +219,6 @@ func follow(bounds: Rect2,t: float,direction: Vector2,night: float) -> void:
         if not keep.has(i): live[i].queue_free()
     live = keep
 
-# Include the last step in and first step out. A full 66 px foreground
-# patch here would reprint the table and roof over the next guest.
-func beside_stool(feet: Vector2) -> bool:
-    for chair: Vector2 in seats:
-        if feet.distance_squared_to(chair)<20.*20.: return true
-    return false
-
-func behind(feet: Vector2) -> bool:
-    for i in live:
-        var a: Array = props[i]
-        if a[0]=="pier" or not live[i].visible: continue
-        var dy: float = a[2]-feet.y
-        if a[0]=="bollard" and dy>17.: continue
-        if a[0]=="inn" and absf(a[1]+15.-feet.x)>30: continue
-        if a[0]=="supper":
-            if dy>0 and dy<43. and absf(feet.x-a[1])<34.: return true
-            continue
-        if dy<=1. or dy>260.: continue
-        if absf(a[1]-feet.x)>165.: continue
-        var box: AABB = live[i].transform*live[i].get_aabb()
-        var reach := 14.
-        if slope and a[0]==WALL: reach+=box.size.y*slope.sine/slope.cosine
-        if box.position.x-9.<feet.x and feet.x<box.end.x+9. and feet.y>=box.position.z-reach: return true
-    return false
-
 func shadows(canvas: Node2D,bounds: Rect2,sun: Vector2,opacity: float) -> void:
     var tint := Color(.055,.046,.135,opacity*.79)
     for i in live:
