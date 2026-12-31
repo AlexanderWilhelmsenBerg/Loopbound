@@ -1,10 +1,16 @@
 # Loopbound · Music for Alder Vale
 
-**Suno prompts for all 14 Act I maps and six optional scenes.** Copy one block at a time. Each prompt stands on its own. “MIDI” describes the sound of an old game music module. These prompts ask for instrumental audio.
+**Suno prompts for all 14 Act I maps and six optional scenes.** Copy one block at a time. Start with **Bellhollow**. Listen for four parts you can hum separately, with just a few tiny ticks marking the beat.
 
-Try **Orchard Road**, **The Hollow** and **Bellhollow** first. Listen for the same little family of sounds across all three. Two woodwinds trade phrases when the friends walk together. After the raid, one plays alone. A soft glassy FM chime takes the missing part whenever time bends.
+Hear the original Bellhollow example, [Bread Before the Bell](../../art-previews/hollow/music/bellhollow.mp3), or [watch a day in town with the score](../../art-previews/hollow/music/bellhollow.mp4). At 0:19 the answering voice takes over the melody. At 0:38 the opening tune returns.
 
-For exploration, try takes around 75–100 seconds long. Play the end straight into the beginning three times. Keep the take that feels natural across the join and still leaves room to hear footsteps, a line of dialogue and the village bell. Save it under the map ID shown below.
+The [editable MIDI](../../art-previews/hollow/music/bellhollow.mid) has four pitched tracks and one percussion track. Its sound depends on your player. The [Ogg Vorbis loop](../../art-previews/hollow/music/bellhollow.ogg) preserves the chip tones for Godot. Edit the [24 bars](../../art-source/hollow/music/bellhollow.mjs) and run `node art-source/hollow/music/render.mjs` from the repository root with FFmpeg on your path to rebuild all three audio files. The video is a separate preview.
+
+MIDI carries the notes. The chip sounds and the limit of one note per channel give these pieces their character. For a sparser take, try excluding `orchestra, acoustic instruments, live band, drum kit, pads, layered chords, long reverb, vocals`.
+
+Try **Orchard Road** and **The Hollow** back to back. Two pulse tones trade a tune while the friends walk home. After the raid, only one calls out. A glassy FM tone takes the missing part when time bends.
+
+Check each loop by playing it three times in a row. Listen for a gap or a doubled beat at the join, and leave room for footsteps, dialogue and the village bell. Save field tracks under their map IDs. **The Clasp** plays once.
 
 ## Field music
 
@@ -13,7 +19,7 @@ For exploration, try takes around 75–100 seconds long. Play the end straight i
 `orchard_row`
 
 ```text
-Original instrumental 1990s General MIDI fantasy RPG village music, 96 BPM, lilting 6/8. Two friends carry apples home. Recorder and clarinet tease each other with short answering phrases, then play together over nylon guitar and a plucked bass. One soft FM chime slips in near the turn. Small, sunny and unhurried. Leave space for speech. Loop back into the guitar pattern at the same gentle level, no fade.
+Original instrumental early 1990s console chiptune, MIDI sequencing, 96 BPM, 6/8. Four mono chip channels only, one note each. Two friends carry apples home. A hollow pulse skips up three notes and a softer square wave skips back down. Let them overlap on the second pass above a bouncing triangle bass. The fourth channel plays tiny synth plucks, switching to a single glassy FM ping at the turn. Sunny, dry, no drums. Loop 16 bars straight back to the first skip.
 ```
 
 ### The Hollow · Where the Water Remembers
@@ -21,7 +27,7 @@ Original instrumental 1990s General MIDI fantasy RPG village music, 96 BPM, lilt
 `amulet_hollow`
 
 ```text
-Original instrumental 1990s MIDI RPG forest theme, 76 BPM, 6/8, gentle Dorian colour. Cold spring water beside a ruined altar. A lone recorder asks a question. Leave a bar empty before a glassy FM chime answers. Soft sampled harp ripples over low strings, with a round bass pulse and no drums. Quiet wonder with a trace of loss. Keep the waterfall audible. Loop on the harp figure without an ending.
+Original instrumental early 1990s console chiptune, MIDI sequencing, 76 BPM, 6/8, D Dorian. Three mono chip channels only, one note each. A lone hollow pulse skips up three notes beside a cold spring. Wait a full bar for a glassy FM reply. Let that same FM voice ripple down between calls while a triangle bass rises slowly beneath it. Quiet wonder and loss. Dry, no percussion. Leave room for the waterfall. Loop 16 bars on the last ripple.
 ```
 
 ### Bellhollow · Bread Before the Bell
@@ -29,7 +35,7 @@ Original instrumental 1990s MIDI RPG forest theme, 76 BPM, 6/8, gentle Dorian co
 `village_bellhollow`
 
 ```text
-Original instrumental 1990s General MIDI town theme, 106 BPM, easy walking 4/4. A busy hill village between wheat fields and a river quay. Clarinet carries a cheerful tune over bouncing pizzicato strings, nylon guitar and soft brushed snare. Hand the tune to a fiddle for a gentler second strain. Keep the mood neighbourly and the mix light for dialogue. No bells or crowd sounds. Loop neatly back to the opening bass step.
+Original instrumental early 1990s console chiptune, MIDI sequencing, G major, 100 BPM, 4/4. Four mono chip channels only, one note each, plus sparse short noise ticks. A hollow pulse lead carries a cheerful walking tune from the quay up to the wheat fields. A soft rounded counterline answers in the gaps. A triangle bass takes bouncy steps under a very short plucked synth arpeggio. Dry, light, no bells or crowd sounds. Loop 24 bars neatly into the first bass step.
 ```
 
 ### Alder Vale · Over Market Bridge
@@ -37,7 +43,7 @@ Original instrumental 1990s General MIDI town theme, 106 BPM, easy walking 4/4. 
 `alder_vale`
 
 ```text
-Original instrumental early 1990s MIDI overworld theme, 100 BPM, steady 4/4. A long road following a river beneath the hills. A mellow horn opens into a spacious flute melody over rolling acoustic guitar, warm sampled strings and a light frame drum. Let the tune drop away for eight bars so the river has room. Modest adventure at walking pace. End on a pickup into the opening horn for a continuous loop.
+Original instrumental early 1990s console chiptune, MIDI sequencing, 100 BPM, 4/4. Three mono chip channels only, one note each. Walk a long river road beneath the hills. A mellow pulse opens with a wide leap. A brighter pulse winds down in little runs against a steady climbing triangle bass. Give the lead eight bars off so the river comes through. Airy, modest adventure, dry, no drums. Loop 24 bars with a pickup into the first leap.
 ```
 
 ### Forest Path · The Split Yew
@@ -45,7 +51,7 @@ Original instrumental early 1990s MIDI overworld theme, 100 BPM, steady 4/4. A l
 `forest_path`
 
 ```text
-Original instrumental late 1980s FM synth and MIDI woodland exploration music, 88 BPM, 4/4. A cart track forks beneath thick trees. Dry marimba and palm-muted guitar take alternating steps. A breathy flute tries two short routes through the phrase before a low clarinet finds a way out. Curious, alert, lightly syncopated. Leave quiet breaks for clues and footsteps. Return to the same walking pulse for a clean loop.
+Original instrumental late 1980s console chiptune, MIDI sequencing, 88 BPM, 4/4. Three mono chip channels only, one note each. A cart track forks beneath thick trees. A clipped square wave and a muted FM pluck take alternating steps. Try the same tune twice, curling upward once and downward once. Let a low triangle bass pick up the second ending as the others pause. Curious, syncopated, dry, no drums. Loop 16 bars to the first step.
 ```
 
 ### Bandit Camp · Between Patrols
@@ -53,7 +59,7 @@ Original instrumental late 1980s FM synth and MIDI woodland exploration music, 8
 `bandit_camp`
 
 ```text
-Original instrumental late 1980s MIDI and FM synth RPG stealth music, 92 BPM, 4/4. A narrow gap between two patrols inside a timber stockade. Muted bass plucks in groups of three, three and two, with a low bassoon and sparse dry toms. A thin reed line ducks away whenever the bass comes forward. Hold the tension at a low simmer. No alarm effects or battle climax. Loop directly to the first bass pluck.
+Original instrumental late 1980s console chiptune, MIDI sequencing, 92 BPM, 4/4. Three mono chip channels only, one note each, plus occasional short noise ticks. Slip between two patrols in a stockade. A muted FM bass groups eight quick notes into three, three and two. A thin pulse ducks into the rests of a lower square wave. Let both fall silent whenever the bass climbs. Dry, tense, hushed. Loop 16 bars to the first pluck without an alarm or climax.
 ```
 
 ### Old Mill · The Fourth Turn
@@ -61,7 +67,7 @@ Original instrumental late 1980s MIDI and FM synth RPG stealth music, 92 BPM, 4/
 `old_mill`
 
 ```text
-Original instrumental 1990s General MIDI game music, 90 BPM, rolling 6/8. A turning mill wheel drives a small folk tune. Marimba and nylon guitar interlock like wooden gears. Leave a small gap on every fourth turn while the bass keeps time. A warm accordion carries the tune through the gap on the second pass. Wry and industrious. Soft enough for conversation. Loop the wheel rhythm, no stop or fade.
+Original instrumental early 1990s console chiptune, MIDI sequencing, 90 BPM, 6/8. Three mono chip channels only, one note each. A mill wheel turns. A short square blip and a round FM pluck interlock like gear teeth above a rolling triangle bass. Every fourth bar, drop the blip for one turn. The second time, let the FM voice slip a cheeky little tune through the gap. Dry, light, no drums. Loop 16 bars with the wheel still turning.
 ```
 
 ### Birch Bell Relay · The Other Bank
@@ -69,7 +75,7 @@ Original instrumental 1990s General MIDI game music, 90 BPM, rolling 6/8. A turn
 `bell_relay`
 
 ```text
-Original instrumental 1990s MIDI waterside RPG theme, 78 BPM, 3/4. Two ferry landings answer across still water. A low clarinet calls from one bank and a softer flute replies from the other. Harp and fretless bass rock like a boat against rope. A few quiet string chords widen the second phrase. Leave the high register clear for a real signal bell. No bell samples, vocals or sound effects. Loop on the rocking bass.
+Original instrumental early 1990s console chiptune, MIDI sequencing, 78 BPM, 3/4. Three mono chip channels only, one note each. Two landings across still water. A low rounded pulse calls across the channel. A softer square wave answers one beat late. Rock a triangle bass between two notes under them and let the calls overlap halfway through. Dry, no drums. Keep the high register free for the signal bell. Loop 16 bars on the rocking bass.
 ```
 
 ### Slate Quarry · Three Bars and a Nick
@@ -77,7 +83,7 @@ Original instrumental 1990s MIDI waterside RPG theme, 78 BPM, 3/4. Two ferry lan
 `slate_quarry`
 
 ```text
-Original instrumental late 1980s MIDI and FM synth game soundtrack, 84 BPM, square 4/4. High slate walls and two working hoists. Three soft dry mallet taps followed by a clipped fourth echo, answered by a weighty plucked bass. Low sampled brass climbs slowly as if lifting stone. A brief open flute phrase lets in daylight. Measured effort, restrained percussion, room for speech. Loop back to the taps with no final hit.
+Original instrumental late 1980s console chiptune, MIDI sequencing, 84 BPM, 4/4. Three mono chip channels only, one note each. Two hoists lift slate. A dry FM pluck taps three even notes and a fourth half as long. A weighty triangle bass answers while a low pulse climbs a step at a time. Let that pulse leap into daylight for two bars as the taps rest. Steady effort, no drums. Loop 16 bars to the taps without a final hit.
 ```
 
 ### Charcoal Ring · Under the Turf
@@ -85,7 +91,7 @@ Original instrumental late 1980s MIDI and FM synth game soundtrack, 84 BPM, squa
 `charcoal_ring`
 
 ```text
-Original instrumental 1990s MIDI RPG field loop, 72 BPM, slow 4/4. A charcoal burner checks for heat under a mound of turf. A dark rounded FM bass swells and recedes. Muted guitar, hollow hand drum and a pair of dry woodwind notes flicker above it. Bring in a warm viola line halfway, then let it recede. Intimate, smoky, patient. Keep a quiet steady level and join the last bass swell to the first.
+Original instrumental early 1990s console chiptune, MIDI sequencing, 72 BPM, 4/4. Three mono chip channels only, one note each. A worker checks the heat under a turf mound. A rounded FM bass swells and recedes. Two clipped pulse notes flicker in the dips. Halfway through, a soft triangle wave draws a longer rising tune against the falling bass, then slips away. Smoky, patient, dry, no drums. Loop 12 bars from one swell to the next.
 ```
 
 ### Witch’s Clearing · The Open Latch
@@ -93,7 +99,7 @@ Original instrumental 1990s MIDI RPG field loop, 72 BPM, slow 4/4. A charcoal bu
 `witch_clearing`
 
 ```text
-Original instrumental early 1990s General MIDI woodland waltz, 86 BPM, 3/4. Herb beds, a dipping basin and a hare slipping out through its own little gate. Bassoon takes small comic steps under a tender alto flute. Plucked harp and glassy FM chimes briefly reveal something magical under the everyday tune. Warm, slightly peculiar, safe enough to ask for help. Sparse dialogue mix. Finish by curling back to the opening bassoon.
+Original instrumental early 1990s console chiptune, MIDI sequencing, 86 BPM, 3/4. Three mono chip channels only, one note each. A hare slips through a tiny gate among herb beds. A triangle bass takes comically short steps under a tender pulse waltz. A glassy FM pluck follows the lead a beat behind, then sneaks ahead of it for a bar. Warm, safe, a little odd. Dry, no drums. Loop 16 bars to the first small step.
 ```
 
 ### Ridge Beacon · The Last Climb
@@ -101,7 +107,7 @@ Original instrumental early 1990s General MIDI woodland waltz, 86 BPM, 3/4. Herb
 `ridge_beacon`
 
 ```text
-Original instrumental 1990s MIDI mountain exploration music, 98 BPM, broad 6/8. A beacon keeper carries the last bundle uphill. Spare low drum and plucked cello keep a climbing rhythm. A distant sampled French horn rises above them, then gives way to a solitary high flute and open fifths. Windy, exposed, quietly determined. Leave whole bars of air between calls. No victory fanfare. Circle back to the climb in a seamless loop.
+Original instrumental early 1990s console chiptune, MIDI sequencing, 98 BPM, 6/8. Three mono chip channels only, one note each, plus sparse short noise ticks. A beacon keeper hauls the last bundle uphill. A triangle bass climbs in pairs. A broad low pulse calls over the ridge and a thin high pulse answers a fifth above. Leave whole bars of air between calls. Dry, exposed, quietly determined. Loop 16 bars back to the climb without a fanfare.
 ```
 
 ### Tower Approach · A Little More Time
@@ -109,7 +115,7 @@ Original instrumental 1990s MIDI mountain exploration music, 98 BPM, broad 6/8. 
 `wizard_tower_outer`
 
 ```text
-Original instrumental late 1980s MIDI fantasy game music, 80 BPM, slow 4/4. Paper petitions tied to an oak outside a locked tower. A dry harpsichord repeats a precise figure while a soft oboe keeps asking for a resolution. Muted strings hold the harmony a moment too long. A faint glassy FM chime interrupts the pattern once. Restrained unease beneath dialogue. Hold back the cadence and loop straight into the harpsichord.
+Original instrumental late 1980s console chiptune, MIDI sequencing, 80 BPM, 4/4. Four mono chip channels only, one note each. Paper petitions hang outside a locked tower. A dry square wave repeats a precise broken chord. A soft pulse keeps asking the same question as a triangle bass holds one beat too long. One glassy FM ping interrupts the pattern. Quiet unease, no drums. Loop 16 bars into the square wave before the question resolves.
 ```
 
 ### Ritual Chamber · Rings in the Floor
@@ -117,7 +123,7 @@ Original instrumental late 1980s MIDI fantasy game music, 80 BPM, slow 4/4. Pape
 `wizard_tower_inner`
 
 ```text
-Original instrumental early 1990s MIDI RPG chamber music, 68 BPM, 4/4. Concentric rings around an ancient mechanism. Glassy FM chimes and harpsichord trace a slow repeating pattern above low pipe organ and bowed cello. Let one inner voice drift out of step, then fall back into place. Cold, precise and quietly frightening. No choir, dramatic hits or crescendo. Keep dialogue clear. Loop at the exact moment the patterns align.
+Original instrumental early 1990s console chiptune, MIDI sequencing, 68 BPM, 4/4. Three mono chip channels only, one note each. Ancient rings turn in a stone floor. Above a low triangle bass, repeat a dry square wave figure every four beats and a glassy FM figure every three. Let the patterns separate and meet again every three bars. Precise, cold, quietly frightening. No drums or swell. Loop 12 bars at the instant the figures align.
 ```
 
 ## Optional scenes
@@ -125,35 +131,35 @@ Original instrumental early 1990s MIDI RPG chamber music, 68 BPM, 4/4. Concentri
 ### Title screen · One More Morning
 
 ```text
-Original instrumental 1990s MIDI fantasy RPG title screen, 74 BPM, 6/8. One glassy FM chime, then a gentle nylon guitar pattern. Recorder and clarinet trade a wistful tune while warm sampled strings gradually open behind them. Make the first few seconds memorable and the next minute comfortable to linger in. Small hopes, a hint of lost time. Return to the lone chime for a soft continuous loop.
+Original instrumental early 1990s console title chiptune, MIDI sequencing, 74 BPM, 6/8. Four mono chip channels only, one note each. Open with one glassy FM ping, then shorten that voice into gentle plucked arpeggios. A hollow pulse skips up three notes. A softer square wave skips back down. Ease in a triangle bass that moves against the rising tune. Wistful, hopeful, dry, no drums. Loop 24 bars back to the lone ping.
 ```
 
 ### The Copper Bell at supper · A Place by the Door
 
 ```text
-Original instrumental 1990s General MIDI tavern dance, 114 BPM, light 6/8. Friends linger over stew and beer under lanterns. A slightly rough sampled fiddle plays a cosy two-part country dance with accordion, plucked bass and a small hand drum. Let the accordion take a turn while the fiddle drops to a simple rhythm. Keep it quiet enough to talk over. No singing, clapping or crowd noise. Loop into the first downbeat.
+Original instrumental early 1990s console chiptune, MIDI sequencing, 114 BPM, 6/8. Three mono chip channels only, one note each, plus soft short noise ticks. Friends linger over stew and beer. A bright narrow pulse dances over a plucky triangle bass. A round square wave answers off the beat. After eight bars swap the two upper parts, keeping the bass steady. Cosy, dry, quiet enough to talk. Loop 16 bars into the first downbeat.
 ```
 
 ### The pursuit · A Chipped Horseshoe
 
 ```text
-Original instrumental late 1980s MIDI and FM synth fantasy RPG chase, 126 BPM, urgent 6/8. A rapid plucked bass and muted string rhythm suggest a rider pulling away. One recorder starts a jaunty phrase that goes unanswered. A thin FM lead takes it up a little higher. Keep the pulse moving through a quieter middle passage. No literal hoofbeats, shouting or orchestral hits. Loop cleanly while the trail continues.
+Original instrumental late 1980s console chiptune, MIDI sequencing, 126 BPM, 6/8. Three mono chip channels only, one note each, plus short noise ticks. A rider pulls away. A quick triangle bass presses on while a hollow pulse skips up three notes and waits in vain. A thin FM voice finally takes the phrase higher against a falling pulse line. Thin out to bass and ticks in the middle. Urgent, dry, no hoofbeat effects. Loop 24 bars in full stride.
 ```
 
 ### The hidden hunting trail · Holding Still
 
 ```text
-Original instrumental 1990s MIDI stealth game loop, 66 BPM, 4/4. A hunter studies three paths at the edge of a birch glade. A low flute breathes over very sparse pizzicato strings, muted thumb piano and a soft sustained bass. Let the lead rest for several bars at a time. Keep the volume low and steady so twig snaps and movement stay clear. No animal calls or surprise accents. Seamless loop.
+Original instrumental early 1990s console chiptune, MIDI sequencing, 66 BPM, 4/4. Three mono chip channels only, one note each. A hunter studies three paths in a birch glade. A low pulse takes a single slow breath above a sustained triangle bass. While the lead rests for several bars, a muted FM pluck tries three widely spaced replies. Quiet, dry, no percussion or surprise accents. Leave twig snaps audible. Loop 12 bars on the low pulse.
 ```
 
 ### Combat · A Borrowed Minute
 
 ```text
-Original instrumental 1990s General MIDI turn-based RPG battle music, 136 BPM, tight 4/4. An inexperienced fighter trying to survive the next blow. Start immediately with a nimble FM bass, short string strokes and a dry snare. A clipped brass phrase trades places with a quick reed melody. Drop to bass and drums between phrases so sword strikes and menu sounds cut through. Urgent, scrappy, no victory cadence. Loop straight into the opening beat.
+Original instrumental early 1990s console battle chiptune, MIDI sequencing, 136 BPM, 4/4. Three mono chip channels only, one note each, plus short dry noise ticks. A novice fights for one more minute. Start with a nimble FM bass on beat one. A clipped square wave jabs twice and a thin pulse scrambles down in reply. Drop to bass and ticks between exchanges so sword strikes and menu cues cut through. Loop 16 bars straight into the attack without a victory cadence.
 ```
 
 ### Return to the amulet · The Clasp
 
 ```text
-Original instrumental 1990s MIDI fantasy game cue, about eight seconds, one shot. A low cello note falls away. A soft glassy FM chime blooms in reverse, then rings clearly once. A lone recorder begins a questioning phrase and stops. Leave a breath of silence for the character to speak. Intimate and bewildered. No percussion, vocals, repeat or dramatic impact.
+Original instrumental early 1990s console chiptune, MIDI sequencing. Eight-second one-shot as time resets at the amulet. Three mono chip channels only, one note each. A low triangle tone falls away as a glassy FM voice swells in reverse and rings clearly once. A hollow pulse starts a questioning upward skip and breaks off. Intimate, bewildered, dry, no percussion. Leave the final second silent for speech. Play once, no loop.
 ```
