@@ -80,7 +80,9 @@ func arrive(id: int,p: Vector2,heading: int) -> void:
     if id<6: points[id+3]=Vector2(here.south,675 if id==5 else SIZE.y-PORT)
     if id%3>0: points[id-1]=Vector2(PORT,here.west)
     if id%3<2: points[id+1]=Vector2(SIZE.x-PORT,here.east)
-    if id==WEST: points["return"]=Vector2(PORT,here.west)
+    if id==WEST:
+        points["return"]=Vector2(PORT,here.west)
+        points["timber"]=Vector2(229,428)
     survey()
     at=p if clear(p) else scholar+Vector2(0,46)
     facing=heading
@@ -149,6 +151,7 @@ func near() -> Variant:
 
 func label(k: Variant) -> String:
     if k is int: return wards[k].name+"   ·   %d min"%CROSSING
+    if k=="timber": return "Cinderholt   ·   10 min"
     if k=="return": return "Alder Vale   ·   %d min"%PRICE
     if k=="local": return witnesses[ward].name
     if k=="field": return field_name()+"   ·   "+("Read" if seen() and (school.is_empty() or level(school)!=1) else "%d min"%INSPECT)

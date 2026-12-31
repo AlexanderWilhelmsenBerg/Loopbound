@@ -160,7 +160,7 @@ func draw(c: Node2D,trip: Trip,origin: Vector2,view: Vector2,t: float,pose: int,
     rows.append([trip.points.local,"local"])
     for item in trip.here.things: rows.append([Vector2(item[1],item[2]),"prop",item])
     for id in trip.points:
-        if id is int or id=="return": rows.append([trip.points[id],"road",id])
+        if id is int or id in ["return","timber"]: rows.append([trip.points[id],"road",id])
     for man in citizens:
         var lane: PackedVector2Array=man.path
         var v := fposmod((t+man.offset)*4.2,(lane.size()-1)*2.)
@@ -197,7 +197,7 @@ func draw(c: Node2D,trip: Trip,origin: Vector2,view: Vector2,t: float,pose: int,
             "road":
                 c.draw_rect(Rect2(p-Vector2(3,48),Vector2(6,48)),Color("533424"))
                 c.draw_rect(Rect2(p-Vector2(2,48),Vector2(2,47)),Color("d59b55"))
-                var title: String=trip.wards[row[2]].name if row[2] is int else "Alder Vale"
+                var title: String=trip.wards[row[2]].name if row[2] is int else ("Cinderholt" if row[2]=="timber" else "Alder Vale")
                 var font := ThemeDB.fallback_font
                 var w := ceili(font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x/2)+6
                 var x := clampf(p.x,w+3,trip.SIZE.x-w-3)

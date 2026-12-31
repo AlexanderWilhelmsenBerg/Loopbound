@@ -1,0 +1,289 @@
+{
+  "woods": [
+    {
+      "name": "Alderwood",
+      "subtitle": "The grafted orchard",
+      "intro": "A thin saw sings somewhere in the alders. Between the stumps, rows of young apples wear white strips of old bedsheet.",
+      "people": [
+        {
+          "id": "aster_rye",
+          "name": "Aster Rye",
+          "role": "Bowyer",
+          "row": 18,
+          "line": "I made nine little rakes for Sunbreak. Got paid in eggs. If you meet Pella, tell her we can call it square after the hen comes home.",
+          "expose": "Pella offered me her rake back. What am I meant to do with a rake? I'll see if she wants my bean seed instead.",
+          "share": "Nine rakes out in the sun. And look who's come to lay an egg in my shavings. Go on, get your filthy feet off that stave."
+        },
+        {
+          "id": "nelis_moss",
+          "name": "Nelis Moss",
+          "role": "Orchard settler",
+          "row": 3,
+          "line": "Hold that branch a moment. The little one bears the sweet fruit. I saved it off the last tree the sawyers took for the bridge.",
+          "expose": "The watch is reading names off a sheet. Three of my cousins have taken to the trees. If anyone asks, they're picking apples.",
+          "share": "My cousins have their seed back. They sent me a slip of pear in thanks. Think it'll take? I like a tree with some fight in it."
+        },
+        {
+          "id": "tild_rusk",
+          "name": "Tild Rusk",
+          "role": "Cart driver",
+          "row": 6,
+          "line": "The keeper says my oats blew off on the road. Ask my brother Tev in Cinderholt how many knots I tie in a sack. He cuts the things open in despair.",
+          "expose": "Rudd's off the scales. Good. Now Tev's name is up beside his. I told my brother to put his mark on every load. Fine advice that was.",
+          "share": "Tev waved his cap from the ridge. The oats got through. He'll want my cart again if Rudd gets another chance at the measure."
+        }
+      ],
+      "history": [
+        {
+          "title": "The cart arch",
+          "text": "The inside stones bear two bands of hub scars. Wide timber wagons once passed here. Today's narrow fruit carts run between their ruts."
+        },
+        {
+          "title": "The sawyers' tally",
+          "text": "A beam in the old watch post lists the trees cut to mend a bridge. Below the last cut, a child has scratched a nest and three eggs."
+        },
+        {
+          "title": "The first graft",
+          "text": "A carved knife rests in the lap of a wooden saint. Someone has wrapped its split wrist in the same white cloth that holds the apple grafts."
+        }
+      ],
+      "find": {
+        "title": "Tild's dispatch slip",
+        "text": "Nine sacks for the new farms in Sunbreak. Ten pecks of seed oats in each. The carter drew a little ladder beside the number to show how the sacks were tied."
+      }
+    },
+    {
+      "name": "Rushfen",
+      "subtitle": "The reed cutters' bank",
+      "intro": "Skiffs nose into the reeds. A silver fish jumps clear of the shallows. Farther up the bank, a draught from the old customs road smells of coal.",
+      "people": [
+        {
+          "id": "garn_hook",
+          "name": "Garn Hook",
+          "role": "Eel fisher",
+          "row": 5,
+          "line": "Went up to the arch on the old customs road to mend a trap. Found a way under the hill. Dry as my boots used to be.",
+          "expose": "The watch took my boat. Evidence, they said. I'd best go and explain to the eels why nobody's coming to see them today.",
+          "share": "I could fit a fist in the slack at the top of each sack. With the seed back, I've had to teach a boy to tie a longer knot."
+        },
+        {
+          "id": "dorrin_peel",
+          "name": "Dorrin Peel",
+          "role": "Reed grower",
+          "row": 7,
+          "line": "They gave us a strip of good soil above the flood mark. Lovely. Now they want us to leave the reeds my mother planted in the mud.",
+          "expose": "Mine's the third name down. With luck they'll ask me about the oats before they ask who brought in the untaxed salt.",
+          "share": "Nine parcels wrapped in my mats, one to a hearth. I know who's getting each one. I don't need it written down."
+        },
+        {
+          "id": "kip_finch",
+          "name": "Kip Finch",
+          "role": "Ferry runner",
+          "row": 4,
+          "line": "When Garn whistles I run a message. When it's a heron I run all the way back. Garn says that's how I'll learn the difference.",
+          "expose": "They've hung a red rag on the customs post. Even I know what that means. The keeper's lost his keys.",
+          "share": "I ran the good word up to Kingspine. Ess gave me two plums. The one with teeth marks is for Garn."
+        }
+      ],
+      "history": [
+        {
+          "title": "The flood stone",
+          "text": "Three old flood marks climb the foot of the arch. The road above the third is cut straight into the hill. Dry ground was worth the digging."
+        },
+        {
+          "title": "The eel bell",
+          "text": "A bronze bell with a split lip hangs inside the watch post. Its rope leads down to the bank, where a skiff could once call for a pilot."
+        },
+        {
+          "title": "Nine little boats",
+          "text": "Folded rush boats rest in the shrine. The oldest is grey with silt. Each holds a single grain of wheat in the place where a pilot would sit."
+        }
+      ],
+      "find": {
+        "title": "A torn reed mat",
+        "text": "Seed oats cling to a mat used to wrap blocks of salt. Broken rushes lead to the arch on the old customs road. The trail disappears into the hillside."
+      }
+    },
+    {
+      "name": "Kingspine",
+      "subtitle": "The pitch woods",
+      "intro": "Pine resin catches the light on the cut trunks. A hawk rides the updraft above a watch post whose roof has long since fallen in.",
+      "people": [
+        {
+          "id": "hobb_west",
+          "name": "Hobb West",
+          "role": "Pine trapper",
+          "row": 15,
+          "line": "Foxes turn aside at a fresh cut. Men stop and read it. That's how I know who walked off with my snares.",
+          "expose": "Rudd used to pay me to look away. Now the watch wants me to point out every boot print. Haven't seen a single one all day.",
+          "share": "Little feet went by carrying oats. Big ones followed, looking for them. Odd how a fallen bough can spoil a trail."
+        },
+        {
+          "id": "ess_grant",
+          "name": "Ess Grant",
+          "role": "Hill crofter",
+          "row": 9,
+          "line": "Father reckons a mule can sow a field with its nose. All I know is she's been down every seam of our sack and found me six grains.",
+          "expose": "They locked up our seed with the keeper's books. My mule and I are going to turn the furrows while we wait. She'll be pleased.",
+          "share": "A lad from Rushfen came tearing up here with the news. I'd have given him the whole bag of plums if he'd stood still."
+        },
+        {
+          "id": "vela_strake",
+          "name": "Vela Strake",
+          "role": "Ridge watch",
+          "row": 8,
+          "line": "The court takes a whole ledger, binding and all. Half a page once put an innocent ferryman in irons. Ask his daughter. You're looking at her.",
+          "expose": "Whole book, whole charge. Rudd had to surrender the keys. I wish I could fold the page over the names of the carriers.",
+          "share": "A deputy asked me to count the parcels on the hill. I counted the ones that came up the road. He should have asked about the trees."
+        }
+      ],
+      "history": [
+        {
+          "title": "The king's cut",
+          "text": "The crown above the arch marks trees once reserved for ship masts. A cut across its middle turned it into the sign for common firewood."
+        },
+        {
+          "title": "A signal in pitch",
+          "text": "The tower keeps a crust of black resin in its fire pan. Beside it sits a bundle of fresh pine splinters, tied up against the damp."
+        },
+        {
+          "title": "The ferryman's coat",
+          "text": "Inside the shrine a child's brass button holds up a scrap of a pilot's coat. A pardon is stitched to the lining, thirty years too late."
+        }
+      ],
+      "find": {
+        "title": "The watch copy",
+        "text": "A patrol copied the keeper's order. Each Sunbreak household gets one level box of ten pecks. The words seed passes free are underlined twice."
+      }
+    },
+    {
+      "name": "Sunbreak",
+      "subtitle": "Nine new hearths",
+      "intro": "Sun catches on the stubble between the trees. One long field has been paced out into nine strips. At the end of each, the last furrow lies bare.",
+      "people": [
+        {
+          "id": "ned_lye",
+          "name": "Ned Lye",
+          "role": "Oven keeper",
+          "row": 2,
+          "line": "There's a crust for anyone who brings a stick of wood. If you've two sticks I'll give you the heel. My teeth are past it.",
+          "expose": "Nine families may have to eat on credit. Keep that to yourself. If they find out I've learnt to write, they'll make me keep the accounts.",
+          "share": "First thing I did was paint the word seed across the new parcels. There's always someone with a good reason to bake tomorrow's crop."
+        },
+        {
+          "id": "pella_clout",
+          "name": "Pella Clout",
+          "role": "New settler",
+          "row": 10,
+          "line": "A peck a furrow, ten furrows to a strip. I walked mine twice. Aster's little rake hasn't got any shorter. I wish I could say that for the sack.",
+          "expose": "My name is in that book. I put it there to get back what we were owed. If the reeve comes, he can walk the empty furrows with me.",
+          "share": "Come and put your heel here. That's the last of the oats covered. I reckon this makes us neighbours for as long as it takes a seed to split."
+        },
+        {
+          "id": "cilla_nott",
+          "name": "Cilla Nott",
+          "role": "Survey clerk",
+          "row": 11,
+          "line": "Every strip is the same width. I know because I held the end of the rope. Try telling that to a woman whose half is full of stones.",
+          "expose": "Rudd's been suspended. Until his case is heard, the court keeps the seed as evidence. I could draw you a map of everyone that hurts.",
+          "share": "Pella wants a new measure hung in the open. I'll make the marks. Find someone tall to hang it where the keeper can't reach."
+        }
+      ],
+      "history": [
+        {
+          "title": "The first enclosure",
+          "text": "A low arch once kept deer out of a royal meadow. The stone socket for its gate now holds the peg of a survey rope."
+        },
+        {
+          "title": "Winter quarters",
+          "text": "Nine household names are smoked into the tower lintel. Below them a child has drawn a house for each family, complete with a dog and a smoking chimney."
+        },
+        {
+          "title": "Borrowed ground",
+          "text": "A lease under the shrine roof lets each family keep its strip if it brings in a crop. Someone has added a request for a year of grace."
+        }
+      ],
+      "find": {
+        "title": "Nine short sacks",
+        "text": "Pella's tally gives nine pecks to every hearth. Beside each name sits a receipt from the toll yard. The shortage comes to nine pecks in all."
+      }
+    },
+    {
+      "name": "Cinderholt",
+      "subtitle": "The abandoned toll road",
+      "intro": "Charcoal dust lies fine as flour on the old road. By the ruined customs tower a fresh set of wheel marks turns sharply into the bank.",
+      "people": [
+        {
+          "id": "dant_copp",
+          "name": "Dant Copp",
+          "role": "Charcoal burner",
+          "row": 12,
+          "line": "Twelve days watching a mound of sticks smoulder. On the thirteenth you open it up and either you've made a living or you've made a hole.",
+          "expose": "Rudd's lost his post for now. Good. When a man offers you oats for half their worth, there's a reason he wants paying in the dark.",
+          "share": "The seed went home and I got my yard back. Rudd still has his keys. He'll come calling when the next cart gets here."
+        },
+        {
+          "id": "jonel_ash",
+          "name": "Jonel Ash",
+          "role": "Herb grower",
+          "row": 16,
+          "line": "First thing I grew here was a hedge. Had to keep the soot out of my greens. Now the neighbours come round to see what colour a cabbage is.",
+          "expose": "The search party trampled my hedge. One of them stopped to set it straight. I think he knew whose names were on his list.",
+          "share": "The salt carriers brought the oats through. Let the keeper wonder how a sack can put on weight between his yard and the farm."
+        },
+        {
+          "id": "tev_rusk",
+          "name": "Tev Rusk",
+          "role": "Yard porter",
+          "row": 17,
+          "line": "My sister ties a ladder in every sack. If you see one of her cords near the old customs tower, follow it down. Mind your head.",
+          "expose": "The book's with the court. They know who sold the seed. They know what I carried under the hill all winter, too.",
+          "share": "I put the last load on Tild's cart myself. She tied a knot I could undo this time. I'd have sworn she didn't know one."
+        }
+      ],
+      "history": [
+        {
+          "title": "Under the bar",
+          "text": "Deep slots once held a customs bar. A groove beneath it is just wide enough for a hand sledge. Generations of quiet trade have polished the stone."
+        },
+        {
+          "title": "The new road",
+          "text": "A notice in the tower sends the watch to a new toll yard. Its last line offers a penny to anyone who will take down the old sign."
+        },
+        {
+          "title": "The black palm",
+          "text": "A dozen charcoal handprints cover the stone saint. People heading out in the dark have rubbed two small patches bright on its feet."
+        }
+      ],
+      "find": {
+        "title": "The coal yard ticket",
+        "text": "A charcoal yard's ticket lists nine pecks of seed oats under a load of fuel. The seller marked it with the toll keeper's seal."
+      }
+    }
+  ],
+  "tunnel": {
+    "name": "The Dry Run",
+    "intro": "Salt at one end, smoke at the other. Sledge runners have worn grooves in the floor. Above a lantern, a smuggler has drawn a toll keeper with donkey ears.",
+    "stations": [
+      {
+        "title": "The short measure",
+        "text": "The keeper's box is marked ten pecks. Lift the loose bottom and it takes one peck more. With the plank in place, a full box holds only nine."
+      },
+      {
+        "title": "The signed sale",
+        "text": "Keeper Rudd sold nine pecks of seed oats to the coal yard. Tev has crossed out the delivery and written that the carriers took the seed back."
+      },
+      {
+        "title": "The carriers' book",
+        "text": "Nine families signed for the recovery of their seed in the book that lists the salt runs. The court requires the whole book, with every name intact."
+      },
+      {
+        "title": "The dispatch bench",
+        "text": "A runner waits for the ledger. Beside the sledge, nine little parcels of seed stand ready for the climb to Sunbreak."
+      }
+    ],
+    "decision": "File the ledger and Rudd loses his keys, but the court takes the seed and the names. Send the seed home quietly and Rudd keeps his post.",
+    "expose": "The runner hands in the ledger. A red rag goes up at customs. Rudd surrenders his keys. The watch seals the seed and copies the settlers' names.",
+    "share": "The carriers keep the ledger and take the nine parcels home. Horns answer from the ridge as the last cart clears the rise. Rudd keeps his keys."
+  }
+}

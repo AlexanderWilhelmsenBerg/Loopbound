@@ -55,6 +55,11 @@ func conversations() -> void:
             add("dialogic."+key+"."+str(i+1),replies[i][0],replies[i][1])
 
 func schools() -> void:
+    var forest := preload("res://field/greenroads/trail.gd")
+    for region in forest.lore.woods:
+        for speaker in region.people:
+            for line in ["line","expose","share"]:
+                add("woods."+speaker.id+"."+line,speaker.id,speaker[line])
     for school in East.schools:
         var speaker: String = school.master.to_lower().replace(" ","_")
         var prefix: String = "school."+school.id+"."

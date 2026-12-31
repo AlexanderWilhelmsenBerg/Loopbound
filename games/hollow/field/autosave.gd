@@ -213,8 +213,8 @@ func restore(r: Route, data: Dictionary) -> bool:
         if not apply(duel,TURN,data.fight): return false
     # Check the nested city record before replacing the live route.
     j.area=data.area
-    if not Route.East.valid(j): return false
-    if Route.East.ENTRY in j.facts and (data.action!="" or data.scene!=""): return false
+    if not Route.East.valid(j) or not Route.Trail.valid(j): return false
+    if (Route.East.ENTRY in j.facts or Route.Trail.ENTRY in j.facts) and (data.action!="" or data.scene!=""): return false
     r.journey = j
     var legacy_camp: bool = data.area==Route.Watch.CAMP and Route.Watch.STATE not in j.facts
     r.travel(data.area)
