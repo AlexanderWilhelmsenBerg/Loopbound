@@ -20,7 +20,7 @@ var cast := Vector2.ZERO
 var bounds := Rect2()
 var sun_strength := 0.0
 var sky := preload("res://field/sky.gd").new()
-var lanterns: Array[Vector2] = []
+var lanterns: Array[Vector3] = []
 var in_hollow := true
 var district := ""
 var hearth := Vector2(1770,2275)
@@ -63,10 +63,11 @@ func update_light(t: float, view: Rect2, overview: bool, sky_time := -1., slope:
             street[i]=Vector4(sconces[i].x,sconces[i].y,169.,1.05+.10*sin(t*5.3+i*7.))
     elif sky.night+sky.dusk>.01:
         var n := 0
-        for lamp in lanterns:
+        for source in lanterns:
+            var lamp := Vector2(source.x,source.y)
             if not view.grow(92).has_point(lamp): continue
             var at := slope.project(lamp) if slope else lamp
-            street[n] = Vector4(at.x,at.y,94.,(.55*sky.dusk+sky.night)*(.98+.06*sin(t*7.+lamp.x)))
+            street[n] = Vector4(at.x,at.y,94.,source.z*(.55*sky.dusk+sky.night)*(.98+.06*sin(t*7.+lamp.x)))
             n+=1
             if n==street.size(): break
     material_pass.set_shader_parameter("street",street)

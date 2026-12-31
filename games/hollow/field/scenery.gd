@@ -4,6 +4,10 @@ extends RefCounted
 const BellView := preload("res://field/bell_view.gd")
 var slope: BellView
 var pose := 0.
+const Stockade := preload("res://field/stockade.gd")
+const Supper := preload("res://field/supper.gd")
+const WALL := "palisade-town.0"
+var seats := {}
 const Quay := preload("res://field/quay.gd")
 const Households := preload("res://field/households.gd")
 const DETAILS := ["doorstep","stook","reed-basket","fish-rail","net","hollyhock"]
@@ -20,7 +24,8 @@ var live := {}
 var meshes := {}
 var materials: Array[ShaderMaterial] = []
 var root := Node3D.new()
-var lamps: Array[Vector2] = []
+# Plan x, y and relative brightness. Rushlights are shaded by their cages.
+var lamps: Array[Vector3] = []
 var near := Rect2i()
 var props: Array = []
 var kit := Kit.new()
@@ -54,12 +59,17 @@ func setup(parent: SubViewport,key: String,mask: Texture2D) -> void:
         var cell := Vector2i(floori(a[1]/CELL),floori(a[2]/CELL))
         if not cells.has(cell): cells[cell] = []
         cells[cell].append(i)
-        if a[0]=="lantern-post": lamps.append(Vector2(a[1]-22,a[2]-32))
+        if a[0]=="inn": lamps.append(Vector3(a[1]-95,a[2]-64,.42))
+        if a[0]=="supper":
+            var centre := Vector2(a[1],a[2])
+            lamps.append(Vector3(a[1],a[2]-34,.44))
+            for seat in a[3]: seats[Vector2(seat[0],seat[1])] = centre
+        if a[0]=="lantern-post": lamps.append(Vector3(a[1]-22,a[2]-32,1.))
         if a[0]=="gate":
-            for side in [-1,1]: lamps.append(Vector2(a[1]+63*side,a[2]-57))
-        if a[0]=="pennon": lamps.append(Vector2(a[1],a[2]-48))
+            for side in [-1,1]: lamps.append(Vector3(a[1]+63*side,a[2]-57,1.))
+        if a[0]=="pennon": lamps.append(Vector3(a[1],a[2]-48,1.))
         if str(a[0]).begins_with("booth-"):
-            lamps.append(Vector2(a[1]+36,a[2]-35))
+            lamps.append(Vector3(a[1]+36,a[2]-35,1.))
 
 func card(kind: String) -> ArrayMesh:
     var rect: Array = plan.atlas[kind]
@@ -117,11 +127,16 @@ func spawn(i: int) -> MeshInstance3D:
     var kind: String = a[0]
     var name := kind+str(a[3])+":"+str(a[4]) if kind in ["rail","banister","pier"] else kind
     if kind in ["bollard","doorstep"]: name+=str(a[3])
-    var upright: bool = plan.atlas.has(kind)
+    if kind==WALL: name = Stockade.recipe(a)
+    if kind=="supper": name+=str(i)
+    var upright: bool = kind!=WALL and plan.atlas.has(kind)
     if not street.has(i) and not meshes.has(name):
         if kind in DOCK:
             meshes[name] = Quay.new().assemble(a)
         elif kind in DETAILS: meshes[name] = Households.new().assemble(a)
+        elif kind==WALL: meshes[name] = Stockade.new().assemble(a)
+        elif kind=="inn": meshes[name] = Supper.new().frontage()
+        elif kind=="supper": meshes[name] = Supper.new().assemble(a,slope)
         elif upright: meshes[name] = card(kind)
         elif kind in ["rail","banister"]: meshes[name] = kit.build(kind,a[3],a[4])
         else: meshes[name] = kit.build(kind)
@@ -146,6 +161,10 @@ func place(node: MeshInstance3D,a: Array) -> void:
         if kind=="skiff":
             node.basis = Basis(Vector3.RIGHT,BellView.POST if slope else Vector3(0,.62,-.76),Vector3.BACK)*Basis(Vector3.UP,a[4])
             node.scale *= a[3]
+    elif kind==WALL:
+        node.basis = Stockade.frame(a,slope)
+    elif kind in ["supper","inn"]:
+        node.basis = Basis(Vector3.RIGHT,BellView.POST,Vector3.BACK)
     elif plan.atlas.has(kind):
         node.rotation.x = -PI/2+pose*BellView.PITCH if slope else -1.42
         node.scale = Vector3(-a[3] if a[6] else a[3],a[4],1.)
@@ -200,16 +219,29 @@ func follow(bounds: Rect2,t: float,direction: Vector2,night: float) -> void:
         if not keep.has(i): live[i].queue_free()
     live = keep
 
+# Include the last step in and first step out. A full 66 px foreground
+# patch here would reprint the table and roof over the next guest.
+func beside_stool(feet: Vector2) -> bool:
+    for chair: Vector2 in seats:
+        if feet.distance_squared_to(chair)<20.*20.: return true
+    return false
+
 func behind(feet: Vector2) -> bool:
     for i in live:
         var a: Array = props[i]
         if a[0]=="pier" or not live[i].visible: continue
         var dy: float = a[2]-feet.y
         if a[0]=="bollard" and dy>17.: continue
+        if a[0]=="inn" and absf(a[1]+15.-feet.x)>30: continue
+        if a[0]=="supper":
+            if dy>0 and dy<43. and absf(feet.x-a[1])<34.: return true
+            continue
         if dy<=1. or dy>260.: continue
         if absf(a[1]-feet.x)>165.: continue
         var box: AABB = live[i].transform*live[i].get_aabb()
-        if box.position.x-9.<feet.x and feet.x<box.end.x+9. and feet.y>=box.position.z-14.: return true
+        var reach := 14.
+        if slope and a[0]==WALL: reach+=box.size.y*slope.sine/slope.cosine
+        if box.position.x-9.<feet.x and feet.x<box.end.x+9. and feet.y>=box.position.z-reach: return true
     return false
 
 func shadows(canvas: Node2D,bounds: Rect2,sun: Vector2,opacity: float) -> void:
@@ -239,6 +271,23 @@ func shadows(canvas: Node2D,bounds: Rect2,sun: Vector2,opacity: float) -> void:
         elif kind=="skiff":
             var axis := Vector2(54.,0.).rotated(-a[4])*float(a[3])
             canvas.draw_line(p-axis,p+axis,Color(.03,.07,.15,.55),20.,true)
+        elif kind==WALL:
+            var span := Stockade.span(a)
+            var end := p+span if not slope else slope.project(Vector2(a[1],a[2])+span)
+            var shadow := sun*(91. if span==Vector2.ZERO else 74.)
+            canvas.draw_line((p+end)*.5,(p+end)*.5+shadow,tint,15. if span==Vector2.ZERO else 9.)
+            if span.length()>13.:
+                for foot in [p.lerp(end,.16),p.lerp(end,.84)]:
+                    canvas.draw_line(foot,foot+shadow,tint,6.)
+        elif kind=="inn":
+            canvas.draw_line(p,p+sun*81.,tint,7.)
+            canvas.draw_line(p+Vector2(22,0)+sun*44.,p+Vector2(22,0)+sun*69.,tint,25.)
+        elif kind=="supper":
+            var offset := sun*21.
+            canvas.draw_line(p-Vector2(29,0)+offset,p+Vector2(29,0)+offset,tint,21.)
+            for seat in a[3]:
+                var at := Vector2(seat[0],seat[1])
+                canvas.draw_circle((slope.project(at) if slope else at)+sun*11.,8.,tint)
         elif plan.atlas.has(kind):
             var uv: Array = plan.atlas[kind]
             canvas.draw_set_transform_matrix(Transform2D(Vector2(-1 if a[6] else 1,0),-sun,p))

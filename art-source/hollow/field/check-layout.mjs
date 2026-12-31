@@ -12,6 +12,10 @@ const count=type=>stage.filter(([kind])=>kind===type).length;
 
 checkPlacement(town,stage);
 assert.equal(count("wooden-bench"),5);
+const tables=stage.filter(([kind])=>kind==="supper").map(([, ...plan])=>plan);
+assert.deepEqual(tables,town.supper_tables,"Rebake the inn after moving its furniture");
+const chairs=tables.flatMap(([,,seats])=>seats.map(([x,y])=>x+","+y));
+assert.equal(new Set(chairs).size,11,"Eleven distinct walk-up stools");
 assert.equal(count("wheat"),plots.reduce((sum,[,,cols,rows])=>sum+cols*rows,0));
 assert.equal(count("banister"),terraces.length*2);
 assert.equal(terraces.length,6);
@@ -28,7 +32,7 @@ const [r,x,y]=town.roads[0];
 assert.throws(()=>checkPlacement(town,[["wooden-bench",x+r*.5,y]]),/Seat in road/);
 assert.throws(()=>checkPlacement(town,[["wheat",544,560],["rail",500,596,104]]),/Wheat too close/);
 assert.throws(()=>checkPlacement(town,[["rail",600,3000,80]]),/at stair/);
-console.log("Bellhollow placement checks passed for six stair pairs, six stalls, five seats and "+count("wheat")+" wheat patches.");
+console.log("Bellhollow placement checks passed for six stair pairs, six stalls, five benches, eleven tavern stools and "+count("wheat")+" wheat patches.");
 
 const decks=stage.filter(([kind])=>kind==="pier");
 const posts=stage.filter(([kind])=>kind==="bollard");

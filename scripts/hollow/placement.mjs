@@ -38,6 +38,8 @@ function contacts([kind, x, y, w, h], paint) {
       return [rect(41, 15)];
     case "wheat":
       return [rect(30, 23)];
+    case "supper":
+      return [rect(30, 12)];
     case "wooden-bench":
       return [rect(37, 15, -5)];
     case "outcrop":
@@ -115,11 +117,11 @@ function lines(roads) {
 // Keep a central walking lane in those places. Use the full painted width
 // and wind margin for vegetation, benches, cargo and wayside furnishings.
 const verge =
-  /^(crown|tree-|hedge-|stone-rubble|wooden-bench|sign$|lantern-post|stone-planter|wheat|oak-barrel|shipping-crate|grain-sack|produce-crate|bedroll-|target-|garden|sword-steel|shield-round|rope-|axe-|bow-long|spear-long|crossbow-|arrows-)/;
+  /^(crown|tree-|hedge-|stone-rubble|supper|wooden-bench|sign$|lantern-post|stone-planter|wheat|oak-barrel|shipping-crate|grain-sack|produce-crate|bedroll-|target-|garden|sword-steel|shield-round|rope-|axe-|bow-long|spear-long|crossbow-|arrows-)/;
 const fixed =
   /^(building-|tent-|watchtower|palisade|carters-ledger|pavilion|campfire|gate|banister|outcrop|bay$|grey$|hitch|patch|wash|booth-)/;
 const solid =
-  /^(fish-rail|stook|hollyhock|reed-basket|building-|tent-|palisade|crown|tree-|outcrop|wheat|wooden-bench|rail$|sign$|lantern-post|shipping-crate|oak-barrel|booth-|gate|garden|wash|bay$|grey$|hitch|road-cart|rope-frame)/;
+  /^(fish-rail|stook|hollyhock|reed-basket|building-|tent-|palisade|crown|tree-|outcrop|wheat|supper|wooden-bench|rail$|sign$|lantern-post|shipping-crate|oak-barrel|booth-|gate|garden|wash|bay$|grey$|hitch|road-cart|rope-frame)/;
 const cargo = /^(shipping-crate|oak-barrel|grain-sack|lantern-post|fish-rail|reed-basket)$/;
 const within = (r, x, y) => Math.abs(x - r.x) <= r.u && Math.abs(y - r.y) <= r.v;
 const touches = (a, b) => Math.abs(a.x - b.x) < a.u + b.u && Math.abs(a.y - b.y) < a.v + b.v;
@@ -219,6 +221,7 @@ function rejectionTests() {
   check(["road-cart", 76, 52], "in the travel lane");
   check(["rope-frame", 170, 153], "blocks doorway");
   check(["wooden-bench", 100, 88], "in the travel lane");
+  check(["supper", 100, 76], "in the travel lane");
   check(["hedge-crown0", 131, 90, 55, 29], "in the travel lane");
   check(["rail", 198, 165, 88], "blocks doorway");
   check(["wash", 103, 155], "blocks doorway");

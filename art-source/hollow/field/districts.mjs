@@ -689,6 +689,12 @@ function bake(key,area,journal=false){
     dressWards(ward);
     const heights=relief(W,H,river,channel);
     hillside(ward,heights);
+    // Reserve the trestles after grading. Stools are walk-up positions
+    // just like the ends of the surrounding benches.
+    for(const [x,y,seats] of area.supper_tables){
+      mark(x,y,30,12);
+      if(!journal)stage.push(["supper",x,y,seats]);
+    }
     if(!journal)checkPlacement(area,stage);
     if(!journal)writeFileSync(join(dir,key+".height"),heights);
   }

@@ -55,6 +55,46 @@ static func tray(c: Node2D, base: Color, edge: Color) -> void:
     c.draw_rect(Rect2(-8,-1,16,1),edge)
     c.draw_rect(Rect2(-5,2,8,1),edge)
 
+# Neighbours linger between mouthfuls. The bowl stays level as the
+# spoon rises, while a tankard follows the wrist and tips at the lip.
+static func supper(c: Node2D,feet: Vector2,id: String,side: int,task: String,t: float) -> void:
+    var salt := id.hash()%997
+    var phase := fposmod(t+salt*.47,3.25+.16*(salt%11))
+    var lift := smoothstep(.2,.92,phase)*(1.-smoothstep(1.37,2.12,phase))
+    var skin := Color("b76647") if id in ["tavi","ivo"] else Color("ffc081")
+    var facing := Vector2(side,1)
+    var pos := feet+Vector2(side*5,-13)
+    if task=="mug":
+        pos+=Vector2(-side*roundf(3*lift),-roundf(7*lift))
+        c.draw_set_transform(pos,-.52*lift*side,facing)
+        c.draw_arc(Vector2(4,-1),4.,-PI/2.,PI/2.,7,INK,4.)
+        c.draw_arc(Vector2(4,-1),4.,-PI/2.,PI/2.,7,GOLD,2.)
+        c.draw_rect(Rect2(-6,-8,11,13),INK)
+        c.draw_rect(Rect2(-5,-7,9,10),Color("ac4b1a"))
+        c.draw_rect(Rect2(-4,-6,3,9),GOLD)
+        c.draw_rect(Rect2(-5,1,9,2),SUN)
+        c.draw_rect(Rect2(-6,-8,11,3),PAPER)
+        c.draw_rect(Rect2(-4,-10,6,4),PAPER)
+        c.draw_rect(Rect2(1,-7,2,5),PAPER)
+        hand(c,Vector2(7,0),skin)
+    else:
+        c.draw_set_transform(pos,0,facing)
+        tray(c,SEA,SUN)
+        c.draw_rect(Rect2(-8,-3,16,3),Color("af3d21"))
+        c.draw_rect(Rect2(-5,-4,3,2),GOLD)
+        c.draw_rect(Rect2(-1,-3,3,2),LEAF)
+        for i in 2:
+            var a := fposmod(t*.7+salt*.27+i*.5,1.)
+            var pixel := Vector2(-4+roundf(2.*sin(a*6.+i)),-5-roundf(12.*a))
+            c.draw_rect(Rect2(pixel,Vector2(2,3)),Color(1.,.93,.83,.61*(1.-a)))
+        var spoon := Vector2(3,-3)+Vector2(-7,-10)*lift
+        var wrist := spoon+Vector2(7,2+lift*2)
+        c.draw_line(spoon,wrist,GOLD,2.)
+        c.draw_rect(Rect2(spoon.round()-Vector2(2,1),Vector2(4,2)),PAPER)
+        hand(c,wrist.round(),skin)
+        hand(c,Vector2(-7,1),skin)
+    c.draw_set_transform(Vector2.ZERO)
+
 static func draw(c: Node2D, feet: Vector2, id: String, task: String, frame: int, worker: bool) -> void:
     var h: int=HEIGHT[frame]
     var side := -1 if id in LEFT else 1
