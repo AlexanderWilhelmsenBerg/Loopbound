@@ -144,7 +144,7 @@ func enter(key: String) -> Vector2:
     ground = null
     heights = null
     height_texture = null
-    if key in [HOLLOW,"bandit_camp","village_bellhollow"]:
+    if key in [HOLLOW,"bandit_camp","village_bellhollow","forest_path"]:
         height_texture = load("res://field/workshop/"+key+"-relief.png")
         heights = height_texture.get_image()
     if guide==valley_guide: guide=Guide.new()
@@ -205,6 +205,14 @@ func elevation_at(heel: Vector2) -> float:
 
 func district(p: Vector2) -> String:
     if area==Vale.ID: return Vale.district(p)
+    if area=="forest_path":
+        if p.y>468 and p.x<426: return "Wagon Bend"
+        if p.x<425 and p.y<315: return "Alder Shelf"
+        if p.x>735 and p.y>335: return "Yew Hollow"
+        if p.y<228 and p.x>850: return "Cutters’ Road"
+        if p.y<220 and p.x>620: return "The Stone Pass"
+        if p.x>544 and p.y>264: return "Underbank"
+        return "Forest Path"
     if area=="orchard_row":
         if p.y>1000 and p.x<1440: return "Orchard Row"
         if p.x<920: return "The Old Stile"

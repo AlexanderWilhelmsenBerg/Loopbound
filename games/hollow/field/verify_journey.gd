@@ -40,11 +40,38 @@ func survey(r: Route, start: Vector2, markers: Array) -> void:
                 queue.append(q)
     check(remaining.is_empty(),"Unreachable in %s from %s: %s" % [j.area,start,remaining])
 
+# Check the wagon and both wheels through the switchback, plus the two
+# narrow walks. A connected mask alone doesn't rule out a steep shortcut.
+func check_forest_grade(r: Route, roads: Array) -> void:
+    var j := r.journey
+    check(j.heights!=null and j.heights.get_size()==Vector2i(270,180),"Load the Forest Path survey")
+    check(j.elevation_at(j.sites.village)-j.elevation_at(j.sites.cart)>60.,"Pass above Wagon Bend")
+    check(j.elevation_at(j.sites.patrol)-j.elevation_at(Vector2(224,96)*3)>24.,"Road above the foot of the bank")
+    for p in [Vector2(225,82),Vector2(185,78),Vector2(133,138),Vector2(78,170),Vector2(312,175)]:
+        check(not r.can_stand(p*3,false),"Solid bank, revetment, wagon or ravine at "+str(p))
+    for i in roads.size():
+        var line: Array = roads[i]
+        var profile := PackedFloat32Array()
+        for k in range(1,line.size()-2,2):
+            var a := Vector2(line[k],line[k+1])*3
+            var b := Vector2(line[k+2],line[k+3])*3
+            var side := a.direction_to(b).orthogonal()*6.
+            var length := ceili(a.distance_to(b))
+            for n in length:
+                var p := a.lerp(b,float(n)/length)
+                check(r.can_stand(p,false),"Clear walking line at "+str(p))
+                if i<2:
+                    check(r.can_stand(p+side,false) and r.can_stand(p-side,false),"Cart clearance at "+str(p))
+                profile.append(j.elevation_at(p))
+                if profile.size()>24:
+                    check(absf(profile[-1]-profile[-25])<=(7. if i<2 else 9.),"Abrupt slope near "+str(p))
+
 func forest_path() -> void:
     var r := Route.new()
     var j := r.journey
     r.travel("forest_path")
     var area: Dictionary = j.areas[j.area]
+    check_forest_grade(r,area.roads)
     # Check the two through roads against the finished paint. Sample a
     # neighbourhood so a pebble, shadow or patch of grass cannot fail it.
     var image: Image = load("res://field/places/forest_path.webp").get_image()
@@ -372,6 +399,11 @@ func valley() -> void:
     j.facts.path_open = true
     check(not r.revisit(j.Vale.ID),"Follow the patrol before free exploration")
     j.facts.patrol = true
+    for exit in ["forest_path","forest_north","forest_east"]:
+        var center := j.Vale.landing(exit)-Vector2(0,30)
+        check(FieldGame.Verge.framing(j,center,Vector2(320,180))==center,"Face the correct opening at "+exit)
+    var meadow := FieldGame.Verge.framing(j,Vector2(842,260),Vector2(320,180))
+    check(meadow.x+320<j.extent.x-50,"Stay inside the trees on the way to the yew")
     check(r.revisit(j.Vale.ID),"An existing save can walk out without a previous visit")
     var origin := r.point
     var guide := j.guide

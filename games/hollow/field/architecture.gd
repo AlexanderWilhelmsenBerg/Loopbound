@@ -100,8 +100,9 @@ func follow(focus: Vector2, size: Vector2, t := 0., night := 0.) -> void:
     var center := bounds.get_center()
     if slope:
         slope.aim(lens,size.y)
-        slope.bind(paint)
-        if pose!=slope.strength: pose_houses()
+        if houses:
+            slope.bind(paint)
+            if pose!=slope.strength: pose_houses()
     else: lens.position = Vector3(center.x,DISTANCE,center.y)
     plate.position = bounds.position
     scenery.follow(bounds,t,sun,night)
