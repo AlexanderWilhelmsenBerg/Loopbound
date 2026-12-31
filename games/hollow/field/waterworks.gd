@@ -86,7 +86,7 @@ static func mill(c: Node2D, j: RefCounted, t: float) -> void:
     var cycle := fposmod(t*.43,4.)
     # A brief catch in the fourth turn. The inlet never stops.
     var turns := cycle if clear or cycle<3. else 3.+minf((cycle-3.)*1.45,1.)
-    wheel(c,TAU*turns)
+    wheel(c,TAU*turns,t)
     if clear:
         for i in range(1,RACE.size()):
             var a: Vector2 = RACE[i-1]
@@ -107,58 +107,89 @@ static func mill(c: Node2D, j: RefCounted, t: float) -> void:
                 var drop := Vector2(544+u*(35+i),432-140.*u+105.*u*u)
                 c.draw_rect(Rect2(drop.round(),Vector2(3,3)),Color(.7,.94,1.,.67))
 
-static func wheel(c: Node2D, phase: float) -> void:
-    var center := Vector2(397,353)
-    var radius := Vector2(32,57)
-    var axle := Vector2(47,-4)
-    # Close the barrel before laying the paddles so painted slats cannot
-    # show through when the rotating blades move away from them.
-    var far := center+axle
-    c.draw_rect(Rect2(center-Vector2(0,57),Vector2(48,113)),EDGE)
-    c.draw_set_transform(far,0.,Vector2(.55,1))
-    c.draw_circle(Vector2.ZERO,57,DARK)
-    c.draw_arc(Vector2.ZERO,56.,0.,TAU,32,EDGE,3.)
+# Correspond to the cleared race in trail.gdshader, in 1080 x 720 field units.
+const HUB := Vector2(405,376)
+const RADII := Vector2(43,71)
+const DEPTH := Vector2(39,-4)
+
+static func wheel(c: Node2D, phase: float, time: float) -> void:
+    # Water goes over the crown from the north. All buckets descend on
+    # the right. Clip the recess between paddles against the two rims.
+    var rear := HUB+DEPTH
+    c.draw_set_transform(rear,0.,Vector2(RADII.x/RADII.y,1.))
+    c.draw_arc(Vector2.ZERO,65.,0.,TAU,48,EDGE,13.)
     c.draw_set_transform(Vector2.ZERO)
     for n in 16:
-        var a := phase+n*TAU/16.
-        if cos(a)<0.: continue
-        var p := center+(Vector2.from_angle(a)*radius).round()
-        var edge := Vector2.from_angle(a-PI*.115)*radius+center
-        var q := p+axle
-        var light := clampf(.44-sin(a)*.36,.05,.95)
-        var wood := DARK.lerp(Color("c27636"),light)
-        c.draw_colored_polygon(PackedVector2Array([p,q,edge+axle,edge]),wood)
+        var angle := phase+n*TAU/16.
+        var a := clampf(wrapf(angle,-PI,PI)-PI/16.,-PI/2.,PI/2.)
+        var b := clampf(wrapf(angle,-PI,PI)+PI/16.,-PI/2.,PI/2.)
+        if a==b: continue
+        var p := HUB+(Vector2.from_angle(a)*RADII).round()
+        var q := HUB+(Vector2.from_angle(b)*RADII).round()
+        if p==q: continue # Grazing the crown can round both ends to the same pixel.
+        var sun := clampf(.43-sin(angle)*.38,.05,.92)
+        c.draw_colored_polygon(PackedVector2Array([p,p+DEPTH,q+DEPTH,q]),DARK.lerp(Color("b55c30"),sun))
         for k in 4:
-            var at := (edge.lerp(p,(k+1)*.18)+axle*(.11*k)).round()
-            c.draw_line(at,at+axle*(.47+.10*cos(n+k)),Color("3c1e1c92"),1.)
-        c.draw_line(p,q,EDGE,6.)
-        c.draw_line(p,q,BOARD,4.)
-        c.draw_line(p-Vector2(0,2),q-Vector2(0,2),SUN.lerp(LIGHT,light),2.)
-        for x in [.14,.84]:
-            var stud := p.lerp(q,x)
+            var grain := (p.lerp(q,(k+1)*.18)+DEPTH*(.1*k)).round()
+            c.draw_line(grain,grain+DEPTH*(.47+.15*cos(n+k)),Color("3c1e1c92"),1.)
+        if a<=-PI/2.: continue
+        c.draw_line(p,p+DEPTH,EDGE,7.)
+        c.draw_line(p,p+DEPTH,BOARD,4.)
+        c.draw_line(p+Vector2.UP,p+DEPTH+Vector2.UP,SUN.lerp(LIGHT,sun),2.)
+        for x in [.18,.87]:
+            var stud: Vector2 = p+DEPTH*x
             c.draw_circle(stud,1.9,EDGE)
-            c.draw_rect(Rect2(stud.round()-Vector2.UP,Vector2(1,1)),LIGHT)
-    c.draw_set_transform(center,0.,Vector2(radius.x/radius.y,1))
-    c.draw_circle(Vector2.ZERO,57,Color("3c211b"))
+            c.draw_rect(Rect2(stud.round()+Vector2.UP,Vector2(1,1)),LIGHT)
+    # Spokes leave open spaces to the moving water underneath.
+    c.draw_set_transform(HUB,0.,Vector2(RADII.x/RADII.y,1))
     for n in 10:
-        var a := phase+n*TAU/10.
-        var ray := Vector2.from_angle(a)*51.
-        c.draw_line(Vector2.ZERO,ray,EDGE,14.)
-        c.draw_line(Vector2.ZERO,ray,BOARD,9.)
+        var ray := Vector2.from_angle(phase+n*TAU/10.)*66.
+        c.draw_line(Vector2.ZERO,ray,EDGE,13.)
+        c.draw_line(Vector2.ZERO,ray,BOARD,8.)
         c.draw_line(Vector2.UP*2,ray+Vector2.UP*2,SUN,2.)
-        c.draw_line(ray*.56,ray*.89,DARK,1.8)
-    for i in 6:
-        c.draw_arc(Vector2.ZERO,57.-i*2.,0.,TAU,32,[EDGE,SUN,BOARD,BOARD,DARK,EDGE][i],3.)
+        c.draw_line(ray*.46,ray*.87,DARK,1.8)
+    for i in 7:
+        c.draw_arc(Vector2.ZERO,71.-i*2.,0.,TAU,48,[EDGE,SUN,BOARD,BOARD,BOARD,DARK,EDGE][i],3.)
     for n in 10:
-        var point := Vector2.from_angle(phase+n*TAU/10.)*52.
-        c.draw_circle(point,3.6,EDGE)
-        c.draw_circle(point-Vector2.UP,1.9,LIGHT)
-    c.draw_circle(Vector2.ZERO,17,EDGE)
-    c.draw_circle(Vector2.ZERO,14,BOARD)
+        var point := Vector2.from_angle(phase+n*TAU/10.)*65.
+        c.draw_circle(point,3.4,EDGE)
+        c.draw_circle(point+Vector2.UP,1.8,LIGHT)
+    c.draw_circle(Vector2.ZERO,18,EDGE)
+    c.draw_circle(Vector2.ZERO,15,BOARD)
     c.draw_set_transform(Vector2.ZERO)
-    c.draw_line(center,center+Vector2.LEFT*17,EDGE,20)
-    c.draw_line(center,center+Vector2.LEFT*17,BOARD,15)
-    c.draw_line(center+Vector2.UP*5,center+Vector2(-17,-5),SUN,4)
-    c.draw_circle(center+Vector2.LEFT*16,9,DARK)
-    c.draw_circle(center+Vector2.LEFT*16,6,BOARD)
-    c.draw_circle(center+Vector2.LEFT*16,3,LIGHT)
+    # Moving tailwater and the fixed masonry bearing sit in front of the rim.
+    for n in 23:
+        var age := fposmod(time*1.75+n*.361,1.)
+        var drop := Vector2(422+n*1.73,433+age*16.+3.*sin(n*3.))
+        c.draw_rect(Rect2(drop.round(),Vector2(2,3+n%5)),Color(.71,.97,.9,.77*sin(PI*age)))
+    c.draw_colored_polygon(PackedVector2Array([
+        Vector2(377,396),Vector2(387,386),Vector2(410,386),Vector2(418,394),
+        Vector2(418,439),Vector2(406,447),Vector2(377,443)]),EDGE)
+    for course in 4:
+        var stone := Vector2(379-course,394+course*12)
+        c.draw_rect(Rect2(stone-Vector2.ONE,Vector2(29+course*2,14)),EDGE)
+        var joint := 10+course%2*7
+        for stripe in 5:
+            var start := stone+Vector2(28+course*2+stripe*2,-stripe)
+            c.draw_rect(Rect2(start,Vector2(2,11)),Color("5d463b") if stripe<3 else Color("483337"))
+            c.draw_rect(Rect2(start,Vector2(2,2)),Color("876849"))
+        for x in [0,joint]:
+            var width: int = joint-1 if x==0 else 27+course*2-joint
+            var block := Rect2(stone+Vector2(x,0),Vector2(width,11))
+            c.draw_rect(block,Color("694941"))
+            c.draw_rect(block.grow(-1),Color("998066") if x==0 else Color("7a604c"))
+            c.draw_rect(Rect2(block.position,Vector2(width,2)),Color("c5ab82"))
+            c.draw_rect(Rect2(block.position+Vector2(2,2),Vector2(3,2)),Color("af906c"))
+            c.draw_rect(Rect2(block.end-Vector2(4,4),Vector2(3,3)),Color("5b4034"))
+            if course==3:
+                c.draw_rect(Rect2(block.position+Vector2(1,7),Vector2(6,4)),Color("61562a"))
+                c.draw_rect(Rect2(block.position+Vector2(2,6),Vector2(3,2)),Color("9e9a3c"))
+    c.draw_colored_polygon(PackedVector2Array([Vector2(378,393),Vector2(385,387),Vector2(413,387),Vector2(405,393)]),Color("d2b282"))
+    var end := HUB+Vector2(-17,4)
+    c.draw_line(HUB,end,EDGE,22)
+    c.draw_line(HUB,end,BOARD,17)
+    c.draw_line(HUB+Vector2.UP*5,end+Vector2.UP*5,SUN,4)
+    c.draw_circle(end,10,EDGE)
+    c.draw_circle(end,7,BOARD)
+    c.draw_circle(end,4,DARK)
+    c.draw_circle(end+Vector2.from_angle(phase)*2.,2,LIGHT)

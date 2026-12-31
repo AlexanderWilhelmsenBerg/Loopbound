@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { PNG } from "pngjs";
 
 const mode = process.argv[2] ?? "check";
-assert(["check", "export", "update"].includes(mode), "Use check, export or update");
+assert(["check", "export", "update", "town"].includes(mode), "Use check, export, update or town");
 const art = "art-source/hollow/field";
 const studio = art + "/ensemble/action-studio";
 const game = "games/hollow/";
@@ -20,14 +20,15 @@ const people = "field/residents/roadfolk.png";
 const walks = "field/residents/walks.png";
 const outputs = [people, walks, "field/actions.png", ...["kestrel", "wren"].flatMap(name =>
   ["action_studio/" + name + ".png", "action_studio/" + name + "-hands.json"])];
-const inputs = [art+"/roadfolk.mjs",game+"field/residents/villagers.png", art+"/export-actions.lua", art+"/ensemble/Interactions.aseprite",
+const town = [art+"/roadfolk.mjs",art+"/trades.mjs",art+"/residents/market-trades.png",art+"/residents/yard-trades.png",art+"/residents/household-trades.png"];
+const inputs = [...town,game+"field/residents/villagers.png", art+"/export-actions.lua", art+"/ensemble/Interactions.aseprite",
   ...["Kestrel", "Wren"].flatMap(n => [art+"/ensemble/"+n+".aseprite", studio+"/"+n+"-actions.aseprite"]),
   studio+"/Action-Library.blend", studio+"/paint_actions.lua", studio+"/pose_library.py"];
 const file = key => join(scratch, key);
 for (const folder of ["field/residents","action_studio"]) mkdirSync(file(folder), {recursive:true});
 run(process.execPath, art+"/roadfolk.mjs", file(people));
 run(process.execPath, art+"/roadfolk.mjs", file(walks), "--walk");
-if (mode !== "check") {
+if (mode !== "check" && mode !== "town") {
   const ase = process.env.ASEPRITE ?? "aseprite";
   const blender = process.env.BLENDER ?? "blender";
   run(blender, "-b", "--disable-autoexec", resolve(studio+"/Action-Library.blend"),
@@ -58,7 +59,16 @@ function content(path) {
 const digest = path => createHash("sha256").update(content(path)).digest("hex");
 const paths = [...inputs, ...outputs.map(key => game+key)];
 const manifest = () => Object.fromEntries(paths.map(p => [p, digest(p)]));
-for (const key of mode === "check" ? [people, walks] : outputs) {
+if (mode === "town") {
+  // Rebuild just the two street sheets. Never bless unrelated art changes.
+  const previous = JSON.parse(readFileSync(record));
+  for (const path of paths) {
+    if (!town.includes(path) && ![game+people,game+walks].includes(path)) assert.equal(digest(path), previous[path],path);
+  }
+  for (const key of [people,walks]) copyFileSync(file(key),game+key);
+  writeFileSync(record,JSON.stringify(manifest(),null,2)+"\n");
+}
+for (const key of ["check","town"].includes(mode) ? [people, walks] : outputs) {
   const hash = digest(file(key));
   if (mode !== "update") assert.equal(hash, digest(game+key), "Re-export "+key);
 }

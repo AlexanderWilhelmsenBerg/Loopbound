@@ -121,6 +121,43 @@ func crossing() -> void:
     check(wake>.01,"Ford contact excites the simulation")
     g.land.paint.set_shader_parameter("waves",flow.texture)
 
+func millrace() -> void:
+    g.route.travel("old_mill")
+    g.route.arrive(Vector2(623,416),6)
+    var plate := await sample(8.75)
+    var center := Vector2i(Vector2(405,376)-g.lighting.bounds.position)
+    check(g.land.paint.get_shader_parameter("millrace")==true,"Clear the static Old Mill wheel")
+    # Check the terrain pass, before any of the moving spokes can hide it.
+    for y in range(-45,46,5):
+        for x in range(-26,61,5):
+            var p := plate.get_pixelv(center+Vector2i(x,y))
+            check(p.b>=p.r,"Only shaded water under the moving paddles")
+    var bucket := center+Vector2i(57,0)
+    var still := root.get_texture().get_image()
+    await sample(9.05)
+    var caught := root.get_texture().get_image()
+    g.route.discoveries["scroll_manaControl_trial"]=true
+    await sample(9.05)
+    var moving := root.get_texture().get_image()
+    # The lighting pass continues to dither and animate the mist during
+    # the catch. Count changes large enough to move an actual plank edge.
+    var edges := 0
+    for i in range(-14,15):
+        for k in range(-14,15):
+            var at := bucket+Vector2i(i,k)
+            if absf(still.get_pixelv(at).r-caught.get_pixelv(at).r)>.1: edges+=1
+    print("Caught bucket edges ",edges,". Repair pixel changes ",delta(moving,caught,bucket))
+    check(edges==0,"Fourth turn catches before repair")
+    check(delta(moving,caught,bucket)>180,"Repair releases the wheel")
+    g.route.discoveries.erase("scroll_manaControl_trial")
+    g.route.travel("village_bellhollow")
+    g.route.arrive(SHOTS.village_bellhollow,0)
+    await sample(9.)
+    check(g.land.paint.shader==preload("res://field/canopy.gdshader") and g.village.brook.wheel!=null,"Bellhollow keeps its own mill")
+    g.route.travel("bell_relay")
+    await sample(9.)
+    check(g.land.paint.get_shader_parameter("millrace")==false,"Clear the recess when leaving the Old Mill")
+
 func run() -> void:
     g.start_at_camp=true
     root.add_child(g)
@@ -129,6 +166,7 @@ func run() -> void:
     for name in ["pack","spring","watch","hoof"]: g.route.discoveries[name]=true
     for key in SHOTS: await water(key)
     await crossing()
+    await millrace()
     for area in ["forest_path","wizard_tower_inner","wizard_tower_outer","slate_quarry","charcoal_ring"]:
         g.route.travel(area)
         await sample(12.)

@@ -61,6 +61,7 @@ func enter(key: String,art: Texture2D,mask: Texture2D,extent: Vector2,heights: T
         if key=="alder_vale":
             paint.set_shader_parameter("banks",load("res://field/places/alder_vale-ground.png"))
         paint.set_shader_parameter("ford",key in rivers.TRAILS)
+        paint.set_shader_parameter("millrace",key=="old_mill")
         paint.set_shader_parameter("woods",key!="wizard_tower_inner")
 
 func ripple(at: Vector2,t: float,strength: float) -> void:
