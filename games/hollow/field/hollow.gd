@@ -1330,24 +1330,16 @@ func _draw() -> void:
         if route.gate and route.performing():
             guarding = route.gate.guard(route.action_time)
         var stride := route.gate.guard_stride(route.action_time) if route.gate and route.performing() else 0.0
+        var east := false
         if route.manual_gate():
             var gate := route.gate
             if focused: Route.Sense.draw_fan(self,gate.sight(route.action_time))
             Route.Sense.ring(self,gate.steps.at,gate.radius,gate.steps.quiet,gate.moving)
-            var col := floori(stride*16)%8
-            var row := 1 if gate.east(route.action_time) else 0
-            companion(guarding,guard_turn,Rect2(col*64,row*64,64,64),Vector2(32,56))
+            east = gate.east(route.action_time)
         elif stride>0:
-            var col := floori(stride*16)%8
-            var row := 0 if route.gate.magic else 1
-            companion(guarding,guard_turn,Rect2(col*64,row*64,64,64),Vector2(32,56))
-        else:
-            var limb := PackedVector2Array([Vector2(10,-47),Vector2(17,-39),Vector2(19,-28),Vector2(16,-19),Vector2(9,-10)])
-            for i in limb.size(): limb[i]+=guarding
-            draw_line(limb[0],limb[-1],Color("ffe8b0"),1.)
-            draw_polyline(limb,Color("221323"),3.)
-            draw_polyline(limb,Color("e29951"),1.)
-            resident(guarding,14)
+            east = not route.gate.magic
+        var frame := preload("res://field/guard_turn.gd").source(stride,east,elapsed)
+        companion(guarding,guard_turn,frame,Vector2(32,56))
     if overview or route.gate or route.duel or route.ritual()!="":
         return
     for site in Route.SITES:

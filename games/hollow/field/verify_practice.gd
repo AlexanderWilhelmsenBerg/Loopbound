@@ -50,12 +50,12 @@ func novice() -> void:
     for k in [KEY_J,KEY_R,KEY_ESCAPE,KEY_E]: key(k)
     check(not scene.hud.journal and r.duel.strikes==0,"Fight proceeds without commands")
     scene._process(.86)
-    check(r.duel.health==13 and j.learning.sword==0 and r.duel.strikes==1,"Slow first wind-up")
+    check(r.duel.health==13 and j.learning.points("sword",{})==0 and j.learning.familiarity()==0 and r.duel.strikes==1,"Slow first wind-up")
     check(is_equal_approx(j.day.minutes,start+9.86),"Pay seven minutes once at commitment")
     scene._process(1.68)
-    check(r.duel.blade_frame() in [8,9] and not r.duel.power and j.learning.sword==0,"Plain cut, no credit on the backswing")
+    check(r.duel.blade_frame() in [8,9] and not r.duel.power and j.learning.points("sword",{})==0 and j.learning.familiarity()==0,"Plain cut, no credit on the backswing")
     scene._process(.11)
-    check(r.duel.health==12 and j.learning.sword==1 and r.duel.blade_frame()==10,"Credit on the contact frame")
+    check(r.duel.health==12 and j.learning.points("sword",j.facts)==1 and j.learning.familiarity()==10 and r.duel.blade_frame()==10,"Credit on the contact frame")
     scene._process(2.)
     check(j.day.hp==4,"Automatic exchange hurts a novice")
     scene._process(7.95)
@@ -63,7 +63,7 @@ func novice() -> void:
     key(KEY_E)
     j = r.journey
     check(r.in_hollow() and j.bound() and j.current("rescue").id=="hide" and j.day.hp==6 and j.day.minutes==0.,"Fresh body at the clasp")
-    check(j.learning.sword==2 and j.tracking()==1 and j.learning.loops==1 and not r.duel,"Memory survives defeat")
+    check(j.learning.points("sword",j.facts)==2 and j.learning.familiarity()==20 and j.tracking()==1 and j.learning.loops==1 and not r.duel,"Memory survives defeat")
     for n in 2:
         j.day.minutes = j.day.LIMIT-.1
         scene._process(.2)
@@ -92,8 +92,8 @@ func gate_progression(role: int, fps: int) -> void:
     var dt := 1./fps
     var previous := INF
     for attempt in 5:
-        # Compare the first encounter at eight marks without a random
-        # riposte from the six-mark victory. Defence tests rematches.
+        # Compare the fifth encounter without a random riposte from
+        # the fourth encounter's victory. Defence tests rematches.
         if attempt==4:
             check("won_sentry" in j.learning.memory and Lessons.parry(j.learning.memory)==1,"A first win teaches Parry")
             j.learning.memory.erase("won_sentry")
@@ -103,6 +103,10 @@ func gate_progression(role: int, fps: int) -> void:
         var impacts := 0
         var spent := 0.
         var aligned := true
+        var heard := []
+        var previous_line := ""
+        var shortest := INF
+        var started := 0.
         while d.result=="" and j.day.hp>0 and spent<15.:
             j.day.spend(dt)
             spent+=dt
@@ -112,6 +116,16 @@ func gate_progression(role: int, fps: int) -> void:
                 var hp := j.day.hp
                 var health := d.health
                 d.step(delta,j)
+                var line := d.sentry_line()
+                if line!=previous_line:
+                    if previous_line!="": shortest=minf(shortest,d.time-started)
+                    if line!="":
+                        check(line in Lessons.book.sentry,"Spoken line has dialogue")
+                        if line in ["kid","reach","back"]:
+                            check(d.health<d.maximum,"The sentry sees the cut before reacting")
+                        heard.append(line)
+                        started=d.time
+                    previous_line=line
                 if d.health<health:
                     aligned = aligned and d.blade_frame()==10 and not d.power
                     if d.counter>0.: parried = Spear.pose(d)==29
@@ -119,11 +133,22 @@ func gate_progression(role: int, fps: int) -> void:
                     impacts+=1
                     aligned = aligned and Spear.pose(d)==12
                 rest-=delta
-        var label := "%d marks, %d FPS"%[attempt*2,fps]
+        var label := "%d familiarity, %d FPS"%[attempt*20,fps]
+        var expected := [["orders"],["grip"],["guard","reach"],["kid","back"],["kid"]]
+        check(heard==expected[attempt] and shortest>=2.25,"Readable, earned dialogue at "+label)
+        check(d.sentry_line()=="","Speech ends before the result at "+label)
         check(aligned and d.health==[10,9,5,0,0][attempt],"Contacts and sentry health at "+label)
         check(j.day.minutes<previous,"Quicker route at "+label)
         previous = j.day.minutes
-        check(j.learning.sword==mini(8,2*attempt+2),"Bounded practice at "+label)
+        check(j.learning.points("sword",{})==2*(attempt+1) and j.learning.familiarity()==20*(attempt+1),"Bounded practice at "+label)
+        var other := Route.Duel.new(Route.Duel.BANDIT)
+        var away := Route.Journey.new(role)
+        away.learning = j.learning
+        other.begin_swing(away)
+        check(other.sentry_line()=="" and other.tier==0 and other.span==4.5,"Familiarity does not transfer to the bandits")
+        if attempt==4:
+            j.learning.remember_sentry()
+            check(j.learning.familiarity()==100 and j.learning.blade_tier()==0,"Capped familiarity leaves other fights untrained")
         if attempt<3:
             check(impacts==3 and j.day.hp==0 and spent>12.,"Three lethal thrusts at "+label)
         else:
@@ -139,7 +164,8 @@ func trained() -> void:
     key(KEY_RIGHT)
     key(KEY_E)
     scene._process(1.04)
-    check(r.duel.health==7 and j.learning.sword==11 and r.duel.power,"Automatic Power Slash")
+    check(r.duel.health==7 and j.learning.points("sword",j.facts)==84 and r.duel.power,"Automatic Power Slash")
+    check(r.duel.sentry_line()=="kid","Trained before meeting the sentry")
     scene._process(4.4)
     check(not r.duel and j.area=="forest_path" and "path_open" in j.facts,"Power Slash takes gate")
     check(j.logbook[0].note==r.pass_step().crossing.fight_note,"Log the correct method")
@@ -159,6 +185,7 @@ func trained() -> void:
     scene._process(1.4)
     key(KEY_ESCAPE)
     check(r.duel and j.learning.sword==1 and j.exchanges.boar==1,"No retreat farming")
+    check(r.duel.sentry_line()=="","No guard speaks on the ridge")
     scene._process(8.)
     check("boar" in j.facts and r.near()!="boar" and j.learning.sword==2,"One boar per loop")
 
@@ -815,6 +842,7 @@ func skill_loops() -> void:
         if lap<2: check(j.day.hp==0,"Even Serah’s lesson cannot skip early defeats")
         if lap==2: check(guard.result=="victory","A trained hero can win on the third loop")
         check(j.learning.sword==2*(lap+1),"Watch, Auto and combat share two marks")
+        check(j.learning.familiarity()==mini(100,(lap+1)*20),"Even a fully trained life can teach this foe")
         var next := Route.Journey.new()
         next.learning = j.learning
         j = next
@@ -874,11 +902,32 @@ func long_practice() -> void:
             "fungi":mini(4,lap),"mana_control":mini(4,lap),"magic_sense":mini(4,lap),"parry":lap*4}
         for id in expected:
             check(j.learning.score(id,j.facts)==expected[id],"Loop %d · %s within budget"%[lap,id])
+            var points := j.learning.points(id,j.facts)
+            check(points>0 and points<=100 and (points==100)==(expected[id]==j.learning.limit(id)),"Hundred-point scale for "+id)
             if lap==6: check(expected[id]==j.learning.limit(id),"Reach full "+id)
         r.rewind()
 
+func blade_limits() -> void:
+    var j := Route.Journey.new()
+    j.learning.sword=7
+    j.learning.memory.blade_progress=7
+    var guard := Route.Duel.new(Route.Duel.SENTRY)
+    guard.hit(j,1,"Cut")
+    guard.hit(j,1,"Cut")
+    guard.hit(j,1,"Cut")
+    check(j.learning.points("sword",{})==66 and j.learning.familiarity()==20,"Serah limits general technique alone")
+    j.learning.memory.slash=true
+    check(j.train_blade() and j.learning.points("sword",{})==75 and j.learning.valid_progress(),"Finish a partial rank before the master's lesson")
+    check(j.learning.familiarity()==20 and not j.train_blade(),"A drill cannot teach an opponent")
+    j.learning.sword=11
+    j.learning.memory.blade_progress=8
+    j.exchanges.clear()
+    check(j.train_blade() and j.learning.points("sword",{})==100 and j.learning.valid_progress(),"Last drill stops exactly at 100")
+    check(Route.Journey.new().learning.familiarity()==0,"New Game starts with no prior encounters")
+
 func run() -> void:
     root.add_child(scene)
+    blade_limits()
     scene.set_process(false)
     skill_loops()
     novice()
@@ -896,5 +945,13 @@ func run() -> void:
     gate_alarm()
     wary_quarry()
     long_practice()
+    var theme: String = scene.Soundscape.HOLLOW_THEME
+    scene.free()
+    # The optional Hollow stream is loaded at runtime. The mixer can
+    # hold it for several updates after the last combat crossfade.
+    var deadline := Time.get_ticks_msec()+2000
+    while ResourceLoader.has_cached(theme) and Time.get_ticks_msec()<deadline:
+        await process_frame
+    check(not ResourceLoader.has_cached(theme),"Mixer released the Hollow music after the final duel")
     print("Skill and clock checks: ",checks,", failures: ",errors)
     quit(1 if errors else 0)

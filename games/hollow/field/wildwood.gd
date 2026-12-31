@@ -126,7 +126,7 @@ func draw(c: Node2D, j: RefCounted, view: Rect2, t: float, night: float) -> void
                     Sense.shimmer(c,at,t)
                     if skill<path.rank:
                         c.draw_rect(Rect2(at-Vector2(48,76),Vector2(96,24)),Sense.INK)
-                        c.draw_string(ThemeDB.fallback_font,at-Vector2(48,59),"Tracking %d" % path.rank,HORIZONTAL_ALIGNMENT_CENTER,96,15,Sense.GOLD)
+                        c.draw_string(ThemeDB.fallback_font,at-Vector2(48,59),"Tracking %d" % j.learning.threshold("tracking",path.rank),HORIZONTAL_ALIGNMENT_CENTER,96,15,Sense.GOLD)
     if not c.overview:
         var runs: Array = RUNS_BY_AREA.get(j.area,[])
         for i in runs.size():

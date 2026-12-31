@@ -70,10 +70,11 @@ static func ending(c: Node2D, size: Vector2) -> void:
     c.centered(p-Vector2(0,67),"L O O P    %d"%(j.learning.loops+1),SEA,12)
     c.draw_string(TITLE,p-Vector2(195,32),j.day.ending,HORIZONTAL_ALIGNMENT_CENTER,390,26,GOLD)
     c.centered(p-Vector2(0,4),"Lessons remembered",PALE,13)
-    var lessons := "Sword  %d    Tracking  %d    Mycology  %d"%[j.learning.sword,j.tracking(),j.learning.fungi]
-    var sense := Amulet.sense(j.learning.memory)
-    if sense>0: lessons+="    Magic Sense  %d"%sense
-    c.centered(p+Vector2(0,18),lessons,SEA,13)
+    var lessons := "Swordplay %d   ·   Tracking %d   ·   Mycology %d"%[j.learning.points("sword",j.facts),j.learning.points("tracking",j.facts),j.learning.points("fungi",j.facts)]
+    if Amulet.sense(j.learning.memory)>0: lessons+="   ·   Sense %d"%j.learning.points("magic_sense",j.facts)
+    if c.route.duel and c.route.duel.foe==Duel.SENTRY:
+        lessons = "Swordplay  %d/100     ·     Sentry familiarity  %d/100"%[j.learning.points("sword",j.facts),j.learning.familiarity()]
+    c.centered(p+Vector2(0,18),lessons,SEA,12)
     var hint := "I can read the hours now." if j.learning.loops+1==j.day.REVEAL else ("The amulet calls me back to the oak." if j.bound() else "I will wake in the orchard.")
     if c.route.duel and c.route.duel.foe==Duel.BANDIT:
         hint = "Their opening   %d / 4   ·   I need a quiet way in."%int(j.learning.memory.get("bandit_reads",0))
@@ -86,6 +87,23 @@ static func meter(c: Node2D, p: Vector2, amount: float, color: Color, width := 1
     c.draw_rect(Rect2(p,Vector2(n,6)),color.darkened(.32))
     c.draw_rect(Rect2(p,Vector2(n,4)),color)
     c.draw_rect(Rect2(p,Vector2(n,1)),color.lightened(.5))
+
+# Keep speech below the weapons and above the progression meters.
+# The centre of the screen stays available for damage and detection cues.
+const SPEECH_SIZE := 15
+const SPEECH_WIDTH := 398
+
+static func sentry_caption(c: Node2D, size: Vector2, key: String) -> void:
+    if key.is_empty(): return
+    var words: String = Duel.Lessons.book.sentry[key].text
+    var width := ceili(ThemeDB.fallback_font.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,SPEECH_SIZE).x)
+    var half := ceili((width+100)*.5)
+    var left := roundf(size.x*.5)-half
+    var y := size.y-98.
+    c.box(Rect2(left,y,half*2,36))
+    c.draw_string(TITLE,Vector2(left+13,y+24),"Sentry",HORIZONTAL_ALIGNMENT_LEFT,61,19,GOLD)
+    c.draw_rect(Rect2(left+73,y+8,1,20),Color("ae8758"))
+    c.text_at(Vector2(left+85,y+23),words,PALE,SPEECH_SIZE)
 
 static func combat(c: Node2D, size: Vector2) -> void:
     var d: Duel = c.route.duel
@@ -114,12 +132,17 @@ static func combat(c: Node2D, size: Vector2) -> void:
         var w := 110 if d.feedback.length()>17 else 61
         c.box(Rect2(mid-w,64,2*w,26))
         c.centered(Vector2(mid,82),d.feedback,PALE,13)
+    sentry_caption(c,size,d.sentry_line())
     var y := size.y-49
-    c.box(Rect2(mid-181,y,362,37))
-    var cap: int = j.learning.limit("sword")
-    c.text_at(Vector2(mid-167,y+16),"Swordsmanship   %d / %d"%[j.learning.sword,cap],GOLD,12)
-    meter(c,Vector2(mid-167,y+23),float(j.learning.sword)/cap,GOLD,143)
-    c.draw_rect(Rect2(mid-8,y+8,1,21),Color("48636c"))
+    var half := 254 if d.foe==Duel.SENTRY else 162
+    var left := mid-half+14
+    c.box(Rect2(mid-half,y,half*2,37))
+    c.text_at(Vector2(left,y+16),j.learning.summary("sword",j.facts),GOLD,12)
+    meter(c,Vector2(left,y+23),j.learning.points("sword",j.facts)/100.,GOLD,140)
+    if d.foe==Duel.SENTRY:
+        var right := mid+71
+        c.text_at(Vector2(right,y+16),"Sentry familiarity   %d / 100"%j.learning.familiarity(),SEA,12)
+        meter(c,Vector2(right,y+23),j.learning.familiarity()/100.,SEA,169)
     var move := "Ready"
     if d.result!="": move = "More guards!" if d.foe==Duel.BANDIT else "Victory"
     elif d.counter>0.: move = "Riposte"
@@ -129,4 +152,4 @@ static func combat(c: Node2D, size: Vector2) -> void:
         else:
             var name := "Power Slash" if d.power else "Cut"
             move = "%s   ·   %.1f s"%[name,maxf(0.,d.span*d.CONTACT-d.age)]
-    c.centered(Vector2(mid+83,y+23),move,SEA,13)
+    c.centered(Vector2(left+208,y+23),move,PALE,12)

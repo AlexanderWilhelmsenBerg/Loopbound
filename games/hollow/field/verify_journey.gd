@@ -679,7 +679,7 @@ func wren_story() -> void:
     j = r.journey
     check(r.point==clasp and r.in_hollow() and j.bound() and j.hero=="Wren" and j.day.hp==6,"Reset at the exact clasp position")
     check(not r.has_partner() and j.current("rescue").id=="hide" and "pack" not in j.facts and "sentry" not in j.facts,"Resume the hunt without the pack")
-    check(j.logbook.front().id=="wear_amulet" and j.learning.sword==2,"Prelude and practice preserved")
+    check(j.logbook.front().id=="wear_amulet" and j.learning.points("sword",{})==2 and j.learning.familiarity()==20,"Prelude and practice preserved")
     check(Route.Journey.new().quests.rescue.title=="Find Wren","Role choice stays session-local")
     var path := field.saves.path
     field.free()
@@ -694,5 +694,7 @@ func run() -> void:
     valley()
     if not errors: play()
     if not errors: await wren_story()
+    # Allow the audio mixer to release the last combat stream.
+    await create_timer(.2).timeout
     print("Adventure checks: ",count," steps, ",errors," failures")
     quit(1 if errors else 0)

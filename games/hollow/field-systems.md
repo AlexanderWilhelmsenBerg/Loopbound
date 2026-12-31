@@ -24,9 +24,9 @@ Both leads begin untrained. Use the following fees as base prices. An exercise c
 
 Keep `per_loop` in [lessons.json](field/practice/lessons.json) aligned with the Pandora definitions. All repeatable skill rewards use `Journey.credit`. Save the amount earned with the current body’s exchanges and keep the ranks in learning memory. Older saves keep their earned ranks and known signs. Keep the existing blade allowance, infer the mill lesson from its fact, and derive old Magic Sense ranks from the witch, recorded currents and drills until the next award. Older saves start with a fresh allowance where no per-loop record exists.
 
-| Skill | Per life | Full bar | Earliest full bar with teachers |
+| Skill | Per life | Milestones at 100 | Earliest full bar with teachers |
 | --- | --- | --- | --- |
-| Swordsmanship | 2 marks | 12 | 6 lives |
+| Swordplay | 2 practice credits | 12 | 6 lives |
 | Tracking | 12 trail marks | 4 signs and 72 marks | 6 lives |
 | Sneaking | 2 marks | 12 | 6 lives |
 | Mycology | 1 fresh observation | 4 | 4 lives |
@@ -43,7 +43,7 @@ Agent 40 owns this cross-lane change. Agent 50 checks that both heroes can bind 
 
 Keep Toren’s existing lesson and timers under the name Focus. Before Magic Sense the hero has zero MP and no meter. The witch reveals one borrowed MP. Completing the Old Mill circuit teaches one Mana Control rank per loop, even if the lesson comes later. The four capacities are 4, 6, 8 and 10 MP. Old saves retain their witch lesson and a completed circuit in the current loop counts once. Spell quest requirements stay intact.
 
-Skills show continuous bars and exact totals. A hero can keep two Swordsmanship marks each loop across practice, combat and the watch shift. Continue preserves the allowance. The first straight win should take several lives, even with Serah’s technique. Old totals are never reduced. Verify the early losses, first win and mastery in play.
+All eight Skills bars run from 0 to 100. The underlying milestones still govern quests, exercises and teachers. Tracking counts partial trail marks. The first two hits on the west sentry each teach one Swordplay point when practice is available. They also teach ten points of familiarity apiece, even at the general practice cap. Continue preserves both allowances. Older saves retain all milestones and begin with zero additional familiarity.
 
 Check Serah and her neighbours beside Nell and the leads. Keep working street animations. For both heroes, draw the pickup and clasp in sprite poses, let a little green light escape as the stone slips under the scarf, then hide it.
 
@@ -120,11 +120,11 @@ Run `node art-source/hollow/field/check-quests.mjs` at repository root to compar
 
 ### Eight field skills
 
-The [incremental skill guide](../../src/content/journalSkills.ts) names eight. Five have ranks in the Godot Skills tab, and the JRPG adds Parry as a sixth. The right column is a design proposal. It describes what the player should see and how to practise.
+The [incremental skill guide](../../src/content/journalSkills.ts) and the Godot Skills tab each cover eight skills. Their lists differ. The right column describes proposed field rules.
 
 | Skill | Playable now | Proposed field rule |
 | --- | --- | --- |
-| Swordsmanship | 12 marks. Fight the sentry or boar, drill at camp and study with Serah. Attacks resolve automatically. | A clean contact or correct counter teaches timing. Recover sooner and telegraph a new stance at 4 and 8. Serah teaches a committed Power Slash for an exposed target. |
+| Swordplay | 100 points across 12 milestones. Fight the sentry or boar, drill at camp and study with Serah. Attacks resolve automatically. | A clean contact or correct counter teaches timing. Recover sooner and telegraph a new stance at 4 and 8. Serah teaches a committed Power Slash for an exposed target. |
 | Tracking | 4 local signs plus 8 practice ranks. Learn at the stile, compare the pack and spring prints, then read the watch and hoof trails. | First see a disturbance, then direction, then freshness. Show bent reeds, tread shapes and broken twigs in the world. New evidence and Toren’s exercises teach the skill. Rechecking one mark gives no new credit. |
 | Mycology | 4 marks. Inspect, ink-test or taste. Silhouettes gain spots, colour and gills. A premature taste can kill. | Keep a sketch per species. Comparing a new cap with Maren adds a distinguishing feature. Charge time for a safe test. Familiar kinds can be picked quickly. Recognising one species cannot guarantee another is safe. |
 | Magic Sense | 4 ranks. Ask the witch about the stone. Focus on a distinct current to improve detection range. | At later ranks reveal direction and rhythm with a pulse and a written clue. Attunement locates a working. The school still teaches the solution. |
@@ -181,21 +181,27 @@ Keep the lesson and readings in existing saved memory, the local conversations i
 
 ## Swordplay in the current build
 
-The west sentry should teach the limits of a plain cut. Use the original hero cels and a dedicated, two-handed spear sequence. Read his weight shift before the point lands. Mechanical contact, the extended weapon, feedback and hit reaction must agree. Early attempts should cost meaningful loop time and end in real HP loss. There is no scripted loss. A hero who already drilled or fought the boar can get ahead. Keep Fight automatic, with no retreat, and leave the two other gate routes available.
+The west sentry should teach the limits of a plain cut. Use the field heroes and a dedicated two-handed spear sequence. Read his weight shift before the point lands. Mechanical contact, the extended weapon, feedback and hit reaction must agree. Early attempts should cost meaningful loop time and end in real HP loss. There is no scripted loss. A hero who already drilled or fought the boar can get ahead. Keep Fight automatic, with no retreat, and leave the two other gate routes available.
 
 Gameplay (20) owns cadence and practice. Design (30) owns the silhouettes and impact cues. Implementation (40, cross-lane) uses the existing duel, clock, art and checkpoint. Review (50) checks first attempts, trained victories, both heroes, old saves in mid-swing, the boar and the unchanged gate alternatives.
 
-The plain cut keeps the nine original cels for both heroes. Slow down preparation and recovery while keeping the cutting edge quick. The guard’s combat sheet is built once from [spear poses](field/practice/spear.gd) using the field guard’s palette, helmet and boots. The spear arm, free hand, point, torso and feet move together. Align the extended sword, the thrust and the deflected spear with their respective hits. The final thrust briefly stays on screen before the amulet answers.
+[The blade baker](../../art-source/hollow/field/blades.gd) combines the east-facing field characters with the sword and sleeve keys from the nine-frame cut. Run the command in the script header to refresh the sheet after editing either lead. The [watchman](field/guard_turn.gd) shares his head, steel plates, bow and boots with the [spear animation](field/practice/spear.gd). The hand and weapon align at the damage frame. The fatal thrust stays visible briefly before the amulet answers.
 
-| Starting marks | Seconds per ordinary cut at the gate | Extra game minutes per cut | Direct fight from full health |
+Each landed cut or riposte uses the existing encounter ledger. The first two contacts on this sentry per life add ten familiarity each, up to 100. A paid Swordplay credit on that contact adds one general point. Drills, watch shifts and other opponents still grant a whole milestone. The save keeps whole milestones in `sword` and extra points in `memory.blade_progress`. It stores this opponent’s experience in `memory.sentry_familiarity`. Both new fields default to zero. Rewinding clears spent credits and contacts. Continue keeps them.
+
+At the gate, group familiarity into tens. Take the higher of this count and general sword milestones, plus half the lower rounded down. This sets the speed and damage for the entire duel. The boar and camp guards use general technique alone. Automatic Parry still requires a prior victory against that foe.
+
+The sentry threatens an untrained fighter and watches the grip of someone with practice. When the hero gets past his spear, he reacts to what he sees. He has no memory of previous attempts. The dialogue uses the existing swing timing, tier, elapsed time and health stored by Continue. Speech sits between the fighters and the skill meters, leaves hit feedback visible and ends on victory or defeat. No dialogue input or time charge is added.
+
+| Starting familiarity without drills | Seconds per ordinary cut at the gate | Extra game minutes per cut | Direct fight from full health |
 | ---: | ---: | ---: | --- |
 | 0 | 4.50 | 7 | Three cuts. The sentry has 10 HP left. |
-| 2 | 3.25 | 5 | Four cuts. He has 9 HP left. |
-| 4 | 3.04 | 4 | Four stronger cuts. He has 5 HP left. |
-| 6 | 1.80 | 2 | Seven ordinary cuts win after two thrusts. |
-| 8 | 0.86 | 1 | Five clean cuts win after one thrust. |
+| 20 | 3.25 | 5 | Four cuts. He has 9 HP left. |
+| 40 | 3.04 | 4 | Four stronger cuts. He has 5 HP left. |
+| 60 | 1.80 | 2 | Seven ordinary cuts win after two thrusts. |
+| 80 | 0.86 | 1 | Five clean cuts win after one thrust. |
 
-These results assume a plain sword without Power Slash. Each unblocked thrust costs 2 HP. Defeat comes in roughly 12.4 real seconds. Combat, the watch shift and lessons share two marks per loop. A fight begun with fewer than 6 marks can end in defeat even if it teaches the sixth. Camp drills and the boar give a route to an earlier victory. Continue keeps the saved swing, including the health of an injured guard. The next ordinary cut uses the current price.
+This table assumes ordinary cuts without Parry or Power Slash. Each unblocked thrust costs 2 HP. Defeat comes in roughly 12.4 real seconds. Camp drills and the boar can bring the first victory forward. Continue keeps the saved swing and enemy health. Serah’s Power Slash costs two minutes.
 
 ### Further training ideas
 

@@ -8,6 +8,14 @@
     "mana_control": {"name":"The return channel", "fee":20, "guide":"Release the current when the blue drop enters the gold arc.", "action":"Release"},
     "parry": {"name":"Turn the point", "fee":30, "guide":"Turn the spear aside as its point enters the two stakes.", "action":"Parry"}
   },
+  "sentry": {
+    "orders": {"text":"Orders were clear. No witnesses.","delivery":"flat, almost bored"},
+    "grip": {"text":"Steady hands for a kid.","delivery":"wary, sizing up the grip"},
+    "guard": {"text":"Who taught you that guard?","delivery":"suspicious, a hint of respect"},
+    "reach": {"text":"How’d you get inside my reach?","delivery":"startled, catching his breath"},
+    "kid": {"text":"You’re just a kid! How is that possible?!","delivery":"shaken, disbelief rising to panic"},
+    "back": {"text":"Stay back! I said stay back!","delivery":"frightened, losing his nerve"}
+  },
   "alarm": {
     "caught":"Caught by the watch",
     "surrounded":"One fell. The camp closed in."

@@ -18,7 +18,6 @@ static var rows: Array = JSON.parse_string(FileAccess.get_file_as_string("res://
 
 const Scenery := preload("res://field/scenery.gd")
 const HUB := Vector2(478,394)*Vale.SCALE
-const GUST := [0,0,0,1,2,2,3,2,1,0,0,0,0,1,2,1,0,0]
 
 # The bake orders contacts by their foot. Skip the rows above the viewport.
 static func first_row(top: float) -> int:
@@ -51,9 +50,9 @@ static func paint(c: Node2D,bounds: Rect2,feet: Vector2,front: bool,time: float,
         var pivot := 1.
         if kind=="wood":
             var pick := int(row[1]*77+row[2]*31)
-            var beat := floori(time*6.-root.x*.009+root.y*.003)+pick%4
-            var frame: int = GUST[posmod(beat,GUST.size())]
-            var a: Array = Scenery.plan.atlas["crown%d.%d"%[pick%9,frame]]
+            # districts.mjs packs palette variants, not animation frames.
+            # Keep each crown in its original or evergreen palette all day.
+            var a: Array = Scenery.plan.atlas["crown%d.%d"%[pick%9,pick%2]]
             src=Rect2(a[0],a[1],a[2],a[3])
             page=Scenery.ATLAS
             pivot=.865
@@ -70,7 +69,14 @@ static func paint(c: Node2D,bounds: Rect2,feet: Vector2,front: bool,time: float,
                 var p := Vector2(54*rise*rise+sin(n+rise*8.)*5,-100*rise)
                 var edge := 4.+floorf(rise*5.)*2.
                 c.draw_rect(Rect2(box.get_center()+Vector2(0,-42)+p.round(),Vector2(edge,edge*.8)),Color(.94,.92,.85,.48*(1.-rise)))
+        if kind=="wood":
+            # Bend around the heel. Only the crown moves a pixel or two.
+            var wind := time*1.9-root.dot(Vector2(.009,-.003))
+            var sway := .009*sin(wind)+.004*sin(wind*1.7+root.x*.08)
+            c.draw_set_transform_matrix(Transform2D(Vector2.RIGHT,Vector2(sway,1.),root-offset))
+            box.position-=root
         c.draw_texture_rect_region(page,box,src,tone)
+        if kind=="wood": c.draw_set_transform(-offset)
     if not front and view.grow(50).has_point(HUB): wheel(c,time)
 
 static func timber(c: Node2D,box: Rect2,tint: Color) -> void:

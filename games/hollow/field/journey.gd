@@ -454,13 +454,12 @@ func credit(id: String, amount: int) -> int:
     return earned
 
 func blade_remaining() -> int:
-    var cap := learning.limit("sword") if "slash" in learning.memory else 8
-    return maxi(0,mini(cap-learning.sword,practice_left("sword")))
+    return maxi(0,mini(learning.blade_cap()-learning.sword,practice_left("sword")))
 
-func train_blade() -> bool:
-    if blade_remaining()==0: return false
-    learning.sword+=credit("sword",1)
-    learning.progress("sword",learning.sword)
+func train_blade(sentry_contact := false) -> bool:
+    if blade_remaining()==0 or credit("sword",1)==0: return false
+    learning.study_blade(sentry_contact)
+    learning.progress("sword",facts)
     return true
 
 func witness(id: String, heading: String, note: String) -> void:

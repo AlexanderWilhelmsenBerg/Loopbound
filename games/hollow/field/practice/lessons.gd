@@ -129,8 +129,8 @@ static func advice(j: RefCounted, id: String) -> String:
             if "toren" in m: return "Focus reveals sight lines. Keep your steps outside earshot."
             return "Crouch for quieter steps. The watch can still see you."
         "sword":
-            if j.learning.sword>=8 and "slash" not in m: return "Learn Power Slash from Serah to train past eight marks."
-            return "One mark per lesson or hit. %d left this loop."%j.blade_remaining()
+            if j.learning.sword>=8 and "slash" not in m: return "Learn Power Slash from Serah to train past 66."
+            return "Drills build technique. Practice left this loop   %d / 2"%j.blade_remaining()
         "tracking":
             if "toren" not in m: return "Find Toren at Bellhollow’s market board."
             if "toren_master" not in m and "quarry_seen" in m: return "Return to Toren for the advanced lesson."
@@ -173,22 +173,19 @@ static func finish(j: RefCounted, auto_run := false) -> String:
             "sword":
                 l.drills+=1
                 j.train_blade()
-                message = "Swordsmanship   %d / 12"%l.sword
             "tracking":
                 add_trail(j,2)
-                message = "Tracking   %d / %d trail marks"%[trail_xp(m),trail_limit(m)]
             "magic_sense":
                 l.Amulet.practise(j)
-                message = "Magic Sense   %d / 4"%l.score(id,j.facts)
             "mana_control":
                 l.study_circuit(j)
-                message = "Mana Control   %d / 4   ·   %d MP"%[l.score(id,j.facts),l.mana()]
+                message = "   ·   %d MP"%l.mana()
             "parry":
                 teach_parry(j)
-                message = "Parry   %.2f%% against known foes"%(chance(parry(m))*100.)
+                message = "   ·   %.2f%% chance"%(chance(parry(m))*100.)
             "sneaking":
                 teach_steps(j,2)
-                message = "Sneaking   %d / %d"%[quiet(m),quiet_limit(m)]
+        message = l.summary(id,j.facts)+message
     else: message = "Practice limit reached."
     return message+("   ·   Auto unlocked" if first else "")
 
@@ -237,7 +234,7 @@ static func choose_path(j: RefCounted, direction: int) -> String:
     m[key] = earned+s.last
     if not right:
         j.facts.erase(HUNT)
-        return "The tracks double back to the Hollow.   +%d Tracking"%s.last
+        return "The tracks double back to the Hollow.   +%d trail marks"%s.last
     s.fork+=1
     s.hint = ""
     if s.fork==FORKS:

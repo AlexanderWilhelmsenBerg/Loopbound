@@ -102,7 +102,7 @@ static func use(r: RefCounted, id: String, confirmed: bool) -> String:
         memory[key] = true
         var reading: Dictionary = book.readings[site]
         j.witness(key,reading.title,reading.note)
-        j.learning.progress("magic_sense",sense(memory))
+        j.learning.progress("magic_sense",j.facts)
         return reading.note
     if id!="remove" and id!=contact(r): return ""
     var choice: Dictionary = book.remove if id=="remove" else book.contacts[id]
@@ -121,5 +121,5 @@ static func use(r: RefCounted, id: String, confirmed: bool) -> String:
     if id=="witch" and not repeat_lesson:
         memory.sense_rank=1
         j.credit("magic_sense",1)
-        j.learning.progress("magic_sense",1)
+        j.learning.progress("magic_sense",j.facts)
     return words

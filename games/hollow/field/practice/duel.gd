@@ -56,6 +56,25 @@ func say(words: String) -> void:
     feedback = words
     linger = .72
 
+# Read the saved combat clock, stance and actual damage. A cut can teach a
+# rank, but it cannot rewrite the opening or restart a line on Continue.
+func sentry_line() -> String:
+    if foe!=SENTRY or strikes==0 or result!="" or time<INTRO: return ""
+    var elapsed := time-INTRO
+    if tier==0:
+        if elapsed>=3.25: return ""
+        return "orders" if span>gate_span(2) else "grip"
+    if tier==1 and span>gate_span(6):
+        if elapsed<2.65: return "guard"
+        if health<=maximum-4 and elapsed<7.75: return "reach"
+        return ""
+    # At this pace the first cut beats his opening thrust. Let him see
+    # the blade get through before he reacts. A fast finish cuts him off.
+    if health==maximum: return ""
+    if elapsed<4.25: return "kid"
+    if health<=5 and elapsed<8.75: return "back"
+    return ""
+
 static func gate_span(marks: int) -> float:
     return GATE_RHYTHM[clampi(floori(marks/2.),0,GATE_RHYTHM.size()-1)].seconds
 
@@ -94,7 +113,8 @@ func hit(j: RefCounted, damage: int, words: String) -> void:
     var used: int = j.exchanges.get(foe,0)
     if used<(2 if foe in [SENTRY,BANDIT] else 4):
         j.exchanges[foe] = used+1
-        j.train_blade()
+        if foe==SENTRY: j.learning.remember_sentry()
+        j.train_blade(foe==SENTRY)
     if health==0:
         result = "victory"
         var m: Dictionary = j.learning.memory
@@ -110,9 +130,10 @@ func begin_swing(j: RefCounted) -> void:
     # Practice is credited on contact. Adopt a newly learned stance from
     # the next encounter so its speed stays consistent for this fight.
     if strikes==0:
-        tier = j.learning.blade_tier()
-        span = gate_span(j.learning.sword) if foe in [SENTRY,BANDIT] else BOAR_RHYTHM[tier]
-    # At the gate even Serah's technique needs the footing of six marks.
+        tier = j.learning.blade_tier(foe==SENTRY)
+        var marks: int = j.learning.gate_form() if foe==SENTRY else j.learning.sword
+        span = gate_span(marks) if foe in [SENTRY,BANDIT] else BOAR_RHYTHM[tier]
+    # Anticipation can supply the footing for Serah's technique at this gate.
     # Use the encounter's locked tempo, never marks just won mid-swing.
     var steady := foe!=SENTRY or span<=gate_span(6)
     power = steady and "slash" in j.learning.memory and strikes%3==0 and stamina>=4

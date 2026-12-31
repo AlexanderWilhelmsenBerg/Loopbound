@@ -3,6 +3,7 @@ extends SceneTree
 ## No audio, save file, Python runtime or model is required.
 const Journey := preload("res://field/journey.gd")
 const Dialogue := preload("res://field/dialogue/conversations.gd")
+const BattleUI := preload("res://field/practice/interface.gd")
 const Story := preload("res://field/story/interlude.gd")
 const Amulet := preload("res://field/story/amulet.gd")
 # A location is not always the speaker. The transport prompt is at the yew.
@@ -52,6 +53,12 @@ func conversations() -> void:
             add("dialogic."+key+"."+str(i+1),replies[i][0],replies[i][1])
 
 func field_speech() -> void:
+    for key in Journey.Lessons.book.sentry:
+        var line: Dictionary = Journey.Lessons.book.sentry[key]
+        var id := "battle.sentry."+str(key)
+        add(id,"sentry",line.text,line.delivery)
+        var width := ThemeDB.fallback_font.get_string_size(line.text,HORIZONTAL_ALIGNMENT_LEFT,-1,BattleUI.SPEECH_SIZE).x
+        if width>BattleUI.SPEECH_WIDTH or "\n" in line.text: problem("Battle caption too wide at "+id)
     for key in Journey.Lessons.book.toren:
         add("lesson.toren."+key,"toren",Journey.Lessons.book.toren[key])
     var wren := Journey.new(1)
@@ -97,7 +104,7 @@ func run() -> void:
     field_speech()
     for id in ["orchard.promise","dialogic.Kestrel_stile.1","dialogic.Wren_stile.1",
             "observe.teamster.Kestrel.1","observe.teamster.Wren.1","amulet.vane.prompt.1","quest.transport.1",
-            "lesson.toren.intro","lesson.toren.return","lesson.toren.ready","lesson.toren.locked"]:
+            "battle.sentry.orders","battle.sentry.kid","lesson.toren.intro","lesson.toren.return","lesson.toren.ready","lesson.toren.locked"]:
         if id not in lines: problem("Unvoiced scene "+id)
     if failed:
         quit(1)

@@ -5,6 +5,8 @@ const Preview := preload("res://field/gate_preview.gd")
 const Field := preload("res://field/hollow.tscn")
 const Route := preload("res://field/route.gd")
 const Gate := Route.Gate
+const Guard := preload("res://field/guard_turn.gd")
+const Spear := preload("res://field/practice/spear.gd")
 const DT := 1.0/30
 var game := Field.instantiate()
 var errors := 0
@@ -260,6 +262,52 @@ func schools() -> void:
             check(game.lighting.fire!=Vector2.INF,"Still burning on return")
         check(not lead.visible and step.id in j.facts and j.logbook.size()==1,"Resolve once "+id)
 
+func watchman() -> void:
+    var blades: Image = game.combat.HERO.get_image()
+    for role in 2:
+        var cuts := {}
+        for i in range(6,15):
+            var frame := blades.get_region(Rect2i(i*64,role*64,64,64))
+            var bounds := frame.get_used_rect()
+            check(bounds.size.y>42 and bounds.end.y<64 and bounds.end.x<64,"Complete sword cel")
+            check(not cuts.has(frame.get_data()),"Nine distinct sword poses")
+            cuts[frame.get_data()] = true
+            if i==10: check(bounds.end.x>=59,"Blade reaches the sentry on contact")
+        # The armed pose must still have the field hero's eyes and hair.
+        var actor: Image = game.Actor.FIELD[role].get_image()
+        var face := actor.get_region(Rect2i(25,2*64+7,20,18))
+        # Different import settings can bleed RGB into transparent pixels.
+        var visible_match := true
+        for x in 20:
+            for y in 18:
+                var a := face.get_pixel(x,y)
+                var b := blades.get_pixel(17+x,role*64+7+y)
+                if (a.a>0. or b.a>0.) and a!=b: visible_match=false
+        check(visible_match,"Hero identity across the cut")
+    var gate: Image = game.guard_turn.get_image()
+    for stride in [0.,.2,.45,.7,1.]:
+        var west := gate.get_region(Rect2i(Guard.source(stride,false,.6)))
+        var east := gate.get_region(Rect2i(Guard.source(stride,true,.6)))
+        east.flip_x()
+        check(west.get_used_rect().size.y>44 and west.get_data()==east.get_data(),"Sentry faces the sight cone")
+    check(Guard.source(0.,false,0.)!=Guard.source(0.,false,2.85),"Blink while guarding")
+    check(Guard.source(1.,true,0.)!=Guard.source(.5,true,0.),"Stop marching when the sentry arrives")
+    var atlas: Image = game.combat.enemy.get_image()
+    var frames := {}
+    for index in [0,7,10,12,17,21,24,26,29]:
+        var cel := atlas.get_region(Rect2i(Spear.source(index)))
+        var bounds := cel.get_used_rect()
+        check(bounds.size.y>15 and Rect2i(Vector2i.ONE,Spear.SIZE-Vector2i(2,2)).encloses(bounds),
+            "Sentry pose %d stays inside its frame"%index)
+        var pixels := cel.get_data()
+        check(not frames.has(pixels),"Distinct watch, windup, thrust, recovery, hit, fall and deflection")
+        frames[pixels] = true
+        if index==12:
+            # Feet start 98 pixels apart. At contact the tip must reach
+            # the hero's sleeve, without passing through the torso.
+            var contact := 98-Spear.stride(index)+bounds.position.x-Spear.PIVOT.x
+            check(contact>=0 and contact<=8,"Spear touches the hero on the damage frame")
+
 func run() -> void:
     var args := OS.get_cmdline_user_args()
     if args.size()>0:
@@ -273,6 +321,7 @@ func run() -> void:
     await process_frame
     await process_frame
     authoring()
+    watchman()
     await passage(false,false)
     await passage(true,true)
     if folder=="":

@@ -342,6 +342,27 @@ func circuit() -> void:
     check(r.near()=="sentry","Finish at the sentry")
     print("Ran camp, bridge, spring, riverbank, court and watch in one session")
 
+func bridge_edges(r: Route) -> void:
+    # Walk against every near post, including the wide tie-offs. The ravine
+    # shares the trestle's plan position and must stay open underneath.
+    for x in [683,716,739,803,874,949,1024,1070,1092,1124]:
+        r.arrive(Vector2(x,1138),4)
+        r.move(Vector2.DOWN*60)
+        check(r.point.y<1150 and r.can_stand(r.point,false),"Inside the west ropes at %d"%x)
+        r.move(Vector2.UP*60)
+        check(r.point.y>=1120,"Inside the far west rail at %d"%x)
+    for x in Route.SOUTH_POSTS:
+        r.arrive(Vector2(x,1896),4)
+        r.move(Vector2.DOWN*60)
+        check(r.point.y<=1910 and r.can_stand(r.point,false),"South bridge near post at %d"%x)
+        r.move(Vector2.UP*60)
+        check(r.point.y>=1882,"South bridge far post at %d"%x)
+    for p in [Vector2(803,1159),Vector2(2474,1917),Vector2(2500,1381)]:
+        var top: bool = p.y==1381
+        var recovered := Route.bridge_lane(p,top)
+        check(not r.can_stand(p,top) and r.can_stand(recovered,top),"Recover old rail save at %s"%p)
+    check(Route.bridge_lane(Vector2(2500,1381),false)==Vector2(2500,1381),"Retain the floor beneath the high rail")
+
 func run() -> void:
     roads()
     circuit()
@@ -371,13 +392,14 @@ func run() -> void:
     r.arrive(Vector2(1160,1133),6)
     r.move(Vector2.LEFT*512)
     check(r.point.x<661,"Rope bridge opens")
+    bridge_edges(r)
     r.arrive(Vector2(2210,1360),2)
     r.move(Vector2.RIGHT*290)
     check(r.upper and r.elevation()>55 and absf(r.point.x-2500)<1,"Upper deck west ramp")
     r.move(Vector2.UP*100)
-    check(r.upper and r.point.y>=1338,"Far rail")
+    check(r.upper and r.point.y>=1343,"Far rail")
     r.move(Vector2.DOWN*130)
-    check(r.upper and r.point.y<1382,"Near rail")
+    check(r.upper and r.point.y<1377,"Near rail")
     r.move(Vector2.UP*21)
     r.move(Vector2.RIGHT*260)
     check(not r.upper and r.point.x>2744,"Exit east ramp")

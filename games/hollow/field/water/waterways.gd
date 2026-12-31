@@ -1,7 +1,8 @@
 extends "res://field/water/shallow.gd"
 ## A world-aligned patch of shallow water moves with the visible field.
 ## The masks remain authoritative. The coarse grid only supplies motion.
-const TRAILS := ["witch_clearing","old_mill","bell_relay","ridge_beacon"]
+const Vale := preload("res://field/vale.gd")
+const TRAILS := ["witch_clearing","old_mill","bell_relay","ridge_beacon",Vale.ID]
 const SPRING := Rect2(2900,780,360,340)
 const HOLLOW := "amulet_hollow"
 var area := ""
@@ -27,7 +28,7 @@ func enter(key: String,material: ShaderMaterial,ground: Image,size: Vector2) -> 
     if terrain==null and area not in TRAILS:
         material.set_shader_parameter("flow_map",null)
         return
-    var data: Texture2D = load("res://field/water/"+key+".png")
+    var data: Texture2D = load(Vale.MASK if key==Vale.ID else "res://field/water/"+key+".png")
     material.set_shader_parameter("flow_map",data)
     material.set_shader_parameter("waves",texture)
     currents = data.get_image()
@@ -49,6 +50,13 @@ func revealed(material: ShaderMaterial) -> bool:
 
 func stream(p: Vector2) -> Color:
     if not Rect2(Vector2.ZERO,extent).has_point(p): return Color.BLACK
+    if area==Vale.ID:
+        # The survey stores boot access, water and downstream angle. Keep
+        # the river flowing beneath decks where both R and G are set.
+        var bank := currents.get_pixelv(Vector2i(p/Vale.SCALE))
+        if bank.g<.5: return Color.BLACK
+        var v := Vector2.from_angle(bank.b*TAU-PI)*.86
+        return Color(.5+.5*v.x,.5+.5*v.y,.32)
     if terrain==null: return currents.get_pixelv(Vector2i(p))
     if area==HOLLOW:
         if SPRING.has_point(p): return Color.BLACK
@@ -160,7 +168,7 @@ func mirror(sky: RefCounted) -> Vector4:
     elif area==HOLLOW:
         if point.x<1250.: point.x = 894.+sun.x*85.
         elif point.x>2070.: point.x = 2350.+sun.x*30.
-    elif area!="village_bellhollow" or point.y<2860.:
+    elif area!=Vale.ID and (area!="village_bellhollow" or point.y<2860.):
         if area=="bandit_camp": point.y = clampf(point.y,1514.,1590.)
         var width := 64. if area=="orchard_row" else 29.
         point.x = channel(area,point.y)+width*sun.x

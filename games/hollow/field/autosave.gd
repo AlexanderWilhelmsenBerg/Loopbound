@@ -146,6 +146,7 @@ func restore(r: Route, data: Dictionary) -> bool:
         if point is not Vector3 or not point.is_finite(): return false
     var j := Route.Journey.new(data.player)
     if not apply(j.learning,SKILLS,data.skills) or not apply(j.day,BODY,data.body): return false
+    if not j.learning.valid_progress(): return false
     if not data.point.is_finite() or not is_finite(j.day.minutes): return false
     if j.day.hp<0 or j.day.hp>j.day.MAX_HP or j.day.minutes<0. or j.day.minutes>j.day.LIMIT: return false
     if data.tracked not in j.quests or data.area not in data.visited: return false
@@ -241,6 +242,7 @@ func restore(r: Route, data: Dictionary) -> bool:
                 feet = j.Vale.gate(area)
                 break
     var entry := resume_point(r,feet)
+    if r.in_hollow(): entry = Route.bridge_lane(entry,data.upper)
     if j.floor_mask and not pending.is_empty() and entry.distance_to(j.sites[pending.site])>=Route.SITE_REACH:
         entry = j.sites[pending.site]
     var relocated := false
@@ -265,6 +267,7 @@ func restore(r: Route, data: Dictionary) -> bool:
     # Old follower samples refer to the previous boot mask. Rebuild the
     # party at the new entry rather than leading it through new scenery.
     var regroup: bool = old_town or old_forest or j.area==j.Vale.ID and (data.get("vale_scale",4)!=j.Vale.SCALE or entry!=data.point)
+    if r.in_hollow() and entry!=data.point: regroup = true
     companion = Vector2.INF if regroup else data.partner
     upper = false if regroup else data.deck
     facing = clampi(data.get("facing",3),0,7)
