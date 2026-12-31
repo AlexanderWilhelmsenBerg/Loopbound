@@ -84,9 +84,8 @@ const Actor := preload("res://action_studio/actor.gd")
 var story := Story.new()
 const Autosave := preload("res://field/autosave.gd")
 var saves: Autosave
-const HOLLOW_THEME := "res://field/music/amulet_hollow.ogg"
-const MUSIC_LEVEL := 0.4
-var music := AudioStreamPlayer.new()
+const Soundscape := preload("res://field/soundscape.gd")
+var sound := Soundscape.new()
 var playing := false
 var suspended := false
 var unfocused := false
@@ -107,13 +106,7 @@ func _ready() -> void:
     texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
     if not start_at_camp:
         route.travel("orchard_row")
-    add_child(music)
-    # The local soundtrack is optional. A fresh checkout can still play silently.
-    if ResourceLoader.exists(HOLLOW_THEME):
-        var theme := load(HOLLOW_THEME) as AudioStreamOggVorbis
-        if theme:
-            theme.loop = true
-            music.stream = theme
+    add_child(sound)
     land.z_index = -2
     add_child(land)
     verge.z_index=-1
@@ -240,8 +233,7 @@ func _notification(what: int) -> void:
         NOTIFICATION_APPLICATION_FOCUS_IN: unfocused = false
         NOTIFICATION_WM_CLOSE_REQUEST: checkpoint()
         _: return
-    if music.stream:
-        music.stream_paused = suspended or unfocused
+    sound.pause_audio(suspended or unfocused)
     if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT]:
         hud.finger = -1
         hud.stick = Vector2.ZERO
@@ -857,23 +849,6 @@ func refresh() -> void:
     hud.queue_redraw()
     queue_redraw()
 
-# Follow the actual location after travel, Continue and rewinds. Leave the
-# stream running through the journal, conversations and same-map refreshes.
-func update_music(dt: float) -> void:
-    if not music.stream: return
-    if playing and route.in_hollow():
-        if not music.playing:
-            music.volume_linear = 0.0
-            music.play()
-        if music.volume_linear < MUSIC_LEVEL:
-            music.volume_linear = minf(MUSIC_LEVEL,music.volume_linear + dt * 2.)
-    elif music.playing:
-        var level := music.volume_linear - dt * .5
-        if level <= 0.:
-            music.stop()
-        else:
-            music.volume_linear = level
-
 func _process(dt: float) -> void:
     if suspended or (unfocused and playing) or demo: return
     var action := route.action
@@ -881,8 +856,11 @@ func _process(dt: float) -> void:
     var day := route.journey.day
     var hp := day.hp
     var ended := day.ending!=""
+    var duel := route.duel
+    var trail: Dictionary = route.journey.facts.get(Route.Lessons.HUNT,{})
+    var arrow: bool = trail.get("phase")=="flight"
     advance_field(dt)
-    update_music(dt)
+    sound.tick(route,playing,dt,duel,arrow)
     if not playing or ended: return
     since_save+=dt
     if area!=route.journey.area or action!=route.action or day.hp!=hp or day.ending!="" or since_save>=(1. if route.duel else 6.):
