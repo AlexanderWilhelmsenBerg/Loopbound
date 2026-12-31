@@ -28,7 +28,13 @@ const SIZE := Vector2(3840, 2304)
 const SPAWN := Vector2(1910, 1755)
 const Forest := preload("res://field/forest.gd")
 const TREES := Forest.ROOTS
-const DECK := Rect2(2250, 1338, 462, 44)
+# Safe heel bounds leave room for the boots inside both sets of posts.
+# Keep the high deck independent of the ravine floor at the same XY.
+const RAIL_MARGIN := 8
+const HIGH_RAILS := Vector2i(1335,1384)
+const DECK := Rect2(2250, HIGH_RAILS.x+RAIL_MARGIN, 462, HIGH_RAILS.y-HIGH_RAILS.x-RAIL_MARGIN*2+1)
+const SOUTH_RAILS := Vector2i(1874,1918)
+const SOUTH_POSTS := [2254,2324,2403,2474]
 const HEIGHT := 68.0
 const COURT_EDGE := 747.0
 const STANCES := {"pack": Vector2(1967,1739), "chest": Vector2(1502,486)}
@@ -167,6 +173,20 @@ func tracking() -> int:
 static func in_court(p: Vector2) -> bool:
     return p.x<2000 and p.y<COURT_EDGE
 
+# Include the radius of a boot at the ends of the ropes. Keep the same
+# envelope for movement, companions and recovering saves on an old rail.
+static func bridge_lane(p: Vector2, deck: bool) -> Vector2:
+    if deck or (absf(p.y-1360)<34 and (absf(p.x-DECK.position.x)<16 or absf(p.x-DECK.end.x)<16)):
+        if p.y<DECK.position.y or p.y>=DECK.end.y:
+            p.y=clampf(p.y,DECK.position.y,DECK.end.y-1.)
+    elif p.x>=668 and p.x<=1140 and absf(p.y-1138)<42:
+        # The two large mooring timbers project further into the path.
+        var pier := absf(p.x-716)<24 or absf(p.x-1092)<24
+        p.y=clampf(p.y,1120,1141 if pier else 1149)
+    elif p.x>=SOUTH_POSTS[0]-16 and p.x<=SOUTH_POSTS[-1]+16 and absf(p.y-1896)<36:
+        p.y=clampf(p.y,SOUTH_RAILS.x+RAIL_MARGIN,SOUTH_RAILS.y-RAIL_MARGIN)
+    return p
+
 func can_stand(p: Vector2, deck: bool) -> bool:
     if not in_hollow():
         return not deck and journey.on_path(p)
@@ -183,6 +203,8 @@ func can_stand(p: Vector2, deck: bool) -> bool:
         if p.y<verge and not journey.revealed("reed_gap"): return false
     if deck:
         return DECK.has_point(p)
+    if bridge_lane(p,false)!=p:
+        return false
     for tree in TREES:
         if absf(p.x-tree.x)<30 and absf(p.y-tree.y)<13:
             return false
@@ -411,7 +433,7 @@ func tick_action(dt: float, input := Vector2.ZERO) -> String:
             var m := journey.learning.memory
             if not replay and Lessons.quiet(m)<Lessons.quiet_limit(m):
                 Lessons.teach_steps(journey,1)
-                journey.learning.progress("sneaking",Lessons.quiet(m))
+                journey.learning.progress("sneaking",journey.facts)
         travel(pending.to)
         return note
     var duration := search_duration()
@@ -717,7 +739,7 @@ func study(site: String, answer: int) -> String:
     if answer<0 or answer>2: return ""
     if site=="pack":
         if answer==1: return journey.cast_text(field_note("pack"))
-        return "Use Skills to practise Swordsmanship or Tracking."
+        return "Use Skills to practise Swordplay or Tracking."
     if site=="boar":
         if answer==0: battle(Duel.BOAR)
         return ""

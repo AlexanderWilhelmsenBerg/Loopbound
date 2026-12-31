@@ -416,14 +416,14 @@ func draw_hunt(j: RefCounted, t: float) -> void:
         if close_up:
             draw_multiline_string(ThemeDB.fallback_font,Vector2(49,260),beast.note,HORIZONTAL_ALIGNMENT_CENTER,542,14,2,PAPER)
         else:
-            label(320,270,"+%d Tracking   ·   %s"%[s.last,"Return to Toren for a lesson" if "toren_master" not in m else "The trail is yours"],15,MINT)
+            label(320,270,"+%d trail marks   ·   %s"%[s.last,"Return to Toren for a lesson" if "toren_master" not in m else "The trail is yours"],15,MINT)
         return
     Art.trail(self,s,m,Hunt.Sense.active(j))
     var pos: Vector2 = Art.START
     if cooldown>0.:
         pos=pos.lerp(Art.EXITS[leave_dir],1.-cooldown/.52)
     Art.hero(self,j.player,pos,[7,0,1][leave_dir] if cooldown>0. else 0,cooldown>0.,t)
-    var marks := "Tracking   %d / %d  (+%d)    ·    %s"%[Lessons.trail_xp(m),Lessons.trail_limit(m),s.last,beast.sign]
+    var marks := "Tracking %d/100   (+%d trail marks)    ·    %s"%[j.learning.points("tracking",j.facts),s.last,beast.sign]
     heading("%d / 8    ·    %s    ·    %s"%[s.fork+1,Lessons.book.forks[s.fork],beast.name],marks)
     panel(Rect2(77,250,486,34))
     label(320,273,s.hint if s.hint!="" else "Track for a clue. Faint tracks can mislead.",15,MINT)

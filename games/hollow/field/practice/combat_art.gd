@@ -17,6 +17,7 @@ func setup(r: Route, light: Node2D) -> void:
     route = r
     lighting = light
     enemy = Spear.sheet()
+    texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
     z_index = 7
 
 func stroke(a: Vector2, b: Vector2, width: int, color: Color) -> void:
@@ -53,7 +54,8 @@ func fighter(d: Duel, feet: Vector2, distance: float) -> void:
     var step := 0.
     if d.swinging and d.span>=3.:
         step = smoothstep(-1.5,-1.18,t)*(1.-smoothstep(-.81,-.55,t))
-    feet.x+=roundf(distance*drive+5.*step-5.*wind-8.*recoil)
+    # In a simultaneous exchange a recoil must not cancel the sword's reach.
+    feet.x+=roundf(distance*drive+5.*step-5.*wind-8.*recoil*(1.-drive))
     feet.y+=roundf(wind+2.*recoil-sin(step*PI)*2.)
     var src := Rect2(body*64,route.journey.player*64,64,64)
     var pivot := Vector2(26,57)
@@ -98,6 +100,7 @@ func opponent(d: Duel, feet: Vector2, pose: int) -> void:
             return
         shadow(feet,sheet,src,pivot)
         draw_texture_rect_region(sheet,Rect2(feet-pivot,src.size),src)
+        if pose==26 and d.foe==Duel.SENTRY: scuff(feet+Vector2(-20,0),d.finish-.48,-1.)
         if pose==7:
             var tip := feet+Vector2(-40,-25)
             var length := roundf(2.+4.*sin(clampf((.55-d.incoming)/.32,0.,1.)*PI))
@@ -120,6 +123,10 @@ func _draw() -> void:
                 var frame := int(d.time*14.)%12 if f<1. else 0
                 draw_texture_rect_region(Spear.SCOUT,Rect2(at-Vector2(32,56),Vector2(64,64)),Rect2(64*frame,64*(24 if side<0 else 28),64,64))
     var pose := Spear.pose(d) if d.foe!=Duel.BOAR else 0
-    var reach := 57.-Spear.stride(pose) if d.foe!=Duel.BOAR else 46.-arrival(d)*37.
+    # Blades cel 10 reaches 34 px from the heel. The watchman's near
+    # shoulder is another 8 px from his centre, including the flinch.
+    var reach := 63.-Spear.stride(pose)
+    if d.foe==Duel.BOAR: reach = 46.-arrival(d)*37.
+    if d.foe==Duel.BANDIT: reach = 57.-Spear.stride(pose)
     opponent(d,stage+Vector2(49,0),pose)
     fighter(d,stage+Vector2(-49,2),reach)

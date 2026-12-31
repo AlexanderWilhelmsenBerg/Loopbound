@@ -210,7 +210,7 @@ static func tick(r: RefCounted, dt: float) -> bool:
                     if s.get("quiet",true) and key not in j.exchanges and L.quiet(m)<L.quiet_limit(m):
                         j.exchanges[key]=1
                         L.teach_steps(j,1)
-                        j.learning.progress("sneaking",L.quiet(m))
+                        j.learning.progress("sneaking",j.facts)
                     return true
                 else: s.move-=dt
         "flight":

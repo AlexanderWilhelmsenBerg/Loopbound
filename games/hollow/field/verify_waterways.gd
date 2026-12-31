@@ -1,8 +1,10 @@
 extends SceneTree
 ## Verify the actual field shaders, mask gates and rolling grid at 640 x 360.
 const Field := preload("res://field/hollow.tscn")
+const Vale := preload("res://field/vale.gd")
 const SHOTS := {
     "orchard_row": Vector2(2073,1028),
+    "alder_vale": Vector2(630,832)*Vale.SCALE,
     "bandit_camp": Vector2(1645,1420),
     "village_bellhollow": Vector2(304,3097),
     "old_mill": Vector2(560,490),
@@ -90,6 +92,29 @@ func water(key: String) -> void:
             break
     check(live,"Moving height field "+key)
 
+func vale() -> void:
+    var flow = g.land.rivers
+    # Both bridges allow feet on the deck and water underneath. In the
+    # survey, red alone is a road and blue encodes direction, not foam.
+    var cold: Color = flow.stream(Vale.at(Vale.plan.bridges["Cold bridge"][1]))
+    var alder: Color = flow.stream(Vale.at(Vale.plan.bridges["Market bridge"][1]))
+    check(cold.g<.2 and alder.r>.8,"Spring flows north and Alder flows east beneath the decks")
+    check(flow.stream(Vale.gate("orchard_row"))==Color.BLACK,"Dry orchard approach")
+    g.route.arrive(Vale.at([593,663]),0)
+    for t in [30.,31.]:
+        await sample(t)
+        check(flow.cells.is_empty(),"No simulated water in the woods")
+        # The same green crown used to flash orange after a second.
+        # Sample a patch, allowing individual leaves to shift in the wind.
+        var view := root.get_texture().get_image()
+        var corner := Vector2i(view.get_size()*.5)-Vector2i(170,94)
+        var green := 0
+        for y in 30:
+            for x in 60:
+                var leaf := view.get_pixel(corner.x+x,corner.y+y)
+                if leaf.g>leaf.r: green+=1
+        check(green>1200,"Alder Vale keeps the tree palette during wind")
+
 func crossing() -> void:
     g.route.travel("orchard_row")
     g.route.arrive(SHOTS.orchard_row,0)
@@ -164,7 +189,9 @@ func run() -> void:
     g.set_process(false)
     g.hud.hide()
     for name in ["pack","spring","watch","hoof"]: g.route.discoveries[name]=true
-    for key in SHOTS: await water(key)
+    for key in SHOTS:
+        await water(key)
+        if key==Vale.ID: await vale()
     await crossing()
     await millrace()
     for area in ["forest_path","wizard_tower_inner","wizard_tower_outer","slate_quarry","charcoal_ring"]:

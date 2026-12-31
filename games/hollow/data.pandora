@@ -15,7 +15,7 @@
 				"_icon_color": "ffffff00",
 				"_id": "12",
 				"_index": 0,
-				"_name": "Swordsmanship",
+				"_name": "Swordplay",
 				"_property_overrides": {
 					"key": {
 						"type": "string",
@@ -51,7 +51,7 @@
 					},
 					"training": {
 						"type": "string",
-						"value": "Two marks per loop. Power Slash needs six at the gate."
+						"value": "Practise twice each loop. Learn the sentry’s rhythm by fighting him."
 					}
 				}
 			},
@@ -215,7 +215,7 @@
 					"training": {"type":"string","value":"Practise turning the point. Show Serah your form for higher ranks."},
 					"mastered": {"type":"string","value":"I can turn aside 49% of attacks from foes I have beaten."},
 					"stage_0": {"type":"string","value":"A familiar stance gives me a chance to turn the point."},
-					"stage_1": {"type":"string","value":"Six marks give me a one in eight chance."},
+					"stage_1": {"type":"string","value":"At 25 I turn one blow in eight."},
 					"stage_2": {"type":"string","value":"Serah taught me how to redirect an attack."},
 					"stage_3": {"type":"string","value":"I recognise a thrust by the shift of weight."},
 					"stage_4": {"type":"string","value":"Grandmaster. Every familiar attack has a 49% chance."}

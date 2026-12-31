@@ -94,7 +94,8 @@ func hit(j: RefCounted, damage: int, words: String) -> void:
     var used: int = j.exchanges.get(foe,0)
     if used<(2 if foe in [SENTRY,BANDIT] else 4):
         j.exchanges[foe] = used+1
-        j.train_blade()
+        if foe==SENTRY: j.learning.remember_sentry()
+        j.train_blade(foe==SENTRY)
     if health==0:
         result = "victory"
         var m: Dictionary = j.learning.memory
@@ -110,9 +111,10 @@ func begin_swing(j: RefCounted) -> void:
     # Practice is credited on contact. Adopt a newly learned stance from
     # the next encounter so its speed stays consistent for this fight.
     if strikes==0:
-        tier = j.learning.blade_tier()
-        span = gate_span(j.learning.sword) if foe in [SENTRY,BANDIT] else BOAR_RHYTHM[tier]
-    # At the gate even Serah's technique needs the footing of six marks.
+        tier = j.learning.blade_tier(foe==SENTRY)
+        var marks: int = j.learning.gate_form() if foe==SENTRY else j.learning.sword
+        span = gate_span(marks) if foe in [SENTRY,BANDIT] else BOAR_RHYTHM[tier]
+    # Anticipation can supply the footing for Serah's technique at this gate.
     # Use the encounter's locked tempo, never marks just won mid-swing.
     var steady := foe!=SENTRY or span<=gate_span(6)
     power = steady and "slash" in j.learning.memory and strikes%3==0 and stamina>=4

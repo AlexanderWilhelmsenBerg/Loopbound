@@ -29,8 +29,54 @@ func skill(id: String) -> Resource:
 func limit(id: String) -> int:
     return skill(id).get_integer("limit")
 
-func progress(id: String, count: int) -> void:
-    report("%s   %d / %d"%[skill(id).get_entity_name(),count,limit(id)])
+# Preserve the authored milestones and old save counters. A point is one
+# hundredth of the whole skill, even before a master lifts a practice cap.
+func threshold(id: String, milestone: int) -> int:
+    return floori(100. * milestone / limit(id))
+
+func points(id: String, facts: Dictionary) -> int:
+    var value := threshold(id,score(id,facts))
+    if id=="tracking":
+        var marks := tracking(facts)*9+Lessons.trail_xp(memory)
+        value = floori(100. * marks / (limit(id)*9))
+    if id=="sword": value+=int(memory.get("blade_progress",0))
+    return clampi(value,0,100)
+
+func summary(id: String, facts: Dictionary) -> String:
+    return "%s   %d / 100"%[skill(id).get_entity_name(),points(id,facts)]
+
+func progress(id: String, facts: Dictionary) -> void:
+    report(summary(id,facts))
+
+func familiarity() -> int:
+    return int(memory.get("sentry_familiarity",0))
+
+func remember_sentry() -> void:
+    memory.sentry_familiarity = mini(100,familiarity()+10)
+
+func gate_form() -> int:
+    # Knowing this particular spear lets a novice anticipate the opening.
+    # A trained fighter can combine anticipation and general technique.
+    var reads := floori(familiarity()/10.)
+    return maxi(sword,reads)+floori(mini(sword,reads)*.5)
+
+func blade_cap() -> int:
+    return limit("sword") if "slash" in memory else 8
+
+func study_blade(contact: bool) -> void:
+    var cap := threshold("sword",blade_cap())
+    var value := points("sword",{})
+    var step := threshold("sword",sword+1)-threshold("sword",sword)
+    value = mini(cap,value+(1 if contact else step))
+    while value>=threshold("sword",sword+1): sword+=1
+    memory.blade_progress = value-threshold("sword",sword)
+
+func valid_progress() -> bool:
+    var known = memory.get("sentry_familiarity",0)
+    var rest = memory.get("blade_progress",0)
+    if known is not int or known<0 or known>100 or rest is not int or rest<0: return false
+    if rest==0: return true
+    return sword<blade_cap() and rest<threshold("sword",sword+1)-threshold("sword",sword)
 
 func knows(id: String, facts: Dictionary) -> bool:
     return id in memory or id in facts
@@ -48,7 +94,7 @@ func tracking(facts: Dictionary) -> int:
 
 func entries(facts: Dictionary) -> Array:
     var result := []
-    if sword>0 or knows("pack",facts) or "show_form" in memory: result.append("sword")
+    if points("sword",facts)>0 or familiarity()>0 or knows("pack",facts) or "show_form" in memory: result.append("sword")
     if tracking(facts)>0: result.append("tracking")
     if knows("patrol",facts) or knows("quiet_steps",facts) or Lessons.quiet(memory)>0: result.append("sneaking")
     if fungi>0: result.append("fungi")
@@ -83,14 +129,14 @@ func study_circuit(j: RefCounted) -> void:
     var rank := int(memory.get("mana_control",0))
     if rank>=limit("mana_control") or j.credit("mana_control",1)==0: return
     memory.mana_control = rank+1
-    if mana()>0: progress("mana_control",rank+1)
+    if mana()>0: progress("mana_control",j.facts)
 
 func examine(id: String, j: RefCounted) -> void:
     # A specimen seen after the limit can still teach on a later visit.
     if id in memory or fungi>=limit("fungi") or j.credit("fungi",1)==0: return
     memory[id] = true
     fungi+=1
-    progress("fungi",fungi)
+    progress("fungi",j.facts)
 
 func witness(id: String, j: RefCounted) -> void:
     var facts: Dictionary = j.facts
@@ -100,19 +146,20 @@ func witness(id: String, j: RefCounted) -> void:
     elif id in SIGNS:
         var before := tracking(facts)
         memory[id] = true
-        if tracking(facts)>before: progress("tracking",score("tracking",facts))
+        if tracking(facts)>before: progress("tracking",facts)
     elif id in WOODS or id in ["show_form","shift","slash","patrol","quiet_steps"]:
         memory[id] = true
         if id=="quiet_steps":
             Lessons.teach_steps(j,1)
-            progress("sneaking",Lessons.quiet(memory))
+            progress("sneaking",facts)
         if id=="slash": report("Power Slash learned")
 
-func blade_tier() -> int:
-    return 2 if sword>=8 else (1 if sword>=4 else 0)
+func blade_tier(at_gate := false) -> int:
+    var form := gate_form() if at_gate else sword
+    return 2 if form>=8 else (1 if form>=4 else 0)
 
 func rank(id: String, facts: Dictionary) -> String:
-    if score(id,facts)==0: return "Untrained"
+    if points(id,facts)==0: return "Untrained"
     if id=="parry":
         var points := Lessons.parry(memory)
         if points>=24: return "Grandmaster"

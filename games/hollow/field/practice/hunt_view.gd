@@ -18,7 +18,7 @@ static func buttons(j: RefCounted, s: Dictionary) -> Array:
         "aim": return [[Rect2(392,292,225,55),"Shoot  ·  1 min"]]
         "result": return [[Rect2(205,295,230,52),"Return to the Hollow",s.age>=.6]]
         "": return [[Rect2(12,295,135,52),"Look closer"],[Rect2(153,295,122,52),"Leave"],
-            [Rect2(281,295,168,52),"Swordsmanship"],[Rect2(455,295,173,52),"Hunt  ·  Bow" if "weak_bow" in j.facts else "Bow needed","weak_bow" in j.facts]]
+            [Rect2(281,295,168,52),"Swordplay"],[Rect2(455,295,173,52),"Hunt  ·  Bow" if "weak_bow" in j.facts else "Bow needed","weak_bow" in j.facts]]
     return []
 
 static func draw(c: Node2D, r: RefCounted, s: Dictionary) -> void:
@@ -116,7 +116,7 @@ static func sight(c: Node2D, j: RefCounted, s: Dictionary) -> void:
     dot(c,p)
     if drawn:
         c.panel(Rect2(22,294,166,50))
-        c.label(105,325,"Hunting   %d / 12"%Hunt.mark(j.learning.memory),16,PALE,154)
+        c.label(105,325,j.learning.summary("hunting",j.facts),16,PALE,154)
     else:
         var tip := Hunt.arrow(s,s.age)
         for k in range(1,10):
@@ -135,7 +135,7 @@ static func melee(c: Node2D, r: RefCounted, s: Dictionary) -> void:
     var charge := smoothstep(.30,0.,d.incoming) if d.incoming<.30 else 1.-smoothstep(0.,.32,d.interval-d.incoming)
     var foot := Vector2(226.+push*((71. if s.animal==0 else 89.)-charge*69.)-d.hurt*24.,224).round()
     var quarry := Vector2(386.-charge*93.+d.flash*34.,221).round()
-    c.heading("Swordsmanship     ·     "+Hunt.animal(s).name,
+    c.heading("Swordplay     ·     "+Hunt.animal(s).name,
         "%s    %d HP       ·       %s    %d / %d HP"%[r.journey.hero,r.journey.day.hp,Hunt.animal(s).name,d.health,d.maximum])
     Art.shade(c,foot,32.)
     c.draw_texture_rect_region(Blade,Rect2(foot-Vector2(52,114),Vector2(128,128)),Rect2(d.blade_frame()*64,r.journey.player*64,64,64))
@@ -186,7 +186,9 @@ static func outcome(c: Node2D, j: RefCounted, s: Dictionary) -> void:
         c.draw_texture_rect(tex,Rect2(-Vector2(size.x*.5,size.y),size),false)
         c.draw_set_transform(Vector2.ZERO)
     var m: Dictionary = j.learning.memory
-    var line := "Swordsmanship   %d / 12"%j.learning.sword if s.reason=="sword" else "Hunting   +%d     ·     %d / %d"%[s.credit,Hunt.mark(m),Hunt.limit(m)]
+    var line: String = j.learning.summary("sword" if s.reason=="sword" else "hunting",j.facts)
+    if s.reason!="sword" and s.credit>0:
+        line+="   (+%d)"%(j.learning.points("hunting",j.facts)-j.learning.threshold("hunting",Hunt.mark(m)-s.credit))
     if s.reason!="sword" and Hunt.mark(m)==6 and Hunt.limit(m)==6: line+="     ·     Return to Toren"
     c.panel(Rect2(80,238,480,46))
     c.label(320,267,line,16,GREEN,468)

@@ -323,9 +323,8 @@ func draw_map_marks(area: String, here: bool) -> void:
 
 func progress_bar(at: Vector2, width: int, id: String) -> void:
     var j := route.journey
-    var full := j.learning.limit(id)
-    var value := float(j.learning.score(id,j.facts))
-    if id=="tracking": value += (Route.Lessons.trail_xp(j.learning.memory)%9)/9.
+    var full := 100
+    var value := j.learning.points(id,j.facts)
     draw_rect(Rect2(at-Vector2.ONE,Vector2(width+2,9)),INK)
     draw_rect(Rect2(at,Vector2(width,7)),Color("b89568"))
     var fill := width if value>=full else mini(width-1,roundi(width*value/full))
@@ -393,10 +392,15 @@ func skill_page(id: String) -> void:
                     break
     else:
         var tier := learning.blade_tier()
-        for width in [7,4,2]:
-            draw_line(Vector2(421,130),Vector2(483,99),[INK,GREEN,GOLD][[7,4,2].find(width)],width)
-        draw_line(Vector2(426,115),Vector2(437,135),RED,5)
-        draw_circle(Vector2(418,132),4,RED)
+        if learning.familiarity()>0:
+            ink(Vector2(448,112),"Sentry familiarity   %d / 100"%learning.familiarity(),TITLE,18,GREEN,222,true)
+            var pace := Route.Duel.gate_span(learning.gate_form())
+            ink(Vector2(448,132),"At his gate   ·   %.2f s per cut"%pace,BODY,15,MUTED,222,true)
+        else:
+            for width in [7,4,2]:
+                draw_line(Vector2(421,130),Vector2(483,99),[INK,GREEN,GOLD][[7,4,2].find(width)],width)
+            draw_line(Vector2(426,115),Vector2(437,135),RED,5)
+            draw_circle(Vector2(418,132),4,RED)
         stage = 3 if "slash" in learning.memory and count>=6 else tier
         next = Route.Lessons.advice(j,id)
     if count==total and id!="tracking": next = skill.get_string("mastered")
@@ -564,7 +568,7 @@ func _draw() -> void:
         elif item==j.Vale.ID and j.area in j.Vale.plan.gates: button("Walk into Alder Vale",true)
         else: button("Travel   %d min"%fee,true)
     elif tab==3:
-        label = "%s    •    %d / %d" % [j.learning.rank(item,j.facts),j.learning.score(item,j.facts),j.learning.limit(item)]
+        label = "%s    •    %d / 100" % [j.learning.rank(item,j.facts),j.learning.points(item,j.facts)]
         skill_page(item)
         progress_bar(Vector2(338,84),221,item)
         if Route.Lessons.eligible(j,item): button("Train" if route.action=="" else "Finish action",route.action=="")

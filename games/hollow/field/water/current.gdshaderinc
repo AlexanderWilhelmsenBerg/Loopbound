@@ -20,7 +20,13 @@ vec3 current_at(vec2 p) {
 
 #else
 vec3 current_at(vec2 p) {
-    return texture(flow_map,(p+.5)/size_px).rgb;
+    vec3 data=texture(flow_map,(p+.5)/size_px).rgb;
+    if(vale) {
+        // Decode the survey bearing just as Waterways.stream does for the grid.
+        float angle=data.b*TAU-PI;
+        return vec3(.5+.43*vec2(cos(angle),sin(angle)),.32);
+    }
+    return data;
 }
 #endif
 

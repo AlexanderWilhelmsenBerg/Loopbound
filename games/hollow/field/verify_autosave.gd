@@ -222,7 +222,7 @@ func binding_and_combat() -> void:
     game._process(2.1)
     resume()
     j = game.route.journey
-    check(game.route.duel.span==4.5 and not game.route.duel.landed and j.learning.sword==0,"Resume before the first cut lands")
+    check(game.route.duel.span==4.5 and not game.route.duel.landed and j.learning.points("sword",{})==0 and j.learning.familiarity()==0,"Resume before the first cut lands")
     game._process(5.26)
     var before := game.route.duel
     var time := j.day.minutes
@@ -230,7 +230,7 @@ func binding_and_combat() -> void:
     j = game.route.journey
     var after := game.route.duel
     check(after and j.day.hp==2 and after.health==before.health and after.time==before.time and after.landed==before.landed,"Resume combat between blows")
-    check(j.exchanges.sentry==2 and j.learning.sword==2 and j.day.minutes==time,"No practice or time duplication")
+    check(j.exchanges.sentry==2 and j.learning.points("sword",{})==2 and j.learning.familiarity()==20 and j.day.minutes==time,"No practice or time duplication")
     check(j.blade_remaining()==0 and not j.train_blade(),"Continue keeps the shared sword allowance")
     game._process(6.)
     resume()
@@ -243,7 +243,7 @@ func binding_and_combat() -> void:
     j = game.route.journey
     check(game.hud.Conversations.waking(j)=="crows" and "baskets" not in j.facts and "sentry" not in j.facts,
         "Dialogue memory survives Continue without completing the new encounter")
-    check(j.learning.loops==1 and j.learning.sword==2 and j.learning.fungi==1 and j.day.hp==6,"Waking carries practice exactly once")
+    check(j.learning.loops==1 and j.learning.points("sword",{})==2 and j.learning.familiarity()==20 and j.learning.fungi==1 and j.day.hp==6,"Waking carries practice exactly once")
     check(j.blade_remaining()==2,"Waking renews the allowance")
     check(j.day.anchored and game.route.point==oak and "pack" not in j.facts and j.current("rescue").id=="hide","Bound instead of orchard")
     for step in j.quests.rescue.steps:
@@ -533,9 +533,20 @@ func previous_swing() -> void:
     var resumed := Route.new()
     var ok := store.store_game(r,"",Vector2.INF,false,0,[]) and store.load_game(resumed)
     check(ok and resumed.duel.span==1.72,"Keep the old attack in flight")
+    var snapshot := store.read_slot(store.slot(store.generation))
+    snapshot.skills.sword=6
+    var veteran := Route.new()
+    check(store.restore(veteran,snapshot) and veteran.journey.learning.points("sword",{})==50
+        and veteran.journey.learning.familiarity()==0,"Old blade ranks keep their value without invented encounters")
+    snapshot.skills.memory.sentry_familiarity=101
+    check(not store.restore(Route.new(),snapshot),"Reject familiarity beyond mastery")
+    snapshot.skills.memory.sentry_familiarity=20
+    snapshot.skills.memory.blade_progress=2
+    check(store.restore(veteran,snapshot) and veteran.journey.learning.points("sword",{})==52
+        and veteran.journey.learning.familiarity()==20,"Keep partial training between milestones")
     if ok:
         resumed.exchange(.18)
-        check(resumed.duel.health==8 and resumed.journey.day.minutes==0. and resumed.journey.learning.sword==1,
+        check(resumed.duel.health==8 and resumed.journey.day.minutes==0. and resumed.journey.learning.points("sword",{})==1 and resumed.journey.learning.familiarity()==10,
             "An old cut lands without paying again")
         resumed.exchange(.9)
         check(resumed.duel.strikes==2 and resumed.journey.day.minutes==1. and resumed.duel.health==8,

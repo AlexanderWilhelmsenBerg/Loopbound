@@ -169,13 +169,14 @@ func draw_pass(size: Vector2) -> void:
     elif site.ends_with("_caps") and route.journey.practice_left("fungi")==0:
         words = "More learning next loop. Tasting takes %d min and can still kill me."%taste
     if site=="pass":
-        var price := Route.Duel.gate_price(Route.Duel.gate_span(skill.sword))
+        var price := Route.Duel.gate_price(Route.Duel.gate_span(skill.gate_form()))
         var crossing := route.price(site)
         words = "Cast for %d min. Slip past while he shields his eyes."%crossing
         if method==0: words="Wait for the creak. Move past him quietly or fight if caught.   ·   %d min"%crossing
         if method==2:
             words = "No retreat. Win his weak bow. Each cut costs %d min plus fight time."%price
-            if skill.sword<6: words = "Likely fatal. No retreat. Learn up to two marks per loop.   ·   %d min per cut"%price
+            if skill.gate_form()<6: words = "Likely fatal. No retreat.   ·   Familiarity %d/100   ·   %d min per cut"%[skill.familiarity(),price]
+            elif "slash" in skill.memory: words = "No retreat. Win his bow.   ·   Cut %d min   ·   Power Slash 2 min"%price
         if method==1 and not route.can_cast(): words = route.pass_step().crossing.hint
     elif site=="boar":
         words = "The boar will charge. Fight automatically until victory or defeat."
@@ -291,7 +292,7 @@ func draw_status() -> void:
     box(Rect2(12,12,174,83 if mp>0 else 69))
     draw_string(TITLE,Vector2(22,30),location(),HORIZONTAL_ALIGNMENT_LEFT,154,18,GOLD)
     var learn := route.journey.learning
-    text_at(Vector2(22,43),"%s %d/%d    Water %d" % [learn.skill("tracking").get_entity_name(),learn.score("tracking",route.discoveries),learn.limit("tracking"),2 if "spring" in route.discoveries else 0],PAPER,10)
+    text_at(Vector2(22,43),"Tracking %d/100    Water %d" % [learn.points("tracking",route.discoveries),2 if "spring" in route.discoveries else 0],PAPER,10)
     draw_rect(Rect2(21,48,156,1),Color("527278"))
     for i in METERS.size():
         var stat: Array = METERS[i]
